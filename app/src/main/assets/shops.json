@@ -458,7 +458,8 @@
         "nano_filament",
         "nova_helioguard_plate",
         "orion_ward_coat",
-        "shock_lattice"
+        "shock_lattice",
+        "slipstream_mochi"
       ],
       "rules": {
         "types_in": [],
@@ -711,7 +712,11 @@
         "zeke_bulwark_plate",
         "battery",
         "adaptive_padding",
-        "carbon_rod"
+        "carbon_rod",
+        "herb",
+        "fiery_pepper",
+        "beast_meat",
+        "noodles"
       ],
       "rules": {
         "types_in": [],
@@ -773,7 +778,11 @@
         "nano_filament",
         "orion_stasis_core",
         "gh0st_void_fang",
-        "gh0st_nullguard_coat"
+        "gh0st_nullguard_coat",
+        "herb",
+        "fiery_pepper",
+        "noodles",
+        "void_crisp"
       ],
       "rules": {
         "types_in": [],

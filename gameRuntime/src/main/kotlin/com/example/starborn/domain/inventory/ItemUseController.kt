@@ -67,7 +67,14 @@ class ItemUseController(
         val resolvedTargets = when (targetMode) {
             "party", "all_allies" -> party
             else -> {
+                val mostInjured = if ((effect.restoreHp ?: 0) > 0) {
+                    party.minByOrNull { id ->
+                        val maxHp = maxHpFor(id, characters)?.coerceAtLeast(1) ?: return@minByOrNull 1.0
+                        (sessionState.partyMemberHp[id] ?: maxHp).toDouble() / maxHp.toDouble()
+                    }
+                } else null
                 val fallbackTarget = targetId
+                    ?: mostInjured
                     ?: party.firstOrNull()
                     ?: sessionState.playerId
                     ?: characters.keys.firstOrNull()

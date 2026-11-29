@@ -19,7 +19,7 @@
       "herb": 1
     },
     "result": "ration_soup",
-    "description": "Stretch a dry ration pack into a warm, restorative herb broth.",
+    "description": "Stretch a dry ration pack with fragrant herbs into a warm, party-wide restorative broth.",
     "success_message": "You simmer a bowl of restorative Ration Soup."
   },
   {
@@ -228,5 +228,50 @@
     "discovery_room": "spire_night_market_scale_01",
     "discovery_hint": "Discover the lantern roof kitchen in the Spire night market.",
     "success_message": "Comet Gummies are ready."
+  },
+  {
+    "id": "snack_rattle_pepper",
+    "name": "Rattle Pepper",
+    "category": "snack",
+    "ingredients": {
+      "stellarium_eel": 1,
+      "fiery_pepper": 2,
+      "beast_meat": 1
+    },
+    "result": "rattle_pepper",
+    "description": "Blister mineral-charged eel and beast strips with double fiery peppers over geothermal heat into a fierce offensive snack.",
+    "discovery_room": "foundry_obsidian_shelf_scale_02",
+    "discovery_hint": "Discover the geothermal induction plate on the Foundry obsidian shelf.",
+    "success_message": "Rattle Pepper is ready."
+  },
+  {
+    "id": "snack_mindfruit_slice",
+    "name": "Mindfruit Slice",
+    "category": "snack",
+    "ingredients": {
+      "frequency_tetra": 1,
+      "herb": 2,
+      "fiery_pepper": 1
+    },
+    "result": "mindfruit_slice",
+    "description": "Infuse false-tide tetra minerals and cooling herbs into crisp focus-sharpening slices.",
+    "discovery_room": "orbital_customs_lounge",
+    "discovery_hint": "Discover the executive galley recycler in the Orbital customs lounge.",
+    "success_message": "Mindfruit Slice is ready."
+  },
+  {
+    "id": "snack_stellar_scone",
+    "name": "Stellar Scone",
+    "category": "snack",
+    "ingredients": {
+      "chronos_guppy": 1,
+      "noodles": 2,
+      "herb": 2
+    },
+    "result": "stellar_scone",
+    "description": "Bake dense noodle-grain and chronos minerals over the thermal conduit into a high-vitality field scone.",
+    "discovery_room": "deep_anchor_chamber_scale_04",
+    "discovery_hint": "Discover the thermal conduit heater in the Deep anchor chamber.",
+    "success_message": "Stellar Scone is ready."
   }
 ]

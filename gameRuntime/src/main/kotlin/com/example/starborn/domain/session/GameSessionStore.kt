@@ -76,6 +76,7 @@ class GameSessionStore {
             "Equipment assignments adjusted to match owned copies and available slots."
             else if (normalized.partyMemberHp != equipment.partyMemberHp)
                 "Loaded health was capped at the current maximum after equipment changes." else null
+        lastExpiredMealName = null
         restorationCounter.incrementAndGet()
         if (_state.value == normalized) return
         _state.value = normalized
@@ -727,7 +728,17 @@ class GameSessionStore {
         }
     }
 
+    @Volatile
+    private var lastExpiredMealName: String? = null
+
+    fun consumeExpiredMealNotice(): String? {
+        val expired = lastExpiredMealName
+        lastExpiredMealName = null
+        return expired
+    }
+
     fun applyMealBuff(buff: ActiveMealBuff) {
+        lastExpiredMealName = null
         _state.update { it.copy(activeMealBuff = buff) }
     }
 
@@ -748,6 +759,7 @@ class GameSessionStore {
     }
 
     fun clearMealBuff() {
+        lastExpiredMealName = null
         _state.update { it.copy(activeMealBuff = null) }
     }
 
@@ -760,6 +772,7 @@ class GameSessionStore {
             } else {
                 val nextCount = buff.remainingEncounters - 1
                 if (nextCount <= 0) {
+                    lastExpiredMealName = buff.recipeName.ifBlank { buff.recipeId }
                     currentBuff = null
                     state.copy(activeMealBuff = null)
                 } else {

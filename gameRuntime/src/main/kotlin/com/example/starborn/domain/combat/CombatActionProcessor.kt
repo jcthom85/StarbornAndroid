@@ -763,22 +763,21 @@ class CombatActionProcessor(
             itemId = item.id,
             targetId = resolvedTargetId
         )
+        val buffs = buildList {
+            effect.singleBuff?.let { add(it) }
+            effect.buffs?.let { addAll(it) }
+        }
         val result = when {
             hasRestore -> ItemUseResult.Restore(
                 item = item,
-                hp = effect.restoreHp ?: 0
+                hp = effect.restoreHp ?: 0,
+                buffs = buffs
             )
             hasDamage -> ItemUseResult.Damage(
                 item = item,
                 amount = effect.damage ?: 0
             )
-            hasBuff -> {
-                val buffs = buildList {
-                    effect.singleBuff?.let { add(it) }
-                    effect.buffs?.let { addAll(it) }
-                }
-                ItemUseResult.Buff(item = item, buffs = buffs)
-            }
+            hasBuff -> ItemUseResult.Buff(item = item, buffs = buffs)
             else -> ItemUseResult.None(item)
         }
         return when (result) {

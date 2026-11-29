@@ -225,6 +225,22 @@ private fun DesktopFieldMenuBody(
                             else activeTab.label, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = FieldMenuDesign.text)
                         currentRoomTitle?.let { Text(it, color = FieldMenuDesign.textMuted, style = MaterialTheme.typography.bodySmall) }
                     }
+                    session.activeMealBuff?.takeIf { it.recipeName.isNotBlank() }?.let { activeMeal ->
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = FieldMenuDesign.cookingActionFill,
+                            border = BorderStroke(1.dp, FieldMenuDesign.ember.copy(alpha = 0.65f))
+                        ) {
+                            Text(
+                                text = "Well-Fed: ${activeMeal.recipeName} (${activeMeal.remainingEncounters}⚔) · ${com.example.starborn.domain.crafting.MealRules.summary(activeMeal)}",
+                                color = FieldMenuDesign.ember,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                     Text(if (ui.skillTreeOverlay != null) "${ui.skillTreeOverlay!!.availableAp} AP" else ui.progressionSummary.creditsLabel,
                         color = FieldMenuDesign.gold, style = MaterialTheme.typography.titleMedium)
                     DesktopTooltip("Quick save game [F5]") {
@@ -447,7 +463,14 @@ private fun DesktopInventoryTabContent(
                     sessionState = sessionState,
                     resolveName = services::contentName,
                     onSelectItem = { selectedItemId = it },
-                    onUseItem = { id -> useItemId = id }
+                    onUseItem = { id ->
+                        val picked = allItems[id]
+                        if (picked?.type.equals("snack", true) || picked?.equipment?.slot?.equals("snack", true) == true) {
+                            category = InventoryCategory.GEAR
+                        } else {
+                            useItemId = id
+                        }
+                    }
                 )
             }
             InventoryCategory.KEY_ITEMS -> {
@@ -482,16 +505,48 @@ private fun DesktopInventoryTabContent(
         ) {
             DesktopMenuItemArt(services, allItems[id], Modifier.size(72.dp))
             if (meal) {
+                val item = allItems[id]
+                val chefs = services.craftingService.availableChefs()
+                val chef = sessionState.mealChefId.takeIf { it in chefs } ?: chefs.firstOrNull()
+                val comparison = item?.let {
+                    com.example.starborn.domain.crafting.MealRules.comparison(
+                        sessionState.activeMealBuff,
+                        com.example.starborn.domain.crafting.MealRules.buff(it, chef)
+                    )
+                }
                 Text(
-                    if (sessionState.activeMealBuff != null) "Eating this meal replaces the current party meal."
+                    if (sessionState.activeMealBuff != null) "Eating this meal replaces ${sessionState.activeMealBuff!!.recipeName} (${sessionState.activeMealBuff!!.remainingEncounters}⚔ left)."
                     else "Eat this meal to prepare the party for combat.",
                     color = FieldMenuDesign.text
                 )
+                comparison?.let {
+                    Text(it, color = FieldMenuDesign.ember, style = MaterialTheme.typography.bodySmall)
+                }
+                val isSingleHeal = (item?.effect?.restoreHp ?: 0) > 0 &&
+                    item?.effect?.target?.lowercase() !in setOf("party", "all_allies") &&
+                    sessionState.partyMembers.size > 1
                 Button(
                     onClick = { services.exploration.useInventoryItem(id, replaceMeal = true); useItemId = null },
-                    modifier = Modifier.desktopPointerHover(),
+                    modifier = Modifier.fillMaxWidth().desktopPointerHover(),
                     colors = ButtonDefaults.buttonColors(containerColor = FieldMenuDesign.gold, contentColor = Color(0xFF1A1408))
                 ) { Text("Eat meal", fontWeight = FontWeight.Bold) }
+                if (isSingleHeal) {
+                    Text("Or choose who receives the ${item?.effect?.restoreHp} HP heal:", style = MaterialTheme.typography.labelSmall, color = FieldMenuDesign.textMuted)
+                    sessionState.partyMembers.forEach { target ->
+                        val member = services.exploration.uiState.value.partyStatus.members.firstOrNull { it.id == target }
+                        OutlinedButton(
+                            onClick = { services.exploration.useInventoryItem(id, target, replaceMeal = true); useItemId = null },
+                            modifier = Modifier.fillMaxWidth().desktopPointerHover(),
+                            border = BorderStroke(1.dp, FieldMenuDesign.cyan.copy(alpha = 0.45f))
+                        ) {
+                            Text(
+                                "Eat & heal ${services.characterDefinitions[target]?.name ?: target}" +
+                                    (member?.hpLabel?.let { " ($it)" } ?: ""),
+                                color = FieldMenuDesign.text
+                            )
+                        }
+                    }
+                }
             } else {
                 sessionState.partyMembers.forEach { target ->
                     Surface(
@@ -662,19 +717,30 @@ private fun DesktopInventorySplitLayout(
                     }
 
                     // Key items have no field action.
-                    if (allowUse && selectedItem.effect != null) Button(
+                    val isSnackItem = selectedItem.type.equals("snack", true) || selectedItem.equipment?.slot?.equals("snack", true) == true
+                    val isCombatOnlyItem = com.example.starborn.domain.inventory.FieldItemRules.isCombatOnly(selectedItem, services.craftingService.isPreparedMeal(selectedItem.id))
+                    if (allowUse && (selectedItem.effect != null || isSnackItem)) Button(
                         onClick = { onUseItem(selectedItem.id) },
-                        enabled = allowUse && selectedItem.effect != null && !com.example.starborn.domain.inventory.FieldItemRules.isCombatOnly(selectedItem, services.craftingService.isPreparedMeal(selectedItem.id)),
+                        enabled = allowUse && (isSnackItem || (selectedItem.effect != null && !isCombatOnlyItem)),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = FieldMenuDesign.gold,
+                            containerColor = if (isSnackItem) FieldMenuDesign.cyan else FieldMenuDesign.gold,
                             contentColor = Color(0xFF040810),
                             disabledContainerColor = Color.White.copy(alpha = 0.08f),
                             disabledContentColor = Color.White.copy(alpha = 0.35f)
                         )
                     ) {
-                        Text(text = if (com.example.starborn.domain.inventory.FieldItemRules.isCombatOnly(selectedItem, services.craftingService.isPreparedMeal(selectedItem.id))) "COMBAT ONLY" else if (selectedItem.effect != null) "USE ITEM" else "CANNOT USE IN FIELD", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(
+                            text = when {
+                                isSnackItem -> "EQUIP IN GEAR"
+                                isCombatOnlyItem -> "COMBAT ONLY"
+                                selectedItem.effect != null -> "USE ITEM"
+                                else -> "CANNOT USE IN FIELD"
+                            },
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
                     }
                 }
             } else {

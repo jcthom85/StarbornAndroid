@@ -12,6 +12,12 @@ class CraftingService(
     private val inventoryService: InventoryService,
     private val sessionStore: GameSessionStore
 ) {
+    companion object {
+        const val FIRST_SPECIALTY_MILESTONE = "ms_cooking_first_specialty"
+        const val SEASONED_GALLEY_MILESTONE = "ms_cooking_seasoned_galley"
+        const val SEASONED_GALLEY_HEARTHS = 6
+    }
+
     val tinkeringRecipes: List<TinkeringRecipe> by lazy { craftingDataSource.loadTinkeringRecipes() }
     val cookingRecipes: List<CookingRecipe> by lazy { craftingDataSource.loadCookingRecipes() }
 
@@ -22,6 +28,36 @@ class CraftingService(
     }
     fun selectChef(id: String) = sessionStore.selectMealChef(id)
     fun isPreparedMeal(itemId: String): Boolean = cookingRecipes.any { it.category == "meal" && it.result == itemId }
+
+    fun discoveredHearthCount(): Int =
+        sessionStore.state.value.roomStates.count { (_, flags) -> flags["cooking_discovered"] == true }
+
+    fun isSeasonedGalleyUnlocked(): Boolean =
+        SEASONED_GALLEY_MILESTONE in sessionStore.state.value.completedMilestones ||
+            discoveredHearthCount() >= SEASONED_GALLEY_HEARTHS
+
+    fun masterworkChance(): Double = if (isSeasonedGalleyUnlocked()) 0.25 else 0.15
+
+    fun masterworkPercent(): Int = if (isSeasonedGalleyUnlocked()) 25 else 15
+
+    fun recordCookingStationVisit(roomId: String): List<String> {
+        if (roomId.isBlank()) return emptyList()
+        sessionStore.setRoomState(roomId, "cooking_discovered", true)
+        val notices = mutableListOf<String>()
+        val completed = sessionStore.state.value.completedMilestones
+        val unlockedRecipes = cookingRecipes.filter { it.discoveryRoom == roomId }
+        if (unlockedRecipes.isNotEmpty() && FIRST_SPECIALTY_MILESTONE !in completed) {
+            sessionStore.setMilestone(FIRST_SPECIALTY_MILESTONE)
+            notices += "Galley: Regional Recipe Discovered (${unlockedRecipes.joinToString { it.name }})"
+        }
+        if (discoveredHearthCount() >= SEASONED_GALLEY_HEARTHS &&
+            SEASONED_GALLEY_MILESTONE !in sessionStore.state.value.completedMilestones
+        ) {
+            sessionStore.setMilestone(SEASONED_GALLEY_MILESTONE)
+            notices += "Seasoned Galley unlocked: Masterwork extra-portion chance increased to 25%!"
+        }
+        return notices
+    }
 
     fun isRecipeDiscovered(recipe: CookingRecipe): Boolean = recipe.discoveryRoom == null ||
         sessionStore.state.value.roomId == recipe.discoveryRoom ||
@@ -112,7 +148,11 @@ class CraftingService(
         val effect = item.effect ?: return "No effect"
         if (recipe.category == "snack") {
             val effects = effect.buffs.orEmpty() + listOfNotNull(effect.singleBuff)
-            val active = effects.joinToString(" · ") { "${MealRules.bonusLabel(it.stat, it.value)} for ${it.duration ?: 1} turns" }
+            val activeParts = buildList {
+                effect.restoreHp?.takeIf { it > 0 }?.let { add("Restores $it HP") }
+                effects.forEach { add("${MealRules.bonusLabel(it.stat, it.value)} for ${it.duration ?: 1} turns") }
+            }
+            val active = activeParts.joinToString(" · ").ifBlank { "No active effect" }
             val passive = item.equipment?.statMods.orEmpty().entries.joinToString { MealRules.bonusLabel(it.key, it.value) }
             return listOfNotNull("Equip in a party member's snack slot.",
                 passive.takeIf { it.isNotBlank() }?.let { "While equipped: $it" },
@@ -123,6 +163,9 @@ class CraftingService(
                     "comet_gummies" -> "Best before basic weapon attacks. Weapon accuracy and crit bonuses do not change skills' own crit rules."
                     "pulse_citrus" -> "Best early in a longer fight, when the faster upcoming turns can repay the action spent."
                     "mineral_trail_mix" -> "Use before heavy incoming damage. Its equipped HP bonus applies without using the ability."
+                    "rattle_pepper" -> "Best on physical strikers to boost Strength while topping off self HP."
+                    "mindfruit_slice" -> "Boosts Focus for skills along with accuracy and weapon crit while stabilizing HP."
+                    "stellar_scone" -> "High passive Max HP plus a reliable emergency self-heal every 5 turns."
                     else -> null
                 }).joinToString("\n")
         }
@@ -191,8 +234,9 @@ class CraftingService(
         if (!inventoryService.consumeItems(scaledIngredients)) return CraftingOutcome.Failure("Unable to consume ingredients")
         val snack = recipe.category == "snack"
         if (!snack && chefId != null) sessionStore.selectMealChef(chefId)
-        // One independent bonus-portion roll per recipe batch unit.
-        val extra = if (snack) 0 else (1..batch).count { Math.random() < 0.15 }
+        // One independent bonus-portion roll per recipe batch unit (15% base, 25% with Seasoned Galley).
+        val chance = masterworkChance()
+        val extra = if (snack) 0 else (1..batch).count { Math.random() < chance }
         val total = recipe.resultQuantity * batch + extra
         inventoryService.addItem(recipe.result, total)
         sessionStore.setInventory(inventoryService.snapshot())
@@ -410,12 +454,6 @@ class CraftingService(
         return result.id
     }
 
-}
-
-enum class MinigameResult {
-    PERFECT,
-    SUCCESS,
-    FAILURE
 }
 
 sealed interface CraftingOutcome {

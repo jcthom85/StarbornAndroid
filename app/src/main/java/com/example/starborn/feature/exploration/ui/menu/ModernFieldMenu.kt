@@ -50,6 +50,7 @@ internal fun ModernFieldMenu(
     party: PartyStatusUi,
     selectedMemberId: String?,
     credits: String?,
+    activeMeal: com.example.starborn.domain.session.ActiveMealBuff? = null,
     scroll: ScrollState,
     tinkerTutorial: Boolean,
     gearTutorial: Boolean,
@@ -156,6 +157,22 @@ internal fun ModernFieldMenu(
                                         maxLines = 1
                                     )
                                 }
+                            }
+                        }
+                        if (activeMeal != null && detailTitle == null && (tab == MenuTab.STATS || tab == MenuTab.INVENTORY)) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = FieldMenuDesign.cookingActionFill,
+                                border = BorderStroke(1.dp, FieldMenuDesign.ember.copy(alpha = 0.65f))
+                            ) {
+                                Text(
+                                    text = "Well-Fed: ${activeMeal.recipeName} (${activeMeal.remainingEncounters}⚔) · ${com.example.starborn.domain.crafting.MealRules.summary(activeMeal)}",
+                                    color = FieldMenuDesign.ember,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }

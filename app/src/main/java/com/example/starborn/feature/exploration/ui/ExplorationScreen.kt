@@ -1634,6 +1634,7 @@ fun ExplorationScreen(
                 isCurrentRoomDark = isRoomDark,
                 onMenuAction = { viewModel.onMenuActionInvoked() },
                 creditsLabel = uiState.progressionSummary.creditsLabel,
+                activeMeal = uiState.activeMeal,
                 inventoryItems = uiState.inventoryPreview,
                 equippedItems = uiState.equippedItems,
                 completedMilestones = uiState.completedMilestones,
@@ -1682,9 +1683,13 @@ fun ExplorationScreen(
         }
 
         pendingMealReplacement?.let { item ->
+            val currentMeal = uiState.activeMeal
+            val currentSummary = currentMeal?.let {
+                "${it.recipeName} (${it.remainingEncounters}⚔ left · ${com.example.starborn.domain.crafting.MealRules.summary(it)})"
+            } ?: "your active meal"
             AlertDialog(onDismissRequest = { pendingMealReplacement = null },
                 title = { Text("Replace your meal?") },
-                text = { Text("Eating ${item.name} replaces ${uiState.activeMeal?.recipeName ?: "your active meal"} and starts a new three-battle party bonus.") },
+                text = { Text("Eating ${item.name} replaces $currentSummary and starts a new three-battle party bonus.") },
                 confirmButton = { TextButton(onClick = {
                     pendingMealReplacement = null
                     beginInventoryUse(item, true)
@@ -2854,6 +2859,7 @@ internal fun MenuOverlay(
     onTinkerTutorialStep: ((com.example.starborn.feature.crafting.TinkeringTutorialStep) -> Unit)? = null,
     isTinkeringTutorialActive: Boolean = false,
     isGearTutorialActive: Boolean = false,
+    activeMeal: com.example.starborn.domain.session.ActiveMealBuff? = null,
     onEnvironmentalPreview: (() -> Unit)? = null,
     onDebugTinkeringTutorial: (() -> Unit)? = null,
     onPlayAudio: (String) -> Unit = {},
@@ -3077,6 +3083,7 @@ internal fun MenuOverlay(
                             selectedTab == MenuTab.INVENTORY && detailKind == null -> creditsLabel
                             else -> null
                         },
+                        activeMeal = activeMeal,
                         scroll = sheetScroll,
                         tinkerTutorial = isTinkeringTutorialActive,
                         gearTutorial = isGearTutorialActive,

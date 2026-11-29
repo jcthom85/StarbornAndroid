@@ -48,10 +48,12 @@ class ExplorationCombatHandler(
             )
         )
         onVictoryProcessed()
+        val expiredMeal = sessionStore.consumeExpiredMealNotice()
+        val mealSuffix = expiredMeal?.let { " ($it Well-Fed bonus wore off.)" }.orEmpty()
         val outcomeMessage = if (rewardParts.isNotEmpty()) {
-            "Victory reward: ${rewardParts.joinToString(", ")}"
+            "Victory reward: ${rewardParts.joinToString(", ")}$mealSuffix"
         } else {
-            "Encounter cleared."
+            "Encounter cleared.$mealSuffix"
         }
         postStatus(outcomeMessage)
         emitEvent(
@@ -94,7 +96,9 @@ class ExplorationCombatHandler(
                 roomId = sessionStore.state.value.roomId
             )
         )
-        val message = "Retreated from combat."
+        val expiredMeal = sessionStore.consumeExpiredMealNotice()
+        val mealSuffix = expiredMeal?.let { " ($it Well-Fed bonus wore off.)" }.orEmpty()
+        val message = "Retreated from combat.$mealSuffix"
         postStatus(message)
         onRetreatProcessed()
         emitEvent(

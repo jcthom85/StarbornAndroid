@@ -73,8 +73,8 @@ class EconomyCatalogTest {
                 (listOfNotNull(it.base) + it.components).groupingBy { it }.eachCount()
             })
         } + reader.readList<CookingRecipe>("recipes_cooking.json").map {
-            // One-item batches maximize the 15% masterwork extra portion per input.
-            RecipeCost(it.id, canonical(it.result), it.resultQuantity + 0.15, it.ingredients)
+            // One-item batches maximize the 25% Seasoned Galley masterwork extra portion per input.
+            RecipeCost(it.id, canonical(it.result), it.resultQuantity + if (it.category == "snack") 0.0 else 0.25, it.ingredients)
         }
         val costs = mutableMapOf<String, Double>()
         shops.forEach { shop ->

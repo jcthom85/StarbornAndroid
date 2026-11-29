@@ -1983,5 +1983,17 @@
     "id": "ms_w6_landmark_unruly_amphitheater",
     "name": "Rough Human Harmony",
     "description": "Sounded the off-pitch tuning forks together in the Amphitheater of Unruly Pitch."
+  },
+  {
+    "id": "ms_cooking_first_specialty",
+    "name": "First Regional Recipe",
+    "description": "Discovered a regional cooking hearth and unlocked its local specialty.",
+    "toast": "Galley: Regional Recipe Discovered"
+  },
+  {
+    "id": "ms_cooking_seasoned_galley",
+    "name": "Seasoned Galley",
+    "description": "Visited six cooking hearths across the frontier, raising Masterwork extra-portion rolls from 15% to 25%.",
+    "toast": "Seasoned Galley: 25% Masterwork Portions Unlocked!"
   }
 ]

@@ -304,7 +304,7 @@ private fun FieldKitDeckHeader(
                         ) {
                             Text("🍱", fontSize = 12.sp)
                             Text(
-                                text = "${activeMealBuff.recipeName.uppercase()} (+${activeMealBuff.hpBonus} HP · ${activeMealBuff.remainingEncounters} left)",
+                                text = "${activeMealBuff.recipeName.uppercase()} (${com.example.starborn.domain.crafting.MealRules.summary(activeMealBuff)} · ${activeMealBuff.remainingEncounters} left)",
                                 color = Color(0xFFFFD54F),
                                 fontFamily = fonts.orbitron,
                                 fontWeight = FontWeight.SemiBold,

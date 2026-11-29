@@ -7,7 +7,6 @@ import com.example.starborn.domain.model.CookingRecipe
 import com.example.starborn.domain.model.Item
 import com.example.starborn.domain.model.TinkeringRecipe
 import com.example.starborn.domain.session.GameSessionStore
-import com.example.starborn.domain.crafting.MinigameResult
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

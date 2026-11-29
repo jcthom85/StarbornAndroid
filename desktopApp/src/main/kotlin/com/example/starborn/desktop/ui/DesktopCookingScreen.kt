@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.starborn.desktop.DesktopAppServices
+import com.example.starborn.desktop.hasCue
 import com.example.starborn.domain.crafting.CraftingOutcome
 import com.example.starborn.domain.crafting.CraftingService
 import com.example.starborn.domain.crafting.MealRules
@@ -71,38 +72,20 @@ fun DesktopCookingScreen(
     var feedback by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingMeal by remember { mutableStateOf<(() -> Unit)?>(null) }
     var preparing by remember { mutableStateOf(false) }
+    DisposableEffect(services) {
+        val music = if (services != null && services.audioDriver.hasCue("music_cooking_kitchen")) {
+            services.audioRouter.temporaryMusic("music_cooking_kitchen").also {
+                services.audioDriver.executeAll(it.enter)
+            }
+        } else null
+        onDispose {
+            music?.let { services?.audioDriver?.executeAll(it.restore()) }
+        }
+    }
     val popupSettings = LocalExplorationSettings.current.copy(
         highContrastMode = highContrastMode,
         largeTouchTargets = largeTouchTargets
     )
-    CompositionLocalProvider(LocalExplorationSettings provides popupSettings) {
-        pendingMeal?.let { action ->
-            DesktopExplorationModal(
-                "Cook and eat one portion. This replaces your current meal bonus; extra portions stay in inventory.",
-                { pendingMeal = null },
-                title = "Replace your active meal?"
-            ) {
-                Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { pendingMeal = null }) { Text("Cancel") }
-                    Button(onClick = { pendingMeal = null; action() }) { Text("Replace meal") }
-                }
-            }
-        }
-        feedback?.let { message ->
-            DesktopExplorationModal(
-                message,
-                { feedback = null },
-                title = source ?: "Cooking",
-                eyebrow = "At the cookfire"
-            ) {
-                TextButton(
-                    onClick = { feedback = null },
-                    modifier = Modifier.heightIn(min = if (largeTouchTargets) 56.dp else 48.dp)
-                ) { Text("Done") }
-            }
-        }
-    }
-
     val chefs = craftingService.availableChefs()
     val selectedChef = session.mealChefId.takeIf { it in chefs } ?: chefs.firstOrNull()
     val text = FieldMenuDesign.text
@@ -133,6 +116,39 @@ fun DesktopCookingScreen(
         if (selectedRecipeId == null) selectedRecipeId = selectedRecipe?.id
     }
     var batchAmounts by rememberSaveable { mutableStateOf(mapOf<String, Int>()) }
+
+    CompositionLocalProvider(LocalExplorationSettings provides popupSettings) {
+        pendingMeal?.let { action ->
+            val comparison = selectedRecipe?.let { craftingService.mealComparison(it) }
+            val promptBody = listOfNotNull(
+                "Cook and eat one portion. This replaces your current meal bonus; extra portions stay in inventory.",
+                comparison
+            ).joinToString("\n\n")
+            DesktopExplorationModal(
+                promptBody,
+                { pendingMeal = null },
+                title = "Replace your active meal?"
+            ) {
+                Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { pendingMeal = null }) { Text("Cancel") }
+                    Button(onClick = { pendingMeal = null; action() }) { Text("Replace meal") }
+                }
+            }
+        }
+        feedback?.let { message ->
+            DesktopExplorationModal(
+                message,
+                { feedback = null },
+                title = source ?: "Cooking",
+                eyebrow = "At the cookfire"
+            ) {
+                TextButton(
+                    onClick = { feedback = null },
+                    modifier = Modifier.heightIn(min = if (largeTouchTargets) 56.dp else 48.dp)
+                ) { Text("Done") }
+            }
+        }
+    }
 
     @Composable
     fun RecipeDetails(recipe: CookingRecipe) {
@@ -173,7 +189,7 @@ fun DesktopCookingScreen(
                 if (session.activeMealBuff != null) craftingService.mealComparison(recipe)?.let { Text(it, color = text, style = MaterialTheme.typography.bodySmall) }
                 Text(
                     if (snack) "Creates one equippable snack"
-                    else "Yield: ${recipe.resultQuantity * batch} portions · 15% bonus-portion chance per batch unit",
+                    else "Yield: ${recipe.resultQuantity * batch} portions · ${craftingService.masterworkPercent()}% bonus-portion chance per batch unit",
                     color = muted,
                     style = MaterialTheme.typography.labelMedium
                 )
@@ -291,7 +307,12 @@ fun DesktopCookingScreen(
                         }
                         Column(Modifier.weight(1f)) {
                             Text(source ?: "Cooking", color = orange, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
-                            Text("Meals for preparation · Snacks for equipped abilities", color = muted, style = MaterialTheme.typography.bodySmall)
+                            val masteryBadge = if (craftingService.isSeasonedGalleyUnlocked()) {
+                                "Seasoned Galley (25% Masterwork)"
+                            } else {
+                                "Hearths ${craftingService.discoveredHearthCount()}/${CraftingService.SEASONED_GALLEY_HEARTHS}"
+                            }
+                            Text("$masteryBadge · [C] Cook · [E] Cook & Eat", color = muted, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -402,47 +423,117 @@ fun DesktopCookingScreen(
                     if (expanded) RecipeDetails(recipe) else {
                         val discovered = craftingService.isRecipeDiscovered(recipe)
                         val resultItem = inventoryService.itemDetail(recipe.result)
+                        val snack = recipe.category == "snack"
+                        val owned = snack && inventory.any { it.item.id == recipe.result && it.quantity > 0 }
+                        val canCookRow = craftingService.canCook(recipe)
+                        val missingCount = recipe.ingredients.count { (id, qty) -> craftingService.availableForCraft(id) < qty }
+                        val badgeLabel = when {
+                            !discovered -> "LOCKED"
+                            owned -> "OWNED"
+                            canCookRow -> "READY"
+                            else -> "MISSING ${missingCount.coerceAtLeast(1)}"
+                        }
+                        val badgeColor = when {
+                            !discovered -> FieldMenuDesign.gold
+                            owned -> FieldMenuDesign.cyan
+                            canCookRow -> FieldMenuDesign.mint
+                            else -> FieldMenuDesign.coral
+                        }
                         Surface(
                             onClick = { selectedRecipeId = recipe.id },
                             modifier = Modifier.fillMaxWidth().desktopPointerHover().testTag("cooking-select-${recipe.id}"),
                             color = if (selectedRecipe?.id == recipe.id) FieldMenuDesign.cookingActionFill else FieldMenuDesign.panel,
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(if (selectedRecipe?.id == recipe.id) 1.4.dp else 1.dp, if (selectedRecipe?.id == recipe.id) orange else FieldMenuDesign.border)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(14.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                if (services != null && discovered) {
-                                    DesktopMenuItemArt(
-                                        services = services,
-                                        item = resultItem,
-                                        modifier = Modifier.size(42.dp).testTag("cooking-recipe-icon-${recipe.id}"),
-                                        slot = recipe.category
-                                    )
+                            border = BorderStroke(
+                                if (selectedRecipe?.id == recipe.id) 1.4.dp else 1.dp,
+                                when {
+                                    selectedRecipe?.id == recipe.id -> orange
+                                    canCookRow -> FieldMenuDesign.mint.copy(alpha = 0.45f)
+                                    else -> FieldMenuDesign.border
                                 }
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Text(recipe.name, color = text, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
-                                    Text(
-                                        when {
-                                            !discovered -> "Undiscovered"
-                                            recipe.category == "snack" && inventory.any { it.item.id == recipe.result && it.quantity > 0 } -> "Already owned - equip from Items"
-                                            craftingService.canCook(recipe) -> "Ready for one batch"
-                                            else -> "Missing ingredients"
-                                        },
-                                        color = if (craftingService.canCook(recipe)) orange else muted,
-                                        style = MaterialTheme.typography.labelMedium
-                                    )
-                                    if (discovered) {
-                                        val summary = if (recipe.category == "meal" && resultItem != null)
-                                            MealRules.summary(MealRules.buff(resultItem, selectedChef)) else recipe.description.orEmpty()
-                                        Text(summary, color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (services != null && discovered) {
+                                        DesktopMenuItemArt(
+                                            services = services,
+                                            item = resultItem,
+                                            modifier = Modifier.size(42.dp).testTag("cooking-recipe-icon-${recipe.id}"),
+                                            slot = recipe.category
+                                        )
+                                    }
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Text(
+                                                recipe.name,
+                                                color = text,
+                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                modifier = Modifier.weight(1f, fill = false),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Surface(
+                                                shape = RoundedCornerShape(6.dp),
+                                                color = badgeColor.copy(alpha = 0.15f),
+                                                border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.55f))
+                                            ) {
+                                                Text(
+                                                    badgeLabel,
+                                                    color = badgeColor,
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
                                         Text(
-                                            if (recipe.category == "meal") "${recipe.resultQuantity} portions per batch" else "Equippable snack",
-                                            color = muted,
+                                            when {
+                                                !discovered -> recipe.discoveryHint ?: "Undiscovered"
+                                                owned -> "Already owned - equip from Items"
+                                                canCookRow -> "Ready for one batch"
+                                                else -> "Missing ingredients"
+                                            },
+                                            color = if (canCookRow) orange else muted,
                                             style = MaterialTheme.typography.labelMedium
                                         )
+                                        if (discovered) {
+                                            val summary = if (recipe.category == "meal" && resultItem != null)
+                                                MealRules.summary(MealRules.buff(resultItem, selectedChef)) else recipe.description.orEmpty()
+                                            Text(summary, color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
+                                if (discovered) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        recipe.ingredients.forEach { (id, quantity) ->
+                                            val avail = craftingService.availableForCraft(id)
+                                            val enough = avail >= quantity
+                                            val chipColor = if (enough) FieldMenuDesign.mint else FieldMenuDesign.coral
+                                            Surface(
+                                                color = FieldMenuDesign.deepCard,
+                                                shape = RoundedCornerShape(6.dp),
+                                                border = BorderStroke(1.dp, chipColor.copy(alpha = if (enough) 0.35f else 0.65f))
+                                            ) {
+                                                Text(
+                                                    "${inventoryService.itemDisplayName(id)} $avail/$quantity" + if (enough) " ✓" else "",
+                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = if (enough) text else FieldMenuDesign.coral
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -491,8 +582,55 @@ fun DesktopCookingScreen(
                         true
                     } else false
                 }
+                Key.C -> {
+                    val target = selectedRecipe
+                    if (pendingMeal == null && feedback == null && !preparing && target != null) {
+                        val batch = if (target.category == "snack") 1 else (batchAmounts[target.id] ?: 1)
+                        if (craftingService.canCook(target, batch)) {
+                            val outcome = craftingService.cookMeal(target.id, selectedChef, batch)
+                            feedback = outcome.message
+                            onPlayAudio(if (outcome is CraftingOutcome.Success) "cooking_sizzle" else "error")
+                            true
+                        } else false
+                    } else false
+                }
+                Key.E -> {
+                    val target = selectedRecipe
+                    if (pendingMeal == null && feedback == null && !preparing && target != null &&
+                        target.category == "meal" && onCookAndEat != null
+                    ) {
+                        val batch = batchAmounts[target.id] ?: 1
+                        if (craftingService.canCook(target, batch)) {
+                            fun prepareShortcut(replace: Boolean) {
+                                preparing = true
+                                scope.launch {
+                                    try {
+                                        val result = onCookAndEat(target.id, selectedChef, batch, replace)
+                                        feedback = when (result) {
+                                            is ItemUseController.Result.Success -> {
+                                                onPlayAudio("cooking_sizzle")
+                                                result.message
+                                            }
+                                            is ItemUseController.Result.Failure -> {
+                                                onPlayAudio("error")
+                                                result.message
+                                            }
+                                        }
+                                    } finally { preparing = false }
+                                }
+                            }
+                            if (session.activeMealBuff != null) pendingMeal = { prepareShortcut(true) }
+                            else prepareShortcut(false)
+                            true
+                        } else false
+                    } else false
+                }
                 Key.Escape -> {
-                    onBack()
+                    when {
+                        pendingMeal != null -> pendingMeal = null
+                        feedback != null -> feedback = null
+                        else -> onBack()
+                    }
                     true
                 }
                 else -> false

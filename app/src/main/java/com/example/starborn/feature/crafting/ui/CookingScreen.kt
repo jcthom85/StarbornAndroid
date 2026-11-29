@@ -108,13 +108,21 @@ fun CookingScreen(
 
     // Active meal replacement confirmation dialog
     pendingMeal?.let { action ->
+        val comparisonLine = selectedRecipe?.let { craftingService.mealComparison(it) }
         AlertDialog(
             onDismissRequest = { pendingMeal = null },
             containerColor = FieldMenuDesign.panel,
             titleContentColor = text,
             textContentColor = muted,
             title = { Text("Replace your active meal?") },
-            text = { Text("Cook and eat one portion now. This replaces your current Well-Fed bonus; any extra portions stay in your inventory.") },
+            text = {
+                Text(
+                    listOfNotNull(
+                        "Cook and eat one portion now. This replaces your current Well-Fed bonus; any extra portions stay in your inventory.",
+                        comparisonLine
+                    ).joinToString("\n\n")
+                )
+            },
             confirmButton = {
                 TextButton(onClick = { pendingMeal = null; action() }) {
                     Text("Replace meal", color = orange, fontWeight = FontWeight.Bold)
@@ -304,10 +312,18 @@ fun CookingScreen(
                             }
                         }
                         Column(Modifier.weight(1f)) {
+                            val hearths = craftingService.discoveredHearthCount()
+                            val seasoned = craftingService.isSeasonedGalleyUnlocked()
                             Text(
-                                text = "COOKING STATION",
+                                text = if (seasoned) {
+                                    "COOKING STATION · SEASONED GALLEY (25% MASTERWORK)"
+                                } else {
+                                    "COOKING STATION · HEARTHS $hearths/${CraftingService.SEASONED_GALLEY_HEARTHS}"
+                                },
                                 color = orange.copy(alpha = 0.85f),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = source ?: "Cooking",
@@ -808,7 +824,7 @@ fun CookingScreen(
                                     } else if (snack) {
                                         "Equippable combat snack"
                                     } else {
-                                        "Yield: ${recipe.resultQuantity * batch} portion${if (recipe.resultQuantity * batch == 1) "" else "s"} · +15% masterwork chance"
+                                        "Yield: ${recipe.resultQuantity * batch} portion${if (recipe.resultQuantity * batch == 1) "" else "s"} · +${craftingService.masterworkPercent()}% masterwork chance"
                                     },
                                     color = muted,
                                     style = MaterialTheme.typography.labelSmall

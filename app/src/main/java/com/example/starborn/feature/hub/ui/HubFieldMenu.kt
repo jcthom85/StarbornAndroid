@@ -90,6 +90,7 @@ internal fun HubFieldMenu(
         activeQuests = ui.questLogActive, completedQuests = ui.questLogCompleted,
         minimap = null, fullMap = null, theme = ui.theme, isCurrentRoomDark = false,
         onMenuAction = viewModel::onMenuActionInvoked, creditsLabel = ui.progressionSummary.creditsLabel,
+        activeMeal = ui.activeMeal,
         inventoryItems = ui.inventoryPreview, equippedItems = ui.equippedItems, completedMilestones = ui.completedMilestones,
         equippedWeapons = ui.equippedWeapons,
         equippedArmors = ui.equippedArmors,

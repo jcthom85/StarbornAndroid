@@ -1160,7 +1160,8 @@
       },
       "target": "self",
       "cooldown": 5
-    }
+    },
+    "unsellable": true
   },
   {
     "id": "mineral_trail_mix",
@@ -1181,9 +1182,11 @@
         "duration": 2
       },
       "target": "self",
-      "cooldown": 5
+      "cooldown": 5,
+      "restore_hp": 35
     },
-    "resale_value": 68
+    "resale_value": 68,
+    "unsellable": true
   },
   {
     "id": "comet_gummies",
@@ -1214,9 +1217,11 @@
         }
       ],
       "target": "self",
-      "cooldown": 5
+      "cooldown": 5,
+      "restore_hp": 40
     },
-    "resale_value": 97
+    "resale_value": 97,
+    "unsellable": true
   },
   {
     "id": "stellar_scone",
@@ -1234,7 +1239,9 @@
       "restore_hp": 85,
       "target": "self",
       "cooldown": 5
-    }
+    },
+    "unsellable": true,
+    "resale_value": 140
   },
   {
     "id": "void_jerky",
@@ -1258,7 +1265,8 @@
       },
       "target": "self",
       "cooldown": 5
-    }
+    },
+    "unsellable": true
   },
   {
     "id": "ion_poppers",
@@ -1282,7 +1290,8 @@
       },
       "target": "self",
       "cooldown": 5
-    }
+    },
+    "unsellable": true
   },
   {
     "id": "sunder_seeds",
@@ -1306,7 +1315,8 @@
       },
       "target": "self",
       "cooldown": 5
-    }
+    },
+    "unsellable": true
   },
   {
     "id": "pulse_citrus",
@@ -1329,9 +1339,11 @@
         "duration": 3
       },
       "target": "self",
-      "cooldown": 5
+      "cooldown": 5,
+      "restore_hp": 35
     },
-    "resale_value": 44
+    "resale_value": 44,
+    "unsellable": true
   },
   {
     "id": "iron_biscuit",
@@ -1353,7 +1365,8 @@
       },
       "target": "self",
       "cooldown": 5
-    }
+    },
+    "unsellable": true
   },
   {
     "id": "mindfruit_slice",
@@ -1372,19 +1385,27 @@
     "effect": {
       "buffs": [
         {
+          "stat": "focus",
+          "value": 6,
+          "duration": 3
+        },
+        {
           "stat": "accuracy",
           "value": 8,
-          "duration": 2
+          "duration": 3
         },
         {
           "stat": "crit_rate",
-          "value": 6,
-          "duration": 2
+          "value": 10,
+          "duration": 3
         }
       ],
       "target": "self",
-      "cooldown": 5
-    }
+      "cooldown": 5,
+      "restore_hp": 45
+    },
+    "unsellable": true,
+    "resale_value": 110
   },
   {
     "id": "rattle_pepper",
@@ -1404,11 +1425,14 @@
       "buff_stat": {
         "stat": "strength",
         "value": 8,
-        "duration": 2
+        "duration": 3
       },
       "target": "self",
-      "cooldown": 5
-    }
+      "cooldown": 5,
+      "restore_hp": 45
+    },
+    "unsellable": true,
+    "resale_value": 72
   },
   {
     "id": "slipstream_mochi",
@@ -1432,7 +1456,9 @@
       },
       "target": "self",
       "cooldown": 5
-    }
+    },
+    "unsellable": true,
+    "resale_value": 80
   },
   {
     "id": "shadow_kelp",
@@ -1456,7 +1482,8 @@
       },
       "target": "self",
       "cooldown": 5
-    }
+    },
+    "unsellable": true
   },
   {
     "id": "ember_broth",
@@ -1476,7 +1503,8 @@
       "restore_hp": 110,
       "target": "self",
       "cooldown": 5
-    }
+    },
+    "unsellable": true
   },
   {
     "id": "void_crisp",
@@ -1500,7 +1528,9 @@
       },
       "target": "self",
       "cooldown": 5
-    }
+    },
+    "unsellable": true,
+    "resale_value": 90
   },
   {
     "id": "keystone",
@@ -2202,14 +2232,15 @@
     "buy_price": 90,
     "rarity": "common",
     "effect": {
-      "restore_hp": 105,
+      "restore_hp": 90,
       "buffs": [
         {
           "stat": "defense",
           "value": 3,
           "duration": 2
         }
-      ]
+      ],
+      "target": "party"
     },
     "resale_value": 41
   },

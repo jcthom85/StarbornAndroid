@@ -5980,7 +5980,12 @@ class ExplorationController(
 
     private fun handleRestStopAction(action: RestStopAction) {
         if (action.cookSource != null || action.name.contains("cook", ignoreCase = true) || action.name.contains("kitchen", ignoreCase = true)) {
-            _uiState.value.currentRoom?.id?.let { sessionStore.setRoomState(it, "cooking_discovered", true) }
+            _uiState.value.currentRoom?.id?.let { roomId ->
+                val notices = craftingService.recordCookingStationVisit(roomId)
+                if (notices.isNotEmpty()) {
+                    postStatus(notices.joinToString(" · "))
+                }
+            }
             emitEvent(ExplorationEvent.OpenCooking(roomActivityTitle(cooking = true) ?: action.name))
         } else {
             val eventId = action.restEvent?.takeIf { it.isNotBlank() }

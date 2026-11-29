@@ -225,4 +225,68 @@ class CookingRefinementTest {
         assertTrue(crafting.salvageFor("power_lens_mk_i").isEmpty())
         assertEquals(0, crafting.availableForCraft("power_lens_mk_i"))
     }
+
+    @Test fun cookAndEatRoutesSingleTargetHealToMostInjuredPartyMemberAndRationSoupHealsAll() = runTest {
+        store.setPartyMembers(listOf("nova", "zeke"))
+        val novaMax = PartyHealth.maxHp(characters.getValue("nova"), store.state.value, items::get, assets.loadSkillNodes())
+        val zekeMax = PartyHealth.maxHp(characters.getValue("zeke"), store.state.value, items::get, assets.loadSkillNodes())
+        store.setPartyMemberHp("nova", novaMax)
+        store.setPartyMemberHp("zeke", 25)
+
+        // Single-target meal (Glowfish Broth: 140 HP) heals injured Zeke rather than full-HP Nova
+        inventory.restore(mapOf("raw_glowfish" to 2, "herb" to 1))
+        val cooked = use.cookAndEat("provision_glowfish_broth", "nova")
+        assertTrue(cooked is ItemUseController.Result.Success)
+        assertEquals(novaMax, store.state.value.partyMemberHp["nova"])
+        assertEquals(minOf(zekeMax, 25 + 140), store.state.value.partyMemberHp["zeke"])
+
+        // Ration Soup heals the entire party (90 HP each) and grants DEF +3 Well-Fed
+        store.setPartyMemberHp("nova", 30)
+        store.setPartyMemberHp("zeke", 20)
+        inventory.restore(mapOf("ration_pack" to 1, "herb" to 1))
+        val soup = use.cookAndEat("provision_ration_soup", "nova", replaceMeal = true)
+        assertTrue(soup is ItemUseController.Result.Success)
+        assertEquals(minOf(novaMax, 30 + 90), store.state.value.partyMemberHp["nova"])
+        assertEquals(minOf(zekeMax, 20 + 90), store.state.value.partyMemberHp["zeke"])
+        assertEquals(3, store.state.value.activeMealBuff?.defenseBonus)
+    }
+
+    @Test fun galleyMasteryUnlocksAtSixHearthsAndLateWorldSnacksDiscoverCleanly() {
+        assertEquals(15, crafting.masterworkPercent())
+        val lateSnacks = listOf(
+            "snack_rattle_pepper" to "foundry_obsidian_shelf_scale_02",
+            "snack_mindfruit_slice" to "orbital_customs_lounge",
+            "snack_stellar_scone" to "deep_anchor_chamber_scale_04"
+        )
+        for ((recipeId, roomId) in lateSnacks) {
+            val recipe = recipes.single { it.id == recipeId }
+            inventory.restore(recipe.ingredients)
+            assertFalse("$recipeId should require hearth discovery", crafting.canCook(recipe))
+            val notices = crafting.recordCookingStationVisit(roomId)
+            assertTrue(crafting.canCook(recipe))
+            assertTrue(crafting.cookMeal(recipeId) is CraftingOutcome.Success)
+            assertTrue(items.getValue(recipe.result).unsellable)
+            if (roomId == "foundry_obsidian_shelf_scale_02") {
+                assertTrue(notices.any { it.contains("Regional Recipe Discovered") })
+                assertTrue(CraftingService.FIRST_SPECIALTY_MILESTONE in store.state.value.completedMilestones)
+            }
+        }
+        listOf("pit_kitchen", "astra_common_room", "sector9_stream_falls").forEach {
+            crafting.recordCookingStationVisit(it)
+        }
+        assertEquals(6, crafting.discoveredHearthCount())
+        assertTrue(crafting.isSeasonedGalleyUnlocked())
+        assertEquals(25, crafting.masterworkPercent())
+        assertTrue(CraftingService.SEASONED_GALLEY_MILESTONE in store.state.value.completedMilestones)
+
+        // Verify Well-Fed expiry notice fires on 3rd battle completion
+        store.applyMealBuff(MealRules.buff(items.getValue("glowfish_broth"), "nova"))
+        assertNull(store.consumeExpiredMealNotice())
+        store.decrementMealBuffEncounter()
+        store.decrementMealBuffEncounter()
+        assertNull(store.consumeExpiredMealNotice())
+        store.decrementMealBuffEncounter()
+        assertEquals("Glowfish Broth", store.consumeExpiredMealNotice())
+        assertNull(store.consumeExpiredMealNotice())
+    }
 }

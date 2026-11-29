@@ -54,6 +54,24 @@ class SnackAbilityContractTest {
         }
     }
 
+    @Test fun craftedStabilizerSnacksHealAndApplyBuffsInSingleAction() {
+        for (id in listOf("mineral_trail_mix", "pulse_citrus", "comet_gummies", "rattle_pepper", "mindfruit_slice")) {
+            val item = requireNotNull(catalog.findItem(id))
+            assertTrue("$id must be unsellable", item.unsellable)
+            val expectedHeal = requireNotNull(item.effect?.restoreHp)
+            assertTrue("$id should restore self HP on activation", expectedHeal >= 35)
+            val inventory = InventoryService(catalog).apply { loadItems(); addItem(id) }
+            val engine = CombatEngine(statusRegistry = registry, random = kotlin.random.Random(1))
+            val processor = CombatActionProcessor(engine, registry, { null }, inventory::useItem, catalog::findItem, random = SeededCombatRandom(1))
+            val base = engine.beginEncounter(CombatSetup(listOf(player), listOf(enemy)))
+            val wounded = base.copy(combatants = base.combatants + ("player" to base.combatants.getValue("player").copy(hp = 100)))
+            val resolved = processor.execute(wounded, CombatAction.SnackUse("player", id)) { CombatReward() }
+            val updated = resolved.combatants.getValue("player")
+            assertEquals("$id should heal self on activation", 100 + expectedHeal, updated.hp)
+            assertTrue("$id should also apply its combat buffs", updated.buffs.isNotEmpty())
+        }
+    }
+
     @Test fun cometCritBuffIncreasesNormalWeaponCritsAcrossMatchedSeeds() {
         val effects = requireNotNull(catalog.findItem("comet_gummies")?.effect?.buffs)
         fun crits(buffed: Boolean): Int = (0..199).count { seed ->

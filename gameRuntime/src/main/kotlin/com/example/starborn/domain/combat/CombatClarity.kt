@@ -65,6 +65,8 @@ object CombatClarity {
                 "comet_gummies" -> "Best before basic weapon attacks; skills use their own crit rules."
                 "pulse_citrus" -> "Best early in a longer fight, when faster turns can repay the setup action."
                 "mineral_trail_mix" -> "Use before heavy incoming damage. Equipped HP applies without activation."
+                "rattle_pepper" -> "Best on physical strikers to boost Strength while topping off self HP."
+                "mindfruit_slice" -> "Boosts Focus for skills along with accuracy and weapon crit; skills use their own crit rules."
                 else -> null
             }
         ).joinToString("\n")
