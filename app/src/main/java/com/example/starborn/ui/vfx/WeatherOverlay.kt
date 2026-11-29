@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -796,19 +797,31 @@ fun SteamEffect(
     }
 }
 
+private object SteamJetFrameCache {
+    @Volatile
+    var frames: List<ImageBitmap>? = null
+}
+
 @Composable
 private fun rememberSteamJetFrames(): List<ImageBitmap> {
-    val context = LocalContext.current
-    return remember(context) {
-        (0 until 48).mapNotNull { idx ->
-            val path = String.format("images/vfx/steam_jet/steam_frame_%02d.png", idx)
-            runCatching {
-                context.assets.open(path).use { stream ->
-                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                }
-            }.getOrNull()
+    val context = LocalContext.current.applicationContext
+    var frames by remember { mutableStateOf(SteamJetFrameCache.frames.orEmpty()) }
+    LaunchedEffect(context) {
+        if (frames.isEmpty()) {
+            val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                SteamJetFrameCache.frames ?: (0 until 48).mapNotNull { idx ->
+                    val path = String.format("images/vfx/steam_jet/steam_frame_%02d.png", idx)
+                    runCatching {
+                        context.assets.open(path).use { stream ->
+                            BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                        }
+                    }.getOrNull()
+                }.also { SteamJetFrameCache.frames = it }
+            }
+            frames = loaded
         }
     }
+    return frames
 }
 
 @Composable

@@ -108,7 +108,7 @@ private val TitleCyan = Color(0xFF63E6FF)
 private val TitlePanel = Color(0xFF061018)
 private val TitleText = Color(0xFFF7FBFF)
 private val TitleMutedText = Color(0xFFD7EAF4)
-private const val TITLE_LOAD_BLACKOUT_HOLD_MS = 1400L
+private const val TITLE_LOAD_BLACKOUT_HOLD_MS = 120L
 
 @Composable
 fun MainMenuScreen(
@@ -683,6 +683,7 @@ fun MainMenuScreen(
                     }
                 },
                 onDismiss = { saveLoadMode = null },
+                onSlotsChanged = { viewModel.refreshSlots() },
                 accentColor = accentColor,
                 panelColor = panelColor,
                 borderColor = borderColor,

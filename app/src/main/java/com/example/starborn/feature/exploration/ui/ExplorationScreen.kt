@@ -1578,8 +1578,9 @@ fun ExplorationScreen(
             val trackedQuest = uiState.questLogActive.firstOrNull { it.id == uiState.trackedQuestId }
             MenuOverlay(
                 selectedTab = uiState.menuTab,
-                // Bundled guides remain available in normal release builds, independently of debug tools.
-                onOpenWalkthrough = { walkthroughVisible = true },
+                onOpenWalkthrough = if (com.example.starborn.BuildConfig.ENABLE_SCENARIO_MENU) {
+                    { walkthroughVisible = true }
+                } else null,
                 isTinkeringTutorialActive = uiState.isTinkeringTutorialActive,
                 isGearTutorialActive = uiState.isGearTutorialActive,
                 onSelectTab = { viewModel.selectMenuTab(it) },
@@ -1760,6 +1761,9 @@ fun ExplorationScreen(
                     }
                 },
                 onDismiss = { if (!saveDialogBusy) { saveLoadMode = null; saveDialogError = null } },
+                onSlotsChanged = {
+                    coroutineScope.launch { slotSummaries = viewModel.fetchSaveSlots() }
+                },
                 accentColor = FieldMenuDesign.cyan,
                 panelColor = FieldMenuDesign.panel,
                 borderColor = FieldMenuDesign.border.copy(alpha = 0.45f),
@@ -1776,7 +1780,7 @@ fun ExplorationScreen(
             )
         }
 
-        if (walkthroughVisible) {
+        if (walkthroughVisible && com.example.starborn.BuildConfig.ENABLE_SCENARIO_MENU) {
             com.example.starborn.feature.playtest.WalkthroughViewer(
                 worldId = uiState.currentWorld?.id,
                 roomId = uiState.currentRoom?.id,

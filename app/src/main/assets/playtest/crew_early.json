@@ -231,7 +231,7 @@
     "ration_pack": 14,
     "medkit_i": 7,
     "mine_access_badge": 1,
-    "wiring_bundle": 5,
+    "wiring_bundle": 3,
     "hydraulic_fluid": 1,
     "heavy_gear": 1,
     "beast_meat": 3,
@@ -255,7 +255,7 @@
     "gh0st_phaseweave_jacket": 1,
     "vital_signet": 1,
     "the_lens": 1,
-    "power_cell": 2
+    "power_cell": 3
   },
   "equippedItems": {},
   "equippedWeapons": {
@@ -1478,6 +1478,9 @@
     ],
     "the_beast": [
       "shock"
+    ],
+    "aero_drone": [
+      "physical"
     ],
     "heavy_mech": [
       "shock"

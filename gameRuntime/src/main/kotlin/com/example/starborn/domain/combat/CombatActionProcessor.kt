@@ -757,7 +757,7 @@ class CombatActionProcessor(
         val stateWithCooldown = state.copy(combatants = state.combatants + (action.actorId to updatedActor))
 
         val targetType = effect.target?.trim()?.lowercase()
-        val resolvedTargetId = if (hasDamage || targetType == "ally" || targetType == "enemy") {
+        val resolvedTargetId = if (targetType == "ally" || targetType == "enemy" || (hasDamage && targetType != "self")) {
             action.targetId ?: action.actorId
         } else {
             action.actorId

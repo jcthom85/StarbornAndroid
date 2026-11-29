@@ -14,11 +14,16 @@ import com.example.starborn.domain.inventory.GearRules
 import com.example.starborn.domain.inventory.ModEquipmentRules
 import com.example.starborn.domain.inventory.ItemCatalog
 import com.example.starborn.domain.movement.EnemyPartyRuntimeState
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Locale
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 import androidx.datastore.core.CorruptionException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -102,12 +107,139 @@ class GameSessionPersistence(
         backupsFor(autosaveFile).forEach { it.delete() }
     }
 
+    /**
+     * Packages all non-empty manual slots, quicksave, and autosave into a portable `.starborn`
+     * ZIP archive so players can back up saves across device upgrades or package ID cutovers.
+     */
+    suspend fun exportBackupArchive(): ByteArray {
+        val entries = linkedMapOf<String, ByteArray>()
+        val autosaveProto = autosaveStore.data.first()
+        if (autosaveProto != GameSessionProto.getDefaultInstance()) {
+            entries[BACKUP_AUTOSAVE_ENTRY] = autosaveProto.toByteArray()
+        }
+        val quicksaveProto = quickSaveStore.data.first()
+        if (quicksaveProto != GameSessionProto.getDefaultInstance()) {
+            entries[BACKUP_QUICKSAVE_ENTRY] = quicksaveProto.toByteArray()
+        }
+        for (slot in SessionSaveRepository.MANUAL_SLOTS) {
+            val proto = slotStore(slot).readProto()
+            if (proto != null && proto != GameSessionProto.getDefaultInstance()) {
+                entries["slot_$slot.pb"] = proto.toByteArray()
+            }
+        }
+        if (entries.isEmpty()) {
+            val currentProto = dataStore.data.first()
+            if (currentProto != GameSessionProto.getDefaultInstance()) {
+                entries[BACKUP_AUTOSAVE_ENTRY] = currentProto.toByteArray()
+            }
+        }
+        if (entries.isEmpty()) {
+            throw IllegalStateException("No saved progress available to export yet.")
+        }
+
+        val manifest = JSONObject()
+            .put("format", "starborn-save-backup")
+            .put("version", 1)
+            .put("exportedAtMs", System.currentTimeMillis())
+            .put("entryCount", entries.size)
+            .toString()
+            .toByteArray(Charsets.UTF_8)
+
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zip ->
+            zip.putNextEntry(ZipEntry("manifest.json"))
+            zip.write(manifest)
+            zip.closeEntry()
+            entries.forEach { (name, payload) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(payload)
+                zip.closeEntry()
+            }
+        }
+        return out.toByteArray()
+    }
+
+    /**
+     * Validates all `.pb` entries in a portable `.starborn` backup archive before atomically
+     * writing them into local slots, quicksave, and autosave. Returns imported slot count.
+     */
+    suspend fun importBackupArchive(bytes: ByteArray): Int {
+        if (bytes.isEmpty()) throw IllegalArgumentException("Backup file is empty.")
+        var parsedAutosave: GameSessionProto? = null
+        var parsedQuicksave: GameSessionProto? = null
+        val parsedSlots = linkedMapOf<Int, GameSessionProto>()
+        var totalBytesRead = 0L
+        val slotRegex = Regex("""^slot_(\d+)\.pb$""")
+
+        try {
+            ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+                var entry = zip.nextEntry
+                while (entry != null) {
+                    if (!entry.isDirectory) {
+                        val entryBytes = zip.readBytes()
+                        totalBytesRead += entryBytes.size
+                        if (totalBytesRead > MAX_BACKUP_ARCHIVE_BYTES) {
+                            throw IllegalArgumentException("Backup archive exceeds safe size limit.")
+                        }
+                        val name = entry.name.substringAfterLast('/')
+                        when {
+                            name == BACKUP_AUTOSAVE_ENTRY -> {
+                                val proto = GameSessionProto.parseFrom(entryBytes)
+                                if (proto != GameSessionProto.getDefaultInstance()) parsedAutosave = proto
+                            }
+                            name == BACKUP_QUICKSAVE_ENTRY -> {
+                                val proto = GameSessionProto.parseFrom(entryBytes)
+                                if (proto != GameSessionProto.getDefaultInstance()) parsedQuicksave = proto
+                            }
+                            slotRegex.matches(name) -> {
+                                val slotNum = slotRegex.matchEntire(name)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                                if (slotNum != null && slotNum in SessionSaveRepository.MANUAL_SLOTS) {
+                                    val proto = GameSessionProto.parseFrom(entryBytes)
+                                    if (proto != GameSessionProto.getDefaultInstance()) {
+                                        parsedSlots[slotNum] = proto
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    zip.closeEntry()
+                    entry = zip.nextEntry
+                }
+            }
+        } catch (e: IllegalArgumentException) {
+            throw e
+        } catch (e: Exception) {
+            throw IllegalArgumentException("Invalid or corrupted Starborn save backup file.", e)
+        }
+
+        val importedCount = (if (parsedAutosave != null) 1 else 0) +
+            (if (parsedQuicksave != null) 1 else 0) +
+            parsedSlots.size
+        if (importedCount == 0) {
+            throw IllegalArgumentException("No valid Starborn save slots found in backup file.")
+        }
+
+        parsedAutosave?.let { proto ->
+            autosaveStore.updateWithBackup(autosaveFile) { proto }
+        }
+        parsedQuicksave?.let { proto ->
+            quickSaveStore.updateWithBackup(quickSaveFile) { proto }
+        }
+        parsedSlots.forEach { (slot, proto) ->
+            slotStore(slot).write { proto }
+        }
+        return importedCount
+    }
+
     private fun slotStore(slot: Int): SlotStore = slotStoreFor(fileForName("game_session_slot$slot.pb"))
 
     companion object {
         private const val DATASTORE_FILE = "game_session.pb"
         private const val AUTOSAVE_FILE = "game_session_autosave.pb"
         private const val QUICKSAVE_FILE = "game_session_quicksave.pb"
+        private const val BACKUP_AUTOSAVE_ENTRY = "autosave.pb"
+        private const val BACKUP_QUICKSAVE_ENTRY = "quicksave.pb"
+        private const val MAX_BACKUP_ARCHIVE_BYTES = 32L * 1024L * 1024L
 
         private val storeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val sharedStores = java.util.concurrent.ConcurrentHashMap<String, DataStore<GameSessionProto>>()
@@ -167,6 +299,19 @@ private data class SlotStore(
                 val recovered = newestValidBackup(file) ?: throw error
                 writeProto(file, recovered)
                 GameSessionSlotInfo(recovered.toState(), recovered.lastSavedMs.takeIf { it > 0 })
+            }
+        }
+
+    suspend fun readProto(): GameSessionProto? =
+        mutex.withLock {
+            if (!file.exists()) return null
+            try {
+                file.inputStream().use { input ->
+                    val proto = GameSessionSerializer.readFrom(input)
+                    proto.takeUnless { it == GameSessionProto.getDefaultInstance() }
+                }
+            } catch (_: CorruptionException) {
+                newestValidBackup(file)
             }
         }
 

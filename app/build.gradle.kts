@@ -86,18 +86,16 @@ android {
         noCompress += listOf("mp3", "wav", "ogg")
     }
     sourceSets {
-        getByName("main") {
-            assets.srcDir(layout.buildDirectory.dir("generated/playtestGuideAssets").get().asFile)
-        }
+        val playtestGuideDir = layout.buildDirectory.dir("generated/playtestGuideAssets").get().asFile
         getByName("debug") {
-            assets.srcDirs("src/debug/assets", "../world_assets/src/main/assets")
+            assets.srcDirs("src/debug/assets", "../world_assets/src/main/assets", playtestGuideDir)
         }
         getByName("playtest") {
-            assets.srcDirs("src/debug/assets", "../world_assets/src/main/assets")
+            assets.srcDirs("src/debug/assets", "../world_assets/src/main/assets", playtestGuideDir)
         }
         getByName("release") {
             if (providers.gradleProperty("enablePlaytestScenarios").orNull?.toBooleanStrictOrNull() == true) {
-                assets.srcDir("src/debug/assets")
+                assets.srcDirs("src/debug/assets", playtestGuideDir)
             }
         }
     }

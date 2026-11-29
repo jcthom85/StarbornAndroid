@@ -6,7 +6,7 @@
   "playerLevel": 10,
   "playerXp": 21160,
   "playerAp": 44,
-  "playerCredits": 4068,
+  "playerCredits": 4158,
   "partyMemberXp": {
     "nova": 21160,
     "zeke": 21160,
@@ -20,10 +20,10 @@
     "gh0st": 10
   },
   "partyMemberHp": {
-    "nova": 396,
-    "zeke": 527,
-    "orion": 379,
-    "gh0st": 368
+    "nova": 364,
+    "zeke": 449,
+    "orion": 385,
+    "gh0st": 283
   },
   "trackedQuestId": "w6_mq26",
   "activeQuests": [
@@ -217,7 +217,9 @@
     "ms_w6_access_unlocked"
   ],
   "learnedSchematics": [
-    "repair_cryo_inductor"
+    "repair_cryo_inductor",
+    "mod_thermite_core",
+    "mod_orbital_deflector"
   ],
   "viewedSchematics": [],
   "unlockedSkills": [
@@ -312,7 +314,7 @@
     "ration_pack": 14,
     "medkit_i": 7,
     "mine_access_badge": 1,
-    "wiring_bundle": 5,
+    "wiring_bundle": 3,
     "hydraulic_fluid": 1,
     "heavy_gear": 1,
     "beast_meat": 3,
@@ -1954,6 +1956,9 @@
     "the_beast": [
       "shock"
     ],
+    "aero_drone": [
+      "physical"
+    ],
     "heavy_mech": [
       "shock"
     ],
@@ -1970,9 +1975,28 @@
       "shock"
     ],
     "titan_walker_boss": [
+      "shock",
+      "source"
+    ],
+    "orbital_fighter": [
       "shock"
     ],
-    "firewall_construct": [
+    "customs_screener": [
+      "shock"
+    ],
+    "null_g_drone": [
+      "shock"
+    ],
+    "compliance_officer": [
+      "source"
+    ],
+    "prism_surveyor": [
+      "shock"
+    ],
+    "directive_conductor": [
+      "shock"
+    ],
+    "compliance_avatar": [
       "shock"
     ]
   },

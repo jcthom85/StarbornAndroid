@@ -116,7 +116,7 @@ fun rememberCachedAssetPainterOrNull(
 fun rememberAssetPainter(
     imagePath: String?,
     fallback: Painter = painterResource(R.drawable.main_menu_background),
-    async: Boolean = false
+    async: Boolean = true
 ): Painter {
     return rememberCachedAssetPainterOrNull(imagePath, async = async) ?: fallback
 }

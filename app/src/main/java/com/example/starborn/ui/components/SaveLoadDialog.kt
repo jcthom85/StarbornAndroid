@@ -55,10 +55,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import com.example.starborn.R
+import com.example.starborn.domain.session.GameSessionPersistence
 import com.example.starborn.feature.mainmenu.SaveSlotSummary
 import com.example.starborn.ui.background.rememberAssetPainter
+import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SaveLoadDialog(
@@ -78,17 +88,75 @@ fun SaveLoadDialog(
     highContrast: Boolean = false,
     confirmLoad: Boolean = false,
     busy: Boolean = false,
-    errorMessage: String? = null
+    errorMessage: String? = null,
+    onSlotsChanged: () -> Unit = {}
 ) {
-    val requestSave: (Int) -> Unit = { if (!busy) onSave(it) }
-    val requestLoad: (Int) -> Unit = { if (!busy) onLoad(it) }
-    val requestDelete: (Int) -> Unit = { if (!busy) onDelete(it) }
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    val backupPersistence = remember(context) {
+        GameSessionPersistence(File(context.filesDir, "datastore"))
+    }
+    var backupStatusMessage by remember { mutableStateOf<String?>(null) }
+    var backupBusy by remember { mutableStateOf(false) }
+    val effectiveBusy = busy || backupBusy
+    val requestSave: (Int) -> Unit = { if (!effectiveBusy) onSave(it) }
+    val requestLoad: (Int) -> Unit = { if (!effectiveBusy) onLoad(it) }
+    val requestDelete: (Int) -> Unit = { if (!effectiveBusy) onDelete(it) }
     val isSave = mode.equals("save", ignoreCase = true)
     val title = if (isSave) "Save Data" else "Load Data"
     val kicker = if (isSave) "Choose a slot for your progress." else "Choose a saved game to resume."
     val actionLabel = if (isSave) "Save" else "Load"
     val solidPanel = if (highContrast) Color.Black else if (modern) panelColor else Color(0xFF07111A)
     var confirmAction by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            backupBusy = true
+            backupStatusMessage = null
+            try {
+                val archive = withContext(Dispatchers.IO) { backupPersistence.exportBackupArchive() }
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(archive) }
+                        ?: error("Unable to open destination file.")
+                }
+                backupStatusMessage = "Backup exported (${archive.size / 1024} KB)."
+            } catch (e: Exception) {
+                backupStatusMessage = e.message ?: "Backup export failed."
+            } finally {
+                backupBusy = false
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        confirmAction = "Import Save Backup?\nMatching slots in the backup file will replace local save data." to {
+            scope.launch {
+                backupBusy = true
+                backupStatusMessage = null
+                try {
+                    val bytes = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                            ?: error("Unable to read selected backup file.")
+                    }
+                    val count = withContext(Dispatchers.IO) {
+                        backupPersistence.importBackupArchive(bytes)
+                    }
+                    onSlotsChanged()
+                    backupStatusMessage = "Restored $count save slot(s) from backup."
+                } catch (e: Exception) {
+                    backupStatusMessage = e.message ?: "Backup import failed."
+                } finally {
+                    backupBusy = false
+                }
+            }
+        }
+    }
 
     Box(
         modifier = modifier
@@ -190,8 +258,9 @@ fun SaveLoadDialog(
                             )
                         )
                 )
-                if (busy) Text(if (isSave) "Saving..." else "Working...", color = textColor, style = MaterialTheme.typography.bodyMedium)
+                if (effectiveBusy) Text(if (backupBusy) "Transferring backup..." else if (isSave) "Saving..." else "Working...", color = textColor, style = MaterialTheme.typography.bodyMedium)
                 errorMessage?.let { Text(it, color = Color(0xFFFFAA90), style = MaterialTheme.typography.bodyMedium) }
+                backupStatusMessage?.let { Text(it, color = accentColor, style = MaterialTheme.typography.bodySmall) }
                 LazyColumn(
                     modifier = Modifier
                         .weight(1f)
@@ -222,11 +291,51 @@ fun SaveLoadDialog(
                             actionLabel = actionLabel,
                             largeTargets = largeTargets,
                             highContrast = highContrast,
-                            busy = busy
+                            busy = effectiveBusy
                         )
                     }
                 }
                 HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = { exportLauncher.launch("starborn_saves_backup.starborn") },
+                        enabled = !effectiveBusy,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Upload,
+                            contentDescription = null,
+                            tint = accentColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Export Backup",
+                            color = textColor,
+                            modifier = Modifier.padding(start = 6.dp)
+                        )
+                    }
+                    TextButton(
+                        onClick = { importLauncher.launch(arrayOf("*/*")) },
+                        enabled = !effectiveBusy,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Download,
+                            contentDescription = null,
+                            tint = accentColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Import Backup",
+                            color = textColor,
+                            modifier = Modifier.padding(start = 6.dp)
+                        )
+                    }
+                }
             }
         }
 
