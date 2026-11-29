@@ -10,11 +10,7 @@ data class FishingData(
     val lures: List<FishingLure> = emptyList(),
     val zones: Map<String, List<FishingCatchDefinition>> = emptyMap(),
     @Json(name = "fish_behaviors")
-    val fishBehaviors: Map<String, FishBehaviorDefinition> = emptyMap(),
-    @Json(name = "minigame_rules")
-    val minigameRules: Map<String, FishingMinigameRule> = emptyMap(),
-    @Json(name = "victory_screen")
-    val victoryScreen: VictoryScreenConfig? = null
+    val fishBehaviors: Map<String, FishBehaviorDefinition> = emptyMap()
 )
 
 @JsonClass(generateAdapter = true)
@@ -65,23 +61,6 @@ data class FishBehaviorDefinition(
     val stamina: Double = 10.0,
     @Json(name = "fight_style")
     val fightStyle: String? = null
-)
-
-@JsonClass(generateAdapter = true)
-data class FishingMinigameRule(
-    @Json(name = "target_size")
-    val targetSize: Double = 0.3,
-    @Json(name = "bar_speed")
-    val barSpeed: Double = 1.0
-)
-
-@JsonClass(generateAdapter = true)
-data class VictoryScreenConfig(
-    @Json(name = "show_on_success")
-    val showOnSuccess: Boolean = true,
-    @Json(name = "show_on_failure")
-    val showOnFailure: Boolean = false,
-    val contents: List<String> = emptyList()
 )
 
 @JsonClass(generateAdapter = true)

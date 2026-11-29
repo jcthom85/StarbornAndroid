@@ -53,11 +53,6 @@ class FishingServiceTest {
             fishBehaviors = mapOf(
                 "gentle_wobble" to FishBehaviorDefinition(pattern = FishPattern.SINE, basePull = 0.3, burstPull = 0.0, stamina = 8.0),
                 "steady_pull" to FishBehaviorDefinition(pattern = FishPattern.LINEAR, basePull = 0.5, burstPull = 0.2, stamina = 12.0)
-            ),
-            minigameRules = mapOf(
-                "easy" to FishingMinigameRule(targetSize = 0.4, barSpeed = 1.2),
-                "medium" to FishingMinigameRule(targetSize = 0.25, barSpeed = 1.8),
-                "hard" to FishingMinigameRule(targetSize = 0.15, barSpeed = 2.4)
             )
         )
 
@@ -151,10 +146,51 @@ class FishingServiceTest {
     }
 
     @Test
-    fun `minigame difficulty derived from rod power`() {
-        assertEquals(FishingDifficulty.HARD, fishingService.minigameDifficultyForRod(rod))
-        assertEquals(FishingDifficulty.MEDIUM, fishingService.minigameDifficultyForRod(rod.copy(fishingPower = 2.1)))
-        assertEquals(FishingDifficulty.EASY, fishingService.minigameDifficultyForRod(rod.copy(fishingPower = 3.2)))
+    fun `preferredLure favors best local native lure and skips salvage lure unless pinned`() {
+        val glimmer = FishingLure(id = "shiny_lure", name = "Glimmer Lure", rarityBonus = 0.2, zoneBonuses = mapOf("forest" to 2))
+        val biolum = FishingLure(id = "bioluminescent_lure", name = "Bioluminescent Lure", rarityBonus = 0.6, zoneBonuses = mapOf("well" to 4))
+        val magnet = FishingLure(id = "salvage_lure", name = "Magnetic Salvage Lure", rarityBonus = 0.0, zoneBonuses = mapOf("forest" to 4))
+        every { fishingAssetDataSource.loadFishingData() } returns FishingData(
+            rods = listOf(rod),
+            lures = listOf(lure, glimmer, biolum, magnet),
+            zones = mapOf("forest" to listOf(commonCatch, rareCatch))
+        )
+        val store = com.example.starborn.domain.session.GameSessionStore()
+        val service = FishingService(fishingAssetDataSource, inventoryService, zeroRandom(), sessionStore = store)
+
+        assertEquals("bioluminescent_lure", service.preferredLure("well")?.id)
+        assertEquals("shiny_lure", service.preferredLure("forest")?.id.takeIf { it == "shiny_lure" } ?: "bioluminescent_lure")
+
+        service.rememberGear("lure", "salvage_lure")
+        assertEquals("salvage_lure", service.preferredLure("forest")?.id)
+    }
+
+    @Test
+    fun `salvage lure shifts catch distribution strongly toward workshop salvage`() {
+        val scrapCatch = FishingCatchDefinition(itemId = "scrap_metal", weight = 8, rarity = FishingRarity.COMMON)
+        val wireCatch = FishingCatchDefinition(itemId = "wiring_bundle", weight = 3, rarity = FishingRarity.COMMON)
+        val fishCatch = FishingCatchDefinition(itemId = "raw_glowfish", weight = 75, rarity = FishingRarity.COMMON)
+        val bootCatch = FishingCatchDefinition(itemId = "old_boot", weight = 12, rarity = FishingRarity.JUNK)
+        val magnet = FishingLure(
+            id = "salvage_lure",
+            name = "Magnetic Salvage Lure",
+            attracts = listOf("scrap_metal", "wiring_bundle"),
+            zoneBonuses = mapOf("drain" to 4)
+        )
+        every { fishingAssetDataSource.loadFishingData() } returns FishingData(
+            rods = listOf(rod),
+            lures = listOf(lure, magnet),
+            zones = mapOf("drain" to listOf(fishCatch, bootCatch, scrapCatch, wireCatch))
+        )
+        val rng = Random(42)
+        val service = FishingService(fishingAssetDataSource, inventoryService, rng, sessionStore = null)
+        val zone = requireNotNull(service.getFishingZone("drain"))
+        var salvageHits = 0
+        repeat(400) {
+            val enc = requireNotNull(service.prepareEncounter(zone, rod, magnet))
+            if (enc.catch.itemId in setOf("scrap_metal", "wiring_bundle")) salvageHits++
+        }
+        org.junit.Assert.assertTrue("Expected >45% salvage hits with Magnetic Salvage Lure, got ${salvageHits / 4.0}%", salvageHits > 180)
     }
 
     private fun zeroRandom(): Random = object : Random() {

@@ -3682,7 +3682,7 @@ class ExplorationController(
         }
     }
 
-    fun onFishingResult(result: FishingResultPayload) {
+    fun onFishingResult(result: FishingResultPayload, restoreAudio: Boolean = true) {
         if (result.success && !result.itemId.isNullOrBlank()) {
             val itemId = result.itemId
             val quantity = (result.quantity ?: 1).coerceAtLeast(1)
@@ -3697,8 +3697,10 @@ class ExplorationController(
             postStatus(message)
             triggerPlayerAction("fishing_failed")
         }
-        emitAudioCommands(audioRouter.restoreLayer(AudioCueType.MUSIC))
-        emitAudioCommands(audioRouter.restoreLayer(AudioCueType.AMBIENT))
+        if (restoreAudio) {
+            emitAudioCommands(audioRouter.restoreLayer(AudioCueType.MUSIC))
+            emitAudioCommands(audioRouter.restoreLayer(AudioCueType.AMBIENT))
+        }
     }
 
     fun openMapLegend() {
@@ -6551,7 +6553,12 @@ class ExplorationController(
         action.discoveryMessage?.takeIf { it.isNotBlank() }?.let(::showInspection)
         stateKey?.let { setRoomStateValue(roomId, it, true) }
 
-        val validItems = action.items.filter { it.isNotBlank() }
+        val validItems = action.items.filter { rawId ->
+            if (rawId.isBlank()) return@filter false
+            val catalogType = inventoryService.catalogItem(rawId)?.type?.lowercase()
+            val duplicateTackle = (catalogType == "fishing_lure" || catalogType == "fishing_rod") && inventoryService.hasItem(rawId)
+            !duplicateTackle
+        }
         val sequenceId = "container_${UUID.randomUUID()}"
         val grantedDisplayNames = mutableListOf<String>()
 

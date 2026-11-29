@@ -12196,7 +12196,7 @@
         "type": "container",
         "state_key": "w2_sea_cavern_chest_opened",
         "items": [
-          "bioluminescent_lure",
+          "wiring_bundle",
           "tideglass_delight",
           "burn_salve"
         ],

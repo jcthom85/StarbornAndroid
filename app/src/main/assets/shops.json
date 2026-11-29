@@ -391,7 +391,8 @@
         "pulse_grenade",
         "battery_pack",
         "scrap_metal",
-        "wiring_bundle"
+        "wiring_bundle",
+        "mystery_lure"
       ],
       "rules": {
         "types_in": [],
@@ -517,7 +518,6 @@
     "sells": {
       "items": [
         "painkillers",
-        "carbon_rod",
         "mystery_lure",
         "scrap_metal",
         "wiring_bundle",
@@ -710,7 +710,8 @@
         "zeke_maul_gauntlet",
         "zeke_bulwark_plate",
         "battery",
-        "adaptive_padding"
+        "adaptive_padding",
+        "carbon_rod"
       ],
       "rules": {
         "types_in": [],

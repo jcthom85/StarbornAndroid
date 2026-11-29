@@ -307,4 +307,46 @@ class FishingRefinementTest {
         assertEquals(1, inventory.snapshot()["basic_lure"])
         assertEquals(1, inventory.snapshot()["salvage_lure"])
     }
+
+    @Test fun cleanWaterAnglerUpgradesMasteryToEveryTwoCleanCatchesAndProtectsTackle() {
+        for (rod in data.rods) {
+            val item = items.getValue(rod.id)
+            assertTrue("${rod.id} must be unsellable", item.unsellable)
+            assertEquals("fishing_rod", item.type)
+        }
+        for (lure in data.lures) {
+            val item = items.getValue(lure.id)
+            assertTrue("${lure.id} must be unsellable", item.unsellable)
+            assertEquals("fishing_lure", item.type)
+        }
+        val medallion = items.getValue("angler_field_medallion")
+        assertTrue(medallion.unsellable)
+        assertEquals("accessory", medallion.equipment?.slot)
+
+        inventory.addItem("shiny_lure", 1)
+        data.zones.forEach { (zoneId, catches) ->
+            val native = catches.first { it.isNativeFish() }
+            service.secureCatch(FishingResult(native.itemId, 1, "Caught", zoneId = zoneId, cleanCatch = true))
+        }
+        assertEquals(1, inventory.snapshot()["shiny_lure"])
+        assertTrue("ms_fishing_clean_waters" in store.state.value.completedMilestones)
+
+        val currentProgress = store.state.value.fishingCleanCatchProgress
+        val neededForBonus = 2 - currentProgress
+        var lastResult: FishingResult? = null
+        repeat(neededForBonus) {
+            lastResult = service.secureCatch(FishingResult("raw_glowfish", 1, "Caught", zoneId = "sector9_stream", cleanCatch = true))
+        }
+        assertEquals(2, lastResult!!.cleanCatchThreshold)
+        assertEquals(1, lastResult!!.masteryBonusQuantity)
+        assertEquals(0, store.state.value.fishingCleanCatchProgress)
+
+        val stepOne = service.secureCatch(FishingResult("raw_glowfish", 1, "Caught", zoneId = "sector9_stream", cleanCatch = true))
+        assertEquals(0, stepOne.masteryBonusQuantity)
+        assertEquals(1, stepOne.cleanCatchProgress)
+        val stepTwo = service.secureCatch(FishingResult("raw_glowfish", 1, "Caught", zoneId = "sector9_stream", cleanCatch = true))
+        assertEquals(1, stepTwo.masteryBonusQuantity)
+        assertEquals(2, stepTwo.quantity)
+        assertEquals(0, stepTwo.cleanCatchProgress)
+    }
 }

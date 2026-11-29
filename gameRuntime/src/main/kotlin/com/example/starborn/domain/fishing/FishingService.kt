@@ -28,8 +28,14 @@ class FishingService(
         owned.firstOrNull { it.id == preferredId("rod") } ?: owned.maxByOrNull { it.fishingPower + it.stability }
     }
 
-    fun preferredLure(): FishingLure? = getAvailableLures().let { owned ->
-        owned.firstOrNull { it.id == preferredId("lure") } ?: owned.firstOrNull()
+    fun preferredLure(zoneId: String? = null): FishingLure? = getAvailableLures().let { owned ->
+        owned.firstOrNull { it.id == preferredId("lure") }
+            ?: owned.filterNot { it.id.equals("salvage_lure", ignoreCase = true) }
+                .maxByOrNull { lure ->
+                    val zoneScore = if (zoneId != null) (lure.zoneBonuses[zoneId] ?: 0) * 0.25 else 0.0
+                    lure.rarityBonus + zoneScore
+                }
+            ?: owned.firstOrNull()
     }
 
     fun rememberGear(kind: String, id: String) {
@@ -70,26 +76,6 @@ class FishingService(
         )
     }
 
-    fun minigameDifficultyForRod(rod: FishingRod?): FishingDifficulty {
-        val power = rod?.fishingPower ?: 1.0
-        return when {
-            power >= 3.0 -> FishingDifficulty.EASY
-            power >= 2.0 -> FishingDifficulty.MEDIUM
-            else -> FishingDifficulty.HARD
-        }
-    }
-
-    fun getMinigameRule(difficulty: FishingDifficulty): FishingMinigameRule {
-        val key = when (difficulty) {
-            FishingDifficulty.EASY -> "easy"
-            FishingDifficulty.MEDIUM -> "medium"
-            FishingDifficulty.HARD -> "hard"
-        }
-        return fishingData.minigameRules[key] ?: FishingMinigameRule()
-    }
-
-    fun getVictoryScreen(): VictoryScreenConfig? = fishingData.victoryScreen
-
     fun catchDisplayName(itemId: String): String = inventoryService.itemDisplayName(itemId).ifBlank { itemId }
 
     fun hasReelBriefing(): Boolean = sessionStore?.state?.value?.completedMilestones
@@ -112,28 +98,37 @@ class FishingService(
         if (result.quantity <= 0 || result.secured) return result
         inventoryService.addItem(result.itemId, result.quantity)
         var masteryBonus = 0
+        var masteryThreshold = if (sessionStore?.state?.value?.completedMilestones?.contains("ms_fishing_clean_waters") == true) 2 else 3
         val rewards = mutableListOf<String>()
         val zone = result.zoneId?.let { getFishingZone(it) }
         val catch = zone?.catches?.firstOrNull { it.itemId == result.itemId }
         if (sessionStore != null && zone != null && catch?.isNativeFish() == true) {
             sessionStore.setRoomState(journalKey(zone.id), "caught:${result.itemId}", true)
             if (result.cleanCatch) sessionStore.setRoomState(journalKey(zone.id), "clean:${result.itemId}", true)
+            val journal = getJournal()
+            if (journal.isNotEmpty() && journal.all { entry -> entry.species.any { it.clean } } &&
+                "ms_fishing_clean_waters" !in sessionStore.state.value.completedMilestones) {
+                sessionStore.setMilestone("ms_fishing_clean_waters")
+                rewards += "Clean-Water Angler: a clean catch recorded in every water. Clean-catch mastery now triggers every 2 clean catches!"
+            }
+            masteryThreshold = if ("ms_fishing_clean_waters" in sessionStore.state.value.completedMilestones) 2 else 3
             if (result.cleanCatch) {
                 val canAddBonus = (inventoryService.snapshot()[result.itemId] ?: 0) < Int.MAX_VALUE
-                if (sessionStore.state.value.fishingCleanCatchProgress < 2 || canAddBonus) {
-                    if (sessionStore.advanceCleanCatchProgress()) {
+                if (sessionStore.state.value.fishingCleanCatchProgress < masteryThreshold - 1 || canAddBonus) {
+                    if (sessionStore.advanceCleanCatchProgress(masteryThreshold)) {
                         inventoryService.addItem(result.itemId, 1)
                         masteryBonus = 1
                         rewards += "Clean-catch mastery: +1 ${catchDisplayName(result.itemId)}."
                     }
                 } else rewards += "Clean-catch bonus ready: use a portion to make room."
             }
-            val journal = getJournal()
             val cleanSpecies = journal.flatMap { it.species }.filter { it.clean }.map { it.itemId }.toSet().size
             fun reward(milestone: String, itemId: String, text: String) {
                 if (milestone in sessionStore.state.value.completedMilestones) return
                 sessionStore.setMilestone(milestone)
-                inventoryService.addItem(itemId, 1)
+                if (!inventoryService.hasItem(itemId)) {
+                    inventoryService.addItem(itemId, 1)
+                }
                 rewards += text
             }
             if (cleanSpecies >= 1) reward("ms_fishing_first_clean", "shiny_lure", "First clean catch: Glimmer Lure unlocked.")
@@ -147,18 +142,14 @@ class FishingService(
             }
             val species = journal.flatMap { it.species }.groupBy { it.itemId }
             if (species.isNotEmpty() && species.values.all { records -> records.any { it.caught } }) {
-                reward("ms_fishing_all_species", "angler_field_medallion", "Complete field collection: Angler's Field Medallion earned. Every native species recorded.")
-            }
-            if (journal.isNotEmpty() && journal.all { entry -> entry.species.any { it.clean } } &&
-                "ms_fishing_clean_waters" !in sessionStore.state.value.completedMilestones) {
-                sessionStore.setMilestone("ms_fishing_clean_waters")
-                rewards += "Clean-Water Angler: a clean catch recorded in every water."
+                reward("ms_fishing_all_species", "angler_field_medallion", "Complete field collection: Angler's Field Medallion earned. Equip it as an accessory!")
             }
         }
         sessionStore?.setInventory(inventoryService.snapshot())
         return result.copy(secured = true, quantity = result.quantity + masteryBonus,
             masteryBonusQuantity = masteryBonus,
             cleanCatchProgress = if (result.cleanCatch && catch?.isNativeFish() == true) sessionStore?.state?.value?.fishingCleanCatchProgress else null,
+            cleanCatchThreshold = masteryThreshold,
             displayName = catchDisplayName(result.itemId),
             uses = craftingService?.usesFor(result.itemId).orEmpty(), rewards = rewards,
             cleanCatch = result.cleanCatch && catch?.isNativeFish() == true)
@@ -217,6 +208,7 @@ class FishingService(
     private fun buildWeightedCatches(zone: FishingZone, rod: FishingRod, lure: FishingLure): List<Pair<FishingCatchDefinition, Double>> {
         val normalizedAttracts = lure.attracts.map { it.lowercase() }
         val zoneBonus = 1.0 + (lure.zoneBonuses[zone.id]?.toDouble() ?: 0.0) / 10.0
+        val isSalvageMagnet = lure.id.equals("salvage_lure", ignoreCase = true)
         val rarityBoost = { rarity: FishingRarity ->
             rarityFactor(rarity, rod.fishingPower, lure.rarityBonus)
         }
@@ -224,7 +216,12 @@ class FishingService(
             val base = catch.weight.toDouble().coerceAtLeast(0.1)
             val rarityFactor = rarityBoost(catch.rarity)
             val attracted = catch.itemId.lowercase() in normalizedAttracts
-            val attractionMultiplier = if (attracted) 1.5 * zoneBonus else 1.0
+            val attractionMultiplier = when {
+                isSalvageMagnet && attracted -> 2.4 * zoneBonus
+                isSalvageMagnet -> 0.30
+                attracted -> 1.5 * zoneBonus
+                else -> 1.0
+            }
             val adjusted = (base * rarityFactor * attractionMultiplier).coerceAtLeast(0.1)
             catch to adjusted
         }
@@ -289,12 +286,6 @@ class FishingService(
     }
 }
 
-enum class FishingDifficulty {
-    EASY,
-    MEDIUM,
-    HARD
-}
-
 enum class MinigameResult {
     PERFECT,
     SUCCESS,
@@ -315,6 +306,7 @@ data class FishingResult(
     val displayName: String = "",
     val rewards: List<String> = emptyList(),
     val cleanCatchProgress: Int? = null,
+    val cleanCatchThreshold: Int = 3,
     val masteryBonusQuantity: Int = 0
 )
 

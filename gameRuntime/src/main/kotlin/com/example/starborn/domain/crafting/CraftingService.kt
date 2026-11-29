@@ -329,9 +329,10 @@ class CraftingService(
     fun salvageFor(itemId: String): Map<String, Int> {
         val item = inventoryService.catalogItem(itemId) ?: return emptyMap()
         val session = sessionStore.state.value
-        if (item.unsellable || item.type.equals("quest", true) ||
-            ((item.id in session.equippedItems.values || item.id in session.equippedWeapons.values || item.id in session.equippedArmors.values) && availableForCraft(item.id) <= 0)) return emptyMap()
         val recipeSalvage = tinkeringRecipes.firstOrNull { it.result == item.id }?.salvage.orEmpty()
+        val isCraftedTackle = (item.type.equals("fishing_rod", true) || item.type.equals("fishing_lure", true)) && recipeSalvage.isNotEmpty()
+        if ((!isCraftedTackle && item.unsellable) || item.type.equals("quest", true) ||
+            ((item.id in session.equippedItems.values || item.id in session.equippedWeapons.values || item.id in session.equippedArmors.values) && availableForCraft(item.id) <= 0)) return emptyMap()
         val salvage = recipeSalvage
             .ifEmpty { rawSalvageReturns[item.id].orEmpty() }
             .ifEmpty { derivedEquipmentSalvage(item) }

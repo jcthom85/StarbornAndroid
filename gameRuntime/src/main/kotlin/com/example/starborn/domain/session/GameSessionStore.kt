@@ -738,11 +738,12 @@ class GameSessionStore {
     }
 
     /** One point per clean native catch; ordinary catches never reset progress. */
-    fun advanceCleanCatchProgress(): Boolean {
+    fun advanceCleanCatchProgress(threshold: Int = 3): Boolean {
+        val cycle = threshold.coerceIn(2, 3)
         while (true) {
             val previous = _state.value
-            val progress = previous.fishingCleanCatchProgress.coerceIn(0, 2) + 1
-            if (_state.compareAndSet(previous, previous.copy(fishingCleanCatchProgress = progress % 3))) return progress == 3
+            val progress = previous.fishingCleanCatchProgress.coerceIn(0, cycle - 1) + 1
+            if (_state.compareAndSet(previous, previous.copy(fishingCleanCatchProgress = progress % cycle))) return progress >= cycle
         }
     }
 

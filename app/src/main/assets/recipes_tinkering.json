@@ -942,5 +942,31 @@
       "composite_plate": 1
     },
     "discovery_hint": "Start with composite plate. Try focusing lens, circuit board."
+  },
+  {
+    "id": "mod_phase_scale_stabilizer",
+    "name": "Phase-Scale Stabilizer",
+    "description": "Laminate Chronos Guppy scales and a Void Ray membrane over a wiring harness to build a phase-shifted speed and evasion mod.",
+    "category": "gear",
+    "method": "mod",
+    "base": "chronos_guppy",
+    "components": [
+      "void_ray",
+      "wiring_bundle"
+    ],
+    "ingredients": {
+      "chronos_guppy": 1,
+      "void_ray": 1,
+      "wiring_bundle": 1
+    },
+    "tools": [],
+    "result": "phase_scale_stabilizer",
+    "result_quantity": 1,
+    "salvage": {
+      "wiring_bundle": 1
+    },
+    "requires_schematic": false,
+    "discovery_hint": "Fish the Source Ether Well for a Chronos Guppy and Void Ray, then bind them with a Wiring Bundle at the workbench.",
+    "success_message": "Laminated a Phase-Scale Stabilizer from Singularity catches."
   }
 ]

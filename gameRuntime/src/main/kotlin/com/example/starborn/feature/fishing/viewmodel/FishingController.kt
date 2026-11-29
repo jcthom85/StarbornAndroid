@@ -65,7 +65,7 @@ class FishingController(
                     availableLures = availableLures,
                     currentZone = zone,
                     selectedRod = fishingService.preferredRod(),
-                    selectedLure = fishingService.preferredLure(),
+                    selectedLure = fishingService.preferredLure(zoneId),
                     journal = fishingService.getJournal(),
                     needsReelBriefing = !fishingService.hasReelBriefing(),
                     needsHookBriefing = !fishingService.hasHookBriefing()
@@ -158,7 +158,7 @@ class FishingController(
                 availableRods = rods,
                 availableLures = lures,
                 selectedRod = rods.firstOrNull { rod -> rod.id == it.selectedRod?.id } ?: fishingService.preferredRod(),
-                selectedLure = lures.firstOrNull { lure -> lure.id == it.selectedLure?.id } ?: fishingService.preferredLure(),
+                selectedLure = lures.firstOrNull { lure -> lure.id == it.selectedLure?.id } ?: fishingService.preferredLure(zoneId),
                 journal = fishingService.getJournal()
             )
         }

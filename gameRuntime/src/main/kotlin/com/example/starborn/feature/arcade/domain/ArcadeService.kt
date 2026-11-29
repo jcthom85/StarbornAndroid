@@ -275,7 +275,11 @@ class ArcadeService(
             }
             CanopyRewardTier.GOLD -> {
                 inventoryService.addItem(ArcadeIds.TOKEN_ITEM_ID, 10)
-                inventoryService.addItem("bioluminescent_lure")
+                if (!inventoryService.hasItem("bioluminescent_lure")) {
+                    inventoryService.addItem("bioluminescent_lure")
+                } else {
+                    inventoryService.addItem("tideglass_delight", 2)
+                }
                 sessionStore.setMilestone("ms_arcade_canopy_hopper_gold")
             }
         }

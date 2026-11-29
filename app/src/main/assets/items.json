@@ -3,9 +3,10 @@
     "id": "salvage_lure",
     "name": "Magnetic Salvage Lure",
     "description": "A weighted magnet that favors scrap, wiring, and small components. Select it at a fishing spot to trade some fish catches for tinkering supplies.",
-    "type": "lure",
+    "type": "fishing_lure",
     "value": 60,
-    "rarity": "uncommon"
+    "rarity": "uncommon",
+    "unsellable": true
   },
   {
     "id": "pure_iron",
@@ -90,7 +91,7 @@
     "id": "bioluminescent_lure",
     "name": "Bioluminescent Lure",
     "description": "A glowing swamp lure recovered from Canopy Hopper mastery. Attracts rare nocturnal and deep-water fish.",
-    "type": "lure",
+    "type": "fishing_lure",
     "value": 900,
     "rarity": "epic",
     "unsellable": true
@@ -1979,7 +1980,8 @@
     "type": "fishing_rod",
     "value": 25,
     "buy_price": 50,
-    "rarity": "common"
+    "rarity": "common",
+    "unsellable": true
   },
   {
     "id": "fiberglass_rod",
@@ -1988,7 +1990,8 @@
     "type": "fishing_rod",
     "value": 80,
     "buy_price": 160,
-    "rarity": "uncommon"
+    "rarity": "uncommon",
+    "unsellable": true
   },
   {
     "id": "carbon_rod",
@@ -1997,7 +2000,8 @@
     "type": "fishing_rod",
     "value": 150,
     "buy_price": 300,
-    "rarity": "rare"
+    "rarity": "rare",
+    "unsellable": true
   },
   {
     "id": "reinforced_resin_rod",
@@ -2006,7 +2010,8 @@
     "type": "fishing_rod",
     "value": 240,
     "buy_price": 480,
-    "rarity": "rare"
+    "rarity": "rare",
+    "unsellable": true
   },
   {
     "id": "harmonic_carbon_rod",
@@ -2015,7 +2020,8 @@
     "type": "fishing_rod",
     "value": 420,
     "buy_price": 840,
-    "rarity": "epic"
+    "rarity": "epic",
+    "unsellable": true
   },
   {
     "id": "basic_lure",
@@ -2024,7 +2030,8 @@
     "type": "fishing_lure",
     "value": 8,
     "buy_price": 16,
-    "rarity": "common"
+    "rarity": "common",
+    "unsellable": true
   },
   {
     "id": "shiny_lure",
@@ -2033,7 +2040,8 @@
     "type": "fishing_lure",
     "value": 20,
     "buy_price": 40,
-    "rarity": "uncommon"
+    "rarity": "uncommon",
+    "unsellable": true
   },
   {
     "id": "mystery_lure",
@@ -2042,7 +2050,8 @@
     "type": "fishing_lure",
     "value": 45,
     "buy_price": 90,
-    "rarity": "rare"
+    "rarity": "rare",
+    "unsellable": true
   },
   {
     "id": "harmonic_spool_lure",
@@ -2051,7 +2060,8 @@
     "type": "fishing_lure",
     "value": 130,
     "buy_price": 260,
-    "rarity": "epic"
+    "rarity": "epic",
+    "unsellable": true
   },
   {
     "id": "raw_glowfish",
@@ -4127,11 +4137,20 @@
   {
     "id": "angler_field_medallion",
     "name": "Angler's Field Medallion",
-    "description": "Seven species, six waters, one complete field journal. Awarded for recording every native fish species.",
-    "type": "key_item",
-    "value": 0,
+    "description": "Seven species, six waters, one complete field journal. Awarded for recording every native fish species. Steadies focus, vitality, and fortune across long voyages.",
+    "type": "accessory",
+    "value": 450,
     "rarity": "exotic",
-    "unsellable": true
+    "unsellable": true,
+    "equipment": {
+      "slot": "accessory",
+      "hp_bonus": 30,
+      "stat_mods": {
+        "focus": 5,
+        "vitality": 4,
+        "luck": 5
+      }
+    }
   },
   {
     "id": "crucible_slag_heart",
@@ -4376,6 +4395,26 @@
         "foc": 5,
         "spd": 5,
         "evasion": 6
+      }
+    }
+  },
+  {
+    "id": "phase_scale_stabilizer",
+    "name": "Phase-Scale Stabilizer",
+    "aliases": [
+      "phase scale stabilizer"
+    ],
+    "description": "Chronal scales and an ether-ray membrane laminated over a micro-harness. Sharpens reaction speed, evasion, and critical timing.",
+    "type": "mod",
+    "value": 480,
+    "resale_value": 150,
+    "rarity": "epic",
+    "equipment": {
+      "slot": "mod",
+      "stat_mods": {
+        "speed": 5,
+        "evasion": 5,
+        "luck": 4
       }
     }
   }

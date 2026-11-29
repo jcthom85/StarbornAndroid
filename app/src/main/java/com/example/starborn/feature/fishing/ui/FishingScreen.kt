@@ -1154,7 +1154,7 @@ private fun CatchDetailsModal(
                 }
                 catch.cleanCatchProgress?.let { prog ->
                     Text(
-                        text = "Clean-catch mastery: $prog/3 toward +1 bonus fish",
+                        text = "Clean-catch mastery: $prog/${catch.cleanCatchThreshold} toward +1 bonus fish",
                         style = MaterialTheme.typography.bodySmall,
                         color = FishingMist
                     )
@@ -1236,8 +1236,8 @@ fun FishingJournal(entries: List<FishingJournalEntry>, initiallyExpanded: Boolea
             Text("First clean species: Glimmer Lure · ${cleanSpecies.coerceAtMost(1)}/1", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
             Text("Three clean species: Ghost-Signal Lure · ${cleanSpecies.coerceAtMost(3)}/3", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
             Text("Master Angler: fish in every water for the exclusive Six-Water Lure · $waters/${entries.size}", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
-            Text("Every species: Angler's Field Medallion · $caughtSpecies/${species.size}", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
-            Text("Clean-Water Angler: a clean catch in every water · $cleanWaters/${entries.size}", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
+            Text("Every species: Angler's Field Medallion (Accessory) · $caughtSpecies/${species.size}", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
+            Text("Clean-Water Angler: a clean catch in every water (2-catch mastery) · $cleanWaters/${entries.size}", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
             entries.forEach { entry ->
                 val caught = entry.species.count { it.caught }
                 Text("${entry.name} · $caught/${entry.species.size}", fontWeight = FontWeight.Bold, color = FishingGold)

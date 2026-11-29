@@ -44,4 +44,12 @@ class GearRulesTest {
         assertFalse(GearRules.isModSlotUnlocked("armor_mod2", setOf("ms_w2_mq03_complete")))
         assertTrue(GearRules.isModSlotUnlocked("armor_mod2", setOf("ms_w3_mq12_complete")))
     }
+
+    @Test fun `angler field medallion equips as crew accessory for all party members`() {
+        val medallion = items.getValue("angler_field_medallion")
+        for (owner in listOf("nova", "zeke", "orion", "gh0st")) {
+            assertTrue(GearRules.matchesSlot(medallion.equipment, "accessory", owner, medallion.type))
+            assertFalse(GearRules.matchesSlot(medallion.equipment, "armor", owner, medallion.type))
+        }
+    }
 }

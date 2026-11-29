@@ -8,34 +8,34 @@
       "id": "wooden_rod",
       "name": "Field Rod",
       "description": "A collapsible starter rod. It works, but flexes under heavy resonance.",
-      "fishing_power": 1,
-      "stability": 1
+      "fishing_power": 1.0,
+      "stability": 1.0
     },
     {
       "id": "fiberglass_rod",
       "name": "Resin Rod",
       "description": "A lighter resin rod with steadier pull control.",
-      "fishing_power": 1.25,
-      "stability": 1.25
-    },
-    {
-      "id": "carbon_rod",
-      "name": "Carbon Thread Rod",
-      "description": "A tuned carbon rod that handles sudden glow-water surges.",
-      "fishing_power": 2.05,
-      "stability": 2.0
+      "fishing_power": 1.35,
+      "stability": 1.35
     },
     {
       "id": "reinforced_resin_rod",
       "name": "Reinforced Resin Rod",
-      "description": "A rewired resin rod with a stabilized bite sensor for heavier runoff catches.",
-      "fishing_power": 2.1,
-      "stability": 2.05
+      "description": "A rewired resin rod with a stabilized bite sensor for Spire and Foundry runoff catches.",
+      "fishing_power": 1.85,
+      "stability": 1.9
+    },
+    {
+      "id": "carbon_rod",
+      "name": "Carbon Thread Rod",
+      "description": "A Foundry-grade carbon rod built to absorb heavy industrial and orbital surges.",
+      "fishing_power": 2.35,
+      "stability": 2.25
     },
     {
       "id": "harmonic_carbon_rod",
       "name": "Harmonic Carbon Rod",
-      "description": "A carbon-thread rod tuned to ride standing waves without tearing the line apart.",
+      "description": "A harmonic carbon-thread rod tuned to ride standing waves without tearing the line apart.",
       "fishing_power": 3.05,
       "stability": 2.8
     }
@@ -110,16 +110,17 @@
     {
       "id": "bioluminescent_lure",
       "name": "Bioluminescent Lure",
-      "description": "A glowing lure that favors rare fish, especially in Sector 9 and the Source ether well.",
+      "description": "A glowing lure that favors rare and temporal fish, especially in Sector 9 and the Source Ether Well.",
       "rarity_bonus": 0.6,
       "attracts": [
-        "chime_minnow",
+        "resonance_carp",
+        "chronos_guppy",
         "frequency_tetra",
         "void_ray"
       ],
       "zone_bonus": {
-        "sector9_stream": 4,
-        "singularity_ether_well": 2
+        "sector9_stream": 3,
+        "singularity_ether_well": 4
       }
     },
     {
@@ -449,28 +450,5 @@
       "stamina": 22,
       "fight_style": "ether"
     }
-  },
-  "minigame_rules": {
-    "easy": {
-      "target_size": 0.38,
-      "bar_speed": 0.85
-    },
-    "medium": {
-      "target_size": 0.3,
-      "bar_speed": 1
-    },
-    "hard": {
-      "target_size": 0.24,
-      "bar_speed": 1.2
-    }
-  },
-  "victory_screen": {
-    "show_on_success": true,
-    "show_on_failure": false,
-    "contents": [
-      "catch_name",
-      "rarity",
-      "zone"
-    ]
   }
 }
