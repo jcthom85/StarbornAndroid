@@ -457,12 +457,16 @@ class DesktopGamepadService(
                 }
                 DesktopGamepadButton.WEST -> when (ctx.screenState) {
                     DesktopScreenState.COMBAT -> b.awtKeyCode(DesktopAction.COMBAT_SKILLS) ?: KeyEvent.VK_2
+                    DesktopScreenState.FISHING -> KeyEvent.VK_J
+                    DesktopScreenState.FIELD_KIT -> KeyEvent.VK_1
                     DesktopScreenState.ARCADE -> b.awtKeyCode(DesktopAction.INTERACT) ?: KeyEvent.VK_E
                     DesktopScreenState.EXPLORATION -> if (ctx.explorationMenuOrStationOpen) KeyEvent.VK_1 else (b.awtKeyCode(DesktopAction.ACTIONS) ?: KeyEvent.VK_Q)
                     else -> null
                 }
                 DesktopGamepadButton.NORTH -> when (ctx.screenState) {
                     DesktopScreenState.COMBAT -> b.awtKeyCode(DesktopAction.COMBAT_ITEMS) ?: KeyEvent.VK_3
+                    DesktopScreenState.FISHING -> KeyEvent.VK_R
+                    DesktopScreenState.FIELD_KIT -> KeyEvent.VK_2
                     DesktopScreenState.EXPLORATION -> if (ctx.explorationMenuOrStationOpen) KeyEvent.VK_2 else (b.awtKeyCode(DesktopAction.INVENTORY) ?: KeyEvent.VK_I)
                     else -> null
                 }

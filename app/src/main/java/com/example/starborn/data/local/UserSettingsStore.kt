@@ -20,6 +20,8 @@ class UserSettingsStore(context: Context) : GameSettingsStore {
             musicVolume = prefs[MUSIC_VOLUME] ?: 1f,
             sfxVolume = prefs[SFX_VOLUME] ?: 1f,
             voiceVolume = prefs[VOICE_VOLUME] ?: 1f,
+            textSpeed = prefs[TEXT_SPEED] ?: 1f,
+            autoAdvanceDialogue = prefs[AUTO_ADVANCE_DIALOGUE] ?: false,
             vignetteEnabled = prefs[VIGNETTE_ENABLED] ?: true,
             tutorialsEnabled = prefs[TUTORIALS_ENABLED] ?: true,
             disableScreenshake = prefs[DISABLE_SCREENSHAKE] ?: false,
@@ -47,6 +49,14 @@ class UserSettingsStore(context: Context) : GameSettingsStore {
 
     override suspend fun setVoiceVolume(value: Float) {
         dataStore.edit { it[VOICE_VOLUME] = value.coerceIn(0f, 1f) }
+    }
+
+    override suspend fun setTextSpeed(value: Float) {
+        dataStore.edit { it[TEXT_SPEED] = value.coerceIn(0.5f, 4f) }
+    }
+
+    override suspend fun setAutoAdvanceDialogue(enabled: Boolean) {
+        dataStore.edit { it[AUTO_ADVANCE_DIALOGUE] = enabled }
     }
 
     override suspend fun setVignetteEnabled(enabled: Boolean) {
@@ -97,6 +107,8 @@ class UserSettingsStore(context: Context) : GameSettingsStore {
         private val LARGE_TOUCH_TARGETS: Preferences.Key<Boolean> = booleanPreferencesKey("large_touch_targets")
         private val THEME_BANDS_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("theme_bands_enabled")
         private val VOICE_VOLUME: Preferences.Key<Float> = floatPreferencesKey("voice_volume")
+        private val TEXT_SPEED: Preferences.Key<Float> = floatPreferencesKey("text_speed")
+        private val AUTO_ADVANCE_DIALOGUE: Preferences.Key<Boolean> = booleanPreferencesKey("auto_advance_dialogue")
         private val MODERN_FIELD_MENU = booleanPreferencesKey("modern_field_menu")
     }
 }

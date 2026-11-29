@@ -138,8 +138,37 @@ internal fun DesktopFishingContent(services: DesktopAppServices, runtime: Fishin
             .onPreviewKeyEvent { event ->
                 if (!foreground) return@onPreviewKeyEvent false
                 if (showJournalDrawer) {
-                    if (event.key == Key.Escape && event.type == KeyEventType.KeyDown) showJournalDrawer = false
+                    if ((event.key == Key.Escape || event.key == Key.J) && event.type == KeyEventType.KeyDown) {
+                        showJournalDrawer = false
+                    }
                     return@onPreviewKeyEvent true
+                }
+                if (event.key == Key.J && event.type == KeyEventType.KeyDown && state.fishingState == FishingState.SETUP) {
+                    showJournalDrawer = true
+                    return@onPreviewKeyEvent true
+                }
+                if (state.fishingState == FishingState.SETUP && event.type == KeyEventType.KeyDown) {
+                    when (event.key) {
+                        Key.DirectionLeft, Key.DirectionRight -> {
+                            val rods = state.availableRods
+                            if (rods.isNotEmpty()) {
+                                val step = if (event.key == Key.DirectionLeft) -1 else 1
+                                val cur = rods.indexOfFirst { it.id == state.selectedRod?.id }.coerceAtLeast(0)
+                                runtime.selectRod(rods[(cur + step + rods.size) % rods.size])
+                                return@onPreviewKeyEvent true
+                            }
+                        }
+                        Key.DirectionUp, Key.DirectionDown -> {
+                            val lures = state.availableLures
+                            if (lures.isNotEmpty()) {
+                                val step = if (event.key == Key.DirectionUp) -1 else 1
+                                val cur = lures.indexOfFirst { it.id == state.selectedLure?.id }.coerceAtLeast(0)
+                                runtime.selectLure(lures[(cur + step + lures.size) % lures.size])
+                                return@onPreviewKeyEvent true
+                            }
+                        }
+                        else -> Unit
+                    }
                 }
                 if (event.key == Key.Escape && event.type == KeyEventType.KeyDown) {
                     if (state.fishingState == FishingState.WAITING) {

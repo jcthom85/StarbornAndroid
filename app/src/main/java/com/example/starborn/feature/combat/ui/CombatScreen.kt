@@ -331,8 +331,11 @@ fun CombatScreen(
         }
     }
     CombatLifecyclePause(overlayPaused || showCombatPause, viewModel::setBackgroundPaused)
+    val systemReducedMotion by com.example.starborn.ui.accessibility.rememberSystemReducedMotion()
+    val effectiveSuppressFlashes = suppressFlashes || systemReducedMotion
+    val effectiveSuppressScreenshake = suppressScreenshake || systemReducedMotion
     val persistedEnvironmentSettings=rememberEnvironmentalSettings()
-    val environmentSettings=persistedEnvironmentSettings.copy(disableFlashes=suppressFlashes || persistedEnvironmentSettings.disableFlashes,disableScreenshake=suppressScreenshake || persistedEnvironmentSettings.disableScreenshake,highContrastMode=highContrastMode || persistedEnvironmentSettings.highContrastMode)
+    val environmentSettings=persistedEnvironmentSettings.copy(disableFlashes=effectiveSuppressFlashes || persistedEnvironmentSettings.disableFlashes,disableScreenshake=effectiveSuppressScreenshake || persistedEnvironmentSettings.disableScreenshake,highContrastMode=highContrastMode || persistedEnvironmentSettings.highContrastMode)
     val environmentSession by viewModel.environmentalSession.collectAsStateWithLifecycle()
     val playerParty = remember(viewModel) { viewModel.playerParty.toList() }
     val enemies = viewModel.enemies
@@ -465,7 +468,7 @@ fun CombatScreen(
                     }
                     val normalizedSource = normalizeAttackSourceId(event.sourceId)
                     val allowShake = (normalizedSource in playerIdSet || event.isGuardBreak) && (event.critical || event.isGuardBreak || event.isBrokenBonus)
-                    if (!suppressScreenshake && allowShake) {
+                    if (!effectiveSuppressScreenshake && allowShake) {
                         launch {
                             val baseShakeDp = if (event.isGuardBreak) 14.dp else 10.dp
                             val amplitude = with(density) { baseShakeDp.toPx() }
@@ -1582,7 +1585,7 @@ fun CombatScreen(
                 CombatTransitionOverlay(
                     visible = true,
                     theme = viewModel.theme,
-                    suppressFlashes = suppressFlashes,
+                    suppressFlashes = effectiveSuppressFlashes,
                     highContrastMode = highContrastMode,
                     mode = TransitionMode.QUICK_CLOSE,
                     mainText = exitMainText,
@@ -1610,7 +1613,7 @@ fun CombatScreen(
     CombatTransitionOverlay(
         visible = exitTransitionVisible,
         theme = viewModel.theme,
-        suppressFlashes = suppressFlashes,
+        suppressFlashes = effectiveSuppressFlashes,
         highContrastMode = highContrastMode,
         mode = TransitionMode.EXIT,
         mainText = "",

@@ -1,8 +1,5 @@
 package com.example.starborn.domain.audio
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
-import android.animation.ValueAnimator
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -11,6 +8,7 @@ import android.media.SoundPool
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Log
@@ -46,6 +44,58 @@ private data class ActiveShortStream(
     val baseGain: Float,
     val loop: Boolean
 )
+
+/**
+ * Wall-clock gain ramp driven by [SystemClock.uptimeMillis] rather than Android's [ValueAnimator],
+ * so OS Accessibility "Remove animations" (`ANIMATOR_DURATION_SCALE = 0`) never snaps music,
+ * ambient, or stinger crossfades into 0ms hard audio cuts.
+ */
+private class MonotonicAudioRamp(
+    private val handler: Handler,
+    private val durationMs: Long,
+    private val onUpdate: (Float) -> Unit,
+    private val onEnd: (MonotonicAudioRamp) -> Unit = {},
+    private val onCancel: (MonotonicAudioRamp) -> Unit = {}
+) {
+    private var startUptimeMs: Long = 0L
+    private var active = false
+    private val tick = object : Runnable {
+        override fun run() {
+            if (!active) return
+            val elapsed = (SystemClock.uptimeMillis() - startUptimeMs).coerceAtLeast(0L)
+            val fraction = if (durationMs <= 0L) 1f else (elapsed.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+            onUpdate(fraction)
+            if (fraction >= 1f) {
+                active = false
+                onEnd(this@MonotonicAudioRamp)
+            } else {
+                handler.postDelayed(this, 16L)
+            }
+        }
+    }
+
+    fun start(): MonotonicAudioRamp {
+        if (active) return this
+        active = true
+        startUptimeMs = SystemClock.uptimeMillis()
+        onUpdate(0f)
+        if (durationMs <= 0L) {
+            active = false
+            onUpdate(1f)
+            onEnd(this)
+        } else {
+            handler.postDelayed(tick, 16L)
+        }
+        return this
+    }
+
+    fun cancel() {
+        if (!active) return
+        active = false
+        handler.removeCallbacks(tick)
+        onCancel(this)
+    }
+}
 
 @OptIn(UnstableApi::class)
 class AudioCuePlayer(
@@ -114,22 +164,22 @@ class AudioCuePlayer(
     private val mainHandler = Handler(Looper.getMainLooper())
     private var musicPlayer: ExoPlayer = createMusicExoPlayer()
     private var standbyMusicPlayer: ExoPlayer = createMusicExoPlayer()
-    private var outgoingMusicAnimator: ValueAnimator? = null
+    private var outgoingMusicAnimator: MonotonicAudioRamp? = null
     private var stingerPlayer: ExoPlayer? = null
     private var stingerCueId: String? = null
     private var stingerType: AudioCueType = AudioCueType.UI
     private var stingerBaseGain: Float = 1f
-    private var stingerAnimator: ValueAnimator? = null
+    private var stingerAnimator: MonotonicAudioRamp? = null
     private var resumeStingerAfterBackground: Boolean = false
     private val ambientPlayers = ConcurrentHashMap<String, ExoPlayer>()
     private val ambientBaseGains = ConcurrentHashMap<String, Float>()
-    private val ambientAnimators = ConcurrentHashMap<String, ValueAnimator>()
+    private val ambientAnimators = ConcurrentHashMap<String, MonotonicAudioRamp>()
 
     private val soundCache = ConcurrentHashMap<String, Int>()
     private val pendingShortCues = ConcurrentHashMap<Int, MutableList<PendingShortCue>>()
     private val activeShortStreams = ConcurrentHashMap<Pair<AudioCueType, String>, MutableList<ActiveShortStream>>()
-    private val streamFadeAnimators = ConcurrentHashMap<Int, ValueAnimator>()
-    private val fadeAnimators = EnumMap<AudioCueType, ValueAnimator>(AudioCueType::class.java)
+    private val streamFadeAnimators = ConcurrentHashMap<Int, MonotonicAudioRamp>()
+    private val fadeAnimators = EnumMap<AudioCueType, MonotonicAudioRamp>(AudioCueType::class.java)
     private val layerGains = EnumMap<AudioCueType, Float>(AudioCueType::class.java).apply {
         AudioCueType.values().forEach { put(it, 1f) }
     }
@@ -349,23 +399,20 @@ class AudioCuePlayer(
         if (command.fadeMs > 0L) {
             player.volume = 0f
             player.play()
-            val anim = ValueAnimator.ofFloat(0f, targetVol).apply {
-                duration = command.fadeMs
-                addUpdateListener { a ->
-                    stingerPlayer?.volume = (a.animatedValue as Float).coerceIn(0f, 1f)
+            val anim = MonotonicAudioRamp(
+                handler = mainHandler,
+                durationMs = command.fadeMs,
+                onUpdate = { frac ->
+                    stingerPlayer?.volume = (targetVol * frac).coerceIn(0f, 1f)
+                },
+                onEnd = { ramp ->
+                    if (stingerAnimator === ramp) stingerAnimator = null
+                    stingerPlayer?.volume = effectiveStingerVolume()
+                },
+                onCancel = { ramp ->
+                    if (stingerAnimator === ramp) stingerAnimator = null
                 }
-                addListener(object : AnimatorListenerAdapter() {
-                    private var cancelled = false
-                    override fun onAnimationCancel(animation: Animator) {
-                        cancelled = true
-                        if (stingerAnimator === animation) stingerAnimator = null
-                    }
-                    override fun onAnimationEnd(animation: Animator) {
-                        if (stingerAnimator === animation) stingerAnimator = null
-                        if (!cancelled) stingerPlayer?.volume = effectiveStingerVolume()
-                    }
-                })
-            }
+            )
             stingerAnimator = anim
             anim.start()
         } else {
@@ -383,27 +430,22 @@ class AudioCuePlayer(
         val effectiveFadeMs = if (fadeMs > 0L) fadeMs else if (player.volume > 0.001f) SHORT_STOP_FADE_MS else 0L
         if (effectiveFadeMs > 0L) {
             val startVol = player.volume.coerceIn(0f, 1f)
-            val anim = ValueAnimator.ofFloat(startVol, 0f).apply {
-                duration = effectiveFadeMs
-                addUpdateListener { a ->
-                    stingerPlayer?.volume = (a.animatedValue as Float).coerceIn(0f, 1f)
+            val anim = MonotonicAudioRamp(
+                handler = mainHandler,
+                durationMs = effectiveFadeMs,
+                onUpdate = { frac ->
+                    stingerPlayer?.volume = (startVol * (1f - frac)).coerceIn(0f, 1f)
+                },
+                onEnd = { ramp ->
+                    if (stingerAnimator === ramp) stingerAnimator = null
+                    player.volume = 0f
+                    player.stop()
+                    if (stingerCueId == cueId) stingerCueId = null
+                },
+                onCancel = { ramp ->
+                    if (stingerAnimator === ramp) stingerAnimator = null
                 }
-                addListener(object : AnimatorListenerAdapter() {
-                    private var cancelled = false
-                    override fun onAnimationCancel(animation: Animator) {
-                        cancelled = true
-                        if (stingerAnimator === animation) stingerAnimator = null
-                    }
-                    override fun onAnimationEnd(animation: Animator) {
-                        if (stingerAnimator === animation) stingerAnimator = null
-                        if (!cancelled) {
-                            player.volume = 0f
-                            player.stop()
-                            if (stingerCueId == cueId) stingerCueId = null
-                        }
-                    }
-                })
-            }
+            )
             stingerAnimator = anim
             anim.start()
         } else {
@@ -474,24 +516,22 @@ class AudioCuePlayer(
             soundPool.stop(stream.streamId)
             return
         }
-        val animator = ValueAnimator.ofFloat(startVol, 0f).apply {
-            duration = fadeMs
-            addUpdateListener { anim ->
-                val v = (anim.animatedValue as Float).coerceIn(0f, 1f)
+        val animator = MonotonicAudioRamp(
+            handler = mainHandler,
+            durationMs = fadeMs,
+            onUpdate = { frac ->
+                val v = (startVol * (1f - frac)).coerceIn(0f, 1f)
                 soundPool.setVolume(stream.streamId, v, v)
+            },
+            onEnd = {
+                streamFadeAnimators.remove(stream.streamId)
+                soundPool.stop(stream.streamId)
+            },
+            onCancel = {
+                streamFadeAnimators.remove(stream.streamId)
+                soundPool.stop(stream.streamId)
             }
-            addListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) {
-                    streamFadeAnimators.remove(stream.streamId)
-                    soundPool.stop(stream.streamId)
-                }
-
-                override fun onAnimationCancel(animation: Animator) {
-                    streamFadeAnimators.remove(stream.streamId)
-                    soundPool.stop(stream.streamId)
-                }
-            })
-        }
+        )
         streamFadeAnimators[stream.streamId] = animator
         animator.start()
     }
@@ -638,31 +678,22 @@ class AudioCuePlayer(
             outgoingDeck.clearMediaItems()
             return
         }
-        outgoingMusicAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = fadeMs
-            addUpdateListener { anim ->
-                val frac = (anim.animatedValue as Float).coerceIn(0f, 1f)
+        outgoingMusicAnimator = MonotonicAudioRamp(
+            handler = mainHandler,
+            durationMs = fadeMs,
+            onUpdate = { frac ->
                 val curve = cos(frac.toDouble() * Math.PI / 2.0).toFloat()
                 outgoingDeck.volume = (startVol * curve).coerceIn(0f, 1f)
+            },
+            onEnd = { ramp ->
+                if (outgoingMusicAnimator === ramp) {
+                    outgoingMusicAnimator = null
+                }
+                outgoingDeck.volume = 0f
+                outgoingDeck.stop()
+                outgoingDeck.clearMediaItems()
             }
-            addListener(object : AnimatorListenerAdapter() {
-                private var cancelled = false
-                override fun onAnimationCancel(animation: Animator) {
-                    cancelled = true
-                }
-                override fun onAnimationEnd(animation: Animator) {
-                    if (outgoingMusicAnimator === animation) {
-                        outgoingMusicAnimator = null
-                    }
-                    if (!cancelled) {
-                        outgoingDeck.volume = 0f
-                        outgoingDeck.stop()
-                        outgoingDeck.clearMediaItems()
-                    }
-                }
-            })
-            start()
-        }
+        ).start()
     }
 
     override fun resetMusicPlayback() {
@@ -763,7 +794,7 @@ class AudioCuePlayer(
 
     override fun release() {
         abandonAppAudioFocus()
-        streamFadeAnimators.values.forEach(ValueAnimator::cancel)
+        streamFadeAnimators.values.toList().forEach(MonotonicAudioRamp::cancel)
         streamFadeAnimators.clear()
         soundPool.release()
         outgoingMusicAnimator?.cancel()
@@ -776,7 +807,7 @@ class AudioCuePlayer(
         stingerPlayer?.release()
         stingerPlayer = null
         stingerCueId = null
-        ambientAnimators.values.forEach(ValueAnimator::cancel)
+        ambientAnimators.values.toList().forEach(MonotonicAudioRamp::cancel)
         ambientAnimators.clear()
         ambientPlayers.values.forEach { player ->
             player.stop()
@@ -784,7 +815,7 @@ class AudioCuePlayer(
         }
         ambientPlayers.clear()
         ambientBaseGains.clear()
-        fadeAnimators.values.forEach(ValueAnimator::cancel)
+        fadeAnimators.values.toList().forEach(MonotonicAudioRamp::cancel)
         fadeAnimators.clear()
         soundCache.clear()
         pendingShortCues.clear()
@@ -840,10 +871,10 @@ class AudioCuePlayer(
             return
         }
         val equalPower = type == AudioCueType.MUSIC || type == AudioCueType.AMBIENT
-        val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = durationMs
-            addUpdateListener { animation ->
-                val frac = (animation.animatedValue as Float).coerceIn(0f, 1f)
+        val animator = MonotonicAudioRamp(
+            handler = mainHandler,
+            durationMs = durationMs,
+            onUpdate = { frac ->
                 val curve = if (equalPower) {
                     if (clampedTarget >= start) sin(frac.toDouble() * Math.PI / 2.0).toFloat()
                     else (1.0 - cos(frac.toDouble() * Math.PI / 2.0)).toFloat()
@@ -852,28 +883,20 @@ class AudioCuePlayer(
                 }
                 val gain = (start + (clampedTarget - start) * curve).coerceIn(0f, 1f)
                 setLayerGainImmediate(type, gain)
+            },
+            onEnd = { ramp ->
+                if (fadeAnimators[type] === ramp) {
+                    fadeAnimators.remove(type)
+                }
+                setLayerGainImmediate(type, clampedTarget)
+                onComplete?.invoke()
+            },
+            onCancel = { ramp ->
+                if (fadeAnimators[type] === ramp) {
+                    fadeAnimators.remove(type)
+                }
             }
-            addListener(object : AnimatorListenerAdapter() {
-                private var cancelled = false
-
-                override fun onAnimationEnd(animation: Animator) {
-                    if (fadeAnimators[type] === animation) {
-                        fadeAnimators.remove(type)
-                    }
-                    if (!cancelled) {
-                        setLayerGainImmediate(type, clampedTarget)
-                        onComplete?.invoke()
-                    }
-                }
-
-                override fun onAnimationCancel(animation: Animator) {
-                    cancelled = true
-                    if (fadeAnimators[type] === animation) {
-                        fadeAnimators.remove(type)
-                    }
-                }
-            })
-        }
+        )
         cancelFade(type)
         fadeAnimators[type] = animator
         animator.start()
@@ -1054,10 +1077,10 @@ class AudioCuePlayer(
             onComplete?.invoke()
             return
         }
-        val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = durationMs
-            addUpdateListener { animation ->
-                val frac = (animation.animatedValue as Float).coerceIn(0f, 1f)
+        val animator = MonotonicAudioRamp(
+            handler = mainHandler,
+            durationMs = durationMs,
+            onUpdate = { frac ->
                 val curve = if (equalPowerIn) {
                     sin(frac.toDouble() * Math.PI / 2.0).toFloat()
                 } else {
@@ -1065,22 +1088,16 @@ class AudioCuePlayer(
                 }
                 val vol = (start + (clampedTarget - start) * curve).coerceIn(0f, 1f)
                 ambientPlayers[cueId]?.volume = vol
+            },
+            onEnd = { ramp ->
+                ambientAnimators.remove(cueId, ramp)
+                ambientPlayers[cueId]?.volume = clampedTarget
+                onComplete?.invoke()
+            },
+            onCancel = { ramp ->
+                ambientAnimators.remove(cueId, ramp)
             }
-            addListener(object : AnimatorListenerAdapter() {
-                private var cancelled = false
-                override fun onAnimationCancel(animation: Animator) {
-                    cancelled = true
-                    ambientAnimators.remove(cueId, animation)
-                }
-                override fun onAnimationEnd(animation: Animator) {
-                    ambientAnimators.remove(cueId, animation)
-                    if (!cancelled) {
-                        ambientPlayers[cueId]?.volume = clampedTarget
-                        onComplete?.invoke()
-                    }
-                }
-            })
-        }
+        )
         ambientAnimators[cueId] = animator
         animator.start()
     }

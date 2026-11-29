@@ -144,11 +144,62 @@ fun SettingsTabContent(
 
         // 3. Comfort & Accessibility Grid (2-Column Tactical Toggle Chips)
         SettingsCardContainer(title = "COMFORT & ACCESSIBILITY", accentColor = FieldMenuDesign.mint) {
+            val systemReducedMotion by com.example.starborn.ui.accessibility.rememberSystemReducedMotion()
+            if (systemReducedMotion) {
+                Text(
+                    text = "System Reduced Motion active — flashes and screen shake are automatically suppressed.",
+                    color = FieldMenuDesign.mint,
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+            val textSpeedOptions = listOf(0.7f to "Slow", 1.0f to "1x", 1.5f to "Fast", 4.0f to "Instant")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Text Speed",
+                    color = FieldMenuDesign.text,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.weight(1f)
+                )
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(FieldMenuDesign.deepCard)
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    textSpeedOptions.forEach { (speedVal, speedLabel) ->
+                        val active = kotlin.math.abs(effectSettings.textSpeed - speedVal) < 0.15f ||
+                            (speedVal >= 3.5f && effectSettings.textSpeed >= 3.5f)
+                        Surface(
+                            onClick = { scope.launch { effectSettingsStore.setTextSpeed(speedVal) } },
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (active) FieldMenuDesign.primaryActionFill else Color.Transparent,
+                            border = if (active) BorderStroke(1.dp, FieldMenuDesign.mint) else null
+                        ) {
+                            Text(
+                                text = speedLabel,
+                                color = if (active) FieldMenuDesign.text else FieldMenuDesign.textMuted,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+                                ),
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                }
+            }
             val largeFont = LocalDensity.current.fontScale >= 1.3f
             val toggles = buildList<Triple<String, Boolean, (Boolean) -> Unit>> {
                 add(Triple("Screen Shake", !settings.disableScreenshake) { onToggleScreenshakeDisabled(!it) })
                 add(Triple("Combat Flashes", !settings.disableFlashes) { onToggleFlashesDisabled(!it) })
                 add(Triple("Haptic Rumble", !settings.disableHaptics) { onToggleHapticsDisabled(!it) })
+                add(Triple("Auto-Advance", effectSettings.autoAdvanceDialogue) { enabled ->
+                    scope.launch { effectSettingsStore.setAutoAdvanceDialogue(enabled) }
+                })
                 add(Triple("Room Vignette", settings.vignetteEnabled, onToggleVignette))
                 add(Triple("Tutorials", settings.tutorialsEnabled, onToggleTutorials))
                 add(Triple("Large Buttons", settings.largeTouchTargets, onToggleLargeTouchTargets))

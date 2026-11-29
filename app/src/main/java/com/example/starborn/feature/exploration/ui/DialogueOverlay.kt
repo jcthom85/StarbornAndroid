@@ -45,6 +45,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -116,12 +117,19 @@ fun DialogueOverlay(
         textScroll.scrollTo(0)
         choiceScroll.scrollTo(0)
     }
-    var revealedCount by remember(line.id, fullText, dialogue.skipTypewriter) {
-        mutableIntStateOf(if (dialogue.skipTypewriter) fullText.length else 0)
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val settingsStore = remember(context) { com.example.starborn.data.local.UserSettingsStore(context) }
+    val userSettings by settingsStore.settings.collectAsState(
+        initial = com.example.starborn.data.local.UserSettings()
+    )
+    val effectiveTextSpeed = userSettings.textSpeed.coerceIn(0.5f, 4f)
+    val instantText = dialogue.skipTypewriter || effectiveTextSpeed >= 3.5f
+    var revealedCount by remember(line.id, fullText, instantText) {
+        mutableIntStateOf(if (instantText) fullText.length else 0)
     }
-    val textEntrance = remember(line.id, fullText) { Animatable(if (dialogue.skipTypewriter) 1f else 0f) }
-    LaunchedEffect(line.id, fullText, dialogue.skipTypewriter) {
-        if (!dialogue.skipTypewriter) {
+    val textEntrance = remember(line.id, fullText, instantText) { Animatable(if (instantText) 1f else 0f) }
+    LaunchedEffect(line.id, fullText, instantText) {
+        if (!instantText) {
             textEntrance.animateTo(1f, tween(durationMillis = 120))
         }
     }
@@ -136,8 +144,9 @@ fun DialogueOverlay(
     val latestOnPlayMurmur by rememberUpdatedState(onPlayMurmur)
     val latestOnRevealFinished by rememberUpdatedState(onRevealFinished)
 
-    LaunchedEffect(line.id, fullText, voiceProfile, dialogue.skipTypewriter) {
-        if (dialogue.skipTypewriter) {
+    val latestOnAdvance by rememberUpdatedState(onAdvance)
+    LaunchedEffect(line.id, fullText, voiceProfile, instantText, effectiveTextSpeed) {
+        if (instantText) {
             revealedCount = fullText.length
             return@LaunchedEffect
         }
@@ -154,12 +163,18 @@ fun DialogueOverlay(
             if (voiceProfile != DialogueVoiceProfile.NONE && shouldPlayMurmur(fullText, index)) {
                 latestOnPlayMurmur(voiceProfile.randomCue(random), voiceProfile.randomPitch(random))
             }
-            delay(revealDelayMs(char))
+            delay((revealDelayMs(char) / effectiveTextSpeed).toLong().coerceAtLeast(4L))
         }
     }
 
-    LaunchedEffect(line.id, revealFinished) {
-        if (revealFinished) latestOnRevealFinished()
+    LaunchedEffect(line.id, revealFinished, userSettings.autoAdvanceDialogue, choices.isEmpty(), canDismissByTap) {
+        if (revealFinished) {
+            latestOnRevealFinished()
+            if (userSettings.autoAdvanceDialogue && choices.isEmpty() && canDismissByTap) {
+                delay(1350L)
+                latestOnAdvance()
+            }
+        }
     }
 
     LaunchedEffect(line.id, revealAllRequest) {

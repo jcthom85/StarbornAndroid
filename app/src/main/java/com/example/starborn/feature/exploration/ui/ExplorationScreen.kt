@@ -416,9 +416,12 @@ fun ExplorationScreen(
     }
     var approachingCombat by remember { mutableStateOf(false) }
     var approachingAmbush by remember { mutableStateOf(false) }
+    val systemReducedMotion by com.example.starborn.ui.accessibility.rememberSystemReducedMotion()
+    val effectiveDisableScreenshake = uiState.settings.disableScreenshake || systemReducedMotion
+    val effectiveDisableFlashes = uiState.settings.disableFlashes || systemReducedMotion
     val hostileApproachScale by animateFloatAsState(
         targetValue = when {
-            !approachingCombat || uiState.settings.disableScreenshake -> 1f
+            !approachingCombat || effectiveDisableScreenshake -> 1f
             approachingAmbush -> 1.24f
             else -> 1.06f
         },
@@ -426,12 +429,12 @@ fun ExplorationScreen(
         label = "hostileApproach"
     )
     val ambushFlashAlpha by animateFloatAsState(
-        targetValue = if (approachingCombat && approachingAmbush) 0.42f else 0f,
+        targetValue = if (approachingCombat && approachingAmbush && !effectiveDisableFlashes) 0.42f else 0f,
         animationSpec = tween(220, easing = FastOutSlowInEasing),
         label = "ambushFlash"
     )
     val gateReveal = com.example.starborn.ui.exploration.rememberTempleGateReveal(
-        uiState.currentRoom?.id, uiState.roomState["temple_open"] == true, uiState.settings.disableScreenshake)
+        uiState.currentRoom?.id, uiState.roomState["temple_open"] == true, effectiveDisableScreenshake)
     val gateRevealActive = gateReveal.active
     val scriptedTravelActive = uiState.roomTransition?.scriptedStyle != null
     val coroutineScope = rememberCoroutineScope()
@@ -927,9 +930,9 @@ fun ExplorationScreen(
                     .graphicsLayer {
                         val bp = readBackdropProgress()
                         val remaining = 1f - bp
-                        translationX = enterX * size.width * 0.12f * remaining
-                        translationY = enterY * size.height * 0.12f * remaining
-                        scaleX = 0.99f + (0.01f * bp)
+                        translationX = if (effectiveDisableScreenshake) 0f else enterX * size.width * 0.12f * remaining
+                        translationY = if (effectiveDisableScreenshake) 0f else enterY * size.height * 0.12f * remaining
+                        scaleX = if (effectiveDisableScreenshake) 1f else 0.99f + (0.01f * bp)
                         scaleY = scaleX
                     },
                 contentScale = ContentScale.Crop
@@ -952,10 +955,10 @@ fun ExplorationScreen(
                         .fillMaxSize()
                         .graphicsLayer {
                             val exitProgress = readBackdropProgress()
-                            translationX = exitX * size.width * 0.78f * exitProgress
-                            translationY = exitY * size.height * 0.78f * exitProgress
+                            translationX = if (effectiveDisableScreenshake) 0f else exitX * size.width * 0.78f * exitProgress
+                            translationY = if (effectiveDisableScreenshake) 0f else exitY * size.height * 0.78f * exitProgress
                             alpha = (1f - (exitProgress / 0.82f)).coerceIn(0f, 1f)
-                            scaleX = 1f - (0.025f * exitProgress)
+                            scaleX = if (effectiveDisableScreenshake) 1f else 1f - (0.025f * exitProgress)
                             scaleY = scaleX
                         }
                         .zIndex(0.5f),
@@ -1890,6 +1893,8 @@ fun ExplorationScreen(
                 onAdvance = { viewModel.advanceCinematic() },
                 onSkip = { viewModel.skipCinematic() },
                 audioCuePlayer = audioCuePlayer,
+                disableScreenshake = effectiveDisableScreenshake,
+                disableFlashes = effectiveDisableFlashes,
                 modifier = Modifier
                     .fillMaxSize()
                     .zIndex(200f)
@@ -8348,6 +8353,8 @@ fun CinematicOverlayHost(
     state: CinematicUiState?,
     onAdvance: () -> Unit,
     audioCuePlayer: AudioCuePlayer? = null,
+    disableScreenshake: Boolean = false,
+    disableFlashes: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var displayedState by remember { mutableStateOf(state) }
@@ -8368,6 +8375,8 @@ fun CinematicOverlayHost(
                 state = cinematic,
                 onAdvance = onAdvance,
                 audioCuePlayer = audioCuePlayer,
+                disableScreenshake = disableScreenshake,
+                disableFlashes = disableFlashes,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -8380,6 +8389,8 @@ fun CinematicOverlay(
     onAdvance: () -> Unit,
     onSkip: () -> Unit = {},
     audioCuePlayer: AudioCuePlayer? = null,
+    disableScreenshake: Boolean = false,
+    disableFlashes: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (state.presentation == CinematicPresentation.ILLUSTRATED) {
@@ -8388,6 +8399,8 @@ fun CinematicOverlay(
             onAdvance = onAdvance,
             onSkip = onSkip,
             audioCuePlayer = audioCuePlayer,
+            disableScreenshake = disableScreenshake,
+            disableFlashes = disableFlashes,
             modifier = modifier
         )
         return
@@ -8666,8 +8679,18 @@ internal fun IllustratedCinematicOverlay(
     onSkip: () -> Unit,
     audioCuePlayer: AudioCuePlayer?,
     modifier: Modifier = Modifier,
+    disableScreenshake: Boolean = false,
+    disableFlashes: Boolean = false,
     showDebugHud: Boolean = false
 ) {
+    val appContext = LocalContext.current.applicationContext
+    val persistedSettingsStore = remember(appContext) { com.example.starborn.data.local.UserSettingsStore(appContext) }
+    val persistedSettings by persistedSettingsStore.settings.collectAsStateWithLifecycle(
+        initialValue = com.example.starborn.data.local.UserSettings()
+    )
+    val systemReducedMotion by com.example.starborn.ui.accessibility.rememberSystemReducedMotion()
+    val suppressShake = disableScreenshake || persistedSettings.disableScreenshake || systemReducedMotion
+    val suppressFlashes = disableFlashes || persistedSettings.disableFlashes || systemReducedMotion
     val stepKey = "${state.sceneId}_${state.stepIndex}"
     val advanceOnce = rememberCinematicAdvance(state.sceneId, state.stepIndex, onAdvance)
     // Capture the previous step once, before updating its replacement's visible transform.
@@ -9198,12 +9221,15 @@ internal fun IllustratedCinematicOverlay(
         }
     }
 
+    val effectiveTranslationX = if (suppressShake) 0f else (driftX + impactShakeX.value)
+    val effectiveTranslationY = if (suppressShake) 0f else (driftY + impactShakeY.value)
+
     SideEffect {
         lastRenderedFrame.value = RenderedCinematicFrame(
             imagePath = state.step.imagePath,
             scale = scale,
-            translationX = driftX + impactShakeX.value,
-            translationY = driftY + impactShakeY.value,
+            translationX = effectiveTranslationX,
+            translationY = effectiveTranslationY,
             alpha = contentAlpha
         )
     }
@@ -9243,8 +9269,8 @@ internal fun IllustratedCinematicOverlay(
                         alpha = outgoing.alpha * dimAlpha
                         scaleX = outgoing.scale
                         scaleY = outgoing.scale
-                        translationX = outgoing.translationX
-                        translationY = outgoing.translationY
+                        translationX = if (suppressShake) 0f else outgoing.translationX
+                        translationY = if (suppressShake) 0f else outgoing.translationY
                     }
             )
         }
@@ -9258,13 +9284,13 @@ internal fun IllustratedCinematicOverlay(
                     alpha = contentAlpha
                     scaleX = scale
                     scaleY = scale
-                    translationX = driftX + impactShakeX.value
-                    translationY = driftY + impactShakeY.value
+                    translationX = effectiveTranslationX
+                    translationY = effectiveTranslationY
                 }
         )
 
         // Impact flash on violent beast strike or electrical surge
-        if (impactFlash.value > 0f) {
+        if (!suppressFlashes && impactFlash.value > 0f) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -9274,7 +9300,7 @@ internal fun IllustratedCinematicOverlay(
         }
 
         // Atmospheric Layer 3: Live plasma cutter welding-arc flicker
-        val isCutterArc = state.step.imagePath?.contains("cutter_surge_arc") == true
+        val isCutterArc = !suppressFlashes && state.step.imagePath?.contains("cutter_surge_arc") == true
         if (isCutterArc) {
             val arcTransition = rememberInfiniteTransition(label = "cutter_arc_flicker")
             val arcAlpha by arcTransition.animateFloat(

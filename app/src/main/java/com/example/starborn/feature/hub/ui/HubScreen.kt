@@ -131,7 +131,13 @@ fun HubScreen(
             sfxVolume = userSettings.sfxVolume,
             voiceVolume = userSettings.voiceVolume,
             vignetteEnabled = userSettings.vignetteEnabled,
-            tutorialsEnabled = userSettings.tutorialsEnabled
+            tutorialsEnabled = userSettings.tutorialsEnabled,
+            highContrastMode = userSettings.highContrastMode,
+            largeTouchTargets = userSettings.largeTouchTargets,
+            disableScreenshake = userSettings.disableScreenshake,
+            disableFlashes = userSettings.disableFlashes,
+            disableHaptics = userSettings.disableHaptics,
+            modernFieldMenu = userSettings.modernFieldMenu
         )
     }
 

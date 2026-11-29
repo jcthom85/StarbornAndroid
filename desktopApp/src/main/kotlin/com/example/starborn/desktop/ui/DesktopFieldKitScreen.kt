@@ -580,6 +580,7 @@ private fun DesktopFieldCargoContent(
                     items(filteredItems, key = { it.item.id }) { entry ->
                         val isItemSelected = activeSelection?.item?.id == entry.item.id
                         CargoItemRow(
+                            services = services,
                             entry = entry,
                             isSelected = isItemSelected,
                             isMeal = services.exploration.isPreparedMeal(entry.item.id),
@@ -648,6 +649,7 @@ private fun DesktopFieldCargoContent(
 
 @Composable
 private fun CargoItemRow(
+    services: DesktopAppServices,
     entry: InventoryEntry,
     isSelected: Boolean,
     isMeal: Boolean,
@@ -655,17 +657,6 @@ private fun CargoItemRow(
 ) {
     val fonts = LocalStarbornFonts.current
     val item = entry.item
-
-    val itemIcon = when {
-        isMeal -> "🍱"
-        item.type.equals("consumable", true) -> "💊"
-        item.type.equals("weapon", true) -> "⚔"
-        item.type.equals("armor", true) -> "🛡"
-        item.type.equals("mod", true) -> "🧩"
-        item.type.equals("material", true) || item.type.equals("scrap", true) -> "⚙"
-        item.type.equals("key", true) -> "🔑"
-        else -> "📦"
-    }
 
     Surface(
         shape = RoundedCornerShape(6.dp),
@@ -689,7 +680,7 @@ private fun CargoItemRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                Text(itemIcon, fontSize = 16.sp)
+                DesktopMenuItemArt(services, item, Modifier.size(34.dp))
 
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(

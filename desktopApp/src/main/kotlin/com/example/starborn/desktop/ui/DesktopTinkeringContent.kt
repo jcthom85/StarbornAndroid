@@ -106,6 +106,9 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
     val pages = listOf("Workbench", "Schematics", "Scrap", "Guide")
     var guideSection by rememberSaveable { mutableStateOf("provisions") }
     var selectedProvisionId by rememberSaveable { mutableStateOf<String?>(null) }
+    var highlightedBenchPartId by rememberSaveable(socket, query) { mutableStateOf<String?>(null) }
+    val activeBenchOptions = if (socket == -1) state.baseItemIds else state.componentOptions[state.bench.mainItemId].orEmpty()
+    val activeBenchMaterials = state.inventory.filter { it.quantity > 0 && it.id in activeBenchOptions && it.name.contains(query, true) }
     Column(
         Modifier.fillMaxSize().onKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown || event.isAltPressed || event.isCtrlPressed || event.isMetaPressed) {
@@ -123,21 +126,99 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                     query = ""
                     true
                 }
+                Key.DirectionLeft, Key.DirectionRight -> {
+                    val step = if (event.key == Key.DirectionLeft) -1 else 1
+                    when (page) {
+                        "Workbench" -> {
+                            val sockets = if (state.tutorialStep != null) listOf(-1, 0) else listOf(-1, 0, 1)
+                            val cur = sockets.indexOf(socket).coerceAtLeast(0)
+                            socket = sockets[(cur + step + sockets.size) % sockets.size]
+                            true
+                        }
+                        "Guide" -> {
+                            guideSection = if (guideSection == "provisions") "catches" else "provisions"
+                            true
+                        }
+                        else -> false
+                    }
+                }
                 Key.DirectionUp, Key.DirectionDown -> {
                     val step = if (event.key == Key.DirectionUp) -1 else 1
-                    if (page == "Scrap" && state.scrapChoices.isNotEmpty()) {
-                        val cur = state.scrapChoices.indexOfFirst { it.id == scrapId }.coerceAtLeast(0)
-                        scrapId = state.scrapChoices[(cur + step + state.scrapChoices.size) % state.scrapChoices.size].id
-                        true
-                    } else if (page == "Schematics") {
-                        val allVisible = state.learnedRecipes.filter { it.name.contains(query, true) } +
-                            state.lockedRecipes.filter { it.name.contains(query, true) }
-                        if (allVisible.isNotEmpty()) {
-                            val cur = allVisible.indexOfFirst { it.id == recipeId }.coerceAtLeast(0)
-                            recipeId = allVisible[(cur + step + allVisible.size) % allVisible.size].id
+                    when (page) {
+                        "Workbench" -> if (activeBenchMaterials.isNotEmpty()) {
+                            val cur = activeBenchMaterials.indexOfFirst { it.id == highlightedBenchPartId }.coerceAtLeast(0)
+                            highlightedBenchPartId = activeBenchMaterials[(cur + step + activeBenchMaterials.size) % activeBenchMaterials.size].id
                             true
                         } else false
+                        "Scrap" -> if (state.scrapChoices.isNotEmpty()) {
+                            val cur = state.scrapChoices.indexOfFirst { it.id == scrapId }.coerceAtLeast(0)
+                            scrapId = state.scrapChoices[(cur + step + state.scrapChoices.size) % state.scrapChoices.size].id
+                            true
+                        } else false
+                        "Schematics" -> {
+                            val allVisible = state.learnedRecipes.filter { it.name.contains(query, true) } +
+                                state.lockedRecipes.filter { it.name.contains(query, true) }
+                            if (allVisible.isNotEmpty()) {
+                                val cur = allVisible.indexOfFirst { it.id == recipeId }.coerceAtLeast(0)
+                                recipeId = allVisible[(cur + step + allVisible.size) % allVisible.size].id
+                                true
+                            } else false
+                        }
+                        "Guide" -> if (guideSection == "provisions" && state.provisionGuide.isNotEmpty()) {
+                            val cur = state.provisionGuide.indexOfFirst { it.id == selectedProvisionId }.coerceAtLeast(0)
+                            selectedProvisionId = state.provisionGuide[(cur + step + state.provisionGuide.size) % state.provisionGuide.size].id
+                            true
+                        } else false
+                        else -> false
+                    }
+                }
+                Key.One -> {
+                    if (page == "Workbench" && state.bench.canCraftSelection) {
+                        runtime.craftFromBench(1)
+                        true
                     } else false
+                }
+                Key.Enter -> {
+                    when {
+                        pendingScrap != null -> {
+                            val target = pendingScrap
+                            pendingScrap = null
+                            if (target != null) runtime.scrap(target.id)
+                            true
+                        }
+                        page == "Workbench" -> {
+                            val chosen = activeBenchMaterials.firstOrNull { it.id == highlightedBenchPartId }
+                                ?: activeBenchMaterials.firstOrNull()
+                            if (chosen != null) {
+                                if (socket == -1) {
+                                    runtime.selectMain(chosen.id)
+                                    socket = 0
+                                } else {
+                                    runtime.selectComponent(socket, chosen.id)
+                                }
+                                true
+                            } else if (state.bench.canCraftSelection) {
+                                runtime.craftFromBench(1)
+                                true
+                            } else false
+                        }
+                        page == "Schematics" -> {
+                            val learned = state.learnedRecipes.filter { it.name.contains(query, true) }
+                            val target = learned.firstOrNull { it.id == recipeId } ?: learned.firstOrNull()
+                            if (target != null && target.canCraft) {
+                                runtime.craft(target.id, 1)
+                                true
+                            } else false
+                        }
+                        page == "Scrap" -> {
+                            val target = state.scrapChoices.firstOrNull { it.id == scrapId } ?: state.scrapChoices.firstOrNull()
+                            if (target != null) {
+                                pendingScrap = target
+                                true
+                            } else false
+                        }
+                        else -> false
+                    }
                 }
                 else -> false
             }
@@ -183,7 +264,18 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (materials.isEmpty()) item { Text(if (socket != -1 && state.bench.mainItemId == null) "Choose a base item first." else "No matching materials in your inventory. Check Schematics for requirements.", color = FieldMenuDesign.textMuted) }
                         items(materials, key = { it.id }) { item ->
-                            OutlinedButton(onClick = { if (socket == -1) runtime.selectMain(item.id) else runtime.selectComponent(socket, item.id) }, modifier = Modifier.fillMaxWidth().desktopPointerHover()) {
+                            val isHighlighted = item.id == (highlightedBenchPartId ?: materials.firstOrNull()?.id)
+                            OutlinedButton(
+                                onClick = {
+                                    highlightedBenchPartId = item.id
+                                    if (socket == -1) runtime.selectMain(item.id) else runtime.selectComponent(socket, item.id)
+                                },
+                                border = BorderStroke(
+                                    width = if (isHighlighted) 1.5.dp else 1.dp,
+                                    color = if (isHighlighted) FieldMenuDesign.cyan else FieldMenuDesign.border
+                                ),
+                                modifier = Modifier.fillMaxWidth().desktopPointerHover()
+                            ) {
                                 DesktopMenuItemArt(services, catalog[item.id], Modifier.size(40.dp))
                                 Text(item.name, Modifier.weight(1f).padding(start = 10.dp)); Text("x${item.quantity}")
                             }

@@ -569,10 +569,18 @@ fun DesktopCookingScreen(
             if (event.type != KeyEventType.KeyDown || event.isAltPressed || event.isCtrlPressed || event.isMetaPressed) {
                 false
             } else when (event.key) {
-                Key.LeftBracket, Key.RightBracket -> {
+                Key.LeftBracket, Key.RightBracket, Key.Q -> {
                     category = if (category == "meal") "snack" else "meal"
                     selectedRecipeId = null
                     true
+                }
+                Key.DirectionLeft, Key.DirectionRight -> {
+                    if (chefs.isNotEmpty() && category == "meal") {
+                        val step = if (event.key == Key.DirectionLeft) -1 else 1
+                        val cur = chefs.indexOf(selectedChef).coerceAtLeast(0)
+                        craftingService.selectChef(chefs[(cur + step + chefs.size) % chefs.size])
+                        true
+                    } else false
                 }
                 Key.DirectionUp, Key.DirectionDown -> {
                     if (recipes.isNotEmpty()) {
@@ -582,19 +590,33 @@ fun DesktopCookingScreen(
                         true
                     } else false
                 }
-                Key.C -> {
-                    val target = selectedRecipe
-                    if (pendingMeal == null && feedback == null && !preparing && target != null) {
-                        val batch = if (target.category == "snack") 1 else (batchAmounts[target.id] ?: 1)
-                        if (craftingService.canCook(target, batch)) {
-                            val outcome = craftingService.cookMeal(target.id, selectedChef, batch)
-                            feedback = outcome.message
-                            onPlayAudio(if (outcome is CraftingOutcome.Success) "cooking_sizzle" else "error")
+                Key.C, Key.Enter -> {
+                    when {
+                        pendingMeal != null -> {
+                            val confirm = pendingMeal
+                            pendingMeal = null
+                            confirm?.invoke()
                             true
-                        } else false
-                    } else false
+                        }
+                        feedback != null -> {
+                            feedback = null
+                            true
+                        }
+                        else -> {
+                            val target = selectedRecipe
+                            if (!preparing && target != null) {
+                                val batch = if (target.category == "snack") 1 else (batchAmounts[target.id] ?: 1)
+                                if (craftingService.canCook(target, batch)) {
+                                    val outcome = craftingService.cookMeal(target.id, selectedChef, batch)
+                                    feedback = outcome.message
+                                    onPlayAudio(if (outcome is CraftingOutcome.Success) "cooking_sizzle" else "error")
+                                    true
+                                } else false
+                            } else false
+                        }
+                    }
                 }
-                Key.E -> {
+                Key.E, Key.Two -> {
                     val target = selectedRecipe
                     if (pendingMeal == null && feedback == null && !preparing && target != null &&
                         target.category == "meal" && onCookAndEat != null

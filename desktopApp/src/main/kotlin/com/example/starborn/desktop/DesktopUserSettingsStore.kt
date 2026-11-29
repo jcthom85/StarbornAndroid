@@ -65,7 +65,7 @@ class DesktopUserSettingsStore(
             tutorialsEnabled = prefs[TUTORIALS_ENABLED] ?: true,
             disableScreenshake = prefs[DISABLE_SCREENSHAKE] ?: false,
             disableFlashes = prefs[DISABLE_FLASHES] ?: false,
-            disableHaptics = prefs[DISABLE_HAPTICS] ?: true,
+            disableHaptics = prefs[DISABLE_HAPTICS] ?: false,
             highContrastMode = prefs[HIGH_CONTRAST_MODE] ?: false,
             largeTouchTargets = prefs[LARGE_TOUCH_TARGETS] ?: false,
             themeBandsEnabled = prefs[THEME_BANDS_ENABLED] ?: false,

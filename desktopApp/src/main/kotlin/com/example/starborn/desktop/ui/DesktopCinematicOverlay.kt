@@ -263,6 +263,9 @@ fun DesktopIllustratedCinematicOverlay(
     modifier: Modifier = Modifier
 ) {
     val foreground = LocalDesktopForeground.current
+    val userSettings by services.userSettingsStore.settings.collectAsState(initial = com.example.starborn.data.local.UserSettings())
+    val disableScreenshake = userSettings.disableScreenshake
+    val disableFlashes = userSettings.disableFlashes
     val stepKey = "${state.sceneId}_${state.stepIndex}"
     val advanceOnce = rememberCinematicAdvance(state.sceneId, state.stepIndex, onAdvance)
     // Capture the previous step once, before updating its replacement's visible transform.
@@ -748,12 +751,15 @@ fun DesktopIllustratedCinematicOverlay(
         }
     }
 
+    val effectiveTranslationX = if (disableScreenshake) 0f else (driftX + impactShakeX.value)
+    val effectiveTranslationY = if (disableScreenshake) 0f else (driftY + impactShakeY.value)
+
     SideEffect {
         lastRenderedFrame.value = RenderedCinematicFrame(
             imagePath = state.step.imagePath,
             scale = scale,
-            translationX = driftX + impactShakeX.value,
-            translationY = driftY + impactShakeY.value,
+            translationX = effectiveTranslationX,
+            translationY = effectiveTranslationY,
             alpha = contentAlpha
         )
     }
@@ -779,17 +785,17 @@ fun DesktopIllustratedCinematicOverlay(
             DesktopPortraitBackdrop(outgoingPainter, null,
                 modifier = Modifier.graphicsLayer { alpha = outgoing.alpha * dimAlpha },
                 extensionScale = outgoing.scale,
-                extensionTranslationX = outgoing.translationX,
-                extensionTranslationY = outgoing.translationY, animateCenter = true)
+                extensionTranslationX = if (disableScreenshake) 0f else outgoing.translationX,
+                extensionTranslationY = if (disableScreenshake) 0f else outgoing.translationY, animateCenter = true)
         }
         DesktopPortraitBackdrop(painter, null,
             modifier = Modifier.graphicsLayer { alpha = contentAlpha },
             extensionScale = scale,
-            extensionTranslationX = driftX + impactShakeX.value,
-            extensionTranslationY = driftY + impactShakeY.value, animateCenter = true)
+            extensionTranslationX = effectiveTranslationX,
+            extensionTranslationY = effectiveTranslationY, animateCenter = true)
 
         // Impact flash on violent beast strike or electrical surge
-        if (impactFlash.value > 0f) {
+        if (!disableFlashes && impactFlash.value > 0f) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
