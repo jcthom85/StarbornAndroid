@@ -214,9 +214,12 @@ class HarmonicPulseEngine(
             ratingTimer = (ratingTimer - dt).coerceAtLeast(0f)
         }
 
-        // 1. Overdrive Countdown
+        // 1. Overdrive Countdown (drains back to baseline harmony on expiry so surges must be re-earned)
         if (overdriveSeconds > 0f) {
             overdriveSeconds = (overdriveSeconds - dt).coerceAtLeast(0f)
+            if (overdriveSeconds == 0f) {
+                harmony = harmony.coerceAtMost(65f)
+            }
         }
 
         // 2. Process Edge-Triggered Lane Taps
@@ -271,7 +274,15 @@ class HarmonicPulseEngine(
             if (rating != null) {
                 candidate.hit = true
                 processHit(rating)
+            } else if (dist >= 0.24f) {
+                combo = 0
+                multiplier = 1
+                harmony = (harmony - 4f).coerceIn(0f, 100f)
             }
+        } else {
+            combo = 0
+            multiplier = 1
+            harmony = (harmony - 4f).coerceIn(0f, 100f)
         }
     }
 

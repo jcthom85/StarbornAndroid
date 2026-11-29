@@ -37,7 +37,7 @@ object ElementalAffinityRules {
         AffinityTier.IMMUNE.code -> AffinityTier.IMMUNE
         else -> when {
             value <= -75 -> AffinityTier.WEAKNESS
-            value <= -25 -> AffinityTier.VANTAGE
+            value < 0 -> AffinityTier.VANTAGE
             value >= 75 -> AffinityTier.IMMUNE
             value >= 25 -> AffinityTier.RESIST
             else -> AffinityTier.NEUTRAL

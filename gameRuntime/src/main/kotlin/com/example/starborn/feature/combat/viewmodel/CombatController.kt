@@ -998,6 +998,7 @@ class CombatController(
         if (!readyQueue.contains(actorId)) return
         val actorState = state.combatants[actorId] ?: return
         if (!actorState.isAlive) return
+        if (resolveUnableToActPlayerTurnIfNeeded(actorId)) return
         val index = readyQueue.indexOf(actorId)
         if (index > 0) {
             readyQueue.removeAt(index)
@@ -2288,6 +2289,7 @@ class CombatController(
         if (isAtbPaused()) return
         val meters = _atbMeters.value.toMutableMap()
         val recoveredBreaks = mutableListOf<String>()
+        val newlyReadyPlayers = mutableListOf<String>()
         currentState.turnOrder.forEach { slot ->
             val id = slot.combatantId
             val combatantState = currentState.combatants[id] ?: return@forEach
@@ -2313,6 +2315,9 @@ class CombatController(
                 }
                 readyQueue.add(id)
                 meters[id] = 1f
+                if (id in playerIdList) {
+                    newlyReadyPlayers += id
+                }
                 updateActiveActorFromQueue()
             }
         }
@@ -2329,7 +2334,41 @@ class CombatController(
                 state.copy(combatants = updated)
             }
         }
+        newlyReadyPlayers.forEach { id ->
+            resolveUnableToActPlayerTurnIfNeeded(id)
+        }
         tryProcessEnemyTurns()
+    }
+
+    private fun resolveUnableToActPlayerTurnIfNeeded(actorId: String): Boolean {
+        if (CombatPlaytestBridge.isOpMode) return false
+        if (_combatTutorial.value != null) return false
+        val snapshot = _state.value ?: return false
+        if (snapshot.outcome != null) return false
+        val actorState = snapshot.combatants[actorId] ?: return false
+        if (!actorState.isAlive) return false
+        val hasSkipStatus = actorState.statusEffects.any { effect ->
+            !statusRegistry.definition(effect.id)?.skipReason.isNullOrBlank()
+        }
+        if (!hasSkipStatus) return false
+
+        val recentered = com.example.starborn.domain.combat.TalentEffects.recenter(snapshot, actorId, statusRegistry)
+        if (recentered !== snapshot && recentered != snapshot) {
+            updateState { recentered }
+            val afterRecenter = _state.value?.combatants?.get(actorId) ?: return false
+            val stillSkipped = afterRecenter.statusEffects.any { effect ->
+                !statusRegistry.definition(effect.id)?.skipReason.isNullOrBlank()
+            }
+            if (!stillSkipped) return false
+        }
+
+        updateState { current ->
+            if (current.combatants[actorId]?.isAlive != true) return@updateState current
+            actionProcessor.execute(current, CombatAction.Defend(actorId), ::victoryReward).applyOutcomeResults(current)
+        }
+        clearAwaitingAction(actorId)
+        concludeActorTurn(actorId)
+        return true
     }
 
     private fun resetAtbMeter(id: String) {
@@ -3257,6 +3296,7 @@ class CombatController(
             val resolvedStability = stabilityOverride?.coerceAtLeast(1)
                 ?: stability
                 ?: CombatFormulas.stabilityForTier(maxHp, tier)
+            val isStandaloneBoss = tier.equals("boss", ignoreCase = true) && authored?.linkedTo == null
             Combatant(
                 id = combatantId,
                 name = name,
@@ -3269,11 +3309,13 @@ class CombatController(
                     focus = focus,
                     luck = luck,
                     speed = CombatFormulas.speed(speed, agility).roundToInt(),
-                    stability = resolvedStability
+                    stability = resolvedStability,
+                    statusResistance = (statusResistance ?: 0).coerceIn(0, 100)
                 ),
                 resistances = resolvedProfile,
                 skills = abilities,
-                brokenTurns = (brokenTurns ?: 1).coerceAtLeast(1)
+                brokenTurns = (brokenTurns ?: 1).coerceAtLeast(1),
+                ccRecoveryGrace = isStandaloneBoss
             )
         }
 

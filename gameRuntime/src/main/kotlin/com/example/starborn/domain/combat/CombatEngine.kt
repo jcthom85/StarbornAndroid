@@ -239,6 +239,10 @@ class CombatEngine(
             }) {
             return state
         }
+        val isHardControl = !definition?.skipReason.isNullOrBlank() || canonicalId == "silence"
+        if (hostile && isHardControl && targetState.ccGraceTurns > 0) {
+            return state
+        }
         val resistance = targetState.combatant.stats.statusResistance.coerceIn(0, 100)
         if (hostile && resistance > 0 && random.nextInt(100) < resistance) return state
         val updatedStatuses = targetState.statusEffects.filterNot {
@@ -293,6 +297,7 @@ class CombatEngine(
             val current = working.combatants[combatantId] ?: continue
 
             val updatedStatuses = mutableListOf<StatusEffect>()
+            var hardControlExpired = false
             current.statusEffects.forEach { status ->
                 if (status.id in appliedThisAction) {
                     updatedStatuses.add(status)
@@ -302,6 +307,10 @@ class CombatEngine(
                 if (remaining > 0) {
                     updatedStatuses.add(status.copy(remainingTurns = remaining))
                 } else {
+                    val def = statusRegistry.definition(status.id)
+                    if (!def?.skipReason.isNullOrBlank() || status.id.equals("silence", ignoreCase = true)) {
+                        hardControlExpired = true
+                    }
                     expiredLogs.add(
                         CombatLogEntry.StatusExpired(
                             turn = working.round,
@@ -345,12 +354,19 @@ class CombatEngine(
                 current.snackCooldown
             }
 
+            val updatedCcGraceTurns = when {
+                hardControlExpired && current.combatant.ccRecoveryGrace -> 2
+                isActorTurnEnd -> (current.ccGraceTurns - 1).coerceAtLeast(0)
+                else -> current.ccGraceTurns
+            }
+
             val replacement = current.copy(
                 statusEffects = updatedStatuses,
                 buffs = updatedBuffs,
                 breakTurns = current.breakTurns,
                 activeCooldowns = updatedActiveCooldowns,
-                snackCooldown = updatedSnackCooldown
+                snackCooldown = updatedSnackCooldown,
+                ccGraceTurns = updatedCcGraceTurns
             )
             working = working.copy(
                 combatants = working.combatants + (combatantId to replacement)

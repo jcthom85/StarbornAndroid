@@ -29,13 +29,18 @@ object AccessoryPassives {
     const val LEGENDARY_RETRO_OVERCLOCK = "legendary_retro_overclock"
     const val LEGENDARY_CADENCE_CROWN = "legendary_cadence_crown"
     const val LEGENDARY_STARBORN_SURGE = "legendary_starborn_surge"
+    const val ANGLER_MEDALLION_FLOW = "angler_medallion_flow"
 
     private const val MAX_MOMENTUM = 3
     private val DEFENSIVE_STATUS_IDS = setOf("shield", "guard", "defend", "defending")
-    private val STATUS_HUNTER_IDS = setOf("burn", "shock", "corrosion", "bleed", "weak", "brittle")
+    private val STATUS_HUNTER_IDS = setOf(
+        "burn", "meltdown", "shock", "short", "corrosion", "erosion", "acid",
+        "bleed", "weak", "brittle", "silence", "jammed", "confuse"
+    )
     private val CLEANSEABLE_DEBUFFS = setOf(
-        "burn", "shock", "corrosion", "bleed", "weak", "brittle",
-        "stun", "stagger", "freeze", "slow", "blind", "poison"
+        "burn", "meltdown", "shock", "short", "corrosion", "erosion", "acid",
+        "bleed", "weak", "brittle", "stun", "stagger", "freeze", "slow",
+        "blind", "poison", "silence", "jammed", "confuse"
     )
 
     fun initialAtbBonus(passiveId: String?): Float = when (passiveId) {
@@ -52,6 +57,7 @@ object AccessoryPassives {
 
     fun stabilityBonus(attacker: CombatantState): Double = when (attacker.combatant.accessoryPassiveId) {
         BREAK_BONUS_STABILITY -> 0.20
+        ANGLER_MEDALLION_FLOW -> 0.15
         else -> 0.0
     }
 
@@ -67,7 +73,9 @@ object AccessoryPassives {
         if (attacker?.combatant?.accessoryPassiveId == DEFENSE_PIERCE_25) 0.25 else 0.0
 
     fun snackCooldownReduction(actor: CombatantState): Int =
-        if (actor.combatant.accessoryPassiveId == SNACK_COOLDOWN_MINUS_1) 1 else 0
+        if (actor.combatant.accessoryPassiveId == SNACK_COOLDOWN_MINUS_1 ||
+            actor.combatant.accessoryPassiveId == ANGLER_MEDALLION_FLOW
+        ) 1 else 0
 
     fun onBattleStart(state: CombatState): CombatState {
         var working = state

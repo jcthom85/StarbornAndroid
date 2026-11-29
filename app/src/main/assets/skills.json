@@ -1489,8 +1489,7 @@
     "description": "Link the crew's four relics into the Choir circuit, channeling collective resonance without drawing on Nova's burned-out Source nerve.",
     "combat_tags": [
       "source",
-      "aoe",
-      "support"
+      "aoe"
     ],
     "base_power": 300,
     "scaling": "focus",

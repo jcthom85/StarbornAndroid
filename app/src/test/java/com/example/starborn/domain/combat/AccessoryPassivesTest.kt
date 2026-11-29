@@ -139,10 +139,11 @@ class AccessoryPassivesTest {
             AccessoryPassives.DEFENSE_PIERCE_25,
             AccessoryPassives.LEGENDARY_RETRO_OVERCLOCK,
             AccessoryPassives.LEGENDARY_CADENCE_CROWN,
-            AccessoryPassives.LEGENDARY_STARBORN_SURGE
+            AccessoryPassives.LEGENDARY_STARBORN_SURGE,
+            AccessoryPassives.ANGLER_MEDALLION_FLOW
         )
         val accessories = reader.readList<Item>("items.json").filter { it.type.equals("accessory", ignoreCase = true) }
-        assertEquals(45, accessories.size)
+        assertEquals(46, accessories.size)
         accessories.forEach { item ->
             val eq = item.equipment
             assertNotNull("Accessory ${item.id} missing equipment block", eq)
@@ -361,5 +362,39 @@ class AccessoryPassivesTest {
         assertEquals(3, afterSurge.combatants.getValue("u1").momentum)
         assertEquals(75, afterSurge.combatants.getValue("u1").stability)
         assertNotNull(afterSurge.combatants.getValue("u1").statusEffects.firstOrNull { it.id == "shield" })
+    }
+
+    @Test
+    fun canonicalMeltdownShortErosionAndAnglerMedallionFlowWork() {
+        val hunter = combatant("h1", CombatSide.PLAYER, passiveId = AccessoryPassives.STATUS_HUNTER_BONUS, accessoryName = "Cyber Visor")
+        val cleanser = combatant("g1", CombatSide.PLAYER, passiveId = AccessoryPassives.GUARD_STABILITY_RESTORE, accessoryName = "Stability Gyro")
+        val angler = combatant("a1", CombatSide.PLAYER, passiveId = AccessoryPassives.ANGLER_MEDALLION_FLOW, accessoryName = "Angler's Field Medallion")
+        val enemy = combatant("e1", CombatSide.ENEMY)
+
+        var state = engine.beginEncounter(CombatSetup(listOf(hunter, cleanser, angler), listOf(enemy)))
+        assertEquals(0.15, AccessoryPassives.stabilityBonus(state.combatants.getValue("a1")), 0.001)
+        assertEquals(1, AccessoryPassives.snackCooldownReduction(state.combatants.getValue("a1")))
+
+        // Apply burn and shock through CombatEngine so they normalize to canonical meltdown / short
+        state = engine.applyStatus(state, "e1", "burn", 2, sourceId = "h1")
+        assertTrue(state.combatants.getValue("e1").statusEffects.any { it.id == "meltdown" })
+        assertEquals(
+            0.15,
+            AccessoryPassives.hpBonus(state.combatants.getValue("h1"), state.combatants.getValue("e1")),
+            0.001
+        )
+
+        state = engine.applyStatus(state, "g1", "shock", 2, sourceId = "e1")
+        assertTrue(state.combatants.getValue("g1").statusEffects.any { it.id == "short" })
+        // Guarding after short expires or on meltdown cleanses canonical meltdown
+        state = state.copy(
+            combatants = state.combatants + (
+                "g1" to state.combatants.getValue("g1").copy(
+                    statusEffects = listOf(StatusEffect("meltdown", 2))
+                )
+            )
+        )
+        val afterGuard = processor().execute(state, CombatAction.Defend("g1")) { CombatReward() }
+        assertTrue(afterGuard.combatants.getValue("g1").statusEffects.none { it.id == "meltdown" })
     }
 }

@@ -20,6 +20,8 @@ data class Enemy(
     val stability: Int? = null,
     @Json(name = "broken_turns")
     val brokenTurns: Int? = null,
+    @Json(name = "status_resistance")
+    val statusResistance: Int? = null,
     @Json(name = "combat_behavior")
     val combatBehavior: String? = null,
     @Json(name = "combat_role")

@@ -14,7 +14,8 @@ data class Combatant(
     val brokenTurns: Int = 1,
     val talents: Set<String> = emptySet(),
     val accessoryPassiveId: String? = null,
-    val accessoryName: String? = null
+    val accessoryName: String? = null,
+    val ccRecoveryGrace: Boolean = false
 )
 
 enum class CombatSide {
@@ -59,7 +60,8 @@ data class CombatantState(
     val activeCooldowns: Map<String, Int> = emptyMap(),
     val snackCooldown: Int = 0,
     val momentum: Int = 0,
-    val talentTriggers: Map<String, Int> = emptyMap()
+    val talentTriggers: Map<String, Int> = emptyMap(),
+    val ccGraceTurns: Int = 0
 ) {
     val isAlive: Boolean get() = hp > 0
 }

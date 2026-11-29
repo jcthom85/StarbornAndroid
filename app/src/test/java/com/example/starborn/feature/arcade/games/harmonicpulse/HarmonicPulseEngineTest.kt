@@ -63,4 +63,61 @@ class HarmonicPulseEngineTest {
         assertEquals(1, snap.round)
         assertTrue("Expected songTime near 1/60s, got ${snap.songTimeSeconds}", snap.songTimeSeconds < 0.1f)
     }
+
+    @Test
+    fun overdriveExpiry_resetsHarmonyBelowMaxPreventingInfiniteRetrigger() {
+        val engine = HarmonicPulseEngine(42)
+        // Drive simulation and hit notes squarely on the strike line until Overdrive triggers
+        var triggeredOverdrive = false
+        for (step in 0 until 2400) {
+            val snap = engine.snapshot()
+            val readyLanes = snap.notes
+                .filter { !it.hit && !it.missed && kotlin.math.abs(it.y - HarmonicPulseEngine.STRIKE_LINE_Y) < 0.03f }
+                .map { it.lane }
+                .toSet()
+            val input = HarmonicPulseInput(
+                tapLane0 = 0 in readyLanes,
+                tapLane1 = 1 in readyLanes,
+                tapLane2 = 2 in readyLanes,
+                tapLane3 = 3 in readyLanes
+            )
+            engine.advance(1f / 60f, input)
+            // Release keys on next micro-step edge if needed
+            if (readyLanes.isNotEmpty()) {
+                engine.advance(0.0001f, HarmonicPulseInput())
+            }
+            if (engine.snapshot().overdriveSeconds > 0f) {
+                triggeredOverdrive = true
+                break
+            }
+        }
+        assertTrue("Expected clean hits to trigger Overdrive at 100 harmony", triggeredOverdrive)
+
+        // Advance past the 6.0s Overdrive window without missing (hitting any notes along the way)
+        repeat(380) {
+            val snap = engine.snapshot()
+            val readyLanes = snap.notes
+                .filter { !it.hit && !it.missed && kotlin.math.abs(it.y - HarmonicPulseEngine.STRIKE_LINE_Y) < 0.04f }
+                .map { it.lane }
+                .toSet()
+            engine.advance(
+                1f / 60f,
+                HarmonicPulseInput(
+                    tapLane0 = 0 in readyLanes,
+                    tapLane1 = 1 in readyLanes,
+                    tapLane2 = 2 in readyLanes,
+                    tapLane3 = 3 in readyLanes
+                )
+            )
+            if (readyLanes.isNotEmpty()) {
+                engine.advance(0.0001f, HarmonicPulseInput())
+            }
+        }
+        val afterExpiry = engine.snapshot()
+        assertEquals(0f, afterExpiry.overdriveSeconds, 0.001f)
+        assertTrue(
+            "Harmony should reset below 100 on Overdrive expiry (got ${afterExpiry.harmony})",
+            afterExpiry.harmony <= 75f
+        )
+    }
 }

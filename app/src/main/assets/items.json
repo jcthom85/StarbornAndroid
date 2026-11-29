@@ -4178,6 +4178,8 @@
     "equipment": {
       "slot": "accessory",
       "hp_bonus": 30,
+      "passive_id": "angler_medallion_flow",
+      "passive_text": "+15% Stability damage; Snack cooldown -1 turn",
       "stat_mods": {
         "focus": 5,
         "vitality": 4,

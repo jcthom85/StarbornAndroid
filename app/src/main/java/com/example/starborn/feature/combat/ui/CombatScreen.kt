@@ -692,8 +692,15 @@ fun CombatScreen(
             val menuActor = awaitingActionId?.let { id -> playerParty.firstOrNull { it.id == id } }
             val menuActorState = awaitingActionId?.let { id -> state.combatants[id] }
         val menuActorCannotAct = menuActorState?.statusEffects.orEmpty().any { effect ->
-            val id = effect.id.lowercase()
-            id == "shock" || id == "freeze" || id == "stun"
+            when (effect.id.lowercase()) {
+                "shock", "short", "freeze", "stun", "stagger" -> true
+                else -> false
+            }
+        }
+        LaunchedEffect(menuActor?.id, menuActorCannotAct, combatLocked) {
+            if (menuActor != null && menuActorCannotAct && !combatLocked) {
+                viewModel.guard()
+            }
         }
         val allowAllySelection = pendingTargetRequest?.accepts(TargetFilter.ALLY) == true
         val enemyTargetPrompt = pendingTargetRequest?.accepts(TargetFilter.ENEMY) == true

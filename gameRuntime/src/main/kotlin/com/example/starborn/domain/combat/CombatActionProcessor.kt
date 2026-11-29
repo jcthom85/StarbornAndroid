@@ -756,7 +756,12 @@ class CombatActionProcessor(
         val updatedActor = actor.copy(snackCooldown = baseCooldown + 1)
         val stateWithCooldown = state.copy(combatants = state.combatants + (action.actorId to updatedActor))
 
-        val resolvedTargetId = action.actorId
+        val targetType = effect.target?.trim()?.lowercase()
+        val resolvedTargetId = if (hasDamage || targetType == "ally" || targetType == "enemy") {
+            action.targetId ?: action.actorId
+        } else {
+            action.actorId
+        }
 
         val proxy = CombatAction.ItemUse(
             actorId = action.actorId,
@@ -1371,7 +1376,12 @@ class CombatActionProcessor(
 
     private fun isHealSkill(skill: Skill): Boolean {
         if (skill.type.equals("heal", ignoreCase = true)) return true
-        return skill.combatTags?.any { it.equals("heal", ignoreCase = true) || it.equals("support", ignoreCase = true) } == true
+        val tags = skill.combatTags.orEmpty()
+        if (tags.any { it.equals("heal", ignoreCase = true) }) return true
+        return skill.basePower <= 0 && (
+            skill.type.equals("support", ignoreCase = true) ||
+                tags.any { it.equals("support", ignoreCase = true) }
+            )
     }
 
     private fun finalizeAction(

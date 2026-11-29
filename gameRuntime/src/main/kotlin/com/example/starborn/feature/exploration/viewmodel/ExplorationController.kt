@@ -1835,6 +1835,7 @@ class ExplorationController(
                 return
             }
             boardAstraFromWorld()
+            return
         }
         eventManager.handleTrigger("player_action", EventPayload.Action(actionId, itemId))
     }
