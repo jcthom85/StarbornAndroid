@@ -69,7 +69,10 @@ class EconomyCatalogTest {
         data class RecipeCost(val id: String, val result: String, val yield: Double, val ingredients: Map<String, Int>)
         fun canonical(token: String) = requireNotNull(items.findItem(token)).id
         val recipes = reader.readList<TinkeringRecipe>("recipes_tinkering.json").map {
-            RecipeCost(it.id, canonical(it.result), it.resultQuantity.toDouble(), it.ingredients.ifEmpty {
+            val outItem = requireNotNull(items.findItem(it.result))
+            val isBatchGadget = outItem.equipment == null && outItem.type.equals("consumable", ignoreCase = true)
+            // Include the 25% Master Machinist extra-gadget roll on batchable consumables.
+            RecipeCost(it.id, canonical(it.result), it.resultQuantity + if (isBatchGadget) 0.25 else 0.0, it.ingredients.ifEmpty {
                 (listOfNotNull(it.base) + it.components).groupingBy { it }.eachCount()
             })
         } + reader.readList<CookingRecipe>("recipes_cooking.json").map {

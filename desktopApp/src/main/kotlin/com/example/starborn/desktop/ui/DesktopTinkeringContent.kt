@@ -103,7 +103,9 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
             services.exploration.onTinkeringClosed()
         }
     }
-    val pages = listOf("Workbench", "Schematics", "Scrap")
+    val pages = listOf("Workbench", "Schematics", "Scrap", "Guide")
+    var guideSection by rememberSaveable { mutableStateOf("provisions") }
+    var selectedProvisionId by rememberSaveable { mutableStateOf<String?>(null) }
     Column(
         Modifier.fillMaxSize().onKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown || event.isAltPressed || event.isCtrlPressed || event.isMetaPressed) {
@@ -142,8 +144,20 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
         },
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Workbench", "Schematics", "Scrap").forEach { tab -> FilterChip(page == tab, onClick = { page = tab; query = "" }, modifier = Modifier.desktopPointerHover(), label = { Text(tab) }) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            listOf("Workbench", "Schematics", "Scrap", "Guide").forEach { tab -> FilterChip(page == tab, onClick = { page = tab; query = "" }, modifier = Modifier.desktopPointerHover(), label = { Text(tab) }) }
+            if (state.totalSchematicCount > 0 && page != "Guide") {
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = if (state.isMasterMachinistUnlocked) {
+                        "Master Machinist (${state.learnedSchematicCount}/${state.totalSchematicCount}) · +25% Gadget Masterwork · +1 Scrap"
+                    } else {
+                        "Schematics: ${state.learnedSchematicCount}/${state.totalSchematicCount}"
+                    },
+                    color = if (state.isMasterMachinistUnlocked) FieldMenuDesign.mint else FieldMenuDesign.textMuted,
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
         }
         state.lastMessage?.let { Text(it, color = FieldMenuDesign.cyan) }
         state.tutorialStep?.let { step ->
@@ -230,6 +244,9 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                                             )
                                         }
                                     }
+                                }
+                                preview.sharedCookingNotes.forEach { note ->
+                                    Text(note, color = FieldMenuDesign.ember, style = MaterialTheme.typography.labelMedium)
                                 }
                                 DesktopModComparison(preview.equipmentComparison)
                             }
@@ -321,6 +338,9 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                             if (tools.isNotEmpty()) Text("Reusable tools: " + tools.joinToString { it.label.removePrefix("Tool: ") +
                                 if (it.available < it.required) " (missing)" else " ✓" })
                             Text(tinkeringAvailability(recipe), color = if (recipe.canCraft) FieldMenuDesign.cyan else FieldMenuDesign.gold)
+                            recipe.sharedCookingNotes.forEach { note ->
+                                Text(note, color = FieldMenuDesign.ember, style = MaterialTheme.typography.labelMedium)
+                            }
                             val canSynthesize = recipe.canCraft && canAffordSchematicBatch(effectiveSchematicBatch)
                             Button(onClick = { runtime.craft(recipe.id, effectiveSchematicBatch) }, enabled = canSynthesize,
                                 colors = ButtonDefaults.buttonColors(disabledContainerColor = FieldMenuDesign.elevatedPanel,
@@ -339,7 +359,7 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                     } }
                 })
             }
-            else -> {
+            "Scrap" -> {
                 val selected = state.scrapChoices.firstOrNull { it.id == scrapId } ?: state.scrapChoices.firstOrNull()
                 DesktopStationPanes(Modifier.weight(1f), stackBelow = 500.dp, primary = { paneModifier ->
                     LazyColumn(paneModifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -369,6 +389,135 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                             Button(onClick = { pendingScrap = item }, modifier = Modifier.fillMaxWidth()) { Text("Scrap") }
                         }
                     } }
+                })
+            }
+            else -> {
+                val journal = remember(state.learnedSchematicCount, state.inventory, state.provisionGuide) {
+                    services.fishingService.getJournal()
+                }
+                val allSpecies = journal.flatMap { it.species }.distinctBy { it.itemId }
+                val caughtSpecies = allSpecies.count { it.caught }
+                val cleanWaters = journal.count { zone -> zone.species.any { it.clean } }
+                val selectedProvision = state.provisionGuide.firstOrNull { it.id == selectedProvisionId } ?: state.provisionGuide.firstOrNull()
+
+                DesktopStationPanes(Modifier.weight(1f), stackBelow = 500.dp, primary = { paneModifier ->
+                    LazyColumn(paneModifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        item(key = "triad-mastery") {
+                            Surface(color = FieldMenuDesign.panel, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, FieldMenuDesign.cyan.copy(alpha = 0.4f))) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("Frontier Mastery", color = FieldMenuDesign.cyan, style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        if (state.isMasterMachinistUnlocked) "Tinkering: Master Machinist (${state.learnedSchematicCount}/${state.totalSchematicCount} · +25% Gadget Masterwork · +1 Scrap)"
+                                        else "Tinkering: ${state.learnedSchematicCount}/${state.totalSchematicCount} schematics (Master Machinist at ${com.example.starborn.domain.crafting.CraftingService.MASTER_MACHINIST_SCHEMATICS})",
+                                        color = if (state.isMasterMachinistUnlocked) FieldMenuDesign.mint else FieldMenuDesign.text,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        if (state.isSeasonedGalleyUnlocked) "Cooking: Seasoned Galley (${state.discoveredHearths} hearths · 25% Masterwork portions)"
+                                        else "Cooking: ${state.discoveredHearths}/${com.example.starborn.domain.crafting.CraftingService.SEASONED_GALLEY_HEARTHS} hearths (Seasoned Galley at ${com.example.starborn.domain.crafting.CraftingService.SEASONED_GALLEY_HEARTHS})",
+                                        color = if (state.isSeasonedGalleyUnlocked) FieldMenuDesign.ember else FieldMenuDesign.text,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        "Fishing: $caughtSpecies/${allSpecies.size} native species · $cleanWaters/${journal.size} clean waters",
+                                        color = FieldMenuDesign.gold,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    state.activeMealSummary?.let { active ->
+                                        Text("Active Well-Fed: $active", color = FieldMenuDesign.ember, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
+                        }
+                        item(key = "guide-toggle") {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("provisions" to "Provisions (${state.provisionGuide.size})", "fishing" to "Catch Log").forEach { (id, label) ->
+                                    FilterChip(
+                                        selected = guideSection == id,
+                                        onClick = { guideSection = id },
+                                        modifier = Modifier.desktopPointerHover(),
+                                        label = { Text(label) }
+                                    )
+                                }
+                            }
+                        }
+                        if (guideSection == "provisions") {
+                            items(state.provisionGuide, key = { it.id }) { entry ->
+                                val badge = when {
+                                    entry.snackOwned -> "OWNED"
+                                    entry.canCook -> "READY"
+                                    else -> "MISSING"
+                                }
+                                val badgeColor = when {
+                                    entry.snackOwned -> FieldMenuDesign.cyan
+                                    entry.canCook -> FieldMenuDesign.mint
+                                    else -> FieldMenuDesign.coral
+                                }
+                                Surface(
+                                    onClick = { selectedProvisionId = entry.id },
+                                    modifier = Modifier.fillMaxWidth().desktopPointerHover(),
+                                    color = if (selectedProvision?.id == entry.id) FieldMenuDesign.elevatedPanel else FieldMenuDesign.panel,
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, if (selectedProvision?.id == entry.id) FieldMenuDesign.ember else FieldMenuDesign.border)
+                                ) {
+                                    Row(Modifier.padding(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        DesktopMenuItemArt(services, catalog[entry.resultId], Modifier.size(38.dp), slot = entry.category)
+                                        Column(Modifier.weight(1f)) {
+                                            Text(entry.name, color = FieldMenuDesign.text, style = MaterialTheme.typography.titleSmall)
+                                            Text(if (entry.category == "snack") "Combat Snack" else "Party Meal", color = FieldMenuDesign.textMuted, style = MaterialTheme.typography.labelSmall)
+                                        }
+                                        Text(badge, color = badgeColor, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
+                            if (state.undiscoveredProvisionCount > 0) {
+                                item(key = "hidden-provisions") {
+                                    Text("+${state.undiscoveredProvisionCount} regional specialties remain undiscovered at frontier hearths.", color = FieldMenuDesign.gold, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        } else {
+                            items(journal, key = { it.zoneId }) { zone ->
+                                Surface(color = FieldMenuDesign.panel, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, FieldMenuDesign.border)) {
+                                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(zone.name, color = FieldMenuDesign.text, style = MaterialTheme.typography.titleSmall)
+                                        zone.species.forEach { sp ->
+                                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                Text(if (sp.caught) sp.name else "???", color = if (sp.caught) FieldMenuDesign.text else FieldMenuDesign.textMuted, style = MaterialTheme.typography.bodySmall)
+                                                Text(
+                                                    when { sp.clean -> "CLEAN ✓"; sp.caught -> "CAUGHT"; else -> "Unrecorded" },
+                                                    color = when { sp.clean -> FieldMenuDesign.mint; sp.caught -> FieldMenuDesign.cyan; else -> FieldMenuDesign.textMuted },
+                                                    style = MaterialTheme.typography.labelSmall
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }, detail = { paneModifier ->
+                    DesktopMenuCard(paneModifier.fillMaxHeight()) {
+                        Column(Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (guideSection == "provisions" && selectedProvision != null) {
+                                DesktopMenuSection(selectedProvision.name)
+                                Text(selectedProvision.effectHeadline, color = FieldMenuDesign.ember)
+                                Text("Ingredients · owned / required", style = MaterialTheme.typography.titleSmall)
+                                selectedProvision.ingredients.forEach { req ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text(req.label)
+                                        Text("${req.available} / ${req.required}", color = if (req.available >= req.required) FieldMenuDesign.mint else FieldMenuDesign.coral)
+                                    }
+                                }
+                                Text("Visit any cooking hearth to prepare meals or craft snacks.", color = FieldMenuDesign.textMuted, style = MaterialTheme.typography.bodySmall)
+                            } else {
+                                DesktopMenuSection("Angler Collection Goals")
+                                Text("• First Clean Native Catch: Glimmer Lure", color = FieldMenuDesign.text)
+                                Text("• 3 Clean Native Species: Ghost-Signal Lure", color = FieldMenuDesign.text)
+                                Text("• Clean Catch in All 6 Waters: Clean-Water Angler (+1 fish every 2 clean catches)", color = FieldMenuDesign.mint)
+                                Text("• All 7 Native Species Recorded: Angler's Field Medallion (Exotic Crew Accessory)", color = FieldMenuDesign.gold)
+                            }
+                        }
+                    }
                 })
             }
         }

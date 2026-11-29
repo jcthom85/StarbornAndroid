@@ -1995,5 +1995,17 @@
     "name": "Seasoned Galley",
     "description": "Visited six cooking hearths across the frontier, raising Masterwork extra-portion rolls from 15% to 25%.",
     "toast": "Seasoned Galley: 25% Masterwork Portions Unlocked!"
+  },
+  {
+    "id": "ms_tinkering_field_tech",
+    "name": "Field Technologist",
+    "description": "Learned five Tinkering schematics at the field workbench.",
+    "toast": "Tinkering: Field Technologist Unlocked"
+  },
+  {
+    "id": "ms_tinkering_master_machinist",
+    "name": "Master Machinist",
+    "description": "Learned twelve Tinkering schematics, unlocking a 25% Masterwork extra-gadget roll and +1 bonus Scrap Metal when salvaging mid/late-tier gear.",
+    "toast": "Master Machinist: +25% Gadget Masterwork & +1 Scrap Unlocked!"
   }
 ]

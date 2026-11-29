@@ -62,7 +62,7 @@ import com.example.starborn.feature.exploration.ui.MenuSectionCard
 import com.example.starborn.feature.exploration.ui.components.rememberItemIconPainter
 import kotlinx.coroutines.flow.collect
 
-enum class TinkerTabMode { WORKBENCH, SCHEMATICS, SCRAP }
+enum class TinkerTabMode { WORKBENCH, SCHEMATICS, SCRAP, GUIDE }
 enum class ActiveBenchSlot { BASE, COMPONENT_1, COMPONENT_2 }
 
 val LocalTinkeringMusicSession = staticCompositionLocalOf<(() -> (() -> Unit))?> { null }
@@ -73,7 +73,8 @@ fun TinkerTabContent(
     accentColor: Color,
     borderColor: Color,
     onTutorialStepChanged: ((TinkeringTutorialStep) -> Unit)? = null,
-    onPlayAudio: (String) -> Unit = {}
+    onPlayAudio: (String) -> Unit = {},
+    fishingJournal: List<com.example.starborn.domain.fishing.FishingJournalEntry> = emptyList()
 ) {
     val state by craftingViewModel.uiState.collectAsState()
     var mode by rememberSaveable { mutableStateOf(TinkerTabMode.WORKBENCH) }
@@ -139,6 +140,17 @@ fun TinkerTabContent(
                 accentColor = accentColor,
                 borderColor = borderColor
             )
+            if (state.totalSchematicCount > 0 && mode != TinkerTabMode.GUIDE) {
+                Text(
+                    text = if (state.isMasterMachinistUnlocked) {
+                        "Master Machinist (${state.learnedSchematicCount}/${state.totalSchematicCount} schematics) · +25% Gadget Masterwork · +1 Scrap"
+                    } else {
+                        "Schematics Learned: ${state.learnedSchematicCount}/${state.totalSchematicCount} · Master Machinist at ${com.example.starborn.domain.crafting.CraftingService.MASTER_MACHINIST_SCHEMATICS}"
+                    },
+                    color = if (state.isMasterMachinistUnlocked) FieldMenuDesign.mint else FieldMenuDesign.textMuted,
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
 
             state.lastMessage?.let { message ->
                 Surface(color = FieldMenuDesign.elevatedPanel, shape = RoundedCornerShape(12.dp)) {
@@ -270,6 +282,12 @@ fun TinkerTabContent(
                         }
                     )
                 }
+                TinkerTabMode.GUIDE -> {
+                    ModernFieldGuidePanel(
+                        state = state,
+                        fishingJournal = fishingJournal
+                    )
+                }
             }
         }
     }
@@ -371,6 +389,13 @@ private fun TinkerModeToggle(
             selected = current == TinkerTabMode.SCRAP,
             accentColor = accentColor,
             onClick = { onSelect(TinkerTabMode.SCRAP) },
+            modifier = Modifier.weight(1f)
+        )
+        TinkerModeButton(
+            label = "Guide",
+            selected = current == TinkerTabMode.GUIDE,
+            accentColor = accentColor,
+            onClick = { onSelect(TinkerTabMode.GUIDE) },
             modifier = Modifier.weight(1f)
         )
     }

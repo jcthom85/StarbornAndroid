@@ -304,7 +304,8 @@
         "weak"
       ],
       "restore_hp": 80
-    }
+    },
+    "resale_value": 16
   },
   {
     "id": "antidote_flask",
@@ -321,7 +322,7 @@
         "erosion"
       ]
     },
-    "resale_value": 45
+    "resale_value": 42
   },
   {
     "id": "burn_salve",
@@ -336,7 +337,8 @@
         "meltdown"
       ],
       "restore_hp": 65
-    }
+    },
+    "resale_value": 28
   },
   {
     "id": "miner_gyro_mod",
@@ -1800,7 +1802,7 @@
       "damage_type": "shock",
       "target": "enemy_group"
     },
-    "resale_value": 60
+    "resale_value": 52
   },
   {
     "id": "ration_pack",

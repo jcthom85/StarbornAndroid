@@ -176,4 +176,49 @@ class ProvisionIntegrationTest {
         assertTrue(catches(lure) > catches(lure.copy(zoneBonuses = emptyMap())))
         assertTrue(catches(lure) > catches(fishing.lures.first { it.id == "basic_lure" }))
     }
+
+    @Test fun triadSynergySpoilerFreeHintsSalvesAndMasterMachinistWorkTogether() {
+        // 1. Spoiler-free catch hints before & after discovering regional hearths
+        val earlyEelUses = crafting.usesFor("stellarium_eel").joinToString("\n")
+        assertTrue(earlyEelUses.contains("Stellarium Eel Skewer"))
+        assertFalse("Undiscovered W6 Source Astral Feast must not spoil early", earlyEelUses.contains("Source Astral Feast"))
+        assertTrue(earlyEelUses.contains("undiscovered"))
+        crafting.recordCookingStationVisit("source_campfire")
+        val lateEelUses = crafting.usesFor("stellarium_eel").joinToString("\n")
+        assertTrue(lateEelUses.contains("Source Astral Feast"))
+
+        // 2. Reciprocal Tinkering -> Cooking shared ingredient warnings
+        val stabilizer = tinkering.single { it.id == "mod_phase_scale_stabilizer" }
+        val cookingWarnings = crafting.sharedCookingNotes(stabilizer)
+        assertTrue(cookingWarnings.any { it.contains("Void Ray") && it.contains("Celestial Fillet") })
+        assertTrue(cookingWarnings.any { it.contains("Chronos Guppy") && it.contains("Chronos Stew") })
+
+        // 3. Fish-to-Tinkering batchable field salves (Herbal Poultice & Burn Salve)
+        val poultice = tinkering.single { it.id == "gadget_herbal_poultice" }
+        val salve = tinkering.single { it.id == "gadget_burn_salve" }
+        assertTrue(crafting.isBatchableTinkering(poultice))
+        assertTrue(crafting.isBatchableTinkering(salve))
+        inventory.restore(mapOf("raw_glowfish" to 2, "herb" to 3, "resonance_carp" to 1, "scrap_metal" to 1))
+        assertTrue(crafting.craftTinkering("gadget_herbal_poultice", batch = 2) is CraftingOutcome.Success)
+        assertTrue(crafting.craftTinkering("gadget_burn_salve", batch = 1) is CraftingOutcome.Success)
+        assertEquals(2, inventory.snapshot()["herbal_poultice"])
+        assertEquals(1, inventory.snapshot()["burn_salve"])
+
+        // 4. Master Machinist milestone & +1 Scrap Metal bonus on Tier 2+ gear
+        inventory.addItem("nova_starline_jacket", 1)
+        store.setInventory(inventory.snapshot())
+        val baseScrap = crafting.salvageFor("nova_starline_jacket")["scrap_metal"] ?: 0
+        tinkering.take(CraftingService.MASTER_MACHINIST_SCHEMATICS).forEach { crafting.learnSchematic(it.id) }
+        assertTrue(CraftingService.FIELD_TECH_MILESTONE in store.state.value.completedMilestones)
+        assertTrue(CraftingService.MASTER_MACHINIST_MILESTONE in store.state.value.completedMilestones)
+        assertTrue(crafting.isMasterMachinistUnlocked())
+        val boostedScrap = crafting.salvageFor("nova_starline_jacket")["scrap_metal"] ?: 0
+        assertEquals(baseScrap + 1, boostedScrap)
+
+        // 5. CraftingController exposes Provision Guide & Mastery counts cleanly
+        val vm = CraftingViewModel(crafting, inventory, store)
+        dispatcher.scheduler.runCurrent()
+        assertTrue(vm.uiState.value.isMasterMachinistUnlocked)
+        assertTrue(vm.uiState.value.provisionGuide.isNotEmpty())
+    }
 }

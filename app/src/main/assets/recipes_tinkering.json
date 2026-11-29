@@ -968,5 +968,43 @@
     "requires_schematic": false,
     "discovery_hint": "Fish the Source Ether Well for a Chronos Guppy and Void Ray, then bind them with a Wiring Bundle at the workbench.",
     "success_message": "Laminated a Phase-Scale Stabilizer from Singularity catches."
+  },
+  {
+    "id": "gadget_herbal_poultice",
+    "name": "Herbal Poultice",
+    "category": "gear",
+    "method": "gadget",
+    "base": "raw_glowfish",
+    "components": [
+      "herb"
+    ],
+    "ingredients": {
+      "raw_glowfish": 1,
+      "herb": 1
+    },
+    "result": "herbal_poultice",
+    "description": "Crush mineral-rich glowfish oil with wild herbs into a soothing field poultice that clears Weakness.",
+    "success_message": "You bind a fresh Herbal Poultice.",
+    "discovery_hint": "Combine Raw Glowfish with wild Herb at the workbench."
+  },
+  {
+    "id": "gadget_burn_salve",
+    "name": "Burn Salve",
+    "category": "gear",
+    "method": "gadget",
+    "base": "resonance_carp",
+    "components": [
+      "herb",
+      "scrap_metal"
+    ],
+    "ingredients": {
+      "resonance_carp": 1,
+      "herb": 1,
+      "scrap_metal": 1
+    },
+    "result": "burn_salve",
+    "description": "Seal cooling carp minerals and crushed herbs into a metal tin to treat thermal Meltdown.",
+    "success_message": "You seal a cooling tin of Burn Salve.",
+    "discovery_hint": "Combine Resonance Carp with Herb and Scrap Metal at the workbench."
   }
 ]

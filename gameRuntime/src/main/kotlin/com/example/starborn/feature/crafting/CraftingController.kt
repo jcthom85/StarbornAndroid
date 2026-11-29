@@ -2,6 +2,7 @@ package com.example.starborn.feature.crafting
 
 import com.example.starborn.domain.crafting.CraftingOutcome
 import com.example.starborn.domain.crafting.CraftingService
+import com.example.starborn.domain.crafting.MealRules
 import com.example.starborn.domain.inventory.InventoryService
 import com.example.starborn.domain.inventory.ModSlotComparison
 import com.example.starborn.domain.model.TinkeringRecipe
@@ -18,6 +19,17 @@ import kotlinx.coroutines.launch
 
 
 
+data class ProvisionGuideEntryUi(
+    val id: String,
+    val name: String,
+    val category: String,
+    val resultId: String,
+    val canCook: Boolean,
+    val snackOwned: Boolean,
+    val effectHeadline: String,
+    val ingredients: List<TinkeringRequirementStatus>
+)
+
 data class TinkeringUiState(
     val isLoading: Boolean = true,
     val lastMessage: String? = null,
@@ -31,7 +43,15 @@ data class TinkeringUiState(
     val inventory: List<TinkeringItemChoice> = emptyList(),
     val scrapChoices: List<TinkeringItemChoice> = emptyList(),
     val isTutorialActive: Boolean = false,
-    val tutorialStep: TinkeringTutorialStep? = null
+    val tutorialStep: TinkeringTutorialStep? = null,
+    val learnedSchematicCount: Int = 0,
+    val totalSchematicCount: Int = 0,
+    val isMasterMachinistUnlocked: Boolean = false,
+    val discoveredHearths: Int = 0,
+    val isSeasonedGalleyUnlocked: Boolean = false,
+    val activeMealSummary: String? = null,
+    val provisionGuide: List<ProvisionGuideEntryUi> = emptyList(),
+    val undiscoveredProvisionCount: Int = 0
 )
 
 data class TinkeringRecipeUi(
@@ -52,7 +72,8 @@ data class TinkeringRecipeUi(
     val equipmentComparison: List<ModSlotComparison> = emptyList(),
     val isRelevantDiscovery: Boolean = false,
     val isNew: Boolean = false,
-    val isBatchable: Boolean = false
+    val isBatchable: Boolean = false,
+    val sharedCookingNotes: List<String> = emptyList()
 )
 
 data class TinkeringBenchState(
@@ -94,7 +115,8 @@ data class TinkeringPreview(
     val equipmentComparison: List<ModSlotComparison> = emptyList(),
     val isRelevantDiscovery: Boolean = false,
     val isNew: Boolean = false,
-    val isBatchable: Boolean = false
+    val isBatchable: Boolean = false,
+    val sharedCookingNotes: List<String> = emptyList()
 )
 
 enum class TinkeringFilter { ALL, REPAIR, GEAR }
@@ -188,6 +210,48 @@ class CraftingController(
         val ingredientIds = craftingService.tinkeringRecipes.flatMap { craftingService.ingredientsFor(it).keys }.toSet()
         val currentBench = rebuildBench(_uiState.value.bench)
         val (isTutorial, tutStep) = evaluateTutorialStep(currentBench)
+        val session = sessionStore.state.value
+        val chefs = craftingService.availableChefs()
+        val selectedChef = session.mealChefId.takeIf { it in chefs } ?: chefs.firstOrNull()
+        val discoveredCooking = craftingService.cookingRecipes.filter { craftingService.isRecipeDiscovered(it) }
+        val hiddenCookingCount = (craftingService.cookingRecipes.size - discoveredCooking.size).coerceAtLeast(0)
+        val guideEntries = discoveredCooking
+            .sortedWith(
+                compareByDescending<com.example.starborn.domain.model.CookingRecipe> { craftingService.canCook(it) }
+                    .thenBy { it.category != "meal" }
+                    .thenBy { it.name }
+            )
+            .map { recipe ->
+                val snack = recipe.category == "snack"
+                val snackOwned = snack && inventoryService.hasItem(recipe.result)
+                val item = inventoryService.itemDetail(recipe.result)
+                val headline = if (!snack && item != null) {
+                    val hpPart = item.effect?.restoreHp?.let { "Restores $it HP · " }.orEmpty()
+                    "${hpPart}Well-Fed: ${MealRules.summary(MealRules.buff(item, selectedChef))}"
+                } else {
+                    craftingService.mealEffects(recipe).lineSequence().drop(1).take(2).joinToString(" · ")
+                        .ifBlank { recipe.description.orEmpty() }
+                }
+                ProvisionGuideEntryUi(
+                    id = recipe.id,
+                    name = recipe.name,
+                    category = recipe.category,
+                    resultId = recipe.result,
+                    canCook = craftingService.canCook(recipe),
+                    snackOwned = snackOwned,
+                    effectHeadline = headline,
+                    ingredients = recipe.ingredients.map { (ingId, qty) ->
+                        TinkeringRequirementStatus(
+                            label = inventoryService.itemDetail(ingId)?.name ?: ingId,
+                            required = qty,
+                            available = craftingService.availableForCraft(ingId)
+                        )
+                    }
+                )
+            }
+        val activeMealLine = session.activeMealBuff?.takeIf { it.recipeName.isNotBlank() }?.let {
+            "${it.recipeName} (${it.remainingEncounters}⚔ left) · ${MealRules.summary(it)}"
+        }
         _uiState.update {
             it.copy(
                 learnedRecipes = learned,
@@ -206,7 +270,15 @@ class CraftingController(
                 scrapChoices = scrapables,
                 isLoading = false,
                 isTutorialActive = isTutorial,
-                tutorialStep = tutStep
+                tutorialStep = tutStep,
+                learnedSchematicCount = learned.size,
+                totalSchematicCount = craftingService.tinkeringRecipes.size,
+                isMasterMachinistUnlocked = craftingService.isMasterMachinistUnlocked(),
+                discoveredHearths = craftingService.discoveredHearthCount(),
+                isSeasonedGalleyUnlocked = craftingService.isSeasonedGalleyUnlocked(),
+                activeMealSummary = activeMealLine,
+                provisionGuide = guideEntries,
+                undiscoveredProvisionCount = hiddenCookingCount
             )
         }
     }
@@ -393,7 +465,8 @@ class CraftingController(
                 equipmentComparison = craftingService.equipmentComparison(recipe.result),
                 requiresSchematic = recipe.requiresSchematic,
                 discoveryHint = recipe.discoveryHint,
-                isBatchable = craftingService.isBatchableTinkering(recipe)
+                isBatchable = craftingService.isBatchableTinkering(recipe),
+                sharedCookingNotes = craftingService.sharedCookingNotes(recipe)
             ),
             requirements = requirements,
             canCraftSelection = craftingService.canCraft(recipe)
@@ -424,7 +497,8 @@ class CraftingController(
                 equipmentComparison = craftingService.equipmentComparison(it.result),
                 requiresSchematic = it.requiresSchematic,
                 discoveryHint = it.discoveryHint,
-                isBatchable = craftingService.isBatchableTinkering(it)
+                isBatchable = craftingService.isBatchableTinkering(it),
+                sharedCookingNotes = craftingService.sharedCookingNotes(it)
             )
         }
         val componentNames = componentSlots.map { id ->
@@ -512,7 +586,8 @@ class CraftingController(
             discoveryHint = discoveryHint,
             isNew = learned && id !in sessionStore.state.value.viewedSchematics,
             isRelevantDiscovery = craftingService.isTinkeringDiscoveryRelevant(this),
-            isBatchable = craftingService.isBatchableTinkering(this)
+            isBatchable = craftingService.isBatchableTinkering(this),
+            sharedCookingNotes = craftingService.sharedCookingNotes(this)
         )
 
 }

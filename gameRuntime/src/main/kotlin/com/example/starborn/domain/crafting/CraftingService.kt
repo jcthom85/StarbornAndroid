@@ -16,6 +16,10 @@ class CraftingService(
         const val FIRST_SPECIALTY_MILESTONE = "ms_cooking_first_specialty"
         const val SEASONED_GALLEY_MILESTONE = "ms_cooking_seasoned_galley"
         const val SEASONED_GALLEY_HEARTHS = 6
+        const val FIELD_TECH_MILESTONE = "ms_tinkering_field_tech"
+        const val MASTER_MACHINIST_MILESTONE = "ms_tinkering_master_machinist"
+        const val FIELD_TECH_SCHEMATICS = 5
+        const val MASTER_MACHINIST_SCHEMATICS = 12
     }
 
     val tinkeringRecipes: List<TinkeringRecipe> by lazy { craftingDataSource.loadTinkeringRecipes() }
@@ -39,6 +43,26 @@ class CraftingService(
     fun masterworkChance(): Double = if (isSeasonedGalleyUnlocked()) 0.25 else 0.15
 
     fun masterworkPercent(): Int = if (isSeasonedGalleyUnlocked()) 25 else 15
+
+    fun learnedSchematicCount(): Int = tinkeringRecipes.count { isSchematicLearned(it.id) }
+
+    fun isMasterMachinistUnlocked(): Boolean =
+        MASTER_MACHINIST_MILESTONE in sessionStore.state.value.completedMilestones ||
+            learnedSchematicCount() >= MASTER_MACHINIST_SCHEMATICS
+
+    fun evaluateTinkeringMilestones(): List<String> {
+        val count = learnedSchematicCount()
+        val notices = mutableListOf<String>()
+        if (count >= FIELD_TECH_SCHEMATICS && FIELD_TECH_MILESTONE !in sessionStore.state.value.completedMilestones) {
+            sessionStore.setMilestone(FIELD_TECH_MILESTONE)
+            notices += "Field Technologist unlocked ($count schematics learned)!"
+        }
+        if (count >= MASTER_MACHINIST_SCHEMATICS && MASTER_MACHINIST_MILESTONE !in sessionStore.state.value.completedMilestones) {
+            sessionStore.setMilestone(MASTER_MACHINIST_MILESTONE)
+            notices += "Master Machinist unlocked: +25% Gadget Masterwork & +1 Scrap Metal on Tier 2+ salvage!"
+        }
+        return notices
+    }
 
     fun recordCookingStationVisit(roomId: String): List<String> {
         if (roomId.isBlank()) return emptyList()
@@ -186,10 +210,32 @@ class CraftingService(
     }
 
     fun usesFor(itemId: String): List<String> = buildList {
-        val meals = cookingRecipes.filter { itemId in it.ingredients }.map { it.name }
-        val gear = tinkeringRecipes.filter { itemId in ingredientsFor(it) || itemId in it.tools }.map { it.name }
-        if (meals.isNotEmpty()) add("Cooking: ${meals.take(3).joinToString()}${if (meals.size > 3) " and more" else ""}")
-        if (gear.isNotEmpty()) add("Tinkering: ${gear.take(3).joinToString()}${if (gear.size > 3) " and more" else ""}")
+        val matchingMeals = cookingRecipes.filter { itemId in it.ingredients }
+        val knownMeals = matchingMeals.filter { isRecipeDiscovered(it) }.map { it.name }
+        val hiddenMeals = matchingMeals.size - knownMeals.size
+        if (matchingMeals.isNotEmpty()) {
+            val shown = knownMeals.take(3).joinToString()
+            val overflow = (knownMeals.size - 3).coerceAtLeast(0)
+            val moreSuffix = if (overflow > 0) " and more" else ""
+            val hiddenSuffix = if (hiddenMeals > 0) {
+                val label = "+$hiddenMeals undiscovered"
+                if (shown.isNotEmpty()) " ($label)" else label
+            } else ""
+            add("Cooking: $shown$moreSuffix$hiddenSuffix")
+        }
+        val matchingGear = tinkeringRecipes.filter { itemId in ingredientsFor(it) || itemId in it.tools }
+        val knownGear = matchingGear.filter { !it.requiresSchematic || isSchematicLearned(it.id) }.map { it.name }
+        val hiddenGear = matchingGear.size - knownGear.size
+        if (matchingGear.isNotEmpty()) {
+            val shown = knownGear.take(3).joinToString()
+            val overflow = (knownGear.size - 3).coerceAtLeast(0)
+            val moreSuffix = if (overflow > 0) " and more" else ""
+            val hiddenSuffix = if (hiddenGear > 0) {
+                val label = "+$hiddenGear undiscovered"
+                if (shown.isNotEmpty()) " ($label)" else label
+            } else ""
+            add("Tinkering: $shown$moreSuffix$hiddenSuffix")
+        }
         val rawSalvage = rawSalvageReturns[itemId].orEmpty().filterValues { it > 0 }
         if (rawSalvage.isNotEmpty()) {
             val parts = rawSalvage.entries.joinToString { (partId, qty) -> "$qty × ${inventoryService.itemDisplayName(partId)}" }
@@ -211,6 +257,18 @@ class CraftingService(
     fun sharedIngredientNotes(recipe: CookingRecipe): List<String> = recipe.ingredients.keys.mapNotNull { id ->
         val names = tinkeringRecipes.filter { isSchematicLearned(it.id) && id in ingredientsFor(it) }.map { it.name }
         if (names.isEmpty()) null else "${inventoryService.itemDisplayName(id)} is also used in ${names.joinToString()}."
+    }
+
+    fun sharedCookingNotes(recipe: TinkeringRecipe): List<String> = ingredientsFor(recipe).keys.mapNotNull { id ->
+        val names = cookingRecipes.filter {
+            isRecipeDiscovered(it) && id in it.ingredients &&
+                !(it.category == "snack" && inventoryService.hasItem(it.result))
+        }.map { it.name }
+        if (names.isEmpty()) null else {
+            val shown = names.take(3).joinToString()
+            val suffix = if (names.size > 3) " and ${names.size - 3} more" else ""
+            "${inventoryService.itemDisplayName(id)} is also used in Cooking ($shown$suffix)."
+        }
     }
 
     fun canCook(recipe: CookingRecipe, batch: Int = 1): Boolean {
@@ -298,6 +356,7 @@ class CraftingService(
         if (schematicId.isBlank()) return false
         if (schematicId in sessionStore.state.value.learnedSchematics) return false
         sessionStore.learnSchematic(schematicId)
+        evaluateTinkeringMilestones()
         return true
     }
 
@@ -323,13 +382,19 @@ class CraftingService(
         matchingSchematicItemId(recipe.id)?.let { blueprintId ->
             inventoryService.removeItem(blueprintId, 1)
         }
-        val totalProduced = recipe.resultQuantity * batch
-        val addedId = addCraftedItem(recipe, batch)
+        val milestoneNotices = evaluateTinkeringMilestones()
+        val extra = if (isBatchableTinkering(recipe) && isMasterMachinistUnlocked()) {
+            (1..batch).count { Math.random() < 0.25 }
+        } else 0
+        val totalProduced = recipe.resultQuantity * batch + extra
+        val addedId = addCraftedItem(recipe, batch, extra)
         // Keep session inventory in sync for downstream screens (inventory, save).
         sessionStore.setInventory(inventoryService.snapshot())
-        val suffix = if (batch > 1) " (x$totalProduced)" else ""
-        recipe.successMessage?.let { return CraftingOutcome.Success(addedId, "$it$suffix") }
-        return CraftingOutcome.Success(addedId, "Crafted ${recipe.name}$suffix")
+        val suffix = if (batch > 1 || extra > 0) " (x$totalProduced)" else ""
+        val bonusNote = if (extra > 0) " Masterwork: +$extra extra." else ""
+        val milestoneSuffix = if (milestoneNotices.isNotEmpty()) " ${milestoneNotices.joinToString(" ")}" else ""
+        recipe.successMessage?.let { return CraftingOutcome.Success(addedId, "$it$suffix$bonusNote$milestoneSuffix") }
+        return CraftingOutcome.Success(addedId, "Crafted ${recipe.name}$suffix$bonusNote$milestoneSuffix")
     }
 
     private val rawSalvageReturns: Map<String, Map<String, Int>> = mapOf(
@@ -351,7 +416,7 @@ class CraftingService(
         }
         val basis = minOf(item.value, item.buyPrice ?: item.value)
         if (basis <= 0) return emptyMap()
-        return when {
+        val baseSalvage = when {
             basis < 90 -> mapOf("scrap_metal" to 1)
             basis < 220 -> when (category) {
                 "armor" -> mapOf("ballistic_weave" to 1, "scrap_metal" to 1)
@@ -367,6 +432,11 @@ class CraftingService(
                 "armor" -> mapOf("nano_filament" to 1, "ballistic_weave" to 1)
                 else -> mapOf("nano_filament" to 1, "wiring_bundle" to 1)
             }
+        }
+        return if (basis >= 90 && isMasterMachinistUnlocked()) {
+            baseSalvage + ("scrap_metal" to ((baseSalvage["scrap_metal"] ?: 0) + 1))
+        } else {
+            baseSalvage
         }
     }
 
@@ -447,10 +517,10 @@ class CraftingService(
         return requirements
     }
 
-    private fun addCraftedItem(recipe: TinkeringRecipe, batch: Int = 1): String {
+    private fun addCraftedItem(recipe: TinkeringRecipe, batch: Int = 1, extra: Int = 0): String {
         // canCraft validates the catalog result and capacity before materials are consumed.
         val result = checkNotNull(inventoryService.catalogItem(recipe.result))
-        inventoryService.addItem(result.id, recipe.resultQuantity * batch)
+        inventoryService.addItem(result.id, recipe.resultQuantity * batch + extra)
         return result.id
     }
 

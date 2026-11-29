@@ -451,6 +451,16 @@ internal fun ModernTinkerWorkbench(
                         )
                     }
 
+                    if (preview.sharedCookingNotes.isNotEmpty()) {
+                        preview.sharedCookingNotes.forEach { note ->
+                            Text(
+                                text = note,
+                                color = FieldMenuDesign.ember,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+
                     ModComparisonPanel(preview.equipmentComparison)
 
                     Button(
@@ -814,6 +824,16 @@ internal fun ModernTinkerSchematics(
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
                     )
 
+                    if (recipe.sharedCookingNotes.isNotEmpty()) {
+                        recipe.sharedCookingNotes.forEach { note ->
+                            Text(
+                                text = note,
+                                color = FieldMenuDesign.ember,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+
                     if (expanded) {
                         recipe.description?.takeIf { it.isNotBlank() }?.let {
                             Text(it, color = secondaryText(), style = MaterialTheme.typography.bodySmall)
@@ -998,6 +1018,169 @@ internal fun ModernTinkerScrap(items: List<TinkeringItemChoice>, onScrap: (Strin
                             border = BorderStroke(1.dp, FieldMenuDesign.coral.copy(alpha = 0.65f))
                         ) {
                             Text("Scrap one", color = FieldMenuDesign.coral, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ModernFieldGuidePanel(
+    state: TinkeringUiState,
+    fishingJournal: List<com.example.starborn.domain.fishing.FishingJournalEntry>
+) {
+    var section by rememberSaveable { mutableStateOf("provisions") }
+    val allSpecies = fishingJournal.flatMap { it.species }.distinctBy { it.itemId }
+    val caughtSpecies = allSpecies.count { it.caught }
+    val cleanWaters = fishingJournal.count { zone -> zone.species.any { it.clean } }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        TinkerPanel(borderColor = FieldMenuDesign.cyan.copy(alpha = 0.45f)) {
+            Text(
+                text = "FRONTIER MASTERY OVERVIEW",
+                color = FieldMenuDesign.cyan,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+            )
+            Text(
+                text = if (state.isMasterMachinistUnlocked) {
+                    "Tinkering: Master Machinist (${state.learnedSchematicCount}/${state.totalSchematicCount} schematics · +25% Gadget Masterwork · +1 Scrap)"
+                } else {
+                    "Tinkering: ${state.learnedSchematicCount}/${state.totalSchematicCount} schematics (Master Machinist at ${com.example.starborn.domain.crafting.CraftingService.MASTER_MACHINIST_SCHEMATICS})"
+                },
+                color = if (state.isMasterMachinistUnlocked) FieldMenuDesign.mint else FieldMenuDesign.text,
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                text = if (state.isSeasonedGalleyUnlocked) {
+                    "Cooking: Seasoned Galley (${state.discoveredHearths} hearths · 25% Masterwork portions)"
+                } else {
+                    "Cooking: ${state.discoveredHearths}/${com.example.starborn.domain.crafting.CraftingService.SEASONED_GALLEY_HEARTHS} hearths (Seasoned Galley at ${com.example.starborn.domain.crafting.CraftingService.SEASONED_GALLEY_HEARTHS})"
+                },
+                color = if (state.isSeasonedGalleyUnlocked) FieldMenuDesign.ember else FieldMenuDesign.text,
+                style = MaterialTheme.typography.bodySmall
+            )
+            if (fishingJournal.isNotEmpty()) {
+                Text(
+                    text = "Fishing: $caughtSpecies/${allSpecies.size} native species · $cleanWaters/${fishingJournal.size} clean waters",
+                    color = FieldMenuDesign.gold,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            state.activeMealSummary?.let { active ->
+                Text(
+                    text = "Active Well-Fed: $active",
+                    color = FieldMenuDesign.ember,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)
+                )
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf("provisions" to "Provisions (${state.provisionGuide.size})", "fishing" to "Catch Log").forEach { (id, label) ->
+                val active = section == id
+                Surface(
+                    onClick = { section = id },
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (active) FieldMenuDesign.primaryActionFill else FieldMenuDesign.panel,
+                    border = BorderStroke(1.dp, if (active) FieldMenuDesign.cyan else FieldMenuDesign.subtleBorder),
+                    modifier = Modifier.weight(1f).heightIn(min = 42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
+                        Text(label, color = if (active) FieldMenuDesign.cyan else secondaryText(), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                    }
+                }
+            }
+        }
+
+        if (section == "provisions") {
+            Text(
+                text = "Read-only field reference for shopping & foraging. Visit a cooking hearth to prepare meals or craft snacks.",
+                color = secondaryText(),
+                style = MaterialTheme.typography.bodySmall
+            )
+            state.provisionGuide.forEach { entry ->
+                val statusText = when {
+                    entry.snackOwned -> "OWNED"
+                    entry.canCook -> "READY"
+                    else -> "NEED PARTS"
+                }
+                val statusColor = when {
+                    entry.snackOwned -> FieldMenuDesign.cyan
+                    entry.canCook -> FieldMenuDesign.mint
+                    else -> FieldMenuDesign.coral
+                }
+                TinkerPanel {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Image(
+                            painter = rememberItemIconPainter(entry.resultId, fallbackType = "food"),
+                            contentDescription = null,
+                            modifier = Modifier.size(32.dp)
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(entry.name, color = FieldMenuDesign.text, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                            Text(if (entry.category == "snack") "Combat Snack" else "Party Meal", color = secondaryText(), style = MaterialTheme.typography.labelSmall)
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = statusColor.copy(alpha = 0.15f),
+                            border = BorderStroke(1.dp, statusColor.copy(alpha = 0.55f))
+                        ) {
+                            Text(statusText, color = statusColor, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                        }
+                    }
+                    Text(entry.effectHeadline, color = FieldMenuDesign.ember, style = MaterialTheme.typography.bodySmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        entry.ingredients.forEach { req ->
+                            val enough = req.available >= req.required
+                            val c = if (enough) FieldMenuDesign.mint else FieldMenuDesign.coral
+                            Surface(
+                                color = FieldMenuDesign.deepCard,
+                                shape = RoundedCornerShape(6.dp),
+                                border = BorderStroke(1.dp, c.copy(alpha = 0.5f))
+                            ) {
+                                Text(
+                                    "${req.label} ${req.available}/${req.required}" + if (enough) " ✓" else "",
+                                    color = if (enough) FieldMenuDesign.text else FieldMenuDesign.coral,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            if (state.undiscoveredProvisionCount > 0) {
+                Text(
+                    text = "+${state.undiscoveredProvisionCount} regional specialties remain undiscovered at frontier cooking hearths.",
+                    color = FieldMenuDesign.gold,
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+        } else {
+            if (fishingJournal.isEmpty()) {
+                Text("Explore frontier waters to begin recording native species.", color = secondaryText(), style = MaterialTheme.typography.bodySmall)
+            } else {
+                fishingJournal.forEach { zone ->
+                    TinkerPanel {
+                        Text(zone.name, color = FieldMenuDesign.text, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                        zone.species.forEach { sp ->
+                            val badge = when {
+                                sp.clean -> "CLEAN ✓"
+                                sp.caught -> "CAUGHT"
+                                else -> "Unrecorded"
+                            }
+                            val badgeColor = when {
+                                sp.clean -> FieldMenuDesign.mint
+                                sp.caught -> FieldMenuDesign.cyan
+                                else -> secondaryText()
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(if (sp.caught) sp.name else "???", color = if (sp.caught) FieldMenuDesign.text else secondaryText(), style = MaterialTheme.typography.bodySmall)
+                                Text(badge, color = badgeColor, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
+                            }
                         }
                     }
                 }

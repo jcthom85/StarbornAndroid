@@ -1635,6 +1635,7 @@ fun ExplorationScreen(
                 onMenuAction = { viewModel.onMenuActionInvoked() },
                 creditsLabel = uiState.progressionSummary.creditsLabel,
                 activeMeal = uiState.activeMeal,
+                fishingJournal = uiState.fishingJournal,
                 inventoryItems = uiState.inventoryPreview,
                 equippedItems = uiState.equippedItems,
                 completedMilestones = uiState.completedMilestones,
@@ -2860,6 +2861,7 @@ internal fun MenuOverlay(
     isTinkeringTutorialActive: Boolean = false,
     isGearTutorialActive: Boolean = false,
     activeMeal: com.example.starborn.domain.session.ActiveMealBuff? = null,
+    fishingJournal: List<com.example.starborn.domain.fishing.FishingJournalEntry> = emptyList(),
     onEnvironmentalPreview: (() -> Unit)? = null,
     onDebugTinkeringTutorial: (() -> Unit)? = null,
     onPlayAudio: (String) -> Unit = {},
@@ -2989,7 +2991,8 @@ internal fun MenuOverlay(
                         onOpenWalkthrough = onOpenWalkthrough,
                         onPlayAudio = onPlayAudio,
                         creditsLabel = creditsLabel,
-                        isGearTutorialActive = isGearTutorialActive
+                        isGearTutorialActive = isGearTutorialActive,
+                        fishingJournal = fishingJournal
                     ) else MenuNestedDetailContent(
                         detailKind = detailKind,
                         detailId = detailId,
@@ -3745,6 +3748,7 @@ private fun MenuTabContentArea(
     onPlayAudio: (String) -> Unit = {},
     creditsLabel: String,
     isGearTutorialActive: Boolean = false,
+    fishingJournal: List<com.example.starborn.domain.fishing.FishingJournalEntry> = emptyList(),
     modern: Boolean = false,
     selectedMemberId: String? = null
 ) {
@@ -3777,7 +3781,8 @@ private fun MenuTabContentArea(
                         onTutorialStepChanged = onTinkerTutorialStep,
                         accentColor = accentColor,
                         borderColor = borderColor,
-                        onPlayAudio = onPlayAudio
+                        onPlayAudio = onPlayAudio,
+                        fishingJournal = fishingJournal
                     )
                 } else {
                     FieldKitTabContent(

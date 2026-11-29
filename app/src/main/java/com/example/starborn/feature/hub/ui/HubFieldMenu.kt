@@ -91,6 +91,7 @@ internal fun HubFieldMenu(
         minimap = null, fullMap = null, theme = ui.theme, isCurrentRoomDark = false,
         onMenuAction = viewModel::onMenuActionInvoked, creditsLabel = ui.progressionSummary.creditsLabel,
         activeMeal = ui.activeMeal,
+        fishingJournal = ui.fishingJournal,
         inventoryItems = ui.inventoryPreview, equippedItems = ui.equippedItems, completedMilestones = ui.completedMilestones,
         equippedWeapons = ui.equippedWeapons,
         equippedArmors = ui.equippedArmors,
