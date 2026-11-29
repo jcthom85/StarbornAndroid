@@ -4,6 +4,7 @@ import com.example.starborn.data.assets.CraftingRecipeSource
 import com.example.starborn.domain.inventory.*
 import com.example.starborn.domain.session.GameSessionStore
 import com.example.starborn.domain.model.CookingRecipe
+import com.example.starborn.domain.model.Item
 import com.example.starborn.domain.model.TinkeringRecipe
 
 class CraftingService(
@@ -49,7 +50,12 @@ class CraftingService(
         val item = inventoryService.catalogItem(resultId) ?: return emptyList()
         if (item.equipment?.slot != "mod") return emptyList()
         val state = sessionStore.state.value
+        val modElement = item.equipment.attackElement?.trim()?.lowercase()?.takeIf(String::isNotBlank)
+        val modStatus = item.equipment.statusOnHit?.trim()?.lowercase()?.takeIf(String::isNotBlank)
         return state.partyMembers.ifEmpty { listOfNotNull(state.playerId) }.flatMap { owner ->
+            val weaponItem = state.equippedWeapons[owner]?.let(inventoryService::catalogItem)
+            val weaponElement = weaponItem?.equipment?.attackElement?.trim()?.lowercase()?.takeIf(String::isNotBlank)
+            val weaponStatus = weaponItem?.equipment?.statusOnHit?.trim()?.lowercase()?.takeIf(String::isNotBlank)
             ModEquipmentRules.slots.map { slot ->
                 val target = ModLocation(owner, slot)
                 val previousId = state.equippedItems[target.key]
@@ -61,10 +67,36 @@ class CraftingService(
                     (if (movingFrom == null || (if (movingFrom.slotId.startsWith("weapon_")) state.equippedWeapons[owner].isNullOrBlank() else state.equippedArmors[owner].isNullOrBlank())) newStats[it] ?: 0 else 0) - (oldStats[it] ?: 0)
                 }.filterValues { it != 0 }
                 val projected = state.copy(equippedItems = (state.equippedItems - listOfNotNull(movingFrom?.key)) + (target.key to resultId))
-                ModSlotComparison(target, previousId, previous?.name, deltas,
-                    ModEquipmentRules.effectiveElement(state, owner, inventoryService::catalogItem),
-                    ModEquipmentRules.effectiveElement(projected, owner, inventoryService::catalogItem),
-                    ModEquipmentRules.blockedReason(state, target, item), movingFrom)
+                val blocked = ModEquipmentRules.blockedReason(state, target, item)
+                val beforeElement = ModEquipmentRules.effectiveElement(state, owner, inventoryService::catalogItem)
+                val afterElement = ModEquipmentRules.effectiveElement(projected, owner, inventoryService::catalogItem)
+                val beforeStatus = ModEquipmentRules.effectiveStatus(state, owner, inventoryService::catalogItem)
+                val afterStatus = ModEquipmentRules.effectiveStatus(projected, owner, inventoryService::catalogItem)
+                val overrideNotes = buildList {
+                    if (slot.startsWith("weapon_") && blocked == null) {
+                        if (modElement != null && afterElement != null && afterElement != modElement) {
+                            val sourceLabel = if (weaponElement != null) weaponItem?.name ?: "equipped weapon" else "Weapon mod 1"
+                            add("Element stays $afterElement ($sourceLabel takes priority)")
+                        }
+                        if (modStatus != null && afterStatus != null && afterStatus != modStatus) {
+                            val sourceLabel = if (weaponStatus != null) weaponItem?.name ?: "equipped weapon" else "other weapon mod"
+                            add("On-hit stays $afterStatus ($sourceLabel takes priority)")
+                        }
+                    }
+                }
+                ModSlotComparison(
+                    target = target,
+                    equippedItemId = previousId,
+                    equippedItemName = previous?.name,
+                    statDeltas = deltas,
+                    effectiveElementBefore = beforeElement,
+                    effectiveElementAfter = afterElement,
+                    blockedReason = blocked,
+                    movingFrom = movingFrom,
+                    effectiveStatusBefore = beforeStatus,
+                    effectiveStatusAfter = afterStatus,
+                    overrideNote = overrideNotes.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+                )
             }
         }
     }
@@ -169,15 +201,23 @@ class CraftingService(
         return CraftingOutcome.Success(recipe.result, "${recipe.successMessage ?: "Prepared ${recipe.name}"} (x$total)$bonus$instruction")
     }
 
-    fun canCraft(recipe: TinkeringRecipe): Boolean {
+    fun isBatchableTinkering(recipe: TinkeringRecipe): Boolean {
+        val item = inventoryService.catalogItem(recipe.result) ?: return false
+        return item.equipment == null && item.type.equals("consumable", ignoreCase = true)
+    }
+
+    fun canCraft(recipe: TinkeringRecipe, batch: Int = 1): Boolean {
+        if (batch !in 1..5) return false
+        if (batch > 1 && !isBatchableTinkering(recipe)) return false
         if (recipe.requiresSchematic && !isSchematicLearned(recipe.id)) return false
         val result = inventoryService.catalogItem(recipe.result) ?: return false
+        val totalYield = recipe.resultQuantity.toLong() * batch
         if (recipe.resultQuantity <= 0 ||
-            (inventoryService.snapshot()[result.id] ?: 0).toLong() + recipe.resultQuantity > Int.MAX_VALUE) return false
+            (inventoryService.snapshot()[result.id] ?: 0).toLong() + totalYield > Int.MAX_VALUE) return false
         val requirements = ingredientsFor(recipe)
         if (requirements.isEmpty()) return false
         val inventoryCounts = inventoryTokenCounts()
-        val hasIngredients = requirements.all { (id, needed) -> availableForCraft(id) >= needed }
+        val hasIngredients = requirements.all { (id, needed) -> availableForCraft(id).toLong() >= needed.toLong() * batch }
         if (!hasIngredients) return false
         return recipe.tools.all { tool ->
             val normalizedTool = normalizeToken(tool)
@@ -203,29 +243,49 @@ class CraftingService(
         return inventoryCounts
     }
 
+    private fun matchingSchematicItemId(schematicId: String): String? {
+        if (schematicId.isBlank()) return null
+        return inventoryService.state.value.firstOrNull { entry ->
+            entry.quantity > 0 && entry.item.effect?.learnSchematic.equals(schematicId, ignoreCase = true)
+        }?.item?.id
+    }
+
     fun learnSchematic(schematicId: String): Boolean {
         if (schematicId.isBlank()) return false
-        if (isSchematicLearned(schematicId)) return false
+        if (schematicId in sessionStore.state.value.learnedSchematics) return false
         sessionStore.learnSchematic(schematicId)
         return true
     }
 
     fun isSchematicLearned(schematicId: String): Boolean =
-        schematicId.isNotBlank() && schematicId in sessionStore.state.value.learnedSchematics
+        schematicId.isNotBlank() && (
+            schematicId in sessionStore.state.value.learnedSchematics ||
+                matchingSchematicItemId(schematicId) != null
+            )
 
-    fun craftTinkering(recipeId: String): CraftingOutcome {
+    fun craftTinkering(recipeId: String, batch: Int = 1): CraftingOutcome {
         val recipe = tinkeringRecipes.find { it.id == recipeId } ?: return CraftingOutcome.Failure("Unknown recipe")
-        if (recipe.requiresSchematic && !isSchematicLearned(recipe.id)) {
-            return CraftingOutcome.Failure("Learn the ${recipe.name} schematic from Inventory first.")
+        if (batch !in 1..5) return CraftingOutcome.Failure("Invalid batch size")
+        if (batch > 1 && !isBatchableTinkering(recipe)) {
+            return CraftingOutcome.Failure("${recipe.name} must be crafted one at a time.")
         }
-        if (!canCraft(recipe)) return CraftingOutcome.Failure("Missing components or tools")
-        val requirements = ingredientsFor(recipe)
+        if (recipe.requiresSchematic && !isSchematicLearned(recipe.id)) {
+            return CraftingOutcome.Failure("Find the ${recipe.name} schematic first.")
+        }
+        if (!canCraft(recipe, batch)) return CraftingOutcome.Failure("Missing components or tools")
+        val requirements = ingredientsFor(recipe).mapValues { it.value * batch }
         if (!inventoryService.consumeItems(requirements)) return CraftingOutcome.Failure("Unable to consume components")
-        val addedId = addCraftedItem(recipe)
+        sessionStore.learnSchematic(recipe.id)
+        matchingSchematicItemId(recipe.id)?.let { blueprintId ->
+            inventoryService.removeItem(blueprintId, 1)
+        }
+        val totalProduced = recipe.resultQuantity * batch
+        val addedId = addCraftedItem(recipe, batch)
         // Keep session inventory in sync for downstream screens (inventory, save).
         sessionStore.setInventory(inventoryService.snapshot())
-        recipe.successMessage?.let { return CraftingOutcome.Success(addedId, it) }
-        return CraftingOutcome.Success(addedId, "Crafted ${recipe.name}")
+        val suffix = if (batch > 1) " (x$totalProduced)" else ""
+        recipe.successMessage?.let { return CraftingOutcome.Success(addedId, "$it$suffix") }
+        return CraftingOutcome.Success(addedId, "Crafted ${recipe.name}$suffix")
     }
 
     private val rawSalvageReturns: Map<String, Map<String, Int>> = mapOf(
@@ -235,13 +295,47 @@ class CraftingService(
         "old_boot" to mapOf("scrap_metal" to 1)
     )
 
+    private fun derivedEquipmentSalvage(item: Item): Map<String, Int> {
+        if (item.rarity?.equals("legendary", ignoreCase = true) == true) return emptyMap()
+        val slot = (item.equipment?.slot ?: item.type).trim().lowercase()
+        val category = when {
+            slot == "weapon" || slot.startsWith("weapon_") -> "weapon"
+            slot == "armor" || slot.startsWith("armor_") -> "armor"
+            slot == "mod" -> "mod"
+            slot == "accessory" -> "accessory"
+            else -> return emptyMap()
+        }
+        val basis = minOf(item.value, item.buyPrice ?: item.value)
+        if (basis <= 0) return emptyMap()
+        return when {
+            basis < 90 -> mapOf("scrap_metal" to 1)
+            basis < 220 -> when (category) {
+                "armor" -> mapOf("ballistic_weave" to 1, "scrap_metal" to 1)
+                else -> mapOf("scrap_metal" to 1, "wiring_bundle" to 1)
+            }
+            basis < 400 -> when (category) {
+                "weapon" -> mapOf("circuit_board" to 1, "wiring_bundle" to 1)
+                "armor" -> mapOf("ballistic_weave" to 1, "wiring_bundle" to 1)
+                else -> mapOf("circuit_board" to 1, "scrap_metal" to 1)
+            }
+            else -> when (category) {
+                "weapon" -> mapOf("nano_filament" to 1, "circuit_board" to 1)
+                "armor" -> mapOf("nano_filament" to 1, "ballistic_weave" to 1)
+                else -> mapOf("nano_filament" to 1, "wiring_bundle" to 1)
+            }
+        }
+    }
+
     fun salvageFor(itemId: String): Map<String, Int> {
         val item = inventoryService.catalogItem(itemId) ?: return emptyMap()
         val session = sessionStore.state.value
         if (item.unsellable || item.type.equals("quest", true) ||
             ((item.id in session.equippedItems.values || item.id in session.equippedWeapons.values || item.id in session.equippedArmors.values) && availableForCraft(item.id) <= 0)) return emptyMap()
         val recipeSalvage = tinkeringRecipes.firstOrNull { it.result == item.id }?.salvage.orEmpty()
-        val salvage = (recipeSalvage.ifEmpty { rawSalvageReturns[item.id].orEmpty() }).filterValues { it > 0 }
+        val salvage = recipeSalvage
+            .ifEmpty { rawSalvageReturns[item.id].orEmpty() }
+            .ifEmpty { derivedEquipmentSalvage(item) }
+            .filterValues { it > 0 }
         if (salvage.isEmpty() || salvage.keys.any { inventoryService.catalogItem(it) == null }) return emptyMap()
         return salvage
     }
@@ -261,16 +355,33 @@ class CraftingService(
 
     fun resultSummary(recipe: TinkeringRecipe): String {
         val item = inventoryService.catalogItem(recipe.result) ?: return "Unknown result"
-        val stats = item.equipment?.statMods.orEmpty().entries.joinToString(" · ") { (stat, value) ->
-            MealRules.bonusLabel(stat, value)
+        val eq = item.equipment
+        val damageLine = if (eq?.damageMin != null && eq.damageMax != null && eq.damageMax > 0) {
+            "Damage: ${eq.damageMin}–${eq.damageMax}"
+        } else null
+        val hpLine = eq?.hpBonus?.takeIf { it != 0 }?.let { "Max HP +$it" }
+        val stats = listOfNotNull(
+            hpLine,
+            eq?.statMods.orEmpty().entries.joinToString(" · ") { (stat, value) ->
+                MealRules.bonusLabel(stat, value)
+            }.takeIf { it.isNotBlank() }
+        ).joinToString(" · ").takeIf { it.isNotBlank() }
+        val element = eq?.attackElement?.takeIf { it.isNotBlank() }?.let { "Attack element: $it" }
+        val status = eq?.statusOnHit?.takeIf { it.isNotBlank() }?.let { statusId ->
+            val pct = eq.statusChance?.toInt()?.let { " ($it%)" }.orEmpty()
+            "On-hit status: $statusId$pct"
         }
-        val element = item.equipment?.attackElement?.let { "Attack element: $it" }
-        return listOfNotNull(recipe.description?.takeIf { recipe.category == "repair" },
-            item.description, stats.takeIf { it.isNotBlank() }, element,
-            if (item.equipment?.slot == "mod") "Equip in an unlocked weapon or armor modification slot." else null,
-            if (item.equipment?.slot == "mod") copySummary(item.id) else null,
-            "Produces ${recipe.resultQuantity} item${if (recipe.resultQuantity == 1) "" else "s"}.")
-            .joinToString("\n")
+        return listOfNotNull(
+            recipe.description?.takeIf { recipe.category == "repair" },
+            item.description,
+            damageLine,
+            stats,
+            element,
+            status,
+            if (eq?.slot == "mod") "Equip in an unlocked weapon or armor modification slot." else null,
+            if (eq?.slot == "mod") copySummary(item.id) else null,
+            "Produces ${recipe.resultQuantity} item${if (recipe.resultQuantity == 1) "" else "s"}."
+        ).joinToString("\n")
     }
 
     fun ingredientsFor(recipe: TinkeringRecipe): Map<String, Int> {
@@ -291,10 +402,10 @@ class CraftingService(
         return requirements
     }
 
-    private fun addCraftedItem(recipe: TinkeringRecipe): String {
+    private fun addCraftedItem(recipe: TinkeringRecipe, batch: Int = 1): String {
         // canCraft validates the catalog result and capacity before materials are consumed.
         val result = checkNotNull(inventoryService.catalogItem(recipe.result))
-        inventoryService.addItem(result.id, recipe.resultQuantity)
+        inventoryService.addItem(result.id, recipe.resultQuantity * batch)
         return result.id
     }
 

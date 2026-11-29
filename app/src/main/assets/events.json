@@ -13,6 +13,10 @@
         "quantity": 4
       },
       {
+        "type": "learn_schematic",
+        "item_id": "mod_thermite_core"
+      },
+      {
         "type": "show_message",
         "message": "A maintenance reserve beside the airlock holds four clean iron billets. Recovered Pure Iron x4: enough for the Slag Catcher cabinet repair and a Thermite Core Mod. Keep these rare components for crafting."
       }
@@ -30,6 +34,10 @@
         "type": "give_item",
         "item_id": "composite_plate",
         "quantity": 4
+      },
+      {
+        "type": "learn_schematic",
+        "item_id": "mod_orbital_deflector"
       }
     ]
   },
@@ -45,6 +53,10 @@
         "type": "give_item",
         "item_id": "astral_thread",
         "quantity": 4
+      },
+      {
+        "type": "learn_schematic",
+        "item_id": "mod_astral_weave"
       },
       {
         "type": "show_message",

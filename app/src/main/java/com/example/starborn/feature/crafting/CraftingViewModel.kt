@@ -29,8 +29,8 @@ class CraftingViewModel(
     val craftResults get() = runtime.craftResults
     fun dismissFeedback() = runtime.dismissFeedback()
     fun learnFoundSchematic(itemId: String) = runtime.learnFoundSchematic(itemId)
-    fun craft(id: String) = runtime.craft(id)
-    fun craftFromBench() = runtime.craftFromBench()
+    fun craft(id: String, batch: Int = 1) = runtime.craft(id, batch)
+    fun craftFromBench(batch: Int = 1) = runtime.craftFromBench(batch)
     fun markSchematicViewed(recipeId: String) = runtime.markSchematicViewed(recipeId)
     fun autoFill(recipeId: String) = runtime.autoFill(recipeId)
     fun autoFillBest() = runtime.autoFillBest()

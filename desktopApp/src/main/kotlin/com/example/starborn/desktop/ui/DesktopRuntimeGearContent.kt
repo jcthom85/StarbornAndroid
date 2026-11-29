@@ -92,7 +92,7 @@ internal fun DesktopRuntimeGearContent(services: DesktopAppServices, characterId
                                 title = slotLabel(target),
                                 shortcut = if (target in modSlots && !GearRules.isModSlotUnlocked(target, session.completedMilestones)) "LOCKED" else "EMPTY",
                                 description = if (target in modSlots && !GearRules.isModSlotUnlocked(target, session.completedMilestones))
-                                    "This modification slot is locked until story milestone progression."
+                                    GearRules.modSlotUnlockHint(target)
                                 else
                                     "No item currently equipped in ${slotLabel(target)}. Click to view available inventory.",
                                 accent = if (target in modSlots && !GearRules.isModSlotUnlocked(target, session.completedMilestones)) FieldMenuDesign.textMuted else FieldMenuDesign.cyan

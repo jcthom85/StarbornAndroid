@@ -101,10 +101,21 @@ object GearRules {
         val normalized = slotId.trim().lowercase(Locale.getDefault())
         return when (normalized) {
             "weapon_mod1" -> completedMilestones.contains("ms_w1_mq01_complete")
-            "weapon_mod2" -> completedMilestones.contains("ms_w1_mq03_complete")
-            "armor_mod1" -> completedMilestones.contains("ms_w1_mq02_complete")
-            "armor_mod2" -> completedMilestones.contains("ms_w1_mq05_complete")
+            "armor_mod1" -> completedMilestones.contains("ms_w1_mq03_complete")
+            "weapon_mod2" -> completedMilestones.contains("ms_w2_mq03_complete")
+            "armor_mod2" -> completedMilestones.contains("ms_w3_mq12_complete")
             else -> true
+        }
+    }
+
+    fun modSlotUnlockHint(slotId: String): String {
+        val normalized = slotId.trim().lowercase(Locale.getDefault())
+        return when (normalized) {
+            "weapon_mod1" -> "Unlocks in World 1 after Wake Up Call."
+            "armor_mod1" -> "Unlocks in World 1 after Calibration Handshake."
+            "weapon_mod2" -> "Unlocks in World 2 after Sleeping Giant."
+            "armor_mod2" -> "Unlocks in World 3 after The Plan."
+            else -> "This slot is locked by story progress."
         }
     }
 }

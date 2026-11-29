@@ -37,4 +37,7 @@ internal fun DesktopModComparison(comparisons: List<ModSlotComparison>) {
     if (selected.effectiveElementBefore != selected.effectiveElementAfter)
         Text("Weapon attack element: ${selected.effectiveElementBefore ?: "None"} -> ${selected.effectiveElementAfter ?: "None"}")
     else Text("Weapon attack element unchanged: ${selected.effectiveElementAfter ?: "None"}")
+    if (selected.effectiveStatusBefore != selected.effectiveStatusAfter)
+        Text("Weapon on-hit status: ${selected.effectiveStatusBefore ?: "None"} -> ${selected.effectiveStatusAfter ?: "None"}")
+    selected.overrideNote?.let { Text(it, color = com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign.gold) }
 }

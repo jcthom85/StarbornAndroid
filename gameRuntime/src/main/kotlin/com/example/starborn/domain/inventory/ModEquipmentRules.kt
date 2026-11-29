@@ -24,7 +24,10 @@ data class ModSlotComparison(
     val effectiveElementBefore: String?,
     val effectiveElementAfter: String?,
     val blockedReason: String?,
-    val movingFrom: ModLocation? = null
+    val movingFrom: ModLocation? = null,
+    val effectiveStatusBefore: String? = null,
+    val effectiveStatusAfter: String? = null,
+    val overrideNote: String? = null
 )
 
 object ModEquipmentRules {
@@ -85,7 +88,7 @@ object ModEquipmentRules {
         return when {
             slot !in slots -> "Choose a weapon or armor modification slot."
             owner !in party.map { it.lowercase() } || owner == "ollie" -> "That character cannot equip this mod."
-            !GearRules.isModSlotUnlocked(slot, state.completedMilestones) -> "This slot is locked by story progress."
+            !GearRules.isModSlotUnlocked(slot, state.completedMilestones) -> GearRules.modSlotUnlockHint(slot)
             slot.startsWith("weapon_") && state.equippedWeapons[owner].isNullOrBlank() -> "Equip a weapon first."
             slot.startsWith("armor_") && state.equippedArmors[owner].isNullOrBlank() -> "Equip armor first."
             item != null -> slotCompatibilityError(slot, item)
@@ -127,6 +130,24 @@ object ModEquipmentRules {
             listOf("weapon_mod1", "weapon_mod2").map { slot ->
                 (state.equippedItems["$owner:$slot"] ?: state.equippedItems[slot])?.let(catalog)?.equipment?.attackElement
             })
+
+    /** Same precedence used by combat: weapon status-on-hit, then highest-chance weapon mod status. */
+    fun resolveStatusOnHit(weaponStatus: String?, modStatuses: List<Pair<String?, Double?>>): String? {
+        val base = weaponStatus?.trim()?.lowercase()?.takeIf(String::isNotBlank)
+        if (base != null) return base
+        return modStatuses.mapNotNull { (status, chance) ->
+            status?.trim()?.lowercase()?.takeIf(String::isNotBlank)?.let { it to (chance ?: 100.0) }
+        }.maxByOrNull { it.second }?.first
+    }
+
+    fun effectiveStatus(state: GameSessionState, owner: String, catalog: (String) -> Item?): String? {
+        val weaponEq = state.equippedWeapons[owner]?.let(catalog)?.equipment
+        val mods = listOf("weapon_mod1", "weapon_mod2").map { slot ->
+            val eq = (state.equippedItems["$owner:$slot"] ?: state.equippedItems[slot])?.let(catalog)?.equipment
+            eq?.statusOnHit to eq?.statusChance
+        }
+        return resolveStatusOnHit(weaponEq?.statusOnHit, mods)
+    }
 
     fun reconcile(state: GameSessionState, original: GameSessionState): GameSessionState {
         val party = state.partyMembers.ifEmpty { listOfNotNull(state.playerId) }.map { it.lowercase() }

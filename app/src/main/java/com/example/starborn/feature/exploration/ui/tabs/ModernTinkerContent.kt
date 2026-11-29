@@ -68,7 +68,8 @@ internal fun ModernTinkerWorkbench(
     onClear: () -> Unit,
     onItem: (String) -> Unit,
     onCraft: () -> Unit,
-    onLoad: (String) -> Unit
+    onLoad: (String) -> Unit,
+    onCraftBatch: ((Int) -> Unit)? = null
 ) {
     val resultFocus = remember { BringIntoViewRequester() }
     var pickerOpen by remember(bench.mainItemId, bench.componentIds, bench.preview?.recipeId) {
@@ -360,9 +361,23 @@ internal fun ModernTinkerWorkbench(
 
         // 4. Synthesis Output, Requirements & Comparison Card (Immediately visible below sockets!)
         bench.preview?.let { preview ->
+            var selectedBatch by rememberSaveable(preview.recipeId) { mutableIntStateOf(1) }
+            val materialsOnly = bench.requirements.filterNot { it.label.startsWith("Tool: ") }
+            fun canAffordBatch(n: Int): Boolean = bench.canCraftSelection && materialsOnly.all { it.available >= it.required * n }
+            if (selectedBatch > 1 && !canAffordBatch(selectedBatch)) selectedBatch = 1
+            val effectiveBatch = if (preview.isBatchable) selectedBatch else 1
+            val scaledRequirements = if (effectiveBatch > 1) {
+                bench.requirements.map { req ->
+                    if (req.label.startsWith("Tool: ")) req else req.copy(required = req.required * effectiveBatch)
+                }
+            } else bench.requirements
             val isRepair = preview.category.equals("repair", ignoreCase = true)
-            val actionLabel = if (isRepair) "Repair" else "Synthesize"
-            val missingReqs = bench.requirements.filter { it.available < it.required }
+            val actionLabel = when {
+                isRepair -> "Repair"
+                effectiveBatch > 1 -> "Synthesize ×$effectiveBatch"
+                else -> "Synthesize"
+            }
+            val missingReqs = scaledRequirements.filter { it.available < it.required }
             TinkerPanel(
                 borderColor = if (bench.canCraftSelection) FieldMenuDesign.gold else FieldMenuDesign.coral.copy(alpha = 0.6f)
             ) {
@@ -410,11 +425,19 @@ internal fun ModernTinkerWorkbench(
                         style = MaterialTheme.typography.bodySmall
                     )
 
-                    TinkerRequirements(bench.requirements)
+                    if (preview.isBatchable) {
+                        TinkerBatchRow(
+                            selectedBatch = effectiveBatch,
+                            canAfford = ::canAffordBatch,
+                            onSelect = { selectedBatch = it }
+                        )
+                    }
+
+                    TinkerRequirements(scaledRequirements)
 
                     if (preview.requiresSchematic && !preview.learned) {
                         Text(
-                            text = preview.discoveryHint ?: "Requires Schematic: Learn this blueprint from Inventory first.",
+                            text = preview.discoveryHint ?: "Requires Schematic: Find this blueprint first.",
                             color = FieldMenuDesign.coral,
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
                         )
@@ -431,8 +454,10 @@ internal fun ModernTinkerWorkbench(
                     ModComparisonPanel(preview.equipmentComparison)
 
                     Button(
-                        onClick = onCraft,
-                        enabled = bench.canCraftSelection,
+                        onClick = {
+                            if (effectiveBatch > 1 && onCraftBatch != null) onCraftBatch(effectiveBatch) else onCraft()
+                        },
+                        enabled = bench.canCraftSelection && canAffordBatch(effectiveBatch),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = actionHeight()),
@@ -605,6 +630,57 @@ private fun TinkerRequirements(requirements: List<TinkeringRequirementStatus>) {
     )
 }
 
+@Composable
+private fun TinkerBatchRow(
+    selectedBatch: Int,
+    canAfford: (Int) -> Boolean,
+    onSelect: (Int) -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = "Batch:",
+            color = secondaryText(),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+        )
+        listOf(1, 2, 3, 5).forEach { count ->
+            val enabled = count == 1 || canAfford(count)
+            val active = selectedBatch == count
+            Surface(
+                onClick = { if (enabled) onSelect(count) },
+                enabled = enabled,
+                shape = RoundedCornerShape(6.dp),
+                color = when {
+                    active -> FieldMenuDesign.primaryActionFill
+                    enabled -> FieldMenuDesign.deepCard
+                    else -> FieldMenuDesign.shell
+                },
+                border = BorderStroke(
+                    1.dp,
+                    when {
+                        active -> FieldMenuDesign.gold
+                        enabled -> FieldMenuDesign.cyan.copy(alpha = 0.45f)
+                        else -> FieldMenuDesign.subtleBorder.copy(alpha = 0.35f)
+                    }
+                )
+            ) {
+                Text(
+                    text = "×$count",
+                    color = when {
+                        active -> FieldMenuDesign.gold
+                        enabled -> FieldMenuDesign.text
+                        else -> secondaryText().copy(alpha = 0.45f)
+                    },
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ModernTinkerSchematics(
@@ -612,7 +688,8 @@ internal fun ModernTinkerSchematics(
     unknown: List<TinkeringRecipeUi>,
     onLoad: (String) -> Unit,
     onCraft: (String) -> Unit,
-    onViewed: (String) -> Unit = {}
+    onViewed: (String) -> Unit = {},
+    onCraftBatch: ((String, Int) -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var showDiscoveries by rememberSaveable { mutableStateOf(false) }
@@ -634,7 +711,7 @@ internal fun ModernTinkerSchematics(
         )
         if (recipes.isEmpty()) {
             Text(
-                text = "Repair something at the workbench, or use a found schematic from Inventory to learn it.",
+                text = "Discover a schematic at the workbench or loot a blueprint in the field to unlock it here.",
                 color = secondaryText(),
                 style = MaterialTheme.typography.bodySmall
             )
@@ -710,8 +787,27 @@ internal fun ModernTinkerSchematics(
                         }
                     }
 
+                    var recipeBatch by rememberSaveable(recipe.id) { mutableIntStateOf(1) }
+                    val recipeMaterials = recipe.ingredients.filterNot { it.label.startsWith("Tool: ") }
+                    fun canAffordRecipeBatch(n: Int): Boolean = recipe.canCraft && recipeMaterials.all { it.available >= it.required * n }
+                    if (recipeBatch > 1 && !canAffordRecipeBatch(recipeBatch)) recipeBatch = 1
+                    val effectiveRecipeBatch = if (recipe.isBatchable) recipeBatch else 1
+                    val scaledRecipeIngredients = if (effectiveRecipeBatch > 1) {
+                        recipe.ingredients.map { req ->
+                            if (req.label.startsWith("Tool: ")) req else req.copy(required = req.required * effectiveRecipeBatch)
+                        }
+                    } else recipe.ingredients
+
+                    if (recipe.isBatchable) {
+                        TinkerBatchRow(
+                            selectedBatch = effectiveRecipeBatch,
+                            canAfford = ::canAffordRecipeBatch,
+                            onSelect = { recipeBatch = it }
+                        )
+                    }
+
                     // Always show scannable ingredient pills + availability reason
-                    TinkerRequirements(recipe.ingredients)
+                    TinkerRequirements(scaledRecipeIngredients)
                     Text(
                         text = tinkeringAvailability(recipe),
                         color = if (recipe.canCraft) FieldMenuDesign.mint else FieldMenuDesign.coral,
@@ -743,8 +839,14 @@ internal fun ModernTinkerSchematics(
                             Text("Load into workbench")
                         }
                         Button(
-                            onClick = { onCraft(recipe.id) },
-                            enabled = recipe.canCraft,
+                            onClick = {
+                                if (effectiveRecipeBatch > 1 && onCraftBatch != null) {
+                                    onCraftBatch(recipe.id, effectiveRecipeBatch)
+                                } else {
+                                    onCraft(recipe.id)
+                                }
+                            },
+                            enabled = recipe.canCraft && canAffordRecipeBatch(effectiveRecipeBatch),
                             shape = RoundedCornerShape(10.dp),
                             border = BorderStroke(
                                 1.5.dp,
@@ -760,7 +862,10 @@ internal fun ModernTinkerSchematics(
                                 .weight(1f)
                                 .heightIn(min = actionHeight())
                         ) {
-                            Text("Synthesize", fontWeight = FontWeight.Bold)
+                            Text(
+                                text = if (effectiveRecipeBatch > 1) "Synthesize ×$effectiveRecipeBatch" else "Synthesize",
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }

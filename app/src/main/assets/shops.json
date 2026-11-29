@@ -11,7 +11,8 @@
       "items": [
         "medkit",
         "pulse_grenade",
-        "basic_vest"
+        "basic_vest",
+        "battery"
       ],
       "rules": {
         "types_in": [],
@@ -455,7 +456,8 @@
         "painkillers",
         "nano_filament",
         "nova_helioguard_plate",
-        "orion_ward_coat"
+        "orion_ward_coat",
+        "shock_lattice"
       ],
       "rules": {
         "types_in": [],
@@ -706,7 +708,9 @@
         "medkit_plus",
         "nova_rocket_launcher",
         "zeke_maul_gauntlet",
-        "zeke_bulwark_plate"
+        "zeke_bulwark_plate",
+        "battery",
+        "adaptive_padding"
       ],
       "rules": {
         "types_in": [],

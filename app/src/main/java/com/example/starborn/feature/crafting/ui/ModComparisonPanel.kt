@@ -185,6 +185,20 @@ fun ModComparisonPanel(comparisons: List<ModSlotComparison>) {
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
                 )
             }
+            if (selected.effectiveStatusBefore != selected.effectiveStatusAfter) {
+                Text(
+                    text = "Weapon on-hit status: ${selected.effectiveStatusBefore ?: "None"} → ${selected.effectiveStatusAfter ?: "None"}",
+                    color = FieldMenuDesign.cyan,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                )
+            }
+            selected.overrideNote?.let { note ->
+                Text(
+                    text = note,
+                    color = FieldMenuDesign.gold,
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
         }
     }
 }

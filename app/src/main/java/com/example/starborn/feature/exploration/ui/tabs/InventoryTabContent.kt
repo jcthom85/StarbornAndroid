@@ -1442,10 +1442,10 @@ private fun GearSlotTile(
                 if (modsLocked) {
                     Spacer(modifier = Modifier.height(0.dp))
                 } else {
-                    val anyLockedByStory = modSlots.any { !GearRules.isModSlotUnlocked(it, completedMilestones) }
-                    if (anyLockedByStory) {
+                    val firstLockedModSlot = modSlots.firstOrNull { !GearRules.isModSlotUnlocked(it, completedMilestones) }
+                    if (firstLockedModSlot != null) {
                         Text(
-                            text = "Unlocks after Main Story milestone.",
+                            text = GearRules.modSlotUnlockHint(firstLockedModSlot),
                             style = MaterialTheme.typography.bodySmall,
                             color = accentColor.copy(alpha = 0.7f),
                             modifier = Modifier.padding(top = 2.dp)

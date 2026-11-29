@@ -51,7 +51,8 @@ data class TinkeringRecipeUi(
     val discoveryHint: String? = null,
     val equipmentComparison: List<ModSlotComparison> = emptyList(),
     val isRelevantDiscovery: Boolean = false,
-    val isNew: Boolean = false
+    val isNew: Boolean = false,
+    val isBatchable: Boolean = false
 )
 
 data class TinkeringBenchState(
@@ -92,7 +93,8 @@ data class TinkeringPreview(
     val discoveryHint: String? = null,
     val equipmentComparison: List<ModSlotComparison> = emptyList(),
     val isRelevantDiscovery: Boolean = false,
-    val isNew: Boolean = false
+    val isNew: Boolean = false,
+    val isBatchable: Boolean = false
 )
 
 enum class TinkeringFilter { ALL, REPAIR, GEAR }
@@ -157,11 +159,10 @@ class CraftingController(
     }
 
     private fun refreshState() {
-        val learnedIds = sessionStore.state.value.learnedSchematics
         val learned = mutableListOf<TinkeringRecipeUi>()
         val locked = mutableListOf<TinkeringRecipeUi>()
         craftingService.tinkeringRecipes.forEach { recipe ->
-            val learnedFlag = recipe.id in learnedIds
+            val learnedFlag = craftingService.isSchematicLearned(recipe.id)
             val ui = recipe.toUi(learnedFlag)
             if (learnedFlag) {
                 learned.add(ui)
@@ -223,7 +224,7 @@ class CraftingController(
         val item = inventoryService.catalogItem(itemId) ?: return
         val recipeId = item.effect?.learnSchematic ?: return
         if (craftingService.tinkeringRecipes.none { it.id == recipeId }) return
-        if (craftingService.isSchematicLearned(recipeId) || !inventoryService.hasItem(item.id)) return
+        if (recipeId in sessionStore.state.value.learnedSchematics || !inventoryService.hasItem(item.id)) return
         if (inventoryService.useItem(item.id) !is com.example.starborn.domain.inventory.ItemUseResult.LearnSchematic) return
         craftingService.learnSchematic(recipeId)
         sessionStore.setInventory(inventoryService.snapshot())
@@ -231,9 +232,9 @@ class CraftingController(
         refreshState()
     }
 
-    fun craft(id: String) {
+    fun craft(id: String, batch: Int = 1) {
         viewModelScope.launch {
-            val outcome = craftingService.craftTinkering(id)
+            val outcome = craftingService.craftTinkering(id, batch)
             val message = when (outcome) {
                 is CraftingOutcome.Success -> {
                     _craftResults.emit(outcome)
@@ -252,18 +253,18 @@ class CraftingController(
         }
     }
 
-    fun craftFromBench() {
+    fun craftFromBench(batch: Int = 1) {
         val bench = _uiState.value.bench
         val recipeId = bench.preview?.recipeId ?: bench.activeRecipeId
         if (recipeId == null) {
             viewModelScope.launch { publishMessage("Select an item and components to craft.") }
             return
         }
-        craft(recipeId)
+        craft(recipeId, batch)
     }
 
     fun markSchematicViewed(recipeId: String) {
-        if (recipeId in sessionStore.state.value.learnedSchematics) sessionStore.markSchematicViewed(recipeId)
+        if (craftingService.isSchematicLearned(recipeId)) sessionStore.markSchematicViewed(recipeId)
     }
 
     fun autoFill(recipeId: String) {
@@ -391,7 +392,8 @@ class CraftingController(
                 resultSummary = craftingService.resultSummary(recipe),
                 equipmentComparison = craftingService.equipmentComparison(recipe.result),
                 requiresSchematic = recipe.requiresSchematic,
-                discoveryHint = recipe.discoveryHint
+                discoveryHint = recipe.discoveryHint,
+                isBatchable = craftingService.isBatchableTinkering(recipe)
             ),
             requirements = requirements,
             canCraftSelection = craftingService.canCraft(recipe)
@@ -421,7 +423,8 @@ class CraftingController(
                 resultSummary = craftingService.resultSummary(it),
                 equipmentComparison = craftingService.equipmentComparison(it.result),
                 requiresSchematic = it.requiresSchematic,
-                discoveryHint = it.discoveryHint
+                discoveryHint = it.discoveryHint,
+                isBatchable = craftingService.isBatchableTinkering(it)
             )
         }
         val componentNames = componentSlots.map { id ->
@@ -508,7 +511,8 @@ class CraftingController(
             requiresSchematic = requiresSchematic,
             discoveryHint = discoveryHint,
             isNew = learned && id !in sessionStore.state.value.viewedSchematics,
-            isRelevantDiscovery = craftingService.isTinkeringDiscoveryRelevant(this)
+            isRelevantDiscovery = craftingService.isTinkeringDiscoveryRelevant(this),
+            isBatchable = craftingService.isBatchableTinkering(this)
         )
 
 }

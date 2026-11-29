@@ -240,7 +240,7 @@
   {
     "id": "prismatic_tuning_fork",
     "name": "Prismatic Phase Core",
-    "description": "A primordial crystalline phase core recovered from Jed\u2019s Echo Bench in the Source. It pulses with raw astral light.",
+    "description": "A primordial crystalline phase core recovered from Jed’s Echo Bench in the Source. It pulses with raw astral light.",
     "type": "quest",
     "value": 0,
     "rarity": "legendary",
@@ -319,7 +319,8 @@
         "poison",
         "erosion"
       ]
-    }
+    },
+    "resale_value": 45
   },
   {
     "id": "burn_salve",
@@ -375,7 +376,7 @@
   {
     "id": "nova_laser_blaster",
     "name": "Laser Blaster",
-    "description": "Nova\u2019s single-target sidearm. Its basic shots hit harder than the Mining Pistol.",
+    "description": "Nova’s single-target sidearm. Its basic shots hit harder than the Mining Pistol.",
     "aliases": [
       "laser blaster"
     ],
@@ -1634,7 +1635,8 @@
     "rarity": "uncommon",
     "effect": {
       "learn_schematic": "mod_power_lens_1"
-    }
+    },
+    "unsellable": true
   },
   {
     "id": "schematic_thermal_cutter",
@@ -1646,7 +1648,8 @@
     "rarity": "uncommon",
     "effect": {
       "learn_schematic": "repair_thermal_cutter"
-    }
+    },
+    "unsellable": true
   },
   {
     "id": "schematic_source_resin",
@@ -1658,7 +1661,8 @@
     "rarity": "rare",
     "effect": {
       "learn_schematic": "mod_source_resin"
-    }
+    },
+    "unsellable": true
   },
   {
     "id": "schematic_rapid_capacitor",
@@ -1670,7 +1674,8 @@
     "rarity": "rare",
     "effect": {
       "learn_schematic": "mod_rapid_capacitor"
-    }
+    },
+    "unsellable": true
   },
   {
     "id": "damaged_thermal_cutter",
@@ -1763,7 +1768,8 @@
       "damage": 200,
       "damage_type": "shock",
       "target": "enemy_group"
-    }
+    },
+    "resale_value": 60
   },
   {
     "id": "ration_pack",
@@ -2220,7 +2226,7 @@
   {
     "id": "resonance_carp_stew",
     "name": "Resonance Carp Stew",
-    "description": "A rich, warming stew that settles the pulse. Restores 120 HP to one ally. Eat before combat for a three-battle party meal bonus and your serving companion\u2019s perk. In battle, uses that ally\u2019s turn.",
+    "description": "A rich, warming stew that settles the pulse. Restores 120 HP to one ally. Eat before combat for a three-battle party meal bonus and your serving companion’s perk. In battle, uses that ally’s turn.",
     "type": "consumable",
     "value": 120,
     "buy_price": 240,
@@ -2280,7 +2286,7 @@
   {
     "id": "frequency_tetra_consomme",
     "name": "Frequency Tetra Consomme",
-    "description": "A clear, peppery broth that sharpens focus and steadies the hands. Restores 140 HP to one ally. Eat before combat for a three-battle party meal bonus and your serving companion\u2019s perk. In battle, uses that ally\u2019s turn.",
+    "description": "A clear, peppery broth that sharpens focus and steadies the hands. Restores 140 HP to one ally. Eat before combat for a three-battle party meal bonus and your serving companion’s perk. In battle, uses that ally’s turn.",
     "type": "consumable",
     "value": 190,
     "buy_price": 380,
@@ -2401,7 +2407,8 @@
       },
       "passive_id": "opening_shield_2",
       "passive_text": "Start battle with Shield for 2 turns."
-    }
+    },
+    "resale_value": 90
   },
   {
     "id": "kinetic_bracelet",
@@ -2434,7 +2441,7 @@
       "accuracy": 8,
       "crit_rate": 4,
       "passive_id": "opening_crit_12",
-      "passive_text": "Direct hits vs. enemies at \u226575% HP gain +12% Crit chance."
+      "passive_text": "Direct hits vs. enemies at ≥75% HP gain +12% Crit chance."
     }
   },
   {
@@ -2506,7 +2513,7 @@
         "spd": 2
       },
       "passive_id": "opening_crit_12",
-      "passive_text": "Direct hits vs. enemies at \u226575% HP gain +12% Crit chance."
+      "passive_text": "Direct hits vs. enemies at ≥75% HP gain +12% Crit chance."
     }
   },
   {
@@ -2560,8 +2567,9 @@
         "evasion": 4
       },
       "passive_id": "shield_reflect_stability",
-      "passive_text": "Taking a hit while Shielded reflects 15% max Stability (18\u201340) as Shock."
-    }
+      "passive_text": "Taking a hit while Shielded reflects 15% max Stability (18–40) as Shock."
+    },
+    "resale_value": 110
   },
   {
     "id": "painkillers",
@@ -2679,7 +2687,8 @@
         "speed": 4,
         "evasion": 4
       }
-    }
+    },
+    "resale_value": 90
   },
   {
     "id": "razor_capacitor",
@@ -2714,7 +2723,8 @@
         "focus": 2
       },
       "attack_element": "shock"
-    }
+    },
+    "resale_value": 90
   },
   {
     "id": "relic_mod_biolum_focus",
@@ -2840,7 +2850,8 @@
         "defense": 5,
         "vitality": 3
       }
-    }
+    },
+    "resale_value": 90
   },
   {
     "id": "shock_lattice",
@@ -3380,7 +3391,7 @@
       "bridge relic",
       "sanctuary bridge"
     ],
-    "description": "An Architect relic that links willing carriers on separate bands. Install it in the Astra at Hangar Bay. The salvaged conduits supply power, and the Chime verifies Orion\u2019s identity.",
+    "description": "An Architect relic that links willing carriers on separate bands. Install it in the Astra at Hangar Bay. The salvaged conduits supply power, and the Chime verifies Orion’s identity.",
     "type": "key_item",
     "value": 0,
     "rarity": "mythic",
@@ -3414,7 +3425,7 @@
   {
     "id": "vhs_tape_02",
     "name": "Film 02: Memories of Another Life",
-    "description": "An analog video cassette labeled \u201cThe Great Frontier \u2014 Feature 02: Memories of Another Life.\u201d Recovered from the discarded document locker in Zeke\u2019s Booth.",
+    "description": "An analog video cassette labeled “The Great Frontier — Feature 02: Memories of Another Life.” Recovered from the discarded document locker in Zeke’s Booth.",
     "aliases": [
       "memories of another life",
       "tape 2",
@@ -3567,7 +3578,8 @@
       "stat_mods": {
         "strength": 8,
         "luck": 5
-      }
+      },
+      "attack_element": "burn"
     }
   },
   {
@@ -3744,7 +3756,7 @@
         "accuracy": 3
       },
       "passive_id": "opening_crit_12",
-      "passive_text": "Direct hits vs. enemies at \u226575% HP gain +12% Crit chance."
+      "passive_text": "Direct hits vs. enemies at ≥75% HP gain +12% Crit chance."
     }
   },
   {
@@ -3948,7 +3960,7 @@
         "defense": 3
       },
       "passive_id": "shield_reflect_stability",
-      "passive_text": "Taking a hit while Shielded reflects 15% max Stability (18\u201340) as Shock."
+      "passive_text": "Taking a hit while Shielded reflects 15% max Stability (18–40) as Shock."
     }
   },
   {
@@ -3999,7 +4011,7 @@
   {
     "id": "cyano_coolant_injector",
     "name": "Cyano-Coolant Injector",
-    "description": "A cryo-coolant injector recovered from Sorrell\u2019s comms core. Supercools unaligned weapon discharges to flash-chill targets on impact.",
+    "description": "A cryo-coolant injector recovered from Sorrell’s comms core. Supercools unaligned weapon discharges to flash-chill targets on impact.",
     "type": "mod",
     "value": 350,
     "rarity": "rare",
@@ -4017,7 +4029,7 @@
   {
     "id": "crucible_forge_plate",
     "name": "Crucible Forge-Plate",
-    "description": "Master-forged gladiator plating beaten under Foundry slag hammers\u2014scarred, heavy, and nearly impervious to direct blows.",
+    "description": "Master-forged gladiator plating beaten under Foundry slag hammers—scarred, heavy, and nearly impervious to direct blows.",
     "type": "armor",
     "value": 1500,
     "buy_price": 3000,
@@ -4136,7 +4148,7 @@
   {
     "id": "jeds_bench_regulator",
     "name": "Jed's Hand-Filed Regulator",
-    "description": "A brass arc-regulator marked with three crooked file grooves from Jed's remembered workbench\u2014the final piece of a carbine he sketched on a shift roster and never got to build.",
+    "description": "A brass arc-regulator marked with three crooked file grooves from Jed's remembered workbench—the final piece of a carbine he sketched on a shift roster and never got to build.",
     "aliases": [
       "jeds regulator",
       "bench regulator",
@@ -4159,7 +4171,8 @@
     "rarity": "legendary",
     "effect": {
       "learn_schematic": "craft_nova_shift_breaker"
-    }
+    },
+    "unsellable": true
   },
   {
     "id": "nova_shift_breaker",
@@ -4195,7 +4208,7 @@
   {
     "id": "hk_servo_anchor",
     "name": "HK-Series Servo Anchor",
-    "description": "The hydraulic strike-actuator ripped from Zenith's Hunter-Killer pursuit droid\u2014once built to break labor strikes, now waiting to be turned back against its makers.",
+    "description": "The hydraulic strike-actuator ripped from Zenith's Hunter-Killer pursuit droid—once built to break labor strikes, now waiting to be turned back against its makers.",
     "aliases": [
       "hk servo anchor",
       "servo anchor"
@@ -4229,7 +4242,8 @@
     "rarity": "legendary",
     "effect": {
       "learn_schematic": "craft_zeke_breaker_gauntlets"
-    }
+    },
+    "unsellable": true
   },
   {
     "id": "zeke_breaker_gauntlets",
@@ -4322,6 +4336,46 @@
       "stat_mods": {
         "foc": 12,
         "vit": 4
+      }
+    }
+  },
+  {
+    "id": "nova_arc_rig",
+    "name": "Arc-Welder Rig",
+    "description": "A custom insulated harness wired with focusing conduits. Trades heavy plating for offensive Focus, Strength, and critical precision.",
+    "type": "armor_nova",
+    "value": 255,
+    "buy_price": 510,
+    "resale_value": 95,
+    "rarity": "uncommon",
+    "equipment": {
+      "slot": "armor",
+      "defense": 12,
+      "hp_bonus": 45,
+      "stat_mods": {
+        "foc": 5,
+        "str": 3,
+        "crit_rate": 3
+      }
+    }
+  },
+  {
+    "id": "gh0st_wraith_shroud",
+    "name": "Wraith-Weave Shroud",
+    "description": "Micro-filament stealth baffling threaded with dampened logic circuits. Tuned for rapid, high-Focus disruption and evasion.",
+    "type": "armor_gh0st",
+    "value": 290,
+    "buy_price": 580,
+    "resale_value": 110,
+    "rarity": "rare",
+    "equipment": {
+      "slot": "armor",
+      "defense": 11,
+      "hp_bonus": 40,
+      "stat_mods": {
+        "foc": 5,
+        "spd": 5,
+        "evasion": 6
       }
     }
   }

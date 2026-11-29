@@ -16,7 +16,7 @@ class ModEquipmentRulesTest {
     private val weapons = mapOf("nova_laser_blaster" to 1, "zeke_shock_fists" to 1, "orion_prism_focus" to 1)
     private val store = GameSessionStore().apply {
         setPlayer("nova"); setPartyMembers(listOf("nova", "zeke", "orion"))
-        listOf("ms_w1_mq01_complete", "ms_w1_mq02_complete", "ms_w1_mq03_complete", "ms_w1_mq05_complete").forEach(::setMilestone)
+        listOf("ms_w1_mq01_complete", "ms_w1_mq03_complete", "ms_w2_mq03_complete", "ms_w3_mq12_complete").forEach(::setMilestone)
         setInventory(weapons + ("power_lens_mk_i" to 2))
         setEquippedWeapon("nova", "nova_laser_blaster")
         setEquippedWeapon("zeke", "zeke_shock_fists")
@@ -96,6 +96,13 @@ class ModEquipmentRulesTest {
         assertEquals("burn", ModEquipmentRules.resolveAttackElement("burn", listOf("source", "shock")))
         assertEquals("source", ModEquipmentRules.resolveAttackElement(null, listOf("source", "shock")))
         assertEquals("shock", ModEquipmentRules.resolveAttackElement(null, listOf(null, "shock")))
+        assertEquals("burn", items.getValue("thermite_core_mod").equipment?.attackElement)
+    }
+
+    @Test fun weaponStatusOnHitOverridesModsAndHigherChanceModWins() {
+        assertEquals("freeze", ModEquipmentRules.resolveStatusOnHit("freeze", listOf("acid" to 35.0, "bleed" to 40.0)))
+        assertEquals("bleed", ModEquipmentRules.resolveStatusOnHit(null, listOf("acid" to 25.0, "bleed" to 35.0)))
+        assertEquals("weak", ModEquipmentRules.resolveStatusOnHit(null, listOf("weak" to 30.0, null to null)))
     }
 
     @Test fun armorModsRejectWeaponSlotsAndWeaponPayloadModsRejectArmorSlots() {

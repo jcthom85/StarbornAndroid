@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.starborn.desktop.DesktopAppServices
+import com.example.starborn.desktop.hasCue
 import com.example.starborn.feature.crafting.*
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 
@@ -45,6 +46,7 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
             message.startsWith("Learned ") -> "confirm"
             message.startsWith("Unknown ") ||
                 message.startsWith("Learn the ") ||
+                message.startsWith("Find the ") ||
                 message.startsWith("Missing ") ||
                 message.startsWith("Unable ") ||
                 message.startsWith("Select ") ||
@@ -89,7 +91,18 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
             resultFocus.bringIntoView()
         }
     }
-    DisposableEffect(runtime) { onDispose { runtime.close(); services.exploration.onTinkeringClosed() } }
+    DisposableEffect(runtime) {
+        val music = if (services.audioDriver.hasCue("music_tinkering_focus")) {
+            services.audioRouter.temporaryMusic("music_tinkering_focus").also {
+                services.audioDriver.executeAll(it.enter)
+            }
+        } else null
+        onDispose {
+            music?.let { services.audioDriver.executeAll(it.restore()) }
+            runtime.close()
+            services.exploration.onTinkeringClosed()
+        }
+    }
     val pages = listOf("Workbench", "Schematics", "Scrap")
     Column(
         Modifier.fillMaxSize().onKeyEvent { event ->
@@ -165,6 +178,11 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                 }
             }, detail = { paneModifier ->
                 Column(paneModifier.fillMaxHeight().onSizeChanged { detailSize = it }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    var benchBatch by rememberSaveable(state.bench.preview?.recipeId) { mutableIntStateOf(1) }
+                    val benchMaterials = state.bench.requirements.filterNot { it.label.startsWith("Tool: ") }
+                    fun canAffordBenchBatch(n: Int): Boolean = state.bench.canCraftSelection && benchMaterials.all { it.available >= it.required * n }
+                    if (benchBatch > 1 && !canAffordBenchBatch(benchBatch)) benchBatch = 1
+                    val effectiveBenchBatch = if (state.bench.preview?.isBatchable == true) benchBatch else 1
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     DesktopMenuSection("Assembly")
                     Text("Base item + compatible components -> Result", style = MaterialTheme.typography.bodySmall, color = FieldMenuDesign.textMuted)
@@ -198,19 +216,40 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                                     Text(preview.name, style = MaterialTheme.typography.titleLarge, color = FieldMenuDesign.gold)
                                     Text(preview.resultSummary)
                                 }
+                                if (preview.isBatchable) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                        Text("Batch:", style = MaterialTheme.typography.labelMedium, color = FieldMenuDesign.textMuted)
+                                        listOf(1, 2, 3, 5).forEach { count ->
+                                            val enabled = count == 1 || canAffordBenchBatch(count)
+                                            FilterChip(
+                                                selected = effectiveBenchBatch == count,
+                                                onClick = { benchBatch = count },
+                                                enabled = enabled,
+                                                modifier = Modifier.desktopPointerHover(enabled),
+                                                label = { Text("×$count") }
+                                            )
+                                        }
+                                    }
+                                }
                                 DesktopModComparison(preview.equipmentComparison)
                             }
                         }
-                        if (preview.requiresSchematic && !preview.learned) Text(preview.discoveryHint ?: "Learn this schematic from Inventory before building.")
+                        if (preview.requiresSchematic && !preview.learned) Text(preview.discoveryHint ?: "Find this schematic before building.")
                     }
                     if (!state.bench.canCraftSelection && state.bench.preview == null) {
                         Text(if (state.bench.mainItemId == null) "Choose a base item to start." else "Add compatible components to discover a result.", color = FieldMenuDesign.gold)
                     }
-                    state.bench.requirements.forEach { Text("${it.label}: ${it.available} / ${it.required}") }
+                    state.bench.requirements.forEach { req ->
+                        val scaled = if (req.label.startsWith("Tool: ")) req.required else req.required * effectiveBenchBatch
+                        Text("${req.label}: ${req.available} / $scaled")
+                    }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = runtime::craftFromBench, enabled = state.bench.canCraftSelection, modifier = Modifier.testTag("tinker-build").desktopPointerHover(state.bench.canCraftSelection),
-                            border = if (state.tutorialStep == TinkeringTutorialStep.SYNTHESIZE) BorderStroke(2.dp, FieldMenuDesign.cyan) else null) { Text("Synthesize") }
+                        val canBuild = state.bench.canCraftSelection && canAffordBenchBatch(effectiveBenchBatch)
+                        Button(onClick = { runtime.craftFromBench(effectiveBenchBatch) }, enabled = canBuild, modifier = Modifier.testTag("tinker-build").desktopPointerHover(canBuild),
+                            border = if (state.tutorialStep == TinkeringTutorialStep.SYNTHESIZE) BorderStroke(2.dp, FieldMenuDesign.cyan) else null) {
+                            Text(if (effectiveBenchBatch > 1) "Synthesize ×$effectiveBenchBatch" else "Synthesize")
+                        }
                         TextButton(onClick = runtime::clearBench, modifier = Modifier.desktopPointerHover()) { Text("Clear") }
                     }
                 }
@@ -247,23 +286,47 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                     selected?.let { recipe -> Column(paneModifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         DesktopMenuSection(recipe.name)
                         if (recipe.learned) {
+                            var schematicBatch by rememberSaveable(recipe.id) { mutableIntStateOf(1) }
+                            val schematicMaterials = recipe.ingredients.filterNot { it.label.startsWith("Tool: ") }
+                            fun canAffordSchematicBatch(n: Int): Boolean = recipe.canCraft && schematicMaterials.all { it.available >= it.required * n }
+                            if (schematicBatch > 1 && !canAffordSchematicBatch(schematicBatch)) schematicBatch = 1
+                            val effectiveSchematicBatch = if (recipe.isBatchable) schematicBatch else 1
                             DesktopMenuItemArt(services, catalog[recipe.resultId], Modifier.size(48.dp))
                             Text(tinkeringEffectSummary(recipe))
+                            if (recipe.isBatchable) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Text("Batch:", style = MaterialTheme.typography.labelMedium, color = FieldMenuDesign.textMuted)
+                                    listOf(1, 2, 3, 5).forEach { count ->
+                                        val enabled = count == 1 || canAffordSchematicBatch(count)
+                                        FilterChip(
+                                            selected = effectiveSchematicBatch == count,
+                                            onClick = { schematicBatch = count },
+                                            enabled = enabled,
+                                            modifier = Modifier.desktopPointerHover(enabled),
+                                            label = { Text("×$count") }
+                                        )
+                                    }
+                                }
+                            }
                             Text("Materials · owned / required", style = MaterialTheme.typography.titleSmall)
-                            recipe.ingredients.filterNot { it.label.startsWith("Tool: ") }.forEach { requirement ->
+                            schematicMaterials.forEach { requirement ->
+                                val scaled = requirement.required * effectiveSchematicBatch
                                 Row(Modifier.fillMaxWidth()) {
                                     Text(requirement.label, Modifier.weight(1f))
-                                    Text("${requirement.available} / ${requirement.required}", color =
-                                        if (requirement.available >= requirement.required) FieldMenuDesign.textMuted else FieldMenuDesign.gold)
+                                    Text("${requirement.available} / $scaled", color =
+                                        if (requirement.available >= scaled) FieldMenuDesign.textMuted else FieldMenuDesign.gold)
                                 }
                             }
                             val tools = recipe.ingredients.filter { it.label.startsWith("Tool: ") }
                             if (tools.isNotEmpty()) Text("Reusable tools: " + tools.joinToString { it.label.removePrefix("Tool: ") +
                                 if (it.available < it.required) " (missing)" else " ✓" })
                             Text(tinkeringAvailability(recipe), color = if (recipe.canCraft) FieldMenuDesign.cyan else FieldMenuDesign.gold)
-                            Button(onClick = { runtime.craft(recipe.id) }, enabled = recipe.canCraft,
+                            val canSynthesize = recipe.canCraft && canAffordSchematicBatch(effectiveSchematicBatch)
+                            Button(onClick = { runtime.craft(recipe.id, effectiveSchematicBatch) }, enabled = canSynthesize,
                                 colors = ButtonDefaults.buttonColors(disabledContainerColor = FieldMenuDesign.elevatedPanel,
-                                    disabledContentColor = FieldMenuDesign.textMuted)) { Text("Synthesize") }
+                                    disabledContentColor = FieldMenuDesign.textMuted)) {
+                                Text(if (effectiveSchematicBatch > 1) "Synthesize ×$effectiveSchematicBatch" else "Synthesize")
+                            }
                             var notes by remember(recipe.id) { mutableStateOf(false) }
                             TextButton(onClick = { notes = !notes }) { Text(if (notes) "Hide assembly notes" else "Assembly notes") }
                             if (notes) { recipe.description?.let { Text(it) }; Text(recipe.resultSummary) }

@@ -507,7 +507,7 @@ private fun SchematicsSection(
         when (state.filter) {
             TinkeringFilter.ALL -> all
             TinkeringFilter.REPAIR -> all.filter { it.category.equals("repair", ignoreCase = true) }
-            TinkeringFilter.GEAR -> all.filter { it.category.equals("gear", ignoreCase = true) }
+            TinkeringFilter.GEAR -> all.filterNot { it.category.equals("repair", ignoreCase = true) }
         }
     }
     Column(
@@ -610,11 +610,11 @@ private fun ScrapSection(
                 largeTouchTargets = largeTouchTargets
             )
         }
-        val recipe = findRecipeForResult(selectedId, state)
-        val selectedName = state.scrapChoices.firstOrNull { it.id == selectedId }?.name ?: selectedId
+        val selectedChoice = state.scrapChoices.firstOrNull { it.id == selectedId }
+        val selectedName = selectedChoice?.name ?: selectedId
         ScrapPreviewCard(
             itemName = selectedName,
-            recipe = recipe,
+            salvage = selectedChoice?.salvage.orEmpty(),
             colors = colors,
             highContrastMode = highContrastMode
         )
@@ -624,7 +624,7 @@ private fun ScrapSection(
 @Composable
 private fun ScrapPreviewCard(
     itemName: String?,
-    recipe: TinkeringRecipeUi?,
+    salvage: List<String>,
     colors: TinkeringColors,
     highContrastMode: Boolean
 ) {
@@ -644,11 +644,11 @@ private fun ScrapPreviewCard(
             Text("Reclaim Preview", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
             when {
                 itemName.isNullOrBlank() -> Text(
-                    text = "Choose a crafted item to see what you will reclaim.",
+                    text = "Choose an unequipped item to see what you will reclaim.",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
-                recipe == null -> Text(
+                salvage.isEmpty() -> Text(
                     text = "No breakdown data found for $itemName.",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
@@ -659,13 +659,11 @@ private fun ScrapPreviewCard(
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textPrimary
                     )
-                    if (recipe.ingredients.isNotEmpty()) {
-                        ItemPill(
-                            label = "Returned supplies",
-                            value = recipe.ingredients.joinToString { "${it.label} x${it.required}" },
-                            highContrastMode = highContrastMode
-                        )
-                    }
+                    ItemPill(
+                        label = "Returned supplies",
+                        value = salvage.joinToString(),
+                        highContrastMode = highContrastMode
+                    )
                 }
             }
         }
@@ -1247,10 +1245,11 @@ private fun RecipeFilterRow(
     selected: TinkeringFilter,
     onFilterChange: (TinkeringFilter) -> Unit
 ) {
+    val repairCount = recipes.countCategory("repair")
     val filters = listOf(
         TinkeringFilter.ALL to "All ${recipes.size}",
-        TinkeringFilter.REPAIR to "Repair ${recipes.countCategory("repair")}",
-        TinkeringFilter.GEAR to "Gear ${recipes.countCategory("gear")}"
+        TinkeringFilter.REPAIR to "Repair $repairCount",
+        TinkeringFilter.GEAR to "Gear ${recipes.size - repairCount}"
     )
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),

@@ -65,6 +65,8 @@ import kotlinx.coroutines.flow.collect
 enum class TinkerTabMode { WORKBENCH, SCHEMATICS, SCRAP }
 enum class ActiveBenchSlot { BASE, COMPONENT_1, COMPONENT_2 }
 
+val LocalTinkeringMusicSession = staticCompositionLocalOf<(() -> (() -> Unit))?> { null }
+
 @Composable
 fun TinkerTabContent(
     craftingViewModel: CraftingViewModel,
@@ -77,6 +79,12 @@ fun TinkerTabContent(
     var mode by rememberSaveable { mutableStateOf(TinkerTabMode.WORKBENCH) }
     var activeSlot by remember { mutableStateOf(ActiveBenchSlot.BASE) }
     val shownTutorialSteps = remember { mutableSetOf<TinkeringTutorialStep>() }
+    val musicSession = LocalTinkeringMusicSession.current
+
+    DisposableEffect(musicSession) {
+        val restore = musicSession?.invoke()
+        onDispose { restore?.invoke() }
+    }
 
     LaunchedEffect(state.bench.mainItemId, state.bench.componentIds) {
         if (state.bench.mainItemId == null && state.bench.componentIds.none { it.isNotBlank() }) {
@@ -103,6 +111,7 @@ fun TinkerTabContent(
                 message.startsWith("Learned ") -> onPlayAudio("confirm")
                 message.startsWith("Unknown ") ||
                     message.startsWith("Learn the ") ||
+                    message.startsWith("Find the ") ||
                     message.startsWith("Missing ") ||
                     message.startsWith("Unable ") ||
                     message.startsWith("Select ") ||
@@ -222,6 +231,9 @@ fun TinkerTabContent(
                         onAssemble = {
                             craftingViewModel.craftFromBench()
                         },
+                        onAssembleBatch = { batch ->
+                            craftingViewModel.craftFromBench(batch)
+                        },
                         onAutoFillRecipe = { recipeId ->
                             craftingViewModel.autoFill(recipeId)
                             activeSlot = ActiveBenchSlot.BASE
@@ -241,6 +253,9 @@ fun TinkerTabContent(
                         },
                         onCraftDirect = { recipeId ->
                             craftingViewModel.craft(recipeId)
+                        },
+                        onCraftBatch = { recipeId, batch ->
+                            craftingViewModel.craft(recipeId, batch)
                         },
                         onViewed = craftingViewModel::markSchematicViewed
                     )
@@ -407,12 +422,13 @@ private fun WorkbenchTerminalView(
     onClearBench: () -> Unit,
     onItemTapped: (String) -> Unit,
     onAssemble: () -> Unit,
-    onAutoFillRecipe: (String) -> Unit
+    onAutoFillRecipe: (String) -> Unit,
+    onAssembleBatch: ((Int) -> Unit)? = null
 ) {
     if (LocalModernFieldMenu.current) {
         ModernTinkerWorkbench(bench, inventory, learnedRecipes, baseItemIds, componentOptions,
             activeSlot, accentColor, tutorialStep, onSelectSlot, onClearSlot, onClearBench,
-            onItemTapped, onAssemble, onAutoFillRecipe)
+            onItemTapped, onAssemble, onAutoFillRecipe, onAssembleBatch)
         return
     }
     val preview = bench.preview
@@ -1037,10 +1053,11 @@ private fun SchematicsCatalogPanel(
     borderColor: Color,
     onLoadRecipe: (String) -> Unit,
     onCraftDirect: (String) -> Unit,
-    onViewed: (String) -> Unit
+    onViewed: (String) -> Unit,
+    onCraftBatch: ((String, Int) -> Unit)? = null
 ) {
     if (LocalModernFieldMenu.current) {
-        ModernTinkerSchematics(recipes, lockedRecipes, onLoadRecipe, onCraftDirect, onViewed)
+        ModernTinkerSchematics(recipes, lockedRecipes, onLoadRecipe, onCraftDirect, onViewed, onCraftBatch)
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1337,7 +1354,7 @@ private fun ScrapListPanel(
                                         color = Color.White
                                     )
                                     Text(
-                                        text = if (LocalModernFieldMenu.current) item.salvage.joinToString(", ").ifBlank { "Recipe materials" } else "Breaks down into raw constituent alloys",
+                                        text = item.salvage.joinToString(", ").ifBlank { "Recipe materials" },
                                         style = MaterialTheme.typography.bodySmall.copy(fontSize = if (LocalModernFieldMenu.current) 11.sp else 9.sp),
                                         color = Color.White.copy(alpha = 0.5f)
                                     )

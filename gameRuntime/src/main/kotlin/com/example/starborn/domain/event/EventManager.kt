@@ -328,6 +328,13 @@ class EventManager(
                         true
                     } ?: false
                 }
+                "learn_schematic" -> {
+                    val schematicId = action.itemId ?: action.item
+                    schematicId?.takeIf { it.isNotBlank() }?.let {
+                        sessionStore.learnSchematic(it)
+                        true
+                    } ?: false
+                }
                 "give_reward", "grant_reward" -> {
                     eventHooks.onReward(toReward(action))
                     true

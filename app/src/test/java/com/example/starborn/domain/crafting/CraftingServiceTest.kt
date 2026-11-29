@@ -379,6 +379,156 @@ class CraftingServiceTest {
         org.junit.Assert.assertNull(activeBuff)
         assertEquals("nova", store.state.value.mealChefId)
     }
+
+    @Test
+    fun ownedSchematicBlueprintUnlocksCraftAndConsumesBlueprintOnCraft() {
+        val catalog = TestItemCatalog(
+            listOf(
+                item(id = "herb", name = "Herb", type = "ingredient"),
+                item(id = "wiring_bundle", name = "Wiring Bundle", type = "component"),
+                item(id = "source_resin", name = "Source Resin", type = "mod"),
+                Item(
+                    id = "schematic_source_resin",
+                    name = "Schematic: Source Resin",
+                    type = "schematic",
+                    unsellable = true,
+                    effect = com.example.starborn.domain.model.ItemEffect(learnSchematic = "mod_source_resin")
+                )
+            )
+        )
+        val inventory = InventoryService(catalog).apply {
+            loadItems()
+            addItem("herb", 2)
+            addItem("wiring_bundle", 1)
+        }
+        val recipe = TinkeringRecipe(
+            id = "mod_source_resin",
+            name = "Source Resin",
+            category = "gear",
+            method = "mod",
+            base = "herb",
+            components = listOf("wiring_bundle"),
+            ingredients = mapOf("herb" to 2, "wiring_bundle" to 1),
+            result = "source_resin",
+            requiresSchematic = true
+        )
+        val store = GameSessionStore()
+        val service = CraftingService(TestRecipeSource(tinkering = listOf(recipe)), inventory, store)
+
+        assertFalse(service.isSchematicLearned("mod_source_resin"))
+        assertFalse(service.canCraft(recipe))
+
+        inventory.addItem("schematic_source_resin", 1)
+        assertTrue(service.isSchematicLearned("mod_source_resin"))
+        assertTrue(service.canCraft(recipe))
+
+        val outcome = service.craftTinkering("mod_source_resin")
+        assertTrue(outcome is CraftingOutcome.Success)
+        assertTrue(inventory.hasItem("source_resin"))
+        assertFalse("Blueprint should be consumed once crafted", inventory.hasItem("schematic_source_resin"))
+        assertTrue("mod_source_resin" in store.state.value.learnedSchematics)
+    }
+
+    @Test
+    fun batchTinkeringAppliesOnlyToConsumableGadgets() {
+        val catalog = TestItemCatalog(
+            listOf(
+                item(id = "battery", name = "Battery", type = "component"),
+                item(id = "scrap_metal", name = "Scrap Metal", type = "component"),
+                item(id = "pulse_grenade", name = "Pulse Grenade", type = "consumable"),
+                Item(
+                    id = "armor_plating_mk_i",
+                    name = "Armor Plating Mk. I",
+                    type = "mod",
+                    equipment = com.example.starborn.domain.model.Equipment(slot = "mod", statMods = mapOf("defense" to 3))
+                )
+            )
+        )
+        val inventory = InventoryService(catalog).apply {
+            loadItems()
+            addItem("battery", 3)
+            addItem("scrap_metal", 6)
+        }
+        val grenadeRecipe = TinkeringRecipe(
+            id = "gadget_pulse_grenade",
+            name = "Pulse Grenade",
+            category = "gear",
+            method = "gadget",
+            base = "battery",
+            components = listOf("scrap_metal"),
+            ingredients = mapOf("battery" to 1, "scrap_metal" to 1),
+            result = "pulse_grenade"
+        )
+        val modRecipe = TinkeringRecipe(
+            id = "mod_armor_plating_1",
+            name = "Armor Plating Mk. I",
+            category = "gear",
+            method = "mod",
+            base = "scrap_metal",
+            ingredients = mapOf("scrap_metal" to 2),
+            result = "armor_plating_mk_i"
+        )
+        val service = CraftingService(TestRecipeSource(tinkering = listOf(grenadeRecipe, modRecipe)), inventory, GameSessionStore())
+
+        assertTrue(service.isBatchableTinkering(grenadeRecipe))
+        assertFalse(service.isBatchableTinkering(modRecipe))
+        assertTrue(service.canCraft(grenadeRecipe, batch = 3))
+        assertFalse(service.canCraft(grenadeRecipe, batch = 5))
+        assertFalse(service.canCraft(modRecipe, batch = 2))
+        assertTrue(service.craftTinkering("mod_armor_plating_1", batch = 2) is CraftingOutcome.Failure)
+
+        val batchOutcome = service.craftTinkering("gadget_pulse_grenade", batch = 3)
+        assertTrue(batchOutcome is CraftingOutcome.Success)
+        assertEquals(3, inventory.snapshot()["pulse_grenade"])
+        assertFalse(inventory.hasItem("battery"))
+        assertEquals(3, inventory.snapshot()["scrap_metal"])
+    }
+
+    @Test
+    fun catalogEquipmentSalvageProtectsLegendariesAndNeverCreatesArbitrage() {
+        val reader = com.example.starborn.data.assets.AssetJsonReader(
+            com.example.starborn.core.platform.DesktopAssetProvider(),
+            com.example.starborn.core.MoshiProvider.instance
+        )
+        val itemsList = reader.readList<Item>("items.json")
+        val recipesList = reader.readList<TinkeringRecipe>("recipes_tinkering.json")
+        val catalog = TestItemCatalog(itemsList).apply { load() }
+        val inventory = InventoryService(catalog).apply { loadItems() }
+        val store = GameSessionStore()
+        val service = CraftingService(TestRecipeSource(tinkering = recipesList), inventory, store)
+
+        // Check unique workbench combinations across all recipes
+        val signatures = mutableMapOf<Pair<String, Set<String>>, String>()
+        recipesList.filter { !it.base.isNullOrBlank() }.forEach { recipe ->
+            val comps = service.ingredientsFor(recipe).keys.filterNot { it.equals(recipe.base, ignoreCase = true) }.toSet()
+            val sig = recipe.base!!.lowercase() to comps.map { it.lowercase() }.toSet()
+            org.junit.Assert.assertNull("Duplicate workbench signature for ${recipe.id} and ${signatures[sig]}", signatures.put(sig, recipe.id))
+        }
+
+        // Legendary weapons cannot be scrapped
+        inventory.addItem("nova_shift_breaker", 1)
+        store.setInventory(inventory.snapshot())
+        assertTrue(service.salvageFor("nova_shift_breaker").isEmpty())
+
+        // Standard unequipped gear yields tier-scaled salvage strictly cheaper than purchase basis
+        itemsList.filter { it.equipment != null && !it.unsellable && !it.rarity.equals("legendary", true) }.forEach { gear ->
+            inventory.addItem(gear.id, 1)
+            store.setInventory(inventory.snapshot())
+            val salvage = service.salvageFor(gear.id)
+            if (salvage.isNotEmpty()) {
+                val salvageFaceValue = salvage.entries.sumOf { (partId, qty) ->
+                    (catalog.findItem(partId)?.value ?: 0) * qty
+                }
+                val gearBasis = minOf(gear.value, gear.buyPrice ?: gear.value)
+                if (gearBasis >= 90) {
+                    assertTrue(
+                        "Salvage face value ($salvageFaceValue) must stay below gear basis ($gearBasis) for ${gear.id}",
+                        salvageFaceValue < gearBasis
+                    )
+                }
+            }
+        }
+    }
 }
 
 private class EmptyItemCatalog : ItemCatalog {

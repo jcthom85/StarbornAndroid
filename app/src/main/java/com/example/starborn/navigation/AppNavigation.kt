@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -425,6 +426,13 @@ internal fun CampaignNavigationHost(
                 }
             }
             Box(modifier = Modifier.fillMaxSize()) {
+                CompositionLocalProvider(
+                    com.example.starborn.feature.exploration.ui.tabs.LocalTinkeringMusicSession provides {
+                        val music = services.audioRouter.temporaryMusic("music_tinkering_focus")
+                        services.audioCuePlayer.execute(music.enter)
+                        ({ services.audioCuePlayer.execute(music.restore()) })
+                    }
+                ) {
                 ExplorationScreen(
                     hubAreaEntry = pendingAreaEntry,
                     onHubAreaEntryFinished = { pendingAreaEntry = null },
@@ -499,6 +507,7 @@ internal fun CampaignNavigationHost(
                     },
                     fxEvents = services.uiFxBus.fxEvents
                 )
+                }
 
                 CombatTransitionOverlay(
                     visible = combatTransitionVisible,
