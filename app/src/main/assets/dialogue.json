@@ -526,7 +526,7 @@
     "id": "zeke_w1_mq02_override_choice",
     "speaker": "Zeke",
     "emote": "worried",
-    "text": "I can redirect the review to Logistics. The cause has to be a grid fault. Help me choose the field. My hands aren't being useful.",
+    "text": "I can redirect the review to Logistics, but only if the form blames colony infrastructure instead of you. Help me pick the category—my hands won't stop shaking.",
     "options": [
       {
         "id": "zeke_w1_mq02_choose_grid_instability",
@@ -3380,6 +3380,28 @@
     "next": "david_default_talk"
   },
   {
+    "id": "dax_suspect_ready",
+    "speaker": "Dax",
+    "condition": "milestone_set:ms_w3_sq16_glass_inspected,milestone_set:ms_w3_sq16_terminal_inspected,milestone_set:ms_w3_sq16_rig_inspected,milestone_not_set:ms_w3_sq16_complete",
+    "text": "You've been in the Syndicate Booth checking the glass and the logs. Tell me that dispenser readout cleared my bar!",
+    "options": [
+      {
+        "id": "dax_confront_evidence",
+        "text": "Test Dax's alibi against the salon evidence.",
+        "next": "dax_accuse_rebuttal"
+      },
+      {
+        "id": "dax_review_alibi",
+        "text": "Repeat what you saw at the bar.",
+        "next": "dax_default_talk_2"
+      },
+      {
+        "id": "dax_leave",
+        "text": "Step back for now."
+      }
+    ]
+  },
+  {
     "id": "dax_default_talk",
     "speaker": "Dax",
     "text": "I swear on my license, I only poured his synth-sparkler! The dispenser logs every milliliter—you can check it yourself at the bar!",
@@ -3398,6 +3420,23 @@
     "text": "I had my back turned prepping garnishes for Director Sorrell. But the terminal records every badge ping in this room!"
   },
   {
+    "id": "dr_lyra_suspect_ready",
+    "speaker": "Dr. Lyra",
+    "condition": "milestone_set:ms_w3_sq16_glass_inspected,milestone_set:ms_w3_sq16_terminal_inspected,milestone_set:ms_w3_sq16_rig_inspected,milestone_not_set:ms_w3_sq16_complete",
+    "text": "You pulled the chemical trace off Malick's glass, didn't you? Cyano-Coolant 9—tell me you checked whose hardware actually carries that grade.",
+    "options": [
+      {
+        "id": "lyra_confront_evidence",
+        "text": "Test Dr. Lyra's alibi against the salon evidence.",
+        "next": "dr_lyra_accuse_rebuttal"
+      },
+      {
+        "id": "lyra_leave",
+        "text": "Step back and compare the logs."
+      }
+    ]
+  },
+  {
     "id": "dr_lyra_default_talk",
     "speaker": "Dr. Lyra",
     "text": "Before you ask: yes, I handle binary coolants. And no, I didn't kill Malick. He was the one auditing Procurement to clear my record. Why would I poison my only ally?",
@@ -3408,6 +3447,23 @@
     "speaker": "Dr. Lyra",
     "condition": "milestone_set:ms_w3_sq16_complete",
     "text": "Malick was going to put his name on the audit so Procurement would have to answer him. I’m filing it under mine. They already demoted me once. I know what it could cost. Dax is keeping a copy in case mine disappears."
+  },
+  {
+    "id": "singer_selene_suspect_ready",
+    "speaker": "Selene",
+    "condition": "milestone_set:ms_w3_sq16_glass_inspected,milestone_set:ms_w3_sq16_terminal_inspected,milestone_set:ms_w3_sq16_rig_inspected,milestone_not_set:ms_w3_sq16_complete",
+    "text": "Security still has the doors locked. Did the booth reader show who slipped away while I had the room watching the stage?",
+    "options": [
+      {
+        "id": "selene_confront_evidence",
+        "text": "Test Selene's alibi against the salon evidence.",
+        "next": "singer_selene_accuse_rebuttal"
+      },
+      {
+        "id": "selene_leave",
+        "text": "Step back for now."
+      }
+    ]
   },
   {
     "id": "singer_selene_default_talk",
@@ -3632,7 +3688,7 @@
     "id": "w2_stasis_entry",
     "speaker": "Stasis Console",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "The pod is ready. Set pressure, memory, then return. The mural shows an outer pressure bypass; separate memory bands protect the sleeper.",
+    "text": "Stasis containment ready for manual release. Align the outer pressure ring, inner memory shell, and return circuit in sequence.",
     "condition": "quest_active:w2_mq03,quest_task_not_done:w2_mq03:align_stasis_rings",
     "next": "w2_stasis_1"
   },
@@ -3777,7 +3833,7 @@
     "id": "w2_gate_entry",
     "speaker": "Source Gate Console",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "The grounded receiver is ready. The gauge reads BLEED, then STARVE. Once pressure falls and the lock loses power, Orion can settle the remaining chord.",
+    "text": "Grounded receiver connected. Route excess root pressure first, then set the barrier feed breaker so Orion can settle the remaining chord.",
     "condition": "quest_active:w2_mq05,quest_task_not_done:w2_mq05:bypass_source_gate",
     "next": "w2_gate_1"
   },
@@ -3853,7 +3909,7 @@
     "id": "w2_mural_entry",
     "speaker": "Mural Array",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "The west crystal carries the low support voice, east the answering voice, north the high stabilizer. Three sockets show a foundation, paired arcs, and a star.",
+    "text": "Three empty resonance sockets face the darkened mural: a broad foundation base, twin paired arcs, and a high guiding star.",
     "condition": "quest_active:w2_sq04,quest_task_not_done:w2_sq04:mural_tuning",
     "next": "w2_mural_1"
   },
@@ -3872,6 +3928,11 @@
         "id": "wrong",
         "text": "North crystal.",
         "next": "w2_mural_1_retry"
+      },
+      {
+        "id": "review_crystals",
+        "text": "Examine the three wing crystals.",
+        "next": "w2_mural_1_notes"
       },
       {
         "id": "leave",
@@ -3901,6 +3962,11 @@
         "id": "correct",
         "text": "East in the arcs; north in the star.",
         "trigger": "player_action:w2_sq04_restore_chorus"
+      },
+      {
+        "id": "review_crystals",
+        "text": "Examine the three wing crystals.",
+        "next": "w2_mural_2_notes"
       },
       {
         "id": "leave",
@@ -4338,12 +4404,22 @@
   {
     "id": "w3_cover_recover",
     "speaker": "Nova",
-    "text": "[Nova checks the folded work order again.]",
+    "text": "[Nova checks the copied contractor clearance in her hand before answering the Curator.]",
     "options": [
       {
         "id": "correct",
-        "text": "Correct the request: scheduled air-filter inspection.",
+        "text": "Cite the scheduled work order: air-filter inspection.",
         "next": "w3_cover_service_verified"
+      },
+      {
+        "id": "recover_audit",
+        "text": "Claim an unannounced atmospheric compliance audit.",
+        "next": "w3_cover_audit_rebuttal"
+      },
+      {
+        "id": "recover_lighting",
+        "text": "Claim a spotlight ballast swap for the Donor Gallery.",
+        "next": "w3_cover_lighting_rebuttal"
       },
       {
         "id": "w3_cover_recovery_leave",
@@ -4636,8 +4712,8 @@
   {
     "id": "w6_sq29_tune_grave_line_2",
     "speaker": "Orion",
-    "text": "Say it with me. Take a breath between the names.",
-    "next": "w6_sq29_tune_grave_line_3",
+    "text": "Say it with me. Vale's Singularity wants every voice flattened into one sustained note.",
+    "next": "w6_sq29_tune_grave_choice",
     "scripted_only": true,
     "emote": "cool"
   },
@@ -5365,12 +5441,22 @@
     "speaker": "Orion",
     "emote": "surprised",
     "scripted_only": true,
-    "text": "Someone taped real Earth sparrows over the station chime. The pinch roller is sticking on oxide dust.",
+    "text": "Someone spliced a hand-wound Earth sparrow cassette into the PA bus behind the gimbal rail. Oxide dust is dragging on the rubber pinch roller, warbling the pitch.",
     "options": [
       {
         "id": "clean_capstan",
-        "text": "Clean the capstan roller and free the spare cell wedged under the bracket.",
+        "text": "Swab the pinch roller and capstan spindle without stretching the splice.",
         "trigger": "player_action:w5_landmark_birdsong_solved"
+      },
+      {
+        "id": "crank_tension",
+        "text": "Crank the take-up reel tension to pull past the drag.",
+        "next": "w5_landmark_birdsong_tension_retry"
+      },
+      {
+        "id": "degauss_head",
+        "text": "Pulse Nova's sidearm cell across the playback head.",
+        "next": "w5_landmark_birdsong_degauss_retry"
       },
       {
         "id": "leave",
@@ -5434,5 +5520,700 @@
     "scripted_only": true,
     "text": "Forcing one pitch makes the marble fracture harder. Let both forks ring as they are.",
     "next": "w6_landmark_amphitheater_prompt"
+  },
+  {
+    "id": "w4_construct_core_step1",
+    "speaker": "Zeke",
+    "text": "Volcano updrafts buckled those lower ribs around a smelter cache. The Anvil's humming in your pack, kid—where do you seat the first Construct footing?",
+    "options": [
+      {
+        "id": "basalt_pilings",
+        "text": "[Construct] Anchor into the cooled basalt pilings outside the clamp ring.",
+        "next": "w4_construct_core_step2"
+      },
+      {
+        "id": "live_clamps",
+        "text": "[Construct] Weld directly onto the live thermal clamps.",
+        "next": "w4_construct_core_fail_clamps"
+      },
+      {
+        "id": "cable_rack",
+        "text": "[Construct] Hang the frame from the overhead array cables.",
+        "next": "w4_construct_core_fail_cables"
+      },
+      {
+        "id": "leave",
+        "text": "Step back from the vent."
+      }
+    ]
+  },
+  {
+    "id": "w4_construct_core_fail_clamps",
+    "speaker": "Nova",
+    "text": "The live clamps bleed psionic heat straight into the hard-light—the footing dissolves in sparks. Need cold stone, not live conduit.",
+    "next": "w4_construct_core_step1"
+  },
+  {
+    "id": "w4_construct_core_fail_cables",
+    "speaker": "Zeke",
+    "text": "Those array cables whip with every tremor—the footing shears loose before it sets. Anchor from below.",
+    "next": "w4_construct_core_step1"
+  },
+  {
+    "id": "w4_construct_core_step2",
+    "speaker": "Nova",
+    "text": "The basalt footings hold. Updraft gusts are hammering straight up through the grate—how should the Anvil shape the span?",
+    "options": [
+      {
+        "id": "flat_plate",
+        "text": "[Construct] Cast a solid horizontal floor plate over the vent.",
+        "next": "w4_construct_core_fail_plate"
+      },
+      {
+        "id": "shear_truss",
+        "text": "[Construct] Forge an open diagonal shear truss that lets blast heat pass through.",
+        "trigger": "player_action:w4_construct_core_solved"
+      },
+      {
+        "id": "rigid_column",
+        "text": "[Construct] Drop a single vertical column into the magma channel.",
+        "next": "w4_construct_core_fail_plate"
+      }
+    ]
+  },
+  {
+    "id": "w4_construct_core_fail_plate",
+    "speaker": "Zeke",
+    "text": "Blocking the vent turns the span into a sail—the first updraft blows the whole Construct apart! Resetting the footing; give the heat room to pass.",
+    "next": "w4_construct_core_step1"
+  },
+  {
+    "id": "w5_construct_avionics_step1",
+    "speaker": "Zeke",
+    "text": "Vacuum's pulling outward while liquid nitrogen boils off the mainframes. If we use the Anvil to stabilize that telemetry pod, how do you anchor the lattice in zero-G?",
+    "options": [
+      {
+        "id": "outer_glass",
+        "text": "[Construct] Lay a flat hard-light sheet across the outer canopy glass.",
+        "next": "w5_construct_avionics_fail1"
+      },
+      {
+        "id": "keel_hook",
+        "text": "[Construct] Hook tensile hard-light ribs behind the inner titanium keel.",
+        "next": "w5_construct_avionics_step2"
+      },
+      {
+        "id": "floating_brace",
+        "text": "[Construct] Wedge compression struts against the drifting mainframe racks.",
+        "next": "w5_construct_avionics_fail1"
+      },
+      {
+        "id": "leave",
+        "text": "Leave the breach alone."
+      }
+    ]
+  },
+  {
+    "id": "w5_construct_avionics_fail1",
+    "speaker": "Gh0st",
+    "text": "Outward vacuum peel-loads anything on the exterior or loose racks—the lattice rips free into orbit. Hook the inner keel in tension.",
+    "next": "w5_construct_avionics_step1"
+  },
+  {
+    "id": "w5_construct_avionics_step2",
+    "speaker": "Orion",
+    "text": "The keel hooks hold against the vacuum, but boiling nitrogen is building pressure behind the ribs. Finish the seal?",
+    "options": [
+      {
+        "id": "airtight_weld",
+        "text": "[Construct] Fuse an airtight monolithic pane across the ribs.",
+        "next": "w5_construct_avionics_fail2"
+      },
+      {
+        "id": "pressure_baffle",
+        "text": "[Construct] Form a louvered pressure baffle that vents vapor while holding the pod.",
+        "trigger": "player_action:w5_construct_avionics_solved"
+      }
+    ]
+  },
+  {
+    "id": "w5_construct_avionics_fail2",
+    "speaker": "Nova",
+    "text": "Trapped nitrogen flashes to gas and cracks the monolithic pane—and the keel hooks slip! Let's re-seat the ribs and give the vapor a baffle.",
+    "next": "w5_construct_avionics_step1"
+  },
+  {
+    "id": "w5_stasis_plinth_step1",
+    "speaker": "Orion",
+    "text": "The eddy pulses like tidewater—collapsing inward, pausing for a heartbeat at apogee, then snapping back. When should Nova trigger the Anchor's Stasis?",
+    "options": [
+      {
+        "id": "peak_collapse",
+        "text": "[Stasis] Clamp the field mid-collapse when inward pull is strongest.",
+        "next": "w5_stasis_plinth_fail1"
+      },
+      {
+        "id": "apogee_pause",
+        "text": "[Stasis] Catch the eddy at apogee right as the inward pull reverses.",
+        "next": "w5_stasis_plinth_step2"
+      },
+      {
+        "id": "full_room",
+        "text": "[Stasis] Flood the entire plinth alcove with a wide-area freeze.",
+        "next": "w5_stasis_plinth_fail_room"
+      },
+      {
+        "id": "leave",
+        "text": "Step back from the eddy."
+      }
+    ]
+  },
+  {
+    "id": "w5_stasis_plinth_fail1",
+    "speaker": "Nova",
+    "text": "Clamping against peak collapse kicks back through the Anchor like a hammer—the field shears apart. Wait for the turn of the tide.",
+    "next": "w5_stasis_plinth_step1"
+  },
+  {
+    "id": "w5_stasis_plinth_fail_room",
+    "speaker": "Zeke",
+    "text": "Whoa—my boots just locked to the deck! Narrow the Stasis aperture to the eddy at apogee before you freeze us with it.",
+    "next": "w5_stasis_plinth_step1"
+  },
+  {
+    "id": "w5_stasis_plinth_step2",
+    "speaker": "Gh0st",
+    "text": "The eddy hangs still at apogee. The crystallized core is half inside the Stasis boundary—pulling it raw will shatter the casing.",
+    "options": [
+      {
+        "id": "raw_yank",
+        "text": "Haul the core straight across the hard Stasis boundary.",
+        "next": "w5_stasis_plinth_fail2"
+      },
+      {
+        "id": "harmonic_ease",
+        "text": "[Stasis] Feather the boundary decay to Orion's count while Zeke draws it clear.",
+        "trigger": "player_action:w5_stasis_plinth_solved"
+      }
+    ]
+  },
+  {
+    "id": "w5_stasis_plinth_fail2",
+    "speaker": "Orion",
+    "text": "Crossing a sharp time gradient snaps the core back into the eddy! Re-catch apogee and feather the boundary release with me.",
+    "next": "w5_stasis_plinth_step1"
+  },
+  {
+    "id": "w6_relic_synthesis_step1",
+    "speaker": "Orion",
+    "text": "Fragments of every world spin beyond the empty throne. With the Lens, the Anchor, and the Anvil all in the circuit, start with the Lens—what do you [Scan]?",
+    "options": [
+      {
+        "id": "central_spire",
+        "text": "[Scan] Lock onto the brightest central throne projection.",
+        "next": "w6_relic_synthesis_fail1"
+      },
+      {
+        "id": "crew_threads",
+        "text": "[Scan] Trace the four load-bearing crew memory lines beneath the glare.",
+        "next": "w6_relic_synthesis_step2"
+      },
+      {
+        "id": "leave",
+        "text": "Leave the span unfinished for now."
+      }
+    ]
+  },
+  {
+    "id": "w6_relic_synthesis_fail1",
+    "speaker": "Gh0st",
+    "text": "The central projection is hollow—Vale's bait for anyone looking for a command seat. Scan the messy load lines underneath.",
+    "next": "w6_relic_synthesis_step1"
+  },
+  {
+    "id": "w6_relic_synthesis_step2",
+    "speaker": "Nova",
+    "text": "The Lens resolves four distinct tracks, but shear between the world-shards keeps tearing them apart. Bring the Anchor in?",
+    "options": [
+      {
+        "id": "freeze_all",
+        "text": "[Stasis] Freeze all four memory tracks into permanent stillness.",
+        "next": "w6_relic_synthesis_fail2"
+      },
+      {
+        "id": "freeze_seam",
+        "text": "[Stasis] Pin only the violent shear boundary so the four tracks keep breathing.",
+        "next": "w6_relic_synthesis_step3"
+      }
+    ]
+  },
+  {
+    "id": "w6_relic_synthesis_fail2",
+    "speaker": "Orion",
+    "text": "Freezing the memories themselves turns them into monuments—the span goes brittle and collapses! Re-scan the lines and hold only the shear seam.",
+    "next": "w6_relic_synthesis_step1"
+  },
+  {
+    "id": "w6_relic_synthesis_step3",
+    "speaker": "Zeke",
+    "text": "Seam's steady and all four tracks are still humming! Hit it with the Anvil, Nova—what structure holds this crossing?",
+    "options": [
+      {
+        "id": "monolith_pillar",
+        "text": "[Construct] Cast one central pillar to fuse every track into a single road.",
+        "next": "w6_relic_synthesis_fail3"
+      },
+      {
+        "id": "four_rail_circuit",
+        "text": "[Construct] Forge an open four-rail circuit bridge tied by cross-bars, with no center throne.",
+        "trigger": "player_action:w6_relic_synthesis_solved"
+      }
+    ]
+  },
+  {
+    "id": "w6_relic_synthesis_fail3",
+    "speaker": "Nova",
+    "text": "Fusing the rails into one column makes the Source reject them as another throne—the whole lattice shatters! Start from the Lens scan and keep four distinct rails.",
+    "next": "w6_relic_synthesis_step1"
+  },
+  {
+    "id": "w2_mural_1_notes",
+    "speaker": "Mural Array",
+    "portrait": "images/npcs/lab_terminal.webp",
+    "scripted_only": true,
+    "text": "Wing Crystal Traits:\n• West wing crystal: heavy cut, hums with a low grounding bass tone.\n• East wing crystal: twin internal facets that answer in paired overtones.\n• North acoustics crystal: needle-sharp apex with a high stabilizing ring.",
+    "next": "w2_mural_1"
+  },
+  {
+    "id": "w2_mural_2_notes",
+    "speaker": "Mural Array",
+    "portrait": "images/npcs/lab_terminal.webp",
+    "scripted_only": true,
+    "text": "Wing Crystal Traits:\n• West wing crystal: heavy cut, hums with a low grounding bass tone.\n• East wing crystal: twin internal facets that answer in paired overtones.\n• North acoustics crystal: needle-sharp apex with a high stabilizing ring.",
+    "next": "w2_mural_2"
+  },
+  {
+    "id": "w3_cover_audit_rebuttal",
+    "speaker": "Museum Curator",
+    "scripted_only": true,
+    "text": "[The Curator's gaze drops to your grey coveralls.] Atmospheric auditors carry Gold-tier Directorate seals, not copied contractor slips. Read your own paperwork.",
+    "next": "w3_cover_recover"
+  },
+  {
+    "id": "w3_cover_lighting_rebuttal",
+    "speaker": "Museum Curator",
+    "scripted_only": true,
+    "text": "[He sniffs.] Donor Gallery lighting is handled exclusively by Curatorial Conservation, never general building maintenance. What is actually printed on that slip?",
+    "next": "w3_cover_recover"
+  },
+  {
+    "id": "dax_accuse_rebuttal",
+    "speaker": "Nova",
+    "emote": "puzzled",
+    "scripted_only": true,
+    "text": "[Nova checks the bar log against the booth reader.] Pure synth-sparkler poured at 21:15, Dax's badge never left the bar, and he doesn't carry an executive comms rig. Poison entered the glass after it left his counter."
+  },
+  {
+    "id": "dr_lyra_accuse_rebuttal",
+    "speaker": "Dr. Lyra",
+    "scripted_only": true,
+    "text": "Check the badge log again—I never set foot in the Syndicate Booth, Malick's audit was clearing my name, and Cyano-Coolant 9 comes out of a Director's comms bracket, not a clinic kit."
+  },
+  {
+    "id": "singer_selene_accuse_rebuttal",
+    "speaker": "Selene",
+    "scripted_only": true,
+    "text": "Sweetheart, three spotlights and forty witnesses had me on the mic from 21:10 to 21:25, and I don't haul encrypted procurement rigs in an evening gown. Check whose badge pinged the booth at 21:14."
+  },
+  {
+    "id": "w5_landmark_birdsong_tension_retry",
+    "speaker": "Zeke",
+    "emote": "worried",
+    "scripted_only": true,
+    "text": "Easy! That magnetic ribbon is decades old—cranking take-up tension will snap the gardener's splice clean in two. The drag is oxide dust on the rubber pinch roller.",
+    "next": "w5_landmark_birdsong_prompt"
+  },
+  {
+    "id": "w5_landmark_birdsong_degauss_retry",
+    "speaker": "Orion",
+    "emote": "scared",
+    "scripted_only": true,
+    "text": "[Orion catches Nova's wrist.] An unshielded power pulse across the head will erase the sparrows forever. Clean the mechanical roller so the tape feeds smoothly.",
+    "next": "w5_landmark_birdsong_prompt"
+  },
+  {
+    "id": "w4_slag_step_1",
+    "speaker": "Nova",
+    "emote": "cool",
+    "scripted_only": true,
+    "text": "[Three basalt piers span the molten channel. A Source flare snaps across the first gap, dims for half a beat, then roars back in a violent secondary surge before the crust turns matte black.] Watch the heat breaks. When do we take the first stone?",
+    "options": [
+      {
+        "id": "rush_lull",
+        "text": "Vault into the half-beat dimness right after the first flare.",
+        "next": "w4_slag_retry_1"
+      },
+      {
+        "id": "correct",
+        "text": "Let the double-flare spend itself and cross as the basalt crust blackens.",
+        "next": "w4_slag_step_2"
+      },
+      {
+        "id": "wade_slag",
+        "text": "Cut across the glowing orange slag skin beside the pylon chain.",
+        "next": "w4_slag_retry_1"
+      },
+      {
+        "id": "leave",
+        "text": "Hold on the shelf and read another flare cycle."
+      }
+    ]
+  },
+  {
+    "id": "w4_slag_retry_1",
+    "speaker": "Zeke",
+    "emote": "scared",
+    "scripted_only": true,
+    "text": "[Cinder sparks whip across the ledge as Zeke hauls you back!] That first dim beat is a bait lull—the back-flare vents right through it! Wait until the double-pulse finishes and the rock cools black.",
+    "next": "w4_slag_step_1"
+  },
+  {
+    "id": "w4_slag_step_2",
+    "speaker": "Zeke",
+    "emote": "worried",
+    "scripted_only": true,
+    "text": "[Boots hit solid black basalt on the mid-channel pier.] Halfway! Ahead, the sluice crack hisses superheated gas beside an old worker rescue-hook scar on the third stone. Call the jump!",
+    "options": [
+      {
+        "id": "sprint_hiss",
+        "text": "Sprint straight through the hissing gas before it ignites.",
+        "next": "w4_slag_retry_2"
+      },
+      {
+        "id": "correct",
+        "text": "Let the sluice jet flare out, then pivot low past the rescue-hook pier.",
+        "next": "w4_slag_success"
+      },
+      {
+        "id": "camp_pier",
+        "text": "Stay crouched on the middle pier while slag rises around it.",
+        "next": "w4_slag_retry_2"
+      }
+    ]
+  },
+  {
+    "id": "w4_slag_retry_2",
+    "speaker": "Nova",
+    "emote": "worried",
+    "scripted_only": true,
+    "text": "[A curtain of white-hot spray forces the crew to retreat to the bank, boots smoking.] The hiss always precedes a pressure jet—time both beats cleanly from the bank.",
+    "next": "w4_slag_step_1"
+  },
+  {
+    "id": "w4_slag_success",
+    "speaker": "Nova",
+    "emote": "confident",
+    "scripted_only": true,
+    "text": "[The sluice jet spends its fury, and the crew vaults clean onto the far obsidian bank.] Double-flare, black crust, hook pier—nobody loses a boot today.",
+    "trigger": "player_action:w4_mq16_cross_slag_river"
+  },
+  {
+    "id": "w4_belt_step_1",
+    "speaker": "Gh0st",
+    "emote": "cool",
+    "scripted_only": true,
+    "text": "[Warning lamps above the stamping line cycle AMBER, DOUBLE-RED, then STROBE CLEAR as hydraulic crushers hammer Phantom frames down the belt.] I know this cadence. Call the entry beat.",
+    "options": [
+      {
+        "id": "step_amber",
+        "text": "Step onto the belt on AMBER while the crusher ram is still rising.",
+        "next": "w4_belt_retry_1"
+      },
+      {
+        "id": "correct",
+        "text": "Move right as DOUBLE-RED slams shut and the press hydraulics vent.",
+        "next": "w4_belt_step_2"
+      },
+      {
+        "id": "sprint_strobe",
+        "text": "Wait for STROBE CLEAR and sprint the entire conveyor span.",
+        "next": "w4_belt_retry_1"
+      },
+      {
+        "id": "leave",
+        "text": "Step back from the belt and watch the warning lamps."
+      }
+    ]
+  },
+  {
+    "id": "w4_belt_retry_1",
+    "speaker": "Gh0st",
+    "emote": "angry",
+    "scripted_only": true,
+    "text": "[Feed rollers yank forward with a metallic shriek, showering sparks across the catwalk!] AMBER and STROBE are high-speed feed surges. Move in the hydraulic vent pause right after DOUBLE-RED.",
+    "next": "w4_belt_step_1"
+  },
+  {
+    "id": "w4_belt_step_2",
+    "speaker": "Nova",
+    "emote": "cool",
+    "scripted_only": true,
+    "text": "[You ride the dead-spot behind the venting ram.] One span left—twin arc-welders sweep the carriage rails while the production target counter clicks toward batch rollover. Where's our window?",
+    "options": [
+      {
+        "id": "crawl_chassis",
+        "text": "Duck inside an unfinished Phantom chassis moving under the torches.",
+        "next": "w4_belt_retry_2"
+      },
+      {
+        "id": "correct",
+        "text": "Cut across during the welder recalibration pause on counter rollover.",
+        "next": "w4_belt_success"
+      },
+      {
+        "id": "vault_bus",
+        "text": "Vault over the live induction rail beside the welders.",
+        "next": "w4_belt_retry_2"
+      }
+    ]
+  },
+  {
+    "id": "w4_belt_retry_2",
+    "speaker": "Zeke",
+    "emote": "worried",
+    "scripted_only": true,
+    "text": "[Blue arc-flash snaps across the chassis clamps, forcing you back onto the service walk!] The torches weld straight through every shell—wait for the target counter rollover pause.",
+    "next": "w4_belt_step_1"
+  },
+  {
+    "id": "w4_belt_success",
+    "speaker": "Gh0st",
+    "emote": "cool",
+    "scripted_only": true,
+    "text": "[The target counter rolls over, the arc-torches retract for two seconds, and the crew clears the stamping line unscathed.] Throughput over survival—and now its rhythm belongs to us.",
+    "trigger": "player_action:w4_mq18_navigate_conveyors"
+  },
+  {
+    "id": "w5_mirrors_step_1",
+    "speaker": "Orion",
+    "emote": "cool",
+    "scripted_only": true,
+    "text": "[Manual gimbal lever engaged. Twelve gold foil collectors currently pour the fusion lamp's glare onto the executive promenade while void-moss chokes the upper hinges.] First alignment: where do we swing the primary collector?",
+    "options": [
+      {
+        "id": "outer_glass",
+        "text": "Bounce the beam off the outer hull glass to flood the dome.",
+        "next": "w5_mirrors_retry_1"
+      },
+      {
+        "id": "correct",
+        "text": "Pull the collector off the promenade onto the inner reflector mounts.",
+        "next": "w5_mirrors_step_2"
+      },
+      {
+        "id": "fountain_sink",
+        "text": "Dump the beam into the dry decorative fountain basin.",
+        "next": "w5_mirrors_retry_1"
+      },
+      {
+        "id": "leave",
+        "text": "Release the gimbal lever for now."
+      }
+    ]
+  },
+  {
+    "id": "w5_mirrors_retry_1",
+    "speaker": "Zeke",
+    "emote": "scared",
+    "scripted_only": true,
+    "text": "[Condensation flashes to steam against the viewport seal!] Easy—open space is right behind that outer glass, and the dry fountain houses live lighting relays. Aim onto the inner reflector mounts.",
+    "next": "w5_mirrors_step_1"
+  },
+  {
+    "id": "w5_mirrors_step_2",
+    "speaker": "Orion",
+    "emote": "puzzled",
+    "scripted_only": true,
+    "text": "[Solar flux locks onto the inner mounts, humming warm.] Thick mats of void-moss still smother the secondary hinges and drink weak stray light. How do we set the secondary focal shutters?",
+    "options": [
+      {
+        "id": "diffuse_now",
+        "text": "Spread the shutters wide into soft afternoon daylight immediately.",
+        "next": "w5_mirrors_retry_2"
+      },
+      {
+        "id": "correct",
+        "text": "Pinch a tight thermal-UV sweep across the moss-choked hinges first.",
+        "next": "w5_mirrors_step_3"
+      },
+      {
+        "id": "reset",
+        "text": "Reset to the primary collector dish.",
+        "next": "w5_mirrors_step_1"
+      }
+    ]
+  },
+  {
+    "id": "w5_mirrors_retry_2",
+    "speaker": "Orion",
+    "emote": "worried",
+    "scripted_only": true,
+    "text": "[The dark moss swells across the gold foil, drinking the gentle glow.] Diffused light only feeds void-moss—concentrate a tight burn across the hinges before opening the garden spectrum.",
+    "next": "w5_mirrors_step_2"
+  },
+  {
+    "id": "w5_mirrors_step_3",
+    "speaker": "Orion",
+    "emote": "surprised",
+    "scripted_only": true,
+    "text": "[Void-moss crisps to white ash and peels off the mirrors!] Full concentrated flux now blazes above the orchard—hot enough to scorch the exposed roots in the stone joints. Final shutter trim?",
+    "options": [
+      {
+        "id": "hold_purge",
+        "text": "Lock the concentrated purge beam directly onto the orchard soil.",
+        "next": "w5_mirrors_retry_3"
+      },
+      {
+        "id": "correct",
+        "text": "Open the diffuser vanes so clean spectrum settles without scorching the roots.",
+        "next": "w5_mirrors_success"
+      }
+    ]
+  },
+  {
+    "id": "w5_mirrors_retry_3",
+    "speaker": "Orion",
+    "emote": "scared",
+    "scripted_only": true,
+    "text": "[Withered leaves curl along the upper canopy as steam rises from the irrigation joints!] The moss is already ash—open the diffuser vanes before we bake the living trees.",
+    "next": "w5_mirrors_step_3"
+  },
+  {
+    "id": "w5_mirrors_success",
+    "speaker": "Orion",
+    "emote": "confident",
+    "scripted_only": true,
+    "text": "[Clean golden daylight fans through the diffuser vanes, leaving the mirrors spotless.] The moss is gone—now we just switch garden light priority at the Solarium panel.",
+    "trigger": "player_action:w5_sq22_realign_mirrors"
+  },
+  {
+    "id": "w6_patrol_step_1",
+    "speaker": "Nova",
+    "emote": "cool",
+    "scripted_only": true,
+    "text": "[Two Manager projections sweep the corridor in Vale's spotless revision of Sector 4. Everything clean and symmetrical answers to Vale's gaze.] Where do we slip out of the first sweep?",
+    "options": [
+      {
+        "id": "spotless_bay",
+        "text": "Duck into the freshly painted compliance inspection bay.",
+        "next": "w6_patrol_retry_1"
+      },
+      {
+        "id": "correct",
+        "text": "Press behind the locker seam marked by Jed's crooked sticker.",
+        "next": "w6_patrol_step_2"
+      },
+      {
+        "id": "false_sunrise",
+        "text": "Step behind the glowing false-sunrise plastic sheet.",
+        "next": "w6_patrol_retry_1"
+      },
+      {
+        "id": "leave",
+        "text": "Pull back before the searchlight turns."
+      }
+    ]
+  },
+  {
+    "id": "w6_patrol_retry_1",
+    "speaker": "Zeke",
+    "emote": "worried",
+    "scripted_only": true,
+    "text": "[The Manager projection snaps straight toward the counterfeit cover, resetting the corridor!] Vale built the clean paint and the false sunrise—hide in the crooked, unlogged details he couldn't sanitize.",
+    "next": "w6_patrol_step_1"
+  },
+  {
+    "id": "w6_patrol_step_2",
+    "speaker": "Nova",
+    "emote": "cool",
+    "scripted_only": true,
+    "text": "[Vale's gaze slides right past Jed's badly drawn sticker without registering it.] One projection still paces before the lift corridor. Which seam carries us through?",
+    "options": [
+      {
+        "id": "polished_duct",
+        "text": "Follow the polished overhead audit conduit.",
+        "next": "w6_patrol_retry_2"
+      },
+      {
+        "id": "correct",
+        "text": "Move along the scuffed blind-spot floor beside Jed's bad weld and machine-oil stain.",
+        "next": "w6_patrol_success"
+      },
+      {
+        "id": "rush_projection",
+        "text": "Sprint straight down the center aisle between sweeps.",
+        "next": "w6_patrol_retry_2"
+      }
+    ]
+  },
+  {
+    "id": "w6_patrol_retry_2",
+    "speaker": "Orion",
+    "emote": "worried",
+    "scripted_only": true,
+    "text": "[White revision light floods the aisle and pulls your footsteps back to the locker row.] Center lines and polished ducts belong to the projection loop—trust the scuffed worker blind spot.",
+    "next": "w6_patrol_step_1"
+  },
+  {
+    "id": "w6_patrol_success",
+    "speaker": "Nova",
+    "emote": "confident",
+    "scripted_only": true,
+    "text": "[Boots whisper over scuffed steel and real machine oil; the Manager projections stare straight through you and march on.] Vale can counterfeit an empire, not a tired crew's blind spot.",
+    "trigger": "player_action:w6_mq27_evade_manager"
+  },
+  {
+    "id": "w6_sq29_tune_grave_choice",
+    "speaker": "Orion",
+    "emote": "cool",
+    "scripted_only": true,
+    "text": "How do we tune the burial stone so the dead can answer as themselves?",
+    "options": [
+      {
+        "id": "w6_sq29_flatten_unison",
+        "text": "Hold one unbroken unison tone across every carved name.",
+        "next": "w6_sq29_flatten_retry"
+      },
+      {
+        "id": "w6_sq29_tune_grave_confirm",
+        "text": "Leave a quiet breath between each name so separate voices can answer.",
+        "next": "w6_sq29_tune_grave_line_3"
+      },
+      {
+        "id": "w6_sq29_force_volume",
+        "text": "Drive the chime at full volume to overpower the Singularity hum.",
+        "next": "w6_sq29_force_retry"
+      },
+      {
+        "id": "leave",
+        "text": "Step back from the grave for a moment."
+      }
+    ]
+  },
+  {
+    "id": "w6_sq29_flatten_retry",
+    "speaker": "Orion",
+    "emote": "sad",
+    "scripted_only": true,
+    "text": "[The stone goes mute under the single flat pitch.] One unbroken tone erases where one life ended and the next began. That's Vale's mercy—not ours. Leave room between the names.",
+    "next": "w6_sq29_tune_grave_choice"
+  },
+  {
+    "id": "w6_sq29_force_retry",
+    "speaker": "Orion",
+    "emote": "worried",
+    "scripted_only": true,
+    "text": "[Harsh overtones rattle the stair without waking an echo.] Force only imitates the storm above us. The chorus lives in the quiet breath you leave between each name.",
+    "next": "w6_sq29_tune_grave_choice"
   }
 ]

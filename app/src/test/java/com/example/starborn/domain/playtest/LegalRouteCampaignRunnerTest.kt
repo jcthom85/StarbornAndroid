@@ -2838,7 +2838,8 @@ class LegalRouteCampaignRunnerTest {
                     completeLateSide("w5_sq21", "orbital_grand_concourse", "w5_sq21_publish_logs", 400)
                 },
                 {
-                    navigateLegalPath("orbital_mirror_walk"); performAction("w5_sq22_trace_false_sun"); performAction("w5_sq22_realign_mirrors")
+                    navigateLegalPath("orbital_mirror_walk"); performAction("w5_sq22_trace_false_sun"); performAction("w5_sq22_realign_mirrors_scene")
+                    finishDialogue("correct")
                     completeLateSide("w5_sq22", "orbital_solarium", "w5_sq22_restore_gardens", 400)
                 },
                 {
@@ -2908,7 +2909,8 @@ class LegalRouteCampaignRunnerTest {
                 harness.exportCombatReviewSave("world_4", 18, "magma_drone")
             }
             harness.playPublicEncounter("magma_drone")
-            performAction("w4_mq16_cross_slag_river")
+            performAction("w4_mq16_cross_slag_river_scene")
+            finishDialogue("correct")
             navigateLegalPath("foundry_waste_intake")
             performAction("w4_mq16_hack_cooling_vents")
             navigateLegalPath("foundry_service_airlock")
@@ -2965,7 +2967,8 @@ class LegalRouteCampaignRunnerTest {
                 harness.exportCombatReviewSave("world_4", 19, "welder_bot")
                 harness.playPublicEncounter("welder_bot")
             }
-            performAction("w4_mq18_navigate_conveyors")
+            performAction("w4_mq18_navigate_conveyors_scene")
+            finishDialogue("correct")
             navigateLegalPath("foundry_conditioning_chamber")
             performAction("w4_mq18_defeat_prototypes")
             navigateLegalPath("foundry_forge_anvil")
@@ -2983,6 +2986,7 @@ class LegalRouteCampaignRunnerTest {
             assertEquals("conveyor_override", overridePuzzle.presentation)
             harness.explorationVm.updateTuningSlider("beat", 2f)
             harness.explorationVm.updateTuningSlider("stop", 1f)
+            harness.explorationVm.updateTuningSlider("latch", 1f)
             harness.explorationVm.submitTuningPuzzle()
             harness.settle()
             assertNotNull(harness.explorationVm.uiState.value.tuningPuzzle?.feedback)
@@ -3249,7 +3253,8 @@ class LegalRouteCampaignRunnerTest {
 
             navigateLegalPath("source_echo_mines")
             navigateLegalPath("source_echo_patrol")
-            performAction("w6_mq27_evade_manager")
+            performAction("w6_mq27_evade_manager_scene")
+            finishDialogue("correct")
 
             navigateLegalPath("source_memory_bridge")
             listOf("anchor_zeke", "anchor_ghost", "anchor_orion", "anchor_nova", "build_bridge")
@@ -3356,11 +3361,14 @@ class LegalRouteCampaignRunnerTest {
             val choir = requireNotNull(harness.explorationVm.uiState.value.tuningPuzzle)
             assertEquals("choir_lock", choir.presentation)
             harness.explorationVm.updateTuningSlider("entry", 1f)
+            harness.explorationVm.updateTuningSlider("interval", 0f)
+            harness.explorationVm.updateTuningSlider("breath", 1f)
             harness.explorationVm.submitTuningPuzzle()
             harness.settle()
             assertNotNull(harness.explorationVm.uiState.value.tuningPuzzle?.feedback)
             assertFalse("tune_world" in harness.sessionStore.state.value.questTasksCompleted["w6_mq30"].orEmpty())
             harness.explorationVm.updateTuningSlider("entry", 2f)
+            harness.explorationVm.updateTuningSlider("interval", 1f)
             val beforeEnding = harness.sessionStore.state.value
             harness.explorationVm.submitTuningPuzzle()
             harness.settle()

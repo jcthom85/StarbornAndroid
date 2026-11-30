@@ -267,7 +267,7 @@ class WorldSixDiscoverabilityStateTest {
             rooms.filter { it.id in setOf("source_echo_workbench", "source_echo_patrol") }.forEach { room ->
                 val prose = requireNotNull(resolveRoomDescription(room, emptyMap(), milestones, false))
                 room.actions.filter { it["type"] == "generic" }.forEach { action ->
-                    val name = action["action_event"] as String
+                    val name = (action["action_event"] as String).removeSuffix("_scene")
                     for (bits in 0 until 8) {
                         val ready = bits and 1 != 0
                         val done = bits and 2 != 0

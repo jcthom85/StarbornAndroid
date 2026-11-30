@@ -203,10 +203,10 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
         queuedNotice == ExplorationNotice.PROMPT -> { { runtime.dismissPrompt(ui.prompt?.id) } }
         else -> null
     }
-    LaunchedEffect(menuOpen, shopId, cookingSource, ui.activeDialogue, acknowledgeForeground != null) {
+    LaunchedEffect(menuOpen, shopId, cookingSource, ui.activeDialogue, acknowledgeForeground != null, ui.tuningPuzzle != null) {
         services.gamepadService.context = services.gamepadService.context.copy(
             explorationDialogueOrPromptOpen = ui.activeDialogue != null || acknowledgeForeground != null,
-            explorationMenuOrStationOpen = menuOpen || shopId != null || cookingSource != null
+            explorationMenuOrStationOpen = menuOpen || shopId != null || cookingSource != null || ui.tuningPuzzle != null
         )
     }
 

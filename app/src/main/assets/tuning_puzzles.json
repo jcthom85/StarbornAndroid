@@ -45,19 +45,37 @@
     "id": "source_harmonic_focus",
     "presentation": "choir_lock",
     "title": "Harmonic Choir Lock",
-    "prompt": "Orion, Gh0st, and Zeke hold the phrase. Place Nova's note where the others leave a breath.",
+    "prompt": "Orion, Gh0st, and Zeke hold three measures of the phrase. Find the open measure, voice Nova in an open interval rather than Vale's unison, and leave a shared breath between every voice.",
     "success_event": "w6_mq30_tune_world",
     "success_message": "The Chorus keeps its separate voices and turns with Nova instead of against her.",
-    "failure_hint": "That beat already carries a voice. Let it finish before Nova joins.",
-    "audio_cue": "sfx_chime_splice",
+    "failure_hint": "Every voice needs its own measure, an open harmonic interval, and a shared breath.",
+    "audio_cue": "sfx_intro_chorus_answer",
     "sliders": [
       {
         "id": "entry",
-        "label": "Nova's entry",
+        "label": "Entry measure",
         "min": -1,
         "max": 3,
         "initial": -1,
         "target": 2,
+        "tolerance": 0
+      },
+      {
+        "id": "interval",
+        "label": "Harmonic voicing",
+        "min": -1,
+        "max": 2,
+        "initial": -1,
+        "target": 1,
+        "tolerance": 0
+      },
+      {
+        "id": "breath",
+        "label": "Phrase breath",
+        "min": -1,
+        "max": 2,
+        "initial": -1,
+        "target": 1,
         "tolerance": 0
       }
     ]
@@ -150,10 +168,10 @@
     "id": "w4_conveyor_override",
     "presentation": "conveyor_override",
     "title": "Conveyor Override",
-    "prompt": "Use the pulse board and the grease marks to park the belt in a safe position.",
+    "prompt": "Use the Timing Tower cycle and Roller Underpass marks to lift clear of the crusher, stop at the crawl notch, and pin the underpass latch.",
     "success_event": "w4_mq19_throw_override_paddle",
-    "failure_hint": "The belt is still unsafe. Check the crusher clearance and the stop point.",
-    "audio_cue": "sfx_terminal_hack_success",
+    "failure_hint": "The belt is still unsafe. Check the crusher clearance, stop point, and underpass latch.",
+    "audio_cue": "sfx_workshop_success",
     "sliders": [
       {
         "id": "beat",
@@ -168,9 +186,18 @@
         "id": "stop",
         "label": "Belt stop",
         "min": -1,
-        "max": 1,
+        "max": 2,
         "initial": -1,
         "target": 0,
+        "tolerance": 0
+      },
+      {
+        "id": "latch",
+        "label": "Underpass latch",
+        "min": -1,
+        "max": 2,
+        "initial": -1,
+        "target": 1,
         "tolerance": 0
       }
     ]
@@ -179,14 +206,14 @@
     "id": "w4_hazard_calibration",
     "presentation": "hazard_cycle",
     "title": "Forge Test Chamber",
-    "prompt": "Assign a safeguard to each beat of the recorded cycle. The simulation won't move the live machinery.",
+    "prompt": "Match each recorded chamber telemetry phase from Control Alcove to the safeguard that survives it, then run the test cycle.",
     "success_event": "w4_sq20_survive_waves",
-    "failure_hint": "Review the highlighted beats, then run the test again.",
-    "audio_cue": "sfx_terminal_hack_success",
+    "failure_hint": "Review the highlighted phases against Control Alcove's cycle map, then run the test again.",
+    "audio_cue": "sfx_workshop_success",
     "sliders": [
       {
         "id": "heat",
-        "label": "Heat",
+        "label": "Phase I",
         "min": -1,
         "max": 2,
         "initial": -1,
@@ -195,7 +222,7 @@
       },
       {
         "id": "pressure",
-        "label": "Pressure",
+        "label": "Phase II",
         "min": -1,
         "max": 2,
         "initial": -1,
@@ -204,7 +231,7 @@
       },
       {
         "id": "quiet",
-        "label": "Quiet",
+        "label": "Phase III",
         "min": -1,
         "max": 2,
         "initial": -1,
@@ -217,7 +244,7 @@
     "id": "w5_graviton_matrix_tune",
     "presentation": "graviton_well",
     "title": "Phase-Lock Graviton Well",
-    "prompt": "Catch the test mass in the receiver ring. The well pulls it sideways, and the brake sets where it stops.",
+    "prompt": "Steer the probe past both Ring eddies and lock it inside the receiver ring. Release a test mass to observe its flight.",
     "success_event": "w5_relic_graviton_solved",
     "success_message": "The receiver catches the mass. Gravity settles around the Graviton Inertia Matrix.",
     "failure_hint": "The test mass missed the receiver.",
@@ -225,7 +252,7 @@
     "sliders": [
       {
         "id": "deflection",
-        "label": "Counter-field",
+        "label": "Upper well counter-field",
         "min": 0,
         "max": 2,
         "initial": 1,
@@ -233,8 +260,17 @@
         "tolerance": 0
       },
       {
+        "id": "shear",
+        "label": "Lower eddy trim",
+        "min": 0,
+        "max": 2,
+        "initial": 1,
+        "target": 2,
+        "tolerance": 0
+      },
+      {
         "id": "brake",
-        "label": "Magnetic brake",
+        "label": "Capture brake",
         "min": 0,
         "max": 1,
         "initial": 0,

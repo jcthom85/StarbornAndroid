@@ -6849,6 +6849,7 @@ class ExplorationController(
             val name = action["name"].asStringOrNull() ?: return@mapNotNull null
             val clueEvent = action["inspection_completion_event"].asStringOrNull()
                 ?: action["action_event"].asStringOrNull()
+                ?: action["puzzle_id"].asStringOrNull()?.let { tuningPuzzlesById[it]?.successEvent }
             val completionMilestone = action["inspection_completion_milestone"].asStringOrNull()
             val session = sessionStore.state.value
             val completionQuest = action["inspection_completion_quest"].asStringOrNull()
@@ -7014,11 +7015,14 @@ fun narrativeActionVisible(
     if (!showMilestone.isNullOrBlank() && showMilestone !in milestones) return false
     val showMilestones = (action["show_when_milestones"] as? List<*>)?.filterIsInstance<String>().orEmpty()
     if (showMilestones.any { it !in milestones }) return false
+    val showAnyMilestones = (action["show_when_any_milestone"] as? List<*>)?.filterIsInstance<String>().orEmpty()
+    if (showAnyMilestones.isNotEmpty() && showAnyMilestones.none { it in milestones }) return false
     val hideMilestone = (action["hide_when_milestone"] as? String)
         ?: (action["requires_milestone_not_set"] as? String)
         ?: (action["forbidden_milestone"] as? String)
     if (!hideMilestone.isNullOrBlank() && hideMilestone in milestones) return false
-    val forbiddenMilestones = (action["forbidden_milestones"] as? List<*>)?.filterIsInstance<String>().orEmpty()
+    val forbiddenMilestones = ((action["forbidden_milestones"] as? List<*>)?.filterIsInstance<String>().orEmpty()) +
+        ((action["hide_when_any_milestone"] as? List<*>)?.filterIsInstance<String>().orEmpty())
     if (forbiddenMilestones.any { it in milestones }) return false
     return true
 }

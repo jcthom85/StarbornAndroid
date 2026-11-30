@@ -222,10 +222,10 @@ private fun rangesOverlap(a: IntRange, b: IntRange): Boolean =
 fun resolveRoomDarkness(ui: com.example.starborn.feature.exploration.viewmodel.ExplorationUiState): Boolean {
     val room = ui.currentRoom
     var dark = when {
+        ui.roomState["light_on"] == true -> false
+        ui.roomState["light_on"] == false -> true
         ui.roomState["dark"] == true -> true
         ui.roomState["dark"] == false -> false
-        ui.roomState["light_on"] == false -> true
-        ui.roomState["light_on"] == true -> false
         else -> room?.dark == true
     }
     if (room?.id !in ui.darkCapableRooms || (room?.id in ui.generatorLitRooms && ui.mineGeneratorOnline)) dark = false

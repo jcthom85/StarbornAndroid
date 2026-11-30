@@ -337,6 +337,14 @@ class World2RefinementTest {
         assertTrue(optics("angle", -20f).aimOffset < 0f)
         assertTrue(optics("angle", 20f).aimOffset > 0f)
         assertTrue(optics("freq", 20f).fringe > 0f)
+        assertTrue(optics("freq", -20f).signedFringe < 0f)
+        assertTrue(optics("freq", 20f).signedFringe > 0f)
+        assertEquals(0f, optics().signedFringe, 0.0001f)
+        assertEquals(-1, optics("lux", -20f).glowState)
+        assertEquals(0, optics().glowState)
+        assertEquals(1, optics("lux", 20f).glowState)
+        assertEquals("Wide", optics("freq", -20f).axisStatus("freq"))
+        assertEquals("Crossed", optics("freq", 20f).axisStatus("freq"))
         assertTrue(optics("lux", 20f).feedback.contains("overloaded"))
     }
 

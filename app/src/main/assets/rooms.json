@@ -614,7 +614,8 @@
         "type": "generic",
         "action_event": "find_vhs_tape_01",
         "requires_milestone_not_set": "ms_tape_01_found",
-        "condition_unmet_message": "The floor panel has already been pried open and emptied."
+        "condition_unmet_message": "The floor panel has already been pried open and emptied.",
+        "show_when_state": "light_on"
       },
       {
         "name": "filter units",
@@ -624,7 +625,7 @@
     ],
     "dark": true,
     "reveal_title_when_dark": true,
-    "description_dark": "Unlit storage bay. Nova can feel metal shelving, cold filter units, and an emergency breaker on the side wall. A loose floor panel shifts beneath her boot.",
+    "description_dark": "Unlit storage bay. Nova can feel metal shelving, cold filter units, and an emergency breaker on the side wall.",
     "description_variants": [
       {
         "requires_milestones": [
@@ -1102,12 +1103,13 @@
         "type": "generic",
         "action_event": "w1_loot_workshop_basement_chest",
         "requires_milestone_not_set": "ms_w1_workshop_basement_looted",
-        "condition_unmet_message": "Jed's components chest is empty."
+        "condition_unmet_message": "Jed's components chest is empty.",
+        "show_when_state": "light_on"
       }
     ],
     "dark": true,
     "reveal_title_when_dark": true,
-    "description_dark": "Pitch black beneath the shop. Water drips onto scrap metal. Nova can feel a workbench power switch mounted on the damp rock wall and the rim of a components chest bolted to the table.",
+    "description_dark": "Pitch black beneath the shop. Water drips onto scrap metal. Nova can feel a workbench power switch mounted on the damp rock wall.",
     "description_variants": [
       {
         "requires_milestones": [
@@ -1306,7 +1308,8 @@
         "type": "generic",
         "action_event": "w1_loot_medbay_storage_locker",
         "requires_milestone_not_set": "ms_w1_medbay_storage_looted",
-        "condition_unmet_message": "The cryogenic locker has been cleaned out."
+        "condition_unmet_message": "The cryogenic locker has been cleaned out.",
+        "show_when_state": "light_on"
       },
       {
         "name": "supplies",
@@ -1316,7 +1319,7 @@
     ],
     "dark": true,
     "reveal_title_when_dark": true,
-    "description_dark": "Cold and silent. Nova feels thin rows of supplies, an emergency terminal, and a sealed cryogenic locker.",
+    "description_dark": "Cold and silent. Nova feels thin rows of supplies and an emergency terminal humming faintly in the dark.",
     "description_variants": [
       {
         "requires_milestones": [
@@ -2521,7 +2524,11 @@
         "type": "generic",
         "action_event": "w1_loot_server_cooling",
         "requires_milestone_not_set": "ms_w1_server_cooling_looted",
-        "condition_unmet_message": "The thermal case is open and empty."
+        "condition_unmet_message": "Thick rime ice seals the thermal case shut. Purge the emergency bypass valve first.",
+        "requires_milestones": [
+          "ms_w1_server_cooling_purged"
+        ],
+        "unavailable_message": "Thick rime ice seals the thermal case shut. Purge the emergency bypass valve first."
       },
       {
         "name": "fans",
@@ -2632,19 +2639,21 @@
         "name": "archive terminal",
         "type": "generic",
         "action_event": "w1_read_server_backup_terminal",
-        "condition_unmet_message": "Dominion employee termination ledgers and suppressed union memos."
+        "condition_unmet_message": "Dominion employee termination ledgers and suppressed union memos.",
+        "show_when_state": "light_on"
       },
       {
         "name": "cases",
         "type": "generic",
         "action_event": "w1_loot_server_backup_cases",
         "requires_milestone_not_set": "ms_w1_server_backup_looted",
-        "condition_unmet_message": "The insulated server cases have already been raided."
+        "condition_unmet_message": "The insulated server cases have already been raided.",
+        "show_when_state": "light_on"
       }
     ],
     "dark": true,
     "reveal_title_when_dark": true,
-    "description_dark": "Sub-zero dark. Server fans whir in the cold shadows. Nova's fingers find heavy cases and a backup breaker box on the frame. An archive terminal gives off a faint standby glow on the wall.",
+    "description_dark": "Sub-zero dark. Server fans whir in the cold shadows. Nova's fingers find a backup breaker box mounted on the frame.",
     "description_variants": [
       {
         "requires_milestones": [
@@ -2936,7 +2945,11 @@
         "label_off": "Cut power",
         "action_event_on": "evt_mine_power_on",
         "action_event_off": "evt_mine_power_off",
-        "condition_unmet_message": "The mounted junction breaker box routes auxiliary power to the surrounding mine tunnels."
+        "condition_unmet_message": "The mounted junction breaker box routes auxiliary power to the surrounding mine tunnels.",
+        "inspect_after_completion": true,
+        "inspection_completion_milestone": "ms_mine_power_on",
+        "inspection_completion_event": "evt_mine_power_on",
+        "completed_inspection_message": "Auxiliary power is locked online across the Deep Mine shafts."
       },
       {
         "name": "switch rails",
@@ -5479,6 +5492,16 @@
     "actions": [
       {
         "name": "laser grid console",
+        "type": "generic",
+        "action_event": "w3_donor_laser_locked",
+        "hide_when_any_milestone": [
+          "ms_w3_mq14_complete",
+          "ms_w3_sq16_complete"
+        ],
+        "condition_unmet_message": "A lethal crisscross of crimson security lasers seals the northern corridor. Realigning the prism lock requires either an Executive Master Passkey (Skyline Salon) or the Lens Relic to [Scan] the un-alarmed carrier seams."
+      },
+      {
+        "name": "laser grid console",
         "type": "toggle",
         "state_key": "laser_grid_bypassed",
         "popup_title": "Optical Laser Grid",
@@ -5486,7 +5509,11 @@
         "label_off": "Reset Security Grid",
         "action_event_on": "w3_laser_grid_bypassed",
         "action_event_off": "w3_laser_grid_reset",
-        "condition_unmet_message": "Precision optical prism dials control the executive security grid."
+        "condition_unmet_message": "Precision optical prism dials control the executive security grid.",
+        "show_when_any_milestone": [
+          "ms_w3_mq14_complete",
+          "ms_w3_sq16_complete"
+        ]
       },
       {
         "name": "donor wall",
@@ -5505,7 +5532,7 @@
     "env": "neon",
     "title": "Executive Black-Site Lab",
     "background_image": "images/rooms/world_3/spire_black_site_lab.webp",
-    "description": "Cold neon backlights row upon row of cryogenic stasis cylinders and prototype server banks. An executive black-box safe rests sealed beneath a humming quantum holographic projector.",
+    "description": "Cold neon backlights row upon row of cryogenic stasis cylinders and prototype server banks. An executive black-box safe rests sealed beneath a humming quantum holographic projector. Beside the server rack, an [action:executive courier lockbox|executive courier lockbox] carries a Skyline VIP seal.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -5537,6 +5564,15 @@
         "description": "Inspect the quantum holographic projector.",
         "inspect_message": "Flickering blue schematics display classified Dominion urban pacification drones and neural compliance collars marked for Spire lower-city deployment.",
         "condition_unmet_message": "Flickering blue schematics display classified Dominion urban pacification drones and neural compliance collars marked for Spire lower-city deployment."
+      },
+      {
+        "name": "executive courier lockbox",
+        "type": "generic",
+        "action_event": "w3_claim_passkey_lockbox",
+        "inspect_after_completion": true,
+        "inspection_completion_milestone": "ms_w3_passkey_lockbox_claimed",
+        "completed_inspection_message": "Sorrell's Skyline Master Passkey sits disengaged beside the opened courier lockbox.",
+        "condition_unmet_message": "A biometric Syndicate lockbox keyed to the Skyline Master Passkey."
       }
     ]
   },
@@ -6185,9 +6221,11 @@
         "name": "slag crossing",
         "inspection_completion_milestone": "ms_w4_slag_crossed",
         "type": "generic",
-        "action_event": "w4_mq16_cross_slag_river",
+        "action_event": "w4_mq16_cross_slag_river_scene",
         "inspect_after_completion": true,
-        "condition_unmet_message": "Watch the breaks between flares. Secure the Astra at Obsidian Shelf before the crew attempts the crossing."
+        "condition_unmet_message": "Watch the breaks between flares. Secure the Astra at Obsidian Shelf before the crew attempts the crossing.",
+        "inspection_completion_event": "w4_mq16_cross_slag_river",
+        "completed_inspection_message": "Three safe basalt piers, one false half-beat lull, and the rescue-hook mark on the far bank—the Slag River crossing window is locked in."
       },
       {
         "name": "ammo crate alpha",
@@ -6540,9 +6578,11 @@
         "name": "flare rhythm",
         "inspection_completion_milestone": "ms_w4_slag_crossed",
         "type": "generic",
-        "action_event": "w4_mq16_cross_slag_river",
+        "action_event": "w4_mq16_cross_slag_river_scene",
         "inspect_after_completion": true,
-        "condition_unmet_message": "The flares leave a narrow crossing window. Secure the Astra at Obsidian Shelf before the crew attempts the crossing."
+        "condition_unmet_message": "The flares leave a narrow crossing window. Secure the Astra at Obsidian Shelf before the crew attempts the crossing.",
+        "inspection_completion_event": "w4_mq16_cross_slag_river",
+        "completed_inspection_message": "Three safe basalt piers, one false half-beat lull, and the rescue-hook mark on the far bank—the Slag River crossing window is locked in."
       }
     ],
     "enemy_parties": []
@@ -7204,8 +7244,10 @@
         "inspect_after_completion": true,
         "inspection_completion_milestone": "ms_w4_conveyors_timed",
         "type": "generic",
-        "action_event": "w4_mq18_navigate_conveyors",
-        "condition_unmet_message": "The belts move in brutal industrial rhythm."
+        "action_event": "w4_mq18_navigate_conveyors_scene",
+        "condition_unmet_message": "The belts move in brutal industrial rhythm.",
+        "inspection_completion_event": "w4_mq18_navigate_conveyors",
+        "completed_inspection_message": "AMBER yanks fast, DOUBLE-RED vents the ram, and the arc-welders pause on target rollover—Nova has the Assembly line's safe rhythm."
       },
       {
         "name": "rejected droid",
@@ -7314,8 +7356,10 @@
         "inspect_after_completion": true,
         "inspection_completion_milestone": "ms_w4_conveyors_timed",
         "type": "generic",
-        "action_event": "w4_mq18_navigate_conveyors",
-        "condition_unmet_message": "The warning lamps turn the conveyor into a readable, dangerous rhythm."
+        "action_event": "w4_mq18_navigate_conveyors_scene",
+        "condition_unmet_message": "The warning lamps turn the conveyor into a readable, dangerous rhythm.",
+        "inspection_completion_event": "w4_mq18_navigate_conveyors",
+        "completed_inspection_message": "AMBER yanks fast, DOUBLE-RED vents the ram, and the arc-welders pause on target rollover—Nova has the Assembly line's safe rhythm."
       }
     ],
     "enemy_parties": []
@@ -7669,7 +7713,7 @@
     "weather": "sparks",
     "title": "Power Core",
     "background_image": "images/rooms/world_4/foundry_power_core.webp",
-    "description": "The Deep-Core Engine pulses in the center of the factory, feeding heat and psionic current into a cradle mount built for something far larger than a ship. The engine mount connects to the core's thermal clamps. Phase-Cutter Arrays occupy the adjoining rack. The southern stair leads to Turbine Balcony; Engine Service Ring remains north.",
+    "description": "The Deep-Core Engine pulses in the center of the factory, feeding heat and psionic current into a cradle mount built for something far larger than a ship. The engine mount connects to the core's thermal clamps. Phase-Cutter Arrays occupy the adjoining rack. The southern stair leads to Turbine Balcony; Engine Service Ring remains north. Cracked [action:buckled gantry ribs|buckled gantry ribs] sag beneath the core cradle.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -7693,28 +7737,28 @@
           "ms_w4_engine_stolen",
           "ms_w4_arrays_stolen"
         ],
-        "description": "The engine mount stands empty beneath open thermal clamps. The array rack that held the Phase-Cutter Arrays is stripped bare. Alarms echo through the hollow machinery. The southern stair leads to Turbine Balcony; Engine Service Ring remains north."
+        "description": "The engine mount stands empty beneath open thermal clamps. The array rack that held the Phase-Cutter Arrays is stripped bare. Alarms echo through the hollow machinery. The southern stair leads to Turbine Balcony; Engine Service Ring remains north. Cracked [action:buckled gantry ribs|buckled gantry ribs] sag beneath the core cradle."
       },
       {
         "requires_milestones": [
           "ms_w4_engine_stolen"
         ],
-        "description": "Open thermal clamps surround the empty engine mount. The Foundry pulses unevenly without the Deep-Core Engine. The Phase-Cutter Arrays remain secured in the array rack. The southern stair leads to Turbine Balcony; Engine Service Ring remains north."
+        "description": "Open thermal clamps surround the empty engine mount. The Foundry pulses unevenly without the Deep-Core Engine. The Phase-Cutter Arrays remain secured in the array rack. The southern stair leads to Turbine Balcony; Engine Service Ring remains north. Cracked [action:buckled gantry ribs|buckled gantry ribs] sag beneath the core cradle."
       },
       {
         "requires_milestones": [
           "ms_w4_arrays_stolen"
         ],
-        "description": "The Deep-Core Engine still hammers in the engine mount, held by thermal clamps. Beside it, the array rack that held the Phase-Cutter Arrays stands empty. The southern stair leads to Turbine Balcony; Engine Service Ring remains north."
+        "description": "The Deep-Core Engine still hammers in the engine mount, held by thermal clamps. Beside it, the array rack that held the Phase-Cutter Arrays stands empty. The southern stair leads to Turbine Balcony; Engine Service Ring remains north. Cracked [action:buckled gantry ribs|buckled gantry ribs] sag beneath the core cradle."
       },
       {
-        "description": "The Titan Walker is down, and the Power Core no longer has a champion. Thermal clamps still grip the Deep-Core Engine while Phase-Cutter Arrays wait in a rack beside the cradle. The engine mount connects to the core's thermal clamps. The southern stair leads to Turbine Balcony; Engine Service Ring remains north.",
+        "description": "The Titan Walker is down, and the Power Core no longer has a champion. Thermal clamps still grip the Deep-Core Engine while Phase-Cutter Arrays wait in a rack beside the cradle. The engine mount connects to the core's thermal clamps. The southern stair leads to Turbine Balcony; Engine Service Ring remains north. Cracked [action:buckled gantry ribs|buckled gantry ribs] sag beneath the core cradle.",
         "requires_milestones": [
           "ms_w4_titan_defeated"
         ]
       },
       {
-        "description": "The Deep-Core Engine hammers while the Anvil burns in Nova's kit. The theft is finally possible; every alarm is about to become honest. The engine mount connects to the core's thermal clamps. Phase-Cutter Arrays occupy the adjoining rack. The southern stair leads to Turbine Balcony; Engine Service Ring remains north.",
+        "description": "The Deep-Core Engine hammers while the Anvil burns in Nova's kit. The theft is finally possible; every alarm is about to become honest. The engine mount connects to the core's thermal clamps. Phase-Cutter Arrays occupy the adjoining rack. The southern stair leads to Turbine Balcony; Engine Service Ring remains north. Cracked [action:buckled gantry ribs|buckled gantry ribs] sag beneath the core cradle.",
         "requires_milestones": [
           "ms_w4_anvil_claimed"
         ]
@@ -7738,6 +7782,18 @@
         "action_event": "w4_mq20_steal_arrays",
         "condition_unmet_message": "The Phase-Cutter Arrays are still secured. Take the Anvil and defeat the Titan Walker before removing them.",
         "completed_inspection_message": "The array rack is empty. The Phase-Cutter Arrays have been secured for the Astra."
+      },
+      {
+        "name": "buckled gantry ribs",
+        "type": "generic",
+        "action_event": "w4_construct_core_ribs_inspect",
+        "requires_milestones": [
+          "ms_w4_anvil_claimed"
+        ],
+        "inspect_after_completion": true,
+        "inspection_completion_milestone": "ms_w4_construct_ribs_forged",
+        "completed_inspection_message": "Amber hard-light diagonal trusses from the Anvil brace the gantry ribs against the volcano's updraft.",
+        "condition_unmet_message": "Magma updrafts have buckled the lower gantry ribs around a trapped supply cage. Claim the Anvil first to forge a structural brace."
       }
     ],
     "enemy_parties": [
@@ -8393,11 +8449,13 @@
         "inspect_after_completion": true,
         "inspection_completion_milestone": "ms_w5_mirrors_realigned",
         "type": "generic",
-        "action_event": "w5_sq22_realign_mirrors",
+        "action_event": "w5_sq22_realign_mirrors_scene",
         "requires_milestones": [
           "ms_w5_false_sun_traced"
         ],
-        "condition_unmet_message": "Void-moss crawls over the Solarium mirrors, dimming the false sun."
+        "condition_unmet_message": "Void-moss crawls over the Solarium mirrors, dimming the false sun.",
+        "inspection_completion_event": "w5_sq22_realign_mirrors",
+        "completed_inspection_message": "Void-moss ash drifts clear of the inner reflector mounts, and the diffuser vanes hold clean daylight ready for garden priority."
       },
       {
         "name": "garden light priority",
@@ -8481,11 +8539,13 @@
         "inspect_after_completion": true,
         "inspection_completion_milestone": "ms_w5_mirrors_realigned",
         "type": "generic",
-        "action_event": "w5_sq22_realign_mirrors",
+        "action_event": "w5_sq22_realign_mirrors_scene",
         "requires_milestones": [
           "ms_w5_false_sun_traced"
         ],
-        "condition_unmet_message": "The panels can burn away the void-moss if their angles are restored."
+        "condition_unmet_message": "The panels can burn away the void-moss if their angles are restored.",
+        "inspection_completion_event": "w5_sq22_realign_mirrors",
+        "completed_inspection_message": "Void-moss ash drifts clear of the inner reflector mounts, and the diffuser vanes hold clean daylight ready for garden priority."
       },
       {
         "id": "inspect_solar_reflector_hub",
@@ -8770,7 +8830,7 @@
     "env": "void",
     "title": "Breached Avionics Lab",
     "background_image": "images/rooms/world_5/orbital_breached_avionics_lab.webp",
-    "description": "Cold stellar light floods through a [action:shattered canopy|shattered observation canopy]. Frozen liquid coolant beads drift above abandoned quantum mainframes, where an [action:experimental ai sub-vault|emergency AI sub-vault] remains sealed.",
+    "description": "Cold stellar light floods through a [action:shattered canopy|shattered observation canopy]. Frozen liquid coolant beads drift above abandoned quantum mainframes, where an [action:experimental ai sub-vault|emergency AI sub-vault] remains sealed. Torn [action:hull breach ribs|hull breach ribs] yawn open to hard vacuum beside a trapped telemetry pod.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -8801,6 +8861,18 @@
         "type": "inspect",
         "description": "Inspect the shattered observation canopy.",
         "inspect_message": "Fractured composite glass looks out over the curved horizon of the planet below, illuminated by the distant blue corona of the orbital shield."
+      },
+      {
+        "name": "hull breach ribs",
+        "type": "generic",
+        "action_event": "w5_construct_avionics_inspect",
+        "requires_milestones": [
+          "ms_w4_anvil_claimed"
+        ],
+        "inspect_after_completion": true,
+        "inspection_completion_milestone": "ms_w5_construct_avionics_sealed",
+        "completed_inspection_message": "Hard-light Construct ribs hook into the inner keel with a one-way nitrogen baffle, holding the breached bay steady.",
+        "condition_unmet_message": "Torn hull ribs vent boiling nitrogen across a trapped telemetry pod. The Anvil's Construct lattice could brace the breach."
       }
     ]
   },
@@ -8810,7 +8882,7 @@
     "weather": "snow",
     "title": "Server Farm",
     "background_image": "images/rooms/world_5/orbital_server_farm.webp",
-    "description": "Mist surrounds a purged backup rack. Recover its routine: erase the guardian ownership flag for independence or use the crew covenant socket for shared protection. A mainframe terminal displays a coolant-pulse map; a dead sysadmin drifts behind a coolant pipe. The SysAdmin Nest west leads back to Zero-G Junction and the upper Ring. Mainframe Nave is north, the backup aisle south, and the Anchor entrance east remains guarded until the Firewall Construct falls. Anchored service cables climb directly to Service Shaft and provide a return descent. The SysAdmin and Zero-G Junction walking route remains available.",
+    "description": "Mist surrounds a purged backup rack. Recover its routine: erase the guardian ownership flag for independence or use the crew covenant socket for shared protection. A mainframe terminal displays a coolant-pulse map. The SysAdmin Nest west leads back to Zero-G Junction and the upper Ring. Mainframe Nave is north, the backup aisle south, and the Anchor entrance east remains guarded until the Firewall Construct falls. Anchored service cables climb directly to Service Shaft and provide a return descent. The SysAdmin and Zero-G Junction walking route remains available.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -8893,14 +8965,6 @@
         "condition_unmet_message": "The socket needs a recovered guardian before the crew can offer a mutual covenant.",
         "inspection_completion_quest": "w5_sq24",
         "completed_inspection_message": "The guardian's new arrangement is settled. The crew's decision is recorded."
-      },
-      {
-        "name": "dead sysadmin",
-        "inspect_after_completion": true,
-        "inspection_completion_milestone": "ms_w5_sysadmin_keycard_found",
-        "type": "generic",
-        "action_event": "w5_sq25_find_keycard",
-        "condition_unmet_message": "A station administrator floats behind a coolant pipe, keycard still clipped to the uniform."
       }
     ],
     "enemy_parties": [
@@ -10272,8 +10336,10 @@
         "name": "manager patrol",
         "inspect_after_completion": true,
         "type": "generic",
-        "action_event": "w6_mq27_evade_manager",
-        "condition_unmet_message": "The projections reset the memory whenever they see Nova."
+        "action_event": "w6_mq27_evade_manager_scene",
+        "condition_unmet_message": "The projections reset the memory whenever they see Nova.",
+        "inspection_completion_event": "w6_mq27_evade_manager",
+        "completed_inspection_message": "The Manager projections sweep past empty air along Jed's crooked sticker and the oil-stained blind spot."
       },
       {
         "name": "open shift gate",
@@ -10930,7 +10996,10 @@
         "name": "shared tuning focus",
         "type": "tuning_puzzle",
         "puzzle_id": "source_harmonic_focus",
-        "condition_unmet_message": "Vale's code still blocks the Source. The Key will only answer after both Ascended forms fall."
+        "condition_unmet_message": "Vale's code still blocks the Source. The Key will only answer after both Ascended forms fall.",
+        "inspect_after_completion": true,
+        "inspection_completion_milestone": "ms_w6_mq30_complete",
+        "completed_inspection_message": "The shared tuning focus hums with four distinct chords—Orion, Gh0st, Nova, and Zeke holding the corridor open without erasing a single voice."
       }
     ],
     "enemy_flavor": {
@@ -12656,7 +12725,7 @@
     "weather": "resonance",
     "title": "Patrol Graveyard",
     "background_image": "images/rooms/world_2/wilds_grave.webp",
-    "description": "The rusted remains of a Dominion scouting squad lie scattered among the vines. Their suits are cracked, and one body holds a transceiver beside a damaged Thermal Cutter.",
+    "description": "The rusted remains of a Dominion scouting squad lie scattered among the vines. Their suits are cracked, and one body clutches a battered squad transceiver pointing toward a burned glade.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -12674,7 +12743,8 @@
       {
         "name": "transceiver",
         "type": "inspect",
-        "condition_unmet_message": "A fallen soldier holds an encrypted datapad, repair notes, and a damaged Thermal Cutter."
+        "condition_unmet_message": "A fallen scout's log records the survivors retreating toward the burned glade with the squad's damaged Thermal Cutter and repair notes.",
+        "inspect_message": "A fallen scout's log records the survivors retreating toward the burned glade with the squad's damaged Thermal Cutter and repair notes."
       }
     ]
   },
@@ -13836,8 +13906,9 @@
     "actions": [
       {
         "name": "breakers",
-        "type": "generic",
-        "condition_unmet_message": "Flipping the auxiliary breaker alignment..."
+        "type": "inspect",
+        "condition_unmet_message": "Auxiliary stasis bus labels read: Ring 1 bleeds Pressure, Ring 2 preserves Memory, Ring 3 governs Return—each carrier wired to its own isolated rail.",
+        "inspect_message": "Auxiliary stasis bus labels read: Ring 1 bleeds Pressure, Ring 2 preserves Memory, Ring 3 governs Return—each carrier wired to its own isolated rail."
       },
       {
         "name": "technician toolbox",
@@ -14248,16 +14319,24 @@
       },
       {
         "name": "relic coffer",
+        "type": "generic",
+        "action_event": "w2_sq04_collect_relic",
+        "hide_when_milestone": "ms_w2_sq04_complete",
+        "condition_unmet_message": "The reliquary coffer is keyed to the Sanctuary mural array. Seat all three wing crystals in Ancient Echoes to unseal it."
+      },
+      {
+        "name": "relic coffer",
         "type": "container",
         "state_key": "w2_relic_coffer_opened",
         "items": [
           "power_cell",
-          "relic_mod_biolum_focus",
-          "energy_core"
+          "focus_matrix",
+          "chime_minnow_broth"
         ],
         "already_open_message": "The velvet-lined relic coffer is empty.",
         "popup_title": "Relic Coffer",
-        "discovery_message": "You open the coffer carefully. Its lining separates a handful of delicate components, still undisturbed."
+        "discovery_message": "You open the coffer carefully. Its lining separates a handful of delicate components, still undisturbed.",
+        "show_when_milestone": "ms_w2_sq04_complete"
       }
     ]
   },
@@ -19796,7 +19875,7 @@
     "weather": "resonance",
     "title": "Manual Release Plinth",
     "background_image": "images/rooms/world_5/deep_anchor_chamber_scale_08.webp",
-    "description": "A manual release plinth hides under ceremonial glass near the last tank cable. The manual key is labeled EMERGENCY, because even monsters leave themselves a maintenance route. A sealed resonance anchor safe sits wired into the containment frame. A north service breach opens onto the south edge of the Throne Room, while an anchor cable runs straight back to the Anchor Chamber.",
+    "description": "A manual release plinth hides under ceremonial glass near the last tank cable. The manual key is labeled EMERGENCY, because even monsters leave themselves a maintenance route. A sealed resonance anchor safe sits wired into the containment frame. A north service breach opens onto the south edge of the Throne Room, while an anchor cable runs straight back to the Anchor Chamber. Above the containment frame, a [action:temporal shear pocket|temporal shear pocket] folds blue light inward.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -19837,6 +19916,18 @@
         "type": "generic",
         "action_event": "warp_deep_anchor_chamber_scale_08_to_entry",
         "condition_unmet_message": "An optional shortcut returns directly to the area entrance. You can also retrace the room corridors using NSEW swipes."
+      },
+      {
+        "name": "temporal shear pocket",
+        "type": "generic",
+        "action_event": "w5_stasis_plinth_inspect",
+        "requires_milestones": [
+          "ms_w5_anchor_taken"
+        ],
+        "inspect_after_completion": true,
+        "inspection_completion_milestone": "ms_w5_stasis_pocket_claimed",
+        "completed_inspection_message": "The Anchor's Stasis boundary still shimmers softly where Orion and Nova extracted the crystallized core at apogee.",
+        "condition_unmet_message": "A collapsing gravitational eddy traps a crystallized pre-breach core. Only the Anchor Relic's Stasis field could hold the shear open."
       }
     ]
   },
@@ -21605,7 +21696,7 @@
     "weather": "resonance",
     "title": "No Throne",
     "background_image": "images/rooms/world_6/source_spire_thought_node_scale_04.webp",
-    "description": "A throne-shaped absence waits at the top of the thought spiral. The absence brightens when Nova refuses to sit, leaving room for a circuit instead of a ruler. An unthroned ledger rests where a ruler was meant to sit. A south archive gallery drops directly into the Spire Archive, while an open return circuit also leads back to the Spire of Thought.",
+    "description": "A throne-shaped absence waits at the top of the thought spiral. The absence brightens when Nova refuses to sit, leaving room for a circuit instead of a ruler. An unthroned ledger rests where a ruler was meant to sit. A south archive gallery drops directly into the Spire Archive, while an open return circuit also leads back to the Spire of Thought. Beyond the empty dais, a [action:fractured thought span|fractured thought span] drifts in broken intervals over the void.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -21645,6 +21736,20 @@
         "name": "return circuit",
         "type": "generic",
         "action_event": "warp_source_spire_thought_node_scale_04_to_entry"
+      },
+      {
+        "name": "fractured thought span",
+        "type": "generic",
+        "action_event": "w6_relic_synthesis_inspect",
+        "requires_milestones": [
+          "ms_w3_mq14_complete",
+          "ms_w4_anvil_claimed",
+          "ms_w5_anchor_taken"
+        ],
+        "inspect_after_completion": true,
+        "inspection_completion_milestone": "ms_w6_relic_span_forged",
+        "completed_inspection_message": "Four open hard-light rails bridge the void—mapped by the Lens, steadied at the seam by the Anchor, and forged by the Anvil without a throne at its center.",
+        "condition_unmet_message": "Shards of six worlds spin out of phase beyond the empty throne. Bridging them requires the Lens, the Anvil, and the Anchor working together."
       }
     ],
     "special_exits": {},

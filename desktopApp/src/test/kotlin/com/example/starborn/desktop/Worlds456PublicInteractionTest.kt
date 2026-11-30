@@ -27,14 +27,21 @@ class Worlds456PublicInteractionTest {
         var submitted: Map<String, Float>? = null
         showChoicePuzzle(services, "w5_graviton_matrix_tune") { submitted = it }
         val release = compose.onNodeWithText("Release test mass")
+        // Setup does not spoil landing before firing
+        compose.onNodeWithText("Emitter armed. Configure field trims and brake, then release a test mass.").assertExists()
         compose.onNodeWithTag("mass-field-0").performClick()
+        release.performClick()
+        compose.onNodeWithText("Test missed. Lower port eddy sheared the mass left—counter with Starboard trim.").assertExists()
+        compose.runOnIdle { assertNull(submitted) }
+
+        compose.onNodeWithTag("mass-shear-2").performClick()
         release.performClick()
         compose.onNodeWithText("Test missed. The mass lines up but overshoots the receiver.").assertExists()
         compose.runOnIdle { assertNull(submitted) }
+
         compose.onNodeWithTag("mass-brake-1").performClick()
-        compose.onNodeWithText("The mass stops in the receiver.").assertExists()
         release.performClick()
-        compose.runOnIdle { assertEquals(mapOf("deflection" to 0f, "brake" to 1f), submitted) }
+        compose.runOnIdle { assertEquals(mapOf("deflection" to 0f, "shear" to 2f, "brake" to 1f), submitted) }
     }
 
     @Test fun conveyorPreviewShowsWhyAnUnsafeStopFails() = runWith { services ->
@@ -44,14 +51,16 @@ class Worlds456PublicInteractionTest {
         confirm.assertIsNotEnabled()
         compose.onNodeWithTag("belt-beat-2").performClick()
         compose.onNodeWithTag("belt-stop-1").performClick()
+        compose.onNodeWithTag("belt-latch-1").performClick()
+        // Before pressing Set override, solution validity is not spoiled
+        compose.onNodeWithText("Override staged — press Set override to test the lane.").assertExists()
         confirm.performClick()
         compose.onNodeWithText("Override rejected. The rollers pinch shut at the red scrape.").assertExists()
         compose.runOnIdle { assertNull(submitted) }
         compose.onNodeWithTag("belt-stop-0").performClick()
-        compose.onNodeWithText("The belt can reach shelter in the service notch.").assertExists()
         capturePuzzlePanel("conveyor-panel", "conveyor-override")
         confirm.performClick()
-        compose.runOnIdle { assertEquals(mapOf("beat" to 2f, "stop" to 0f), submitted) }
+        compose.runOnIdle { assertEquals(mapOf("beat" to 2f, "stop" to 0f, "latch" to 1f), submitted) }
     }
 
     @Test fun choirLeavesAnOccupiedBeatIntactAndAcceptsNovaInTheGap() = runWith { services ->
@@ -59,15 +68,29 @@ class Worlds456PublicInteractionTest {
         showChoicePuzzle(services, "source_harmonic_focus") { submitted = it }
         val confirm = compose.onNodeWithText("Join the Chorus")
         confirm.assertIsNotEnabled()
+        // No button is labeled "Open" anymore
+        assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasText("Open", substring = false)).fetchSemanticsNodes().isEmpty())
+
+        // Overlapping Gh0st on Measure II is rejected
         compose.onNodeWithTag("choir-beat-1").performClick()
+        compose.onNodeWithTag("choir-interval-1").performClick()
+        compose.onNodeWithTag("choir-breath-1").performClick()
         confirm.performClick()
         compose.onNodeWithText("Nova's note covers Gh0st. Leave that voice its own beat.").assertExists()
         compose.runOnIdle { assertNull(submitted) }
+
+        // Vale's Unison 1:1 trap on Measure III is rejected
         compose.onNodeWithTag("choir-beat-2").performClick()
-        compose.onNodeWithText("Nova has room. Every voice is still distinct.").assertExists()
+        compose.onNodeWithTag("choir-interval-0").performClick()
+        confirm.performClick()
+        compose.onNodeWithText("Unison flattens the crew into one monotone—Vale's answer, not yours. Voice an Open Fifth.").assertExists()
+        compose.runOnIdle { assertNull(submitted) }
+
+        // Open Fifth + Shared Breath in Measure III locks all four voices
+        compose.onNodeWithTag("choir-interval-1").performClick()
         capturePuzzlePanel("choir-panel", "choir-lock")
         confirm.performClick()
-        compose.runOnIdle { assertEquals(mapOf("entry" to 2f), submitted) }
+        compose.runOnIdle { assertEquals(mapOf("entry" to 2f, "interval" to 1f, "breath" to 1f), submitted) }
     }
 
     private fun showChoicePuzzle(services: DesktopAppServices, id: String, onValues: (Map<String, Float>) -> Unit) {
@@ -91,8 +114,7 @@ class Worlds456PublicInteractionTest {
         }
         compose.onNodeWithText("Run test").assertIsNotEnabled()
         fun choose(beat: String, safeguard: Int) {
-            compose.onNodeWithTag("forge-select-$beat").performScrollTo().performClick()
-            compose.onNodeWithTag("forge-safeguard-$safeguard").performClick()
+            compose.onNodeWithTag("forge-tile-$beat-$safeguard").performScrollTo().performClick()
         }
         choose("heat", 2)
         choose("pressure", 1)

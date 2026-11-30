@@ -1466,11 +1466,112 @@ fun ExplorationScreen(
             )
         }
         uiState.tuningPuzzle?.let { puzzle ->
+            var lastPuzzleTickMs by remember { mutableStateOf(0L) }
             TuningPuzzleDialog(
                 puzzle = puzzle,
                 onSliderChange = { sliderId, value -> viewModel.updateTuningSlider(sliderId, value) },
                 onSubmit = { viewModel.submitTuningPuzzle() },
                 onDismiss = { viewModel.dismissTuningPuzzle() },
+                reducedMotion = uiState.settings.disableScreenshake,
+                onCue = { kind, pitch ->
+                    val now = android.os.SystemClock.uptimeMillis()
+                    when (kind) {
+                        com.example.starborn.shared.puzzle.PuzzleCueKind.DIAL_TICK -> {
+                            if (now - lastPuzzleTickMs >= 32L) {
+                                lastPuzzleTickMs = now
+                                audioCuePlayer.execute(
+                                    listOf(
+                                        AudioCommand.Play(
+                                            type = AudioCueType.UI,
+                                            cueId = "ui_click",
+                                            loop = false,
+                                            fadeMs = 0L,
+                                            gain = 0.42f,
+                                            pitch = pitch.coerceIn(0.65f, 1.5f),
+                                            triggerHaptic = true
+                                        )
+                                    )
+                                )
+                            }
+                        }
+                        com.example.starborn.shared.puzzle.PuzzleCueKind.STAGE_LOCK -> {
+                            audioCuePlayer.execute(
+                                listOf(
+                                    AudioCommand.Play(
+                                        type = AudioCueType.UI,
+                                        cueId = "sfx_workshop_success",
+                                        loop = false,
+                                        fadeMs = 0L,
+                                        gain = 0.68f,
+                                        pitch = pitch.coerceIn(0.8f, 1.4f),
+                                        triggerHaptic = true
+                                    )
+                                )
+                            )
+                        }
+                        com.example.starborn.shared.puzzle.PuzzleCueKind.SIMULATION_STEP -> {
+                            audioCuePlayer.execute(
+                                listOf(
+                                    AudioCommand.Play(
+                                        type = AudioCueType.UI,
+                                        cueId = "ui_confirm",
+                                        loop = false,
+                                        fadeMs = 0L,
+                                        gain = 0.48f,
+                                        pitch = pitch.coerceIn(0.75f, 1.5f),
+                                        triggerHaptic = false
+                                    )
+                                )
+                            )
+                        }
+                        com.example.starborn.shared.puzzle.PuzzleCueKind.CHOIR_VOICE -> {
+                            audioCuePlayer.execute(
+                                listOf(
+                                    AudioCommand.Play(
+                                        type = AudioCueType.UI,
+                                        cueId = "wpn_orion_bowl_resonance",
+                                        loop = false,
+                                        fadeMs = 0L,
+                                        gain = 0.62f,
+                                        pitch = pitch.coerceIn(0.65f, 1.85f),
+                                        triggerHaptic = true
+                                    )
+                                )
+                            )
+                        }
+                        com.example.starborn.shared.puzzle.PuzzleCueKind.CHOIR_CHORD -> {
+                            audioCuePlayer.execute(
+                                listOf(
+                                    AudioCommand.Play(
+                                        type = AudioCueType.UI,
+                                        cueId = "sfx_intro_chorus_answer",
+                                        loop = false,
+                                        fadeMs = 0L,
+                                        gain = 0.88f,
+                                        pitch = 1f,
+                                        triggerHaptic = true
+                                    )
+                                )
+                            )
+                        }
+                        com.example.starborn.shared.puzzle.PuzzleCueKind.SUBMIT_SUCCESS -> Unit
+                        com.example.starborn.shared.puzzle.PuzzleCueKind.SUBMIT_ERROR -> {
+                            audioCuePlayer.execute(
+                                listOf(
+                                    AudioCommand.Play(
+                                        type = AudioCueType.UI,
+                                        cueId = "sfx_ui_error",
+                                        loop = false,
+                                        fadeMs = 0L,
+                                        gain = 0.72f,
+                                        pitch = 0.96f,
+                                        triggerHaptic = true
+                                    )
+                                )
+                            )
+                        }
+                    }
+                },
                 modifier = Modifier.align(Alignment.Center).zIndex(45f)
             )
         }
@@ -3571,18 +3672,88 @@ private fun TuningPuzzleDialog(
     onSliderChange: (String, Float) -> Unit,
     onSubmit: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    reducedMotion: Boolean = false,
+    onCue: (com.example.starborn.shared.puzzle.PuzzleCueKind, Float) -> Unit = { _, _ -> }
 ) {
     val choicePanel = com.example.starborn.shared.puzzle.ChoicePuzzlePanel.forPresentation(puzzle.presentation)
+    var simulationRunId by remember(puzzle.id) { mutableStateOf(0) }
+    var isSimulating by remember(puzzle.id) { mutableStateOf(false) }
+    val simAnim = remember(puzzle.id) { androidx.compose.animation.core.Animatable(0f) }
+
+    LaunchedEffect(simulationRunId) {
+        if (simulationRunId == 0) return@LaunchedEffect
+        simAnim.snapTo(0f)
+        if (!reducedMotion && choicePanel != null) {
+            if (choicePanel == com.example.starborn.shared.puzzle.ChoicePuzzlePanel.CHOIR_LOCK) {
+                onCue(com.example.starborn.shared.puzzle.PuzzleCueKind.CHOIR_VOICE, 1.00f)
+            } else {
+                onCue(com.example.starborn.shared.puzzle.PuzzleCueKind.SIMULATION_STEP, 0.92f)
+            }
+            var emittedBeat = 0
+            val allMatched = puzzle.sliders.all { kotlin.math.abs(it.value - it.target) <= it.tolerance }
+            val durationMs = if (choicePanel == com.example.starborn.shared.puzzle.ChoicePuzzlePanel.CHOIR_LOCK) 880 else 720
+            simAnim.animateTo(1f, tween(durationMillis = durationMs, easing = LinearEasing)) {
+                val beat = (value * 4f).toInt().coerceIn(0, 3)
+                if (beat > emittedBeat) {
+                    emittedBeat = beat
+                    if (choicePanel == com.example.starborn.shared.puzzle.ChoicePuzzlePanel.CHOIR_LOCK) {
+                        val novaPitch = if (allMatched) 1.50f else 1.06f
+                        val measurePitch = when (beat) {
+                            1 -> 1.25f
+                            2 -> novaPitch
+                            else -> 1.67f
+                        }
+                        onCue(com.example.starborn.shared.puzzle.PuzzleCueKind.CHOIR_VOICE, measurePitch)
+                    } else {
+                        onCue(com.example.starborn.shared.puzzle.PuzzleCueKind.SIMULATION_STEP, 0.96f + beat * 0.12f)
+                    }
+                }
+            }
+        } else {
+            simAnim.snapTo(1f)
+        }
+        isSimulating = false
+        onSubmit()
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        modifier = modifier,
-        title = { Text(puzzle.title) },
+        modifier = modifier.border(
+            width = 1.5.dp,
+            color = Color(0xFF00F5D4).copy(alpha = 0.65f),
+            shape = RoundedCornerShape(20.dp)
+        ),
+        containerColor = Color(0xFF060A12),
+        titleContentColor = Color.White,
+        textContentColor = Color(0xFFE5F1F3),
+        shape = RoundedCornerShape(20.dp),
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "CALIBRATION TERMINAL",
+                    color = Color(0xFF00F5D4),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.4.sp
+                )
+                Text(puzzle.title, fontWeight = FontWeight.Bold)
+            }
+        },
         text = {
             if (choicePanel != null) {
-                com.example.starborn.shared.puzzle.PuzzleChoices(choicePanel, puzzle.prompt, puzzle.sliders.map {
-                    com.example.starborn.shared.puzzle.SignalDial(it.id, it.value, it.min, it.max, it.target, it.tolerance)
-                }, puzzle.feedback, onSliderChange)
+                com.example.starborn.shared.puzzle.PuzzleChoices(
+                    panel = choicePanel,
+                    prompt = puzzle.prompt,
+                    dials = puzzle.sliders.map {
+                        com.example.starborn.shared.puzzle.SignalDial(it.id, it.value, it.min, it.max, it.target, it.tolerance)
+                    },
+                    feedback = puzzle.feedback,
+                    onChange = { id, value -> if (!isSimulating) onSliderChange(id, value) },
+                    onCue = onCue,
+                    simulationProgress = if (isSimulating) simAnim.value else -1f,
+                    reducedMotion = reducedMotion
+                )
             } else if (puzzle.presentation == "counter_tune") {
                 com.example.starborn.shared.puzzle.CounterTunePanel(
                     dials = puzzle.sliders.map {
@@ -3591,14 +3762,21 @@ private fun TuningPuzzleDialog(
                     onChange = onSliderChange,
                     onHandshake = onSubmit,
                     modifier = Modifier.fillMaxWidth(),
-                    feedback = puzzle.feedback
+                    feedback = puzzle.feedback,
+                    reducedMotion = reducedMotion,
+                    onCue = onCue
                 )
             } else if (puzzle.presentation == "prism_optics") {
                 com.example.starborn.shared.puzzle.PrismOpticsPanel(
                     dials = puzzle.sliders.map {
                         com.example.starborn.shared.puzzle.SignalDial(it.id, it.value, it.min, it.max, it.target, it.tolerance)
-                    }, onChange = onSliderChange, onCapture = onSubmit,
-                    modifier = Modifier.fillMaxWidth()
+                    },
+                    onChange = onSliderChange,
+                    onCapture = onSubmit,
+                    modifier = Modifier.fillMaxWidth(),
+                    reducedMotion = reducedMotion,
+                    feedbackOverride = puzzle.feedback,
+                    onCue = onCue
                 )
             } else if (puzzle.presentation == "chrono_trace") {
                 com.example.starborn.shared.puzzle.ChronoCoilPanel(
@@ -3607,7 +3785,10 @@ private fun TuningPuzzleDialog(
                     },
                     onChange = onSliderChange,
                     onLock = onSubmit,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    reducedMotion = reducedMotion,
+                    feedbackOverride = puzzle.feedback,
+                    onCue = onCue
                 )
             } else {
                 Column(
@@ -3688,7 +3869,19 @@ private fun TuningPuzzleDialog(
         },
         confirmButton = {
             if (puzzle.presentation !in setOf("counter_tune", "prism_optics", "chrono_trace")) {
-                Button(onClick = onSubmit, enabled = choicePanel == null || puzzle.sliders.all { it.value >= 0f }) {
+                Button(
+                    onClick = {
+                        if (choicePanel != null) {
+                            if (!isSimulating) {
+                                isSimulating = true
+                                simulationRunId += 1
+                            }
+                        } else {
+                            onSubmit()
+                        }
+                    },
+                    enabled = !isSimulating && (choicePanel == null || puzzle.sliders.all { it.value >= 0f })
+                ) {
                     Text(choicePanel?.submitLabel ?: "Engage Handshake")
                 }
             }

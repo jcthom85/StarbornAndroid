@@ -35,8 +35,9 @@ class CounterTuneSignal(val dials: List<SignalDial>) {
         CounterTuneStep.GROUND -> balanced
     }
 
-    fun sample(position: Float, step: CounterTuneStep): SignalSample {
-        val angle = position * 2.75 * 2.0 * PI
+    fun sample(position: Float, step: CounterTuneStep, timePhase: Float = 0f): SignalSample {
+        val spatialAngle = position * 2.75 * 2.0 * PI
+        val animatedAngle = spatialAngle + timePhase.toDouble()
         // Sweep changes pulse spacing. Cooling changes energy, with extra heat
         // from an unmatched sweep. Grounding finally reverses the cutter pulse.
         val amplitude = if (step == CounterTuneStep.PULSE) 1.0 else
@@ -44,9 +45,10 @@ class CounterTuneSignal(val dials: List<SignalDial>) {
                 abs(sweep.value - sweep.target) / 100.0).coerceIn(0.1, 1.9)
         val phase = if (step == CounterTuneStep.GROUND)
             (ground.value - ground.target + 180.0) * PI / 180.0 else 0.0
+        val sweepRatio = sweep.value / sweep.target
         return SignalSample(
-            fork = sin(angle).toFloat(),
-            cutter = (sin(angle * sweep.value / sweep.target + phase) * amplitude).toFloat()
+            fork = sin(animatedAngle).toFloat(),
+            cutter = (sin(animatedAngle * sweepRatio + phase) * amplitude).toFloat()
         )
     }
 

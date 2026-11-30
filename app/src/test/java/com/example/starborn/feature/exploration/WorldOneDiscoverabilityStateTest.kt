@@ -102,11 +102,25 @@ class WorldOneDiscoverabilityStateTest {
         val fault = GameSessionState(activeQuests = setOf("w1_mq01"),
             completedMilestones = setOf("ms_w1_mq01_fault_visible"),
             roomStates = mapOf("pit_nova_bunk" to mapOf("light_on" to true)))
+        // Unlit dark closets must hide their hidden stashes until light_on is switched on
+        listOf(
+            "pit_storage" to "loose floor panel",
+            "workshop_basement" to "components chest",
+            "medbay_storage" to "cryogenic locker",
+            "server_backup" to "archive terminal",
+            "server_backup" to "cases"
+        ).forEach { (roomId, label) ->
+            val darkAction = rooms.getValue(roomId).actions.single { it["name"] == label }
+            assertFalse("$roomId:$label must be hidden in darkness",
+                narrativeActionVisible(darkAction, mapOf("dark" to true, "light_on" to false), emptyMap(), emptySet()))
+        }
+
         val cases = listOf(
             Case("pit_nova_bunk", "door control panel", fault),
-            Case("pit_storage", "loose floor panel", GameSessionState(), true),
-            Case("server_backup", "archive terminal", GameSessionState(), true),
-            Case("workshop_basement", "components chest", GameSessionState(), true),
+            Case("pit_storage", "loose floor panel", GameSessionState(roomStates = mapOf("pit_storage" to mapOf("light_on" to true)))),
+            Case("server_backup", "archive terminal", GameSessionState(roomStates = mapOf("server_backup" to mapOf("light_on" to true)))),
+            Case("workshop_basement", "components chest", GameSessionState(roomStates = mapOf("workshop_basement" to mapOf("light_on" to true)))),
+            Case("medbay_storage", "cryogenic locker", GameSessionState(roomStates = mapOf("medbay_storage" to mapOf("light_on" to true)))),
             Case("workshop_yard", "loader diagnostic strip", GameSessionState(
                 activeQuests = setOf("w1_mq01"),
                 completedMilestones = setOf("ms_w1_mq01_safety_fault_inspected"),

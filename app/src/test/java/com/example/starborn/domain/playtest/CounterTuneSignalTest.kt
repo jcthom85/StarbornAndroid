@@ -51,4 +51,17 @@ class CounterTuneSignalTest {
         assertFalse(signal(87f, 64.9f, 180f).balanced)
         assertFalse(signal(87f, 68f, 173.9f).balanced)
     }
+
+    @Test fun animatedTimePhasePreservesDestructiveInterferenceAndDialPitchScalesMonotonically() {
+        val quiet = signal(87f, 68f, 180f)
+        for (phase in listOf(0f, 0.85f, 2.15f, 4.71f)) {
+            for (i in 0..60) {
+                assertEquals(0f, quiet.sample(i / 60f, CounterTuneStep.GROUND, phase).combined, 0.0001f)
+            }
+        }
+        val lowPitch = dialPitch(40f, 40f, 120f)
+        val midPitch = dialPitch(80f, 40f, 120f)
+        val highPitch = dialPitch(120f, 40f, 120f)
+        assertTrue(lowPitch < midPitch && midPitch < highPitch)
+    }
 }

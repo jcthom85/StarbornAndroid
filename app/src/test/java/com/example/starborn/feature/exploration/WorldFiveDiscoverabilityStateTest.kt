@@ -90,7 +90,8 @@ class WorldFiveDiscoverabilityStateTest {
         rooms.forEach { room ->
             val keys = (room.descriptionVariants.flatMap { it.requiresMilestones } +
                 room.actions.flatMap { action ->
-                    events.find { it.trigger.action == action["action_event"] && action["action_event"] != null }
+                    val rawName = (action["action_event"] as? String)?.removeSuffix("_scene")
+                    events.find { it.trigger.action == rawName && rawName != null }
                         ?.conditions.orEmpty().mapNotNull { it.milestone }
                 }).distinct()
             for (mask in 0 until (1 shl keys.size)) {
@@ -98,7 +99,7 @@ class WorldFiveDiscoverabilityStateTest {
                 val prose = requireNotNull(resolveRoomDescription(room, emptyMap(), milestones, false))
                 room.actions.filterNot { it["type"] == "fishing" }.forEach { action ->
                     assertTrue(narrativeActionVisible(action, emptyMap(), emptyMap(), milestones))
-                    val name = action["action_event"] as? String
+                    val name = (action["action_event"] as? String)?.removeSuffix("_scene")
                     if (name == null) {
                         assertTrue(prose.contains(action["name"] as String, true))
                     } else {
@@ -161,7 +162,7 @@ class WorldFiveDiscoverabilityStateTest {
             rooms.forEach { room ->
                 val prose = requireNotNull(resolveRoomDescription(room, emptyMap(), milestones, false))
                 room.actions.forEach { action ->
-                    val name = action["action_event"] as? String
+                    val name = (action["action_event"] as? String)?.removeSuffix("_scene")
                     if (name == null) {
                         assertTrue(prose.contains(action["name"] as String, true))
                     } else for (completed in listOf(false, true)) {

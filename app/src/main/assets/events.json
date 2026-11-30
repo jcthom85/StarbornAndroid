@@ -979,7 +979,7 @@
       },
       {
         "type": "show_message",
-        "message": "Diagnostic phase tuning: Factory sweep limit (61 kHz) bypassed. Nova manually trims the induction coil potentiometer to 84 kHz—the cutter emitter crackles with a steady, high-frequency blue ionization."
+        "message": "Diagnostic phase tuning: Factory sweep limit (61 kHz) bypassed. Nova manually trims the induction coil potentiometer to 87 kHz—the cutter emitter crackles with a steady, high-frequency blue ionization."
       }
     ]
   },
@@ -2079,74 +2079,6 @@
     "repeatable": true
   },
   {
-    "id": "evt_breaker_w_on",
-    "description": "Turns on the west breaker.",
-    "trigger": {
-      "type": "player_action",
-      "action": "evt_breaker_w_on"
-    },
-    "actions": [
-      {
-        "type": "set_room_state",
-        "room_id": "mine_gas",
-        "state_key": "breaker_on",
-        "value": true
-      }
-    ],
-    "repeatable": true
-  },
-  {
-    "id": "evt_breaker_w_off",
-    "description": "Turns off the west breaker.",
-    "trigger": {
-      "type": "player_action",
-      "action": "evt_breaker_w_off"
-    },
-    "actions": [
-      {
-        "type": "set_room_state",
-        "room_id": "mine_gas",
-        "state_key": "breaker_on",
-        "value": false
-      }
-    ],
-    "repeatable": true
-  },
-  {
-    "id": "evt_breaker_e_on",
-    "description": "Turns on the east breaker.",
-    "trigger": {
-      "type": "player_action",
-      "action": "evt_breaker_e_on"
-    },
-    "actions": [
-      {
-        "type": "set_room_state",
-        "room_id": "mine_sifter",
-        "state_key": "breaker_on",
-        "value": true
-      }
-    ],
-    "repeatable": true
-  },
-  {
-    "id": "evt_breaker_e_off",
-    "description": "Turns off the east breaker.",
-    "trigger": {
-      "type": "player_action",
-      "action": "evt_breaker_e_off"
-    },
-    "actions": [
-      {
-        "type": "set_room_state",
-        "room_id": "mine_sifter",
-        "state_key": "breaker_on",
-        "value": false
-      }
-    ],
-    "repeatable": true
-  },
-  {
     "id": "event_tutorial_encounter_defeat",
     "description": "Show tutorial after the player loses a combat.",
     "trigger": {
@@ -2167,24 +2099,6 @@
             "milestone": "ms_tutorial_encounter_defeat"
           }
         ]
-      }
-    ]
-  },
-  {
-    "id": "evt_mine_generator_restore",
-    "description": "Restores power to the mine and unlocks the adjacent tunnels.",
-    "trigger": {
-      "type": "player_action",
-      "action": "mine_generator_restore"
-    },
-    "actions": [
-      {
-        "type": "set_milestone",
-        "milestone": "ms_mine_power_on"
-      },
-      {
-        "type": "play_cinematic",
-        "scene_id": "scene_mine_restore"
       }
     ]
   },
@@ -3295,7 +3209,7 @@
       },
       {
         "type": "show_message",
-        "message": "A dead rebel login answers from under the Dominion shell: IF YOU ARE READING THIS, WE FAILED. THE SPOOF STILL WORKS. Rebel warning: Dominion audits every network upload and account write. The removable board socket is isolated from that audit. Take the spoof out locally; leave no account behind."
+        "message": "A dead rebel login answers from under the Dominion shell: IF YOU ARE READING THIS, WE FAILED. THE SPOOF STILL WORKS. Frost locks the key buffer—thaw the adjacent console and inspect the output ports before choosing where to extract the key."
       }
     ]
   },
@@ -7454,10 +7368,6 @@
         "quest_id": "w4_mq19"
       },
       {
-        "type": "milestone_set",
-        "milestone": "ms_w4_pulse_board_read"
-      },
-      {
         "type": "milestone_not_set",
         "milestone": "ms_w4_grease_route_read"
       }
@@ -7490,6 +7400,10 @@
       {
         "type": "quest_active",
         "quest_id": "w4_mq19"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w4_pulse_board_read"
       },
       {
         "type": "milestone_set",
@@ -7528,10 +7442,6 @@
       {
         "type": "quest_active",
         "quest_id": "w4_mq19"
-      },
-      {
-        "type": "milestone_set",
-        "milestone": "ms_w4_paddle_thrown"
       },
       {
         "type": "milestone_not_set",
@@ -8669,7 +8579,7 @@
       },
       {
         "type": "show_message",
-        "message": "Zeke maps the repeating aisles by coolant pulse instead of rack number. Thorne's old bus links all three firewall nodes to Elara's tank: Line 1 feeds Alpha and Elara's relay in parallel; Beta loops overflow between Alpha and Gamma; Gamma draws projector power off Beta's return rail. Cut main power and Elara's relay dies—shunt Alpha onto Elara's cold rail first, trap the bleed in Beta, then isolate Gamma on its own drained capacitor."
+        "message": "Zeke maps the repeating aisles by coolant pulse instead of rack number. Thorne's old bus links all three firewall nodes to Elara's tank: Line 1 feeds Alpha and Elara's relay in parallel; Beta loops overflow between Alpha and Gamma; Gamma draws projector power off Beta's return rail. Cut main power outright and Elara's relay dies with the firewall."
       }
     ]
   },
@@ -10028,10 +9938,6 @@
         "milestone": "ms_w6_legacy_unlocked"
       },
       {
-        "type": "set_milestone",
-        "milestone": "ms_w6_legacy_unlocked"
-      },
-      {
         "type": "give_item",
         "item_id": "jeds_bench_regulator",
         "quantity": 1
@@ -10268,10 +10174,6 @@
       {
         "type": "complete_quest",
         "quest_id": "w6_sq28"
-      },
-      {
-        "type": "set_milestone",
-        "milestone": "ms_w6_source_balance_unlocked"
       },
       {
         "type": "set_milestone",
@@ -10853,10 +10755,6 @@
         "milestone": "ms_w6_ancestral_grace_unlocked"
       },
       {
-        "type": "set_milestone",
-        "milestone": "ms_w6_ancestral_grace_unlocked"
-      },
-      {
         "type": "show_message",
         "message": "Orion reads the names of Aethel victims and survivors held by Architect systems. Their continuity remains their own. Ancestral Grace unlocked. Out on the Black Tide Shelf, a sealed Aethel reliquary answers the chorus."
       }
@@ -10975,10 +10873,6 @@
       {
         "type": "complete_quest",
         "quest_id": "w6_sq30"
-      },
-      {
-        "type": "set_milestone",
-        "milestone": "ms_w6_final_scavenge_complete"
       },
       {
         "type": "set_milestone",
@@ -12513,7 +12407,7 @@
       },
       {
         "type": "show_message",
-        "message": "The west resonance crystal locks into the foundation band. The mural array still needs the east and north wing crystals before its projection can hold."
+        "message": "Retrieved the western wing resonance crystal. Warmed in your palm, it hums with a low, grounding bass tone built to carry weight beneath other voices."
       }
     ]
   },
@@ -12546,7 +12440,7 @@
       },
       {
         "type": "show_message",
-        "message": "The east resonance crystal locks into the paired band beside the west crystal. The mural sockets brighten without collapsing into a single beam."
+        "message": "Retrieved the eastern wing resonance crystal. Held to the light, its twin internal facets answer every tap in paired, echoing overtones."
       }
     ]
   },
@@ -12579,7 +12473,7 @@
       },
       {
         "type": "show_message",
-        "message": "The north resonance crystal locks into the upper stabilizer socket. All three mural bands now hold separate and clear."
+        "message": "Retrieved the acoustics lab resonance crystal. Cut to a needle-sharp apex, it rings with a bright, high harmonic that steadies faint frequencies."
       }
     ]
   },
@@ -19169,6 +19063,494 @@
       {
         "type": "show_message",
         "message": "Sounded the open chord across the split marble and claimed an Astral Weave Mod (+260 XP)."
+      }
+    ]
+  },
+  {
+    "id": "w3_donor_laser_locked",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w3_donor_laser_locked"
+    },
+    "conditions": [
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w3_mq14_complete"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w3_sq16_complete"
+      }
+    ],
+    "actions": [
+      {
+        "type": "show_message",
+        "message": "A lethal crimson laser lattice seals the private corridor. You need either Sorrell's Skyline Master Passkey (Murder in the Skyline Salon) or the Lens Relic from the Archive Vault to [Scan] and refract the prism seams."
+      }
+    ]
+  },
+  {
+    "id": "w3_passkey_lockbox_locked",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w3_claim_passkey_lockbox"
+    },
+    "conditions": [
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w3_passkey_lockbox_claimed"
+      },
+      {
+        "type": "not_has_item",
+        "item_id": "skyline_master_passkey"
+      }
+    ],
+    "actions": [
+      {
+        "type": "show_message",
+        "message": "The Syndicate courier lockbox demands a Skyline Master Passkey—the executive override carried by the poisoner in the Skyline Salon."
+      }
+    ]
+  },
+  {
+    "id": "w3_claim_passkey_lockbox",
+    "trigger": {
+      "type": "player_action",
+      "action": "w3_claim_passkey_lockbox"
+    },
+    "conditions": [
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w3_passkey_lockbox_claimed"
+      },
+      {
+        "type": "has_item",
+        "item_id": "skyline_master_passkey"
+      }
+    ],
+    "actions": [
+      {
+        "type": "audio_layer",
+        "layer": "ui",
+        "cue_id": "sfx_door_unlock",
+        "fade_ms": 0
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w3_passkey_lockbox_claimed"
+      },
+      {
+        "type": "give_item",
+        "item_id": "phase_rounds",
+        "quantity": 1
+      },
+      {
+        "type": "give_item",
+        "item_id": "astral_thread",
+        "quantity": 1
+      },
+      {
+        "type": "give_xp",
+        "xp": 200
+      },
+      {
+        "type": "show_message",
+        "message": "Sorrell's Skyline Master Passkey clicks into the courier lockbox! Recovered Phase Rounds, Astral Thread, and classified Syndicate payoff records (+200 XP)."
+      }
+    ]
+  },
+  {
+    "id": "w4_construct_core_ribs_inspect",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w4_construct_core_ribs_inspect"
+    },
+    "conditions": [
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w4_anvil_claimed"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w4_construct_ribs_forged"
+      }
+    ],
+    "actions": [
+      {
+        "type": "start_dialogue",
+        "npc": "line:w4_construct_core_step1"
+      }
+    ]
+  },
+  {
+    "id": "w4_construct_core_solved",
+    "trigger": {
+      "type": "player_action",
+      "action": "w4_construct_core_solved"
+    },
+    "conditions": [
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w4_construct_ribs_forged"
+      }
+    ],
+    "actions": [
+      {
+        "type": "audio_layer",
+        "layer": "ui",
+        "cue_id": "sfx_w3_shield_anchor",
+        "fade_ms": 0
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w4_construct_ribs_forged"
+      },
+      {
+        "type": "give_item",
+        "item_id": "astral_thread",
+        "quantity": 1
+      },
+      {
+        "type": "give_item",
+        "item_id": "foundry_smoked_brisket",
+        "quantity": 1
+      },
+      {
+        "type": "give_xp",
+        "xp": 200
+      },
+      {
+        "type": "show_message",
+        "message": "[Construct] Hard-light diagonal trusses lock into the cooled basalt pilings, freeing the trapped smelter cache: Astral Thread, Foundry Smoked Brisket, and +200 XP!"
+      }
+    ]
+  },
+  {
+    "id": "w5_construct_avionics_inspect",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w5_construct_avionics_inspect"
+    },
+    "conditions": [
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w4_anvil_claimed"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w5_construct_avionics_sealed"
+      }
+    ],
+    "actions": [
+      {
+        "type": "start_dialogue",
+        "npc": "line:w5_construct_avionics_step1"
+      }
+    ]
+  },
+  {
+    "id": "w5_construct_avionics_solved",
+    "trigger": {
+      "type": "player_action",
+      "action": "w5_construct_avionics_solved"
+    },
+    "conditions": [
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w5_construct_avionics_sealed"
+      }
+    ],
+    "actions": [
+      {
+        "type": "audio_layer",
+        "layer": "ui",
+        "cue_id": "sfx_w3_shield_anchor",
+        "fade_ms": 0
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w5_construct_avionics_sealed"
+      },
+      {
+        "type": "give_item",
+        "item_id": "orbital_glimmer_tonic",
+        "quantity": 1
+      },
+      {
+        "type": "give_item",
+        "item_id": "astral_thread",
+        "quantity": 1
+      },
+      {
+        "type": "give_xp",
+        "xp": 220
+      },
+      {
+        "type": "show_message",
+        "message": "[Construct] Tensile hard-light ribs and a one-way nitrogen baffle stabilize the zero-G hull breach! Recovered Orbital Glimmer Tonic, Astral Thread, and +220 XP."
+      }
+    ]
+  },
+  {
+    "id": "w5_stasis_plinth_inspect",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w5_stasis_plinth_inspect"
+    },
+    "conditions": [
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w5_anchor_taken"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w5_stasis_pocket_claimed"
+      }
+    ],
+    "actions": [
+      {
+        "type": "start_dialogue",
+        "npc": "line:w5_stasis_plinth_step1"
+      }
+    ]
+  },
+  {
+    "id": "w5_stasis_plinth_solved",
+    "trigger": {
+      "type": "player_action",
+      "action": "w5_stasis_plinth_solved"
+    },
+    "conditions": [
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w5_stasis_pocket_claimed"
+      }
+    ],
+    "actions": [
+      {
+        "type": "audio_layer",
+        "layer": "ui",
+        "cue_id": "sfx_w2_stasis_release",
+        "fade_ms": 0
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w5_stasis_pocket_claimed"
+      },
+      {
+        "type": "give_item",
+        "item_id": "focus_matrix",
+        "quantity": 1
+      },
+      {
+        "type": "give_item",
+        "item_id": "medkit_plus",
+        "quantity": 1
+      },
+      {
+        "type": "give_xp",
+        "xp": 240
+      },
+      {
+        "type": "show_message",
+        "message": "[Stasis] The Anchor holds the gravitational eddy at apogee while Orion matches its decay! Recovered Focus Matrix, Medkit+, and +240 XP."
+      }
+    ]
+  },
+  {
+    "id": "w6_relic_synthesis_inspect",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w6_relic_synthesis_inspect"
+    },
+    "conditions": [
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w3_mq14_complete"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w4_anvil_claimed"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w5_anchor_taken"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w6_relic_span_forged"
+      }
+    ],
+    "actions": [
+      {
+        "type": "start_dialogue",
+        "npc": "line:w6_relic_synthesis_step1"
+      }
+    ]
+  },
+  {
+    "id": "w6_relic_synthesis_solved",
+    "trigger": {
+      "type": "player_action",
+      "action": "w6_relic_synthesis_solved"
+    },
+    "conditions": [
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w6_relic_span_forged"
+      }
+    ],
+    "actions": [
+      {
+        "type": "audio_layer",
+        "layer": "ui",
+        "cue_id": "sfx_intro_chorus_answer",
+        "fade_ms": 0
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w6_relic_span_forged"
+      },
+      {
+        "type": "give_item",
+        "item_id": "source_astral_feast",
+        "quantity": 1
+      },
+      {
+        "type": "give_item",
+        "item_id": "astral_weave_mod",
+        "quantity": 1
+      },
+      {
+        "type": "give_xp",
+        "xp": 300
+      },
+      {
+        "type": "show_message",
+        "message": "[Scan · Stasis · Construct] Four open hard-light rails bridge the unthroned spiral! Claimed Source Astral Feast, Astral Weave Mod, and +300 XP."
+      }
+    ]
+  },
+  {
+    "id": "w4_mq16_cross_slag_river_scene",
+    "description": "Interactive 2-beat Slag River flare-timing crossing.",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w4_mq16_cross_slag_river_scene"
+    },
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w4_mq16"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w4_mq16",
+        "task_id": "land_shelf"
+      },
+      {
+        "type": "quest_task_not_done",
+        "quest_id": "w4_mq16",
+        "task_id": "cross_slag_river"
+      }
+    ],
+    "actions": [
+      {
+        "type": "start_dialogue",
+        "npc": "line:w4_slag_step_1"
+      }
+    ]
+  },
+  {
+    "id": "w4_mq18_navigate_conveyors_scene",
+    "description": "Interactive 2-beat Assembly Line press & welder timing sequence.",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w4_mq18_navigate_conveyors_scene"
+    },
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w4_mq18"
+      },
+      {
+        "type": "quest_task_not_done",
+        "quest_id": "w4_mq18",
+        "task_id": "navigate_conveyors"
+      }
+    ],
+    "actions": [
+      {
+        "type": "start_dialogue",
+        "npc": "line:w4_belt_step_1"
+      }
+    ]
+  },
+  {
+    "id": "w5_sq22_realign_mirrors_scene",
+    "description": "Interactive 3-mirror Solarium optical redirect sequence.",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w5_sq22_realign_mirrors_scene"
+    },
+    "conditions": [
+      {
+        "type": "quest_not_completed",
+        "quest_id": "w5_sq22"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w5_false_sun_traced"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w5_mirrors_realigned"
+      }
+    ],
+    "actions": [
+      {
+        "type": "start_dialogue",
+        "npc": "line:w5_mirrors_step_1"
+      }
+    ]
+  },
+  {
+    "id": "w6_mq27_evade_manager_scene",
+    "description": "Interactive 2-step authentic-memory stealth past Manager projections.",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w6_mq27_evade_manager_scene"
+    },
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w6_mq27"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w6_mq27",
+        "task_id": "enter_mines"
+      },
+      {
+        "type": "quest_task_not_done",
+        "quest_id": "w6_mq27",
+        "task_id": "evade_manager"
+      }
+    ],
+    "actions": [
+      {
+        "type": "start_dialogue",
+        "npc": "line:w6_patrol_step_1"
       }
     ]
   }
