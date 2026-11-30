@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,51 +58,62 @@ fun TrackedObjectivePill(
     quest: QuestSummaryUi,
     activeQuestCount: Int,
     accentColor: Color,
+    borderColor: Color = accentColor,
+    enabled: Boolean = true,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val highlight = if (QuestJournalGrouping.isMainQuest(quest.id)) FieldMenuDesign.gold else accentColor
+    val isMain = QuestJournalGrouping.isMainQuest(quest.id)
+    val iconTint = if (isMain) FieldMenuDesign.gold else accentColor
     val objectiveText = quest.currentObjective
         ?: quest.stageTitle?.takeIf { it.isNotBlank() }
         ?: quest.title
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(999.dp)
+    val contentAlpha = if (enabled) 1f else 0.35f
 
     Surface(
         modifier = modifier
-            .fillMaxWidth()
+            .height(54.dp)
             .clip(shape)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .semantics { contentDescription = "Active Quest Objective" },
         shape = shape,
-        color = Color(0xFF061018).copy(alpha = 0.82f),
-        border = BorderStroke(1.dp, highlight.copy(alpha = 0.36f))
+        color = Color(0xFF061018).copy(alpha = 0.54f * contentAlpha),
+        border = BorderStroke(1.dp, borderColor.copy(alpha = 0.42f * contentAlpha))
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
-                        listOf(highlight.copy(alpha = 0.16f), Color.Transparent)
+                        listOf(accentColor.copy(alpha = 0.11f * contentAlpha), Color.Transparent)
                     )
                 )
-                .padding(horizontal = 10.dp, vertical = 7.dp),
+                .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Icon(
                 imageVector = Icons.Filled.Bookmark,
                 contentDescription = null,
-                tint = highlight,
-                modifier = Modifier.size(15.dp)
+                tint = iconTint.copy(alpha = 0.92f * contentAlpha),
+                modifier = Modifier.size(16.dp)
             )
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
                 Text(
+                    text = quest.title.uppercase(),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = accentColor.copy(alpha = 0.78f * contentAlpha),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
                     text = objectiveText,
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color.White.copy(alpha = 0.94f),
+                    color = Color.White.copy(alpha = 0.92f * contentAlpha),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -109,12 +121,12 @@ fun TrackedObjectivePill(
             if (activeQuestCount > 1) {
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = Color.White.copy(alpha = 0.08f)
+                    color = Color.White.copy(alpha = 0.08f * contentAlpha)
                 ) {
                     Text(
                         text = "$activeQuestCount",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White.copy(alpha = 0.76f),
+                        color = Color.White.copy(alpha = 0.76f * contentAlpha),
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                     )
                 }
@@ -122,8 +134,8 @@ fun TrackedObjectivePill(
             Icon(
                 imageVector = Icons.Filled.ChevronRight,
                 contentDescription = "Open Quest Peek",
-                tint = highlight.copy(alpha = 0.85f),
-                modifier = Modifier.size(16.dp)
+                tint = accentColor.copy(alpha = 0.80f * contentAlpha),
+                modifier = Modifier.size(17.dp)
             )
         }
     }

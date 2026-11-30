@@ -1212,17 +1212,6 @@ fun ExplorationScreen(
                     }
                 )
 
-                val hudTrackedQuest = uiState.questLogActive.firstOrNull { it.id == uiState.trackedQuestId }
-                    ?: uiState.questLogActive.firstOrNull()
-                if (!isRoomDark && hudTrackedQuest != null) {
-                    TrackedObjectivePill(
-                        quest = hudTrackedQuest,
-                        activeQuestCount = uiState.questLogActive.size,
-                        accentColor = actionAccentColor,
-                        onClick = { showQuestPeek = true }
-                    )
-                }
-
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -2007,10 +1996,19 @@ fun ExplorationScreen(
         }
 
         if (!uiState.isMenuOverlayVisible && uiState.cinematic == null) {
+            val bottomTrackedQuest = if (!isRoomDark) {
+                uiState.questLogActive.firstOrNull { it.id == uiState.trackedQuestId }
+                    ?: uiState.questLogActive.firstOrNull()
+            } else null
             ExplorationBottomControls(
                 isTutorialBeacon = uiState.isTinkeringTutorialActive || uiState.isGearTutorialActive,
                 onOpenMenu = { viewModel.openMenuOverlay() },
                 enabled = !blockingOverlayActive && !importantQuestPopupVisible && !roomTransitionInProgress && !uiState.isLoading,
+                trackedQuest = bottomTrackedQuest,
+                activeQuestCount = uiState.questLogActive.size,
+                accentColor = themeColor(activeTheme?.accent, Color(0xFF7FE6FF)),
+                borderColor = themeColor(activeTheme?.border, Color(0xFF7FE6FF)),
+                onOpenQuestPeek = { showQuestPeek = true },
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
