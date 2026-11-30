@@ -746,8 +746,8 @@
         "camera_end_scale": 1.02,
         "transition": "fade",
         "music_cue": "music_intro_title_sting",
-        "fade_out_seconds": 2.0,
-        "duration_seconds": 7.0
+        "fade_out_seconds": 1.4,
+        "duration_seconds": 5.0
       }
     ]
   },
