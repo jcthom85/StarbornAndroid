@@ -248,9 +248,25 @@ internal fun CampaignNavigationHost(
             )
             var hubSaveFeedback by remember { mutableStateOf<String?>(null) }
             LaunchedEffect(hubSaveFeedback) { if (hubSaveFeedback != null) { kotlinx.coroutines.delay(3000); hubSaveFeedback = null } }
+            val returnRoom = remember(sessionState.roomId) {
+                sessionState.roomId?.let { id ->
+                    services.worldDataSource.loadRooms().firstOrNull { it.id == id }
+                }
+            }
             HubScreen(
                 viewModel = hubViewModel,
                 saveFeedback = hubSaveFeedback,
+                returnRoomTitle = returnRoom?.title,
+                onReturnToRoom = returnRoom?.let {
+                    {
+                        services.audioCuePlayer.execute(services.audioRouter.commandsForUi("back"))
+                        pendingAreaEntry = null
+                        navController.navigate(Exploration.route) {
+                            popUpTo(Hub.route) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                },
                 fieldMenuContent = { tab, quest, dismiss ->
                     // Release the menu controller when its host closes, before exploration resumes.
                     val menuOwner = remember { object : androidx.lifecycle.ViewModelStoreOwner {

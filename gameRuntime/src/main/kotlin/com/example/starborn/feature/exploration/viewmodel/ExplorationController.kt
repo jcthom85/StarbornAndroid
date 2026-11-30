@@ -753,6 +753,7 @@ class ExplorationController(
     private var dialogueMusicActive: Boolean = false
     private var dialogueMusicPersistent: Boolean = false
     private var dialogueMusicTransitionJob: Job? = null
+    private var restMusicRestoreJob: Job? = null
     private var initialFadePrimed: Boolean = startWithBlackScreen
     private val pendingFadeCallbacks: MutableMap<Long, () -> Unit> = mutableMapOf()
     private var initialFadeCompletionJob: Job? = null
@@ -1146,7 +1147,16 @@ class ExplorationController(
         }.toMap()
         if (restoredHp.isEmpty()) return
         sessionStore.updatePartyVitals(restoredHp)
-        emitAudioCommands(audioRouter.commandsForUi("sfx_rest_chime"))
+        restMusicRestoreJob?.cancel()
+        emitAudioCommands(
+            listOf(AudioCommand.Duck(AudioCueType.MUSIC, gain = 0.15f, fadeMs = 350L)) +
+                audioRouter.commandsForUi("sfx_rest_chime")
+        )
+        restMusicRestoreJob = viewModelScope.launch(dispatchers.main) {
+            delay(4_700L)
+            restMusicRestoreJob = null
+            emitAudioCommands(audioRouter.restoreLayer(AudioCueType.MUSIC, fadeMs = 1_200L))
+        }
         val resolvedMessage = sessionStore.takeRestBanter(
             _uiState.value.currentRoom?.id ?: state.roomId.orEmpty(), message
         )

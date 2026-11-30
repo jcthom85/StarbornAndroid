@@ -3,6 +3,7 @@ package com.example.starborn.feature.exploration.ui.tabs
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -14,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -747,53 +749,51 @@ internal fun ModernTinkerSchematics(
                     }
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        TextButton(
-                            onClick = {
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
                                 selectedRecipeId = if (expanded) null else recipe.id
                                 if (!expanded) onViewed(recipe.id)
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = actionHeight())
-                        ) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = recipe.name + if (recipe.isNew) "  · NEW" else "",
-                                        color = FieldMenuDesign.text,
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                                    )
-                                }
-                                Text(
-                                    text = tinkeringEffectSummary(recipe),
-                                    color = secondaryText(),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = if (expanded) 4 else 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
                             }
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = (if (recipe.canCraft) FieldMenuDesign.mint else FieldMenuDesign.coral).copy(alpha = 0.15f),
-                                border = BorderStroke(
-                                    1.dp,
-                                    (if (recipe.canCraft) FieldMenuDesign.mint else FieldMenuDesign.coral).copy(alpha = 0.55f)
-                                )
+                            .heightIn(min = actionHeight())
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = if (recipe.canCraft) "READY" else "NEED PARTS",
-                                    color = if (recipe.canCraft) FieldMenuDesign.mint else FieldMenuDesign.coral,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                    text = recipe.name + if (recipe.isNew) "  · NEW" else "",
+                                    color = FieldMenuDesign.text,
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                                 )
                             }
+                            Text(
+                                text = tinkeringEffectSummary(recipe),
+                                color = secondaryText(),
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = if (expanded) 4 else 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = (if (recipe.canCraft) FieldMenuDesign.mint else FieldMenuDesign.coral).copy(alpha = 0.15f),
+                            border = BorderStroke(
+                                1.dp,
+                                (if (recipe.canCraft) FieldMenuDesign.mint else FieldMenuDesign.coral).copy(alpha = 0.55f)
+                            )
+                        ) {
+                            Text(
+                                text = if (recipe.canCraft) "READY" else "NEED PARTS",
+                                color = if (recipe.canCraft) FieldMenuDesign.mint else FieldMenuDesign.coral,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                            )
                         }
                     }
 

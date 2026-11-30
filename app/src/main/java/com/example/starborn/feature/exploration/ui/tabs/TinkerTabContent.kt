@@ -382,7 +382,7 @@ private fun TinkerModeToggle(
             selected = current == TinkerTabMode.SCHEMATICS,
             accentColor = accentColor,
             onClick = { onSelect(TinkerTabMode.SCHEMATICS) },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1.38f)
         )
         TinkerModeButton(
             label = "Scrap",
@@ -419,13 +419,21 @@ private fun TinkerModeButton(
         border = if (selected) BorderStroke(1.dp, accentColor) else null
     ) {
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 4.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleSmall,
-                color = if (selected) Color.White else Color.White.copy(alpha = 0.8f)
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontSize = 12.5.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
+                ),
+                color = if (selected) Color.White else Color.White.copy(alpha = 0.8f),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

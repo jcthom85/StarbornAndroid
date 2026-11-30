@@ -513,7 +513,7 @@
     "turn_start": "sfx_ui_confirm",
     "action_retreat": "ui_room_move",
     "sfx_button_toggle": "sfx_ui_button_click",
-    "sfx_rest_chime": "sfx_rest_chime",
+    "sfx_rest_chime": "stinger_rest_recovery",
     "sfx_bunk_light_on": "sfx_bunk_light_on",
     "sfx_bunk_light_off": "sfx_bunk_light_off",
     "sfx_loot_cache": "sfx_loot_cache",

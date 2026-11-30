@@ -1545,6 +1545,15 @@
         "symphonic",
         "finale"
       ]
+    },
+    {
+      "id": "stinger_rest_recovery",
+      "category": "stinger",
+      "priority": 6,
+      "gain": 0.9,
+      "fade_in_ms": 30,
+      "fade_out_ms": 400,
+      "duration_ms": 5155
     }
   ],
   "cues": [

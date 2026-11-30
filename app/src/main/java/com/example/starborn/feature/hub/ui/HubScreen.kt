@@ -18,6 +18,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Assignment
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -77,6 +79,7 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -118,7 +121,9 @@ fun HubScreen(
     onReturnToTitle: () -> Unit = {},
     modifier: Modifier = Modifier,
     saveFeedback: String? = null,
-    fieldMenuContent: (@Composable (MenuTab?, String?, () -> Unit) -> Unit)? = null
+    fieldMenuContent: (@Composable (MenuTab?, String?, () -> Unit) -> Unit)? = null,
+    returnRoomTitle: String? = null,
+    onReturnToRoom: (() -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(uiState.newlyUnlockedNodeId) {
@@ -163,7 +168,9 @@ fun HubScreen(
         onReturnToTitle = onReturnToTitle,
         modifier = modifier,
         saveFeedback = saveFeedback,
-        fieldMenuContent = fieldMenuContent
+        fieldMenuContent = fieldMenuContent,
+        returnRoomTitle = returnRoomTitle,
+        onReturnToRoom = onReturnToRoom
     )
 }
 
@@ -184,7 +191,9 @@ internal fun HubScreenContent(
     onReturnToTitle: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     saveFeedback: String? = null,
-    fieldMenuContent: (@Composable (MenuTab?, String?, () -> Unit) -> Unit)? = null
+    fieldMenuContent: (@Composable (MenuTab?, String?, () -> Unit) -> Unit)? = null,
+    returnRoomTitle: String? = null,
+    onReturnToRoom: (() -> Unit)? = null
 ) {
     val visualTheme = remember(uiState.hub?.id, uiState.hub?.worldId) {
         hubVisualTheme(uiState.hub?.id, uiState.hub?.worldId)
@@ -200,10 +209,21 @@ internal fun HubScreenContent(
         uiState.nodes.firstOrNull { it.id == uiState.selectedNodeId } ?: uiState.nodes.firstOrNull()
     }
 
+    var returningToRoom by remember(onReturnToRoom) { mutableStateOf(false) }
+    val triggerReturnToRoom: (() -> Unit)? = onReturnToRoom?.let { callback ->
+        {
+            if (!returningToRoom) {
+                returningToRoom = true
+                callback()
+            }
+        }
+    }
+
     BackHandler {
         when {
             menuVisible -> menuVisible = false
             uiState.lockedPrompt != null -> onLockedPromptDismiss()
+            triggerReturnToRoom != null -> triggerReturnToRoom()
             else -> Unit
         }
     }
@@ -212,6 +232,37 @@ internal fun HubScreenContent(
         modifier = modifier
             .fillMaxSize()
             .background(visualTheme.backdropColor)
+            .pointerInput(triggerReturnToRoom, menuVisible, uiState.lockedPrompt) {
+                if (triggerReturnToRoom == null || menuVisible || uiState.lockedPrompt != null) {
+                    return@pointerInput
+                }
+                val swipeThresholdPx = 88.dp.toPx()
+                var totalDragX = 0f
+                var triggered = false
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        totalDragX = 0f
+                        triggered = false
+                    },
+                    onDragEnd = {
+                        totalDragX = 0f
+                        triggered = false
+                    },
+                    onDragCancel = {
+                        totalDragX = 0f
+                        triggered = false
+                    },
+                    onHorizontalDrag = { _, dragAmount ->
+                        if (!triggered) {
+                            totalDragX += dragAmount
+                            if (totalDragX >= swipeThresholdPx) {
+                                triggered = true
+                                triggerReturnToRoom()
+                            }
+                        }
+                    }
+                )
+            }
     ) {
         Image(
             painter = backgroundPainter,
@@ -253,6 +304,13 @@ internal fun HubScreenContent(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    if (triggerReturnToRoom != null) {
+                        HubBackButton(
+                            onClick = triggerReturnToRoom,
+                            visualTheme = visualTheme,
+                            returnRoomTitle = returnRoomTitle
+                        )
+                    }
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(1.dp)
@@ -510,6 +568,36 @@ private fun HubHeader(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HubBackButton(
+    onClick: () -> Unit,
+    visualTheme: HubVisualTheme,
+    returnRoomTitle: String?,
+    modifier: Modifier = Modifier
+) {
+    val label = returnRoomTitle?.takeIf { it.isNotBlank() }?.let { "Return to $it" } ?: "Return to previous room"
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .size(width = 44.dp, height = 44.dp)
+            .testTag("hub-back-button")
+            .semantics { contentDescription = label },
+        shape = RoundedCornerShape(12.dp),
+        color = visualTheme.panelColor.copy(alpha = 0.90f),
+        border = BorderStroke(1.dp, visualTheme.accent.copy(alpha = 0.42f)),
+        shadowElevation = 6.dp
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = null,
+                tint = visualTheme.accent,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }
