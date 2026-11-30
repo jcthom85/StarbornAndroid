@@ -163,7 +163,7 @@
     "credit_reward": 25,
     "drops": [
       {
-        "id": "medkit_i",
+        "id": "medkit",
         "chance": 0.6
       },
       {
@@ -318,7 +318,7 @@
         "chance": 0.3
       },
       {
-        "id": "medkit_i",
+        "id": "medkit",
         "chance": 0.4
       }
     ],

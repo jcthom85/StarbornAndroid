@@ -387,6 +387,11 @@ fun ExplorationScreen(
     val areaEntry = uiState.areaEntry ?: hubAreaEntry
     var finishedAreaEntryId by rememberSaveable { mutableStateOf<Long?>(null) }
     val areaEntryActive = areaEntry != null && areaEntry.id != finishedAreaEntryId
+    val areaArrivalScale by animateFloatAsState(
+        targetValue = if (areaEntryActive && !uiState.settings.disableScreenshake) 1.055f else 1f,
+        animationSpec = tween(durationMillis = 720, easing = FastOutSlowInEasing),
+        label = "areaArrivalScale"
+    )
     val environmentSettings = rememberEnvironmentalSettings()
     val environmentMemory = remember { com.example.starborn.domain.environment.EnvironmentalSceneMemory() }
     val environmentSession by viewModel.environmentalSession.collectAsStateWithLifecycle()
@@ -438,7 +443,8 @@ fun ExplorationScreen(
     val gateRevealActive = gateReveal.active
     val scriptedTravelActive = uiState.roomTransition?.scriptedStyle != null
     val coroutineScope = rememberCoroutineScope()
-    val blockingOverlayActive = scriptedTravelActive || uiState.gladeBallAnimating || gateRevealActive || areaEntryActive || environmentalPreview || restRecoveryNotice != null ||
+    var showQuestPeek by remember { mutableStateOf(false) }
+    val blockingOverlayActive = showQuestPeek || scriptedTravelActive || uiState.gladeBallAnimating || gateRevealActive || areaEntryActive || environmentalPreview || restRecoveryNotice != null ||
         walkthroughVisible || uiState.isMenuOverlayVisible ||
             uiState.blockedPrompt != null || uiState.roomActionsVisible || uiState.roomObjectOffer != null || uiState.togglePrompt != null ||
             uiState.tuningPuzzle != null ||
@@ -776,6 +782,7 @@ fun ExplorationScreen(
             uiState.astraFacility != null -> viewModel.closeAstraFacility()
             uiState.isCatchLogVisible -> viewModel.closeCatchLog()
             uiState.isMilestoneGalleryVisible -> viewModel.closeMilestoneGallery()
+            showQuestPeek -> showQuestPeek = false
             uiState.isMapLegendVisible -> viewModel.closeMapLegend()
             uiState.isQuestLogVisible -> viewModel.closeQuestLog()
             uiState.questDetail != null -> viewModel.closeQuestDetails()
@@ -932,7 +939,8 @@ fun ExplorationScreen(
                         val remaining = 1f - bp
                         translationX = if (effectiveDisableScreenshake) 0f else enterX * size.width * 0.12f * remaining
                         translationY = if (effectiveDisableScreenshake) 0f else enterY * size.height * 0.12f * remaining
-                        scaleX = if (effectiveDisableScreenshake) 1f else 0.99f + (0.01f * bp)
+                        val baseScale = if (effectiveDisableScreenshake) 1f else 0.99f + (0.01f * bp)
+                        scaleX = baseScale * areaArrivalScale
                         scaleY = scaleX
                     },
                 contentScale = ContentScale.Crop
@@ -1203,6 +1211,17 @@ fun ExplorationScreen(
                         }
                     }
                 )
+
+                val hudTrackedQuest = uiState.questLogActive.firstOrNull { it.id == uiState.trackedQuestId }
+                    ?: uiState.questLogActive.firstOrNull()
+                if (!isRoomDark && hudTrackedQuest != null) {
+                    TrackedObjectivePill(
+                        quest = hudTrackedQuest,
+                        activeQuestCount = uiState.questLogActive.size,
+                        accentColor = actionAccentColor,
+                        onClick = { showQuestPeek = true }
+                    )
+                }
 
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -1968,7 +1987,11 @@ fun ExplorationScreen(
                 roomTransitionProgress.value, uiState.settings.disableScreenshake, Modifier.zIndex(125f))
         }
         if (areaEntryActive) {
-            AreaEntryOverlay(areaEntry.copy(region = areaEntry.region ?: uiState.currentHub?.title)) {
+            AreaEntryOverlay(
+                entry = areaEntry.copy(region = areaEntry.region ?: uiState.currentHub?.title),
+                accentColor = themeColor(activeTheme?.accent, Color(0xFF63E6FF)),
+                reducedMotion = effectiveDisableScreenshake || effectiveDisableFlashes
+            ) {
                 finishedAreaEntryId = areaEntry.id
                 if (areaEntry.id == hubAreaEntry?.id) onHubAreaEntryFinished()
             }
@@ -2158,6 +2181,26 @@ fun ExplorationScreen(
             )
         }
 
+        QuickQuestPeekOverlay(
+            visible = showQuestPeek,
+            trackedQuest = uiState.questLogActive.firstOrNull { it.id == uiState.trackedQuestId },
+            activeQuests = uiState.questLogActive,
+            accentColor = questAccentColor,
+            reducedMotion = uiState.settings.disableScreenshake,
+            onDismiss = { showQuestPeek = false },
+            onTrackQuest = { questId -> viewModel.toggleQuestTracking(questId) },
+            onOpenFullJournal = {
+                viewModel.selectMenuTab(MenuTab.JOURNAL)
+                viewModel.openMenuOverlay(MenuTab.JOURNAL)
+            },
+            onOpenQuestDetails = { questId ->
+                viewModel.selectMenuTab(MenuTab.JOURNAL)
+                viewModel.openMenuOverlay(MenuTab.JOURNAL)
+                viewModel.openQuestDetails(questId)
+            },
+            modifier = Modifier.zIndex(25f)
+        )
+
         QuestBannerOverlay(
             state = questPresentations,
             deferShowing = blockingOverlayActive || importantQuestPopupVisible,
@@ -2165,6 +2208,14 @@ fun ExplorationScreen(
             reducedMotion = uiState.settings.disableScreenshake,
             showPulse = !uiState.settings.disableFlashes,
             onObjectiveChecked = { viewModel.playQuestPresentationCue("quest_update") },
+            onOpenJournal = { questId ->
+                showQuestPeek = false
+                if (uiState.questLogActive.any { it.id == questId } && uiState.trackedQuestId != questId) {
+                    viewModel.toggleQuestTracking(questId)
+                }
+                viewModel.selectMenuTab(MenuTab.JOURNAL)
+                viewModel.openMenuOverlay(MenuTab.JOURNAL)
+            },
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
@@ -3091,6 +3142,7 @@ internal fun MenuOverlay(
                                 onShowQuestDetails(questId)
                             }
                         },
+                        onTrackQuest = onToggleQuestTracking,
                         onShowItemDetails = { item ->
                             openDetail(MenuDetailKind.INVENTORY_ITEM, id = item.id, item = item)
                         },
@@ -3941,6 +3993,7 @@ private fun MenuTabContentArea(
     resolveArmorItem: (String) -> Item?,
     onUseInventoryItem: (InventoryPreviewItemUi) -> Unit,
         onShowQuestDetails: (String) -> Unit,
+    onTrackQuest: ((String) -> Unit)? = null,
     onShowItemDetails: (InventoryPreviewItemUi) -> Unit,
     craftingViewModel: CraftingViewModel? = null,
     onTinkerTutorialStep: ((com.example.starborn.feature.crafting.TinkeringTutorialStep) -> Unit)? = null,
@@ -4000,7 +4053,8 @@ private fun MenuTabContentArea(
                 completedQuests = completedQuests,
                 accentColor = accentColor,
                 borderColor = borderColor,
-                onQuestSelected = onShowQuestDetails
+                onQuestSelected = onShowQuestDetails,
+                onTrackQuest = onTrackQuest
             )
             MenuTab.MAP -> MapTabContent(
                 objective = (trackedQuest ?: activeQuests.firstOrNull())?.let { it.currentObjective ?: it.stageDescription },
@@ -6513,11 +6567,16 @@ private fun FindPresenceChip(
                 modifier = Modifier.size(32.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(roomPresenceItemIconRes(detail, isEquipment)),
+                    val itemPainter = com.example.starborn.feature.exploration.ui.components.rememberItemIconPainter(
+                        itemId = itemId,
+                        fallbackType = detail,
+                        fallbackRes = roomPresenceItemIconRes(detail, isEquipment)
+                    )
+                    Image(
+                        painter = itemPainter,
                         contentDescription = null,
-                        tint = if (isEquipment) accentColor.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.78f),
-                        modifier = Modifier.size(17.dp)
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }

@@ -1281,7 +1281,7 @@
     "description": "Emergency medical storage. The emergency terminal hums softly over rows of supplies and an unlocked cryogenic locker.",
     "npcs": [],
     "items": [
-      "medkit_i"
+      "medkit"
     ],
     "enemies": [],
     "connections": {
@@ -2035,12 +2035,14 @@
       {
         "name": "blast door",
         "type": "generic",
-        "condition_unmet_message": "Three meters of solid steel. You aren't getting through this without authorization."
+        "condition_unmet_message": "Three meters of solid steel. You aren't getting through this without a Mine Access Badge.",
+        "action_event": "w1_checkpoint_door_inspect"
       },
       {
         "name": "console",
         "type": "generic",
-        "condition_unmet_message": "Access Denied. Liability score exceeds shift parameters."
+        "condition_unmet_message": "Access Denied — no valid Mine Access Badge detected. Check with Zeke at the Transit Checkpoint.",
+        "action_event": "w1_checkpoint_door_console"
       }
     ]
   },
@@ -2094,7 +2096,7 @@
       {
         "name": "windows",
         "type": "generic",
-        "condition_unmet_message": "Orange work lights mark each drill cage below. Nova's temporary badge now routes her toward Sector 4."
+        "condition_unmet_message": "Orange work lights mark each drill cage below. Logistics tracks every lift, every shift, and every quota from up here."
       }
     ],
     "npc_presence": [
@@ -2334,7 +2336,8 @@
       {
         "name": "scanner",
         "type": "generic",
-        "condition_unmet_message": "A retinal scanner. It does not care whether Boggs is sending you to work or to disappear."
+        "condition_unmet_message": "A Dominion retinal scanner glowing red. It won't clear the deep mine lift until Foreman Boggs authorizes your descent.",
+        "action_event": "w1_admin_elevator_scanner"
       },
       {
         "name": "cables",
@@ -2785,6 +2788,40 @@
         "requires_milestone": "ms_w2_pod_examined",
         "condition_unmet_message": "Hazard tape seals off the mineral drainage basin. Deep, stagnant runoff gathers beneath the safety beacons—too murky to fish without proper survival gear."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "landing_beacons",
+        "preset": "lighting.mine_beacon",
+        "intensity": 0.72,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.22,
+            "y": 0.28,
+            "radius": 0.16
+          },
+          {
+            "x": 0.78,
+            "y": 0.3,
+            "radius": 0.16
+          }
+        ]
+      },
+      {
+        "id": "landing_drip",
+        "preset": "legacy.cave_drip",
+        "intensity": 0.32,
+        "space": "viewport"
+      },
+      {
+        "id": "landing_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.18,
+        "space": "scene"
+      }
     ]
   },
   {
@@ -2817,7 +2854,35 @@
         "condition_unmet_message": "Empty and forgotten. A relic of a sector that ran dry years ago."
       }
     ],
-    "enemies": []
+    "enemies": [],
+    "environmental_effects": [
+      {
+        "id": "alpha_torches",
+        "preset": "lighting.mine_torchlight",
+        "intensity": 0.78,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.24,
+            "y": 0.36,
+            "radius": 0.18
+          },
+          {
+            "x": 0.74,
+            "y": 0.34,
+            "radius": 0.16
+          }
+        ]
+      },
+      {
+        "id": "alpha_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.22,
+        "space": "scene"
+      }
+    ]
   },
   {
     "id": "mine_shunt",
@@ -2871,6 +2936,35 @@
         "name": "support beams",
         "type": "generic",
         "condition_unmet_message": "Heavy timber and iron shoring groaning under canyon pressure."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "shunt_torch",
+        "preset": "lighting.mine_torchlight",
+        "intensity": 0.72,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.34,
+            "y": 0.38,
+            "radius": 0.19
+          }
+        ]
+      },
+      {
+        "id": "shunt_flicker",
+        "preset": "light.power_flicker",
+        "intensity": 0.18,
+        "space": "scene"
+      },
+      {
+        "id": "shunt_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.2,
+        "space": "scene"
       }
     ]
   },
@@ -2967,6 +3061,47 @@
         "completed_inspection_message": "The cart has already opened the western bulkhead.",
         "inspection_completion_event": "w1_cart_release"
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "junction_torches",
+        "preset": "lighting.mine_torchlight",
+        "intensity": 0.8,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.22,
+            "y": 0.35,
+            "radius": 0.18
+          },
+          {
+            "x": 0.78,
+            "y": 0.36,
+            "radius": 0.18
+          }
+        ]
+      },
+      {
+        "id": "junction_sparks",
+        "preset": "machinery.sparks",
+        "intensity": 0.22,
+        "space": "scene",
+        "emitters": [
+          {
+            "x": 0.52,
+            "y": 0.54,
+            "radius": 0.04
+          }
+        ]
+      },
+      {
+        "id": "junction_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.2,
+        "space": "scene"
+      }
     ]
   },
   {
@@ -3006,6 +3141,29 @@
         "description": "Inspect the demolished slag ore cart.",
         "inspect_message": "The heavy iron cart rests wedged into the twisted bulkhead frame, its slag payload scattered across the stone floor in a heap of gray dust."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "vault_torch",
+        "preset": "lighting.mine_torchlight",
+        "intensity": 0.75,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.3,
+            "radius": 0.2
+          }
+        ]
+      },
+      {
+        "id": "vault_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.24,
+        "space": "scene"
+      }
     ]
   },
   {
@@ -3038,6 +3196,34 @@
         "name": "motor",
         "type": "generic",
         "condition_unmet_message": "Overheated and leaking oil. It's a miracle it's still running."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "conveyor_lamps",
+        "preset": "lighting.mine_torchlight",
+        "intensity": 0.76,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.26,
+            "y": 0.32,
+            "radius": 0.17
+          },
+          {
+            "x": 0.72,
+            "y": 0.38,
+            "radius": 0.17
+          }
+        ]
+      },
+      {
+        "id": "conveyor_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.22,
+        "space": "scene"
       }
     ]
   },
@@ -3092,7 +3278,41 @@
         "type": "enemy",
         "message_locked": "A Dominion riot squad holds the checkpoint barricade. Clear the post to reach the western spur."
       }
-    }
+    },
+    "environmental_effects": [
+      {
+        "id": "checkpoint_beacons",
+        "preset": "lighting.mine_beacon",
+        "intensity": 0.72,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.2,
+            "y": 0.26,
+            "radius": 0.16
+          },
+          {
+            "x": 0.8,
+            "y": 0.26,
+            "radius": 0.16
+          }
+        ]
+      },
+      {
+        "id": "checkpoint_flicker",
+        "preset": "light.power_flicker",
+        "intensity": 0.2,
+        "space": "scene"
+      },
+      {
+        "id": "checkpoint_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.18,
+        "space": "scene"
+      }
+    ]
   },
   {
     "id": "mine_sifter",
@@ -3131,15 +3351,77 @@
         "type": "generic",
         "condition_unmet_message": "Flickering emergency lights, painting the room in staccato orange."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "sifter_lamps",
+        "preset": "lighting.mine_torchlight",
+        "intensity": 0.74,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.28,
+            "y": 0.3,
+            "radius": 0.18
+          },
+          {
+            "x": 0.74,
+            "y": 0.32,
+            "radius": 0.17
+          }
+        ]
+      },
+      {
+        "id": "sifter_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.36,
+        "space": "scene"
+      },
+      {
+        "id": "sifter_sparks",
+        "preset": "machinery.sparks",
+        "intensity": 0.24,
+        "space": "scene",
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.46,
+            "radius": 0.05
+          }
+        ]
+      }
     ]
   },
   {
     "id": "mine_gas",
     "environmental_effects": [
       {
-        "id": "toxic_haze",
+        "id": "toxic_gas",
         "preset": "atmosphere.gas",
-        "intensity": 0.4
+        "intensity": 0.55,
+        "space": "viewport"
+      },
+      {
+        "id": "gas_lamps",
+        "preset": "lighting.mine_torchlight",
+        "intensity": 0.68,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.28,
+            "y": 0.34,
+            "radius": 0.22
+          },
+          {
+            "x": 0.74,
+            "y": 0.36,
+            "radius": 0.2
+          }
+        ]
       }
     ],
     "env": "mine",
@@ -3151,7 +3433,7 @@
     "description_dark": "Unlit. The gas is louder than it looks: a cracked pipe hisses somewhere off to the left, and the air tastes of copper. Nova's respirator holds. Whatever else is in here, she cannot see it.",
     "npcs": [],
     "items": [
-      "medkit_i"
+      "medkit"
     ],
     "enemies": [],
     "connections": {
@@ -3210,6 +3492,40 @@
         "type": "generic",
         "condition_unmet_message": "A fresh collapse. You'll have to climb over the sharp edges to proceed."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "shoring_torches",
+        "preset": "lighting.mine_torchlight",
+        "intensity": 0.82,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.22,
+            "y": 0.38,
+            "radius": 0.19
+          },
+          {
+            "x": 0.76,
+            "y": 0.36,
+            "radius": 0.18
+          }
+        ]
+      },
+      {
+        "id": "shoring_drip",
+        "preset": "legacy.cave_drip",
+        "intensity": 0.34,
+        "space": "viewport"
+      },
+      {
+        "id": "shoring_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.22,
+        "space": "scene"
+      }
     ]
   },
   {
@@ -3243,6 +3559,44 @@
         "type": "generic",
         "condition_unmet_message": "Vibrating with a deep, subsonic rhythm."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "threshold_torch",
+        "preset": "lighting.mine_torchlight",
+        "intensity": 0.72,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.24,
+            "y": 0.42,
+            "radius": 0.18
+          }
+        ]
+      },
+      {
+        "id": "threshold_harmonic",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.7,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.74,
+            "y": 0.38,
+            "radius": 0.2
+          }
+        ]
+      },
+      {
+        "id": "threshold_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.16,
+        "space": "scene"
+      }
     ]
   },
   {
@@ -3270,6 +3624,34 @@
         "name": "pillar",
         "type": "generic",
         "condition_unmet_message": "A monolithic structure covered in symbols that seem to dance when you aren't looking."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "slope_harmonic",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.68,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.34,
+            "y": 0.36,
+            "radius": 0.18
+          },
+          {
+            "x": 0.64,
+            "y": 0.52,
+            "radius": 0.17
+          }
+        ]
+      },
+      {
+        "id": "slope_drip",
+        "preset": "legacy.cave_drip",
+        "intensity": 0.3,
+        "space": "viewport"
       }
     ]
   },
@@ -3304,6 +3686,34 @@
         "type": "generic",
         "condition_unmet_message": "Smoother than any metal you've ever felt."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "antechamber_glow",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.78,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.26,
+            "y": 0.38,
+            "radius": 0.2
+          },
+          {
+            "x": 0.74,
+            "y": 0.38,
+            "radius": 0.2
+          }
+        ]
+      },
+      {
+        "id": "antechamber_resonance",
+        "preset": "field.resonance",
+        "intensity": 0.22,
+        "space": "viewport"
+      }
     ]
   },
   {
@@ -3334,6 +3744,29 @@
         "name": "line",
         "type": "generic",
         "condition_unmet_message": "The rock has been atomized, leaving a seam so fine it's almost invisible."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "gap_glow",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.74,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.44,
+            "radius": 0.22
+          }
+        ]
+      },
+      {
+        "id": "gap_resonance",
+        "preset": "field.resonance",
+        "intensity": 0.2,
+        "space": "viewport"
       }
     ]
   },
@@ -3366,15 +3799,64 @@
         "type": "generic",
         "condition_unmet_message": "Light trapped in stone, shifting and pulsing in a rhythm you can almost hear."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "walkway_glow",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.72,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.26,
+            "y": 0.38,
+            "radius": 0.15
+          },
+          {
+            "x": 0.5,
+            "y": 0.34,
+            "radius": 0.16
+          },
+          {
+            "x": 0.74,
+            "y": 0.38,
+            "radius": 0.15
+          }
+        ]
+      },
+      {
+        "id": "walkway_motes",
+        "preset": "interior.dust_motes",
+        "intensity": 0.16,
+        "space": "scene"
+      }
     ]
   },
   {
     "id": "echo_heart",
     "environmental_effects": [
       {
-        "id": "resonance",
+        "id": "heart_resonance",
         "preset": "field.resonance",
-        "intensity": 0.23
+        "intensity": 0.42,
+        "space": "viewport"
+      },
+      {
+        "id": "heart_cradle_glow",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.88,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.44,
+            "radius": 0.26
+          }
+        ]
       }
     ],
     "env": "space",
@@ -3454,6 +3936,35 @@
         "requires_milestone_not_set": "ms_w1_echo_well_claimed",
         "condition_unmet_message": "The harmonic basin hums softly. Its surge has already steadied Nova's suit."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "well_glow",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.84,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.48,
+            "radius": 0.25
+          }
+        ]
+      },
+      {
+        "id": "well_mist",
+        "preset": "atmosphere.fog",
+        "intensity": 0.28,
+        "space": "viewport"
+      },
+      {
+        "id": "well_resonance",
+        "preset": "field.resonance",
+        "intensity": 0.24,
+        "space": "viewport"
+      }
     ]
   },
   {
@@ -3495,6 +4006,44 @@
         "requires_milestone_not_set": "ms_w1_echo_memory_claimed",
         "condition_unmet_message": "The surveyor lockbox stands open. Only the faded Dominion survey tag remains inside."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "memory_warm_pulse",
+        "preset": "lighting.mine_torchlight",
+        "intensity": 0.56,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.32,
+            "y": 0.42,
+            "radius": 0.18
+          }
+        ]
+      },
+      {
+        "id": "memory_harmonic",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.68,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.68,
+            "y": 0.4,
+            "radius": 0.18
+          }
+        ]
+      },
+      {
+        "id": "memory_resonance",
+        "preset": "field.resonance",
+        "intensity": 0.22,
+        "space": "viewport"
+      }
     ]
   },
   {
@@ -3533,7 +4082,36 @@
       {
         "name": "maintenance tunnel",
         "type": "generic",
-        "condition_unmet_message": "Red strobes mark the route. Containment doors are closing in sequence behind Nova."
+        "condition_unmet_message": "A sealed maintenance tunnel leading north. The emergency latch stays locked until the chamber calibration clears.",
+        "action_event": "w1_echo_exit_tunnel"
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "exit_beacons",
+        "preset": "lighting.mine_beacon",
+        "intensity": 0.78,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.26,
+            "y": 0.3,
+            "radius": 0.18
+          },
+          {
+            "x": 0.74,
+            "y": 0.3,
+            "radius": 0.18
+          }
+        ]
+      },
+      {
+        "id": "exit_mist",
+        "preset": "atmosphere.fog",
+        "intensity": 0.32,
+        "space": "viewport"
       }
     ]
   },
@@ -3647,7 +4225,7 @@
     "npcs": [],
     "items": [
       "medkit",
-      "medkit_i",
+      "medkit",
       "ration_pack"
     ],
     "enemies": [],
@@ -3767,7 +4345,7 @@
     "description": "A Dominion dampener and hovering security drone guard the fortified checkpoint. Floodlights sweep the access lane beneath an active alarm.",
     "npcs": [],
     "items": [
-      "medkit_i",
+      "medkit",
       "ration_pack"
     ],
     "enemies": [
@@ -3987,7 +4565,7 @@
       "guard_hank"
     ],
     "items": [
-      "medkit_i",
+      "medkit",
       "ration_pack",
       "scrap_metal",
       "battery"
@@ -4047,8 +4625,8 @@
     ],
     "items": [
       "nova_laser_blaster",
-      "medkit_i",
-      "medkit_i",
+      "medkit",
+      "medkit",
       "battery_pack",
       "starbar_crunch"
     ],
@@ -15861,7 +16439,7 @@
         "state_key": "spire_vent_crawl_pouch_opened",
         "items": [
           "wiring_bundle",
-          "medkit_i"
+          "medkit"
         ],
         "popup_title": "Maintenance Pouch",
         "already_open_message": "The utility pouch is empty.",

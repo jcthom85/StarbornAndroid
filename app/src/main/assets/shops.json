@@ -301,7 +301,6 @@
     },
     "sells": {
       "items": [
-        "medkit_i",
         "medkit",
         "herbal_poultice",
         "burn_salve",
@@ -311,25 +310,13 @@
         "power_cell",
         "scrap_metal",
         "wiring_bundle",
-        "focusing_lens",
         "ration_soup"
       ],
       "rules": {
         "types_in": [],
         "subtypes_in": []
       },
-      "gates": {
-        "medkit": {
-          "milestones": [
-            "ms_w1_mq03_complete"
-          ]
-        },
-        "focusing_lens": {
-          "milestones": [
-            "ms_w1_mq02_complete"
-          ]
-        }
-      }
+      "gates": {}
     },
     "buys": {
       "accept_types": [
@@ -385,7 +372,6 @@
     },
     "sells": {
       "items": [
-        "medkit_i",
         "medkit",
         "ration_pack",
         "pulse_grenade",
@@ -841,7 +827,6 @@
         "ration_pack",
         "herbal_poultice",
         "antidote_flask",
-        "medkit_i",
         "medkit",
         "battery_pack",
         "ballistic_weave",

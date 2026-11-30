@@ -28,7 +28,12 @@ internal fun DrawScope.drawLocalizedLighting(
     if (style != "canopy") effect.emitters.forEachIndexed { index, source ->
         val motion = localizedLightMotion(style, time, effect.seed, index, animate)
         val radius = sw * source.radius
-        pool(point(source.x, source.y), radius * motion.scaleX, radius * .8f * motion.scaleY, motion.strength)
+        val center = point(source.x, source.y)
+        pool(center, radius * motion.scaleX, radius * .8f * motion.scaleY, motion.strength)
+        if (style == "torchlight") {
+            val coreOffset = if (animate) Offset(radius * .04f * motion.x, -radius * .06f * (motion.strength - .7f)) else Offset.Zero
+            pool(center + coreOffset, radius * .38f * motion.scaleX, radius * .44f * motion.scaleY, (motion.strength * .72f).coerceIn(0f, 1f))
+        }
     }
     effect.lightSurfaces.forEach { surface ->
         path.reset()

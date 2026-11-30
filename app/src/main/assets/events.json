@@ -1048,7 +1048,7 @@
           },
           {
             "type": "give_item",
-            "item_id": "medkit_i",
+            "item_id": "medkit",
             "quantity": 1
           },
           {
@@ -1351,6 +1351,34 @@
       {
         "type": "show_message",
         "message": "The cache holds old resistance grenades and names scratched into the lid."
+      }
+    ]
+  },
+  {
+    "id": "w1_sq01_open_rebel_cache_early",
+    "description": "Records opening the hidden rebel cache before starting Scrapper's quest.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_sq01_open_rebel_cache"
+    },
+    "conditions": [
+      {
+        "type": "quest_not_started",
+        "quest_id": "w1_sq01"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w1_sq01_cache_opened"
+      }
+    ],
+    "actions": [
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w1_sq01_cache_opened"
+      },
+      {
+        "type": "show_message",
+        "message": "The cache holds an old resistance grenade—and names scratched into the lid. Someone on Trade Row might know whose stash this was."
       }
     ]
   },
@@ -2451,7 +2479,7 @@
           },
           {
             "type": "give_item",
-            "item_id": "medkit_i",
+            "item_id": "medkit",
             "quantity": 2
           },
           {
@@ -13528,7 +13556,7 @@
     "actions": [
       {
         "type": "give_item",
-        "item_id": "medkit_i",
+        "item_id": "medkit",
         "quantity": 2
       },
       {
@@ -18061,7 +18089,7 @@
       },
       {
         "type": "give_item",
-        "item_id": "medkit_i",
+        "item_id": "medkit",
         "quantity": 1
       },
       {
@@ -18149,7 +18177,7 @@
       },
       {
         "type": "give_item",
-        "item_id": "medkit_i",
+        "item_id": "medkit",
         "quantity": 1
       },
       {
@@ -18179,7 +18207,7 @@
       },
       {
         "type": "give_item",
-        "item_id": "medkit_i",
+        "item_id": "medkit",
         "quantity": 2
       },
       {
@@ -18224,7 +18252,7 @@
       },
       {
         "type": "give_item",
-        "item_id": "medkit_i",
+        "item_id": "medkit",
         "quantity": 1
       },
       {
@@ -18302,7 +18330,7 @@
       },
       {
         "type": "give_item",
-        "item_id": "medkit_i",
+        "item_id": "medkit",
         "quantity": 1
       },
       {
@@ -19553,5 +19581,110 @@
         "npc": "line:w6_patrol_step_1"
       }
     ]
+  },
+  {
+    "id": "w1_checkpoint_door_console_cleared",
+    "description": "Blast Door A console reflects valid Mine Access Badge clearance.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_checkpoint_door_console"
+    },
+    "conditions": [
+      {
+        "type": "has_item",
+        "item_id": "mine_access_badge"
+      }
+    ],
+    "actions": [
+      {
+        "type": "show_message",
+        "message": "The console chirps green against your Mine Access Badge — temporary shift override logged. The north seal is disengaged."
+      }
+    ],
+    "repeatable": true
+  },
+  {
+    "id": "w1_checkpoint_door_inspect_cleared",
+    "description": "Blast Door A reflects valid Mine Access Badge clearance.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_checkpoint_door_inspect"
+    },
+    "conditions": [
+      {
+        "type": "has_item",
+        "item_id": "mine_access_badge"
+      }
+    ],
+    "actions": [
+      {
+        "type": "show_message",
+        "message": "Three meters of scarred alloy. Your Mine Access Badge holds the seal disengaged — the passage north is clear."
+      }
+    ],
+    "repeatable": true
+  },
+  {
+    "id": "w1_admin_elevator_scanner_cleared",
+    "description": "Elevator Lobby scanner reflects Foreman Boggs' descent authorization.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_admin_elevator_scanner"
+    },
+    "conditions": [
+      {
+        "type": "milestone",
+        "milestone": "ms_w1_mq03_bogs_talked"
+      }
+    ],
+    "actions": [
+      {
+        "type": "show_message",
+        "message": "The retinal scanner holds a steady green chime. Foreman Boggs' authorization and Zeke's override keep the deep mine lift unlocked."
+      }
+    ],
+    "repeatable": true
+  },
+  {
+    "id": "w1_echo_exit_tunnel_active",
+    "description": "Emergency Exit maintenance tunnel reflects active containment lockdown.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_echo_exit_tunnel"
+    },
+    "conditions": [
+      {
+        "type": "milestone",
+        "milestone": "ms_w1_mq03_complete"
+      }
+    ],
+    "actions": [
+      {
+        "type": "show_message",
+        "message": "Red strobes mark the route. Containment doors are closing in sequence behind Nova — head north."
+      }
+    ],
+    "repeatable": true
+  },
+  {
+    "id": "w1_loot_shower_drain_empty",
+    "description": "Post-loot inspection of the Shared Showers drainage grate.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_loot_shower_drain"
+    },
+    "conditions": [
+      {
+        "type": "milestone",
+        "milestone": "ms_w1_pit_showers_looted"
+      }
+    ],
+    "actions": [
+      {
+        "type": "show_message",
+        "message": "The drain trap is empty. Only warm mist rises through the grate."
+      }
+    ],
+    "repeatable": true
   }
 ]

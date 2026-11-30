@@ -51,7 +51,8 @@ class AudioRouter(
         suppressMusic: Boolean = false,
         hubNodeId: String? = null,
         worldId: String? = null,
-        musicOverride: String? = null
+        musicOverride: String? = null,
+        fadeOverrideMs: Long? = null
     ): List<AudioCommand> {
         val commands = mutableListOf<AudioCommand>()
 
@@ -79,20 +80,22 @@ class AudioRouter(
 
         if (desiredMusic != currentMusic) {
             currentMusic?.let { prev ->
+                val baseOut = trackMetadata(prev)?.fadeOutMs ?: defaultFadeMs
                 commands += AudioCommand.Stop(
                     AudioCueType.MUSIC,
                     prev,
-                    fadeMs = trackMetadata(prev)?.fadeOutMs ?: defaultFadeMs
+                    fadeMs = fadeOverrideMs?.let { maxOf(baseOut, it) } ?: baseOut
                 )
             }
             desiredMusic?.let { next ->
                 val meta = trackMetadata(next)
                 val suiteMeta = resolvedSuiteId?.let { catalog?.suite(it) }
+                val baseIn = suiteMeta?.fadeInMs ?: meta?.fadeInMs ?: defaultFadeMs
                 commands += AudioCommand.Play(
                     AudioCueType.MUSIC,
                     next,
                     loop = meta?.loop ?: true,
-                    fadeMs = suiteMeta?.fadeInMs ?: meta?.fadeInMs ?: defaultFadeMs,
+                    fadeMs = fadeOverrideMs?.let { maxOf(baseIn, it + 150L) } ?: baseIn,
                     gain = meta?.gain ?: 1f,
                     loopStartMs = meta?.loopStartMs,
                     loopEndMs = meta?.loopEndMs
@@ -108,20 +111,22 @@ class AudioRouter(
         if (desiredAmbientSet != currentAmbientLayers) {
             val toStop = currentAmbientLayers - desiredAmbientSet
             toStop.forEach { cue ->
+                val baseOut = trackMetadata(cue)?.fadeOutMs ?: defaultFadeMs
                 commands += AudioCommand.Stop(
                     AudioCueType.AMBIENT,
                     cue,
-                    fadeMs = trackMetadata(cue)?.fadeOutMs ?: defaultFadeMs
+                    fadeMs = fadeOverrideMs?.let { maxOf(baseOut, it) } ?: baseOut
                 )
             }
             val toStart = combinedAmbientLayers.filterNot { currentAmbientLayers.contains(it) }
             toStart.forEach { cue ->
                 val meta = trackMetadata(cue)
+                val baseIn = meta?.fadeInMs ?: defaultFadeMs
                 commands += AudioCommand.Play(
                     AudioCueType.AMBIENT,
                     cue,
                     loop = meta?.loop ?: true,
-                    fadeMs = meta?.fadeInMs ?: defaultFadeMs,
+                    fadeMs = fadeOverrideMs?.let { maxOf(baseIn, it + 150L) } ?: baseIn,
                     gain = meta?.gain ?: 0.85f
                 )
             }

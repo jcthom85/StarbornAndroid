@@ -771,21 +771,61 @@ fun InventoryItemDetailsContent(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = stageTint.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, stageTint.copy(alpha = 0.45f))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = categoryLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.7.sp
-                        ),
-                        color = stageTint,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = stageTint.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, stageTint.copy(alpha = 0.45f))
+                    ) {
+                        Text(
+                            text = categoryLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.7.sp
+                            ),
+                            color = stageTint,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                    if (item.isCookedMeal()) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = Color(0xFF4CAF50).copy(alpha = 0.22f),
+                            border = BorderStroke(1.dp, Color(0xFF81C784).copy(alpha = 0.65f))
+                        ) {
+                            Text(
+                                text = "MEAL",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.7.sp
+                                ),
+                                color = Color(0xFFA5D6A7),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    } else if (item.isCombatSnack()) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = Color(0xFFFF9800).copy(alpha = 0.22f),
+                            border = BorderStroke(1.dp, Color(0xFFFFB74D).copy(alpha = 0.65f))
+                        ) {
+                            Text(
+                                text = "SNACK",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.7.sp
+                                ),
+                                color = Color(0xFFFFCC80),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
                 }
             }
 
@@ -922,12 +962,13 @@ private fun InventoryPreviewItemUi.isCombatSnack(): Boolean {
 }
 
 private fun InventoryPreviewItemUi.isCookedMeal(): Boolean {
+    if (isPreparedMeal) return true
     val lowerId = id.lowercase(Locale.getDefault())
     return type.equals("consumable", ignoreCase = true) &&
-        (lowerId.contains("stew") || lowerId.contains("broth") || lowerId.contains("ramen") ||
-         lowerId.contains("delight") || lowerId.contains("brisket") || lowerId.contains("feast") ||
-         lowerId.contains("fillet") || lowerId.contains("tonic") || lowerId.contains("consomme") ||
-         lowerId.contains("skewer") || lowerId.contains("soup"))
+        (lowerId == "ration_pack" || lowerId.contains("stew") || lowerId.contains("broth") ||
+         lowerId.contains("ramen") || lowerId.contains("delight") || lowerId.contains("brisket") ||
+         lowerId.contains("feast") || lowerId.contains("fillet") || lowerId.contains("tonic") ||
+         lowerId.contains("consomme") || lowerId.contains("skewer") || lowerId.contains("soup"))
 }
 
 private fun InventoryPreviewItemUi.isIngredientOrFish(): Boolean {

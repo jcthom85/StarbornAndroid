@@ -71,7 +71,7 @@
   {
     "id": "tideglass_delight",
     "name": "Tideglass Delight",
-    "description": "A delicate, glowing swamp dish that restores health and sharpens sensory reflexes. Restores 100 HP to one ally. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: accuracy +6 for 3 turns to one ally.",
+    "description": "A delicate, glowing swamp dish that restores health and sharpens sensory reflexes. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: accuracy +6 for 3 turns to one ally.",
     "type": "consumable",
     "value": 300,
     "rarity": "rare",
@@ -294,7 +294,7 @@
   {
     "id": "herbal_poultice",
     "name": "Herbal Poultice",
-    "description": "Restores up to 45 HP to one ally. In combat, also clears Discord, which reduces outgoing damage.",
+    "description": "A soothing field compress made from local herbs. Restores HP to one ally and clears Discord in combat.",
     "type": "consumable",
     "value": 60,
     "rarity": "common",
@@ -327,7 +327,7 @@
   {
     "id": "burn_salve",
     "name": "Cooling Burn Salve",
-    "description": "Restores up to 35 HP to one ally. In combat, also clears Meltdown, the burning status.",
+    "description": "Cooling gel formulated for thermal burns. Restores HP to one ally and clears Meltdown in combat.",
     "type": "consumable",
     "value": 90,
     "rarity": "common",
@@ -1590,10 +1590,11 @@
   {
     "id": "medkit",
     "name": "Medkit",
-    "description": "A field trauma kit with bio-sealant, antiseptic spray, and pressure bandages. Restores 75 HP to one ally.",
+    "description": "A field trauma kit with bio-sealant, antiseptic spray, and pressure bandages.",
     "aliases": [
       "medkit",
-      "first aid"
+      "first aid",
+      "basic medkit"
     ],
     "type": "consumable",
     "value": 25,
@@ -1812,7 +1813,7 @@
       "nova rations"
     ],
     "type": "consumable",
-    "description": "Vacuum-sealed yeast paste, chewable glucose blocks, and electrolyte pouches. Restores 35 HP to all allies. Eat before combat for a three-battle party meal bonus and your serving companion's perk.",
+    "description": "Vacuum-sealed yeast paste, chewable glucose blocks, and electrolyte pouches. Eat before combat for a three-battle party meal bonus and your serving companion's perk.",
     "value": 35,
     "buy_price": 70,
     "effect": {
@@ -1872,7 +1873,7 @@
   {
     "id": "spicy_ramen",
     "name": "Spicy Ramen",
-    "description": "A piping bowl of noodles in fiery red broth. Restores 100 HP to one ally. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: speed +5 for 2 turns to one ally.",
+    "description": "A piping bowl of noodles in fiery red broth. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: speed +5 for 2 turns to one ally.",
     "type": "consumable",
     "value": 55,
     "buy_price": 110,
@@ -2168,7 +2169,7 @@
   {
     "id": "celestial_fillet",
     "name": "Celestial Fillet",
-    "description": "Seared void ray fillet with wild herbs. Restores 150 HP to one ally. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: focus +12 for 3 turns; crit +8 for 3 turns to one ally.",
+    "description": "Seared void ray fillet with wild herbs. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: focus +12 for 3 turns; crit +8 for 3 turns to one ally.",
     "type": "consumable",
     "value": 240,
     "buy_price": 480,
@@ -2193,7 +2194,7 @@
   {
     "id": "chronos_stew",
     "name": "Chronos Stew",
-    "description": "Quicksilver broth with noodles. Restores 130 HP to one ally. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: speed +8 for 3 turns; resist +15 for 3 turns to one ally.",
+    "description": "Quicksilver broth with noodles. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: speed +8 for 3 turns; resist +15 for 3 turns to one ally.",
     "type": "consumable",
     "value": 210,
     "buy_price": 420,
@@ -2228,7 +2229,7 @@
   {
     "id": "ration_soup",
     "name": "Ration Soup",
-    "description": "A warmed ration broth with enough herbs to taste alive. Restores 60 HP to one ally. Eat before combat for a three-battle party meal bonus (+3 Defense) and your serving companion's perk. In combat: Defense +3 for 2 turns to one ally.",
+    "description": "A warmed ration broth with enough herbs to taste alive. Eat before combat for a three-battle party meal bonus (+3 Defense) and your serving companion's perk. In combat: Defense +3 for 2 turns to one ally.",
     "type": "consumable",
     "value": 45,
     "buy_price": 90,
@@ -2249,7 +2250,7 @@
   {
     "id": "glowfish_broth",
     "name": "Glowfish Broth",
-    "description": "Mineral-rich fish broth that steadies the hands. Restores 80 HP to one ally. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: accuracy +5 for 2 turns to one ally.",
+    "description": "Mineral-rich fish broth that steadies the hands. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: accuracy +5 for 2 turns to one ally.",
     "type": "consumable",
     "value": 75,
     "buy_price": 150,
@@ -2269,7 +2270,7 @@
   {
     "id": "resonance_carp_stew",
     "name": "Resonance Carp Stew",
-    "description": "A rich, warming stew that settles the pulse. Restores 120 HP to one ally. Eat before combat for a three-battle party meal bonus and your serving companion’s perk. In battle, uses that ally’s turn.",
+    "description": "A rich, warming stew that settles the pulse. Eat before combat for a three-battle party meal bonus and your serving companion’s perk. In battle, uses that ally’s turn.",
     "type": "consumable",
     "value": 120,
     "buy_price": 240,
@@ -2289,7 +2290,7 @@
   {
     "id": "chime_minnow_broth",
     "name": "Chime Minnow Broth",
-    "description": "A clear broth that rings softly in the cup. Restores 90 HP to one ally. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: luck +8 for 2 turns to one ally.",
+    "description": "A clear broth that rings softly in the cup. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: luck +8 for 2 turns to one ally.",
     "type": "consumable",
     "value": 145,
     "buy_price": 290,
@@ -2309,7 +2310,7 @@
   {
     "id": "stellarium_eel_skewer",
     "name": "Stellarium Eel Skewer",
-    "description": "Charred runoff eel glazed with pepper oil. Restores 100 HP to one ally. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: defense +5 for 2 turns to one ally.",
+    "description": "Charred runoff eel glazed with pepper oil. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: defense +5 for 2 turns to one ally.",
     "type": "consumable",
     "value": 115,
     "buy_price": 230,
@@ -2329,7 +2330,7 @@
   {
     "id": "frequency_tetra_consomme",
     "name": "Frequency Tetra Consomme",
-    "description": "A clear, peppery broth that sharpens focus and steadies the hands. Restores 140 HP to one ally. Eat before combat for a three-battle party meal bonus and your serving companion’s perk. In battle, uses that ally’s turn.",
+    "description": "A clear, peppery broth that sharpens focus and steadies the hands. Eat before combat for a three-battle party meal bonus and your serving companion’s perk. In battle, uses that ally’s turn.",
     "type": "consumable",
     "value": 190,
     "buy_price": 380,
@@ -2617,7 +2618,7 @@
   {
     "id": "painkillers",
     "name": "Neural Stabilizer",
-    "description": "A fast-acting neural dampener. Restores 35 HP and clears Silence, Confuse, and Jammed from one ally in combat.",
+    "description": "A fast-acting neural dampener. Restores HP and clears Silence, Confuse, and Jammed from one ally in combat.",
     "type": "medicine",
     "value": 15,
     "buy_price": 35,
@@ -2982,12 +2983,12 @@
   },
   {
     "id": "medkit_i",
-    "name": "Medkit I",
+    "name": "Medkit",
     "aliases": [
       "medkit i",
       "basic medkit"
     ],
-    "description": "A compact Dominion first-aid pack stocked with bio-sealant, antiseptic spray, and trauma dressing. Restores 75 HP to one ally.",
+    "description": "A compact Dominion first-aid pack stocked with bio-sealant, antiseptic spray, and trauma dressing.",
     "type": "consumable",
     "value": 25,
     "buy_price": 50,
@@ -3660,7 +3661,7 @@
   {
     "id": "foundry_smoked_brisket",
     "name": "Foundry Smoked Brisket",
-    "description": "Dense beast cuts cured over furnace heat. Restores 160 HP to one ally. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: strength +7 for 3 turns to one ally.",
+    "description": "Dense beast cuts cured over furnace heat. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: strength +7 for 3 turns to one ally.",
     "type": "consumable",
     "value": 140,
     "buy_price": 280,
@@ -3680,7 +3681,7 @@
   {
     "id": "orbital_glimmer_tonic",
     "name": "Orbital Glimmer Tonic",
-    "description": "An effervescent station infusion brewed with chime minnows and fresh herbs. Restores 140 HP to one ally. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: speed +6 for 3 turns; focus +6 for 3 turns to one ally.",
+    "description": "An effervescent station infusion brewed with chime minnows and fresh herbs. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: speed +6 for 3 turns; focus +6 for 3 turns to one ally.",
     "type": "consumable",
     "value": 150,
     "buy_price": 300,
@@ -3705,7 +3706,7 @@
   {
     "id": "source_astral_feast",
     "name": "Source Astral Feast",
-    "description": "A master campfire banquet infused with harmonic resonance and fiery spice. Restores 250 HP to all allies. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: strength +6 for 3 turns; defense +6 for 3 turns; agility +6 for 3 turns; focus +6 for 3 turns to all allies.",
+    "description": "A master campfire banquet infused with harmonic resonance and fiery spice. Eat before combat for a three-battle party meal bonus and your serving companion's perk. In combat: strength +6 for 3 turns; defense +6 for 3 turns; agility +6 for 3 turns; focus +6 for 3 turns to all allies.",
     "type": "consumable",
     "value": 300,
     "buy_price": 600,

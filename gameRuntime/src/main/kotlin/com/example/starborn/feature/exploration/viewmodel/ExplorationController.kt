@@ -143,6 +143,9 @@ private const val DEFAULT_NEW_GAME_FADE_MILLIS = 5000
 private const val MILESTONE_BAND_LIMIT = 3
 private const val FULL_MAP_COLUMNS = 16
 private const val FULL_MAP_ROWS = 8
+private const val DIALOGUE_MUSIC_FADE_OUT_MS = 1_600L
+private const val DIALOGUE_MUSIC_BREATH_MS = 250L
+private const val DIALOGUE_MUSIC_FADE_IN_MS = 1_500L
 private const val EVENT_ANNOUNCEMENT_ACCENT = 0xFF7BE4FF
 private const val STELLARIUM_GENERATOR_ROOM_ID = "mine_junction"
 private const val STELLARIUM_ENV_ID = "mine"
@@ -328,6 +331,7 @@ class ExplorationController(
             .filterValues { it > 0 }
             .map { (id, qty) ->
                 val item = inventoryService.itemDetail(id)
+                val preparedMeal = item?.let { craftingService.isPreparedMeal(it.id) } ?: false
                 InventoryPreviewItemUi(
                     id = item?.id ?: id,
                     name = item?.name ?: inventoryService.itemDisplayName(id),
@@ -336,7 +340,8 @@ class ExplorationController(
                     description = item?.description,
                     effect = item?.effect,
                     equipment = item?.equipment,
-                    combatOnly = item?.let { com.example.starborn.domain.inventory.FieldItemRules.isCombatOnly(it, craftingService.isPreparedMeal(it.id)) } ?: false
+                    combatOnly = item?.let { com.example.starborn.domain.inventory.FieldItemRules.isCombatOnly(it, preparedMeal) } ?: false,
+                    isPreparedMeal = preparedMeal
                 )
             }
             .sortedBy { it.name.lowercase(Locale.getDefault()) }
@@ -747,6 +752,7 @@ class ExplorationController(
     private var cinematicMusicActive: Boolean = false
     private var dialogueMusicActive: Boolean = false
     private var dialogueMusicPersistent: Boolean = false
+    private var dialogueMusicTransitionJob: Job? = null
     private var initialFadePrimed: Boolean = startWithBlackScreen
     private val pendingFadeCallbacks: MutableMap<Long, () -> Unit> = mutableMapOf()
     private var initialFadeCompletionJob: Job? = null
@@ -794,6 +800,8 @@ class ExplorationController(
 
     private fun handleAudioLayerCommand(command: AudioLayerCommandSpec) {
         if (command.context.equals("restore", ignoreCase = true)) {
+            dialogueMusicTransitionJob?.cancel()
+            dialogueMusicTransitionJob = null
             dialogueMusicActive = false
             dialogueMusicPersistent = false
             playRoomAudio(sessionStore.state.value.hubId, _uiState.value.currentRoom?.id)
@@ -801,6 +809,8 @@ class ExplorationController(
         }
         val layerType = command.layer?.let(::parseAudioLayer) ?: return
         if (layerType == AudioCueType.MUSIC) {
+            dialogueMusicTransitionJob?.cancel()
+            dialogueMusicTransitionJob = null
             dialogueMusicActive = true
             dialogueMusicPersistent = command.context.equals("persist", ignoreCase = true)
         }
@@ -816,17 +826,57 @@ class ExplorationController(
     }
 
     private fun playDialogueMusic(cue: String, persistent: Boolean = false) {
-        if (cue.isBlank()) return
+        val trimmed = cue.trim()
+        if (trimmed.isEmpty()) return
         if (_uiState.value.roomTransition?.scriptedStyle != null) return
+        dialogueMusicTransitionJob?.cancel()
+        dialogueMusicTransitionJob = null
         dialogueMusicActive = true
         dialogueMusicPersistent = persistent
-        emitAudioCommands(
-            audioRouter.commandsForLayerOverride(
-                AudioCueType.MUSIC,
-                cueId = cue,
-                loop = true
+        if (trimmed.equals("fade_out", ignoreCase = true) ||
+            trimmed.equals("silence", ignoreCase = true) ||
+            trimmed.equals("stop", ignoreCase = true) ||
+            trimmed.equals("none", ignoreCase = true)
+        ) {
+            emitAudioCommands(
+                audioRouter.commandsForLayerOverride(
+                    AudioCueType.MUSIC,
+                    stop = true,
+                    fadeMs = DIALOGUE_MUSIC_FADE_OUT_MS
+                )
             )
+            return
+        }
+        val stopCommands = audioRouter.commandsForLayerOverride(
+            AudioCueType.MUSIC,
+            stop = true,
+            fadeMs = DIALOGUE_MUSIC_FADE_OUT_MS
         )
+        if (stopCommands.isNotEmpty()) {
+            emitAudioCommands(stopCommands)
+            dialogueMusicTransitionJob = viewModelScope.launch(dispatchers.main) {
+                delay(DIALOGUE_MUSIC_FADE_OUT_MS + DIALOGUE_MUSIC_BREATH_MS)
+                dialogueMusicTransitionJob = null
+                if (!dialogueMusicActive && !dialogueMusicPersistent) return@launch
+                emitAudioCommands(
+                    audioRouter.commandsForLayerOverride(
+                        AudioCueType.MUSIC,
+                        cueId = trimmed,
+                        loop = true,
+                        fadeMs = DIALOGUE_MUSIC_FADE_IN_MS
+                    )
+                )
+            }
+        } else {
+            emitAudioCommands(
+                audioRouter.commandsForLayerOverride(
+                    AudioCueType.MUSIC,
+                    cueId = trimmed,
+                    loop = true,
+                    fadeMs = DIALOGUE_MUSIC_FADE_IN_MS
+                )
+            )
+        }
     }
 
     private fun parseAudioLayer(raw: String): AudioCueType? {
@@ -860,6 +910,8 @@ class ExplorationController(
         }
     }
 
+    private var lastAudioHubNodeId: String? = null
+
     private fun playRoomAudio(hubId: String?, roomId: String?) {
         // The cinematic owns the music layer until its playback has actually ended.
         if (cinematicMusicActive && _uiState.value.cinematic != null) return
@@ -874,6 +926,10 @@ class ExplorationController(
             weatherId?.takeIf { it.isNotBlank() }?.let { add(it.lowercase(Locale.getDefault())) }
         }
         val hubNodeId = roomId?.let { nodeIdByRoomId[it] }
+        val isNodeTransition = hubNodeId != null && lastAudioHubNodeId != null && hubNodeId != lastAudioHubNodeId
+        if (hubNodeId != null) {
+            lastAudioHubNodeId = hubNodeId
+        }
         val worldId = sessionStore.state.value.worldId
         val musicOverride = resolveRoomMusicOverride(hubNodeId)
         emitAudioCommands(
@@ -885,7 +941,8 @@ class ExplorationController(
                 suppressMusic = suppressMusic,
                 hubNodeId = hubNodeId,
                 worldId = worldId,
-                musicOverride = musicOverride
+                musicOverride = musicOverride,
+                fadeOverrideMs = if (isNodeTransition || _uiState.value.areaEntry != null) 1_350L else null
             )
         )
     }
@@ -918,7 +975,9 @@ class ExplorationController(
         message: String,
         accentColor: Long = EVENT_ANNOUNCEMENT_ACCENT,
         eyebrow: String? = null,
-        items: List<String> = emptyList()
+        items: List<String> = emptyList(),
+        portraitPath: String? = null,
+        badge: String? = null
     ) {
         viewModelScope.launch(dispatchers.main) {
             val announcement = EventAnnouncementUi(
@@ -927,7 +986,9 @@ class ExplorationController(
                 message = message,
                 accentColor = accentColor,
                 eyebrow = eyebrow?.takeIf { it.isNotBlank() },
-                items = items.filter { it.isNotBlank() }
+                items = items.filter { it.isNotBlank() },
+                portraitPath = portraitPath?.takeIf { it.isNotBlank() },
+                badge = badge?.takeIf { it.isNotBlank() }
             )
             if (_uiState.value.eventAnnouncement == null) {
                 _uiState.update { it.copy(eventAnnouncement = announcement) }
@@ -1289,14 +1350,37 @@ class ExplorationController(
             sessionStore.setInventory(inventoryService.snapshot())
             sessionStore.setEquippedArmor(memberId, armor)
         }
-        val displayName = charactersById[memberId]?.name
+        val character = charactersById[memberId]
+        val displayName = character?.name
             ?: memberId.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
-        val message = "${displayName.ifBlank { "New party member" }} joined the party."
-        postStatus(message)
+        val normalizedId = memberId.trim().lowercase(Locale.ROOT)
+        val statusText = "${displayName.ifBlank { "New party member" }} joined the party."
+        val (roleBadge, accent, joinFlavor) = when (normalizedId) {
+            "zeke" -> Triple(
+                "Guard Breaker · Logistics",
+                0xFFFFC857L,
+                "Zeke joined the party. Brings heavy guard-breaking strikes and steady field resilience."
+            )
+            "orion" -> Triple(
+                "Harmonic Support · Sanctuary",
+                0xFF63E6FFL,
+                "Orion joined the party. Channels Source harmonics to mend allies and steady the squad."
+            )
+            "gh0st" -> Triple(
+                "Recon · Tactical",
+                0xFFA78BFAL,
+                "Gh0st joined the party. Strikes fast from the shadows with precision debuffs and tactical utility."
+            )
+            else -> Triple(null, EVENT_ANNOUNCEMENT_ACCENT, statusText)
+        }
+        postStatus(statusText)
         enqueueEventAnnouncement(
-            title = null,
-            message = message,
-            accentColor = EVENT_ANNOUNCEMENT_ACCENT
+            title = displayName.ifBlank { "New Party Member" },
+            message = joinFlavor,
+            accentColor = accent,
+            eyebrow = "New Party Member",
+            portraitPath = character?.miniIconPath,
+            badge = roleBadge
         )
     }
 
@@ -2085,6 +2169,7 @@ class ExplorationController(
                 val preview = entries
                     .sortedBy { it.item.name.lowercase(Locale.getDefault()) }
                     .map { entry ->
+                        val preparedMeal = craftingService.isPreparedMeal(entry.item.id)
                         InventoryPreviewItemUi(
                             id = entry.item.id,
                             name = entry.item.name,
@@ -2093,7 +2178,8 @@ class ExplorationController(
                             description = entry.item.description,
                             effect = entry.item.effect,
                             equipment = entry.item.equipment,
-                            combatOnly = com.example.starborn.domain.inventory.FieldItemRules.isCombatOnly(entry.item, craftingService.isPreparedMeal(entry.item.id))
+                            combatOnly = com.example.starborn.domain.inventory.FieldItemRules.isCombatOnly(entry.item, preparedMeal),
+                            isPreparedMeal = preparedMeal
                         )
                     }
                 _uiState.update { it.copy(inventoryPreview = preview) }
@@ -2106,6 +2192,7 @@ class ExplorationController(
                 val initialPreview = initialEntries
                     .sortedBy { it.item.name.lowercase(Locale.getDefault()) }
                     .map { entry ->
+                        val preparedMeal = craftingService.isPreparedMeal(entry.item.id)
                         InventoryPreviewItemUi(
                             id = entry.item.id,
                             name = entry.item.name,
@@ -2114,7 +2201,8 @@ class ExplorationController(
                             description = entry.item.description,
                             effect = entry.item.effect,
                             equipment = entry.item.equipment,
-                            combatOnly = com.example.starborn.domain.inventory.FieldItemRules.isCombatOnly(entry.item, craftingService.isPreparedMeal(entry.item.id))
+                            combatOnly = com.example.starborn.domain.inventory.FieldItemRules.isCombatOnly(entry.item, preparedMeal),
+                            isPreparedMeal = preparedMeal
                         )
                     }
             _uiState.update { it.copy(inventoryPreview = initialPreview) }
@@ -2322,16 +2410,18 @@ class ExplorationController(
             ?.takeIf { it.isNotBlank() }
             ?: return
         cinematicMusicActive = true
+        dialogueMusicTransitionJob?.cancel()
+        dialogueMusicTransitionJob = null
         if (cue.equals("none", ignoreCase = true) ||
             cue.equals("stop", ignoreCase = true) ||
             cue.equals("silence", ignoreCase = true)
         ) {
             emitAudioCommands(
-                audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, stop = true, fadeMs = 450L)
+                audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, stop = true, fadeMs = DIALOGUE_MUSIC_FADE_OUT_MS)
             )
         } else {
             emitAudioCommands(
-                audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, cueId = cue)
+                audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, cueId = cue, fadeMs = DIALOGUE_MUSIC_FADE_IN_MS)
             )
         }
     }
@@ -3159,6 +3249,8 @@ class ExplorationController(
         promptManager.setToastsSuspended(false)
         lastDialogueVoiceCue = null
         if (dialogueMusicActive && !dialogueMusicPersistent) {
+            dialogueMusicTransitionJob?.cancel()
+            dialogueMusicTransitionJob = null
             playRoomAudio(sessionStore.state.value.hubId, _uiState.value.currentRoom?.id)
         }
         dialogueMusicActive = false
@@ -3179,6 +3271,8 @@ class ExplorationController(
             promptManager.setToastsSuspended(false)
             lastDialogueVoiceCue = null
             if (dialogueMusicActive && !dialogueMusicPersistent) {
+                dialogueMusicTransitionJob?.cancel()
+                dialogueMusicTransitionJob = null
                 if (cinematicCoordinator.state.value != null || _uiState.value.cinematic != null) {
                     // Hand off restoration to cinematic completion so closing dialogue
                     // doesn't slam room music back on top of an incoming cinematic.
@@ -3230,6 +3324,8 @@ class ExplorationController(
             promptManager.setToastsSuspended(false)
             lastDialogueVoiceCue = null
             if (dialogueMusicActive && !dialogueMusicPersistent) {
+                dialogueMusicTransitionJob?.cancel()
+                dialogueMusicTransitionJob = null
                 if (cinematicCoordinator.state.value != null || _uiState.value.cinematic != null) {
                     // Hand off restoration to cinematic completion so closing dialogue
                     // doesn't slam room music back on top of an incoming cinematic.
@@ -6545,14 +6641,18 @@ class ExplorationController(
         val roomId = _uiState.value.currentRoom?.id ?: return
         val stateKey = action.stateKey?.takeUnless { it.isBlank() }
         val alreadyOpen = stateKey?.let { _uiState.value.roomState[it] == true } ?: false
+        val actionEventId = action.actionEvent?.takeIf { it.isNotBlank() }
         if (alreadyOpen) {
+            if (actionEventId != null && eventManager.canHandleTrigger("player_action", EventPayload.Action(actionEventId))) {
+                eventManager.handleTrigger("player_action", EventPayload.Action(actionEventId))
+                return
+            }
             playUiCue("error")
             val message = action.alreadyOpenMessage ?: "You've already searched ${action.name}."
             showInspection(message)
             return
         }
 
-        val actionEventId = action.actionEvent?.takeIf { it.isNotBlank() }
         if (actionEventId == null || !eventHasAudioCue(actionEventId)) {
             playUiCue("loot_open")
         }
@@ -7198,7 +7298,8 @@ private fun QuestJournalEntry.toUiSummary(): QuestSummaryUi = QuestSummaryUi(
     currentObjective = objectives.firstOrNull { !it.completed }?.text,
     completed = completed,
     stageIndex = stageIndex,
-    totalStages = totalStages
+    totalStages = totalStages,
+    objectiveItems = objectives.map { QuestObjectiveUi(id = it.id, text = it.text, completed = it.completed) }
 )
 
 private fun buildQuestSummariesFromSession(
@@ -7217,6 +7318,14 @@ private fun buildQuestSummariesFromSession(
                 ?: quest.stages.firstOrNull()
         }
         val stageIndex = stage?.let { quest.stages.indexOf(it).takeIf { index -> index >= 0 } } ?: 0
+        val completedTaskIds = session.questTasksCompleted[questId].orEmpty()
+        val objectiveItems = stage?.tasks.orEmpty().map { task ->
+            QuestObjectiveUi(
+                id = task.id,
+                text = task.text,
+                completed = completed || task.done || task.id in completedTaskIds
+            )
+        }
         QuestSummaryUi(
             id = quest.id,
             title = quest.title,
@@ -7227,11 +7336,12 @@ private fun buildQuestSummariesFromSession(
             stageDescription = stage?.description?.takeIf { it.isNotBlank() },
             objectives = stage?.tasks.orEmpty().map { it.text },
             currentObjective = stage?.tasks?.firstOrNull {
-                !completed && !it.optional && !it.done && it.id !in session.questTasksCompleted[questId].orEmpty()
+                !completed && !it.optional && !it.done && it.id !in completedTaskIds
             }?.text,
             completed = completed,
             stageIndex = stageIndex,
-            totalStages = quest.stages.size
+            totalStages = quest.stages.size,
+            objectiveItems = objectiveItems
         )
     }
 }

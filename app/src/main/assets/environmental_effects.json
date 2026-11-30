@@ -1064,6 +1064,51 @@
       ],
       "rate": 0,
       "priority": "ambient"
+    },
+    "lighting.mine_torchlight": {
+      "primitive": "light",
+      "style": "torchlight",
+      "category": "light",
+      "intensity": 0.68,
+      "space": "scene",
+      "color": [
+        1.0,
+        0.56,
+        0.16,
+        0.82
+      ],
+      "rate": 0,
+      "priority": "ambient"
+    },
+    "lighting.mine_beacon": {
+      "primitive": "light",
+      "style": "bioluminescence",
+      "category": "light",
+      "intensity": 0.56,
+      "space": "scene",
+      "color": [
+        1.0,
+        0.24,
+        0.12,
+        0.72
+      ],
+      "rate": 0,
+      "priority": "ambient"
+    },
+    "lighting.deep_harmonic": {
+      "primitive": "light",
+      "style": "bioluminescence",
+      "category": "light",
+      "intensity": 0.62,
+      "space": "scene",
+      "color": [
+        0.38,
+        0.86,
+        1.0,
+        0.72
+      ],
+      "rate": 0,
+      "priority": "ambient"
     }
   }
 }

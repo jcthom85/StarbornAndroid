@@ -9,4 +9,7 @@ object QuestJournalGrouping {
     }
     fun group(questId: String): String = Regex("^w([1-6])_", RegexOption.IGNORE_CASE)
         .find(questId)?.groupValues?.get(1)?.let { titles.getValue(it) } ?: "Other quests"
+
+    fun isMainQuest(questId: String): Boolean =
+        Regex("(^|_)mq\\d+", RegexOption.IGNORE_CASE).containsMatchIn(questId)
 }

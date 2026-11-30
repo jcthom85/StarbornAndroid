@@ -207,7 +207,8 @@ data class QuestSummaryUi(
     val completed: Boolean,
     val stageIndex: Int,
     val totalStages: Int,
-    val currentObjective: String? = null
+    val currentObjective: String? = null,
+    val objectiveItems: List<QuestObjectiveUi> = emptyList()
 )
 
 data class QuestDetailUi(
@@ -258,7 +259,9 @@ data class EventAnnouncementUi(
     val message: String,
     val accentColor: Long,
     val eyebrow: String? = null,
-    val items: List<String> = emptyList()
+    val items: List<String> = emptyList(),
+    val portraitPath: String? = null,
+    val badge: String? = null
 )
 
 data class InventoryPreviewItemUi(
@@ -269,7 +272,8 @@ data class InventoryPreviewItemUi(
     val description: String? = null,
     val effect: ItemEffect? = null,
     val equipment: Equipment? = null,
-    val combatOnly: Boolean = false
+    val combatOnly: Boolean = false,
+    val isPreparedMeal: Boolean = false
 )
 
 data class CinematicUiState(

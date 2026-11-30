@@ -805,6 +805,82 @@ class Hub1CriticalFlowTest {
         assertTrue(harness.tutorialRequests.contains("world2_debuffs" to "Stream Bank"))
     }
 
+    @Test
+    fun rebelCacheOpenedBeforeScrapperQuestAllowsSeamlessTurnIn() {
+        val harness = Hub1Harness(
+            initialState = GameSessionState(
+                worldId = "world_1",
+                hubId = "hub_1_homestead",
+                roomId = "back_alley",
+                playerId = "nova",
+                completedQuests = setOf("w1_mq01")
+            )
+        )
+
+        harness.events.handleTrigger("player_action", EventPayload.Action("w1_sq01_open_rebel_cache"))
+        val afterEarlyOpen = harness.store.state.value
+        assertTrue(
+            "Opening the rebel cache early should record ms_w1_sq01_cache_opened",
+            "ms_w1_sq01_cache_opened" in afterEarlyOpen.completedMilestones
+        )
+        assertFalse("w1_sq01" in afterEarlyOpen.activeQuests)
+        assertFalse("w1_sq01" in afterEarlyOpen.completedQuests)
+
+        val scrapper = harness.dialogue.startDialogue("Scrapper")
+        assertEquals("scrapper_w1_sq01_early_turnin_1", scrapper?.current()?.id)
+        scrapper?.advanceUntilFinished()
+
+        val afterTurnIn = harness.store.state.value
+        assertTrue("w1_sq01" in afterTurnIn.completedQuests)
+        assertFalse("w1_sq01" in afterTurnIn.activeQuests)
+        assertTrue("ms_w1_sq01_started" in afterTurnIn.completedMilestones)
+        assertTrue("ms_w1_sq01_complete" in afterTurnIn.completedMilestones)
+        assertEquals(2, afterTurnIn.inventory["pulse_grenade"].orZero())
+        assertTrue(afterTurnIn.playerXp >= 80)
+
+        val secondTalk = harness.dialogue.startDialogue("Scrapper")
+        assertTrue(
+            "Second Scrapper talk should not replay early turn-in or intro",
+            secondTalk?.current()?.id !in setOf(
+                "scrapper_w1_sq01_early_turnin_1",
+                "scrapper_w1_sq01_intro_1"
+            )
+        )
+        secondTalk?.advanceUntilFinished()
+        assertEquals(2, harness.store.state.value.inventory["pulse_grenade"].orZero())
+    }
+
+    @Test
+    fun rebelCacheQuestRecoversIfCacheAlreadyOpenedInExistingSave() {
+        val harness = Hub1Harness(
+            initialState = GameSessionState(
+                worldId = "world_1",
+                hubId = "hub_1_homestead",
+                roomId = "back_alley",
+                playerId = "nova",
+                completedQuests = setOf("w1_mq01"),
+                activeQuests = setOf("w1_sq01"),
+                completedMilestones = setOf("ms_w1_sq01_started"),
+                roomStates = mapOf("back_alley" to mapOf("rebel_cache_opened" to true))
+            )
+        )
+
+        assertTrue(
+            "Re-inspecting an already-opened rebel cache while w1_sq01 is active must still match its quest event",
+            harness.events.canHandleTrigger("player_action", EventPayload.Action("w1_sq01_open_rebel_cache"))
+        )
+        harness.events.handleTrigger("player_action", EventPayload.Action("w1_sq01_open_rebel_cache"))
+
+        val afterRecovery = harness.store.state.value
+        assertTrue(afterRecovery.questTasksCompleted["w1_sq01"].orEmpty().contains("open_rebel_cache"))
+        assertTrue("ms_w1_sq01_cache_opened" in afterRecovery.completedMilestones)
+
+        val scrapper = harness.dialogue.startDialogue("Scrapper")
+        assertEquals("scrapper_w1_sq01_turnin_1", scrapper?.current()?.id)
+        scrapper?.advanceUntilFinished()
+        assertTrue("w1_sq01" in harness.store.state.value.completedQuests)
+    }
+
     private class Hub1Harness(
         initialState: GameSessionState? = null,
         private val autoCompleteCinematics: Boolean = true

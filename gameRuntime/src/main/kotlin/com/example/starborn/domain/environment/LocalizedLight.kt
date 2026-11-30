@@ -3,7 +3,7 @@ package com.example.starborn.domain.environment
 import kotlin.math.sin
 
 fun isLocalizedLightStyle(style: String): Boolean = when (style) {
-    "lamplight", "bioluminescence", "firelight", "canopy" -> true
+    "lamplight", "bioluminescence", "firelight", "torchlight", "canopy" -> true
     else -> false
 }
 
@@ -37,6 +37,16 @@ fun localizedLightMotion(style: String, seconds: Float, seed: Int, source: Int, 
             (.77f + .14f * sin(t * 2.1f + phase) + .08f * sin(t * 3.7f + phase * .8f) + .035f * sin(t * 6.3f + phase)).coerceIn(.5f, 1f),
             .20f * sin(t * 1.4f + phase * .3f), .10f * sin(t * 1.9f + phase),
             1f + .18f * sin(t * 2f + phase), 1f + .12f * sin(t * 1.3f + phase))
+        "torchlight" -> {
+            val flicker = .13f * sin(t * 2.3f + phase) + .07f * sin(t * 4.1f + phase * .7f) + .03f * sin(t * 7.1f + phase * 1.3f)
+            LocalizedLightMotion(
+                strength = (.78f + flicker).coerceIn(.52f, 1f),
+                x = .08f * sin(t * 1.6f + phase * .4f),
+                y = .05f * sin(t * 2.1f + phase),
+                scaleX = 1f + .14f * sin(t * 2.4f + phase),
+                scaleY = 1f + .11f * sin(t * 1.9f + phase * .9f)
+            )
+        }
         "canopy" -> LocalizedLightMotion(1f, .065f * sin(t * .48f + phase), .035f * sin(t * .37f + phase),
             1f + .06f * sin(t * .43f), 1f)
         else -> LocalizedLightMotion(.86f)

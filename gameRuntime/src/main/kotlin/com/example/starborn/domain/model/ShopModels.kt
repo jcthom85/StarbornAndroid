@@ -36,7 +36,8 @@ data class ShopSells(
 
 @JsonClass(generateAdapter = true)
 data class ShopGate(
-    val milestones: List<String> = emptyList()
+    val milestones: List<String> = emptyList(),
+    val hint: String? = null
 )
 
 @JsonClass(generateAdapter = true)

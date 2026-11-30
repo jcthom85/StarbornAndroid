@@ -208,10 +208,7 @@ class ShopController(
             val item = itemCatalog.findItem(idOrAlias) ?: return@mapNotNull null
             val gate = findGateForItem(shop, item)
             val locked = gate?.milestones?.any { it !in state.completedMilestones } == true
-            val lockedMessage = if (locked) {
-                val milestones = gate?.milestones.orEmpty().filter { it.isNotBlank() }
-                if (milestones.isNotEmpty()) "Requires ${milestones.joinToString()}" else "Currently unavailable"
-            } else null
+            val lockedMessage = if (locked) formatLockedMessage(gate, state) else null
             val price = priceFor(item, shop)
             ShopItemUi(
                 id = item.id,
@@ -420,6 +417,18 @@ class ShopController(
             ?: gates.entries.firstOrNull { itemCatalog.findItem(it.key)?.id == item.id }?.value
     }
 
+    private fun formatLockedMessage(gate: ShopGate?, state: GameSessionState): String {
+        gate?.hint?.takeIf { it.isNotBlank() }?.let { return it }
+        val unmet = gate?.milestones.orEmpty()
+            .filter { it.isNotBlank() && it !in state.completedMilestones }
+        val labels = unmet.mapNotNull { formatShopMilestoneLabel(it) }.distinct()
+        return when {
+            labels.isNotEmpty() -> "Requires: ${labels.joinToString(", ")}"
+            unmet.isNotEmpty() -> "Unlocks later in the story"
+            else -> "Currently unavailable"
+        }
+    }
+
     private fun emitMessage(message: String) {
         viewModelScope.launch {
             _messages.emit(message)
@@ -428,6 +437,20 @@ class ShopController(
 
     companion object {
         private const val DEFAULT_BUY_MARKDOWN = 0.35
+
+        fun formatShopMilestoneLabel(milestoneId: String): String? {
+            val normalized = milestoneId.trim().lowercase(java.util.Locale.ROOT)
+            return MILESTONE_LOCK_LABELS[normalized]
+        }
+
+        private val MILESTONE_LOCK_LABELS = mapOf(
+            "ms_w1_mq02_complete" to "Clear Transit Checkpoint",
+            "ms_w1_mq03_complete" to "Complete Sector 4 Mine Assignment",
+            "ms_w1_mq05_complete" to "Escape the Mining Colony",
+            "ms_w2_mq05_complete" to "Complete Sector 9",
+            "ms_w3_prototype_tested" to "Complete Spire Prototype Trial",
+            "ms_w3_mq15_complete" to "Launch from the Spire"
+        )
     }
 }
 

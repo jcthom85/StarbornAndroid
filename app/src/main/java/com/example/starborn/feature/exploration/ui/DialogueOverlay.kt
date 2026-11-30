@@ -48,6 +48,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -82,7 +83,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.starborn.R
-import com.example.starborn.ui.background.rememberAssetPainter
+import com.example.starborn.ui.background.rememberCachedAssetPainterOrNull
 import androidx.compose.ui.graphics.painter.Painter
 import com.example.starborn.feature.exploration.viewmodel.DialogueChoiceUi
 import com.example.starborn.feature.exploration.viewmodel.DialogueUi
@@ -184,7 +185,18 @@ fun DialogueOverlay(
     val portraitPath = remember(dialogue.portrait) {
         dialogue.portrait?.takeIf { it.isNotBlank() }
     }
-    val portraitPainter = rememberAssetPainter(portraitPath, painterResource(R.drawable.main_menu_background))
+    val loadedPortraitPainter = rememberCachedAssetPainterOrNull(portraitPath, async = true)
+    var lastPortraitSpeaker by remember { mutableStateOf<String?>(null) }
+    var lastLoadedPortraitPainter by remember { mutableStateOf<Painter?>(null) }
+    val currentSpeakerKey = (dialogue.displaySpeaker ?: line.speaker).trim().lowercase()
+    if (loadedPortraitPainter != null) {
+        lastPortraitSpeaker = currentSpeakerKey
+        lastLoadedPortraitPainter = loadedPortraitPainter
+    } else if (lastPortraitSpeaker != currentSpeakerKey) {
+        lastPortraitSpeaker = currentSpeakerKey
+        lastLoadedPortraitPainter = null
+    }
+    val portraitPainter = loadedPortraitPainter ?: lastLoadedPortraitPainter
 
     val accentColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
     val outlineColor = accentColor.copy(alpha = 0.55f)
@@ -452,13 +464,14 @@ private fun VoicePulseChip(
 
 @Composable
 private fun PortraitCard(
-    painter: Painter,
+    painter: Painter?,
     speaker: String,
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
     val portraitScale = remember { androidx.compose.animation.core.Animatable(0.92f) }
     LaunchedEffect(painter) {
+        if (painter == null) return@LaunchedEffect
         portraitScale.snapTo(0.92f)
         portraitScale.animateTo(
             targetValue = 1.0f,
@@ -471,6 +484,7 @@ private fun PortraitCard(
 
     Surface(
         shape = RoundedCornerShape(12.dp),
+        color = Color(0xFF0A141E),
         tonalElevation = 1.dp,
         shadowElevation = 4.dp,
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
@@ -481,11 +495,13 @@ private fun PortraitCard(
                 scaleY = portraitScale.value
             }
     ) {
-        Image(
-            painter = painter,
-            contentDescription = speaker,
-            contentScale = ContentScale.Crop
-        )
+        if (painter != null) {
+            Image(
+                painter = painter,
+                contentDescription = speaker,
+                contentScale = ContentScale.Crop
+            )
+        }
     }
 }
 

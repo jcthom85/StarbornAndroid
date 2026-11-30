@@ -40,7 +40,7 @@ data class EnvironmentalEffectCatalog(@Json(name = "schema_version") val schemaV
         val primitives = setOf("precipitation", "motes", "haze", "jet", "sparks", "light", "field")
         private val styles=mapOf("precipitation" to setOf("drip","rain","snow","storm"),"motes" to setOf("ash","dust","embers","gravity","spores","starfall"),
             "haze" to setOf("fog","gas","smoke"),"sparks" to setOf("arc","sparks"),"jet" to setOf("steam"),
-            "light" to setOf("flicker","pulse","scanner","shaft","lamplight","bioluminescence","firelight","canopy"),"field" to setOf("resonance"))
+            "light" to setOf("flicker","pulse","scanner","shaft","lamplight","bioluminescence","firelight","torchlight","canopy"),"field" to setOf("resonance"))
         private fun rangeValid(v: List<Float>, positive: Boolean = false) = v.size == 2 && v.all { it.isFinite() } && v[0] >= 0f && v[1] >= v[0] && (!positive || v[0] > 0f)
         fun presetErrors(p: EnvironmentalPreset): List<String> = buildList {
             if(p.primitive !in primitives) add("unknown primitive ${p.primitive}")

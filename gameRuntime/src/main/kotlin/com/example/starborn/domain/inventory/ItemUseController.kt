@@ -97,26 +97,40 @@ class ItemUseController(
             is ItemUseResult.Restore -> {
                 if (isMeal) applyMealBuff(result.item)
                 applyRestoration(resolvedTargets, result, characters)
-                val parts = mutableListOf<String>()
-                if (result.hp > 0) parts += "${result.hp} HP"
                 val label = formatTargetLabel(resolvedTargets, characters)
-                if (isMeal) {
-                    val bonuses = result.buffs.joinToString { "${it.stat}+${it.value}" }
-                    val chef = sessionStore.state.value.activeMealBuff?.chefId
-                    parts += listOfNotNull(
-                        "Party Well-Fed for 3 battles",
-                        bonuses.takeIf { it.isNotBlank() },
-                        chef?.let { "$it's serving bonus" }
-                    ).joinToString("; ")
+                val sentences = mutableListOf<String>()
+                if (result.hp > 0) {
+                    sentences += "$label recovered ${result.hp} HP."
                 }
-                if (parts.isEmpty()) "Used ${result.item.name}."
-                else "Restored ${parts.joinToString(" and ")} to $label"
+                if (isMeal) {
+                    val activeMeal = sessionStore.state.value.activeMealBuff
+                    val summary = activeMeal?.let { MealRules.summary(it) }
+                        ?.takeIf { it != "No stat bonus" }
+                        ?: result.buffs.joinToString(" · ") { MealRules.bonusLabel(it.stat, it.value) }
+                            .takeIf { it.isNotBlank() }
+                    val battles = activeMeal?.remainingEncounters ?: MealRules.BATTLES
+                    sentences += if (summary != null) {
+                        "Party Well-Fed ($battles battles): $summary."
+                    } else {
+                        "Party Well-Fed for $battles battles."
+                    }
+                }
+                if (sentences.isEmpty()) "Used ${result.item.name}."
+                else sentences.joinToString(" ")
             }
             is ItemUseResult.Damage -> "${result.item.name} can't be used outside combat."
             is ItemUseResult.Buff -> {
                 applyMealBuff(result.item)
-                val buffs = result.buffs.joinToString { "${it.stat}+${it.value}" }
-                "Well-Fed: $buffs (party bonus for 3 battles)"
+                val activeMeal = sessionStore.state.value.activeMealBuff
+                val summary = activeMeal?.let { MealRules.summary(it) }
+                    ?.takeIf { it != "No stat bonus" }
+                    ?: result.buffs.joinToString(" · ") { MealRules.bonusLabel(it.stat, it.value) }
+                val battles = activeMeal?.remainingEncounters ?: MealRules.BATTLES
+                if (summary.isNotBlank()) {
+                    "Party Well-Fed ($battles battles): $summary."
+                } else {
+                    "Party Well-Fed for $battles battles."
+                }
             }
             is ItemUseResult.LearnSchematic -> {
                 val learned = craftingService.learnSchematic(result.schematicId)
@@ -161,7 +175,10 @@ class ItemUseController(
     }
 
     private fun formatTargetLabel(targets: List<String>, characters: Map<String, Player>): String {
-        val labels = targets.map { id -> characters[id]?.name ?: id }
+        val labels = targets.map { id ->
+            characters[id]?.name?.takeIf { it.isNotBlank() }
+                ?: id.replaceFirstChar { it.titlecase(Locale.ROOT) }
+        }
         return when (labels.size) {
             0 -> ""
             1 -> labels.first()

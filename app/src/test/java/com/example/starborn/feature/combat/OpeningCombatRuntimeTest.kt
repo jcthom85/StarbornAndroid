@@ -1184,7 +1184,7 @@ class OpeningCombatRuntimeTest {
                             it.hp * 100L < it.combatant.stats.maxHp * (if (earlyTriage) 65L else 40L)
                     }.minByOrNull { it.hp.toDouble() / it.combatant.stats.maxHp }
                     val medkit = vm.inventory.value.firstOrNull { it.item.id == "medkit" && it.quantity > 0 }
-                        ?: if (ownedSupplies) vm.inventory.value.firstOrNull { it.item.id == "medkit_i" && it.quantity > 0 } else null
+                        ?: if (ownedSupplies) vm.inventory.value.firstOrNull { it.item.id in setOf("medkit", "medkit_i") && it.quantity > 0 } else null
                     val activeId = requireNotNull(vm.awaitingAction.value)
                     val active = state.combatants.getValue(activeId)
                     val partyHeal = if (ownedSupplies && state.combatants.values.count {

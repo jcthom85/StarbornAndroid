@@ -16,9 +16,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -180,6 +183,16 @@ internal fun ModernFieldMenu(
                 val actionButtonSize = if (largeTargets) 52.dp else 44.dp
                 val actions: @Composable () -> Unit = {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painter = painterResource(R.drawable.starborn_wordmark),
+                            contentDescription = "Starborn",
+                            contentScale = ContentScale.Fit,
+                            colorFilter = ColorFilter.tint(FieldMenuDesign.cyan, BlendMode.SrcIn),
+                            modifier = Modifier
+                                .padding(end = 4.dp)
+                                .size(width = 98.dp, height = 26.dp)
+                                .alpha(0.45f)
+                        )
                         Surface(
                             onClick = onSave,
                             shape = RoundedCornerShape(10.dp),

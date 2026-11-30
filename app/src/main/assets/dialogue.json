@@ -498,7 +498,8 @@
     "speaker": "Zeke",
     "emote": "worried",
     "text": "Probably. Give me a moment. That flag should be yellow. Why is it...",
-    "next": "zeke_w1_mq02_override_4"
+    "next": "zeke_w1_mq02_override_4",
+    "music": "fade_out"
   },
   {
     "id": "zeke_w1_mq02_override_4",
@@ -565,7 +566,7 @@
     "speaker": "Zeke",
     "emote": "confident",
     "text": "Grid Instability. Submitted. Your badge printed; the review buys you time. Take these supplies too. If anyone asks, I followed procedure. Go before I start shaking again.",
-    "trigger": "set_quest_task_done:w1_mq02:meet_zeke,set_quest_task_done:w1_mq02:spoof_liability_form,set_quest_task_done:w1_mq02:receive_mine_access_badge,give_item:mine_access_badge,give_item:medkit_i*2,give_item:ration_pack*2,give_xp:75,complete_quest:w1_mq02,set_milestone:ms_w1_mq02_zeke_override,set_milestone:ms_w1_mq02_complete,start_quest:w1_mq03,track_quest:w1_mq03,advance_quest_stage:w1_mq03:sector_four_assignment,give_credits:120"
+    "trigger": "set_quest_task_done:w1_mq02:meet_zeke,set_quest_task_done:w1_mq02:spoof_liability_form,set_quest_task_done:w1_mq02:receive_mine_access_badge,give_item:mine_access_badge,give_item:medkit*2,give_item:ration_pack*2,give_xp:75,complete_quest:w1_mq02,set_milestone:ms_w1_mq02_zeke_override,set_milestone:ms_w1_mq02_complete,start_quest:w1_mq03,track_quest:w1_mq03,advance_quest_stage:w1_mq03:sector_four_assignment,give_credits:120"
   },
   {
     "id": "zeke_w1_booth_idle",
@@ -605,10 +606,29 @@
     "trigger": "set_quest_task_done:w1_sq01:return_cache_proof,give_item:pulse_grenade*2,give_xp:80,complete_quest:w1_sq01,set_milestone:ms_w1_sq01_complete"
   },
   {
+    "id": "scrapper_w1_sq01_early_turnin_1",
+    "speaker": "Scrapper",
+    "condition": "quest_completed:w1_mq01,quest_not_started:w1_sq01,milestone:ms_w1_sq01_cache_opened",
+    "text": "You shut down that loader? Good. There’s an old resistance cache behind the strip—wait. That grease smudge on your sleeve. Don’t tell me you already cracked the crate behind Market Strip?",
+    "next": "scrapper_w1_sq01_early_turnin_2"
+  },
+  {
+    "id": "scrapper_w1_sq01_early_turnin_2",
+    "speaker": "Nova",
+    "text": "No alarm, no sweep team. Just an old grenade and names scratched into the lid.",
+    "next": "scrapper_w1_sq01_early_turnin_3"
+  },
+  {
+    "id": "scrapper_w1_sq01_early_turnin_3",
+    "speaker": "Scrapper",
+    "text": "Hah. They really did forget the dead. Keep the names—I don’t trade in them. Take these grenades for saving me the walk, and don’t tell anyone which counter they crossed.",
+    "trigger": "start_quest:w1_sq01,set_quest_task_done:w1_sq01:find_hidden_stash,set_quest_task_done:w1_sq01:open_rebel_cache,set_quest_task_done:w1_sq01:return_cache_proof,give_item:pulse_grenade*2,give_xp:80,complete_quest:w1_sq01,set_milestone:ms_w1_sq01_started,set_milestone:ms_w1_sq01_complete"
+  },
+  {
     "id": "scrapper_w1_sq01_intro_1",
     "speaker": "Scrapper",
     "text": "You shut down that loader? Good. There’s an old resistance cache behind the strip. I need somebody who knows a live relay when they see one.",
-    "condition": "quest_completed:w1_mq01,quest_not_started:w1_sq01",
+    "condition": "quest_completed:w1_mq01,quest_not_started:w1_sq01,milestone_not_set:ms_w1_sq01_cache_opened",
     "next": "scrapper_w1_sq01_intro_2"
   },
   {
