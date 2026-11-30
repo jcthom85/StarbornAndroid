@@ -3490,6 +3490,11 @@
       },
       {
         "type": "give_item",
+        "item_id": "suit_patch_kit",
+        "quantity": 1
+      },
+      {
+        "type": "give_item",
         "item_id": "medkit",
         "quantity": 1
       },
@@ -3514,7 +3519,7 @@
       },
       {
         "type": "show_message",
-        "message": "The Chime is locked in the burned navigation port. Nova pulls it free, then takes a medkit and compact fishing kit from emergency storage."
+        "message": "The Chime is locked in the burned navigation port. Nova pulls it free, then grabs a Suit Patch Kit, emergency medkit, and compact fishing kit from storage."
       },
       {
         "type": "set_milestone",
@@ -3524,7 +3529,7 @@
   },
   {
     "id": "w2_mq01_stabilize_zeke",
-    "description": "Use bio-sealant and pressure tape from the medkit to repair Zeke's breached suit.",
+    "description": "Use polymer sealant and pressure tape from the Suit Patch Kit to repair Zeke's breached suit.",
     "trigger": {
       "type": "player_action",
       "action": "w2_mq01_stabilize_zeke"
@@ -3541,7 +3546,7 @@
       },
       {
         "type": "item",
-        "item_id": "medkit"
+        "item_id": "suit_patch_kit"
       },
       {
         "type": "quest_task_not_done",
@@ -3552,7 +3557,7 @@
     "actions": [
       {
         "type": "take_item",
-        "item_id": "medkit",
+        "item_id": "suit_patch_kit",
         "quantity": 1
       },
       {
@@ -3562,7 +3567,7 @@
       },
       {
         "type": "show_message",
-        "message": "You bridge the split seam with pressure tape and bio-sealant from the medkit. Zeke tests the seal: no leaks. His suit is ready for the swamp."
+        "message": "You bridge the split seam with polymer sealant and pressure tape from the Suit Patch Kit. Zeke tests the seal: no leaks. His suit is ready for the swamp."
       },
       {
         "type": "set_milestone",

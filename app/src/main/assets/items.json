@@ -4453,5 +4453,12 @@
         "luck": 4
       }
     }
+  },
+  {
+    "id": "suit_patch_kit",
+    "name": "Suit Patch Kit",
+    "type": "key",
+    "value": 0,
+    "description": "Emergency pod EVA repair pouch stocked with polymer sealant and pressure tape."
   }
 ]

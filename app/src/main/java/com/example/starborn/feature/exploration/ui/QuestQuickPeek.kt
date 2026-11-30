@@ -54,89 +54,67 @@ import com.example.starborn.feature.exploration.viewmodel.QuestObjectiveUi
 import com.example.starborn.feature.exploration.viewmodel.QuestSummaryUi
 
 @Composable
-fun TrackedObjectivePill(
+fun QuestPeekIconButton(
     quest: QuestSummaryUi,
     activeQuestCount: Int,
     accentColor: Color,
-    borderColor: Color = accentColor,
     enabled: Boolean = true,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isMain = QuestJournalGrouping.isMainQuest(quest.id)
-    val iconTint = if (isMain) FieldMenuDesign.gold else accentColor
-    val objectiveText = quest.currentObjective
-        ?: quest.stageTitle?.takeIf { it.isNotBlank() }
-        ?: quest.title
-    val shape = RoundedCornerShape(999.dp)
-    val contentAlpha = if (enabled) 1f else 0.35f
+    val warmColor = FieldMenuDesign.gold
+    val iconTint = if (isMain) warmColor else accentColor
+    val alpha = if (enabled) 1f else 0.35f
+    val shape = RoundedCornerShape(14.dp)
 
     Surface(
         modifier = modifier
-            .height(54.dp)
+            .size(54.dp)
             .clip(shape)
             .clickable(enabled = enabled, onClick = onClick)
-            .semantics { contentDescription = "Active Quest Objective" },
+            .semantics { contentDescription = "Active Quest: ${quest.title}" },
         shape = shape,
-        color = Color(0xFF061018).copy(alpha = 0.54f * contentAlpha),
-        border = BorderStroke(1.dp, borderColor.copy(alpha = 0.42f * contentAlpha))
+        color = Color(0xFF061018).copy(alpha = 0.58f * alpha),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.48f * alpha))
     ) {
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
-                        listOf(accentColor.copy(alpha = 0.11f * contentAlpha), Color.Transparent)
+                        colors = listOf(
+                            accentColor.copy(alpha = 0.10f * alpha),
+                            warmColor.copy(alpha = 0.04f * alpha),
+                            Color.Transparent
+                        )
                     )
-                )
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ),
+            contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.Bookmark,
-                contentDescription = null,
-                tint = iconTint.copy(alpha = 0.92f * contentAlpha),
-                modifier = Modifier.size(16.dp)
+                contentDescription = "Open Active Quest",
+                tint = iconTint.copy(alpha = 0.94f * alpha),
+                modifier = Modifier.size(22.dp)
             )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp)
-            ) {
-                Text(
-                    text = quest.title.uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = accentColor.copy(alpha = 0.78f * contentAlpha),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = objectiveText,
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color.White.copy(alpha = 0.92f * contentAlpha),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
             if (activeQuestCount > 1) {
                 Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 5.dp, end = 5.dp),
                     shape = RoundedCornerShape(999.dp),
-                    color = Color.White.copy(alpha = 0.08f * contentAlpha)
+                    color = Color(0xFF061018).copy(alpha = 0.92f * alpha),
+                    border = BorderStroke(0.8.dp, iconTint.copy(alpha = 0.65f * alpha))
                 ) {
                     Text(
                         text = "$activeQuestCount",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White.copy(alpha = 0.76f * contentAlpha),
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                        color = Color.White.copy(alpha = 0.92f * alpha),
+                        modifier = Modifier.padding(horizontal = 4.5.dp, vertical = 0.5.dp)
                     )
                 }
             }
-            Icon(
-                imageVector = Icons.Filled.ChevronRight,
-                contentDescription = "Open Quest Peek",
-                tint = accentColor.copy(alpha = 0.80f * contentAlpha),
-                modifier = Modifier.size(17.dp)
-            )
         }
     }
 }

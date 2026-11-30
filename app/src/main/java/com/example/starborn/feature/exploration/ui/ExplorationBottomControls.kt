@@ -40,20 +40,16 @@ internal fun ExplorationBottomControls(
     ) {
         if (trackedQuest != null && onOpenQuestPeek != null) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 520.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TrackedObjectivePill(
+                QuestPeekIconButton(
                     quest = trackedQuest,
                     activeQuestCount = activeQuestCount,
-                    accentColor = accentColor,
-                    borderColor = borderColor,
+                    accentColor = Color(0xFF7FE6FF),
                     enabled = enabled,
                     onClick = onOpenQuestPeek,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.testTag("exploration-quest-peek-button")
                 )
                 MenuToggleButton(
                     isOpen = false,
@@ -62,6 +58,7 @@ internal fun ExplorationBottomControls(
                     isTutorialBeacon = isTutorialBeacon,
                     modifier = Modifier.testTag("exploration-menu-button")
                 )
+                Spacer(modifier = Modifier.size(54.dp))
             }
         } else {
             MenuToggleButton(

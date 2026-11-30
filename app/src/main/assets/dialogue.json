@@ -962,7 +962,7 @@
   {
     "id": "zeke_w2_crash_repeat_2",
     "speaker": "Zeke",
-    "text": "The pod medkit has bio-sealant and pressure tape. That will close the tear in my suit before we follow the glow-water.",
+    "text": "Grab the suit repair kit inside the pod and seal that tear with polymer sealant and pressure tape before we follow the glow-water.",
     "condition": "quest_active:w2_mq01,quest_task_done:w2_mq01:check_on_zeke,quest_task_done:w2_mq01:examine_pod,quest_task_not_done:w2_mq01:stabilize_zeke"
   },
   {

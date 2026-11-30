@@ -11740,7 +11740,7 @@
     "env": "swamp",
     "title": "Escape Pod Interior",
     "background_image": "images/rooms/world_2/pod_interior.webp",
-    "description": "The cramped interior of the escape pod is scorched and smells of melted plastic. Sparks shower from the waterlogged survival console, and a dented emergency storage locker hangs open beside an emergency medkit.",
+    "description": "The cramped interior of the escape pod is scorched and smells of melted plastic. Sparks shower from the waterlogged survival console, and a dented emergency storage locker hangs open beside an EVA suit repair kit.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -11759,10 +11759,10 @@
         "condition_unmet_message": "A basic emergency kit contains field dressings and mineral water."
       },
       {
-        "name": "emergency medkit",
+        "name": "suit repair kit",
         "type": "generic",
         "action_event": "w2_mq01_stabilize_zeke",
-        "condition_unmet_message": "Objective completed.",
+        "condition_unmet_message": "Inspect the wrecked navigation console outside first to recover the Chime and EVA patch supplies.",
         "requires_milestone_not_set": "ms_w2_zeke_stabilized"
       },
       {
@@ -11779,7 +11779,7 @@
         "requires_milestones": [
           "ms_w2_zeke_stabilized"
         ],
-        "description": "The cramped interior of the escape pod smells of ozone and scorched wire. The dented storage locker hangs open beside the waterlogged survival console and the emptied emergency med-station."
+        "description": "The cramped interior of the escape pod smells of ozone and scorched wire. The dented storage locker hangs open beside the waterlogged survival console and the emptied suit repair locker."
       }
     ]
   },
