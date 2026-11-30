@@ -87,7 +87,7 @@ class LateGameLandmarksAndCinematicsTest {
     }
 
     @Test
-    fun `restyled late-game cinematics ship as WebP while intro prologue remains untouched`() {
+    fun `restyled late-game cinematics and intro prologue ship as WebP`() {
         val type = Types.newParameterizedType(List::class.java, CinematicSceneAsset::class.java)
         val scenes = MoshiProvider.instance.adapter<List<CinematicSceneAsset>>(type)
             .fromJson(File("src/main/assets/cinematics.json").readText())
@@ -109,8 +109,8 @@ class LateGameLandmarksAndCinematicsTest {
 
         val intro = scenes.getValue("intro_prologue")
         assertTrue(
-            "intro_prologue must preserve contextual orion_portrait.png untouched",
-            intro.steps.orEmpty().filterNotNull().any { it.portrait == "images/characters/orion_portrait.png" }
+            "intro_prologue spoken beats should use borderless cinema subtitles without gameplay portraits",
+            intro.steps.orEmpty().filterNotNull().none { it.portrait != null }
         )
     }
 }

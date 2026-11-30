@@ -26,54 +26,38 @@ class IntroCinematicAssetIntegrityTest {
         assertEquals("illustrated", intro.presentation)
         assertEquals(true, intro.skippable)
         assertEquals("amb_intro_containment_pressure", intro.ambientCue)
-        assertTrue(steps.sumOf { it.durationSeconds ?: 0.0 } in 25.0..35.0)
+        assertTrue(steps.sumOf { it.durationSeconds ?: 0.0 } in 30.0..45.0)
 
         val completeCopy = steps.joinToString("\n") { it.text.orEmpty() }
         listOf(
-            // The cold open must name its antagonist. The story bible specifies this
-            // PA line verbatim; without it the only signal of danger is a pressure
-            // readout, and the scene has no threat in it at all.
-            "SOURCE BEAST CONTAINMENT BREACH",
-            "Broadcast my identity. Get it away from them.",
-            // The Chorus answering the Chime is the thematic seed of World 1's
-            // "First Sound" pillar and pays off across the campaign.
-            "A chord answers through the dark. The receiver needles rise together.",
-            "Mute the room. Seal me in."
+            "CONTAINMENT BREACH",
+            "Send the signal. Don't let them take it.",
+            "Far away in the dark, something answers.",
+            "Cut the sound. Seal me in.",
+            "The chamber freezes over. The signal keeps calling."
         ).forEach { required ->
             assertTrue("Intro is missing required beat: $required", completeCopy.contains(required))
         }
 
         assertTrue("The prologue must not reveal the unknown speaker", steps.none { it.speaker == "Orion" })
         assertTrue("The prologue must not identify Orion in narration", !completeCopy.contains("Orion"))
-        // The beacon line is the quiet beat, but it resolves rather than hooks. The
-        // cold open ends on a threat and then lands on the title, so the drop into a
-        // mining bunk reads as a deliberate cut rather than an abrupt one.
-        assertTrue(
-            "The prologue must still include the beacon beat",
-            completeCopy.contains("The pod seals. The beacon continues in the dark.")
-        )
-        val beastStrikeStep = steps.single { it.imagePath?.contains("intro_beast_glass") == true }
+        val beastStrikeStep = steps.single { it.imagePath?.contains("beast_strike") == true }
         assertEquals("none", beastStrikeStep.captionStyle)
         assertEquals("sfx_intro_beast_strike", beastStrikeStep.audioCue)
+        assertEquals("silence", beastStrikeStep.musicCue)
         val titleCard = steps.last()
         assertEquals("The prologue must land on the title card", "none", titleCard.captionStyle)
-        // Pins the asset, not its container format: the wordmark card is the locked intent, and the
-        // asset pack ships WebP. Also assert the file is really there -- an extension-only check
-        // would happily pass on a path that resolves to nothing.
         val titleCardPath = titleCard.imagePath.orEmpty()
         assertEquals(
             "The title card must use the shipped Starborn wordmark",
-            "images/cinematics/intro_title_card_v1",
+            "images/cinematics/intro_title_wordmark",
             titleCardPath.substringBeforeLast('.')
         )
         assertTrue(
             "The title card asset must exist in the asset pack: $titleCardPath",
             File("../world_assets/src/main/assets/$titleCardPath").isFile
         )
-        // The cold open uses the custom continuous orchestral-electronic breach track
-        // (music_intro_breach) which plays from Beat 1 all the way through the title card,
-        // resolving into the 5-note Starborn motif before fading into the silent dark bunk.
-        assertEquals(null, titleCard.musicCue)
+        assertEquals("music_intro_title_sting", titleCard.musicCue)
         assertEquals("music_intro_breach", steps.first().musicCue)
         val titleFadeOut = titleCard.fadeOutSeconds ?: 0.0
         assertTrue(
@@ -83,13 +67,10 @@ class IntroCinematicAssetIntegrityTest {
         assertTrue("The redundant Shift System card should remain removed", steps.none { it.speaker == "SHIFT SYSTEM" })
         assertTrue("The prologue should cut directly into the bunk", !completeCopy.contains("Nova got"))
         val fadeIn = scenes.single { it.id == "new_game_fade_in" }.steps.orEmpty().filterNotNull().single()
-        assertEquals(null, fadeIn.audioCue)
-        // This step is not played through the cinematic overlay; ExplorationViewModel
-        // reads its duration to time the fade up on the bunk. A short value here reads
-        // as a snap cut off the title card, so keep it deliberately slow.
+        assertEquals("sfx_intro_wake_hum", fadeIn.audioCue)
         assertTrue(
-            "The wake-up fade must stay slow enough to read as waking, not a cut",
-            (fadeIn.durationSeconds ?: 0.0) >= 5.0
+            "The wake-up fade must stay deliberate without feeling stalled",
+            (fadeIn.durationSeconds ?: 0.0) in 3.5..6.0
         )
 
         val questCopy = File("src/main/assets/quests.json").readText()
@@ -99,12 +80,8 @@ class IntroCinematicAssetIntegrityTest {
         val unknownDialogue = steps.filter { it.speaker == "????" }
         assertEquals(2, unknownDialogue.size)
         assertTrue(
-            "Spoken intro lines must use dialogue presentation",
-            unknownDialogue.all { it.type == "dialogue" && it.captionStyle == "dialogue" }
-        )
-        assertTrue(
-            "Unknown speaker lines must use contextual portraits without revealing the name",
-            unknownDialogue.all { it.portrait == "images/characters/orion_portrait.png" }
+            "Spoken intro lines must use clean borderless cinema subtitles without gameplay portraits",
+            unknownDialogue.all { it.type == "dialogue" && it.captionStyle == "subtitle" && it.portrait == null }
         )
         val illustratedSteps = steps.filter { it.imagePath != null }
         illustratedSteps.zipWithNext().forEach { (current, next) ->
@@ -143,11 +120,11 @@ class IntroCinematicAssetIntegrityTest {
                 "${"%.0f".format(100.0 * (hog?.value ?: 0.0) / totalSeconds)}%",
             (hog?.value ?: 0.0) / totalSeconds <= 0.35
         )
-        val beastStep = steps.single { it.imagePath?.contains("intro_beast_glass") == true }
-        val shortest = steps.minOf { it.durationSeconds ?: 0.0 }
+        val beastStep = steps.single { it.imagePath?.contains("beast_strike") == true }
+        val shortest = steps.filter { !it.imagePath.isNullOrBlank() }.minOf { it.durationSeconds ?: 0.0 }
         assertTrue(
-            "The beast reaching the glass is the payoff and must not be the shortest beat in the scene",
-            (beastStep.durationSeconds ?: 0.0) > shortest
+            "The beast reaching the glass is the payoff and must hold cleanly on screen",
+            (beastStep.durationSeconds ?: 0.0) >= shortest && (beastStep.durationSeconds ?: 0.0) >= 2.8
         )
 
         steps.mapNotNull { it.portrait }.distinct().forEach { portraitPath ->

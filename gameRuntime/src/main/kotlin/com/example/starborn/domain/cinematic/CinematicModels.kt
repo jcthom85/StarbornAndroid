@@ -97,6 +97,9 @@ enum class CinematicTransition {
 
 enum class CinematicCaptionStyle {
     LOCATION,
+    TITLE_PLATE,
+    ALERT_STRIP,
+    SUBTITLE,
     SYSTEM,
     NARRATION,
     DIALOGUE,
@@ -105,6 +108,9 @@ enum class CinematicCaptionStyle {
     companion object {
         fun fromRaw(raw: String?, type: CinematicStepType): CinematicCaptionStyle = when (raw?.lowercase()) {
             "location" -> LOCATION
+            "title_plate" -> TITLE_PLATE
+            "alert_strip" -> ALERT_STRIP
+            "subtitle" -> SUBTITLE
             "system" -> SYSTEM
             "dialogue" -> DIALOGUE
             "none" -> NONE

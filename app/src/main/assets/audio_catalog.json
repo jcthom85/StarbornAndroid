@@ -698,17 +698,35 @@
       "id": "music_intro_breach",
       "type": "music",
       "title": "Sector 9 Breach",
-      "category": "exploration",
+      "category": "cinematic",
       "loop": false,
-      "gain": 0.88,
-      "fade_in_ms": 200,
-      "fade_out_ms": 1200,
+      "gain": 0.90,
+      "fade_in_ms": 0,
+      "fade_out_ms": 90,
+      "duration_ms": 28003,
       "tags": [
         "intro",
         "cinematic",
         "breach",
         "orchestral",
-        "action"
+        "tension"
+      ]
+    },
+    {
+      "id": "music_intro_title_sting",
+      "type": "music",
+      "title": "Starborn Title Reveal",
+      "category": "cinematic",
+      "loop": false,
+      "gain": 0.92,
+      "fade_in_ms": 0,
+      "fade_out_ms": 1400,
+      "duration_ms": 7053,
+      "tags": [
+        "intro",
+        "cinematic",
+        "title",
+        "motif"
       ]
     },
     {
@@ -1560,7 +1578,7 @@
     {
       "id": "sfx_intro_door_buckle",
       "category": "battle",
-      "gain": 0.5,
+      "gain": 0.74,
       "tags": [
         "intro",
         "containment",
@@ -1570,7 +1588,7 @@
     {
       "id": "sfx_intro_door_collapse",
       "category": "battle",
-      "gain": 1.0,
+      "gain": 0.96,
       "tags": [
         "intro",
         "containment",
@@ -1581,7 +1599,8 @@
     {
       "id": "sfx_intro_beast_strike",
       "category": "battle",
-      "gain": 0.5,
+      "gain": 0.95,
+      "duration_ms": 3240,
       "tags": [
         "intro",
         "beast",
@@ -1628,6 +1647,19 @@
       "tags": [
         "intro",
         "quota",
+        "industrial"
+      ]
+    },
+    {
+      "id": "sfx_intro_wake_hum",
+      "category": "ui",
+      "gain": 0.62,
+      "fade_in_ms": 180,
+      "fade_out_ms": 400,
+      "duration_ms": 3240,
+      "tags": [
+        "intro",
+        "bunk",
         "industrial"
       ]
     },
@@ -2213,8 +2245,8 @@
     {
       "id": "sfx_intro_chorus_answer",
       "category": "battle",
-      "gain": 0.9,
-      "duration_ms": 3530,
+      "gain": 0.92,
+      "duration_ms": 4050,
       "tags": [
         "intro",
         "chorus",

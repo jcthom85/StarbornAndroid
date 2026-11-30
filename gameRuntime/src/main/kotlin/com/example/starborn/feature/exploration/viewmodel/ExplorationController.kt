@@ -1240,11 +1240,11 @@ class ExplorationController(
                     ?: DEFAULT_NEW_GAME_FADE_MILLIS
                 _uiState.update { it.copy(forceBlackScreen = true) }
                 initialFadePrimed = true
-                // The shift buzzer is what wakes Nova; it has to land as the fade
-                // starts, while the screen is still black.
+                // The wake-up cue lands as the fade starts while the screen is still black.
                 fadeStep?.audioCue?.takeIf { it.isNotBlank() }?.let { cue ->
+                    val wakeGain = if (cue == "sfx_intro_wake_hum") 0.58f else 0.85f
                     emitAudioCommands(
-                        listOf(AudioCommand.Play(AudioCueType.UI, cue, loop = false, fadeMs = 0L))
+                        listOf(AudioCommand.Play(AudioCueType.UI, cue, loop = false, fadeMs = 0L, gain = wakeGain))
                     )
                 }
                 triggerFadeOverlay(
