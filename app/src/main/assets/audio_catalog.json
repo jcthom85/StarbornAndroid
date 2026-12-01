@@ -695,15 +695,33 @@
       ]
     },
     {
+      "id": "music_intro_prelude",
+      "type": "music",
+      "title": "The Sealed Sky",
+      "category": "cinematic",
+      "loop": false,
+      "gain": 0.92,
+      "fade_in_ms": 0,
+      "fade_out_ms": 450,
+      "duration_ms": 16010,
+      "tags": [
+        "intro",
+        "cinematic",
+        "prelude",
+        "cello",
+        "wonder"
+      ]
+    },
+    {
       "id": "music_intro_breach",
       "type": "music",
       "title": "Sector 9 Breach",
       "category": "cinematic",
       "loop": false,
-      "gain": 0.90,
-      "fade_in_ms": 0,
+      "gain": 0.94,
+      "fade_in_ms": 120,
       "fade_out_ms": 90,
-      "duration_ms": 34040,
+      "duration_ms": 33020,
       "tags": [
         "intro",
         "cinematic",
@@ -718,15 +736,33 @@
       "title": "Starborn Title Reveal",
       "category": "cinematic",
       "loop": false,
-      "gain": 0.92,
+      "gain": 0.94,
       "fade_in_ms": 0,
-      "fade_out_ms": 1400,
+      "fade_out_ms": 1000,
       "duration_ms": 7053,
       "tags": [
         "intro",
         "cinematic",
         "title",
         "motif"
+      ]
+    },
+    {
+      "id": "music_intro_pit_bridge",
+      "type": "music",
+      "title": "Twenty Years Later - The Pit",
+      "category": "cinematic",
+      "loop": false,
+      "gain": 0.90,
+      "fade_in_ms": 160,
+      "fade_out_ms": 1400,
+      "duration_ms": 14050,
+      "tags": [
+        "intro",
+        "cinematic",
+        "pit",
+        "acoustic",
+        "frontier"
       ]
     },
     {

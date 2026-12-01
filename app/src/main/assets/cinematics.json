@@ -618,6 +618,31 @@
     "steps": [
       {
         "type": "narration",
+        "text": "They told us the sky was sealed to keep us safe.",
+        "caption_style": "subtitle",
+        "image": "images/cinematics/intro_v2_00_sealed_sky.webp",
+        "camera_start_scale": 1.0,
+        "camera_end_scale": 1.06,
+        "camera_start_y": 10.0,
+        "camera_end_y": -4.0,
+        "duration_seconds": 5.0,
+        "transition": "fade",
+        "music_cue": "music_intro_prelude"
+      },
+      {
+        "type": "narration",
+        "text": "Twenty years ago, something beneath the world tried to call out.",
+        "caption_style": "subtitle",
+        "image": "images/cinematics/intro_v2_00_sealed_sky.webp",
+        "camera_start_scale": 1.06,
+        "camera_end_scale": 1.12,
+        "camera_start_y": -4.0,
+        "camera_end_y": -16.0,
+        "duration_seconds": 5.0,
+        "transition": "cut"
+      },
+      {
+        "type": "narration",
         "text": "SECTOR 9 // TWENTY YEARS EARLIER",
         "caption_style": "title_plate",
         "image": "images/cinematics/intro_v2_01_breach_hall.webp",
@@ -625,7 +650,7 @@
         "camera_end_scale": 1.05,
         "camera_start_y": 6.0,
         "camera_end_y": 0.0,
-        "duration_seconds": 3.2,
+        "duration_seconds": 3.0,
         "transition": "fade",
         "music_cue": "music_intro_breach"
       },
@@ -641,7 +666,7 @@
         "camera_end_y": 8.0,
         "transition": "cut",
         "audio_cue": "sfx_intro_door_buckle",
-        "duration_seconds": 4.0
+        "duration_seconds": 3.6
       },
       {
         "type": "dialogue",
@@ -657,7 +682,7 @@
         "camera_end_y": -4.0,
         "transition": "fade",
         "audio_cue": "sfx_intro_door_collapse",
-        "duration_seconds": 5.2
+        "duration_seconds": 4.4
       },
       {
         "type": "narration",
@@ -670,7 +695,7 @@
         "camera_end_y": -20.0,
         "audio_cue": "sfx_intro_chime_launch",
         "transition": "cut",
-        "duration_seconds": 3.6
+        "duration_seconds": 3.0
       },
       {
         "type": "narration",
@@ -683,7 +708,7 @@
         "camera_end_y": 4.0,
         "audio_cue": "sfx_intro_chorus_answer",
         "transition": "fade",
-        "duration_seconds": 4.6
+        "duration_seconds": 4.0
       },
       {
         "type": "dialogue",
@@ -698,7 +723,7 @@
         "camera_start_y": 4.0,
         "camera_end_y": -4.0,
         "audio_cue": "sfx_intro_stasis_seal",
-        "duration_seconds": 3.6,
+        "duration_seconds": 3.0,
         "transition": "fade"
       },
       {
@@ -714,7 +739,7 @@
         "camera_end_y": -14.0,
         "audio_cue": "sfx_intro_stasis_lock",
         "transition": "cut",
-        "duration_seconds": 3.6
+        "duration_seconds": 3.0
       },
       {
         "type": "narration",
@@ -735,7 +760,7 @@
         "text": "",
         "caption_style": "none",
         "transition": "cut",
-        "duration_seconds": 0.7
+        "duration_seconds": 0.8
       },
       {
         "type": "narration",
@@ -747,6 +772,32 @@
         "transition": "fade",
         "music_cue": "music_intro_title_sting",
         "fade_out_seconds": 1.4,
+        "duration_seconds": 5.0
+      },
+      {
+        "type": "narration",
+        "text": "THE PIT // TWENTY YEARS LATER",
+        "caption_style": "title_plate",
+        "image": "images/cinematics/intro_v2_08_the_pit.webp",
+        "camera_start_scale": 1.02,
+        "camera_end_scale": 1.07,
+        "camera_start_y": -14.0,
+        "camera_end_y": 4.0,
+        "transition": "fade",
+        "music_cue": "music_intro_pit_bridge",
+        "duration_seconds": 4.0
+      },
+      {
+        "type": "narration",
+        "text": "The signal was forgotten. Only the debt remained.",
+        "caption_style": "subtitle",
+        "image": "images/cinematics/intro_v2_08_the_pit.webp",
+        "camera_start_scale": 1.07,
+        "camera_end_scale": 1.13,
+        "camera_start_y": 4.0,
+        "camera_end_y": 18.0,
+        "transition": "cut",
+        "fade_out_seconds": 1.8,
         "duration_seconds": 5.0
       }
     ]

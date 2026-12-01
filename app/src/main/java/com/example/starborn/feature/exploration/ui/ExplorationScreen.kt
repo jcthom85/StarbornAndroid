@@ -8680,14 +8680,14 @@ fun CinematicOverlay(
                 cue == "sfx_intro_stasis_lock" ||
                 cue == "sfx_combat_enemy_void_blast"
             val cueGain = when (cue) {
-                "sfx_intro_door_buckle" -> 0.72f
-                "sfx_intro_door_collapse" -> 0.88f
-                "sfx_intro_chime_launch" -> 0.88f
-                "sfx_intro_chorus_answer" -> 0.86f
-                "sfx_intro_stasis_seal" -> 0.80f
-                "sfx_intro_stasis_lock" -> 0.75f
-                "sfx_intro_beast_strike" -> 1.0f
-                "sfx_intro_wake_hum" -> 0.58f
+                "sfx_intro_door_buckle" -> 0.34f
+                "sfx_intro_door_collapse" -> 0.46f
+                "sfx_intro_chime_launch" -> 0.56f
+                "sfx_intro_chorus_answer" -> 0.54f
+                "sfx_intro_stasis_seal" -> 0.58f
+                "sfx_intro_stasis_lock" -> 0.38f
+                "sfx_intro_beast_strike" -> 0.68f
+                "sfx_intro_wake_hum" -> 0.82f
                 else -> 1.0f
             }
             audioCuePlayer?.execute(
@@ -8975,14 +8975,17 @@ internal fun IllustratedCinematicOverlay(
 
     val suppressAmbientForStep = state.step.musicCue.equals("silence", ignoreCase = true) ||
         state.step.imagePath?.contains("intro_title_wordmark") == true ||
+        state.step.imagePath?.contains("intro_v2_00_sealed_sky") == true ||
+        state.step.imagePath?.contains("intro_v2_08_the_pit") == true ||
         (state.step.imagePath.isNullOrBlank() && state.backdrop == CinematicBackdrop.BLACK)
     val activeAmbientCue = if (suppressAmbientForStep) null else state.ambientCue
 
     DisposableEffect(state.sceneId, activeAmbientCue, audioCuePlayer) {
         val cue = activeAmbientCue
         if (!cue.isNullOrBlank()) {
+            val ambGain = if (cue == "amb_intro_containment_pressure") 0.28f else 1.0f
             audioCuePlayer?.execute(
-                listOf(AudioCommand.Play(AudioCueType.AMBIENT, cue, loop = true, fadeMs = 350L))
+                listOf(AudioCommand.Play(AudioCueType.AMBIENT, cue, loop = true, fadeMs = 350L, gain = ambGain))
             )
         }
         onDispose {
@@ -9012,14 +9015,14 @@ internal fun IllustratedCinematicOverlay(
                 cue == "sfx_intro_stasis_lock" ||
                 cue == "sfx_combat_enemy_void_blast"
             val cueGain = when (cue) {
-                "sfx_intro_door_buckle" -> 0.72f
-                "sfx_intro_door_collapse" -> 0.88f
-                "sfx_intro_chime_launch" -> 0.88f
-                "sfx_intro_chorus_answer" -> 0.86f
-                "sfx_intro_stasis_seal" -> 0.80f
-                "sfx_intro_stasis_lock" -> 0.75f
-                "sfx_intro_beast_strike" -> 1.0f
-                "sfx_intro_wake_hum" -> 0.58f
+                "sfx_intro_door_buckle" -> 0.34f
+                "sfx_intro_door_collapse" -> 0.46f
+                "sfx_intro_chime_launch" -> 0.56f
+                "sfx_intro_chorus_answer" -> 0.54f
+                "sfx_intro_stasis_seal" -> 0.58f
+                "sfx_intro_stasis_lock" -> 0.38f
+                "sfx_intro_beast_strike" -> 0.68f
+                "sfx_intro_wake_hum" -> 0.82f
                 else -> 1.0f
             }
             audioCuePlayer?.execute(
@@ -10289,6 +10292,77 @@ internal fun IllustratedCinematicOverlay(
                     val fade = kotlin.math.sin((t * kotlin.math.PI)).toFloat().coerceIn(0f, 1f)
                     val color = if (i % 4 == 0) Color(0xFF7BE8FF) else Color(0xFFFFA040)
                     drawCircle(color = color.copy(alpha = fade * 0.68f), radius = radius, center = Offset(x, y))
+                }
+            }
+        }
+
+        // Atmospheric Layer 1a: Sealed Sky gentle star twinkle & Pit rising warm amber embers
+        val isSealedSkyV2 = !suppressFlashes && state.step.imagePath?.contains("intro_v2_00_sealed_sky") == true
+        if (isSealedSkyV2) {
+            val skyTransition = rememberInfiniteTransition(label = "sealed_sky_shimmer")
+            val skyPhase by skyTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 3600, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "sealed_sky_phase"
+            )
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = contentAlpha }
+            ) {
+                // Soft luminous shimmer breathing along the hexagonal shield arc
+                val glow = 0.08f + 0.10f * kotlin.math.sin((skyPhase * 6.283f).toDouble()).toFloat()
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0xFF63E6FF).copy(alpha = glow), Color.Transparent),
+                        center = Offset(size.width * 0.48f, size.height * 0.56f),
+                        radius = size.width * 0.85f
+                    )
+                )
+                for (i in 0 until 24) {
+                    val sx = ((i * 89 + 23) % 100) / 100f * size.width
+                    val sy = ((i * 53 + 11) % 48) / 100f * size.height
+                    val twinkle = 0.35f + 0.65f * kotlin.math.sin((skyPhase * 6.283f + i * 1.4f).toDouble()).toFloat()
+                    drawCircle(
+                        color = Color(0xFFD6F7FF).copy(alpha = twinkle * 0.55f),
+                        radius = (0.9f + (i % 3) * 0.5f).dp.toPx(),
+                        center = Offset(sx, sy)
+                    )
+                }
+            }
+        }
+        val isThePitV2 = !suppressFlashes && state.step.imagePath?.contains("intro_v2_08_the_pit") == true
+        if (isThePitV2) {
+            val pitTransition = rememberInfiniteTransition(label = "the_pit_embers")
+            val pitPhase by pitTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 4800, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "pit_ember_phase"
+            )
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = contentAlpha }
+            ) {
+                for (i in 0 until 20) {
+                    val seedX = ((i * 67 + 17) % 100) / 100f
+                    val t = (pitPhase * (0.65f + (i % 4) * 0.15f) + i * 0.17f) % 1f
+                    val x = size.width * seedX + kotlin.math.sin((t * 6.28f + i).toDouble()).toFloat() * 12.dp.toPx()
+                    val y = size.height * (0.94f - t * 0.72f)
+                    val fade = kotlin.math.sin((t * kotlin.math.PI)).toFloat().coerceIn(0f, 1f)
+                    drawCircle(
+                        color = Color(0xFFFFB74D).copy(alpha = fade * 0.52f),
+                        radius = (1.1f + (i % 3) * 0.55f).dp.toPx(),
+                        center = Offset(x, y)
+                    )
                 }
             }
         }

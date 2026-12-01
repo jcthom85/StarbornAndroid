@@ -26,15 +26,19 @@ class IntroCinematicAssetIntegrityTest {
         assertEquals("illustrated", intro.presentation)
         assertEquals(true, intro.skippable)
         assertEquals("amb_intro_containment_pressure", intro.ambientCue)
-        assertTrue(steps.sumOf { it.durationSeconds ?: 0.0 } in 30.0..45.0)
+        assertTrue(steps.sumOf { it.durationSeconds ?: 0.0 } in 45.0..60.0)
 
         val completeCopy = steps.joinToString("\n") { it.text.orEmpty() }
         listOf(
+            "They told us the sky was sealed to keep us safe.",
+            "SECTOR 9 // TWENTY YEARS EARLIER",
             "CONTAINMENT BREACH",
             "Send the signal. Don't let them take it.",
             "Far away in the dark, something answers.",
             "Cut the sound. Seal me in.",
-            "The chamber freezes over. The signal keeps calling."
+            "The chamber freezes over. The signal keeps calling.",
+            "THE PIT // TWENTY YEARS LATER",
+            "The signal was forgotten. Only the debt remained."
         ).forEach { required ->
             assertTrue("Intro is missing required beat: $required", completeCopy.contains(required))
         }
@@ -45,7 +49,7 @@ class IntroCinematicAssetIntegrityTest {
         assertEquals("none", beastStrikeStep.captionStyle)
         assertEquals("sfx_intro_beast_strike", beastStrikeStep.audioCue)
         assertEquals("silence", beastStrikeStep.musicCue)
-        val titleCard = steps.last()
+        val titleCard = steps.single { it.imagePath?.contains("intro_title_wordmark") == true }
         assertEquals("The prologue must land on the title card", "none", titleCard.captionStyle)
         val titleCardPath = titleCard.imagePath.orEmpty()
         assertEquals(
@@ -58,11 +62,19 @@ class IntroCinematicAssetIntegrityTest {
             File("../world_assets/src/main/assets/$titleCardPath").isFile
         )
         assertEquals("music_intro_title_sting", titleCard.musicCue)
-        assertEquals("music_intro_breach", steps.first().musicCue)
+        assertEquals("music_intro_prelude", steps.first().musicCue)
+        assertTrue(steps.any { it.musicCue == "music_intro_breach" })
+        assertTrue(steps.any { it.musicCue == "music_intro_pit_bridge" })
         val titleFadeOut = titleCard.fadeOutSeconds ?: 0.0
         assertTrue(
-            "The title card must dim into the bunk fade rather than cutting",
+            "The title card must dim cleanly into Act IV",
             titleFadeOut > 0.0 && titleFadeOut < (titleCard.durationSeconds ?: 0.0)
+        )
+        val closingStep = steps.last()
+        val closingFadeOut = closingStep.fadeOutSeconds ?: 0.0
+        assertTrue(
+            "The closing Pit shot must dim into the bunk fade rather than cutting",
+            closingFadeOut > 0.0 && closingFadeOut < (closingStep.durationSeconds ?: 0.0)
         )
         assertTrue("The redundant Shift System card should remain removed", steps.none { it.speaker == "SHIFT SYSTEM" })
         assertTrue("The prologue should cut directly into the bunk", !completeCopy.contains("Nova got"))

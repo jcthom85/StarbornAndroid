@@ -1242,7 +1242,7 @@ class ExplorationController(
                 initialFadePrimed = true
                 // The wake-up cue lands as the fade starts while the screen is still black.
                 fadeStep?.audioCue?.takeIf { it.isNotBlank() }?.let { cue ->
-                    val wakeGain = if (cue == "sfx_intro_wake_hum") 0.58f else 0.85f
+                    val wakeGain = if (cue == "sfx_intro_wake_hum") 0.82f else 0.72f
                     emitAudioCommands(
                         listOf(AudioCommand.Play(AudioCueType.UI, cue, loop = false, fadeMs = 0L, gain = wakeGain))
                     )

@@ -283,14 +283,17 @@ fun DesktopIllustratedCinematicOverlay(
 
     val suppressAmbientForStep = state.step.musicCue.equals("silence", ignoreCase = true) ||
         state.step.imagePath?.contains("intro_title_wordmark") == true ||
+        state.step.imagePath?.contains("intro_v2_00_sealed_sky") == true ||
+        state.step.imagePath?.contains("intro_v2_08_the_pit") == true ||
         (state.step.imagePath.isNullOrBlank() && state.backdrop == CinematicBackdrop.BLACK)
     val activeAmbientCue = if (suppressAmbientForStep) null else state.ambientCue
 
     DisposableEffect(state.sceneId, activeAmbientCue, services) {
         val cue = activeAmbientCue
         if (!cue.isNullOrBlank()) {
+            val ambGain = if (cue == "amb_intro_containment_pressure") 0.28f else 1.0f
             services.audioDriver.executeAll(
-                listOf(AudioCommand.Play(AudioCueType.AMBIENT, cue, loop = true, fadeMs = 350L))
+                listOf(AudioCommand.Play(AudioCueType.AMBIENT, cue, loop = true, fadeMs = 350L, gain = ambGain))
             )
         }
         onDispose {
@@ -304,8 +307,19 @@ fun DesktopIllustratedCinematicOverlay(
 
     LaunchedEffect(stepKey, services) {
         state.step.audioCue?.takeIf { it.isNotBlank() }?.let { cue ->
+            val cueGain = when (cue) {
+                "sfx_intro_door_buckle" -> 0.34f
+                "sfx_intro_door_collapse" -> 0.46f
+                "sfx_intro_chime_launch" -> 0.56f
+                "sfx_intro_chorus_answer" -> 0.54f
+                "sfx_intro_stasis_seal" -> 0.58f
+                "sfx_intro_stasis_lock" -> 0.38f
+                "sfx_intro_beast_strike" -> 0.68f
+                "sfx_intro_wake_hum" -> 0.82f
+                else -> 1.0f
+            }
             services.audioDriver.executeAll(
-                listOf(AudioCommand.Play(AudioCueType.UI, cue, loop = false, fadeMs = 0L))
+                listOf(AudioCommand.Play(AudioCueType.UI, cue, loop = false, fadeMs = 0L, gain = cueGain))
             )
         }
         state.step.voiceCue?.takeIf { it.isNotBlank() }?.let { cue ->
