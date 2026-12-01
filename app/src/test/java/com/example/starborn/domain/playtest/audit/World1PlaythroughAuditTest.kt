@@ -277,6 +277,7 @@ class World1PlaythroughAuditTest {
         doAction("w1_mq01_patch_flux_liner")
         doAction("w1_mq01_confirm_governor")
         doAction("w1_mq01_cutter_surge")
+        doAction("w1_mq01_cut_test_power")
         talk("Jed")
 
         assertTrue("w1_mq01 must be completed", store.state.value.completedQuests.contains("w1_mq01"))

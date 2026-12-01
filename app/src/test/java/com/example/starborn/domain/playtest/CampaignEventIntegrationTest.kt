@@ -330,6 +330,7 @@ class CampaignEventIntegrationTest {
         agent.executeAction("w1_mq01_patch_flux_liner")
         agent.executeAction("w1_mq01_confirm_governor")
         agent.executeAction("w1_mq01_cutter_surge")
+        agent.executeAction("w1_mq01_cut_test_power")
 
         var state = harness.store.state.value
         assertTrue("w1_mq01 should be completed", state.completedQuests.contains("w1_mq01"))
@@ -456,6 +457,9 @@ class CampaignEventIntegrationTest {
         assertEquals("astra_cargo_bay", harness.store.state.value.roomId)
         harness.store.setRoom("astra_bridge")
         agent.solvePuzzle("Astra Navigation", "depart")
+        assertEquals("astra_bridge", harness.store.state.value.roomId)
+        agent.executeAction("w2_mq05_read_guidance")
+        agent.executeAction("w2_mq05_commit_descent")
 
         state = harness.store.state.value
         assertTrue("w2_mq05 should be completed", state.completedQuests.contains("w2_mq05"))

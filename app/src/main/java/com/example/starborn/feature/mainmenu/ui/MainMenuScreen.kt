@@ -363,10 +363,10 @@ fun MainMenuScreen(
                 onFailure()
             }
         } else if (startingGamePlus) {
-            delay(TITLE_LOAD_BLACKOUT_HOLD_MS)
+            delay(TITLE_LOAD_BLACKOUT_HOLD_MS + 2_000L)
             viewModel.startNewGamePlus(onComplete = { onStartGame() }, onFailure = onFailure)
         } else if (startingGame) {
-            delay(TITLE_LOAD_BLACKOUT_HOLD_MS)
+            delay(TITLE_LOAD_BLACKOUT_HOLD_MS + 2_000L)
             viewModel.startNewGame(onComplete = { onStartGame() }, onFailure = onFailure)
         }
     }
@@ -888,20 +888,10 @@ fun MainMenuScreen(
         val activeScreeningScene = screeningQueue.firstOrNull()
         LaunchedEffect(activeScreeningScene?.id, screeningStepIndex) {
             val scene = activeScreeningScene ?: return@LaunchedEffect
-            val cue = scene.steps.getOrNull(screeningStepIndex)?.musicCue?.takeIf { it.isNotBlank() }
-                ?: return@LaunchedEffect
-            if (cue.equals("none", ignoreCase = true) ||
-                cue.equals("stop", ignoreCase = true) ||
-                cue.equals("silence", ignoreCase = true)
-            ) {
-                audioCuePlayer.execute(
-                    audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, stop = true, fadeMs = 450L)
-                )
-            } else {
-                audioCuePlayer.execute(
-                    audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, cueId = cue)
-                )
-            }
+            val step = scene.steps.getOrNull(screeningStepIndex) ?: return@LaunchedEffect
+            audioCuePlayer.execute(
+                audioRouter.commandsForCinematicMusic(step.musicCue, step.musicGain, fadeOutMs = 450L)
+            )
         }
 
         if (activeScreeningScene != null) {

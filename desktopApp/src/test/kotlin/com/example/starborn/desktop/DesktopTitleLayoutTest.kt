@@ -45,16 +45,16 @@ class DesktopTitleLayoutTest {
             assertTrue(audio.commands.any { it is AudioCommand.Restore && it.type == AudioCueType.MUSIC })
         } finally { services.close(); directory.deleteRecursively() }
     }
-    @Test fun largerLogoAndCleanTitleRenderAtTwoWindowSizes() {
+    @Test fun dockAndTitleRenderAtNarrowAndWideWindowSizes() {
         val directory = Files.createTempDirectory("starborn-title-layout-").toFile()
         val services = DesktopAppServices(directory, object : AudioDriver {
             override fun execute(command: AudioCommand) {}
             override fun setUserGain(type: AudioCueType, gain: Float) {}
             override fun release() {}
         })
-        val narrow = mutableStateOf(false)
+        val viewport = mutableStateOf(1280.dp to 720.dp)
         try {
-            compose.setContent { DesktopStarbornTheme { Box(Modifier.size(if (narrow.value) 900.dp else 1280.dp, if (narrow.value) 600.dp else 720.dp)) {
+            compose.setContent { DesktopStarbornTheme { Box(Modifier.size(viewport.value.first, viewport.value.second)) {
                 DesktopMainMenuScreen(services, onStartGame = {}, onQuit = {})
             } } }
             compose.waitForIdle()
@@ -62,10 +62,13 @@ class DesktopTitleLayoutTest {
             compose.onNodeWithText("New Game").assertIsDisplayed()
             assertTrue(compose.onNodeWithContentDescription("Starborn").fetchSemanticsNode().boundsInRoot.height > 250)
             capture("title-large-logo")
-            compose.runOnIdle { narrow.value = true }
+            compose.runOnIdle { viewport.value = 900.dp to 600.dp }
             compose.onNodeWithText("New Game").assertIsDisplayed()
             compose.onNodeWithContentDescription("Starborn").assertIsDisplayed()
             capture("title-large-logo-narrow")
+            compose.runOnIdle { viewport.value = 960.dp to 540.dp }
+            compose.onNodeWithText("Exit to Desktop").assertIsDisplayed()
+            capture("title-astra-widescreen")
         } finally { services.close(); directory.deleteRecursively() }
     }
 

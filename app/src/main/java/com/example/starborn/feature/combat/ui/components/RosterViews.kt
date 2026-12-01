@@ -1,5 +1,8 @@
 package com.example.starborn.feature.combat.ui.components
 
+import com.example.starborn.ui.combat.CombatActorCyan
+import com.example.starborn.ui.combat.CombatTargetCorners
+import com.example.starborn.ui.combat.CombatTargetGold
 import com.example.starborn.ui.components.maestroTag
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -29,7 +32,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
@@ -67,6 +72,9 @@ import java.util.Locale
 import kotlin.math.*
 import kotlin.random.Random
 
+val LocalCombatFlashesDisabled = compositionLocalOf { false }
+val LocalCombatHitStop = compositionLocalOf { false }
+
 data class CompositeEnemyEntry(
     val enemy: com.example.starborn.domain.model.Enemy,
     val combatantId: String,
@@ -74,7 +82,7 @@ data class CompositeEnemyEntry(
 )
 
 private val HUD_BAR_WIDTH = 156.dp
-private val TargetRippleColor = Color(0xFF3FE4FF)
+private val TargetRippleColor = CombatTargetGold
 private val EnemyShadowDrop = 0.dp
 
 @Composable
@@ -128,6 +136,7 @@ fun PartyRoster(
                             val cardShape = RoundedCornerShape(22.dp)
                             val isAlive = memberState?.isAlive != false
                             val memberLungeToken = if (member.id == lungeActorId) lungeToken else null
+                            val executing = memberLungeToken != null && memberLungeToken > 0L && isAlive && combatState.outcome == null
                             val isMissLunge = memberLungeToken != null && lungeStyle == AttackLungeStyle.MISS
                             val damageFlash = rememberDamageFlash(member.id, combatState.log)
                             val isImmobilized = memberState?.statusEffects.orEmpty().any { status ->
@@ -205,11 +214,11 @@ fun PartyRoster(
                                                 modifier = Modifier.matchParentSize()
                                             )
                                         }
-                                        if (isActive) {
+                                        if ((isActive || executing) && isAlive) {
                                             val activePulseTransition = rememberInfiniteTransition(label = "party_active_glow_${member.id}")
                                             val activeGlowAlpha by activePulseTransition.animateFloat(
-                                                initialValue = 0.45f,
-                                                targetValue = 0.95f,
+                                                initialValue = 0.7f,
+                                                targetValue = 0.90f,
                                                 animationSpec = infiniteRepeatable(
                                                     animation = tween(durationMillis = 750, easing = FastOutSlowInEasing),
                                                     repeatMode = RepeatMode.Reverse
@@ -223,7 +232,7 @@ fun PartyRoster(
                                                     .background(Color(0xFF3FE4FF).copy(alpha = 0.16f * activeGlowAlpha))
                                                     .border(
                                                         width = 2.5.dp,
-                                                        color = Color(0xFF3FE4FF).copy(alpha = activeGlowAlpha),
+                                                        color = CombatActorCyan.copy(alpha = activeGlowAlpha),
                                                         shape = CircleShape
                                                     )
                                             )
@@ -304,18 +313,28 @@ fun PartyRoster(
                                                             .clip(CircleShape)
                                                     )
                                                 }
-                                                if (damageFlash > 0f) {
+                                                if (damageFlash > 0f && !LocalCombatFlashesDisabled.current) {
                                                     Box(
                                                         modifier = Modifier
                                                             .matchParentSize()
                                                             .clip(CircleShape)
-                                                            .background(Color.Black.copy(alpha = 0.18f * damageFlash))
+                                                            .background(Color.White.copy(alpha = 0.44f * damageFlash))
                                                     )
                                                 }
                                             }
                                         }
                                         com.example.starborn.ui.combat.AuthoredTargetMarker(combatState, member.id,
                                             Modifier.matchParentSize())
+                                        if (executing) {
+                                            Text(
+                                                "ACTING",
+                                                modifier = Modifier.align(Alignment.BottomCenter)
+                                                    .background(Color(0xFF081823), RoundedCornerShape(4.dp))
+                                                    .padding(horizontal = 3.dp),
+                                                color = CombatActorCyan, fontSize = 9.sp, lineHeight = 11.sp,
+                                                fontWeight = FontWeight.Bold, maxLines = 1
+                                            )
+                                        }
                                     }
                                     Text(
                                         text = titleCaseName(member.name) + if (!isAlive) " · KO" else "",
@@ -714,14 +733,6 @@ fun EnemyRoster(
                                         heightFraction = 0.16f,
                                         alpha = 0.44f
                                     )
-                                    if (flash > 0f) {
-                                        Box(
-                                            modifier = Modifier
-                                                .matchParentSize()
-                                                .clip(shape)
-                                                .background(Color.Black.copy(alpha = 0.18f * flash))
-                                        )
-                                    }
                                     SelectionRipple(
                                         isSelected = isSelected,
                                         modifier = Modifier
@@ -801,6 +812,9 @@ fun EnemyRoster(
                                                     painter = painter,
                                                     contentDescription = enemy.name,
                                                     contentScale = ContentScale.Fit,
+                                                    colorFilter = if (flash > 0.02f && !LocalCombatFlashesDisabled.current) {
+                                                        ColorFilter.tint(Color.White.copy(alpha = (0.76f * flash).coerceIn(0f, 0.85f)), BlendMode.SrcAtop)
+                                                    } else null,
                                                     modifier = Modifier.matchParentSize()
                                                 )
                                             }
@@ -815,6 +829,9 @@ fun EnemyRoster(
                                         if (enemyBroken && isAlive) {
                                             BrokenFieldOverlay(modifier = Modifier.matchParentSize())
                                         }
+                                    }
+                                    if (isAlive && isSelected) {
+                                        CombatTargetCorners(Modifier.align(Alignment.Center).padding(bottom = innerPadding).size(portraitSize))
                                     }
                                     CombatFxOverlay(
                                         damageFx = damageFx.filter { it.targetId == combatantId },
@@ -1108,14 +1125,6 @@ fun CompositeEnemyRoster(
                                     alpha = 0.44f
                                 )
                             }
-                            if (flash > 0f) {
-                                Box(
-                                    modifier = Modifier
-                                        .matchParentSize()
-                                        .clip(shape)
-                                        .background(Color.Black.copy(alpha = 0.18f * flash))
-                                )
-                            }
                             SelectionRipple(
                                 isSelected = isSelected,
                                 modifier = Modifier.matchParentSize()
@@ -1154,6 +1163,9 @@ fun CompositeEnemyRoster(
                                         painter = painter,
                                         contentDescription = enemy.name,
                                         contentScale = ContentScale.Fit,
+                                        colorFilter = if (flash > 0.02f && !LocalCombatFlashesDisabled.current) {
+                                            ColorFilter.tint(Color.White.copy(alpha = (0.76f * flash).coerceIn(0f, 0.85f)), BlendMode.SrcAtop)
+                                        } else null,
                                         modifier = Modifier.matchParentSize()
                                     )
                                 }
@@ -1167,6 +1179,9 @@ fun CompositeEnemyRoster(
                             }
                             if (enemyBroken && isAlive) {
                                 BrokenFieldOverlay(modifier = Modifier.matchParentSize())
+                            }
+                            if (isAlive && isSelected) {
+                                CombatTargetCorners(Modifier.matchParentSize())
                             }
                             CombatFxOverlay(
                                 damageFx = damageFx.filter { it.targetId == combatantId },
@@ -1341,7 +1356,7 @@ fun EnemyStatusLabel(
     val borderColor = when {
         preparing -> Color(0xFFFFC46B)
         isActive -> baseAccent
-        isSelected -> baseAccent.copy(alpha = 0.7f)
+        isSelected -> CombatTargetGold
         else -> baseAccent.copy(alpha = 0.4f)
     }
     val isBroken = breakTurns > 0
@@ -1477,16 +1492,20 @@ fun rememberDamageFlash(
     targetId: String,
     log: List<CombatLogEntry>
 ): Float {
-    val lastDamage = log.lastOrNull { entry ->
+    val damageIndex = log.indexOfLast { entry ->
         entry is CombatLogEntry.Damage &&
             entry.targetId == targetId &&
             !(entry.amount == 0 && entry.element == "miss")
     }
+    val lastIndex = remember { mutableStateOf(damageIndex) }
     val anim = remember { Animatable(0f) }
-    LaunchedEffect(lastDamage) {
-        if (lastDamage != null) {
+    LaunchedEffect(damageIndex) {
+        if (damageIndex >= 0 && damageIndex > lastIndex.value) {
+            lastIndex.value = damageIndex
+            delay(85L)
             anim.snapTo(1f)
-            anim.animateTo(0f, animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing))
+            delay(36L)
+            anim.animateTo(0f, animationSpec = tween(durationMillis = 165, easing = FastOutSlowInEasing))
         }
     }
     return anim.value
@@ -1507,13 +1526,14 @@ fun rememberDamageShake(
             it.targetId == targetId &&
             !(it.amount == 0 && it.element == "miss")
     }
-    val lastIndex = remember { mutableStateOf(-1) }
+    val lastIndex = remember { mutableStateOf(damageIndex) }
     val anim = remember { Animatable(0f) }
     val direction = remember { mutableStateOf(1f) }
     val isCrit = lastHit?.critical == true
     LaunchedEffect(damageIndex) {
         if (damageIndex >= 0 && damageIndex > lastIndex.value) {
             lastIndex.value = damageIndex
+            delay(85L)
             direction.value = if (Random.nextBoolean()) 1f else -1f
             anim.snapTo(if (isCrit) 1.6f else 1f)
             anim.animateTo(
@@ -1541,7 +1561,7 @@ fun rememberHitRecoil(
             entry.targetId == targetId &&
             !(entry.amount == 0 && entry.element == "miss")
     }
-    val lastIndex = remember { mutableStateOf(-1) }
+    val lastIndex = remember { mutableStateOf(hitIndex) }
     val anim = remember { Animatable(0f) }
     val density = LocalDensity.current
     val critical = lastHit?.critical == true
@@ -1549,6 +1569,7 @@ fun rememberHitRecoil(
     LaunchedEffect(hitIndex) {
         if (hitIndex >= 0 && hitIndex > lastIndex.value) {
             lastIndex.value = hitIndex
+            delay(85L)
             anim.snapTo(1f)
             anim.animateTo(
                 targetValue = 0f,
@@ -1575,12 +1596,13 @@ fun rememberHitPulse(
             entry.targetId == targetId &&
             !(entry.amount == 0 && entry.element == "miss")
     }
-    val lastIndex = remember { mutableStateOf(-1) }
+    val lastIndex = remember { mutableStateOf(hitIndex) }
     val anim = remember { Animatable(0f) }
     val critical = lastHit?.critical == true
     LaunchedEffect(hitIndex) {
         if (hitIndex >= 0 && hitIndex > lastIndex.value) {
             lastIndex.value = hitIndex
+            delay(85L)
             anim.snapTo(if (critical) 1.8f else 1f)
             anim.animateTo(
                 targetValue = 0f,
@@ -1682,14 +1704,38 @@ fun StatBar(
     height: Dp,
     modifier: Modifier = Modifier
 ) {
-    val ratio = if (max <= 0) 0f else current.coerceAtLeast(0).coerceAtMost(max).toFloat() / max.toFloat()
+    val targetRatio = (if (max <= 0) 0f else current.coerceAtLeast(0).coerceAtMost(max).toFloat() / max.toFloat()).coerceIn(0f, 1f)
+    val liveAnim = remember { Animatable(targetRatio) }
+    val ghostAnim = remember { Animatable(targetRatio) }
+    LaunchedEffect(targetRatio) {
+        if (targetRatio < liveAnim.value) {
+            // Hold HP bar until attacker lunge lands (~85ms), then snap live bar & drain trauma ghost bar!
+            delay(85L)
+            liveAnim.animateTo(targetRatio, animationSpec = tween(durationMillis = 95, easing = FastOutSlowInEasing))
+            delay(95L)
+            ghostAnim.animateTo(targetRatio, animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing))
+        } else {
+            ghostAnim.snapTo(targetRatio)
+            liveAnim.animateTo(targetRatio, animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing))
+        }
+    }
+    val clampedRatio = liveAnim.value.coerceIn(0f, 1f)
+    val clampedGhost = ghostAnim.value.coerceIn(clampedRatio, 1f)
     Box(
         modifier = modifier
             .height(height)
             .clip(RoundedCornerShape(999.dp))
             .background(background)
     ) {
-        val clampedRatio = ratio.coerceIn(0f, 1f)
+        if (clampedGhost > clampedRatio + 0.005f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(clampedGhost)
+                    .align(Alignment.CenterStart)
+                    .background(Color(0xFFFFD54F).copy(alpha = 0.82f))
+            )
+        }
         if (clampedRatio > 0f) {
             Box(
                 modifier = Modifier

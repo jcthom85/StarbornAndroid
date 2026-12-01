@@ -283,6 +283,7 @@ data class CinematicUiState(
     val presentation: com.example.starborn.domain.cinematic.CinematicPresentation = com.example.starborn.domain.cinematic.CinematicPresentation.CARD,
     val ambientCue: String? = null,
     val skippable: Boolean = false,
+    val fadeOnExit: Boolean = false,
     val preloadImages: List<String> = emptyList(),
     val stepIndex: Int,
     val stepCount: Int,

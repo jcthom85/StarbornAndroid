@@ -89,17 +89,52 @@ internal fun DesktopFishingContent(services: DesktopAppServices, runtime: Fishin
         services.audioDriver.executeAll(services.audioRouter.commandsForUi(cueName))
     }
 
-    // Audio cue listener for fishing events
-    LaunchedEffect(runtime) {
+    // Audio & gamepad rumble listener for fishing events
+    LaunchedEffect(runtime, settings.disableHaptics) {
         runtime.events.collect { event ->
             when (event) {
-                FishingController.FishingEvent.Cast -> cue("fishing_cast")
-                FishingController.FishingEvent.Nibble -> cue("fishing_splash")
-                FishingController.FishingEvent.Bite -> cue("fishing_bite")
-                FishingController.FishingEvent.Warning -> cue("fishing_warning")
-                FishingController.FishingEvent.CatchSuccess -> cue("fishing_catch")
-                FishingController.FishingEvent.LineSnap -> cue("fishing_snap")
+                FishingController.FishingEvent.Cast -> {
+                    cue("fishing_cast")
+                    if (!settings.disableHaptics) services.gamepadService.rumbleClick(0.65f)
+                }
+                FishingController.FishingEvent.Nibble -> {
+                    cue("fishing_splash")
+                    if (!settings.disableHaptics) services.gamepadService.rumbleTick(0.45f)
+                }
+                FishingController.FishingEvent.Bite -> {
+                    cue("fishing_bite")
+                    if (!settings.disableHaptics) services.gamepadService.rumbleHeavyHit(0.82f)
+                }
+                FishingController.FishingEvent.Warning -> {
+                    cue("fishing_warning")
+                    if (!settings.disableHaptics) services.gamepadService.rumbleReject()
+                }
+                FishingController.FishingEvent.CatchSuccess -> {
+                    cue("fishing_catch")
+                    if (!settings.disableHaptics) services.gamepadService.rumbleHeavyHit(0.85f)
+                }
+                FishingController.FishingEvent.LineSnap -> {
+                    cue("fishing_snap")
+                    if (!settings.disableHaptics) services.gamepadService.rumbleShieldBreak()
+                }
             }
+        }
+    }
+
+    LaunchedEffect(state.fishingState, state.reelState?.isReeling, settings.disableHaptics) {
+        if (settings.disableHaptics || state.fishingState != FishingState.REELING) return@LaunchedEffect
+        while (true) {
+            val rs = runtime.uiState.value.reelState ?: break
+            val t = rs.tension.coerceIn(0f, 1f)
+            if (rs.isReeling || t >= 0.74f) {
+                services.gamepadService.rumble(
+                    lowFrequency = (0.04f + t * 0.26f).coerceIn(0.04f, 0.35f),
+                    highFrequency = (0.08f + t * 0.38f).coerceIn(0.08f, 0.52f),
+                    durationMs = 45
+                )
+            }
+            val intervalMs = (145L - (t * 85f).toLong()).coerceIn(52L, 150L)
+            kotlinx.coroutines.delay(intervalMs)
         }
     }
 

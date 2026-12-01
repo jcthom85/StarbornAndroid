@@ -5,6 +5,7 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -327,17 +328,38 @@ fun CombatCommandButton(
 ) {
     val minHeight = if (largeTouchTargets) 62.dp else 54.dp
     val interactionSource = remember { MutableInteractionSource() }
-    val background = if (enabled) Color(0xFF1E2534) else Color(0xFF1B1F29)
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(isPressed) {
+        if (isPressed && enabled) {
+            com.example.starborn.ui.haptics.Haptics.microTick(context, scale = 0.48f)
+        }
+    }
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 0.945f else 1f,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessHigh),
+        label = "cmd_press_scale"
+    )
+    val background = when {
+        !enabled -> Color(0xFF1B1F29)
+        isPressed -> Color(0xFF28354C)
+        else -> Color(0xFF1E2534)
+    }
     val borderStroke = when {
         !enabled -> null
+        isPressed -> BorderStroke(1.5.dp, Color(0xFF7FE6FF))
         isMaxOvercharge -> BorderStroke(1.5.dp, Color(0xFFFFD700))
         isOvercharged -> BorderStroke(1.dp, Color(0xFF00E5FF).copy(alpha = 0.85f))
-        else -> null
+        else -> BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
     }
     Box(
         modifier = modifier
             .widthIn(min = 88.dp)
             .heightIn(min = minHeight)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
     ) {
         Surface(
             shape = RoundedCornerShape(16.dp),

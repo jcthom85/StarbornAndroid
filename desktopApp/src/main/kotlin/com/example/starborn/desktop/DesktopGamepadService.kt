@@ -250,7 +250,7 @@ internal class Sdl3GamepadBackend : DesktopGamepadBackend {
     }
 
     companion object {
-        private const val STICK_DEADZONE = 0.48f
+        private const val STICK_DEADZONE = 0.22f
         private const val TRIGGER_PRESS_THRESHOLD: Short = 11_000
     }
 }
@@ -365,6 +365,38 @@ class DesktopGamepadService(
     fun rumble(lowFrequency: Float, highFrequency: Float, durationMs: Int = 160) {
         if (!context.isWindowForeground) return
         backend.rumble(lowFrequency, highFrequency, durationMs)
+    }
+
+    fun rumbleTick(scale: Float = 0.45f) {
+        val s = scale.coerceIn(0.15f, 1f)
+        rumble(lowFrequency = 0.04f * s, highFrequency = 0.16f * s, durationMs = 18)
+    }
+
+    fun rumbleClick(scale: Float = 0.70f) {
+        val s = scale.coerceIn(0.2f, 1f)
+        rumble(lowFrequency = 0.10f * s, highFrequency = 0.28f * s, durationMs = 26)
+    }
+
+    fun rumbleConfirm() {
+        rumble(lowFrequency = 0.14f, highFrequency = 0.34f, durationMs = 42)
+    }
+
+    fun rumbleReject() {
+        rumble(lowFrequency = 0.42f, highFrequency = 0.22f, durationMs = 85)
+    }
+
+    fun rumbleLightHit(intensity: Float = 0.75f) {
+        val s = intensity.coerceIn(0.25f, 1f)
+        rumble(lowFrequency = 0.28f * s, highFrequency = 0.38f * s, durationMs = 68)
+    }
+
+    fun rumbleHeavyHit(intensity: Float = 1.0f) {
+        val s = intensity.coerceIn(0.35f, 1f)
+        rumble(lowFrequency = 0.72f * s, highFrequency = 0.56f * s, durationMs = 155)
+    }
+
+    fun rumbleShieldBreak() {
+        rumble(lowFrequency = 0.88f, highFrequency = 0.76f, durationMs = 230)
     }
 
     private fun emitKey(keyCode: Int, pressed: Boolean) {

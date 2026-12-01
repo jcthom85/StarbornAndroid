@@ -110,6 +110,7 @@ fun DesktopTuningPuzzleDialog(
                             pitch = pitch.coerceIn(0.65f, 1.5f)
                         )
                     )
+                    if (hapticsEnabled) services.gamepadService.rumbleTick(0.40f)
                 }
             }
             PuzzleCueKind.STAGE_LOCK -> {

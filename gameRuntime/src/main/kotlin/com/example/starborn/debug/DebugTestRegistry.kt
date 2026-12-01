@@ -5,7 +5,7 @@ import com.example.starborn.feature.mainmenu.DebugScenarioCatalog
 import com.example.starborn.feature.mainmenu.DebugScenarioCategory
 import com.example.starborn.feature.mainmenu.DebugScenarioDestination
 
-enum class DebugFixture { OPENING, CRYO_EXACT, CRYO_MISSING, ARCADE_READY, FISHING, COOKING, TINKERING, SHOP, CAMPAIGN_CHECKPOINT, COMBAT_PROTOTYPE }
+enum class DebugFixture { OPENING, CRYO_EXACT, CRYO_MISSING, ARCADE_READY, FISHING, COOKING, TINKERING, SHOP, CAMPAIGN_CHECKPOINT, COMBAT_PROTOTYPE, SETPIECE }
 
 data class DebugTestProcedure(
     val fixture: DebugFixture,
@@ -106,7 +106,7 @@ object DebugTestRegistry {
                 cabinetId = cabinet.id), world = "The Astra")
     }
 
-    val allScenarios: List<DebugScenario> get() = (DebugScenarioCatalog.burgfestScenarios + DebugScenarioCatalog.scenarios + scenarios + DebugCampaignScenarios.scenarios + DebugSystemScenarios.scenarios).distinctBy { it.id }
+    val allScenarios: List<DebugScenario> get() = (DebugScenarioCatalog.burgfestScenarios + DebugSetpieceScenarios.scenarios + DebugScenarioCatalog.scenarios + scenarios + DebugCampaignScenarios.scenarios + DebugSystemScenarios.scenarios).distinctBy { it.id }
 
     fun find(id: String): DebugScenario? = allScenarios.firstOrNull { it.id == id }
 

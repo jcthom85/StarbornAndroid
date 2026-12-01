@@ -168,13 +168,28 @@ fun FishingScreen(
             currentFishingCue(cue)
             if (disableHaptics) return@collectLatest
             when (event) {
-                FishingEvent.Cast -> Unit
+                FishingEvent.Cast -> haptics.cast()
                 FishingEvent.Nibble -> haptics.nibble()
                 FishingEvent.Bite -> haptics.bite()
                 FishingEvent.Warning -> haptics.warning()
                 FishingEvent.LineSnap -> haptics.lineSnap()
                 FishingEvent.CatchSuccess -> haptics.catchSuccess()
             }
+        }
+    }
+
+    // Continuous rotary reel-detent & line-strain haptics during active reeling
+    val activeReel = uiState.reelState
+    LaunchedEffect(uiState.fishingState, activeReel?.isReeling, disableHaptics) {
+        if (disableHaptics || uiState.fishingState != FishingState.REELING) return@LaunchedEffect
+        while (true) {
+            val rs = viewModel.uiState.value.reelState ?: break
+            val t = rs.tension.coerceIn(0f, 1f)
+            if (rs.isReeling || t >= 0.74f) {
+                haptics.reelTick(t)
+            }
+            val intervalMs = (145L - (t * 85f).toLong()).coerceIn(52L, 150L)
+            kotlinx.coroutines.delay(intervalMs)
         }
     }
 

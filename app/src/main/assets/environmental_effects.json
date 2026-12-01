@@ -919,6 +919,15 @@
       "angle": -70,
       "priority": "accent"
     },
+    "astra_guidance_warning": {
+      "primitive": "light",
+      "style": "pulse",
+      "category": "light",
+      "intensity": 0.3,
+      "space": "scene",
+      "color": [1, 0.21, 0.12, 0.5],
+      "priority": "accent"
+    },
     "light.scanner": {
       "primitive": "light",
       "style": "scanner",

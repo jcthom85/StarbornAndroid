@@ -84,8 +84,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -320,7 +322,9 @@ fun CombatScreen(
     onToggleFlashesDisabled: (Boolean) -> Unit = {},
     onToggleHapticsDisabled: (Boolean) -> Unit = {},
     onToggleLargeTouchTargets: (Boolean) -> Unit = {},
-    onToggleHighContrast: (Boolean) -> Unit = {}
+    onToggleHighContrast: (Boolean) -> Unit = {},
+    showPlaytestControls: Boolean = com.example.starborn.BuildConfig.DEBUG ||
+        com.example.starborn.BuildConfig.IS_PLAYTEST_BUILD || com.example.starborn.BuildConfig.ENABLE_SCENARIO_MENU
 ) {
     var showCombatPause by remember { mutableStateOf(false) }
     BackHandler(enabled = true) {
@@ -401,6 +405,7 @@ fun CombatScreen(
         pendingOutcome = outcome
     }
 
+    var hitStopActive by remember { mutableStateOf(false) }
     val currentCombatState by rememberUpdatedState(combatState)
     val currentTurnActorId by rememberUpdatedState(turnActorId)
     LaunchedEffect(Unit) {
@@ -408,12 +413,21 @@ fun CombatScreen(
             viewModel.fxEvents.collect { event ->
                 when (event) {
                     is CombatFxEvent.Impact -> {
-                        val haptic = when {
-                            event.critical -> HapticType.ALERT
-                            event.isWeakness || event.isGuardBreak -> HapticType.SUCCESS
-                            else -> HapticType.TICK
+                        launch {
+                            delay(85L)
+                            when {
+                                event.isGuardBreak -> Haptics.shieldShatter(context)
+                                event.critical || event.isBrokenBonus -> Haptics.heavyImpact(context, intensity = 1.0f)
+                                event.isWeakness -> Haptics.heavyImpact(context, intensity = 0.80f)
+                                event.amount > 0 -> Haptics.lightImpact(context, intensity = 0.72f)
+                                else -> Haptics.microTick(context, scale = 0.35f)
+                            }
+                            if (event.critical || event.isGuardBreak || event.targetDefeated) {
+                                hitStopActive = true
+                                delay(if (event.isGuardBreak) 70L else 54L)
+                                hitStopActive = false
+                            }
                         }
-                        Haptics.pulse(context, haptic)
                         val fx = DamageFxUi(
                             id = UUID.randomUUID().toString(),
                             targetId = event.targetId,
@@ -466,22 +480,26 @@ fun CombatScreen(
                             }
                         }
                     }
-                    val normalizedSource = normalizeAttackSourceId(event.sourceId)
-                    val allowShake = (normalizedSource in playerIdSet || event.isGuardBreak) && (event.critical || event.isGuardBreak || event.isBrokenBonus)
+                    val allowShake = event.critical || event.isGuardBreak || event.isBrokenBonus ||
+                        (event.isWeakness && event.amount > 0) ||
+                        (event.targetId in playerIdSet && event.amount >= 28)
                     if (!effectiveSuppressScreenshake && allowShake) {
                         launch {
-                            val baseShakeDp = if (event.isGuardBreak) 14.dp else 10.dp
+                            delay(85L)
+                            val baseShakeDp = when {
+                                event.isGuardBreak -> 13.dp
+                                event.critical -> 9.5.dp
+                                else -> 5.5.dp
+                            }
                             val amplitude = with(density) { baseShakeDp.toPx() }
-                            val offset = Offset(
-                                x = if (Random.nextBoolean()) amplitude else -amplitude,
-                                y = if (Random.nextBoolean()) amplitude * 0.5f else -amplitude * 0.5f
-                            )
+                            val signX = if (Random.nextBoolean()) 1f else -1f
+                            val signY = if (Random.nextBoolean()) 1f else -1f
                             shakeOffset.stop()
-                            shakeOffset.snapTo(offset)
-                            shakeOffset.animateTo(
-                                targetValue = Offset.Zero,
-                                animationSpec = tween(durationMillis = 150)
-                            )
+                            shakeOffset.snapTo(Offset(amplitude * signX, amplitude * 0.48f * signY))
+                            shakeOffset.animateTo(Offset(-amplitude * 0.68f * signX, -amplitude * 0.32f * signY), tween(38, easing = LinearEasing))
+                            shakeOffset.animateTo(Offset(amplitude * 0.40f * signX, amplitude * 0.18f * signY), tween(38, easing = LinearEasing))
+                            shakeOffset.animateTo(Offset(-amplitude * 0.18f * signX, 0f), tween(36, easing = LinearEasing))
+                            shakeOffset.animateTo(Offset.Zero, tween(48, easing = FastOutSlowInEasing))
                         }
                     }
                 }
@@ -1008,8 +1026,8 @@ fun CombatScreen(
                 modifier = Modifier
                     .matchParentSize()
                     .graphicsLayer {
-                        translationX = shakeOffset.value.x
-                        translationY = shakeOffset.value.y
+                        translationX = shakeOffset.value.x * 0.45f
+                        translationY = shakeOffset.value.y * 0.45f
                     }
             ) {
                 Image(
@@ -1081,10 +1099,17 @@ fun CombatScreen(
                 ?: 1
             val commandCurrentHp = commandActorState?.hp ?: commandMaxHp
             val formationCount = state.authored.formationCapacity.takeIf { it > 0 } ?: enemies.size
-            val compactCrew = playerParty.size > 2 &&
-                (maxHeight < 640.dp || (maxHeight < 800.dp && (formationCount > 3 || density.fontScale >= 1.2f)))
+            val isMobileLandscape = maxWidth > maxHeight && maxHeight < 520.dp
+            val crewSingleRow = maxWidth >= 600.dp || isMobileLandscape
+            val compactCrew = isMobileLandscape || (playerParty.size > 2 &&
+                (maxHeight < 640.dp || !crewSingleRow || (maxHeight < 800.dp && (formationCount > 3 || density.fontScale >= 1.2f))))
             val crewPortraitSize = if (compactCrew) 48.dp else if (maxHeight < 640.dp) 64.dp else 80.dp
-            val crewSingleRow = maxWidth >= 600.dp
+            var partyRosterHeightPx by remember { mutableStateOf(0) }
+            val partyRosterBottomClearance = if (partyRosterHeightPx > 0) {
+                with(density) { partyRosterHeightPx.toDp() } + 8.dp
+            } else {
+                if (compactCrew) (if (crewSingleRow) 76.dp else 142.dp) else 136.dp
+            }
             val compositeGroup = enemies.firstOrNull()?.composite?.group
             val multipart = compositeGroup?.let { it != "driller" } == true
             val titanFormation = compositeGroup == "titan_walker"
@@ -1101,9 +1126,20 @@ fun CombatScreen(
             val scrollBattle = multipart && maxHeight < 720.dp
             val battleScrollState = rememberScrollState()
             val contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+            val hitStopZoom = if (hitStopActive && !effectiveSuppressScreenshake) 1.012f else 1f
+            CompositionLocalProvider(
+                com.example.starborn.feature.combat.ui.components.LocalCombatFlashesDisabled provides effectiveSuppressFlashes,
+                com.example.starborn.feature.combat.ui.components.LocalCombatHitStop provides hitStopActive
+            ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .graphicsLayer {
+                        translationX = shakeOffset.value.x
+                        translationY = shakeOffset.value.y
+                        scaleX = hitStopZoom
+                        scaleY = hitStopZoom
+                    }
                     .padding(contentPadding)
                     .statusBarsPadding()
                     .navigationBarsPadding()
@@ -1130,10 +1166,7 @@ fun CombatScreen(
                             highContrastMode = highContrastMode,
                             modifier = Modifier.fillMaxWidth().padding(end = if (demoMode) 76.dp else 0.dp),
                             actions = {
-                                if (com.example.starborn.BuildConfig.DEBUG ||
-                                    com.example.starborn.BuildConfig.IS_PLAYTEST_BUILD ||
-                                    com.example.starborn.BuildConfig.ENABLE_SCENARIO_MENU
-                                ) {
+                                if (showPlaytestControls) {
                                     CombatPlaytestControls(
                                         isOpMode = isOpMode,
                                         onToggleOpMode = { viewModel.toggleOpMode() },
@@ -1274,8 +1307,12 @@ fun CombatScreen(
                     portraitSize = crewPortraitSize,
                     singleRow = crewSingleRow,
                     compact = compactCrew,
-                    modifier = Modifier.fillMaxWidth().testTag("combat-party")
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { partyRosterHeightPx = it.height }
+                        .testTag("combat-party")
                 )
+            }
             }
 
             CommandPalette(
@@ -1291,11 +1328,13 @@ fun CombatScreen(
                 onGuard = viewModel::guard,
                 canGuard = combatTutorial == null,
                 onAttack = {
+                    audioCuePlayer?.play("sfx_ui_button_click")
                     if (viewModel.onCombatTutorialCommand("Attack")) {
                         requestTarget(PendingTargetRequest.Attack)
                     }
                 },
                 onSkills = {
+                    audioCuePlayer?.play("sfx_ui_button_click")
                     if (viewModel.onCombatTutorialCommand("Abilities")) {
                         showItemsDialog.value = false
                         showSkillsDialog.value = true
@@ -1304,6 +1343,7 @@ fun CombatScreen(
                     }
                 },
                 onItems = {
+                    audioCuePlayer?.play("sfx_ui_button_click")
                     showSkillsDialog.value = false
                     showItemsDialog.value = true
                     pendingTargetRequest = null
@@ -1358,10 +1398,11 @@ fun CombatScreen(
                 targetInstruction = null,
                 onCancelTarget = null,
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(if (isMobileLandscape) Alignment.BottomEnd else Alignment.BottomCenter)
+                    .then(if (isMobileLandscape) Modifier.widthIn(max = 360.dp) else Modifier)
                     .navigationBarsPadding()
                     .padding(contentPadding)
-                    .padding(bottom = if (compactCrew) 104.dp else 136.dp)
+                    .padding(bottom = partyRosterBottomClearance)
                     .zIndex(6f)
             )
             val maxInlineDrawerHeight = (maxHeight * 0.54f).coerceIn(280.dp, 440.dp)

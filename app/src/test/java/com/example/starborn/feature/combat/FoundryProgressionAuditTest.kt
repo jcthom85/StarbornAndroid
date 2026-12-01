@@ -53,17 +53,23 @@ class FoundryProgressionAuditTest {
     }
 
     @Test fun authoredCutterCallbackAwardsXpOnlyAfterCompletionAndOnlyOnce() {
-        val event = reader.readList<GameEvent>("events.json").single { it.id == "w1_mq01_cutter_surge" }
+        val cutterEvents = reader.readList<GameEvent>("events.json").filter {
+            it.id in setOf("w1_mq01_cutter_surge", "w1_mq01_cut_test_power")
+        }
         val store = GameSessionStore().apply {
-            restore(GameSessionState(playerId = "nova", partyMembers = listOf("nova"),
+            restore(GameSessionState(playerId = "nova", roomId = "workshop_floor", partyMembers = listOf("nova"),
                 activeQuests = setOf("w1_mq01"), inventory = mapOf("functional_cryo_inductor" to 1),
                 questTasksCompleted = mapOf("w1_mq01" to setOf("use_tinkering_table", "patch_flux_liner", "confirm_governor_bypass"))))
         }
         val awarder = ExplorationXpAwarder(store, LevelingManager(requireNotNull(assets.loadLevelingData())), requireNotNull(assets.loadProgressionData()))
         var finish: (() -> Unit)? = null
-        val manager = EventManager(listOf(event), store, EventHooks(
+        val manager = EventManager(cutterEvents, store, EventHooks(
             onPlayCinematic = { _, done -> finish = done }, onGiveXp = awarder::award))
         manager.handleTrigger("player_action", EventPayload.Action("w1_mq01_cutter_surge"))
+        requireNotNull(finish).invoke()
+        assertEquals(0, store.state.value.playerXp)
+        finish = null
+        manager.handleTrigger("player_action", EventPayload.Action("w1_mq01_cut_test_power"))
         assertNotNull(finish)
         assertEquals(0, store.state.value.playerXp)
         finish!!()

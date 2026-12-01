@@ -913,9 +913,31 @@ class ExplorationController(
 
     private var lastAudioHubNodeId: String? = null
 
-    private fun playRoomAudio(hubId: String?, roomId: String?) {
+    private var cinematicMusicRevealPending = false
+    private var novaIntroBridgeActive = false
+    private var prologueMusicFadeJob: Job? = null
+
+    fun fadeMusicForCinematicExit(durationMs: Int) {
+        val scene = cinematicCoordinator.state.value?.scene ?: return
+        if (!scene.fadeMusicOnExit) return
+        cinematicMusicRevealPending = true
+        emitAudioCommands(
+            audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, stop = true).map {
+                if (it is AudioCommand.Stop) it.copy(fadeMs = durationMs.toLong()) else it
+            }
+        )
+    }
+
+    fun revealMusicAfterCinematic(durationMs: Int) {
+        if (!cinematicMusicRevealPending) return
+        cinematicMusicRevealPending = false
+        playRoomAudio(sessionStore.state.value.hubId, _uiState.value.currentRoom?.id, durationMs.toLong())
+    }
+
+    private fun playRoomAudio(hubId: String?, roomId: String?, musicFadeInMs: Long? = null) {
+        if (cinematicMusicRevealPending || novaIntroBridgeActive) return
         // The cinematic owns the music layer until its playback has actually ended.
-        if (cinematicMusicActive && _uiState.value.cinematic != null) return
+        if (cinematicMusicActive && cinematicCoordinator.state.value != null) return
         val transition = _uiState.value.roomTransition
         if (transition?.scriptedStyle != null && transition.toRoomId == roomId &&
             transition.id != revealedScriptedTravelId) return
@@ -931,8 +953,8 @@ class ExplorationController(
         if (hubNodeId != null) {
             lastAudioHubNodeId = hubNodeId
         }
-        val worldId = sessionStore.state.value.worldId
-        val musicOverride = resolveRoomMusicOverride(hubNodeId)
+        val session = sessionStore.state.value
+        val musicOverride = resolveRoomMusicOverride(roomId, hubNodeId, session)
         emitAudioCommands(
             audioRouter.commandsForRoom(
                 hubId = hubId,
@@ -941,19 +963,24 @@ class ExplorationController(
                 tags = tags,
                 suppressMusic = suppressMusic,
                 hubNodeId = hubNodeId,
-                worldId = worldId,
+                worldId = session.worldId,
                 musicOverride = musicOverride,
                 fadeOverrideMs = if (isNodeTransition || _uiState.value.areaEntry != null) 1_350L else null
-            )
+            ).map { command ->
+                if (musicFadeInMs != null && command is AudioCommand.Play && command.type == AudioCueType.MUSIC) {
+                    command.copy(fadeMs = musicFadeInMs)
+                } else command
+            }
         )
     }
 
-    private fun resolveRoomMusicOverride(hubNodeId: String?): String? {
-        if (hubNodeId == "admin_gate" && "ms_w1_mq02_complete" in sessionStore.state.value.completedMilestones) {
-            return "music_w1_logistics_explore"
+    private fun resolveRoomMusicOverride(roomId: String?, hubNodeId: String?, session: GameSessionState): String? =
+        when {
+            roomId == "astra_bridge" && firstAstraDepartureInFlight(session) -> "music_zeke_theme"
+            hubNodeId == "admin_gate" && "ms_w1_mq02_complete" in session.completedMilestones ->
+                "music_w1_logistics_explore"
+            else -> null
         }
-        return null
-    }
 
     private fun shouldSuppressRoomMusic(room: Room?): Boolean {
         val roomId = room?.id ?: return false
@@ -1302,6 +1329,7 @@ class ExplorationController(
         }
         if (consumedInitialFade) {
             initialFadePrimed = false
+            finishNovaIntroBridge()
             promotePendingInitialQuestPresentation()
             pendingInitialFadeCompletion = pendingCallback
             initialFadeCompletionJob = viewModelScope.launch(dispatchers.main) {
@@ -1327,8 +1355,15 @@ class ExplorationController(
         pendingInitialFadeCompletion = null
         initialFadePrimed = false
         _uiState.update { it.copy(forceBlackScreen = false, fadeOverlay = null) }
+        finishNovaIntroBridge()
         callback?.invoke()
         promotePendingInitialQuestPresentation()
+    }
+
+    private fun finishNovaIntroBridge() {
+        if (!novaIntroBridgeActive) return
+        novaIntroBridgeActive = false
+        playRoomAudio(sessionStore.state.value.hubId, _uiState.value.currentRoom?.id)
     }
 
     private fun shouldDeferInitialQuestPresentation(questId: String): Boolean {
@@ -1638,6 +1673,7 @@ class ExplorationController(
 
     private fun resolveBlockedIndicatorStatus(room: Room, direction: String): DirectionIndicatorStatus? {
         val normalized = direction.lowercase(Locale.getDefault())
+        if (isAstraCockpitExitBlocked(room, normalized)) return DirectionIndicatorStatus.LOCKED
         val currentBlock = room.blockedDirections?.get(normalized)
         if (currentBlock != null && isBlockActive(room, normalized, currentBlock)) {
             return currentBlock.toIndicatorStatus()
@@ -1898,6 +1934,7 @@ class ExplorationController(
         }
         if (actionId.equals("astra_nav_console", ignoreCase = true)) {
             val flight = sessionStore.state.value
+            if (firstAstraDepartureInFlight(flight)) return
             if (firstAstraDeparturePending(flight)) {
                 if (flight.roomId == "astra_bridge" && "reboot_bridge_relic" in flight.questTasksCompleted["w2_mq05"].orEmpty()) {
                     startImmediateDialogue("line:w2_departure_entry")
@@ -2003,6 +2040,10 @@ class ExplorationController(
             }
             if (session.hubId != AstraTravel.HUB_ID ||
                 (session.roomId != AstraTravel.ENTRY_ROOM_ID && _uiState.value.astraArrivalTitle == null)) return@launch
+            if (firstAstraDepartureInFlight(session)) {
+                postStatus("The Astra is in flight. Return to the bridge.")
+                return@launch
+            }
             val dock = AstraTravel.dockingLocation(session, worldAssets.loadHubs(), worldAssets.loadHubNodes())
             dismissAstraNavConsole()
             val returningToMap = AstraTravel.disembarksToMap(session)
@@ -2401,6 +2442,8 @@ class ExplorationController(
      */
     private fun applyCinematicMusicCue(playback: CinematicPlaybackState?) {
         if (playback == null) {
+            prologueMusicFadeJob?.cancel()
+            prologueMusicFadeJob = null
             lastCinematicMusicStepKey = null
             if (cinematicMusicActive) {
                 cinematicMusicActive = false
@@ -2409,31 +2452,73 @@ class ExplorationController(
                 // audio is applied once during load, before the cinematic runs, so the bunk's
                 // "stay silent until the light is on" rule was never re-evaluated afterwards.
                 playRoomAudio(sessionStore.state.value.hubId, _uiState.value.currentRoom?.id)
+                emitAudioCommands(audioRouter.restoreLayer(AudioCueType.MUSIC))
             }
             return
         }
         val stepKey = "${playback.scene.id}:${playback.stepIndex}"
         if (stepKey == lastCinematicMusicStepKey) return
         lastCinematicMusicStepKey = stepKey
-        val cue = playback.scene.steps.getOrNull(playback.stepIndex)
-            ?.musicCue
-            ?.takeIf { it.isNotBlank() }
-            ?: return
+        val step = playback.scene.steps.getOrNull(playback.stepIndex) ?: return
+
+        // Begin a smooth 3.0-second perceptual fade-out of the Sector 9 breach score 1.4s into
+        // the Beast Strike so it melts naturally into dark silence across the post-strike pause
+        // instead of stopping abruptly when the Starborn logo appears.
+        if (playback.scene.id == "intro_prologue" && step.audioCue == "sfx_intro_beast_strike") {
+            prologueMusicFadeJob?.cancel()
+            prologueMusicFadeJob = viewModelScope.launch(dispatchers.main) {
+                delay(1_400L)
+                prologueMusicFadeJob = null
+                emitAudioCommands(
+                    audioRouter.commandsForCinematicMusic(
+                        cueId = "silence",
+                        gain = null,
+                        fadeInMs = 0L,
+                        fadeOutMs = 3_000L
+                    )
+                )
+            }
+            return
+        }
+
+        val isPostStrikeSilenceLeadIn = playback.scene.id == "intro_prologue" &&
+            playback.stepIndex == playback.scene.steps.lastIndex - 1 &&
+            step.imagePath.isNullOrBlank() &&
+            step.musicCue.isNullOrBlank()
+        if (isPostStrikeSilenceLeadIn) {
+            if (prologueMusicFadeJob != null) {
+                prologueMusicFadeJob?.cancel()
+                prologueMusicFadeJob = null
+                dialogueMusicTransitionJob?.cancel()
+                dialogueMusicTransitionJob = null
+                emitAudioCommands(
+                    audioRouter.commandsForCinematicMusic(
+                        cueId = "silence",
+                        gain = null,
+                        fadeInMs = 0L,
+                        fadeOutMs = 2_800L
+                    )
+                )
+            }
+            return
+        }
+        prologueMusicFadeJob?.cancel()
+        prologueMusicFadeJob = null
+        if (step.musicCue.isNullOrBlank() && step.musicGain == null) return
         cinematicMusicActive = true
+        if (step.musicCue == "music_intro_nova_wordmark" && _uiState.value.forceBlackScreen) {
+            novaIntroBridgeActive = true
+        }
         dialogueMusicTransitionJob?.cancel()
         dialogueMusicTransitionJob = null
-        if (cue.equals("none", ignoreCase = true) ||
-            cue.equals("stop", ignoreCase = true) ||
-            cue.equals("silence", ignoreCase = true)
-        ) {
-            emitAudioCommands(
-                audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, stop = true, fadeMs = DIALOGUE_MUSIC_FADE_OUT_MS)
+        emitAudioCommands(
+            audioRouter.commandsForCinematicMusic(
+                cueId = step.musicCue,
+                gain = step.musicGain,
+                fadeInMs = DIALOGUE_MUSIC_FADE_IN_MS,
+                fadeOutMs = DIALOGUE_MUSIC_FADE_OUT_MS
             )
-        } else {
-            emitAudioCommands(
-                audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, cueId = cue, fadeMs = DIALOGUE_MUSIC_FADE_IN_MS)
-            )
-        }
+        )
     }
 
     init {
@@ -2997,6 +3082,12 @@ class ExplorationController(
     private fun firstAstraDeparturePending(state: GameSessionState): Boolean =
         "w2_mq05" in state.activeQuests && "w2_mq05" !in state.completedQuests &&
             "ms_w2_mq05_complete" !in state.completedMilestones
+
+    private fun firstAstraDepartureInFlight(state: GameSessionState): Boolean =
+        firstAstraDeparturePending(state) && "ms_w2_astra_departure_in_flight" in state.completedMilestones
+
+    private fun isAstraCockpitExitBlocked(room: Room, direction: String): Boolean =
+        room.id == "astra_bridge" && direction == "south" && firstAstraDepartureInFlight(sessionStore.state.value)
 
     private fun maybeReviewBotanistScans() {
         val state = sessionStore.state.value
@@ -6784,6 +6875,9 @@ class ExplorationController(
         mode: DirectionEvaluationMode
     ): DirectionEvaluation {
         val normalized = direction.lowercase(Locale.getDefault())
+        if (isAstraCockpitExitBlocked(room, normalized)) {
+            return DirectionEvaluation(true, "Stay on the bridge until the Astra lands.")
+        }
         val reversible = reversibleBlocks[room.id]?.get(normalized)
         if (reversible == null && isDirectionUnlocked(room.id, normalized)) {
             return DirectionEvaluation(blocked = false)

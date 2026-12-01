@@ -43,7 +43,7 @@ object CombatAbilityAudioResolver {
         "zeke_guardian_covenant" to "skill_shield_up",
         "zeke_signal_jammer" to "skill_psionic_silence",
         // Orion
-        "orion_prism_lance" to "skill_acid_burn",
+        "orion_prism_lance" to "skill_prism_lance",
         "orion_stasis_field" to "skill_cryo_freeze",
         "orion_sunbeam" to "skill_plasma_blast",
         "orion_nano_repair" to "skill_heal",
@@ -60,7 +60,7 @@ object CombatAbilityAudioResolver {
         "gh0st_intercept" to "skill_shield_up",
         "gh0st_harden" to "skill_shield_up",
         // Ollie
-        "slingshot" to "wpn_zeke_body_impact"
+        "slingshot" to "wpn_ollie_slingshot"
     )
 
     fun resolveSkillCue(
@@ -91,7 +91,7 @@ object CombatAbilityAudioResolver {
             normalized.startsWith("zeke") -> "wpn_zeke_punch"
             normalized.startsWith("orion") -> "wpn_orion_resonance"
             normalized.startsWith("gh0st") || normalized.startsWith("ghost") -> "wpn_gh0st_slash"
-            normalized.startsWith("ollie") -> "wpn_zeke_body_impact"
+            normalized.startsWith("ollie") -> "wpn_ollie_slingshot"
             else -> resolveEnemyBodyCue(normalized, enemy)
         }
     }

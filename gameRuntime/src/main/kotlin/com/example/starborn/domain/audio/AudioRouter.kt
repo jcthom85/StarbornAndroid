@@ -127,7 +127,9 @@ class AudioRouter(
                     cue,
                     loop = meta?.loop ?: true,
                     fadeMs = fadeOverrideMs?.let { maxOf(baseIn, it + 150L) } ?: baseIn,
-                    gain = meta?.gain ?: 0.85f
+                    gain = meta?.gain ?: 0.85f,
+                    loopStartMs = meta?.loopStartMs,
+                    loopEndMs = meta?.loopEndMs
                 )
             }
             currentAmbientLayers = desiredAmbientSet
@@ -138,7 +140,7 @@ class AudioRouter(
         return commands
     }
 
-    fun commandsForUi(event: String): List<AudioCommand> {
+    fun commandsForUi(event: String, pan: Float = 0f, humanize: Boolean = true): List<AudioCommand> {
         val eventKey = event.normalize()
         val mapped = bindings.ui[event]
             ?: eventKey?.let { bindings.ui[it] }
@@ -151,19 +153,25 @@ class AudioRouter(
             }
         val normalized = mapped.normalize() ?: return emptyList()
         val meta = cueMetadata(normalized)
+        val baseGain = meta?.gain ?: 1f
+        val shouldMicroVary = humanize && shouldHumanizeUiCue(normalized)
+        val pitch = if (shouldMicroVary) 0.97f + kotlin.random.Random.nextFloat() * 0.06f else 1f
+        val gainJitter = if (shouldMicroVary) 0.96f + kotlin.random.Random.nextFloat() * 0.06f else 1f
         return listOf(
             AudioCommand.Play(
                 AudioCueType.UI,
                 normalized,
                 loop = false,
                 fadeMs = meta?.fadeInMs ?: 0L,
-                gain = meta?.gain ?: 1f,
-                triggerHaptic = true
+                gain = (baseGain * gainJitter).coerceIn(0f, 1f),
+                triggerHaptic = false,
+                pitch = pitch,
+                pan = pan.coerceIn(-1f, 1f)
             )
         )
     }
 
-    fun commandsForBattle(event: String): List<AudioCommand> {
+    fun commandsForBattle(event: String, pan: Float = 0f): List<AudioCommand> {
         val eventKey = event.normalize()
         val mapped = bindings.battle[event]
             ?: eventKey?.let { bindings.battle[it] }
@@ -175,14 +183,70 @@ class AudioRouter(
         val meta = cueMetadata(normalized)
         // Short battle cues must not latch the soundtrack into a quieter mix.
         // Intentional dialogue/cinematic ducking owns its own restore lifecycle.
+        val isEngageCue = eventKey in setOf("start", "combat_start", "warden_entry")
         commands += AudioCommand.Play(
             AudioCueType.BATTLE,
             normalized,
             loop = false,
             gain = meta?.gain ?: 1f,
             fadeMs = meta?.fadeInMs ?: 0L,
-            triggerHaptic = true
+            triggerHaptic = isEngageCue,
+            pan = pan.coerceIn(-1f, 1f)
         )
+        return commands
+    }
+
+    /**
+     * Multi-layer combat impact stack: pairs a stereo-panned primary hit/impact with
+     * sub-bass chest punch, crystalline crit/break sweetening, and transient sidechain BGM ducking.
+     */
+    fun commandsForBattleImpact(
+        isCrit: Boolean,
+        isHeavy: Boolean = false,
+        isShieldBreak: Boolean = false,
+        pan: Float = 0f
+    ): List<AudioCommand> {
+        val clampedPan = pan.coerceIn(-1f, 1f)
+        val commands = mutableListOf<AudioCommand>()
+        if (isCrit || isHeavy) {
+            val subCmds = commandsForBattle("impact_sub", pan = clampedPan * 0.5f).map { cmd ->
+                if (cmd is AudioCommand.Play) {
+                    cmd.copy(
+                        gain = (cmd.gain * if (isCrit) 0.86f else 0.64f).coerceIn(0f, 1f),
+                        pitch = 0.95f + kotlin.random.Random.nextFloat() * 0.10f
+                    )
+                } else cmd
+            }
+            commands += subCmds
+        }
+        if (isCrit) {
+            val critCmds = commandsForBattle("impact_crit_sweetener", pan = clampedPan * 0.7f).map { cmd ->
+                if (cmd is AudioCommand.Play) {
+                    cmd.copy(
+                        gain = (cmd.gain * 0.88f).coerceIn(0f, 1f),
+                        pitch = 0.96f + kotlin.random.Random.nextFloat() * 0.08f
+                    )
+                } else cmd
+            }
+            commands += critCmds
+        }
+        if (isShieldBreak) {
+            commands += commandsForBattle("shield_break", pan = clampedPan * 0.75f)
+        }
+        if (isCrit || isShieldBreak || isHeavy) {
+            val duckDepth = when {
+                isShieldBreak -> 0.56f
+                isCrit -> 0.62f
+                else -> 0.72f
+            }
+            val release = if (isShieldBreak || isCrit) 220L else 155L
+            commands += AudioCommand.TransientDuck(
+                type = AudioCueType.MUSIC,
+                duckGain = duckDepth,
+                attackMs = 14L,
+                releaseMs = release
+            )
+        }
         return commands
     }
 
@@ -294,6 +358,21 @@ class AudioRouter(
         }
     }
 
+    fun commandsForCinematicMusic(
+        cueId: String?,
+        gain: Float?,
+        fadeInMs: Long = defaultFadeMs,
+        fadeOutMs: Long = defaultFadeMs
+    ): List<AudioCommand> {
+        val cue = cueId.normalize()
+        return when (cue) {
+            "none", "stop", "silence" ->
+                commandsForLayerOverride(AudioCueType.MUSIC, stop = true, fadeMs = fadeOutMs)
+            else ->
+                commandsForLayerOverride(AudioCueType.MUSIC, cueId = cue, gain = gain, fadeMs = fadeInMs)
+        }
+    }
+
     fun commandsForLayerOverride(
         layer: AudioCueType,
         cueId: String? = null,
@@ -337,10 +416,12 @@ class AudioRouter(
             stop -> {
                 val target = normalized ?: currentMusic
                 if (target != null && currentMusic == target) {
+                    val catalogFadeOut = trackMetadata(target)?.fadeOutMs
+                    val effectiveFadeOut = if (catalogFadeOut != null) maxOf(catalogFadeOut, fadeMs) else fadeMs
                     commands += AudioCommand.Stop(
                         AudioCueType.MUSIC,
                         target,
-                        trackMetadata(target)?.fadeOutMs ?: fadeMs
+                        effectiveFadeOut
                     )
                     currentMusic = null
                     currentMusicSuite = null
@@ -422,7 +503,9 @@ class AudioRouter(
                         normalized,
                         loop = loop ?: meta?.loop ?: true,
                         fadeMs = meta?.fadeInMs ?: fadeMs,
-                        gain = gain ?: meta?.gain ?: 0.85f
+                        gain = gain ?: meta?.gain ?: 0.85f,
+                        loopStartMs = meta?.loopStartMs,
+                        loopEndMs = meta?.loopEndMs
                     )
                     currentAmbientLayers = currentAmbientLayers + normalized
                     currentAmbient = normalized
@@ -534,5 +617,58 @@ class AudioRouter(
         private const val DEFAULT_VOICE_RESTORE_MS = 3_200L
         private const val VOICE_DUCK_GAIN = 0.45f
         private const val VOICE_DUCK_FADE_MS = 220L
+
+        private val PITCH_LOCKED_UI_CUES = setOf(
+            "sfx_ui_confirm",
+            "ui_confirm",
+            "ui_title_start",
+            "quest_new_stinger",
+            "quest_complete_stinger",
+            "stinger_rest_recovery",
+            "sfx_rest_chime",
+            "sfx_fishing_catch",
+            "sfx_terminal_hack_success",
+            "sfx_workshop_success",
+            "sfx_chime_splice"
+        )
+
+        fun shouldHumanizeUiCue(normalizedCueId: String): Boolean {
+            if (normalizedCueId in PITCH_LOCKED_UI_CUES) return false
+            if (normalizedCueId.startsWith("stinger_") || normalizedCueId.startsWith("quest_")) return false
+            return true
+        }
+
+        /**
+         * Resolves material-aware footstep foley cue from the destination room ID, environment, or weather.
+         */
+        fun resolveRoomStepCue(roomId: String?, env: String? = null, weather: String? = null): String {
+            val tokens = "${roomId.orEmpty()}_${env.orEmpty()}_${weather.orEmpty()}".lowercase(Locale.ROOT)
+            return when {
+                listOf("tide", "beach", "stream", "pool", "sewer", "cove", "grotto", "wetland", "sluice", "rain_gutter", "sunken").any { tokens.contains(it) } ->
+                    "sfx_step_water"
+                listOf("wilds", "jungle", "canopy", "glade", "brush", "skypark", "forest", "new_world", "thicket", "hollow").any { tokens.contains(it) } ->
+                    "sfx_step_foliage"
+                listOf("astra", "orbital", "hangar", "gantry", "server", "launch", "bridge", "airlock", "conduit", "lift", "pod", "deck", "vent", "catwalk", "conveyor").any { tokens.contains(it) } ->
+                    "sfx_step_metal"
+                listOf("mine", "pit", "slag", "foundry", "ridge", "canyon", "dust", "obsidian", "lava", "smelter", "campfire", "dunes").any { tokens.contains(it) } ->
+                    "sfx_step_gravel"
+                listOf("temple", "archive", "foyer", "hall", "echo", "cathedral", "plaza", "spire", "gallery", "throne", "stasis", "sanctuary", "market").any { tokens.contains(it) } ->
+                    "sfx_step_stone"
+                else -> "sfx_step_metal"
+            }
+        }
+
+        /**
+         * Maps compass exit direction to subtle stereo soundstage panning (-0.38 Left .. +0.38 Right).
+         */
+        fun directionToStereoPan(direction: String?): Float {
+            return when (direction?.trim()?.lowercase(Locale.ROOT)) {
+                "w", "west", "left" -> -0.38f
+                "nw", "northwest", "sw", "southwest" -> -0.26f
+                "e", "east", "right" -> 0.38f
+                "ne", "northeast", "se", "southeast" -> 0.26f
+                else -> 0f
+            }
+        }
     }
 }

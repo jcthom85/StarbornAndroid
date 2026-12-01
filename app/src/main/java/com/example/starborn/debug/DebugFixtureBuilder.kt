@@ -20,6 +20,12 @@ object DebugFixtureBuilder {
             return true
         }
         services.clearDebugBootstrap()
+        if (fixture == DebugFixture.SETPIECE) {
+            val checkpoint = DebugSetpieceScenarios.checkpoint(procedure.targetId ?: return false, services.worldDataSource)
+                ?: return false
+            services.restoreDebugCheckpoint(checkpoint)
+            return true
+        }
         if (fixture in setOf(DebugFixture.FISHING, DebugFixture.COOKING, DebugFixture.TINKERING, DebugFixture.SHOP)) {
             return DebugSystemFixtureBuilder.prepare(services, procedure)
         }

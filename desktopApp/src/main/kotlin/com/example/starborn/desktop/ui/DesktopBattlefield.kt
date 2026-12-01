@@ -1,5 +1,8 @@
 package com.example.starborn.desktop.ui
 
+import com.example.starborn.ui.combat.CombatActorCyan
+import com.example.starborn.ui.combat.CombatTargetGold
+import com.example.starborn.ui.combat.CombatTargetCorners
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.*
@@ -28,11 +31,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import com.example.starborn.desktop.DesktopAppServices
 import com.example.starborn.domain.combat.CombatantState
 import com.example.starborn.feature.combat.viewmodel.AttackLungeStyle
@@ -153,10 +159,19 @@ private fun DesktopBattleFigure(
         if (isBroken) displayedStability.snapTo(0f)
         else displayedStability.animateTo(state.stability.toFloat(), tween(420, easing = FastOutSlowInEasing))
     }
+    val hitFlash = remember(state.combatant.id) { Animatable(0f) }
     LaunchedEffect(lungeToken) {
         if (lungeToken > 0) {
-            val distance = when (lungeStyle) { AttackLungeStyle.MELEE -> 22f; AttackLungeStyle.RANGED -> 8f; else -> 0f }
-            motion.animateTo(distance * direction, tween(120)); motion.animateTo(0f, tween(220))
+            val distance = when (lungeStyle) {
+                AttackLungeStyle.MELEE -> 24f
+                AttackLungeStyle.RANGED -> -10f
+                AttackLungeStyle.CAST -> 12f
+                AttackLungeStyle.BUFF -> -12f
+                AttackLungeStyle.ITEM, AttackLungeStyle.SNACK -> -8f
+                else -> 14f
+            }
+            motion.animateTo(distance * direction, tween(95, easing = FastOutSlowInEasing))
+            motion.animateTo(0f, tween(210, easing = FastOutSlowInEasing))
         }
     }
     LaunchedEffect(missToken) {
@@ -165,14 +180,28 @@ private fun DesktopBattleFigure(
     LaunchedEffect(state.hp) {
         val damaged = state.hp < previousHp
         previousHp = state.hp
-        if (damaged && !settings.disableScreenshake) {
-            recoil.snapTo(0f)
-            recoil.animateTo(-7f * direction, tween(70)); recoil.animateTo(0f, tween(130))
+        if (damaged) {
+            kotlinx.coroutines.delay(85L)
+            if (!settings.disableFlashes) {
+                launch {
+                    hitFlash.snapTo(1f)
+                    kotlinx.coroutines.delay(36L)
+                    hitFlash.animateTo(0f, tween(160, easing = FastOutSlowInEasing))
+                }
+            }
+            if (!settings.disableScreenshake) {
+                recoil.snapTo(0f)
+                recoil.animateTo(-12f * direction, tween(65, easing = FastOutSlowInEasing))
+                recoil.animateTo(0f, tween(150, easing = FastOutSlowInEasing))
+            }
         }
     }
     LaunchedEffect(feedback) { feedbackRise.snapTo(0f); if (feedback != null) feedbackRise.animateTo(-18f, tween(850)) }
+    val activeCrew = actionState == "ACTING" || actionState == "CHOOSING"
+    val targetLocked = selected && state.isAlive && (enemySide || targeting && validTarget)
     val accent = when {
-        selected -> Color(0xFFFFBB55)
+        targetLocked -> CombatTargetGold
+        activeCrew -> CombatActorCyan
         targeting && validTarget -> Color(0xFF63E6FF)
         else -> Color(0xFF425566)
     }
@@ -202,12 +231,12 @@ Column(Modifier.heightIn(min = if (enemySide) 56.dp else 68.dp).fillMaxWidth().p
                 else -> null
             }
             notice?.let { Text(it, color = Color(0xFFFFBB55), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            if (if (targeting) selected && validTarget else !enemySide && actionState != null) {
-                val label = if (targeting) {
-                    if (selected) "SELECTED TARGET" else "AVAILABLE TARGET"
-                } else actionState.orEmpty()
-                Text(label, color = accent, style = MaterialTheme.typography.labelSmall)
+            val focusLabel = when {
+                targeting && targetLocked && validTarget -> "SELECTED TARGET"
+                !targeting || activeCrew -> actionState
+                else -> null
             }
+            if (focusLabel != null) Text(focusLabel, color = accent, style = MaterialTheme.typography.labelSmall)
         }
     }
     val interactionSource = remember { MutableInteractionSource() }
@@ -232,29 +261,12 @@ Column(Modifier.heightIn(min = if (enemySide) 56.dp else 68.dp).fillMaxWidth().p
             }
             Canvas(Modifier.align(Alignment.BottomCenter).width(visibleWidth).height(visibleHeight)) {
                 drawOval(Color.Black.copy(alpha = .40f * lifeAlpha), Offset(size.width * .2f, size.height * .9f), androidx.compose.ui.geometry.Size(size.width * .6f, size.height * .08f))
-                val isTargetedOrSelected = state.isAlive && (selected || targeting && validTarget || isHovered)
-                if (isTargetedOrSelected) {
-                    val ringColor = if (selected) Color(0xFFFFBB55) else if (isHovered) Color(0xFF63E6FF) else accent
-                    val ringWidth = minOf(size.width * .6f, size.height * .8f)
-                    drawOval(ringColor.copy(alpha = .85f * lifeAlpha),
-                        Offset((size.width-ringWidth)/2, size.height * .88f),
-                        androidx.compose.ui.geometry.Size(ringWidth, size.height * .10f), style = Stroke(2.dp.toPx()))
-
-                    val bracketColor = ringColor.copy(alpha = (if (selected) 0.95f else if (isHovered) 0.55f else 0.25f) * lifeAlpha)
-                    val strokePx = 2.dp.toPx()
-                    val len = minOf(size.width, size.height) * 0.16f
-                    val pad = ((size.width - minOf(size.width, size.height)) / 2f + 4.dp.toPx())
-                    val top = 4.dp.toPx()
-                    val bottom = size.height - top
-                    val right = size.width - pad
-                    drawLine(bracketColor, Offset(pad, top), Offset(pad + len, top), strokePx)
-                    drawLine(bracketColor, Offset(pad, top), Offset(pad, top + len), strokePx)
-                    drawLine(bracketColor, Offset(right, top), Offset(right - len, top), strokePx)
-                    drawLine(bracketColor, Offset(right, top), Offset(right, top + len), strokePx)
-                    drawLine(bracketColor, Offset(pad, bottom), Offset(pad + len, bottom), strokePx)
-                    drawLine(bracketColor, Offset(pad, bottom), Offset(pad, bottom - len), strokePx)
-                    drawLine(bracketColor, Offset(right, bottom), Offset(right - len, bottom), strokePx)
-                    drawLine(bracketColor, Offset(right, bottom), Offset(right, bottom - len), strokePx)
+                if (state.isAlive && (activeCrew || isHovered || targeting && validTarget)) {
+                    val ringColor = if (activeCrew || isHovered && !targetLocked) CombatActorCyan else accent
+                    val ringWidth = minOf(size.width * .76f, size.height * .9f)
+                    drawOval(ringColor.copy(alpha = if (activeCrew) .95f else .45f),
+                        Offset((size.width - ringWidth) / 2, size.height * .86f),
+                        androidx.compose.ui.geometry.Size(ringWidth, size.height * .12f), style = Stroke(2.dp.toPx()))
                 }
             }
             Box(
@@ -272,13 +284,22 @@ Column(Modifier.heightIn(min = if (enemySide) 56.dp else 68.dp).fillMaxWidth().p
                     scaleX = if (isBroken) 1f + if (animate) .015f * daze else 0f
                         else 1f + if (animate) breath * .006f else 0f
                     scaleY = if (isBroken) .96f - (if (animate) .01f * daze else 0f) else scaleX
-                    alpha = lifeAlpha * if (targeting && !validTarget) .45f else 1f
+                    alpha = lifeAlpha * if (targeting && !validTarget && !activeCrew) .45f else 1f
                 }) {
-                Image(spritePainter, state.combatant.name + if (!enemySide && !state.isAlive) ", knocked out" else "", Modifier.matchParentSize(),
-                    alignment = Alignment.BottomCenter, contentScale = ContentScale.Fit)
+                Image(
+                    spritePainter,
+                    state.combatant.name + if (!enemySide && !state.isAlive) ", knocked out" else "",
+                    Modifier.matchParentSize(),
+                    alignment = Alignment.BottomCenter,
+                    contentScale = ContentScale.Fit,
+                    colorFilter = if (hitFlash.value > 0.02f && !settings.disableFlashes) {
+                        ColorFilter.tint(Color.White.copy(alpha = (0.76f * hitFlash.value).coerceIn(0f, 0.85f)), BlendMode.SrcAtop)
+                    } else null
+                )
                 if (isBroken) com.example.starborn.shared.combat.StabilityBrokenField(
                     Modifier.matchParentSize().testTag("combat-broken-field-${state.combatant.id}"), flashesDisabled = settings.disableFlashes)
             }
+            if (targetLocked) CombatTargetCorners(Modifier.align(Alignment.BottomCenter).width(visibleWidth).height(visibleHeight))
             if (shielded && state.isAlive) Canvas(Modifier.align(Alignment.Center).size(figureHeight)) {
                 val center = Offset(size.width / 2, size.height / 2)
                 val radius = size.minDimension * .47f

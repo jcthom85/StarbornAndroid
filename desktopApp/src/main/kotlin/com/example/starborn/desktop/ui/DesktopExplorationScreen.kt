@@ -56,6 +56,10 @@ import com.example.starborn.desktop.DesktopAppServices
 import com.example.starborn.desktop.DesktopAction
 import com.example.starborn.desktop.DesktopKeyBindings
 import com.example.starborn.feature.exploration.presentation.*
+import com.example.starborn.ui.cinematic.CarbonCinemaActionButton
+import com.example.starborn.ui.cinematic.CarbonRoomSetpieceControls
+import com.example.starborn.ui.cinematic.CarbonCinematicExitCurtain
+import com.example.starborn.ui.cinematic.rememberCinematicExit
 import com.example.starborn.domain.model.actionKey
 import com.example.starborn.domain.model.Room
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
@@ -102,6 +106,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
     val environmentSession by services.sessionStore.state.collectAsState()
     val runtime = remember(services) { services.exploration }
     val ui by runtime.uiState.collectAsState()
+    val roomSetpiece = roomSetpiecePresentation(ui)
     val menuOpen = ui.isMenuOverlayVisible
     val foreground = LocalDesktopForeground.current
     var dialogueRevealRequest by remember(ui.activeDialogue?.line?.id) { mutableIntStateOf(0) }
@@ -161,7 +166,25 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
         }
         val style = roomTransition.scriptedStyle
         if (style == null) {
-            playCue("ui_room_move")
+            val stepCue = com.example.starborn.domain.audio.AudioRouter.resolveRoomStepCue(
+                roomId = roomTransition.toRoomId,
+                env = ui.currentRoom?.env,
+                weather = ui.currentRoom?.weather
+            )
+            val stepPan = com.example.starborn.domain.audio.AudioRouter.directionToStereoPan(roomTransition.direction)
+            val stepPitch = 0.96f + kotlin.random.Random.nextFloat() * 0.08f
+            services.audioDriver.executeAll(
+                listOf(
+                    com.example.starborn.domain.audio.AudioCommand.Play(
+                        type = com.example.starborn.domain.audio.AudioCueType.UI,
+                        cueId = stepCue,
+                        fadeMs = 0L,
+                        gain = 0.36f,
+                        pitch = stepPitch,
+                        pan = stepPan
+                    )
+                )
+            )
             moveProgress.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
         } else {
             com.example.starborn.ui.exploration.animateScriptedTravel(moveProgress, style,
@@ -171,13 +194,38 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
     }
     val gateReveal = com.example.starborn.ui.exploration.rememberTempleGateReveal(
         ui.currentRoom?.id, ui.roomState["temple_open"] == true, settings.disableScreenshake)
+    LaunchedEffect(menuOpen) {
+        services.audioDriver.execute(
+            com.example.starborn.domain.audio.AudioCommand.SetMuffle(
+                type = com.example.starborn.domain.audio.AudioCueType.MUSIC,
+                amount = if (menuOpen) 0.78f else 0f,
+                fadeMs = 220L
+            )
+        )
+    }
+    DisposableEffect(services.audioDriver) {
+        onDispose {
+            services.audioDriver.execute(
+                com.example.starborn.domain.audio.AudioCommand.SetMuffle(
+                    type = com.example.starborn.domain.audio.AudioCueType.MUSIC,
+                    amount = 0f,
+                    fadeMs = 120L
+                )
+            )
+        }
+    }
     val revealingRoom = ui.fadeOverlay?.let { it.toAlpha < it.fromAlpha } == true
+    val cinematicExit = rememberCinematicExit(
+        ui.cinematic?.sceneId,
+        runtime::fadeMusicForCinematicExit,
+        runtime::revealMusicAfterCinematic
+    )
     val sceneBlocked = gateReveal.active || ui.roomObjectOffer != null || restNotice != null || actionsOpen || quickLoadOpen || environmentPreview || menuOpen || shopId != null || controlsOpen || cookingSource != null || ui.activeDialogue != null || ui.cinematic != null || ui.prompt != null || ui.narrationPrompt != null || ui.togglePrompt != null || ui.tuningPuzzle != null || ui.blockedPrompt != null || ui.shopGreeting != null || ui.eventAnnouncement != null || (ui.forceBlackScreen && !revealingRoom) || ui.isAstraNavConsoleVisible || ui.isSimulationDeckVisible || ui.isTapeDeckVisible || ui.showBurgQuestAstraExitDialog || ui.isMilestoneGalleryVisible || ui.isCatchLogVisible || ui.astraFacility != null || ui.isAstraRecreationVisible || ui.levelUpPrompt != null || ui.skillTreeOverlay != null || ui.questDetail != null || ui.partyMemberDetails != null || ui.tutorialState.current != null
     val queuedNotice = explorationNotice(ui, gateReveal.active || restNotice != null || actionsOpen || quickLoadOpen || environmentPreview ||
         menuOpen || shopId != null || controlsOpen || cookingSource != null || scriptedTravelActive || moveProgress.value < 1f)
-    val questPopupVisible = !sceneBlocked && !scriptedTravelActive && questPresentations.important.isNotEmpty()
-    val blocked = sceneBlocked || questPopupVisible || scriptedTravelActive || moveProgress.value < 1f
-    val externalNoticeBlocker = scriptedTravelActive || gateReveal.active || questPopupVisible || restNotice != null || actionsOpen || quickLoadOpen || environmentPreview ||
+    val questPopupVisible = !sceneBlocked && !scriptedTravelActive && !cinematicExit.active && questPresentations.important.isNotEmpty()
+    val blocked = sceneBlocked || questPopupVisible || scriptedTravelActive || cinematicExit.active || moveProgress.value < 1f
+    val externalNoticeBlocker = scriptedTravelActive || cinematicExit.active || gateReveal.active || questPopupVisible || restNotice != null || actionsOpen || quickLoadOpen || environmentPreview ||
         menuOpen || shopId != null || controlsOpen || cookingSource != null
     LaunchedEffect(externalNoticeBlocker) { runtime.setNoticePresentationBlocked("desktop-presentation", externalNoticeBlocker) }
     DisposableEffect(runtime) {
@@ -192,10 +240,14 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
         }
     }
     fun travelIfAvailable(direction: String) {
-        if (blocked) return
+        if (blocked || roomSetpiece != null) return
         ui.availableConnections.entries.firstOrNull { it.key.equals(direction, true) && it.value != null }?.let { runtime.travel(it.key) }
     }
-    fun interactFirst() { if (!blocked) ui.actions.firstOrNull { ui.actionHints[it.actionKey()]?.locked != true }?.let(runtime::inspectRoomAction) }
+    fun interactFirst() {
+        if (!blocked) (roomSetpiece?.actions ?: ui.actions)
+            .firstOrNull { ui.actionHints[it.actionKey()]?.locked != true }
+            ?.let(runtime::inspectRoomAction)
+    }
 
     val acknowledgeForeground: (() -> Unit)? = when {
         queuedNotice == ExplorationNotice.NARRATION -> if (ui.narrationPrompt?.tapToDismiss == true) runtime::dismissNarration else null
@@ -226,7 +278,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
             }
         }
     }.onPreviewKeyEvent { event ->
-        if (scriptedTravelActive) true
+        if (scriptedTravelActive || cinematicExit.active) true
         else if (acknowledgeForeground != null && event.key in listOf(Key.Enter, Key.Spacebar, Key.Escape)) {
             if (event.type == KeyEventType.KeyUp) acknowledgeForeground()
             true
@@ -308,7 +360,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                 dark = isDark, paused = !foreground || sceneBlocked, opacity = if (moving) progress else 1f,
                 transition = moving, sceneMemory = environmentMemory)
             if (!isDark) DesktopExplorationEnemyStage(services, ui, layout, blocked)
-            DesktopExplorationPanels(
+            if (roomSetpiece == null) DesktopExplorationPanels(
                 services = services,
                 ui = ui,
                 layout = layout,
@@ -323,7 +375,19 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                 onOpenControls = { controlsOpen = true },
                 onInteractFirst = ::interactFirst,
                 onChooseActions = { runtime.openRoomActions() }
-            )
+            ) else CarbonRoomSetpieceControls(
+                caption = roomSetpiece.caption,
+                controlsVisible = !blocked,
+                onOpenMenu = { runtime.openMenuOverlay() }
+            ) {
+                roomSetpiece.actions.forEach { action ->
+                    CarbonCinemaActionButton(
+                        label = roomActionLabel(action),
+                        showDesktopKeyHint = false,
+                        onClick = { runtime.inspectRoomAction(action) }
+                    )
+                }
+            }
         }
         if (room?.id == com.example.starborn.feature.exploration.presentation.GLADE_BALL_ROOM && !isDark) {
             com.example.starborn.ui.exploration.GladePuffball(
@@ -435,8 +499,22 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
             }
         }
         ui.cinematic?.let { cinematic ->
-            DesktopCinematicOverlay(cinematic, services, runtime::advanceCinematic, runtime::skipCinematic)
+            DesktopCinematicOverlay(
+                state = cinematic,
+                services = services,
+                onAdvance = {
+                    if (cinematic.fadeOnExit && cinematic.stepIndex == cinematic.stepCount - 1) {
+                        cinematicExit.finish(cinematic.sceneId, runtime::advanceCinematic)
+                    } else runtime.advanceCinematic()
+                },
+                onSkip = {
+                    if (cinematic.fadeOnExit) {
+                        cinematicExit.finish(cinematic.sceneId, runtime::skipCinematic)
+                    } else runtime.skipCinematic()
+                }
+            )
         }
+        CarbonCinematicExitCurtain(cinematicExit)
         if (queuedNotice != ExplorationNotice.NONE) {
             // One foreground inspection at a time. Supporting notifications stay banners.
             val narration = ui.narrationPrompt
@@ -463,7 +541,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                 services = services)
         }
         DesktopRuntimeOverlays(services, runtime, ui, restNotice != null || actionsOpen || quickLoadOpen || environmentPreview || menuOpen || shopId != null || controlsOpen || cookingSource != null)
-        DesktopQuestPresentation(services, questPresentations, sceneBlocked) { questId ->
+        DesktopQuestPresentation(services, questPresentations, sceneBlocked || cinematicExit.active) { questId ->
             runtime.openQuestDetails(questId)
             runtime.openMenuOverlay(com.example.starborn.feature.exploration.viewmodel.MenuTab.JOURNAL)
         }

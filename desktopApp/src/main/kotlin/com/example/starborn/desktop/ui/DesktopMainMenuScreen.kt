@@ -187,7 +187,7 @@ fun DesktopMainMenuScreen(
         services.playTitleMusic()
     }
 
-    fun transitionIntoGame(prepareAction: suspend () -> Boolean) {
+    fun transitionIntoGame(extraBlackoutHoldMs: Long = 0L, prepareAction: suspend () -> Boolean) {
         if (loading || transitioningOut) return
         coroutineScope.launch {
             loading = true
@@ -205,6 +205,9 @@ fun DesktopMainMenuScreen(
                 fadeOutAlpha.animateTo(1f, tween(durationMillis = fadeMs, easing = FastOutSlowInEasing))
             } else {
                 fadeOutAlpha.snapTo(1f)
+            }
+            if (extraBlackoutHoldMs > 0L) {
+                kotlinx.coroutines.delay(extraBlackoutHoldMs)
             }
             val ok = prepareAction()
             loading = false
@@ -232,12 +235,10 @@ fun DesktopMainMenuScreen(
 
     LaunchedEffect(activeScreeningScene?.id, screeningStepIndex) {
         val scene = activeScreeningScene ?: return@LaunchedEffect
-        val cue = scene.steps.getOrNull(screeningStepIndex)?.musicCue?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
-        if (cue.equals("none", true) || cue.equals("stop", true) || cue.equals("silence", true)) {
-            services.audioDriver.executeAll(services.audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, stop = true, fadeMs = 450L))
-        } else {
-            services.audioDriver.executeAll(services.audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, cueId = cue))
-        }
+        val step = scene.steps.getOrNull(screeningStepIndex) ?: return@LaunchedEffect
+        services.audioDriver.executeAll(
+            services.audioRouter.commandsForCinematicMusic(step.musicCue, step.musicGain, fadeOutMs = 450L)
+        )
     }
 
     Box(
@@ -257,7 +258,7 @@ fun DesktopMainMenuScreen(
                                 if (services.hasExistingSave()) {
                                     showNewGameConfirm = true
                                 } else {
-                                    transitionIntoGame { services.startNewGame() }
+                                    transitionIntoGame(extraBlackoutHoldMs = 2_000L) { services.startNewGame() }
                                 }
                                 true
                             } else false
@@ -266,7 +267,7 @@ fun DesktopMainMenuScreen(
                             if (services.hasExistingSave()) {
                                 showNewGameConfirm = true
                             } else {
-                                transitionIntoGame { services.startNewGame() }
+                                transitionIntoGame(extraBlackoutHoldMs = 2_000L) { services.startNewGame() }
                             }
                             true
                         }
@@ -329,7 +330,7 @@ fun DesktopMainMenuScreen(
             label = "title_ambient_bloom"
         )
 
-        val bgPainter = rememberDesktopAssetPainter("title_background_starborn", services.assetProvider)
+        val bgPainter = androidx.compose.ui.res.painterResource("title_dock_astra.webp")
         Image(
             painter = bgPainter,
             contentDescription = null,
@@ -390,10 +391,12 @@ fun DesktopMainMenuScreen(
                 modifier = Modifier
                     .weight(1.35f)
                     .fillMaxHeight(),
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.Top,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                AuthenticTitleLogo(services)
+                Box(Modifier.fillMaxWidth().fillMaxHeight(.46f).offset(y = (-24).dp), contentAlignment = Alignment.TopCenter) {
+                    AuthenticTitleLogo(services)
+                }
             }
 
             Column(
@@ -457,7 +460,7 @@ fun DesktopMainMenuScreen(
                             text = "New Game+ · Master Protocol",
                             primary = false,
                             enabled = !transitioningOut,
-                            onClick = { transitionIntoGame { services.startNewGamePlus() } }
+                            onClick = { transitionIntoGame(extraBlackoutHoldMs = 2_000L) { services.startNewGamePlus() } }
                         )
                     }
                     saveError?.let { Text(it, color = Color(0xFFFF8A80)) }
@@ -469,7 +472,7 @@ fun DesktopMainMenuScreen(
                             if (services.hasExistingSave()) {
                                 showNewGameConfirm = true
                             } else {
-                                transitionIntoGame { services.startNewGame() }
+                                transitionIntoGame(extraBlackoutHoldMs = 2_000L) { services.startNewGame() }
                             }
                         }
                     )
@@ -541,7 +544,7 @@ fun DesktopMainMenuScreen(
                     Button(
                         onClick = {
                             showNewGameConfirm = false
-                            transitionIntoGame { services.startNewGame() }
+                            transitionIntoGame(extraBlackoutHoldMs = 2_000L) { services.startNewGame() }
                         },
                         modifier = Modifier.desktopPointerHover(),
                         colors = ButtonDefaults.buttonColors(containerColor = TitleGold, contentColor = Color(0xFF1B1608))

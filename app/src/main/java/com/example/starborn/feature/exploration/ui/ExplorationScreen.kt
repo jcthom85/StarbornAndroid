@@ -232,6 +232,11 @@ import com.example.starborn.domain.cinematic.CinematicCaptionStyle
 import com.example.starborn.domain.cinematic.CinematicInteractionKind
 import com.example.starborn.domain.cinematic.CinematicTransition
 import com.example.starborn.domain.cinematic.CinematicPresentation
+import com.example.starborn.ui.cinematic.CarbonCinemaActionButton
+import com.example.starborn.ui.cinematic.CarbonRoomSetpieceControls
+import com.example.starborn.ui.cinematic.CarbonCinematicExitCurtain
+import com.example.starborn.ui.cinematic.rememberCinematicExit
+import com.example.starborn.ui.cinematic.introActionLabel
 import com.example.starborn.ui.cinematic.CarbonCinemaAlertStrip
 import com.example.starborn.ui.cinematic.CarbonCinemaDesign
 import com.example.starborn.ui.cinematic.CarbonCinemaSubtitle
@@ -397,6 +402,7 @@ fun ExplorationScreen(
     combatTransitionVisible: Boolean = false
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val roomSetpiece = roomSetpiecePresentation(uiState)
     val bossBottomAllowance = if ("administrator_boss" in
         uiState.visualEnemyParties.singleOrNull()?.enemies.orEmpty()) 28.dp else 0.dp
     val areaEntry = uiState.areaEntry ?: hubAreaEntry
@@ -457,9 +463,14 @@ fun ExplorationScreen(
         uiState.currentRoom?.id, uiState.roomState["temple_open"] == true, effectiveDisableScreenshake)
     val gateRevealActive = gateReveal.active
     val scriptedTravelActive = uiState.roomTransition?.scriptedStyle != null
+    val cinematicExit = rememberCinematicExit(
+        uiState.cinematic?.sceneId,
+        viewModel::fadeMusicForCinematicExit,
+        viewModel::revealMusicAfterCinematic
+    )
     val coroutineScope = rememberCoroutineScope()
     var showQuestPeek by remember { mutableStateOf(false) }
-    val blockingOverlayActive = showQuestPeek || scriptedTravelActive || uiState.gladeBallAnimating || gateRevealActive || areaEntryActive || environmentalPreview || restRecoveryNotice != null ||
+    val blockingOverlayActive = showQuestPeek || scriptedTravelActive || cinematicExit.active || uiState.gladeBallAnimating || gateRevealActive || areaEntryActive || environmentalPreview || restRecoveryNotice != null ||
         walkthroughVisible || uiState.isMenuOverlayVisible ||
             uiState.blockedPrompt != null || uiState.roomActionsVisible || uiState.roomObjectOffer != null || uiState.togglePrompt != null ||
             uiState.tuningPuzzle != null ||
@@ -477,7 +488,7 @@ fun ExplorationScreen(
             uiState.isMapLegendVisible ||
             uiState.tutorialState.current != null
     val questDetailBlockingOverlayActive =
-        scriptedTravelActive || gateRevealActive || uiState.gladeBallAnimating || restRecoveryNotice != null || walkthroughVisible || uiState.isMenuOverlayVisible ||
+        scriptedTravelActive || cinematicExit.active || gateRevealActive || uiState.gladeBallAnimating || restRecoveryNotice != null || walkthroughVisible || uiState.isMenuOverlayVisible ||
             uiState.blockedPrompt != null || uiState.roomActionsVisible || uiState.roomObjectOffer != null || uiState.togglePrompt != null ||
             uiState.tuningPuzzle != null ||
             uiState.activeDialogue != null ||
@@ -495,13 +506,13 @@ fun ExplorationScreen(
             uiState.tutorialState.current != null
 
     val queuedNotice = explorationNotice(uiState,
-        externalModal = scriptedTravelActive || gateRevealActive || areaEntryActive || environmentalPreview || restRecoveryNotice != null || walkthroughVisible ||
+        externalModal = scriptedTravelActive || cinematicExit.active || gateRevealActive || areaEntryActive || environmentalPreview || restRecoveryNotice != null || walkthroughVisible ||
             saveLoadMode != null || showInventoryTargetDialog)
 
-    LaunchedEffect(scriptedTravelActive, importantQuestPopupVisible, areaEntryActive, environmentalPreview, restRecoveryNotice, walkthroughVisible,
+    LaunchedEffect(scriptedTravelActive, cinematicExit.active, importantQuestPopupVisible, areaEntryActive, environmentalPreview, restRecoveryNotice, walkthroughVisible,
         saveLoadMode, showInventoryTargetDialog) {
         viewModel.setNoticePresentationBlocked("android-presentation",
-            scriptedTravelActive || importantQuestPopupVisible || areaEntryActive || environmentalPreview || restRecoveryNotice != null ||
+            scriptedTravelActive || cinematicExit.active || importantQuestPopupVisible || areaEntryActive || environmentalPreview || restRecoveryNotice != null ||
                 walkthroughVisible || saveLoadMode != null || showInventoryTargetDialog)
     }
     DisposableEffect(viewModel) {
@@ -686,7 +697,25 @@ fun ExplorationScreen(
         try {
             val style = roomTransition.scriptedStyle
             if (style == null) {
-                audioCuePlayer.play("ui_room_move")
+                val stepCue = com.example.starborn.domain.audio.AudioRouter.resolveRoomStepCue(
+                    roomId = roomTransition.toRoomId,
+                    env = uiState.currentRoom?.env,
+                    weather = uiState.currentRoom?.weather
+                )
+                val stepPan = com.example.starborn.domain.audio.AudioRouter.directionToStereoPan(roomTransition.direction)
+                val stepPitch = 0.96f + kotlin.random.Random.nextFloat() * 0.08f
+                audioCuePlayer.execute(
+                    listOf(
+                        com.example.starborn.domain.audio.AudioCommand.Play(
+                            type = com.example.starborn.domain.audio.AudioCueType.UI,
+                            cueId = stepCue,
+                            fadeMs = 0L,
+                            gain = 0.36f,
+                            pitch = stepPitch,
+                            pan = stepPan
+                        )
+                    )
+                )
                 roomTransitionProgress.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
             } else {
                 com.example.starborn.ui.exploration.animateScriptedTravel(roomTransitionProgress, style,
@@ -717,6 +746,31 @@ fun ExplorationScreen(
 
     var showExitConfirmDialog by remember { mutableStateOf(false) }
 
+    LaunchedEffect(uiState.isMenuOverlayVisible) {
+        audioCuePlayer.execute(
+            listOf(
+                com.example.starborn.domain.audio.AudioCommand.SetMuffle(
+                    type = com.example.starborn.domain.audio.AudioCueType.MUSIC,
+                    amount = if (uiState.isMenuOverlayVisible) 0.78f else 0f,
+                    fadeMs = 220L
+                )
+            )
+        )
+    }
+    DisposableEffect(audioCuePlayer) {
+        onDispose {
+            audioCuePlayer.execute(
+                listOf(
+                    com.example.starborn.domain.audio.AudioCommand.SetMuffle(
+                        type = com.example.starborn.domain.audio.AudioCueType.MUSIC,
+                        amount = 0f,
+                        fadeMs = 120L
+                    )
+                )
+            )
+        }
+    }
+
     val isAnyOverlayOpen = restRecoveryNotice != null || uiState.isMenuOverlayVisible ||
         uiState.isTapeDeckVisible ||
         uiState.isSimulationDeckVisible ||
@@ -736,7 +790,7 @@ fun ExplorationScreen(
         !roomTransitionInProgress && !importantQuestPopupVisible && !uiState.isLoading &&
         !approachingCombat && !combatTransitionVisible
     fun handleMovementKey(event: AndroidKeyEvent): Boolean {
-        if (!keyboardNavigationReady || event.action != AndroidKeyEvent.ACTION_DOWN ||
+        if (roomSetpiece != null || !keyboardNavigationReady || event.action != AndroidKeyEvent.ACTION_DOWN ||
             !event.hasNoModifiers()) return false
         val direction = when (event.keyCode) {
             AndroidKeyEvent.KEYCODE_W, AndroidKeyEvent.KEYCODE_DPAD_UP -> "north"
@@ -780,7 +834,7 @@ fun ExplorationScreen(
 
     fun handleExplorationBack(allowTitleExit: Boolean = false) {
         when {
-            scriptedTravelActive || areaEntryActive -> Unit
+            scriptedTravelActive || areaEntryActive || cinematicExit.active -> Unit
             restRecoveryNotice != null -> restRecoveryNotice = null
             showExitConfirmDialog -> showExitConfirmDialog = false
             environmentalPreview -> environmentalPreview = false
@@ -828,8 +882,8 @@ fun ExplorationScreen(
 
     val baseModifier = Modifier.fillMaxSize()
     val swipeGestureModifier = Modifier
-        .pointerInput(uiState.availableConnections, uiState.blockedDirections, blockingOverlayActive, roomTransitionInProgress, queuedNotice, uiState.prompt?.id) {
-            if (blockingOverlayActive || roomTransitionInProgress) {
+        .pointerInput(uiState.availableConnections, uiState.blockedDirections, blockingOverlayActive, roomTransitionInProgress, queuedNotice, uiState.prompt?.id, roomSetpiece != null) {
+            if (blockingOverlayActive || roomTransitionInProgress || roomSetpiece != null) {
                 detectTapGestures(
                     onPress = {
                         tryAwaitRelease()
@@ -863,6 +917,21 @@ fun ExplorationScreen(
                             }
                             if (targetDir != null) {
                                 viewModel.travel(targetDir)
+                            } else {
+                                val pan = com.example.starborn.domain.audio.AudioRouter.directionToStereoPan(dir)
+                                audioCuePlayer.execute(
+                                    listOf(
+                                        com.example.starborn.domain.audio.AudioCommand.Play(
+                                            type = com.example.starborn.domain.audio.AudioCueType.UI,
+                                            cueId = "sfx_ui_wall_bump",
+                                            fadeMs = 0L,
+                                            gain = 0.72f,
+                                            pitch = 0.96f + kotlin.random.Random.nextFloat() * 0.08f,
+                                            pan = pan
+                                        )
+                                    )
+                                )
+                                Haptics.rejectDouble(context, enabledOverride = !uiState.settings.disableHaptics)
                             }
                         }
                     }
@@ -876,7 +945,7 @@ fun ExplorationScreen(
             .background(Color.Black)
             .focusRequester(keyboardFocusRequester)
             .onPreviewKeyEvent { keyEvent ->
-                if (scriptedTravelActive || areaEntryActive) return@onPreviewKeyEvent true
+                if (scriptedTravelActive || areaEntryActive || cinematicExit.active) return@onPreviewKeyEvent true
                 handleMovementKey(keyEvent.nativeKeyEvent)
             }
             .onKeyEvent { keyEvent ->
@@ -1162,7 +1231,7 @@ fun ExplorationScreen(
             serviceQuickActions.isNotEmpty() ||
             uiState.canReturnToHub || (!isRoomDark && travelActions.isNotEmpty())
 
-        Box(
+        if (roomSetpiece == null) Box(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
@@ -2010,7 +2079,25 @@ fun ExplorationScreen(
             )
         }
 
-        if (!uiState.isMenuOverlayVisible && uiState.cinematic == null) {
+        if (roomSetpiece != null && uiState.currentRoom != null && !uiState.isLoading) {
+            CarbonRoomSetpieceControls(
+                caption = roomSetpiece.caption,
+                controlsVisible = !blockingOverlayActive && !importantQuestPopupVisible && !roomTransitionInProgress,
+                onOpenMenu = { viewModel.openMenuOverlay() },
+                modifier = Modifier.maestroTag("room-${uiState.currentRoom?.id.orEmpty()}")
+                    .statusBarsPadding().navigationBarsPadding()
+            ) {
+                roomSetpiece.actions.forEach { action ->
+                    CarbonCinemaActionButton(
+                        label = roomActionLabel(action),
+                        showDesktopKeyHint = false,
+                        modifier = Modifier.maestroTag("room-action-${action.name}"),
+                        onClick = { viewModel.inspectRoomAction(action) }
+                    )
+                }
+            }
+        }
+        if (roomSetpiece == null && !uiState.isMenuOverlayVisible && uiState.cinematic == null) {
             val bottomTrackedQuest = if (!isRoomDark) {
                 uiState.questLogActive.firstOrNull { it.id == uiState.trackedQuestId }
                     ?: uiState.questLogActive.firstOrNull()
@@ -2031,8 +2118,16 @@ fun ExplorationScreen(
         uiState.cinematic?.let { cinematic ->
             CinematicOverlay(
                 state = cinematic,
-                onAdvance = { viewModel.advanceCinematic() },
-                onSkip = { viewModel.skipCinematic() },
+                onAdvance = {
+                    if (cinematic.fadeOnExit && cinematic.stepIndex == cinematic.stepCount - 1) {
+                        cinematicExit.finish(cinematic.sceneId, viewModel::advanceCinematic)
+                    } else viewModel.advanceCinematic()
+                },
+                onSkip = {
+                    if (cinematic.fadeOnExit) {
+                        cinematicExit.finish(cinematic.sceneId, viewModel::skipCinematic)
+                    } else viewModel.skipCinematic()
+                },
                 audioCuePlayer = audioCuePlayer,
                 disableScreenshake = effectiveDisableScreenshake,
                 disableFlashes = effectiveDisableFlashes,
@@ -2041,6 +2136,7 @@ fun ExplorationScreen(
                     .zIndex(200f)
             )
         }
+        CarbonCinematicExitCurtain(cinematicExit)
 
         uiState.skillTreeOverlay?.takeUnless { uiState.isMenuOverlayVisible }?.let { overlay ->
             SkillTreeOverlay(
@@ -2295,7 +2391,7 @@ fun ExplorationScreen(
                 com.example.starborn.ui.vfx.rememberAndroidEnvironmentSteam(true),uiState.roomState,uiState.completedMilestones,
                 onCopy={clipboard.setText(androidx.compose.ui.text.AnnotatedString(it))},onClose={environmentalPreview=false})
         }
-        if ((!blockingOverlayActive || uiState.activeDialogue != null) && !showInventoryTargetDialog && saveLoadMode == null) {
+        if (roomSetpiece == null && (!blockingOverlayActive || uiState.activeDialogue != null) && !showInventoryTargetDialog && saveLoadMode == null) {
             DirectionIndicatorsOverlay(
                 indicators = uiState.directionIndicators,
                 enabled = !blockingOverlayActive && !importantQuestPopupVisible && !roomTransitionInProgress,
@@ -8961,6 +9057,8 @@ internal fun IllustratedCinematicOverlay(
     val advanceOnce = rememberCinematicAdvance(state.sceneId, state.stepIndex, onAdvance)
     val advanceMode = state.step.resolvedAdvanceMode()
     val interaction = state.step.interaction
+    val isIntroPrologue = state.sceneId == "intro_prologue"
+    val introActionLabel = state.introActionLabel()
     // Capture the previous step once, before updating its replacement's visible transform.
     val lastRenderedFrame = remember(state.sceneId) { mutableStateOf<RenderedCinematicFrame?>(null) }
     val outgoing = remember(stepKey) { lastRenderedFrame.value }
@@ -8969,7 +9067,7 @@ internal fun IllustratedCinematicOverlay(
     val waitsForTextReveal = state.step.text.isNotBlank() && (
         state.step.captionStyle == CinematicCaptionStyle.DIALOGUE ||
             state.step.captionStyle == CinematicCaptionStyle.NARRATION ||
-            (advanceMode == CinematicAdvanceMode.TAP && state.step.captionStyle == CinematicCaptionStyle.SUBTITLE)
+            (!isIntroPrologue && advanceMode == CinematicAdvanceMode.TAP && state.step.captionStyle == CinematicCaptionStyle.SUBTITLE)
         )
     var captionRevealFinished by remember(stepKey) { mutableStateOf(!waitsForTextReveal) }
     var revealAllRequest by remember(stepKey) { mutableIntStateOf(0) }
@@ -9020,8 +9118,9 @@ internal fun IllustratedCinematicOverlay(
         val cue = activeAmbientCue
         if (!cue.isNullOrBlank()) {
             val ambGain = if (cue == "amb_intro_containment_pressure") 0.28f else 1.0f
+            val ambFadeMs = if (cue == "amb_intro_containment_pressure") 1500L else 350L
             audioCuePlayer?.execute(
-                listOf(AudioCommand.Play(AudioCueType.AMBIENT, cue, loop = true, fadeMs = 350L, gain = ambGain))
+                listOf(AudioCommand.Play(AudioCueType.AMBIENT, cue, loop = true, fadeMs = ambFadeMs, gain = ambGain))
             )
         }
         onDispose {
@@ -9043,28 +9142,82 @@ internal fun IllustratedCinematicOverlay(
         "sfx_intro_stasis_lock" -> 0.42f
         "sfx_intro_beast_strike" -> 0.68f
         "sfx_intro_wake_hum" -> 0.82f
+        "sfx_w1_cutter_pass" -> 0.72f
+        "sfx_w2_astra_touchdown" -> 0.54f
         else -> 1.0f
     }
 
     LaunchedEffect(stepKey, audioCuePlayer) {
+        if (state.step.musicCue == "music_intro_nova_wordmark" && duckedByHold) {
+            duckedByHold = false
+            audioCuePlayer?.execute(
+                listOf(
+                    AudioCommand.Restore(AudioCueType.MUSIC, fadeMs = 180L),
+                    AudioCommand.Restore(AudioCueType.AMBIENT, fadeMs = 180L)
+                )
+            )
+        }
         state.step.audioCue?.takeIf { it.isNotBlank() }?.let { cue ->
-            val isHeavyImpact = cue == "sfx_intro_beast_strike" ||
-                cue == "sfx_intro_door_collapse" ||
-                cue == "sfx_combat_plasma_arc" ||
-                cue == "sfx_distant_gate_rumble" ||
-                cue == "wpn_orion_bowl_resonance" ||
-                cue == "sfx_door_airlock_close" ||
-                cue == "sfx_pod_launch" ||
-                cue == "sfx_combat_shield_deflect" ||
-                cue == "sfx_crash_impact" ||
-                cue == "sfx_w2_astra_launch" ||
-                cue == "sfx_w2_stasis_release" ||
-                cue == "sfx_security_lockdown" ||
-                cue == "sfx_w3_shield_anchor" ||
-                cue == "sfx_intro_stasis_lock" ||
-                cue == "sfx_combat_enemy_void_blast"
-            if (cue == "sfx_intro_beast_strike" || cue == "sfx_crash_impact") {
-                Haptics.heavyImpact(appContext, enabledOverride = !persistedSettings.disableHaptics)
+            val hapticsOk = !persistedSettings.disableHaptics
+            when (cue) {
+                "sfx_intro_beast_strike",
+                "sfx_crash_impact",
+                "sfx_intro_door_collapse",
+                "sfx_security_lockdown",
+                "sfx_combat_enemy_void_blast",
+                "sfx_combat_shield_deflect" -> Haptics.heavyImpact(appContext, enabledOverride = hapticsOk, intensity = 1.0f)
+
+                "sfx_door_airlock_close",
+                "sfx_combat_plasma_arc",
+                "sfx_w3_shield_anchor",
+                "wpn_orion_bowl_resonance" -> Haptics.heavyImpact(appContext, enabledOverride = hapticsOk, intensity = 0.76f)
+
+                "sfx_w2_stasis_release",
+                "sfx_intro_chime_launch" -> Haptics.lockIn(appContext, enabledOverride = hapticsOk)
+
+                "sfx_w1_cutter_pass" -> Haptics.sustainedRumble(appContext, durationMs = 2600L, peakIntensity = 0.56f, enabledOverride = hapticsOk)
+                "sfx_pod_launch",
+                "sfx_w2_astra_launch" -> Haptics.sustainedRumble(appContext, durationMs = 1950L, peakIntensity = 0.64f, enabledOverride = hapticsOk)
+                "sfx_distant_gate_rumble" -> {
+                    launch {
+                        delay(180L)
+                        Haptics.sustainedRumble(appContext, durationMs = 1550L, peakIntensity = 0.50f, enabledOverride = hapticsOk)
+                    }
+                }
+                "sfx_cine_zeke_radio_squelch" -> Haptics.mechanicalClick(appContext, scale = 0.78f, enabledOverride = hapticsOk)
+                "sfx_cine_dominion_register_seal" -> {
+                    Haptics.mechanicalClick(appContext, scale = 0.72f, enabledOverride = hapticsOk)
+                    launch {
+                        delay(920L)
+                        Haptics.heavyImpact(appContext, enabledOverride = hapticsOk, intensity = 0.72f)
+                    }
+                }
+                "sfx_cine_elara_cryo_cable" -> {
+                    launch {
+                        delay(120L)
+                        Haptics.heavyImpact(appContext, enabledOverride = hapticsOk, intensity = 0.54f)
+                        delay(760L)
+                        Haptics.sustainedRumble(appContext, durationMs = 1350L, peakIntensity = 0.44f, enabledOverride = hapticsOk)
+                    }
+                }
+                "sfx_cine_soloist_grid_coil" -> {
+                    launch {
+                        for (tMs in listOf(80L, 260L, 280L)) {
+                            delay(tMs)
+                            Haptics.mechanicalClick(appContext, scale = 0.68f, enabledOverride = hapticsOk)
+                        }
+                        delay(280L)
+                        Haptics.sustainedRumble(appContext, durationMs = 1500L, peakIntensity = 0.55f, enabledOverride = hapticsOk)
+                    }
+                }
+                "sfx_cine_reunion_three_footsteps" -> {
+                    launch {
+                        for (gapMs in listOf(320L, 640L, 660L, 680L)) {
+                            delay(gapMs)
+                            Haptics.microTick(appContext, scale = 0.42f, enabledOverride = hapticsOk)
+                        }
+                    }
+                }
             }
             audioCuePlayer?.execute(
                 listOf(
@@ -9074,7 +9227,7 @@ internal fun IllustratedCinematicOverlay(
                         loop = false,
                         fadeMs = 0L,
                         gain = calibratedCinematicCueGain(cue),
-                        triggerHaptic = isHeavyImpact
+                        triggerHaptic = false
                     )
                 )
             )
@@ -9109,7 +9262,7 @@ internal fun IllustratedCinematicOverlay(
     // Optional accessibility auto-advance for player-paced TAP steps when enabled in Settings.
     LaunchedEffect(stepKey, advanceMode, captionRevealFinished, persistedSettings.autoAdvanceDialogue) {
         if (advanceMode == CinematicAdvanceMode.TAP && captionRevealFinished && persistedSettings.autoAdvanceDialogue) {
-            delay(1600L)
+            delay(if (isIntroPrologue) durationMs else 1600L)
             if (fadeOutMs > 0L) {
                 contentDimmed = true
                 delay(fadeOutMs)
@@ -9188,7 +9341,7 @@ internal fun IllustratedCinematicOverlay(
     // at full opacity beneath the incoming one so black doesn't show through.
     val transitionMs = when {
         continuousShot != null || state.step.transition == CinematicTransition.CUT -> 0
-        isAnimatedTitleCard -> 780
+        isAnimatedTitleCard -> 6500
         else -> 520
     }
     val enter = remember(stepKey) { CoreAnimatable(if (transitionMs == 0) 1f else 0f) }
@@ -9199,15 +9352,26 @@ internal fun IllustratedCinematicOverlay(
     }
     LaunchedEffect(stepKey) {
         if (transitionMs > 0) {
-            enter.animateTo(1f, animationSpec = tween(durationMillis = transitionMs, easing = FastOutSlowInEasing))
+            val enterEasing = if (isAnimatedTitleCard) {
+                androidx.compose.animation.core.CubicBezierEasing(0.45f, 0.0f, 0.25f, 1.0f)
+            } else {
+                FastOutSlowInEasing
+            }
+            enter.animateTo(1f, animationSpec = tween(durationMillis = transitionMs, easing = enterEasing))
             if (advanceRequested) advanceOnce()
         }
     }
     val dimAlpha by animateFloatAsState(
         targetValue = if (contentDimmed) 0f else 1f,
-        // Linear on the way out: an eased dim reads as the image stalling at the
-        // top of the curve rather than settling into black.
-        animationSpec = tween(durationMillis = fadeOutMs.toInt().coerceAtLeast(1), easing = LinearEasing),
+        // Dramatic slow ease-in-out dim for the title card; linear for standard panels.
+        animationSpec = tween(
+            durationMillis = fadeOutMs.toInt().coerceAtLeast(1),
+            easing = if (isAnimatedTitleCard) {
+                androidx.compose.animation.core.CubicBezierEasing(0.38f, 0.0f, 0.22f, 1.0f)
+            } else {
+                LinearEasing
+            }
+        ),
         label = "illustratedCinematicDim"
     )
     val contentAlpha = enter.value * dimAlpha
@@ -9242,6 +9406,11 @@ internal fun IllustratedCinematicOverlay(
             for ((atMs, ampDp) in buckleHits) {
                 launch {
                     delay(atMs)
+                    Haptics.heavyImpact(
+                        appContext,
+                        enabledOverride = !persistedSettings.disableHaptics,
+                        intensity = (ampDp / 18f).coerceIn(0.45f, 1.0f)
+                    )
                     val amp = with(density) { ampDp.dp.toPx() }
                     impactShakeX.snapTo(amp)
                     impactShakeY.snapTo(-amp * 0.45f)
@@ -9336,6 +9505,15 @@ internal fun IllustratedCinematicOverlay(
                 impactShakeY.snapTo(-arcAmp * 0.5f)
                 impactShakeY.animateTo(0f, animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing))
             }
+        } else if (cue == "sfx_w1_cutter_pass") {
+            val vibration = with(density) { 2.dp.toPx() }
+            impactShakeY.animateTo(vibration, animationSpec = tween(220, easing = LinearEasing))
+            for (cycle in 0 until 28) {
+                val strength = (1f - (cycle - 22).coerceAtLeast(0) / 6f)
+                val direction = if (cycle % 2 == 0) -1f else 1f
+                impactShakeY.animateTo(direction * vibration * strength, animationSpec = tween(100, easing = LinearEasing))
+            }
+            impactShakeY.animateTo(0f, animationSpec = tween(180, easing = FastOutSlowInEasing))
         } else if (cue == "sfx_distant_gate_rumble") {
             // Deep subterranean tremor as the buried chamber seal cracks below the workshop
             val rumbleAmp = with(density) { 3.5.dp.toPx() }
@@ -9421,8 +9599,8 @@ internal fun IllustratedCinematicOverlay(
                 impactShakeX.animateTo(0f, animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing))
             }
             launch {
-                impactFlash.snapTo(0.55f)
-                impactFlash.animateTo(0f, animationSpec = tween(durationMillis = 420, easing = LinearEasing))
+                impactFlash.snapTo(0.22f)
+                impactFlash.animateTo(0f, animationSpec = tween(durationMillis = 220, easing = LinearEasing))
             }
         } else if (cue == "sfx_combat_enemy_void_blast") {
             // Dimensional Tear rupture jolt + violet flash
@@ -9541,8 +9719,8 @@ internal fun IllustratedCinematicOverlay(
         }
         if (cue == "sfx_intro_beast_strike") {
             launch {
-                impactFlash.snapTo(0.7f)
-                impactFlash.animateTo(0f, animationSpec = tween(durationMillis = 240, easing = LinearEasing))
+                impactFlash.snapTo(0.28f)
+                impactFlash.animateTo(0f, animationSpec = tween(durationMillis = 180, easing = LinearEasing))
             }
         } else if (cue == "sfx_combat_plasma_arc") {
             launch {
@@ -9756,16 +9934,18 @@ internal fun IllustratedCinematicOverlay(
     val dragDistancePx = with(density) {
         (if (interaction?.kind == CinematicInteractionKind.SLIDE_ALIGN) 165.dp else 138.dp).toPx()
     }
-    val isIntroPrologue = state.sceneId == "intro_prologue"
     val cinematicInteractionModifier = when (advanceMode) {
         CinematicAdvanceMode.TAP -> Modifier
-            .semantics {
-                contentDescription = "Tap to continue cinematic"
-                onClick(label = "Continue") {
-                    advanceOrReveal()
-                    true
+            .then(
+                if (introActionLabel != null) Modifier
+                else Modifier.semantics {
+                    contentDescription = "Tap to continue cinematic"
+                    onClick(label = "Continue") {
+                        advanceOrReveal()
+                        true
+                    }
                 }
-            }
+            )
             .pointerInput(stepKey, captionRevealFinished, waitsForTextReveal) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = true)
@@ -9830,9 +10010,10 @@ internal fun IllustratedCinematicOverlay(
                         while (true) {
                             val ev = awaitPointerEvent()
                             val change = ev.changes.firstOrNull() ?: break
+                            if (change.isConsumed) break
                             rawParallaxX = (((change.position.x - wHalf) / wHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
                             rawParallaxY = (((change.position.y - hHalf) / hHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
-                            if (isDrag && interaction != null && !interactionCompleted) {
+                            if (isDrag && !interactionCompleted) {
                                 val travel = when (interaction.kind) {
                                     CinematicInteractionKind.SWIPE_UP -> (startPos.y - change.position.y) / dragDistancePx
                                     CinematicInteractionKind.PULL_DOWN -> (change.position.y - startPos.y) / dragDistancePx
@@ -9986,7 +10167,7 @@ internal fun IllustratedCinematicOverlay(
                 isPressed = isInteractionPressed,
                 largeTouchTargets = persistedSettings.largeTouchTargets,
                 showDesktopKeyHint = false,
-                onAccessibilityActivate = completeTactileInteraction,
+                onAccessibilityActivate = completeTactileInteraction.takeIf { introActionLabel == null },
                 modifier = Modifier.graphicsLayer { alpha = contentAlpha }
             )
         }
@@ -10008,14 +10189,9 @@ internal fun IllustratedCinematicOverlay(
                     )
                 }
             }
-            IllustratedCinematicCaption(
-                state = state,
-                showAdvanceCue = advanceMode == CinematicAdvanceMode.TAP,
-                instantSubtitleReveal = advanceMode != CinematicAdvanceMode.TAP,
-                revealAllRequest = revealAllRequest,
-                onRevealFinished = { captionRevealFinished = true },
-                onAdvance = requestAdvance,
-                audioCuePlayer = audioCuePlayer,
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
                     .graphicsLayer { alpha = captionEntrance.value * dimAlpha }
                     .align(if (isCenteredPlate) Alignment.Center else Alignment.BottomCenter)
@@ -10025,10 +10201,27 @@ internal fun IllustratedCinematicOverlay(
                         } else {
                             Modifier
                                 .navigationBarsPadding()
-                                .padding(start = 28.dp, end = 28.dp, bottom = 46.dp)
+                                .padding(start = 28.dp, end = 28.dp, bottom = if (introActionLabel != null) 20.dp else 46.dp)
                         }
                     )
-            )
+            ) {
+                IllustratedCinematicCaption(
+                    state = state,
+                    showAdvanceCue = advanceMode == CinematicAdvanceMode.TAP && introActionLabel == null,
+                    instantSubtitleReveal = advanceMode != CinematicAdvanceMode.TAP || isIntroPrologue,
+                    revealAllRequest = revealAllRequest,
+                    onRevealFinished = { captionRevealFinished = true },
+                    onAdvance = requestAdvance,
+                    audioCuePlayer = audioCuePlayer
+                )
+                if (introActionLabel != null) {
+                    CarbonCinemaActionButton(
+                        label = introActionLabel,
+                        showDesktopKeyHint = false,
+                        onClick = if (advanceMode == CinematicAdvanceMode.TAP) advanceOrReveal else completeTactileInteraction
+                    )
+                }
+            }
         }
 
         if (showDebugHud) {
@@ -10117,7 +10310,7 @@ private fun IllustratedCinematicCaption(
 
     if (state.step.captionStyle == CinematicCaptionStyle.SUBTITLE) {
         CarbonCinemaSubtitle(
-            speaker = state.step.speaker,
+            speaker = state.step.speaker?.takeUnless { state.sceneId == "intro_prologue" && it == "????" },
             text = state.step.text,
             stepKey = stepKey,
             isDialogue = state.step.type == com.example.starborn.domain.cinematic.CinematicStepType.DIALOGUE,
@@ -10224,114 +10417,376 @@ private fun AnimatedStarbornTitleCard(
 ) {
     val auraTransition = rememberInfiniteTransition(label = "title_card_aura")
     val auraPulse by auraTransition.animateFloat(
-        initialValue = 0.78f,
+        initialValue = 0.82f,
         targetValue = 1.0f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 2800, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "title_aura_pulse"
     )
-    val starPhase by auraTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 4200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "title_star_phase"
-    )
-    val bloomEased = FastOutSlowInEasing.transform(progress.coerceIn(0f, 1f))
-    val logoScale = lerp(0.91f, 1.03f, bloomEased)
-    val flareScale = lerp(0.45f, 1.15f, FastOutSlowInEasing.transform((progress * 1.45f).coerceIn(0f, 1f)))
+    val p = progress.coerceIn(0f, 1f)
+    val smoothProgress = FastOutSlowInEasing.transform(p)
 
-    Box(
+    // Slow 3D orbital pull-back + gentle diagonal drift across the 29.2s stinger.
+    val backdropScale = lerp(1.105f, 1.01f, p)
+    val backdropDriftXDp = lerp(-7f, 7f, p)
+    val backdropDriftYDp = lerp(12f, -9f, p)
+
+    // Dramatic slow wordmark emergence (3.2s -> 10.2s) after the cosmos has begun waking,
+    // and slow dissolve back into the starfield (21.5s -> 28.0s) alongside the dying reverb.
+    val rawEnter = ((p - 0.110f) / 0.240f).coerceIn(0f, 1f)
+    val smoothEnter = rawEnter * rawEnter * (3f - 2f * rawEnter)
+    val wordmarkEnter = Math.pow(smoothEnter.toDouble(), 1.35).toFloat()
+    val rawExit = ((p - 0.736f) / 0.224f).coerceIn(0f, 1f)
+    val wordmarkExit = 1f - (rawExit * rawExit * (3f - 2f * rawExit))
+    val wordmarkAlpha = (wordmarkEnter * wordmarkExit).coerceIn(0f, 1f)
+    val logoScale = lerp(0.94f, 1.045f, smoothProgress)
+
+    // Crest harmonic luminescence right around the ~20.0s D-add9 musical climax (progress ~ 0.685).
+    val climaxDelta = (p - 0.685f) / 0.15f
+    val climaxCrest = kotlin.math.exp((-climaxDelta * climaxDelta).toDouble()).toFloat()
+
+    BoxWithConstraints(
         modifier = modifier
-            .background(Color(0xFF030509))
+            .background(Color(0xFF02040A))
             .graphicsLayer { alpha = contentAlpha },
         contentAlignment = Alignment.Center
     ) {
+        val isPortrait = maxHeight > maxWidth * 1.05f
+        val logoWidthFrac = if (isPortrait) 0.93f else 0.72f
+        val logoMaxWidthDp = 660.dp
+        val logoOffsetYDp = -10f
+        val spaceBackdropPath = if (isPortrait) {
+            "images/cinematics/intro_title_space_backdrop_portrait.webp"
+        } else {
+            "images/cinematics/intro_title_space_backdrop.webp"
+        }
+        val spaceBackdropPainter = rememberAssetPainter(
+            spaceBackdropPath,
+            fallback = ColorPainter(Color(0xFF02040A)),
+            async = false
+        )
+
+        Image(
+            painter = spaceBackdropPainter,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = backdropScale
+                    scaleY = backdropScale
+                    translationX = backdropDriftXDp.dp.toPx()
+                    translationY = backdropDriftYDp.dp.toPx()
+                }
+        )
+
         Canvas(modifier = Modifier.fillMaxSize()) {
             val cx = size.width * 0.5f
-            val cy = size.height * 0.48f
+            val cy = size.height * 0.47f
             val maxDim = maxOf(size.width, size.height)
+            val baseLogoW = minOf(size.width * logoWidthFrac, logoMaxWidthDp.toPx())
+            val scaledLogoW = baseLogoW * logoScale
+            val scaledLogoH = (baseLogoW / 3.202f) * logoScale
+            val starX = cx + 0.1330f * scaledLogoW
+            val starY = size.height * 0.5f + logoOffsetYDp.dp.toPx() - 0.0029f * scaledLogoH
 
-            // Deep cosmic cyan + warm gold nebula glow behind wordmark
+            // Subtle outer edge vignette while keeping the center obsidian completely unbanded.
             drawRect(
                 brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF28B8FF).copy(alpha = 0.24f * auraPulse),
-                        Color(0xFF0C3B66).copy(alpha = 0.16f * auraPulse),
-                        Color.Transparent
-                    ),
+                    0.0f to Color.Transparent,
+                    0.58f to Color.Transparent,
+                    1.0f to Color.Black.copy(alpha = 0.48f),
                     center = Offset(cx, cy),
-                    radius = maxDim * 0.46f
-                )
-            )
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFFFFC857).copy(alpha = 0.14f * auraPulse),
-                        Color.Transparent
-                    ),
-                    center = Offset(cx, cy),
-                    radius = maxDim * 0.22f
+                    radius = maxDim * 0.72f
                 )
             )
 
-            // Twinkling cosmic starfield & slowly rising harmonic dust motes
-            for (i in 0 until 64) {
-                val sx = ((i * 97 + 31) % 1000) / 1000f * size.width
-                val syBase = ((i * 193 + 53) % 1000) / 1000f
-                val driftY = if (i % 4 == 0 && !suppressFlashes) ((syBase - starPhase * 0.08f) + 1f) % 1f else syBase
-                val sy = driftY * size.height
-                val twinkle = if (suppressFlashes) 0.7f
-                else 0.45f + 0.55f * kotlin.math.sin((starPhase * 6.283f + i * 1.37f).toDouble()).toFloat()
-                val r = (0.7f + (i % 3) * 0.55f).dp.toPx()
-                val col = when {
-                    i % 7 == 0 -> Color(0xFFFFD875)
-                    i % 3 == 0 -> Color(0xFF8BE8FF)
-                    else -> Color.White
+            // Beat 1 & Beat 4: Planetary limb aurora awakening (0.8s..5.5s) + Sealed Sky orbital shield shimmer (9.8s..13.6s).
+            if (!suppressFlashes) {
+                val limbAurora = FastOutSlowInEasing.transform(((p - 0.02f) / 0.16f).coerceIn(0f, 1f)) *
+                    (1f - ((p - 0.84f) / 0.14f).coerceIn(0f, 1f))
+                val shieldBell = kotlin.math.sin((((p - 0.335f) / 0.130f).coerceIn(0f, 1f) * Math.PI)).toFloat()
+                val planetRadius = size.width * (if (isPortrait) 0.92f else 0.62f)
+                val planetCenterY = size.height * (if (isPortrait) 0.82f else 0.80f) + planetRadius
+                if (limbAurora > 0.01f) {
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            0.0f to Color(0xFF42D6FF).copy(alpha = 0.11f * limbAurora * auraPulse),
+                            0.55f to Color(0xFF105282).copy(alpha = 0.06f * limbAurora),
+                            1.0f to Color.Transparent,
+                            center = Offset(cx, size.height * 0.88f),
+                            radius = size.width * 0.62f
+                        )
+                    )
                 }
-                drawCircle(color = col.copy(alpha = twinkle * 0.65f), radius = r, center = Offset(sx, sy))
+                if (shieldBell > 0.01f) {
+                    val arcTopLeft = Offset(cx - planetRadius, planetCenterY - planetRadius)
+                    val arcSize = androidx.compose.ui.geometry.Size(planetRadius * 2f, planetRadius * 2f)
+                    drawArc(
+                        color = Color(0xFF7BE8FF).copy(alpha = 0.28f * shieldBell),
+                        startAngle = 242f,
+                        sweepAngle = 56f,
+                        useCenter = false,
+                        topLeft = arcTopLeft,
+                        size = arcSize,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.4.dp.toPx())
+                    )
+                    val outerR = planetRadius + 9.dp.toPx()
+                    drawArc(
+                        color = Color(0xFFFFD884).copy(alpha = 0.16f * shieldBell),
+                        startAngle = 248f,
+                        sweepAngle = 44f,
+                        useCenter = false,
+                        topLeft = Offset(cx - outerR, planetCenterY - outerR),
+                        size = androidx.compose.ui.geometry.Size(outerR * 2f, outerR * 2f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.9.dp.toPx())
+                    )
+                    for (deg in listOf(252.0, 264.0, 276.0, 288.0)) {
+                        val rad = Math.toRadians(deg)
+                        val nx = cx + (outerR * kotlin.math.cos(rad)).toFloat()
+                        val ny = planetCenterY + (outerR * kotlin.math.sin(rad)).toFloat()
+                        drawCircle(
+                            color = Color(0xFFA8F0FF).copy(alpha = 0.45f * shieldBell),
+                            radius = 1.8.dp.toPx(),
+                            center = Offset(nx, ny)
+                        )
+                    }
+                }
             }
 
-            // Subtle anamorphic horizontal light flare expanding behind the Starborn wordmark
-            if (!suppressFlashes) {
-                val flareHalfW = size.width * 0.44f * flareScale
-                val flareAlpha = (0.48f * auraPulse * (1f - (progress - 0.72f).coerceAtLeast(0f) * 2.5f)).coerceIn(0f, 0.5f)
-                drawLine(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            Color(0xFF7BE8FF).copy(alpha = flareAlpha),
-                            Color(0xFFFFE49E).copy(alpha = flareAlpha * 1.2f),
-                            Color(0xFF7BE8FF).copy(alpha = flareAlpha),
-                            Color.Transparent
-                        ),
-                        startX = cx - flareHalfW,
-                        endX = cx + flareHalfW
-                    ),
-                    start = Offset(cx - flareHalfW, cy),
-                    end = Offset(cx + flareHalfW, cy),
-                    strokeWidth = 3.dp.toPx()
+            // Living cosmic cyan + warm amber-gold harmonic bloom synced to the stinger climax.
+            val cyanBloomAlpha = (0.08f + 0.13f * climaxCrest) * auraPulse * wordmarkAlpha
+            val goldBloomAlpha = (0.07f + 0.14f * climaxCrest) * auraPulse * wordmarkAlpha
+            drawRect(
+                brush = Brush.radialGradient(
+                    0.0f to Color(0xFF38C6FF).copy(alpha = cyanBloomAlpha),
+                    0.42f to Color(0xFF134B7A).copy(alpha = cyanBloomAlpha * 0.42f),
+                    0.78f to Color(0xFF071B33).copy(alpha = cyanBloomAlpha * 0.12f),
+                    1.0f to Color.Transparent,
+                    center = Offset(cx, cy),
+                    radius = maxDim * (0.44f + 0.07f * climaxCrest)
                 )
+            )
+            drawRect(
+                brush = Brush.radialGradient(
+                    0.0f to Color(0xFFFFCA62).copy(alpha = goldBloomAlpha),
+                    0.50f to Color(0xFFFFB347).copy(alpha = goldBloomAlpha * 0.32f),
+                    1.0f to Color.Transparent,
+                    center = Offset(cx, cy),
+                    radius = maxDim * (0.24f + 0.06f * climaxCrest)
+                )
+            )
+
+            // Three-plane monotonic parallax twinkling stars & rising stardust motes (zero wrap resets).
+            for (i in 0 until 68) {
+                val plane = when {
+                    i % 6 == 0 -> 2 // Foreground rising harmonic embers
+                    i % 3 == 0 -> 1 // Mid-space parallax stars
+                    else -> 0       // Deep-field stars
+                }
+                val sxBase = ((i * 131 + 47) % 1000) / 1000f
+                val syBase = ((i * 197 + 83) % 1000) / 1000f
+                val totalDriftY = when (plane) {
+                    2 -> 0.36f * p
+                    1 -> 0.13f * p
+                    else -> 0.048f * p
+                }
+                val totalDriftX = when (plane) {
+                    2 -> 0.0f
+                    1 -> 0.022f * p
+                    else -> 0.009f * p
+                }
+                val syNorm = if (!suppressFlashes) ((syBase - totalDriftY) + 2f) % 1f else syBase
+                val sxNorm = if (!suppressFlashes && plane == 2) {
+                    (sxBase + 0.015f * kotlin.math.sin((p * 18.85f + i).toDouble()).toFloat()).coerceIn(0.02f, 0.98f)
+                } else ((sxBase + totalDriftX) % 1f)
+                val twinkle = if (suppressFlashes) 0.65f
+                else 0.32f + 0.68f * (0.5f + 0.5f * kotlin.math.sin((p * 37.70f + i * 1.71f).toDouble()).toFloat())
+                val r = when (plane) {
+                    2 -> (1.35f + (i % 2) * 0.45f).dp.toPx()
+                    1 -> 0.95f.dp.toPx()
+                    else -> (0.58f + (i % 3) * 0.26f).dp.toPx()
+                }
+                val col = when {
+                    plane == 2 && i % 12 == 0 -> Color(0xFFFFDE8A)
+                    plane == 2 -> Color(0xFF8BE8FF)
+                    i % 5 == 0 -> Color(0xFFFFE29A)
+                    i % 3 == 0 -> Color(0xFF9BEBFF)
+                    else -> Color(0xFFEAF6FF)
+                }
+                val baseAlpha = when (plane) {
+                    2 -> 0.50f + 0.16f * climaxCrest
+                    1 -> 0.48f
+                    else -> 0.38f
+                }
+                drawCircle(
+                    color = col.copy(alpha = (twinkle * baseAlpha).coerceIn(0f, 0.85f)),
+                    radius = r,
+                    center = Offset(sxNorm * size.width, syNorm * size.height)
+                )
+            }
+
+            // Beat 3 (6.4s..7.4s) & Beat 5b (15.6s..16.6s): Delicate cosmic shooting stars.
+            if (!suppressFlashes) {
+                fun drawMeteor(tStart: Float, tDur: Float, x0: Float, y0: Float, x1: Float, y1: Float, tint: Color) {
+                    val mt = (p - tStart) / tDur
+                    if (mt in 0f..1f) {
+                        val headT = FastOutSlowInEasing.transform(mt)
+                        val tailT = (headT - 0.28f).coerceAtLeast(0f)
+                        val env = kotlin.math.sin(mt.toDouble() * Math.PI).toFloat()
+                        val hx = lerp(x0, x1, headT) * size.width
+                        val hy = lerp(y0, y1, headT) * size.height
+                        val tx = lerp(x0, x1, tailT) * size.width
+                        val ty = lerp(y0, y1, tailT) * size.height
+                        drawLine(
+                            brush = Brush.linearGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    tint.copy(alpha = 0.45f * env),
+                                    Color.White.copy(alpha = 0.85f * env)
+                                ),
+                                start = Offset(tx, ty),
+                                end = Offset(hx, hy)
+                            ),
+                            start = Offset(tx, ty),
+                            end = Offset(hx, hy),
+                            strokeWidth = 1.6.dp.toPx()
+                        )
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.90f * env),
+                            radius = 1.9.dp.toPx(),
+                            center = Offset(hx, hy)
+                        )
+                    }
+                }
+                drawMeteor(0.220f, 0.036f, 0.14f, 0.15f, 0.36f, 0.24f, Color(0xFF8BE8FF))
+                drawMeteor(0.535f, 0.036f, 0.86f, 0.63f, 0.65f, 0.72f, Color(0xFFFFDE8A))
+
+                // Beat 5a (14.0s..17.2s): Distant answering Chime-signal star rings in upper-right space.
+                val sigCenter = Offset(size.width * 0.78f, size.height * 0.21f)
+                for ((ringStart, maxR) in listOf(0.478f to 36.dp.toPx(), 0.506f to 44.dp.toPx())) {
+                    val rt = (p - ringStart) / 0.075f
+                    if (rt in 0f..1f) {
+                        val eased = FastOutSlowInEasing.transform(rt)
+                        val rAlpha = (1f - rt) * kotlin.math.sin((rt.coerceAtMost(0.35f) / 0.35f) * Math.PI / 2.0).toFloat()
+                        drawCircle(
+                            color = Color(0xFF9BEBFF).copy(alpha = 0.38f * rAlpha),
+                            radius = 2.dp.toPx() + maxR * eased,
+                            center = sigCenter,
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.1.dp.toPx())
+                        )
+                    }
+                }
+                if (p in 0.470f..0.590f) {
+                    val starGlow = kotlin.math.sin(((p - 0.470f) / 0.120f) * Math.PI).toFloat()
+                    drawCircle(
+                        color = Color(0xFFFFE8A8).copy(alpha = 0.78f * starGlow),
+                        radius = 2.4.dp.toPx(),
+                        center = sigCenter
+                    )
+                }
+            }
+
+            // Beat 6 (17.6s..22.8s): Expanding climax light sweep originating ONLY when ready to expand!
+            if (!suppressFlashes && p in 0.602f..0.785f && wordmarkAlpha > 0.02f) {
+                val expandT = FastOutSlowInEasing.transform(((p - 0.602f) / 0.125f).coerceIn(0f, 1f))
+                val fadeEnv = kotlin.math.sin((((p - 0.602f) / 0.183f).coerceIn(0f, 1f) * Math.PI)).toFloat()
+                val flareHalfW = size.width * 0.62f * expandT
+                if (flareHalfW > 2f) {
+                    val flareAlpha = (0.50f * fadeEnv * auraPulse * wordmarkAlpha).coerceIn(0f, 0.52f)
+                    drawLine(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color(0xFF7BE8FF).copy(alpha = flareAlpha * 0.80f),
+                                Color(0xFFFFE6A3).copy(alpha = (flareAlpha * 1.25f).coerceAtMost(0.65f)),
+                                Color(0xFF7BE8FF).copy(alpha = flareAlpha * 0.80f),
+                                Color.Transparent
+                            ),
+                            startX = starX - flareHalfW,
+                            endX = starX + flareHalfW
+                        ),
+                        start = Offset(starX - flareHalfW, starY),
+                        end = Offset(starX + flareHalfW, starY),
+                        strokeWidth = 2.4.dp.toPx()
+                    )
+                }
             }
         }
 
-        Image(
-            painter = wordmarkPainter,
-            contentDescription = "Starborn",
-            contentScale = ContentScale.Fit,
+        Box(
             modifier = Modifier
-                .fillMaxWidth(0.84f)
-                .widthIn(max = 560.dp)
+                .fillMaxWidth(logoWidthFrac)
+                .widthIn(max = logoMaxWidthDp)
+                .aspectRatio(650f / 203f)
                 .graphicsLayer {
+                    alpha = wordmarkAlpha
                     scaleX = logoScale
                     scaleY = logoScale
-                    translationY = -12.dp.toPx()
+                    translationY = logoOffsetYDp.dp.toPx()
                 }
-        )
+        ) {
+            Image(
+                painter = wordmarkPainter,
+                contentDescription = "Starborn",
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            // Foreground '+' glint locked 1:1 to the exact measured 4-point star inside the "O"
+            // of intro_title_wordmark.webp (norm 0.6326, 0.4976).
+            if (!suppressFlashes && wordmarkAlpha > 0.02f) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val starX = size.width * 0.6326f
+                    val starY = size.height * 0.4976f
+
+                    val climaxGlint = if (p in 0.595f..0.770f) {
+                        kotlin.math.sin(((p - 0.595f) / 0.175f) * Math.PI).toFloat()
+                    } else 0f
+                    val graceChimeGlint = if (p in 0.822f..0.888f) {
+                        kotlin.math.sin(((p - 0.822f) / 0.066f) * Math.PI).toFloat() * 0.82f
+                    } else 0f
+                    val glint = maxOf(climaxGlint, graceChimeGlint)
+                    if (glint > 0.01f) {
+                        val armH = (16f + 22f * glint).dp.toPx()
+                        val armV = (12f + 16f * glint).dp.toPx()
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                0.0f to Color.White.copy(alpha = 0.85f * glint),
+                                0.45f to Color(0xFFFFE6A3).copy(alpha = 0.42f * glint),
+                                1.0f to Color.Transparent,
+                                center = Offset(starX, starY),
+                                radius = (14f + 12f * glint).dp.toPx()
+                            ),
+                            radius = (14f + 12f * glint).dp.toPx(),
+                            center = Offset(starX, starY)
+                        )
+                        drawLine(
+                            brush = Brush.horizontalGradient(
+                                listOf(Color.Transparent, Color.White.copy(alpha = 0.88f * glint), Color.Transparent),
+                                startX = starX - armH,
+                                endX = starX + armH
+                            ),
+                            start = Offset(starX - armH, starY),
+                            end = Offset(starX + armH, starY),
+                            strokeWidth = 1.8.dp.toPx()
+                        )
+                        drawLine(
+                            brush = Brush.verticalGradient(
+                                listOf(Color.Transparent, Color(0xFFFFE8AD).copy(alpha = 0.82f * glint), Color.Transparent),
+                                startY = starY - armV,
+                                endY = starY + armV
+                            ),
+                            start = Offset(starX, starY - armV),
+                            end = Offset(starX, starY + armV),
+                            strokeWidth = 1.6.dp.toPx()
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

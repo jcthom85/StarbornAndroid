@@ -212,6 +212,8 @@ class ExplorationViewModel(
     fun onScriptedTravelFinished(transitionId: Long) = runtime.onScriptedTravelFinished(transitionId)
     fun advanceCinematic() = runtime.advanceCinematic()
     fun skipCinematic() = runtime.skipCinematic()
+    fun fadeMusicForCinematicExit(durationMs: Int) = runtime.fadeMusicForCinematicExit(durationMs)
+    fun revealMusicAfterCinematic(durationMs: Int) = runtime.revealMusicAfterCinematic(durationMs)
     fun dismissAstraNavConsole() = runtime.dismissAstraNavConsole()
     fun dismissBurgQuestAstraExitDialog() = runtime.dismissBurgQuestAstraExitDialog()
     fun travelToWorldFromAstra(worldId: String, hubId: String, roomId: String, nodeId: String) = runtime.travelToWorldFromAstra(worldId, hubId, roomId, nodeId)

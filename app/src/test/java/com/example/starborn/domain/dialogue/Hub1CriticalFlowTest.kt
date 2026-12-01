@@ -122,6 +122,7 @@ class Hub1CriticalFlowTest {
                 roomId = "workshop_yard"
             )
         )
+        harness.store.setRoom("workshop_floor")
         harness.events.handleTrigger("enter_room", EventPayload.EnterRoom("workshop_floor"))
         assertTrue(harness.autoStartedDialogueIds.contains("jed_w1_mq01_workshop_brief_1"))
         harness.events.handleTrigger("player_action", EventPayload.Action("tinkering_screen_entered"))
@@ -161,6 +162,8 @@ class Hub1CriticalFlowTest {
         harness.events.handleTrigger("player_action", EventPayload.Action("w1_mq01_confirm_governor"))
         assertFalse(harness.store.state.value.completedQuests.contains("w1_mq01"))
         harness.events.handleTrigger("player_action", EventPayload.Action("w1_mq01_cutter_surge"))
+        assertFalse("Starting the sweep leaves the workshop playable", "w1_mq01" in harness.store.state.value.completedQuests)
+        harness.events.handleTrigger("player_action", EventPayload.Action("w1_mq01_cut_test_power"))
 
         state = harness.store.state.value
         assertTrue(state.completedQuests.contains("w1_mq01"))
@@ -209,8 +212,9 @@ class Hub1CriticalFlowTest {
         harness.events.handleTrigger("enter_room", EventPayload.EnterRoom("workshop_floor"))
         harness.events.handleTrigger("player_action", EventPayload.Action("w1_mq01_confirm_governor"))
 
-        // Final surge completes quest cleanly without softlock
+        // Returning to the bench lets Nova finish the test and cut power.
         harness.events.handleTrigger("player_action", EventPayload.Action("w1_mq01_cutter_surge"))
+        harness.events.handleTrigger("player_action", EventPayload.Action("w1_mq01_cut_test_power"))
         val state = harness.store.state.value
         assertTrue("Wake Up Call must complete even after departures", state.completedQuests.contains("w1_mq01"))
         assertTrue(state.completedMilestones.contains("ms_w1_mq01_cutter_surge"))

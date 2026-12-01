@@ -329,7 +329,7 @@
   {
     "id": "jed_w1_mq02_handoff_1",
     "speaker": "Jed",
-    "text": "The breaker logged that surge against your operator ID. I tried to put it under workshop maintenance. They wouldn't take my name.",
+    "text": "The terminal logged the surge under your operator ID. I tried to file it under workshop maintenance. They wouldn't take my name.",
     "condition": "quest_active:w1_mq02,milestone:ms_w1_mq02_clearance_ordered,milestone_not_set:ms_w1_mq02_hank_denied,milestone_not_set:ms_w1_mq02_jed_advised",
     "next": "jed_w1_mq02_handoff_2"
   },
@@ -337,7 +337,7 @@
     "id": "jed_w1_mq02_handoff_2",
     "speaker": "Nova",
     "emote": "worried",
-    "text": "Then they pull my shift clearance. The quota doesn't stop because the cutter broke.",
+    "text": "They can hold my clearance over this? I'm already behind on quota.",
     "next": "jed_w1_mq02_handoff_3"
   },
   {
@@ -3708,7 +3708,7 @@
     "id": "w2_stasis_entry",
     "speaker": "Stasis Console",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "Stasis containment ready for manual release. Align the outer pressure ring, inner memory shell, and return circuit in sequence.",
+    "text": "The pod is still under pressure. Route it around the memory shell before opening the return circuit. A bad release can hurt the person inside.",
     "condition": "quest_active:w2_mq03,quest_task_not_done:w2_mq03:align_stasis_rings",
     "next": "w2_stasis_1"
   },
@@ -3716,7 +3716,7 @@
     "id": "w2_stasis_1",
     "speaker": "Stasis Console",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "Pressure ring: the Source is pushing against the pod. Where should it go?",
+    "text": "Pressure ring: the load is bearing down on the inner shell. Where do you send it?",
     "options": [
       {
         "id": "correct",
@@ -3784,7 +3784,7 @@
     "id": "w2_stasis_3",
     "speaker": "Stasis Console",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "Return ring: the coolant is stable. Complete the waking circuit.",
+    "text": "Return ring: coolant is stable and the load is coming down. Once the bypass settles, open the return path.",
     "options": [
       {
         "id": "correct",
@@ -4056,6 +4056,12 @@
       }
     ],
     "portrait": "images/npcs/lab_terminal.webp"
+  },
+  {
+    "id": "orion_w2_astra_low_route",
+    "speaker": "Orion",
+    "portrait": "images/characters/emotes/orion_idle.png",
+    "text": "See the lamps beneath those towers? The service lane runs under them. Zeke, take the manual bus. I'll call the gap."
   },
   {
     "id": "orion_w2_awakening_nova",

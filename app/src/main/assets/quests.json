@@ -70,7 +70,7 @@
           },
           {
             "id": "test_cutter",
-            "text": "Run the live cutter test and wait for the fault log."
+            "text": "Run the live cutter test. Use the bench cutoff if the cutter surges."
           }
         ]
       }
@@ -878,7 +878,7 @@
           },
           {
             "id": "launch_ship",
-            "text": "Use launch cradle at Hangar Bay to board. Confirm departure at the nav console on the Astra Bridge."
+            "text": "Board at Hangar Bay and confirm departure on the bridge. Guide the Astra down to the Spire."
           }
         ]
       }

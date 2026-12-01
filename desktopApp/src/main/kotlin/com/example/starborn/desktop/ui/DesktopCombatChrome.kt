@@ -1,5 +1,6 @@
 package com.example.starborn.desktop.ui
 
+import com.example.starborn.ui.combat.CombatActorCyan
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.rounded.*
@@ -389,8 +390,9 @@ internal fun DesktopCombatPartyRoster(
                     assetProvider = services.assetProvider
                 )
 
+                val highlightsActor = member.isAlive && (isActing || id == executingId)
                 val cardBorder = when {
-                    isActing -> BorderStroke(1.2.dp, Color(0xFFFFBB55))
+                    highlightsActor -> BorderStroke(1.2.dp, CombatActorCyan)
                     isReady -> BorderStroke(1.dp, Color(0xFF63E6FF).copy(alpha = 0.6f))
                     else -> BorderStroke(1.dp, Color(0xFF22323D).copy(alpha = 0.5f))
                 }
@@ -413,7 +415,7 @@ internal fun DesktopCombatPartyRoster(
                         Surface(
                             shape = RoundedCornerShape(6.dp),
                             color = Color.Black.copy(alpha = 0.4f),
-                            border = BorderStroke(1.dp, if (isActing) Color(0xFFFFBB55).copy(alpha = 0.6f) else Color(0xFF1E313D)),
+                            border = BorderStroke(1.dp, if (highlightsActor) CombatActorCyan.copy(alpha = 0.75f) else Color(0xFF1E313D)),
                             modifier = Modifier.size(38.dp)
                         ) {
                             if (iconPath != null) {
@@ -439,7 +441,7 @@ internal fun DesktopCombatPartyRoster(
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                                 )
                                 combatActionState(member.isAlive, id == executingId, id == actorId, isReady)?.let { label ->
-                                    Text(label, color = if (id == actorId || id == executingId) Color(0xFFFFBB55) else Color(0xFF63E6FF),
+                                    Text(label, color = if (highlightsActor) CombatActorCyan else Color.White.copy(alpha = .78f),
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
                                 }
                             }

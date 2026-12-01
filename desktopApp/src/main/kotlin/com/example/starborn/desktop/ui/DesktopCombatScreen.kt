@@ -271,6 +271,12 @@ private fun DesktopCombatContent(
                     } else null
                     if (effect.critical || effect.isGuardBreak) {
                         triggerStageShake(effect.isGuardBreak)
+                    } else if (!settings.disableHaptics) {
+                        when {
+                            effect.isWeakness || effect.isBrokenBonus -> services.gamepadService.rumbleHeavyHit(0.76f)
+                            effect.amount > 0 -> services.gamepadService.rumbleLightHit(0.68f)
+                            else -> services.gamepadService.rumbleTick(0.35f)
+                        }
                     }
                     showCue(
                         target = effect.targetId,
@@ -524,6 +530,8 @@ private fun DesktopCombatContent(
                         if (targetAction != null && targetCandidates.isNotEmpty()) {
                             val delta = if (event.key == Key.DirectionLeft || event.key == Key.DirectionUp) -1 else 1
                             keyboardTarget = Math.floorMod(keyboardTarget + delta, targetCandidates.size)
+                            services.audioDriver.executeAll(services.audioRouter.commandsForUi("click"))
+                            if (!settings.disableHaptics) services.gamepadService.rumbleTick(0.42f)
                             true
                         } else false
                     }
@@ -537,6 +545,8 @@ private fun DesktopCombatContent(
                         if (targetAction != null && targetCandidates.isNotEmpty()) {
                             val delta = if (event.isShiftPressed) -1 else 1
                             keyboardTarget = Math.floorMod(keyboardTarget + delta, targetCandidates.size)
+                            services.audioDriver.executeAll(services.audioRouter.commandsForUi("click"))
+                            if (!settings.disableHaptics) services.gamepadService.rumbleTick(0.42f)
                             true
                         } else {
                             val ready = party.filter { (meters[it.combatant.id] ?: 0f) >= 1f && it.isAlive }

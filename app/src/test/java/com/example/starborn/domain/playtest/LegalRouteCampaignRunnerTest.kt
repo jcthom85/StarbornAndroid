@@ -2135,6 +2135,7 @@ class LegalRouteCampaignRunnerTest {
             performAction("w1_mq01_patch_flux_liner")
             performAction("w1_mq01_confirm_governor")
             performAction("w1_mq01_cutter_surge")
+            performAction("w1_mq01_cut_test_power")
             assertTrue("w1_mq01 completed. Tasks: ${harness.sessionStore.state.value.questTasksCompleted["w1_mq01"]}. Dialogue: ${harness.explorationVm.uiState.value.activeDialogue?.line?.id}", harness.sessionStore.state.value.completedQuests.contains("w1_mq01"))
             assertTrue("w1_mq02 active", harness.sessionStore.state.value.activeQuests.contains("w1_mq02"))
             finishDialogue("correct")
@@ -2400,6 +2401,9 @@ class LegalRouteCampaignRunnerTest {
                 harness.explorationVm.skipCinematic()
                 harness.settle()
             }
+            assertEquals("astra_bridge", harness.sessionStore.state.value.roomId)
+            performAction("w2_mq05_read_guidance")
+            performAction("w2_mq05_commit_descent")
             assertTrue("w2_mq05 completed", harness.sessionStore.state.value.completedQuests.contains("w2_mq05"))
             assertEquals("spire_sewers_landing", harness.sessionStore.state.value.roomId)
         }

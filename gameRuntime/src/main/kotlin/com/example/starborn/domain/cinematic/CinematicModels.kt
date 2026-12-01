@@ -7,6 +7,8 @@ data class CinematicScene(
     val presentation: CinematicPresentation = CinematicPresentation.CARD,
     val ambientCue: String? = null,
     val skippable: Boolean = false,
+    val fadeOnExit: Boolean = false,
+    val fadeMusicOnExit: Boolean = false,
     val steps: List<CinematicStep> = emptyList()
 )
 
@@ -58,6 +60,8 @@ data class CinematicStep(
      * the track is handed over cleanly when the next room's audio applies.
      */
     val musicCue: String? = null,
+    /** Fades the music layer to this level, including when the current cue carries over. */
+    val musicGain: Float? = null,
     /**
      * Dims this step's frame to black over the final N seconds of its duration.
      * Steps otherwise only fade in, so without this the last step of a scene pops

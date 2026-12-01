@@ -134,6 +134,11 @@ class DesktopAudioDriver private constructor(
             line.isOpen && line.isControlSupported(FloatControl.Type.MASTER_GAIN)
         }.getOrDefault(false)
 
+        @Volatile var muffleAmount: Float = 0f
+        private var currentFilterAlpha: Float = 1f
+        private val filterZ1 = FloatArray(2)
+        private val filterZ2 = FloatArray(2)
+
         override val isOpen: Boolean get() = !closed && line.isOpen
         override val isRunning: Boolean get() = !closed && running
         override val isStreaming: Boolean get() = true
@@ -302,17 +307,46 @@ class DesktopAudioDriver private constructor(
                     val alignedBytes = bytesRead - (bytesRead % frameSize)
                     if (alignedBytes <= 0) continue
 
-                    val outBytes = if (!hasHardwareGain) {
-                        val gain = softwareLinearGain
+                    val muffle = muffleAmount.coerceIn(0f, 1f)
+                    val needSoftwareProcess = !hasHardwareGain || muffle > 0.002f || currentFilterAlpha < 0.996f
+                    val outBytes = if (needSoftwareProcess) {
+                        val gain = (if (!hasHardwareGain) softwareLinearGain else 1f) * (1f - 0.16f * muffle)
+                        val channels = pcmFormat.channels.coerceIn(1, 2)
+                        val targetAlpha = if (muffle <= 0.002f) {
+                            1f
+                        } else {
+                            val cutoffHz = 18000f * Math.pow((860.0 / 18000.0), muffle.toDouble()).toFloat()
+                            val rc = (2.0 * Math.PI * cutoffHz / sampleRate).toFloat()
+                            (rc / (rc + 1f)).coerceIn(0.03f, 1f)
+                        }
                         var i = 0
-                        while (i + 1 < alignedBytes) {
-                            val lo = readBuffer[i].toInt() and 0xFF
-                            val hi = readBuffer[i + 1].toInt()
-                            val sample = ((hi shl 8) or lo).toShort().toInt()
-                            val scaled = (sample * gain).toInt().coerceIn(-32768, 32767)
-                            scaledBuffer[i] = (scaled and 0xFF).toByte()
-                            scaledBuffer[i + 1] = ((scaled ushr 8) and 0xFF).toByte()
-                            i += 2
+                        while (i + channels * 2 <= alignedBytes) {
+                            currentFilterAlpha += (targetAlpha - currentFilterAlpha) * 0.0022f
+                            val a = currentFilterAlpha
+                            for (ch in 0 until channels) {
+                                val lo = readBuffer[i].toInt() and 0xFF
+                                val hi = readBuffer[i + 1].toInt()
+                                val sample = ((hi shl 8) or lo).toShort().toFloat()
+                                val filtered = if (a >= 0.998f) {
+                                    filterZ1[ch] = sample
+                                    filterZ2[ch] = sample
+                                    sample
+                                } else {
+                                    val s1 = filterZ1[ch] + a * (sample - filterZ1[ch])
+                                    val s2 = filterZ2[ch] + a * (s1 - filterZ2[ch])
+                                    filterZ1[ch] = s1
+                                    filterZ2[ch] = s2
+                                    s2
+                                }
+                                val scaled = (filtered * gain).toInt().coerceIn(-32768, 32767)
+                                scaledBuffer[i] = (scaled and 0xFF).toByte()
+                                scaledBuffer[i + 1] = ((scaled ushr 8) and 0xFF).toByte()
+                                i += 2
+                            }
+                        }
+                        while (i < alignedBytes) {
+                            scaledBuffer[i] = readBuffer[i]
+                            i++
                         }
                         scaledBuffer
                     } else {
@@ -346,7 +380,8 @@ class DesktopAudioDriver private constructor(
         val loopStartMs: Long? = null,
         val loopEndMs: Long? = null,
         var envelope: Float = 1f,
-        var fadeVersion: Long = 0
+        var fadeVersion: Long = 0,
+        var outgoingMusicGain: Float? = null
     )
 
     private data class CachedPcm(val format: AudioFormat, val bytes: ByteArray)
@@ -388,6 +423,10 @@ class DesktopAudioDriver private constructor(
     @Volatile private var masterGain: Float = 1f
     @Volatile private var isMuted: Boolean = false
     @Volatile private var released = false
+    @Volatile private var transientMusicDuckMultiplier: Float = 1f
+    @Volatile private var currentMuffleAmount: Float = 0f
+    private val transientDuckVersion = AtomicLong(0)
+    private val muffleVersion = AtomicLong(0)
 
     init {
         val cleanupTask = Runnable {
@@ -449,6 +488,8 @@ class DesktopAudioDriver private constructor(
             is AudioCommand.Stop -> workerFor(command.type)
             is AudioCommand.Duck -> workerFor(command.type)
             is AudioCommand.Restore -> workerFor(command.type)
+            is AudioCommand.TransientDuck -> workerFor(command.type)
+            is AudioCommand.SetMuffle -> workerFor(command.type)
         }
         enqueue(worker) {
             when (command) {
@@ -456,7 +497,67 @@ class DesktopAudioDriver private constructor(
                 is AudioCommand.Stop -> stopCue(command)
                 is AudioCommand.Duck -> fadeLayer(command.type, command.gain, command.fadeMs)
                 is AudioCommand.Restore -> fadeLayer(command.type, 1f, command.fadeMs)
+                is AudioCommand.TransientDuck -> triggerTransientDuck(command)
+                is AudioCommand.SetMuffle -> scheduleMuffle(command.amount, command.fadeMs)
             }
+        }
+    }
+
+    private fun triggerTransientDuck(command: AudioCommand.TransientDuck) {
+        if (command.type != AudioCueType.MUSIC) return
+        val ver = transientDuckVersion.incrementAndGet()
+        val startMult = transientMusicDuckMultiplier
+        val dipTarget = minOf(startMult, command.duckGain.coerceIn(0.25f, 1f))
+        val attackMs = command.attackMs.coerceIn(5L, 80L)
+        val releaseMs = command.releaseMs.coerceIn(40L, 800L)
+        transientMusicDuckMultiplier = dipTarget
+        active.forEach { (k, p) -> if (k.first == AudioCueType.MUSIC) applyGain(AudioCueType.MUSIC, p) }
+        val steps = (releaseMs / 22L).toInt().coerceAtLeast(2)
+        for (step in 1..steps) {
+            try {
+                musicWorker.schedule({
+                    if (!released && transientDuckVersion.get() == ver) {
+                        val frac = step.toDouble() / steps.toDouble()
+                        val curve = kotlin.math.sin(frac * Math.PI / 2.0).toFloat()
+                        transientMusicDuckMultiplier = if (step == steps) 1f else (dipTarget + (1f - dipTarget) * curve)
+                        active.forEach { (k, p) -> if (k.first == AudioCueType.MUSIC) applyGain(AudioCueType.MUSIC, p) }
+                    }
+                }, attackMs + (releaseMs * step / steps), TimeUnit.MILLISECONDS)
+            } catch (_: java.util.concurrent.RejectedExecutionException) {}
+        }
+    }
+
+    private fun scheduleMuffle(targetAmount: Float, fadeMs: Long) {
+        val clamped = targetAmount.coerceIn(0f, 1f)
+        val ver = muffleVersion.incrementAndGet()
+        val start = currentMuffleAmount
+        if (fadeMs <= 0L || kotlin.math.abs(clamped - start) < 0.005f) {
+            currentMuffleAmount = clamped
+            applyMuffleToActiveStreams(clamped)
+            return
+        }
+        val steps = (fadeMs.coerceIn(20L, 5000L) / 22L).toInt().coerceAtLeast(1)
+        for (step in 1..steps) {
+            try {
+                musicWorker.schedule({
+                    if (!released && muffleVersion.get() == ver) {
+                        val v = if (step == steps) clamped else (start + (clamped - start) * step / steps)
+                        currentMuffleAmount = v
+                        applyMuffleToActiveStreams(v)
+                    }
+                }, fadeMs.coerceIn(20L, 5000L) * step / steps, TimeUnit.MILLISECONDS)
+            } catch (_: java.util.concurrent.RejectedExecutionException) {}
+        }
+    }
+
+    private fun applyMuffleToActiveStreams(amount: Float) {
+        active.forEach { (key, playing) ->
+            if (key.first == AudioCueType.MUSIC) {
+                (playing.handle as? StreamingPlaybackHandle)?.muffleAmount = amount
+            }
+        }
+        fadingOutHandles.forEach { handle ->
+            (handle as? StreamingPlaybackHandle)?.muffleAmount = amount
         }
     }
 
@@ -491,6 +592,7 @@ class DesktopAudioDriver private constructor(
         if (command.type == AudioCueType.MUSIC) {
             overlayPausedMusicCues.remove(key.second)
             musicPositions[key.second] = playing.handle.microsecondPosition
+            playing.outgoingMusicGain = layerGains[AudioCueType.MUSIC] ?: 1f
             refreshAmbientCoexistenceGains()
         }
         if (command.fadeMs > 0) {
@@ -858,6 +960,7 @@ class DesktopAudioDriver private constructor(
         val outgoing = active.entries.filter { it.key.first == AudioCueType.MUSIC && it.key != key }
         outgoing.forEach { (oldKey, oldPlaying) ->
             if (active.remove(oldKey, oldPlaying)) {
+                oldPlaying.outgoingMusicGain = layerGains[AudioCueType.MUSIC] ?: 1f
                 musicPositions[oldKey.second] = oldPlaying.handle.microsecondPosition
                 val fadeOutMs = if (command.fadeMs > 0) command.fadeMs else 400L
                 fadingOutHandles.add(oldPlaying.handle)
@@ -879,6 +982,10 @@ class DesktopAudioDriver private constructor(
             } catch (_: Exception) {}
         }
 
+        // The outgoing track keeps its mix through the crossfade. The next cue
+        // starts at its own level, and can receive its own layer changes.
+        layerVersions[AudioCueType.MUSIC] = (layerVersions[AudioCueType.MUSIC] ?: 0) + 1
+        layerGains[AudioCueType.MUSIC] = 1f
         if (released) return
         try {
             audioLoader.execute {
@@ -902,6 +1009,7 @@ class DesktopAudioDriver private constructor(
 
                             active.entries.filter { it.key.first == AudioCueType.MUSIC && it.key != key }.forEach { (oldKey, oldPlaying) ->
                                 if (active.remove(oldKey, oldPlaying)) {
+                                    oldPlaying.outgoingMusicGain = layerGains[AudioCueType.MUSIC] ?: 1f
                                     val fadeOutMs = if (command.fadeMs > 0) command.fadeMs else 400L
                                     fadingOutHandles.add(oldPlaying.handle)
                                     fade(AudioCueType.MUSIC, oldPlaying, 0f, fadeOutMs) {
@@ -938,6 +1046,7 @@ class DesktopAudioDriver private constructor(
                             if (command.fadeMs > 0) {
                                 fade(AudioCueType.MUSIC, playing, 1f, command.fadeMs)
                             }
+                            (readyHandle as? StreamingPlaybackHandle)?.muffleAmount = currentMuffleAmount
                             refreshAmbientCoexistenceGains()
                         }
                     } catch (_: java.util.concurrent.RejectedExecutionException) {
@@ -980,34 +1089,44 @@ class DesktopAudioDriver private constructor(
 
             val cached = if (isSfx) sfxPcmCache[cue] else null
             if (cached != null) {
-                clip = effectiveClipFactory(cached.format)
-                val pcmBytes = if (command.pitch != 1.0f) resamplePcm(cached, command.pitch) else cached.bytes
-                clip.open(cached.format, pcmBytes, 0, pcmBytes.size)
+                val (openFmt, pcmBytes) = transformSfxPcm(cached, command.pitch, command.pan)
+                val newClip = effectiveClipFactory(openFmt)
+                clip = newClip
+                newClip.open(openFmt, pcmBytes, 0, pcmBytes.size)
             } else {
                 val path = resolvePath(cue) ?: return
                 assetProvider.open(path)?.use { raw ->
                     AudioSystem.getAudioInputStream(BufferedInputStream(raw)).use { encoded ->
                         val format = encoded.format
                         val pcmFormat = createPcmFormat(format)
-                        clip = effectiveClipFactory(if (format.encoding == AudioFormat.Encoding.PCM_SIGNED) format else pcmFormat)
                         if (format.encoding == AudioFormat.Encoding.PCM_SIGNED) {
                             if (isSfx) {
                                 val bytes = encoded.readAllBytes()
-                                if (bytes.size <= 2_500_000) sfxPcmCache[cue] = CachedPcm(format, bytes)
-                                val pcmBytes = if (command.pitch != 1.0f) resamplePcm(CachedPcm(format, bytes), command.pitch) else bytes
-                                clip.open(format, pcmBytes, 0, pcmBytes.size)
+                                val baseCached = CachedPcm(format, bytes)
+                                if (bytes.size <= 2_500_000) sfxPcmCache[cue] = baseCached
+                                val (openFmt, pcmBytes) = transformSfxPcm(baseCached, command.pitch, command.pan)
+                                val newClip = effectiveClipFactory(openFmt)
+                                clip = newClip
+                                newClip.open(openFmt, pcmBytes, 0, pcmBytes.size)
                             } else {
-                                clip.open(encoded)
+                                val newClip = effectiveClipFactory(format)
+                                clip = newClip
+                                newClip.open(encoded)
                             }
                         } else {
                             AudioSystem.getAudioInputStream(pcmFormat, encoded).use { decoded ->
                                 if (isSfx) {
                                     val bytes = decoded.readAllBytes()
-                                    if (bytes.size <= 2_500_000) sfxPcmCache[cue] = CachedPcm(pcmFormat, bytes)
-                                    val pcmBytes = if (command.pitch != 1.0f) resamplePcm(CachedPcm(pcmFormat, bytes), command.pitch) else bytes
-                                    clip.open(pcmFormat, pcmBytes, 0, pcmBytes.size)
+                                    val baseCached = CachedPcm(pcmFormat, bytes)
+                                    if (bytes.size <= 2_500_000) sfxPcmCache[cue] = baseCached
+                                    val (openFmt, pcmBytes) = transformSfxPcm(baseCached, command.pitch, command.pan)
+                                    val newClip = effectiveClipFactory(openFmt)
+                                    clip = newClip
+                                    newClip.open(openFmt, pcmBytes, 0, pcmBytes.size)
                                 } else {
-                                    clip.open(decoded)
+                                    val newClip = effectiveClipFactory(pcmFormat)
+                                    clip = newClip
+                                    newClip.open(decoded)
                                 }
                             }
                         }
@@ -1073,8 +1192,14 @@ class DesktopAudioDriver private constructor(
                     if (!released && playing.fadeVersion == version && playing.handle.isOpen) {
                         val progress = step.toDouble() / steps.toDouble()
                         val factor = if (equalPower) {
-                            if (target >= start) kotlin.math.sin(progress * Math.PI / 2.0).toFloat()
-                            else (1.0 - kotlin.math.cos(progress * Math.PI / 2.0)).toFloat()
+                            if (target >= start) {
+                                kotlin.math.sin(progress * Math.PI / 2.0).toFloat()
+                            } else if (target <= 0.001f) {
+                                val halfCos = 0.5 * (1.0 + kotlin.math.cos(progress * Math.PI))
+                                (1.0 - halfCos * halfCos).toFloat()
+                            } else {
+                                (1.0 - kotlin.math.cos(progress * Math.PI / 2.0)).toFloat()
+                            }
                         } else {
                             progress.toFloat()
                         }
@@ -1118,7 +1243,14 @@ class DesktopAudioDriver private constructor(
         if (!playing.handle.isOpen) return
         val master = if (isMuted) 0f else masterGain
         val coexistenceTrim = if (type == AudioCueType.AMBIENT && active.keys.any { it.first == AudioCueType.MUSIC }) 0.50f else 1f
-        val volume = (master * (userGains[type] ?: 1f) * (layerGains[type] ?: 1f) * playing.cueGain * playing.envelope * coexistenceTrim).coerceIn(0f, 1f)
+        val transientTrim = if (type == AudioCueType.MUSIC && playing.outgoingMusicGain == null) transientMusicDuckMultiplier else 1f
+        val layerGain = playing.outgoingMusicGain ?: layerGains[type] ?: 1f
+        val busTrim = when (type) {
+            AudioCueType.UI -> 0.68f
+            AudioCueType.BATTLE -> 0.80f
+            else -> 1f
+        }
+        val volume = (master * (userGains[type] ?: 1f) * busTrim * layerGain * playing.cueGain * playing.envelope * coexistenceTrim * transientTrim).coerceIn(0f, 1f)
         playing.handle.applyLinearVolume(volume)
     }
 
@@ -1181,6 +1313,71 @@ class DesktopAudioDriver private constructor(
         }
         fadingOutHandles.clear()
         sfxPcmCache.clear()
+    }
+
+    private fun transformSfxPcm(cached: CachedPcm, pitch: Float, pan: Float): Pair<AudioFormat, ByteArray> {
+        val resampled = if (kotlin.math.abs(pitch.coerceIn(0.5f, 2.0f) - 1.0f) >= 0.01f) {
+            resamplePcm(cached, pitch)
+        } else {
+            cached.bytes
+        }
+        val clampedPan = pan.coerceIn(-1f, 1f)
+        if (kotlin.math.abs(clampedPan) < 0.01f || cached.format.sampleSizeInBits != 16 || cached.format.isBigEndian) {
+            return cached.format to resampled
+        }
+        val angle = (clampedPan + 1.0) * (Math.PI / 4.0)
+        val root2 = 1.41421356
+        val gainL = (kotlin.math.cos(angle) * root2).toFloat().coerceIn(0f, 1f)
+        val gainR = (kotlin.math.sin(angle) * root2).toFloat().coerceIn(0f, 1f)
+
+        if (cached.format.channels == 1) {
+            // Upmix mono 16-bit PCM to stereo 16-bit PCM so directional pan works on mono SFX too
+            val totalFrames = resampled.size / 2
+            val stereoBytes = ByteArray(totalFrames * 4)
+            var inIdx = 0
+            var outIdx = 0
+            for (f in 0 until totalFrames) {
+                val lo = resampled[inIdx].toInt() and 0xFF
+                val hi = resampled[inIdx + 1].toInt()
+                val s = ((hi shl 8) or lo).toShort().toFloat()
+                val sl = (s * gainL).toInt().coerceIn(-32768, 32767)
+                val sr = (s * gainR).toInt().coerceIn(-32768, 32767)
+                stereoBytes[outIdx] = (sl and 0xFF).toByte()
+                stereoBytes[outIdx + 1] = ((sl ushr 8) and 0xFF).toByte()
+                stereoBytes[outIdx + 2] = (sr and 0xFF).toByte()
+                stereoBytes[outIdx + 3] = ((sr ushr 8) and 0xFF).toByte()
+                inIdx += 2
+                outIdx += 4
+            }
+            val stereoFmt = AudioFormat(
+                AudioFormat.Encoding.PCM_SIGNED,
+                cached.format.sampleRate,
+                16,
+                2,
+                4,
+                cached.format.sampleRate,
+                false
+            )
+            return stereoFmt to stereoBytes
+        } else if (cached.format.channels == 2) {
+            val outBytes = ByteArray(resampled.size)
+            var idx = 0
+            while (idx + 3 < resampled.size) {
+                val l0 = resampled[idx].toInt() and 0xFF
+                val l1 = resampled[idx + 1].toInt()
+                val r0 = resampled[idx + 2].toInt() and 0xFF
+                val r1 = resampled[idx + 3].toInt()
+                val sl = ((((l1 shl 8) or l0).toShort().toFloat()) * gainL).toInt().coerceIn(-32768, 32767)
+                val sr = ((((r1 shl 8) or r0).toShort().toFloat()) * gainR).toInt().coerceIn(-32768, 32767)
+                outBytes[idx] = (sl and 0xFF).toByte()
+                outBytes[idx + 1] = ((sl ushr 8) and 0xFF).toByte()
+                outBytes[idx + 2] = (sr and 0xFF).toByte()
+                outBytes[idx + 3] = ((sr ushr 8) and 0xFF).toByte()
+                idx += 4
+            }
+            return cached.format to outBytes
+        }
+        return cached.format to resampled
     }
 
     private fun resamplePcm(cached: CachedPcm, pitch: Float): ByteArray {
@@ -1246,6 +1443,9 @@ class DesktopAudioDriver private constructor(
         val DEFAULT_PREWARM_CUES = listOf(
             "ui_click", "ui_back", "ui_confirm", "ui_error", "ui_room_move", "ui_title_start",
             "sfx_ui_button_click", "sfx_ui_cancel", "sfx_ui_confirm", "sfx_ui_tab_switch",
+            "sfx_ui_menu_open", "sfx_ui_turn_ready", "sfx_ui_wall_bump",
+            "sfx_step_metal", "sfx_step_stone", "sfx_step_gravel", "sfx_step_water", "sfx_step_foliage",
+            "sfx_combat_impact_sub", "sfx_combat_impact_crit_sweetener", "wpn_ollie_slingshot", "sfx_skill_prism_lance",
             "sfx_ui_item_pickup", "sfx_ui_equip_item", "sfx_ui_error",
             "sfx_door_airlock_open", "sfx_door_airlock_close", "sfx_door_unlock",
             "sfx_combat_transition_slam", "sfx_hit_kinetic", "sfx_hit_crit",

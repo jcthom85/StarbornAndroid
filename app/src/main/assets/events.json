@@ -985,7 +985,7 @@
   },
   {
     "id": "w1_mq01_cutter_surge",
-    "description": "Runs the grounded live cutter test and completes Wake Up Call only after the surge cinematic callback.",
+    "description": "Run a clean cutter sweep before the surge exposes the bench cutoff.",
     "trigger": {
       "type": "player_action",
       "action": "w1_mq01_cutter_surge"
@@ -1019,9 +1019,66 @@
         "type": "item",
         "item_id": "functional_cryo_inductor",
         "quantity": 1
+      },
+      {
+        "type": "in_room",
+        "room_id": "workshop_floor"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w1_mq01_cutter_under_load"
       }
     ],
     "actions": [
+      {
+        "type": "play_cinematic",
+        "scene_id": "scene_cutter_sweep",
+        "on_complete": [
+          {
+            "type": "set_milestone",
+            "milestone": "ms_w1_mq01_cutter_under_load"
+          },
+          {
+            "type": "audio_layer",
+            "layer": "ui",
+            "cue_id": "sfx_combat_plasma_arc",
+            "fade_ms": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "w1_mq01_cut_test_power",
+    "description": "Cut power and resolve Wake Up Call after the underground reaction.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_mq01_cut_test_power"
+    },
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w1_mq01"
+      },
+      {
+        "type": "quest_task_not_done",
+        "quest_id": "w1_mq01",
+        "task_id": "test_cutter"
+      },
+      {
+        "type": "in_room",
+        "room_id": "workshop_floor"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w1_mq01_cutter_under_load"
+      }
+    ],
+    "actions": [
+      {
+        "type": "clear_milestone",
+        "milestone": "ms_w1_mq01_cutter_under_load"
+      },
       {
         "type": "play_cinematic",
         "scene_id": "scene_cutter_surge",
@@ -3932,6 +3989,12 @@
       }
     ],
     "actions": [
+      {
+        "type": "audio_layer",
+        "layer": "music",
+        "cue_id": "music_intro_sector9_loop",
+        "loop": true
+      },
       {
         "type": "start_dialogue",
         "npc": "Stasis Console"
@@ -16677,10 +16740,6 @@
       {
         "type": "play_cinematic",
         "scene_id": "scene_w2_orion_awakening"
-      },
-      {
-        "type": "show_message",
-        "message": "The stasis shell stands open in the Stasis Chamber. Return there to speak with Orion."
       }
     ]
   },
@@ -16975,6 +17034,10 @@
       {
         "type": "in_room",
         "room_id": "astra_bridge"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w2_astra_departure_in_flight"
       }
     ],
     "actions": [
@@ -16982,6 +17045,153 @@
         "type": "play_cinematic",
         "scene_id": "scene_w2_astra_departure",
         "on_complete": [
+          {
+            "type": "set_milestone",
+            "milestone": "ms_w2_astra_departure_in_flight"
+          },
+          {
+            "type": "audio_layer",
+            "context": "restore"
+          },
+          {
+            "type": "audio_layer",
+            "layer": "ui",
+            "cue_id": "sfx_security_lockdown",
+            "gain": 0.56
+          }
+        ]
+      }
+    ],
+    "description": "Launches the Astra and returns control to the bridge when guidance fails."
+  },
+  {
+    "id": "w2_mq05_read_guidance",
+    "description": "Read the forced heading and find the service approach.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w2_mq05_read_guidance"
+    },
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w2_mq05"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w2_mq05",
+        "task_id": "reboot_bridge_relic"
+      },
+      {
+        "type": "quest_task_not_done",
+        "quest_id": "w2_mq05",
+        "task_id": "launch_ship"
+      },
+      {
+        "type": "in_room",
+        "room_id": "astra_bridge"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w2_astra_departure_in_flight"
+      }
+    ],
+    "actions": [
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w2_astra_departure_route_ready"
+      }
+    ]
+  },
+  {
+    "id": "w2_mq05_ask_orion_route",
+    "description": "Have Orion identify the low service approach.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w2_mq05_ask_orion_route"
+    },
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w2_mq05"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w2_mq05",
+        "task_id": "reboot_bridge_relic"
+      },
+      {
+        "type": "quest_task_not_done",
+        "quest_id": "w2_mq05",
+        "task_id": "launch_ship"
+      },
+      {
+        "type": "in_room",
+        "room_id": "astra_bridge"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w2_astra_departure_in_flight"
+      }
+    ],
+    "actions": [
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w2_astra_departure_route_ready"
+      },
+      {
+        "type": "start_dialogue",
+        "npc": "line:orion_w2_astra_low_route"
+      }
+    ]
+  },
+  {
+    "id": "w2_mq05_commit_descent",
+    "description": "Commit to the low approach and complete Liftoff on arrival.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w2_mq05_commit_descent"
+    },
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w2_mq05"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w2_mq05",
+        "task_id": "reboot_bridge_relic"
+      },
+      {
+        "type": "quest_task_not_done",
+        "quest_id": "w2_mq05",
+        "task_id": "launch_ship"
+      },
+      {
+        "type": "in_room",
+        "room_id": "astra_bridge"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w2_astra_departure_in_flight"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w2_astra_departure_route_ready"
+      }
+    ],
+    "actions": [
+      {
+        "type": "play_cinematic",
+        "scene_id": "scene_w2_astra_descent",
+        "on_complete": [
+          {
+            "type": "clear_milestone",
+            "milestone": "ms_w2_astra_departure_in_flight"
+          },
+          {
+            "type": "clear_milestone",
+            "milestone": "ms_w2_astra_departure_route_ready"
+          },
           {
             "type": "set_quest_task_done",
             "quest_id": "w2_mq05",

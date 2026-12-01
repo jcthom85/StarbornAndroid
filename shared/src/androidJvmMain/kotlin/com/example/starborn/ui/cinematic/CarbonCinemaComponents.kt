@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +39,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,6 +79,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.starborn.domain.cinematic.CinematicCaptionStyle
+import com.example.starborn.domain.cinematic.CinematicAdvanceMode
 import com.example.starborn.domain.cinematic.CinematicInteraction
 import com.example.starborn.domain.cinematic.CinematicInteractionEffect
 import com.example.starborn.domain.cinematic.CinematicInteractionKind
@@ -157,6 +161,7 @@ private fun DrawScope.drawCarbonCornerBrackets(
  */
 fun resolveEffectiveCinematicVfx(state: CinematicUiState): Set<String> {
     val explicit = state.step.vfx.toSet()
+    if (explicit == setOf("none")) return emptySet()
     if (explicit.isNotEmpty()) return explicit
 
     val path = state.step.imagePath.orEmpty()
@@ -225,6 +230,7 @@ fun CarbonCinematicVfxLayer(
         resolveEffectiveCinematicVfx(state)
     }
     val interaction = state.step.interaction
+    if (tags.isEmpty() && interaction == null) return
 
     val infinite = rememberInfiniteTransition(label = "carbon_cinematic_vfx")
     val slowCycle by infinite.animateFloat(
@@ -606,7 +612,7 @@ fun CarbonTactileInteractionPrompt(
     isPressed: Boolean,
     largeTouchTargets: Boolean,
     showDesktopKeyHint: Boolean,
-    onAccessibilityActivate: () -> Unit,
+    onAccessibilityActivate: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     val accent = remember(interaction.accentHex, interaction.effectStyle) {
@@ -653,14 +659,17 @@ fun CarbonTactileInteractionPrompt(
                         y = (targetCenterY - blockH * 0.5f).roundToInt()
                     )
                 }
-                .semantics(mergeDescendants = true) {
-                    role = Role.Button
-                    contentDescription = interaction.prompt
-                    onClick(label = interaction.prompt) {
-                        onAccessibilityActivate()
-                        true
+                .then(
+                    if (onAccessibilityActivate == null) Modifier.clearAndSetSemantics { }
+                    else Modifier.semantics(mergeDescendants = true) {
+                        role = Role.Button
+                        contentDescription = interaction.prompt
+                        onClick(label = interaction.prompt) {
+                            onAccessibilityActivate()
+                            true
+                        }
                     }
-                }
+                )
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -1036,7 +1045,11 @@ fun CarbonTactileInteractionPrompt(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = interaction.prompt.uppercase(Locale.US),
+                            text = when {
+                                onAccessibilityActivate != null || !showDesktopKeyHint -> interaction.prompt.uppercase(Locale.US)
+                                interaction.kind == CinematicInteractionKind.SWIPE_UP -> "DRAG UP OR HOLD ↑"
+                                else -> "DRAG DOWN OR HOLD ↓"
+                            },
                             color = if (isPressed) CarbonCinemaDesign.ivory else activeColor,
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.labelMedium.copy(
@@ -1044,7 +1057,7 @@ fun CarbonTactileInteractionPrompt(
                                 letterSpacing = 1.8.sp
                             )
                         )
-                        if (showDesktopKeyHint) {
+                        if (showDesktopKeyHint && onAccessibilityActivate != null) {
                             val keyHint = when (interaction.kind) {
                                 CinematicInteractionKind.SWIPE_UP -> "[DRAG UP / ↑ / SPACE]"
                                 CinematicInteractionKind.PULL_DOWN -> "[PULL DOWN / ↓ / SPACE]"
@@ -1063,6 +1076,94 @@ fun CarbonTactileInteractionPrompt(
                             )
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+fun CinematicUiState.introActionLabel(): String? {
+    if (sceneId != "intro_prologue") return null
+    return when (step.resolvedAdvanceMode()) {
+        CinematicAdvanceMode.TAP -> "Continue"
+        CinematicAdvanceMode.INTERACT -> when (step.interaction?.kind) {
+            CinematicInteractionKind.SWIPE_UP -> "Launch signal"
+            CinematicInteractionKind.PULL_DOWN -> "Seal pod"
+            else -> null
+        }
+        else -> null
+    }
+}
+
+@Composable
+fun CarbonCinemaActionButton(
+    label: String,
+    showDesktopKeyHint: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        color = CarbonCinemaDesign.gunmetalSolid,
+        contentColor = CarbonCinemaDesign.ivory,
+        shape = CarbonCinemaDesign.capsuleShape,
+        border = BorderStroke(1.dp, CarbonCinemaDesign.brass.copy(alpha = 0.65f))
+    ) {
+        Row(
+            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 18.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(label, style = MaterialTheme.typography.labelLarge)
+            if (showDesktopKeyHint) {
+                Text(
+                    "Enter",
+                    color = CarbonCinemaDesign.muted,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.clearAndSetSemantics { }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun CarbonRoomSetpieceControls(
+    caption: String,
+    controlsVisible: Boolean,
+    onOpenMenu: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: @Composable () -> Unit
+) {
+    Box(modifier.fillMaxSize()) {
+        if (controlsVisible) {
+            TextButton(onClick = onOpenMenu, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                Text("Menu", color = CarbonCinemaDesign.ivory)
+            }
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(
+                    Brush.verticalGradient(listOf(Color.Transparent, Color(0xED05080C), Color(0xFF05080C)))
+                ),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                Column(
+                    Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 44.dp, bottom = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        caption,
+                        color = CarbonCinemaDesign.ivory,
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    FlowRow(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) { actions() }
                 }
             }
         }

@@ -38,6 +38,8 @@ class CinematicAssetDataSource(
             presentation = CinematicPresentation.fromRaw(asset.presentation),
             ambientCue = asset.ambientCue,
             skippable = asset.skippable ?: false,
+            fadeOnExit = asset.fadeOnExit ?: false,
+            fadeMusicOnExit = asset.fadeMusicOnExit ?: false,
             steps = asset.steps.orEmpty()
                 .mapNotNull { step -> toDomainStep(step) }
         )
@@ -66,6 +68,7 @@ class CinematicAssetDataSource(
             audioCue = step.audioCue,
             voiceCue = step.voiceCue,
             musicCue = step.musicCue,
+            musicGain = step.musicGain,
             fadeOutSeconds = step.fadeOutSeconds,
             captionStyle = CinematicCaptionStyle.fromRaw(step.captionStyle, type),
             advanceMode = CinematicAdvanceMode.fromRaw(step.advanceMode),
@@ -98,6 +101,8 @@ data class CinematicSceneAsset(
     val presentation: String? = null,
     @Json(name = "ambient_cue") val ambientCue: String? = null,
     val skippable: Boolean? = null,
+    @Json(name = "fade_on_exit") val fadeOnExit: Boolean? = null,
+    @Json(name = "fade_music_on_exit") val fadeMusicOnExit: Boolean? = null,
     val steps: List<CinematicStepAsset>? = null
 )
 
@@ -121,6 +126,7 @@ data class CinematicStepAsset(
     @Json(name = "audio_cue") val audioCue: String? = null,
     @Json(name = "voice_cue") val voiceCue: String? = null,
     @Json(name = "music_cue") val musicCue: String? = null,
+    @Json(name = "music_gain") val musicGain: Float? = null,
     @Json(name = "fade_out_seconds") val fadeOutSeconds: Double? = null,
     @Json(name = "caption_style") val captionStyle: String? = null,
     @Json(name = "advance_mode") val advanceMode: String? = null,

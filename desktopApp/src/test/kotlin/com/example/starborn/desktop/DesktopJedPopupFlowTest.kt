@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAwtImage
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import com.example.starborn.desktop.ui.*
+import com.example.starborn.domain.audio.AudioCommand
 import com.example.starborn.domain.model.GenericAction
 import com.example.starborn.domain.prompt.*
 import com.example.starborn.feature.exploration.presentation.*
@@ -118,6 +120,24 @@ class DesktopJedPopupFlowTest {
             // Hold the illustrated scene on screen while checking foreground ownership.
             compose.mainClock.autoAdvance = false
             action("w1_mq01_cutter_surge")
+            compose.waitUntil(5000) { runtime.uiState.value.cinematic?.sceneId == "scene_cutter_sweep" }
+            assertFalse("ms_w1_mq01_cutter_under_load" in s.sessionStore.state.value.completedMilestones)
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitUntil(5000) {
+                (s.audioDriver as RecordingAudioDriver).commands.any {
+                    it is AudioCommand.Play && it.cueId == "sfx_w1_cutter_pass"
+                }
+            }
+            compose.onNodeWithContentDescription("Skip cinematic").performSemanticsAction(SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeBy(180)
+            assertEquals("scene_cutter_sweep", runtime.uiState.value.cinematic?.sceneId)
+            compose.mainClock.autoAdvance = true
+            compose.waitUntil(5000) {
+                runtime.uiState.value.cinematic == null &&
+                    runtime.uiState.value.actions.filterIsInstance<GenericAction>().any { it.actionEvent == "w1_mq01_cut_test_power" }
+            }
+            compose.mainClock.autoAdvance = false
+            action("w1_mq01_cut_test_power")
             compose.waitUntil(5000) { runtime.uiState.value.cinematic != null }
             compose.mainClock.advanceTimeByFrame()
             assertEquals(ExplorationNotice.NONE, explorationNotice(runtime.uiState.value))

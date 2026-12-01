@@ -1883,7 +1883,8 @@ class CombatController(
                     ) {
                         scheduleTutorialExplanation(tutorialAfterBasic, CombatTutorialStep.BLOCKED_EXPLANATION, effectDelayMs)
                     }
-                    if (shouldEmitShieldBreak(entry, currentAction, previous, updated)) {
+                    val isGuardBroken = shouldEmitShieldBreak(entry, currentAction, previous, updated)
+                    if (isGuardBroken) {
                         emitShieldBreak(entry.targetId, effectDelayMs)
                         maybePlayShieldBreakCue()
                     }
@@ -1894,7 +1895,15 @@ class CombatController(
                     ) {
                         scheduleTutorialExplanation(tutorial, CombatTutorialStep.SUCCESS, effectDelayMs)
                     }
-                    emitImpact(entry, fxElement, showAttackFx, targetDefeated, effectDelayMs)
+                    emitImpact(
+                        entry = entry,
+                        elementOverride = fxElement,
+                        showAttackFx = showAttackFx,
+                        targetDefeated = targetDefeated,
+                        delayMs = effectDelayMs,
+                        isGuardBreak = isGuardBroken,
+                        targetPan = combatantStereoPan(entry.targetId, updated)
+                    )
                     setCombatBanner(entry, updated, previous = previous)
                 }
                 is CombatLogEntry.WeaknessReward -> {
@@ -1972,7 +1981,7 @@ class CombatController(
         }
         if (newlyBroken.isNotEmpty()) {
             maybePlayStabilityBreakCue()
-            newlyBroken.forEach { emitShieldBreak(it, 0L) }
+            newlyBroken.forEach { emitShieldBreak(it, actionEffectDelayMs(currentAction)) }
             _atbMeters.update { existing ->
                 if (existing.isEmpty()) existing else existing + newlyBroken.associateWith { 0f }
             }
@@ -2031,18 +2040,31 @@ class CombatController(
             else -> 0L
         }
 
+    private fun combatantStereoPan(combatantId: String, state: CombatState? = _state.value): Float {
+        val current = state ?: return 0f
+        val unit = current.combatants[combatantId] ?: return 0f
+        val sameSide = current.combatants.values
+            .filter { it.combatant.side == unit.combatant.side }
+            .map { it.combatant.id }
+        if (sameSide.size <= 1) return 0f
+        val idx = sameSide.indexOf(combatantId)
+        if (idx < 0) return 0f
+        val norm = (idx.toFloat() / (sameSide.size - 1).toFloat()) * 2f - 1f
+        return (norm * 0.45f).coerceIn(-0.5f, 0.5f)
+    }
+
     private fun shouldShowAttackFx(
         entry: CombatLogEntry.Damage,
         action: CombatAction?,
         state: CombatState
     ): Boolean {
-        if (entry.element == "miss") return false
-        val basicAttack = action as? CombatAction.BasicAttack ?: return false
-        if (entry.sourceId != basicAttack.actorId) return false
-        val attackerSide = state.combatants[basicAttack.actorId]?.combatant?.side
-        val targetSide = state.combatants[entry.targetId]?.combatant?.side
-        val isAttackerFriendly = attackerSide == CombatSide.PLAYER || attackerSide == CombatSide.ALLY
-        return isAttackerFriendly && targetSide == CombatSide.ENEMY
+        if (entry.element == "miss" || entry.amount <= 0) return false
+        if (entry.sourceId.startsWith(STATUS_SOURCE_PREFIX)) return false
+        return when (action) {
+            is CombatAction.BasicAttack -> entry.sourceId == action.actorId
+            is CombatAction.SkillUse -> entry.sourceId == action.actorId
+            else -> false
+        }
     }
 
     private fun emitImpact(
@@ -2050,9 +2072,21 @@ class CombatController(
         elementOverride: String?,
         showAttackFx: Boolean,
         targetDefeated: Boolean,
-        delayMs: Long
+        delayMs: Long,
+        isGuardBreak: Boolean = false,
+        targetPan: Float = 0f
     ) {
-        if (delayMs <= 0L) {
+        val fireImpact: () -> Unit = {
+            if (entry.amount > 0 && entry.element != "miss") {
+                val isHeavy = entry.critical || isGuardBreak || entry.isWeakness || entry.isBrokenBonus || targetDefeated
+                val impactAudio = audioRouter.commandsForBattleImpact(
+                    isCrit = entry.critical,
+                    isHeavy = isHeavy,
+                    isShieldBreak = isGuardBreak,
+                    pan = targetPan
+                )
+                emitAudio(impactAudio)
+            }
             combatFxEvents.tryEmit(
                 CombatFxEvent.Impact(
                     sourceId = entry.sourceId,
@@ -2061,6 +2095,8 @@ class CombatController(
                     element = elementOverride ?: entry.element,
                     critical = entry.critical,
                     isWeakness = entry.isWeakness,
+                    isBrokenBonus = entry.isBrokenBonus,
+                    isGuardBreak = isGuardBreak,
                     showAttackFx = showAttackFx,
                     targetDefeated = targetDefeated
                 )
@@ -2068,25 +2104,14 @@ class CombatController(
             if (targetDefeated) {
                 combatFxEvents.tryEmit(CombatFxEvent.Knockout(entry.targetId))
             }
+        }
+        if (delayMs <= 0L) {
+            fireImpact()
             return
         }
         viewModelScope.launch {
             delay(delayMs)
-            combatFxEvents.tryEmit(
-                CombatFxEvent.Impact(
-                    sourceId = entry.sourceId,
-                    targetId = entry.targetId,
-                    amount = entry.amount,
-                    element = elementOverride ?: entry.element,
-                    critical = entry.critical,
-                    isWeakness = entry.isWeakness,
-                    showAttackFx = showAttackFx,
-                    targetDefeated = targetDefeated
-                )
-            )
-            if (targetDefeated) {
-                combatFxEvents.tryEmit(CombatFxEvent.Knockout(entry.targetId))
-            }
+            fireImpact()
         }
     }
 
@@ -3928,8 +3953,8 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
         emitAudio(audioRouter.commandsForUi(key))
     }
 
-    private fun playBattleCue(key: String) {
-        val commands = audioRouter.commandsForBattle(key)
+    private fun playBattleCue(key: String, pan: Float = 0f) {
+        val commands = audioRouter.commandsForBattle(key, pan = pan)
         val shouldVaryPitch = com.example.starborn.domain.combat.CombatAbilityAudioResolver.shouldVaryPitch(key)
         if (!shouldVaryPitch) {
             emitAudio(commands)
@@ -4067,7 +4092,15 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
             is CombatAction.Flee -> null
         }
         if (cue != null) {
-            playBattleCue(cue)
+            val actorId = when (action) {
+                is CombatAction.BasicAttack -> action.actorId
+                is CombatAction.SkillUse -> action.actorId
+                is CombatAction.ItemUse -> action.actorId
+                is CombatAction.SnackUse -> action.actorId
+                is CombatAction.Defend -> action.actorId
+                is CombatAction.Flee -> action.actorId
+            }
+            playBattleCue(cue, pan = combatantStereoPan(actorId))
         }
     }
 
@@ -4081,7 +4114,7 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
             skill = skill,
             enemy = enemy
         )
-        playBattleCue(cue)
+        playBattleCue(cue, pan = combatantStereoPan(sourceId))
     }
 
 

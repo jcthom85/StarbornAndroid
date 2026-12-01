@@ -219,7 +219,8 @@ private fun DesktopFieldMenuBody(
                     .padding(horizontal = if (compact) 16.dp else 24.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.widthIn(min = if (compact) 180.dp else 300.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("STARBORN", color = accent, style = MaterialTheme.typography.labelSmall, letterSpacing = 4.sp, fontWeight = FontWeight.Bold)
+                        Image(rememberDesktopAssetPainter("starborn_wordmark", services.assetProvider),
+                            contentDescription = "Starborn", modifier = Modifier.size(72.dp, 20.dp), contentScale = ContentScale.Fit)
                         Text(if (ui.skillTreeOverlay != null) "${ui.skillTreeOverlay!!.characterName} - Skills"
                             else if (ui.partyMemberDetails != null) "${ui.partyMemberDetails!!.name} - Attributes"
                             else activeTab.label, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = FieldMenuDesign.text)

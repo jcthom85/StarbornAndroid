@@ -6,14 +6,16 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1200,
-      "gain": 0.85,
+      "gain": 1.0,
       "tags": [
         "title",
         "explore",
         "acoustic",
         "orchestral",
         "nova"
-      ]
+      ],
+      "loop_start_ms": 18267,
+      "loop_end_ms": 92182
     },
     {
       "id": "music_theme_emotional",
@@ -21,7 +23,7 @@
       "loop": false,
       "fade_in_ms": 1200,
       "fade_out_ms": 1200,
-      "gain": 0.85,
+      "gain": 1.0,
       "tags": [
         "emotional",
         "acoustic",
@@ -34,13 +36,15 @@
       "loop": true,
       "fade_in_ms": 1100,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 1.0,
       "tags": [
         "character",
         "zeke",
         "blues",
         "rhodes"
-      ]
+      ],
+      "loop_start_ms": 30261,
+      "loop_end_ms": 65170
     },
     {
       "id": "music_orion_theme",
@@ -48,13 +52,15 @@
       "loop": true,
       "fade_in_ms": 1400,
       "fade_out_ms": 1200,
-      "gain": 0.85,
+      "gain": 1.0,
       "tags": [
         "character",
         "orion",
         "ethereal",
         "ambient"
-      ]
+      ],
+      "loop_start_ms": 16844,
+      "loop_end_ms": 63573
     },
     {
       "id": "music_gh0st_theme",
@@ -62,13 +68,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 1.0,
       "tags": [
         "character",
         "gh0st",
         "noir",
         "stealth"
-      ]
+      ],
+      "loop_start_ms": 9618,
+      "loop_end_ms": 71510
     },
     {
       "id": "music_w1_homestead_explore",
@@ -76,13 +84,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 0.97,
       "tags": [
         "world_1",
         "explore",
         "blues",
         "acoustic"
-      ]
+      ],
+      "loop_start_ms": 40902,
+      "loop_end_ms": 73878
     },
     {
       "id": "music_w1_logistics_explore",
@@ -90,13 +100,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 1.0,
       "tags": [
         "world_1",
         "explore",
         "blues",
         "industrial"
-      ]
+      ],
+      "loop_start_ms": 40238,
+      "loop_end_ms": 79856
     },
     {
       "id": "music_w1_launch_escape",
@@ -104,14 +116,16 @@
       "loop": true,
       "fade_in_ms": 1000,
       "fade_out_ms": 1000,
-      "gain": 0.85,
+      "gain": 0.92,
       "tags": [
         "world_1",
         "launch",
         "escape",
         "tense",
         "somber"
-      ]
+      ],
+      "loop_start_ms": 6917,
+      "loop_end_ms": 115415
     },
     {
       "id": "music_cinematic_cutter_surge",
@@ -119,13 +133,15 @@
       "loop": true,
       "fade_in_ms": 150,
       "fade_out_ms": 800,
-      "gain": 0.9,
+      "gain": 0.99,
       "tags": [
         "world_1",
         "cinematic",
         "tense",
         "mystery"
-      ]
+      ],
+      "loop_start_ms": 3764,
+      "loop_end_ms": 17670
     },
     {
       "id": "music_w1_combat",
@@ -139,7 +155,9 @@
         "combat",
         "rock",
         "blues"
-      ]
+      ],
+      "loop_start_ms": 13586,
+      "loop_end_ms": 79261
     },
     {
       "id": "music_crash_flight",
@@ -147,12 +165,14 @@
       "loop": true,
       "fade_in_ms": 500,
       "fade_out_ms": 500,
-      "gain": 1,
+      "gain": 0.92,
       "tags": [
         "interlude",
         "tension",
         "orchestral"
-      ]
+      ],
+      "loop_start_ms": 15414,
+      "loop_end_ms": 35381
     },
     {
       "id": "music_w2_sector9_explore",
@@ -160,13 +180,15 @@
       "loop": true,
       "fade_in_ms": 1400,
       "fade_out_ms": 1200,
-      "gain": 0.85,
+      "gain": 0.92,
       "tags": [
         "world_2",
         "explore",
         "swamp",
         "ambient"
-      ]
+      ],
+      "loop_start_ms": 31921,
+      "loop_end_ms": 86824
     },
     {
       "id": "music_w2_combat",
@@ -174,13 +196,15 @@
       "loop": true,
       "fade_in_ms": 250,
       "fade_out_ms": 700,
-      "gain": 1.0,
+      "gain": 0.89,
       "tags": [
         "world_2",
         "combat",
         "tribal",
         "orchestral"
-      ]
+      ],
+      "loop_start_ms": 22111,
+      "loop_end_ms": 75664
     },
     {
       "id": "music_w3_spire_explore",
@@ -188,13 +212,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 0.97,
       "tags": [
         "world_3",
         "explore",
         "cyberpunk",
         "jazz"
-      ]
+      ],
+      "loop_start_ms": 10116,
+      "loop_end_ms": 62734
     },
     {
       "id": "music_w3_combat",
@@ -208,7 +234,9 @@
         "combat",
         "synthwave",
         "funk"
-      ]
+      ],
+      "loop_start_ms": 37930,
+      "loop_end_ms": 77974
     },
     {
       "id": "music_w4_foundry_explore",
@@ -216,13 +244,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 0.91,
       "tags": [
         "world_4",
         "explore",
         "industrial",
         "foundry"
-      ]
+      ],
+      "loop_start_ms": 20777,
+      "loop_end_ms": 87523
     },
     {
       "id": "music_w4_combat",
@@ -236,7 +266,9 @@
         "combat",
         "metal",
         "industrial"
-      ]
+      ],
+      "loop_start_ms": 22382,
+      "loop_end_ms": 83473
     },
     {
       "id": "music_w5_orbital_intrigue",
@@ -244,14 +276,16 @@
       "loop": true,
       "fade_in_ms": 1400,
       "fade_out_ms": 1200,
-      "gain": 0.8,
+      "gain": 0.99,
       "tags": [
         "world_5",
         "explore",
         "stealth",
         "electronica",
         "orbital"
-      ]
+      ],
+      "loop_start_ms": 21833,
+      "loop_end_ms": 87786
     },
     {
       "id": "music_w5_void_explore",
@@ -259,13 +293,15 @@
       "loop": true,
       "fade_in_ms": 1400,
       "fade_out_ms": 1200,
-      "gain": 0.8,
+      "gain": 1.0,
       "tags": [
         "world_5",
         "explore",
         "void",
         "space"
-      ]
+      ],
+      "loop_start_ms": 28044,
+      "loop_end_ms": 65232
     },
     {
       "id": "music_w5_combat",
@@ -279,7 +315,9 @@
         "combat",
         "dnb",
         "orchestral"
-      ]
+      ],
+      "loop_start_ms": 27014,
+      "loop_end_ms": 77089
     },
     {
       "id": "music_w6_source_explore",
@@ -287,13 +325,15 @@
       "loop": true,
       "fade_in_ms": 1500,
       "fade_out_ms": 1400,
-      "gain": 0.85,
+      "gain": 1.0,
       "tags": [
         "world_6",
         "explore",
         "source",
         "transcendental"
-      ]
+      ],
+      "loop_start_ms": 38718,
+      "loop_end_ms": 78737
     },
     {
       "id": "music_w6_combat",
@@ -308,7 +348,9 @@
         "symphonic",
         "rock",
         "choir"
-      ]
+      ],
+      "loop_start_ms": 8900,
+      "loop_end_ms": 80001
     },
     {
       "id": "amb_vent",
@@ -316,10 +358,12 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.42,
+      "gain": 0.45,
       "tags": [
         "industrial"
-      ]
+      ],
+      "loop_start_ms": 9229,
+      "loop_end_ms": 27765
     },
     {
       "id": "amb_intro_containment_pressure",
@@ -327,13 +371,15 @@
       "loop": true,
       "fade_in_ms": 500,
       "fade_out_ms": 700,
-      "gain": 0.26,
+      "gain": 0.28,
       "tags": [
         "intro",
         "sector_9",
         "containment",
         "industrial"
-      ]
+      ],
+      "loop_start_ms": 3375,
+      "loop_end_ms": 22568
     },
     {
       "id": "amb_bunkroom_hum",
@@ -341,13 +387,15 @@
       "loop": true,
       "fade_in_ms": 700,
       "fade_out_ms": 900,
-      "gain": 0.48,
+      "gain": 0.74,
       "tags": [
         "world_1",
         "homestead",
         "bunkroom",
         "industrial"
-      ]
+      ],
+      "loop_start_ms": 11193,
+      "loop_end_ms": 27920
     },
     {
       "id": "amb_forest_birds",
@@ -355,11 +403,13 @@
       "loop": true,
       "fade_in_ms": 800,
       "fade_out_ms": 800,
-      "gain": 0.56,
+      "gain": 0.85,
       "tags": [
         "outdoor",
         "forest"
-      ]
+      ],
+      "loop_start_ms": 10894,
+      "loop_end_ms": 24872
     },
     {
       "id": "amb_cave_drips",
@@ -367,11 +417,13 @@
       "loop": true,
       "fade_in_ms": 850,
       "fade_out_ms": 850,
-      "gain": 0.5,
+      "gain": 0.85,
       "tags": [
         "cave",
         "moist"
-      ]
+      ],
+      "loop_start_ms": 13298,
+      "loop_end_ms": 27719
     },
     {
       "id": "amb_colony_vent_crowd",
@@ -379,13 +431,15 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.52,
+      "gain": 0.85,
       "tags": [
         "world_1",
         "homestead",
         "industrial",
         "crowd"
-      ]
+      ],
+      "loop_start_ms": 10391,
+      "loop_end_ms": 24702
     },
     {
       "id": "amb_logistics_machinery",
@@ -393,13 +447,15 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.46,
+      "gain": 0.85,
       "tags": [
         "world_1",
         "logistics",
         "industrial",
         "machinery"
-      ]
+      ],
+      "loop_start_ms": 5182,
+      "loop_end_ms": 28156
     },
     {
       "id": "amb_server_cold",
@@ -407,13 +463,15 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.24,
+      "gain": 0.19,
       "tags": [
         "world_1",
         "server",
         "cold",
         "electronics"
-      ]
+      ],
+      "loop_start_ms": 10124,
+      "loop_end_ms": 26004
     },
     {
       "id": "amb_launch_alarm",
@@ -421,13 +479,15 @@
       "loop": true,
       "fade_in_ms": 700,
       "fade_out_ms": 900,
-      "gain": 0.42,
+      "gain": 0.73,
       "tags": [
         "world_1",
         "launch",
         "alarm",
         "industrial"
-      ]
+      ],
+      "loop_start_ms": 6689,
+      "loop_end_ms": 22794
     },
     {
       "id": "amb_dust_storm",
@@ -435,13 +495,15 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.44,
+      "gain": 0.85,
       "tags": [
         "world_1",
         "dust",
         "wind",
         "industrial"
-      ]
+      ],
+      "loop_start_ms": 4738,
+      "loop_end_ms": 27435
     },
     {
       "id": "music_victory_theme",
@@ -449,12 +511,14 @@
       "loop": true,
       "fade_in_ms": 1100,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 0.73,
       "tags": [
         "victory",
         "fanfare",
         "celebrate"
-      ]
+      ],
+      "loop_start_ms": 2906,
+      "loop_end_ms": 19309
     },
     {
       "id": "amb_w2_crash_jungle",
@@ -462,14 +526,16 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.5,
+      "gain": 0.85,
       "tags": [
         "world_2",
         "sector9",
         "jungle",
         "crash",
         "outdoor"
-      ]
+      ],
+      "loop_start_ms": 3235,
+      "loop_end_ms": 20875
     },
     {
       "id": "amb_w2_glow_stream",
@@ -477,14 +543,16 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.48,
+      "gain": 0.85,
       "tags": [
         "world_2",
         "sector9",
         "stream",
         "glow_water",
         "outdoor"
-      ]
+      ],
+      "loop_start_ms": 5612,
+      "loop_end_ms": 27551
     },
     {
       "id": "amb_w2_tideglass_shore",
@@ -492,14 +560,16 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.48,
+      "gain": 0.8,
       "tags": [
         "world_2",
         "sector9",
         "beach",
         "tideglass",
         "outdoor"
-      ]
+      ],
+      "loop_start_ms": 10307,
+      "loop_end_ms": 24373
     },
     {
       "id": "amb_w2_canopy_resonance",
@@ -507,14 +577,16 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.54,
+      "gain": 0.85,
       "tags": [
         "world_2",
         "sector9",
         "canopy",
         "resonance",
         "outdoor"
-      ]
+      ],
+      "loop_start_ms": 4696,
+      "loop_end_ms": 27876
     },
     {
       "id": "amb_w2_architect_facility",
@@ -522,14 +594,16 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.45,
+      "gain": 0.85,
       "tags": [
         "world_2",
         "sector9",
         "architect",
         "facility",
         "resonance"
-      ]
+      ],
+      "loop_start_ms": 6273,
+      "loop_end_ms": 23935
     },
     {
       "id": "amb_w2_stasis_chamber",
@@ -544,7 +618,9 @@
         "stasis",
         "facility",
         "resonance"
-      ]
+      ],
+      "loop_start_ms": 9928,
+      "loop_end_ms": 24077
     },
     {
       "id": "amb_w2_hangar_power",
@@ -552,14 +628,16 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.5,
+      "gain": 0.85,
       "tags": [
         "world_2",
         "sector9",
         "hangar",
         "ship",
         "facility"
-      ]
+      ],
+      "loop_start_ms": 5606,
+      "loop_end_ms": 26453
     },
     {
       "id": "amb_astra_interior",
@@ -567,13 +645,15 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.48,
+      "gain": 0.85,
       "tags": [
         "world_2",
         "astra",
         "ship",
         "interior"
-      ]
+      ],
+      "loop_start_ms": 2606,
+      "loop_end_ms": 25089
     },
     {
       "id": "amb_w3_sewers",
@@ -581,13 +661,15 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.5,
+      "gain": 0.85,
       "tags": [
         "world_3",
         "spire",
         "sewers",
         "lower_city"
-      ]
+      ],
+      "loop_start_ms": 5681,
+      "loop_end_ms": 25977
     },
     {
       "id": "amb_w3_rain_alley",
@@ -595,14 +677,16 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.46,
+      "gain": 0.85,
       "tags": [
         "world_3",
         "spire",
         "rain",
         "alley",
         "lower_city"
-      ]
+      ],
+      "loop_start_ms": 5361,
+      "loop_end_ms": 21430
     },
     {
       "id": "amb_w3_underrail_static",
@@ -610,14 +694,16 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.44,
+      "gain": 0.75,
       "tags": [
         "world_3",
         "spire",
         "underrail",
         "static",
         "lower_city"
-      ]
+      ],
+      "loop_start_ms": 8324,
+      "loop_end_ms": 25617
     },
     {
       "id": "amb_w3_night_market",
@@ -625,14 +711,16 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.5,
+      "gain": 0.78,
       "tags": [
         "world_3",
         "spire",
         "market",
         "crowd",
         "lower_city"
-      ]
+      ],
+      "loop_start_ms": 12696,
+      "loop_end_ms": 27829
     },
     {
       "id": "amb_w3_checkpoint",
@@ -640,14 +728,16 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.46,
+      "gain": 0.82,
       "tags": [
         "world_3",
         "spire",
         "checkpoint",
         "dominion",
         "transit"
-      ]
+      ],
+      "loop_start_ms": 2386,
+      "loop_end_ms": 24487
     },
     {
       "id": "amb_w3_upper_service",
@@ -655,14 +745,16 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.44,
+      "gain": 0.67,
       "tags": [
         "world_3",
         "spire",
         "upper_city",
         "service",
         "corporate"
-      ]
+      ],
+      "loop_start_ms": 4898,
+      "loop_end_ms": 25186
     },
     {
       "id": "amb_w3_skypark",
@@ -670,14 +762,16 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.46,
+      "gain": 0.74,
       "tags": [
         "world_3",
         "spire",
         "upper_city",
         "skypark",
         "luxury"
-      ]
+      ],
+      "loop_start_ms": 7611,
+      "loop_end_ms": 27550
     },
     {
       "id": "amb_w3_corporate_archive",
@@ -685,14 +779,29 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.44,
+      "gain": 0.76,
       "tags": [
         "world_3",
         "spire",
         "upper_city",
         "archive",
         "corporate"
-      ]
+      ],
+      "loop_start_ms": 8600,
+      "loop_end_ms": 25600
+    },
+    {
+      "id": "music_intro_prologue_pressure",
+      "type": "music",
+      "title": "Sector 9 Containment Pressure",
+      "category": "cinematic",
+      "loop": true,
+      "gain": 0.64,
+      "fade_in_ms": 1500,
+      "fade_out_ms": 2800,
+      "duration_ms": 32295,
+      "loop_start_ms": 2712,
+      "loop_end_ms": 27451
     },
     {
       "id": "music_intro_sector9_loop",
@@ -700,7 +809,7 @@
       "title": "Sector 9 - Containment Pulse",
       "category": "cinematic",
       "loop": true,
-      "gain": 0.96,
+      "gain": 0.68,
       "fade_in_ms": 80,
       "fade_out_ms": 180,
       "duration_ms": 74843,
@@ -720,7 +829,7 @@
       "title": "The Sealed Sky",
       "category": "cinematic",
       "loop": false,
-      "gain": 0.92,
+      "gain": 0.68,
       "fade_in_ms": 0,
       "fade_out_ms": 450,
       "duration_ms": 16010,
@@ -738,7 +847,7 @@
       "title": "Sector 9 Breach",
       "category": "cinematic",
       "loop": false,
-      "gain": 0.94,
+      "gain": 0.8,
       "fade_in_ms": 120,
       "fade_out_ms": 90,
       "duration_ms": 33020,
@@ -751,12 +860,23 @@
       ]
     },
     {
+      "id": "music_intro_nova_wordmark",
+      "type": "music",
+      "title": "Nova\u2019s Theme (Prologue)",
+      "category": "cinematic",
+      "loop": false,
+      "gain": 0.98,
+      "fade_in_ms": 0,
+      "fade_out_ms": 650,
+      "duration_ms": 28740
+    },
+    {
       "id": "music_intro_title_sting",
       "type": "music",
       "title": "Starborn Title Reveal",
       "category": "cinematic",
       "loop": false,
-      "gain": 0.94,
+      "gain": 0.97,
       "fade_in_ms": 0,
       "fade_out_ms": 1000,
       "duration_ms": 7053,
@@ -773,7 +893,7 @@
       "title": "Twenty Years Later - The Pit",
       "category": "cinematic",
       "loop": false,
-      "gain": 0.9,
+      "gain": 0.95,
       "fade_in_ms": 160,
       "fade_out_ms": 1400,
       "duration_ms": 14050,
@@ -791,12 +911,14 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 0.98,
       "tags": [
         "great_frontier",
         "vhs",
         "track_01"
-      ]
+      ],
+      "loop_start_ms": 47710,
+      "loop_end_ms": 242733
     },
     {
       "id": "gf_02_memories_of_another_life",
@@ -804,12 +926,14 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 0.88,
       "tags": [
         "great_frontier",
         "vhs",
         "track_02"
-      ]
+      ],
+      "loop_start_ms": 55303,
+      "loop_end_ms": 237298
     },
     {
       "id": "gf_03_showdown_in_the_rain",
@@ -817,12 +941,14 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 0.82,
       "tags": [
         "great_frontier",
         "vhs",
         "track_03"
-      ]
+      ],
+      "loop_start_ms": 73738,
+      "loop_end_ms": 212218
     },
     {
       "id": "gf_04_the_road_at_night",
@@ -830,12 +956,14 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 0.87,
       "tags": [
         "great_frontier",
         "vhs",
         "track_04"
-      ]
+      ],
+      "loop_start_ms": 12484,
+      "loop_end_ms": 182806
     },
     {
       "id": "gf_05_the_black_city",
@@ -843,12 +971,14 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 0.78,
       "tags": [
         "great_frontier",
         "vhs",
         "track_05"
-      ]
+      ],
+      "loop_start_ms": 55582,
+      "loop_end_ms": 136744
     },
     {
       "id": "gf_06_refuge",
@@ -856,12 +986,14 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 0.93,
       "tags": [
         "great_frontier",
         "vhs",
         "track_06"
-      ]
+      ],
+      "loop_start_ms": 85443,
+      "loop_end_ms": 342875
     },
     {
       "id": "gf_07_reclamation",
@@ -869,12 +1001,14 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 0.73,
       "tags": [
         "great_frontier",
         "vhs",
         "track_07"
-      ]
+      ],
+      "loop_start_ms": 28698,
+      "loop_end_ms": 151295
     },
     {
       "id": "gf_08_the_end_of_the_beginning",
@@ -882,12 +1016,14 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 0.98,
       "tags": [
         "great_frontier",
         "vhs",
         "track_08"
-      ]
+      ],
+      "loop_start_ms": 20229,
+      "loop_end_ms": 190712
     },
     {
       "id": "gf_09_reconciliation",
@@ -895,12 +1031,14 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 0.71,
       "tags": [
         "great_frontier",
         "vhs",
         "track_09"
-      ]
+      ],
+      "loop_start_ms": 141676,
+      "loop_end_ms": 224825
     },
     {
       "id": "gf_10_shackles",
@@ -908,12 +1046,14 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 0.55,
       "tags": [
         "great_frontier",
         "vhs",
         "track_10"
-      ]
+      ],
+      "loop_start_ms": 35415,
+      "loop_end_ms": 151448
     },
     {
       "id": "music_astra_common_room",
@@ -921,13 +1061,15 @@
       "loop": true,
       "fade_in_ms": 1400,
       "fade_out_ms": 1200,
-      "gain": 0.85,
+      "gain": 1.0,
       "tags": [
         "astra",
         "hub",
         "lofi",
         "chill"
-      ]
+      ],
+      "loop_start_ms": 4583,
+      "loop_end_ms": 89251
     },
     {
       "id": "music_astra_bridge",
@@ -935,12 +1077,14 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1000,
-      "gain": 0.85,
+      "gain": 1.0,
       "tags": [
         "astra",
         "bridge",
         "synthwave"
-      ]
+      ],
+      "loop_start_ms": 23881,
+      "loop_end_ms": 86400
     },
     {
       "id": "music_victory_standard",
@@ -948,7 +1092,7 @@
       "loop": false,
       "fade_in_ms": 150,
       "fade_out_ms": 800,
-      "gain": 0.88,
+      "gain": 1.0,
       "tags": [
         "combat",
         "victory",
@@ -961,7 +1105,7 @@
       "loop": false,
       "fade_in_ms": 300,
       "fade_out_ms": 1200,
-      "gain": 0.82,
+      "gain": 1.0,
       "tags": [
         "game_over",
         "ambient",
@@ -974,13 +1118,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 0.97,
       "tags": [
         "world_1",
         "explore",
         "mine",
         "industrial"
-      ]
+      ],
+      "loop_start_ms": 38078,
+      "loop_end_ms": 81373
     },
     {
       "id": "music_w2_ancient_gateway",
@@ -988,13 +1134,15 @@
       "loop": true,
       "fade_in_ms": 1400,
       "fade_out_ms": 1200,
-      "gain": 0.85,
+      "gain": 1.0,
       "tags": [
         "world_2",
         "explore",
         "relic",
         "ancient"
-      ]
+      ],
+      "loop_start_ms": 17132,
+      "loop_end_ms": 71520
     },
     {
       "id": "music_w3_upper_city",
@@ -1002,13 +1150,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.84,
+      "gain": 1.0,
       "tags": [
         "world_3",
         "explore",
         "corporate",
         "luxury"
-      ]
+      ],
+      "loop_start_ms": 18690,
+      "loop_end_ms": 64641
     },
     {
       "id": "music_w4_power_core",
@@ -1016,13 +1166,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.85,
+      "gain": 1.0,
       "tags": [
         "world_4",
         "explore",
         "forge",
         "metal"
-      ]
+      ],
+      "loop_start_ms": 41611,
+      "loop_end_ms": 77267
     },
     {
       "id": "music_w5_security_hub",
@@ -1030,13 +1182,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1000,
-      "gain": 0.8,
+      "gain": 0.94,
       "tags": [
         "world_5",
         "explore",
         "stealth",
         "electronica"
-      ]
+      ],
+      "loop_start_ms": 29175,
+      "loop_end_ms": 63590
     },
     {
       "id": "music_w6_the_center",
@@ -1044,13 +1198,15 @@
       "loop": true,
       "fade_in_ms": 1500,
       "fade_out_ms": 1400,
-      "gain": 0.85,
+      "gain": 1.0,
       "tags": [
         "world_6",
         "explore",
         "center",
         "choral"
-      ]
+      ],
+      "loop_start_ms": 9120,
+      "loop_end_ms": 86698
     },
     {
       "id": "music_w1_boss_warden",
@@ -1064,7 +1220,9 @@
         "boss",
         "metal",
         "industrial"
-      ]
+      ],
+      "loop_start_ms": 41329,
+      "loop_end_ms": 107168
     },
     {
       "id": "music_w2_boss_guardian",
@@ -1077,7 +1235,9 @@
         "world_2",
         "boss",
         "orchestral"
-      ]
+      ],
+      "loop_start_ms": 36884,
+      "loop_end_ms": 103024
     },
     {
       "id": "music_w3_boss_phantom",
@@ -1085,13 +1245,15 @@
       "loop": true,
       "fade_in_ms": 200,
       "fade_out_ms": 800,
-      "gain": 1.0,
+      "gain": 0.98,
       "tags": [
         "world_3",
         "world_4",
         "boss",
         "darkwave"
-      ]
+      ],
+      "loop_start_ms": 53577,
+      "loop_end_ms": 92850
     },
     {
       "id": "music_w4_boss_titan",
@@ -1099,12 +1261,14 @@
       "loop": true,
       "fade_in_ms": 200,
       "fade_out_ms": 800,
-      "gain": 1.0,
+      "gain": 0.95,
       "tags": [
         "world_4",
         "boss",
         "metal"
-      ]
+      ],
+      "loop_start_ms": 29223,
+      "loop_end_ms": 124123
     },
     {
       "id": "music_w6_boss_final",
@@ -1112,13 +1276,15 @@
       "loop": true,
       "fade_in_ms": 200,
       "fade_out_ms": 900,
-      "gain": 1.0,
+      "gain": 0.99,
       "tags": [
         "world_6",
         "boss",
         "symphonic",
         "vale"
-      ]
+      ],
+      "loop_start_ms": 43472,
+      "loop_end_ms": 106504
     },
     {
       "id": "music_cinematic_prologue",
@@ -1126,7 +1292,7 @@
       "loop": false,
       "fade_in_ms": 500,
       "fade_out_ms": 800,
-      "gain": 0.88,
+      "gain": 0.83,
       "tags": [
         "cinematic",
         "prologue",
@@ -1139,7 +1305,7 @@
       "loop": false,
       "fade_in_ms": 1200,
       "fade_out_ms": 1200,
-      "gain": 0.9,
+      "gain": 1.0,
       "tags": [
         "cinematic",
         "crash",
@@ -1152,7 +1318,7 @@
       "loop": true,
       "fade_in_ms": 800,
       "fade_out_ms": 1200,
-      "gain": 0.85,
+      "gain": 1.0,
       "tags": [
         "character",
         "elara",
@@ -1160,7 +1326,9 @@
         "vocal",
         "acoustic",
         "lofi"
-      ]
+      ],
+      "loop_start_ms": 13865,
+      "loop_end_ms": 100830
     },
     {
       "id": "music_credits_ending",
@@ -1168,7 +1336,7 @@
       "loop": false,
       "fade_in_ms": 800,
       "fade_out_ms": 1500,
-      "gain": 0.85,
+      "gain": 0.65,
       "tags": [
         "credits",
         "ending",
@@ -1181,12 +1349,14 @@
       "loop": true,
       "fade_in_ms": 1000,
       "fade_out_ms": 1500,
-      "gain": 0.82,
+      "gain": 0.77,
       "tags": [
         "epilogue",
         "ambient",
         "peaceful"
-      ]
+      ],
+      "loop_start_ms": 29021,
+      "loop_end_ms": 114746
     },
     {
       "id": "music_fishing_ambient",
@@ -1194,13 +1364,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1000,
-      "gain": 0.85,
+      "gain": 0.95,
       "tags": [
         "fishing",
         "minigame",
         "chill",
         "acoustic"
-      ]
+      ],
+      "loop_start_ms": 4325,
+      "loop_end_ms": 69013
     },
     {
       "id": "music_arcade_cabinet",
@@ -1208,13 +1380,15 @@
       "loop": true,
       "fade_in_ms": 600,
       "fade_out_ms": 600,
-      "gain": 0.88,
+      "gain": 1.0,
       "tags": [
         "arcade",
         "chiptune",
         "retro",
         "8bit"
-      ]
+      ],
+      "loop_start_ms": 22166,
+      "loop_end_ms": 67771
     },
     {
       "id": "music_arcade_deep_mine",
@@ -1222,13 +1396,15 @@
       "loop": true,
       "fade_in_ms": 600,
       "fade_out_ms": 600,
-      "gain": 0.88,
+      "gain": 1.0,
       "tags": [
         "arcade",
         "chiptune",
         "retro",
         "deep_mine"
-      ]
+      ],
+      "loop_start_ms": 16006,
+      "loop_end_ms": 56358
     },
     {
       "id": "music_arcade_canopy_hopper",
@@ -1236,13 +1412,15 @@
       "loop": true,
       "fade_in_ms": 600,
       "fade_out_ms": 600,
-      "gain": 0.88,
+      "gain": 1.0,
       "tags": [
         "arcade",
         "chiptune",
         "retro",
         "canopy_hopper"
-      ]
+      ],
+      "loop_start_ms": 11998,
+      "loop_end_ms": 52935
     },
     {
       "id": "music_arcade_spire_infiltrator",
@@ -1250,13 +1428,15 @@
       "loop": true,
       "fade_in_ms": 600,
       "fade_out_ms": 600,
-      "gain": 0.88,
+      "gain": 1.0,
       "tags": [
         "arcade",
         "chiptune",
         "synthwave",
         "spire_infiltrator"
-      ]
+      ],
+      "loop_start_ms": 21109,
+      "loop_end_ms": 59988
     },
     {
       "id": "music_arcade_slag_catcher",
@@ -1264,13 +1444,15 @@
       "loop": true,
       "fade_in_ms": 600,
       "fade_out_ms": 600,
-      "gain": 0.88,
+      "gain": 1.0,
       "tags": [
         "arcade",
         "fm_synth",
         "retro",
         "slag_catcher"
-      ]
+      ],
+      "loop_start_ms": 21583,
+      "loop_end_ms": 64376
     },
     {
       "id": "music_arcade_harmonic_pulse",
@@ -1278,13 +1460,15 @@
       "loop": true,
       "fade_in_ms": 200,
       "fade_out_ms": 600,
-      "gain": 0.9,
+      "gain": 1.0,
       "tags": [
         "arcade",
         "rhythm",
         "chiptune",
         "harmonic_pulse"
-      ]
+      ],
+      "loop_start_ms": 27582,
+      "loop_end_ms": 68287
     },
     {
       "id": "music_tinkering_focus",
@@ -1292,13 +1476,15 @@
       "loop": true,
       "fade_in_ms": 1000,
       "fade_out_ms": 1000,
-      "gain": 0.85,
+      "gain": 0.91,
       "tags": [
         "crafting",
         "tinkering",
         "lofi",
         "study"
-      ]
+      ],
+      "loop_start_ms": 23864,
+      "loop_end_ms": 66260
     },
     {
       "id": "music_cooking_kitchen",
@@ -1306,13 +1492,15 @@
       "loop": true,
       "fade_in_ms": 800,
       "fade_out_ms": 800,
-      "gain": 0.85,
+      "gain": 0.97,
       "tags": [
         "cooking",
         "minigame",
         "jazz",
         "acoustic"
-      ]
+      ],
+      "loop_start_ms": 15821,
+      "loop_end_ms": 62512
     },
     {
       "id": "music_shop_cozy",
@@ -1320,13 +1508,15 @@
       "loop": true,
       "fade_in_ms": 1000,
       "fade_out_ms": 1000,
-      "gain": 0.85,
+      "gain": 0.91,
       "tags": [
         "shop",
         "market",
         "world",
         "lofi"
-      ]
+      ],
+      "loop_start_ms": 27511,
+      "loop_end_ms": 71202
     },
     {
       "id": "music_nova_theme",
@@ -1334,13 +1524,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1200,
-      "gain": 0.85,
+      "gain": 0.96,
       "tags": [
         "character",
         "nova",
         "acoustic",
         "rock"
-      ]
+      ],
+      "loop_start_ms": 5902,
+      "loop_end_ms": 84683
     },
     {
       "id": "music_jed_theme",
@@ -1348,13 +1540,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1200,
-      "gain": 0.85,
+      "gain": 0.95,
       "tags": [
         "character",
         "jed",
         "acoustic",
         "harmonica"
-      ]
+      ],
+      "loop_start_ms": 25382,
+      "loop_end_ms": 68228
     },
     {
       "id": "music_thorne_theme",
@@ -1362,13 +1556,15 @@
       "loop": true,
       "fade_in_ms": 1100,
       "fade_out_ms": 1100,
-      "gain": 0.83,
+      "gain": 0.95,
       "tags": [
         "character",
         "thorne",
         "corporate",
         "noir"
-      ]
+      ],
+      "loop_start_ms": 19966,
+      "loop_end_ms": 73272
     },
     {
       "id": "music_vale_theme",
@@ -1376,13 +1572,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1200,
-      "gain": 0.83,
+      "gain": 1.0,
       "tags": [
         "character",
         "vale",
         "piano",
         "clinical"
-      ]
+      ],
+      "loop_start_ms": 25189,
+      "loop_end_ms": 85561
     },
     {
       "id": "music_victory_boss",
@@ -1390,7 +1588,7 @@
       "loop": false,
       "fade_in_ms": 200,
       "fade_out_ms": 1000,
-      "gain": 0.9,
+      "gain": 1.0,
       "tags": [
         "combat",
         "boss",
@@ -1404,13 +1602,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1000,
-      "gain": 0.84,
+      "gain": 1.0,
       "tags": [
         "world_1",
         "workshop",
         "jed",
         "acoustic"
-      ]
+      ],
+      "loop_start_ms": 7586,
+      "loop_end_ms": 78034
     },
     {
       "id": "music_w2_tideglass_beach",
@@ -1418,13 +1618,15 @@
       "loop": true,
       "fade_in_ms": 1400,
       "fade_out_ms": 1200,
-      "gain": 0.84,
+      "gain": 1.0,
       "tags": [
         "world_2",
         "beach",
         "explore",
         "ambient"
-      ]
+      ],
+      "loop_start_ms": 10516,
+      "loop_end_ms": 113578
     },
     {
       "id": "music_w2_stasis_sanctuary",
@@ -1432,13 +1634,15 @@
       "loop": true,
       "fade_in_ms": 1400,
       "fade_out_ms": 1200,
-      "gain": 0.83,
+      "gain": 1.0,
       "tags": [
         "world_2",
         "stasis",
         "orion",
         "ambient"
-      ]
+      ],
+      "loop_start_ms": 33022,
+      "loop_end_ms": 115774
     },
     {
       "id": "music_w3_the_static",
@@ -1446,13 +1650,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.84,
+      "gain": 0.99,
       "tags": [
         "world_3",
         "safehouse",
         "lofi",
         "noir"
-      ]
+      ],
+      "loop_start_ms": 12212,
+      "loop_end_ms": 66872
     },
     {
       "id": "music_w3_archive_stealth",
@@ -1460,13 +1666,15 @@
       "loop": true,
       "fade_in_ms": 1000,
       "fade_out_ms": 1000,
-      "gain": 0.84,
+      "gain": 0.96,
       "tags": [
         "world_3",
         "stealth",
         "heist",
         "archive"
-      ]
+      ],
+      "loop_start_ms": 25185,
+      "loop_end_ms": 64225
     },
     {
       "id": "music_w4_conditioning",
@@ -1474,13 +1682,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.84,
+      "gain": 1.0,
       "tags": [
         "world_4",
         "gh0st",
         "conditioning",
         "industrial"
-      ]
+      ],
+      "loop_start_ms": 23797,
+      "loop_end_ms": 72132
     },
     {
       "id": "music_w3_boss_administrator",
@@ -1494,7 +1704,9 @@
         "boss",
         "darksynth",
         "corporate"
-      ]
+      ],
+      "loop_start_ms": 37703,
+      "loop_end_ms": 94603
     },
     {
       "id": "music_w6_nightmare_zeke",
@@ -1502,12 +1714,14 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.84,
+      "gain": 0.94,
       "tags": [
         "world_6",
         "nightmare",
         "zeke"
-      ]
+      ],
+      "loop_start_ms": 7258,
+      "loop_end_ms": 69641
     },
     {
       "id": "music_w5_solarium",
@@ -1515,13 +1729,15 @@
       "loop": true,
       "fade_in_ms": 1400,
       "fade_out_ms": 1200,
-      "gain": 0.8,
+      "gain": 1.0,
       "tags": [
         "world_5",
         "solarium",
         "chamber",
         "uncanny"
-      ]
+      ],
+      "loop_start_ms": 7000,
+      "loop_end_ms": 64662
     },
     {
       "id": "music_w5_anchor_cathedral",
@@ -1529,13 +1745,15 @@
       "loop": true,
       "fade_in_ms": 1400,
       "fade_out_ms": 1200,
-      "gain": 0.83,
+      "gain": 0.98,
       "tags": [
         "world_5",
         "anchor",
         "vale",
         "elara"
-      ]
+      ],
+      "loop_start_ms": 27281,
+      "loop_end_ms": 77925
     },
     {
       "id": "music_w5_boss_compliance",
@@ -1549,7 +1767,9 @@
         "boss",
         "orchestral",
         "synth"
-      ]
+      ],
+      "loop_start_ms": 51655,
+      "loop_end_ms": 87619
     },
     {
       "id": "music_w6_campfire",
@@ -1557,13 +1777,15 @@
       "loop": true,
       "fade_in_ms": 1400,
       "fade_out_ms": 1200,
-      "gain": 0.84,
+      "gain": 1.0,
       "tags": [
         "world_6",
         "campfire",
         "acoustic",
         "reunion"
-      ]
+      ],
+      "loop_start_ms": 17773,
+      "loop_end_ms": 55587
     },
     {
       "id": "music_w6_nightmare_gh0st",
@@ -1571,13 +1793,15 @@
       "loop": true,
       "fade_in_ms": 1200,
       "fade_out_ms": 1100,
-      "gain": 0.84,
+      "gain": 0.96,
       "tags": [
         "world_6",
         "nightmare",
         "gh0st",
         "elara"
-      ]
+      ],
+      "loop_start_ms": 35067,
+      "loop_end_ms": 69990
     },
     {
       "id": "music_w6_nightmare_orion",
@@ -1585,12 +1809,14 @@
       "loop": true,
       "fade_in_ms": 1400,
       "fade_out_ms": 1200,
-      "gain": 0.84,
+      "gain": 0.99,
       "tags": [
         "world_6",
         "nightmare",
         "orion"
-      ]
+      ],
+      "loop_start_ms": 21513,
+      "loop_end_ms": 117338
     },
     {
       "id": "music_w6_new_world",
@@ -1598,13 +1824,15 @@
       "loop": true,
       "fade_in_ms": 1500,
       "fade_out_ms": 1400,
-      "gain": 0.85,
+      "gain": 1.0,
       "tags": [
         "world_6",
         "new_world",
         "peaceful",
         "resolution"
-      ]
+      ],
+      "loop_start_ms": 32821,
+      "loop_end_ms": 74295
     },
     {
       "id": "music_w6_boss_vale_p2",
@@ -1618,45 +1846,183 @@
         "boss",
         "symphonic",
         "finale"
-      ]
+      ],
+      "loop_start_ms": 44508,
+      "loop_end_ms": 131783
     },
     {
       "id": "stinger_rest_recovery",
       "category": "stinger",
       "priority": 6,
-      "gain": 0.9,
+      "gain": 0.71,
       "fade_in_ms": 30,
       "fade_out_ms": 400,
       "duration_ms": 5155
+    },
+    {
+      "id": "amb_w4_slag_river",
+      "type": "ambience",
+      "loop": true,
+      "fade_in_ms": 900,
+      "fade_out_ms": 900,
+      "gain": 0.82,
+      "loop_start_ms": 2151,
+      "loop_end_ms": 19798,
+      "tags": [
+        "world_4",
+        "foundry",
+        "slag",
+        "lava",
+        "industrial"
+      ]
+    },
+    {
+      "id": "amb_w4_forge_core",
+      "type": "ambience",
+      "loop": true,
+      "fade_in_ms": 900,
+      "fade_out_ms": 900,
+      "gain": 0.68,
+      "loop_start_ms": 2155,
+      "loop_end_ms": 19855,
+      "tags": [
+        "world_4",
+        "foundry",
+        "forge",
+        "core",
+        "industrial"
+      ]
+    },
+    {
+      "id": "amb_w5_orbital_concourse",
+      "type": "ambience",
+      "loop": true,
+      "fade_in_ms": 900,
+      "fade_out_ms": 900,
+      "gain": 0.8,
+      "loop_start_ms": 2159,
+      "loop_end_ms": 19749,
+      "tags": [
+        "world_5",
+        "orbital",
+        "concourse",
+        "luxury",
+        "station"
+      ]
+    },
+    {
+      "id": "amb_w5_zero_g_shaft",
+      "type": "ambience",
+      "loop": true,
+      "fade_in_ms": 900,
+      "fade_out_ms": 900,
+      "gain": 0.8,
+      "loop_start_ms": 2154,
+      "loop_end_ms": 19735,
+      "tags": [
+        "world_5",
+        "orbital",
+        "zero_g",
+        "vacuum",
+        "space"
+      ]
+    },
+    {
+      "id": "amb_w6_fracture_resonance",
+      "type": "ambience",
+      "loop": true,
+      "fade_in_ms": 900,
+      "fade_out_ms": 900,
+      "gain": 0.52,
+      "loop_start_ms": 2157,
+      "loop_end_ms": 19838,
+      "tags": [
+        "world_6",
+        "source",
+        "fracture",
+        "ethereal",
+        "void"
+      ]
+    },
+    {
+      "id": "amb_w6_campfire_hearth",
+      "type": "ambience",
+      "loop": true,
+      "fade_in_ms": 900,
+      "fade_out_ms": 900,
+      "gain": 0.8,
+      "loop_start_ms": 2151,
+      "loop_end_ms": 19869,
+      "tags": [
+        "world_6",
+        "source",
+        "campfire",
+        "warmth",
+        "hearth"
+      ]
+    },
+    {
+      "id": "amb_weather_rain",
+      "type": "ambience",
+      "loop": true,
+      "fade_in_ms": 900,
+      "fade_out_ms": 900,
+      "gain": 0.79,
+      "loop_start_ms": 2150,
+      "loop_end_ms": 19729,
+      "tags": [
+        "weather",
+        "rain",
+        "outdoor",
+        "spire"
+      ]
+    },
+    {
+      "id": "amb_weather_snow",
+      "type": "ambience",
+      "loop": true,
+      "fade_in_ms": 900,
+      "fade_out_ms": 900,
+      "gain": 0.82,
+      "loop_start_ms": 2173,
+      "loop_end_ms": 19707,
+      "tags": [
+        "weather",
+        "snow",
+        "wind",
+        "cold"
+      ]
     }
   ],
   "cues": [
     {
       "id": "sfx_intro_door_buckle",
       "category": "battle",
-      "gain": 0.74,
+      "gain": 0.58,
       "tags": [
         "intro",
         "containment",
         "impact"
-      ]
+      ],
+      "duration_ms": 3400
     },
     {
       "id": "sfx_intro_door_collapse",
       "category": "battle",
-      "gain": 0.96,
+      "gain": 0.83,
       "tags": [
         "intro",
         "containment",
         "door_break",
         "impact"
-      ]
+      ],
+      "duration_ms": 3400
     },
     {
       "id": "sfx_intro_beast_strike",
       "category": "battle",
-      "gain": 0.95,
-      "duration_ms": 3240,
+      "gain": 1.0,
+      "duration_ms": 3129,
       "tags": [
         "intro",
         "beast",
@@ -1666,8 +2032,8 @@
     {
       "id": "sfx_intro_chime_charge",
       "category": "battle",
-      "gain": 0.42,
-      "duration_ms": 2200,
+      "gain": 0.58,
+      "duration_ms": 1846,
       "tags": [
         "intro",
         "chime",
@@ -1678,8 +2044,8 @@
     {
       "id": "sfx_intro_chime_launch",
       "category": "battle",
-      "gain": 0.9,
-      "duration_ms": 2040,
+      "gain": 0.96,
+      "duration_ms": 2000,
       "tags": [
         "intro",
         "chime",
@@ -1689,42 +2055,51 @@
     {
       "id": "sfx_intro_stasis_seal",
       "category": "battle",
-      "gain": 0.84,
+      "gain": 0.96,
       "tags": [
         "intro",
         "stasis",
         "industrial"
-      ]
+      ],
+      "duration_ms": 2480
     },
     {
       "id": "sfx_intro_stasis_lock",
       "category": "battle",
-      "gain": 0.62,
+      "gain": 0.61,
       "tags": [
         "intro",
         "stasis",
         "lock",
         "pneumatic"
-      ]
+      ],
+      "duration_ms": 2400
     },
     {
       "id": "sfx_intro_shift_buzzer",
       "category": "ui",
-      "gain": 0.82,
+      "gain": 0.92,
       "fade_in_ms": 500,
       "tags": [
         "intro",
         "quota",
         "industrial"
-      ]
+      ],
+      "duration_ms": 1480
+    },
+    {
+      "id": "sfx_w1_cutter_pass",
+      "category": "ui",
+      "gain": 0.55,
+      "duration_ms": 3332
     },
     {
       "id": "sfx_intro_wake_hum",
       "category": "ui",
-      "gain": 0.62,
+      "gain": 0.88,
       "fade_in_ms": 180,
       "fade_out_ms": 400,
-      "duration_ms": 3240,
+      "duration_ms": 3200,
       "tags": [
         "intro",
         "bunk",
@@ -1735,7 +2110,7 @@
       "id": "ui_room_move",
       "category": "ui",
       "priority": 1,
-      "gain": 0.32,
+      "gain": 0.6,
       "fade_in_ms": 0,
       "fade_out_ms": 80,
       "duration_ms": 480
@@ -1744,16 +2119,16 @@
       "id": "ui_click",
       "category": "ui",
       "priority": 0,
-      "gain": 0.7,
+      "gain": 0.88,
       "fade_in_ms": 0,
       "fade_out_ms": 120,
-      "duration_ms": 353
+      "duration_ms": 345
     },
     {
       "id": "ui_confirm",
       "category": "ui",
       "priority": 1,
-      "gain": 0.8,
+      "gain": 0.92,
       "fade_in_ms": 0,
       "fade_out_ms": 150,
       "duration_ms": 800
@@ -1762,7 +2137,7 @@
       "id": "ui_error",
       "category": "ui",
       "priority": 1,
-      "gain": 0.45,
+      "gain": 0.59,
       "fade_in_ms": 0,
       "fade_out_ms": 180,
       "duration_ms": 680
@@ -1771,25 +2146,25 @@
       "id": "ui_back",
       "category": "ui",
       "priority": 0,
-      "gain": 0.65,
+      "gain": 0.88,
       "fade_in_ms": 0,
       "fade_out_ms": 140,
-      "duration_ms": 248
+      "duration_ms": 114
     },
     {
       "id": "quest_new_stinger",
       "category": "ui",
       "priority": 4,
-      "gain": 0.82,
+      "gain": 0.92,
       "fade_in_ms": 0,
       "fade_out_ms": 260,
-      "duration_ms": 1228
+      "duration_ms": 1229
     },
     {
       "id": "quest_complete_stinger",
       "category": "ui",
       "priority": 4,
-      "gain": 0.56,
+      "gain": 0.69,
       "fade_in_ms": 0,
       "fade_out_ms": 360,
       "duration_ms": 2200
@@ -1798,34 +2173,34 @@
       "id": "quest_update_tick",
       "category": "ui",
       "priority": 2,
-      "gain": 0.72,
+      "gain": 0.88,
       "fade_in_ms": 0,
       "fade_out_ms": 140,
-      "duration_ms": 680
+      "duration_ms": 520
     },
     {
       "id": "sfx_bunk_light_on",
       "category": "ui",
       "priority": 3,
-      "gain": 0.82,
+      "gain": 0.92,
       "fade_in_ms": 0,
       "fade_out_ms": 220,
-      "duration_ms": 1182
+      "duration_ms": 413
     },
     {
       "id": "sfx_bunk_light_off",
       "category": "ui",
       "priority": 3,
-      "gain": 0.78,
+      "gain": 0.92,
       "fade_in_ms": 0,
       "fade_out_ms": 180,
-      "duration_ms": 248
+      "duration_ms": 221
     },
     {
       "id": "sfx_terminal_boot",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.52,
+      "gain": 0.58,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 1760
@@ -1834,25 +2209,25 @@
       "id": "sfx_workshop_success",
       "category": "ui",
       "priority": 3,
-      "gain": 1.0,
+      "gain": 0.92,
       "fade_in_ms": 0,
       "fade_out_ms": 220,
-      "duration_ms": 1195
+      "duration_ms": 755
     },
     {
       "id": "sfx_security_lockdown",
       "category": "battle",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.91,
       "fade_in_ms": 0,
       "fade_out_ms": 320,
-      "duration_ms": 1935
+      "duration_ms": 1568
     },
     {
       "id": "sfx_warden_entry",
       "category": "battle",
       "priority": 5,
-      "gain": 0.92,
+      "gain": 1.0,
       "fade_in_ms": 0,
       "fade_out_ms": 380,
       "duration_ms": 2280
@@ -1861,25 +2236,25 @@
       "id": "sfx_chime_splice",
       "category": "battle",
       "priority": 5,
-      "gain": 0.88,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 360,
-      "duration_ms": 2000
+      "duration_ms": 1360
     },
     {
       "id": "sfx_pod_launch",
       "category": "battle",
       "priority": 5,
-      "gain": 0.94,
+      "gain": 0.58,
       "fade_in_ms": 0,
       "fade_out_ms": 420,
-      "duration_ms": 2936
+      "duration_ms": 2480
     },
     {
       "id": "sfx_crash_impact",
       "category": "battle",
       "priority": 5,
-      "gain": 0.96,
+      "gain": 1.0,
       "fade_in_ms": 0,
       "fade_out_ms": 420,
       "duration_ms": 2200
@@ -1888,7 +2263,7 @@
       "id": "sfx_combat_transition_slam",
       "category": "battle",
       "priority": 5,
-      "gain": 1,
+      "gain": 0.97,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 990
@@ -1897,7 +2272,7 @@
       "id": "battle_start",
       "category": "battle",
       "priority": 5,
-      "gain": 0.62,
+      "gain": 0.66,
       "fade_in_ms": 0,
       "fade_out_ms": 400,
       "duration_ms": 1480
@@ -1906,7 +2281,7 @@
       "id": "shield_block",
       "category": "battle",
       "priority": 3,
-      "gain": 0.95,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 140,
       "duration_ms": 880
@@ -1924,10 +2299,10 @@
       "id": "battle_weakness_resolve",
       "category": "battle",
       "priority": 4,
-      "gain": 0.9,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 180,
-      "duration_ms": 880
+      "duration_ms": 808
     },
     {
       "id": "battle_stability_shatter",
@@ -1936,38 +2311,40 @@
       "gain": 1,
       "fade_in_ms": 0,
       "fade_out_ms": 260,
-      "duration_ms": 1280
+      "duration_ms": 1080
     },
     {
       "id": "battle_erosion_warning",
       "category": "battle",
       "priority": 4,
-      "gain": 0.62,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 300,
-      "duration_ms": 1346
+      "duration_ms": 1347
     },
     {
       "id": "victory_fanfare",
       "category": "battle",
       "priority": 5,
-      "gain": 1,
+      "gain": 0.96,
       "fade_in_ms": 60,
-      "fade_out_ms": 600
+      "fade_out_ms": 600,
+      "duration_ms": 3000
     },
     {
       "id": "defeat_sting",
       "category": "battle",
       "priority": 5,
-      "gain": 1,
+      "gain": 0.96,
       "fade_in_ms": 80,
-      "fade_out_ms": 800
+      "fade_out_ms": 800,
+      "duration_ms": 4000
     },
     {
       "id": "ui_title_start",
       "category": "ui",
       "priority": 5,
-      "gain": 0.46,
+      "gain": 0.62,
       "fade_in_ms": 0,
       "fade_out_ms": 400,
       "duration_ms": 2400
@@ -1976,28 +2353,28 @@
       "id": "voice_murmur_female_01",
       "category": "voice",
       "priority": 1,
-      "gain": 0.48,
+      "gain": 0.46,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
-      "duration_ms": 130
+      "duration_ms": 161
     },
     {
       "id": "voice_murmur_female_02",
       "category": "voice",
       "priority": 1,
-      "gain": 0.46,
+      "gain": 0.39,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
-      "duration_ms": 150
+      "duration_ms": 160
     },
     {
       "id": "voice_murmur_female_03",
       "category": "voice",
       "priority": 1,
-      "gain": 0.47,
+      "gain": 0.41,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
-      "duration_ms": 120
+      "duration_ms": 133
     },
     {
       "id": "voice_murmur_female_04",
@@ -2006,243 +2383,247 @@
       "gain": 0.45,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
-      "duration_ms": 160
+      "duration_ms": 186
     },
     {
       "id": "voice_murmur_male_01",
       "category": "voice",
       "priority": 1,
-      "gain": 0.5,
+      "gain": 0.47,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
-      "duration_ms": 140
+      "duration_ms": 155
     },
     {
       "id": "voice_murmur_male_02",
       "category": "voice",
       "priority": 1,
-      "gain": 0.48,
+      "gain": 0.47,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
-      "duration_ms": 160
+      "duration_ms": 183
     },
     {
       "id": "voice_murmur_male_03",
       "category": "voice",
       "priority": 1,
-      "gain": 0.49,
+      "gain": 0.54,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
-      "duration_ms": 130
+      "duration_ms": 158
     },
     {
       "id": "voice_murmur_male_04",
       "category": "voice",
       "priority": 1,
-      "gain": 0.47,
+      "gain": 0.43,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
-      "duration_ms": 170
+      "duration_ms": 182
     },
     {
       "id": "voice_murmur_nova_01",
       "category": "voice",
       "priority": 1,
-      "gain": 0.46,
+      "gain": 0.28,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
-      "duration_ms": 140
+      "duration_ms": 185
     },
     {
       "id": "voice_murmur_nova_02",
       "category": "voice",
       "priority": 1,
-      "gain": 0.45,
+      "gain": 0.28,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
-      "duration_ms": 150
+      "duration_ms": 185
     },
     {
       "id": "voice_murmur_nova_03",
       "category": "voice",
       "priority": 1,
-      "gain": 0.44,
+      "gain": 0.28,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
-      "duration_ms": 130
+      "duration_ms": 185
     },
     {
       "id": "voice_murmur_nova_04",
       "category": "voice",
       "priority": 1,
-      "gain": 0.45,
+      "gain": 0.28,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
-      "duration_ms": 160
+      "duration_ms": 185
     },
     {
       "id": "voice_murmur_orion_01",
       "category": "voice",
       "priority": 1,
-      "gain": 0.49,
+      "gain": 0.28,
       "fade_in_ms": 0,
       "fade_out_ms": 50,
-      "duration_ms": 170
+      "duration_ms": 185
     },
     {
       "id": "voice_murmur_orion_02",
       "category": "voice",
       "priority": 1,
-      "gain": 0.48,
+      "gain": 0.59,
       "fade_in_ms": 0,
       "fade_out_ms": 50,
-      "duration_ms": 180
+      "duration_ms": 185
     },
     {
       "id": "voice_murmur_orion_03",
       "category": "voice",
       "priority": 1,
-      "gain": 0.47,
+      "gain": 0.28,
       "fade_in_ms": 0,
       "fade_out_ms": 50,
-      "duration_ms": 160
+      "duration_ms": 185
     },
     {
       "id": "voice_murmur_orion_04",
       "category": "voice",
       "priority": 1,
-      "gain": 0.48,
+      "gain": 0.28,
       "fade_in_ms": 0,
       "fade_out_ms": 50,
-      "duration_ms": 190
+      "duration_ms": 185
     },
     {
       "id": "voice_murmur_zeke_01",
       "category": "voice",
       "priority": 1,
-      "gain": 0.5,
+      "gain": 0.56,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
-      "duration_ms": 120
+      "duration_ms": 185
     },
     {
       "id": "voice_murmur_zeke_02",
       "category": "voice",
       "priority": 1,
-      "gain": 0.49,
+      "gain": 0.46,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
-      "duration_ms": 130
+      "duration_ms": 185
     },
     {
       "id": "voice_murmur_zeke_03",
       "category": "voice",
       "priority": 1,
-      "gain": 0.48,
+      "gain": 0.45,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
-      "duration_ms": 110
+      "duration_ms": 185
     },
     {
       "id": "voice_murmur_zeke_04",
       "category": "voice",
       "priority": 1,
-      "gain": 0.49,
+      "gain": 0.52,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
-      "duration_ms": 140
+      "duration_ms": 167
     },
     {
       "id": "voice_murmur_gh0st_01",
       "category": "voice",
       "priority": 1,
-      "gain": 0.43,
+      "gain": 0.66,
       "fade_in_ms": 0,
       "fade_out_ms": 35,
-      "duration_ms": 110
+      "duration_ms": 185
     },
     {
       "id": "voice_murmur_gh0st_02",
       "category": "voice",
       "priority": 1,
-      "gain": 0.42,
+      "gain": 0.28,
       "fade_in_ms": 0,
       "fade_out_ms": 35,
-      "duration_ms": 120
+      "duration_ms": 167
     },
     {
       "id": "voice_murmur_gh0st_03",
       "category": "voice",
       "priority": 1,
-      "gain": 0.41,
+      "gain": 0.53,
       "fade_in_ms": 0,
       "fade_out_ms": 35,
-      "duration_ms": 100
+      "duration_ms": 185
     },
     {
       "id": "voice_murmur_gh0st_04",
       "category": "voice",
       "priority": 1,
-      "gain": 0.42,
+      "gain": 0.65,
       "fade_in_ms": 0,
       "fade_out_ms": 35,
-      "duration_ms": 130
+      "duration_ms": 185
     },
     {
       "id": "wpn_nova_laser",
       "category": "battle",
       "priority": 3,
-      "gain": 0.8,
+      "gain": 0.82,
       "fade_in_ms": 0,
-      "fade_out_ms": 100
+      "fade_out_ms": 100,
+      "duration_ms": 800
     },
     {
       "id": "wpn_zeke_punch",
       "category": "battle",
       "priority": 3,
-      "gain": 0.95,
+      "gain": 0.96,
       "fade_in_ms": 0,
-      "fade_out_ms": 100
+      "fade_out_ms": 100,
+      "duration_ms": 600
     },
     {
       "id": "wpn_orion_resonance",
       "category": "battle",
       "priority": 3,
-      "gain": 0.85,
+      "gain": 0.96,
       "fade_in_ms": 0,
-      "fade_out_ms": 120
+      "fade_out_ms": 120,
+      "duration_ms": 878
     },
     {
       "id": "wpn_gh0st_slash",
       "category": "battle",
       "priority": 3,
-      "gain": 0.9,
+      "gain": 0.63,
       "fade_in_ms": 0,
-      "fade_out_ms": 100
+      "fade_out_ms": 100,
+      "duration_ms": 642
     },
     {
       "id": "wpn_nova_resonance_shot",
       "category": "battle",
       "priority": 3,
-      "gain": 0.9,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 110,
-      "duration_ms": 760
+      "duration_ms": 720
     },
     {
       "id": "wpn_zeke_body_impact",
       "category": "battle",
       "priority": 3,
-      "gain": 0.95,
+      "gain": 0.58,
       "fade_in_ms": 0,
       "fade_out_ms": 110,
-      "duration_ms": 600
+      "duration_ms": 812
     },
     {
       "id": "wpn_orion_bowl_resonance",
       "category": "battle",
       "priority": 3,
-      "gain": 0.84,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 140,
       "duration_ms": 1000
@@ -2251,25 +2632,25 @@
       "id": "wpn_gh0st_wire_slash",
       "category": "battle",
       "priority": 3,
-      "gain": 1.0,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 100,
-      "duration_ms": 650
+      "duration_ms": 640
     },
     {
       "id": "sfx_w2_chime_gate",
       "category": "battle",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 300,
-      "duration_ms": 2298
+      "duration_ms": 1595
     },
     {
       "id": "sfx_w2_stasis_release",
       "category": "battle",
       "priority": 5,
-      "gain": 0.88,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 360,
       "duration_ms": 2480
@@ -2278,25 +2659,31 @@
       "id": "sfx_w2_astra_reboot",
       "category": "ui",
       "priority": 4,
-      "gain": 0.86,
+      "gain": 0.92,
       "fade_in_ms": 0,
       "fade_out_ms": 300,
-      "duration_ms": 2105
+      "duration_ms": 2280
     },
     {
       "id": "sfx_w2_astra_launch",
       "category": "battle",
       "priority": 5,
-      "gain": 0.94,
+      "gain": 0.76,
       "fade_in_ms": 0,
       "fade_out_ms": 420,
-      "duration_ms": 2885
+      "duration_ms": 2590
+    },
+    {
+      "id": "sfx_w2_astra_touchdown",
+      "category": "ui",
+      "gain": 0.72,
+      "duration_ms": 2641
     },
     {
       "id": "sfx_w3_shield_anchor",
       "category": "battle",
       "priority": 5,
-      "gain": 0.55,
+      "gain": 0.78,
       "fade_in_ms": 0,
       "fade_out_ms": 300,
       "duration_ms": 2000
@@ -2305,7 +2692,7 @@
       "id": "sfx_w3_elevator_rise",
       "category": "battle",
       "priority": 4,
-      "gain": 0.82,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 320,
       "duration_ms": 2200
@@ -2313,8 +2700,8 @@
     {
       "id": "sfx_intro_chorus_answer",
       "category": "battle",
-      "gain": 0.92,
-      "duration_ms": 4050,
+      "gain": 0.96,
+      "duration_ms": 3980,
       "tags": [
         "intro",
         "chorus",
@@ -2325,25 +2712,25 @@
       "id": "sfx_door_unlock",
       "category": "battle",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 300,
-      "duration_ms": 1187
+      "duration_ms": 653
     },
     {
       "id": "sfx_distant_gate_rumble",
       "category": "ambient",
       "priority": 5,
-      "gain": 0.55,
+      "gain": 0.75,
       "fade_in_ms": 0,
       "fade_out_ms": 500,
-      "duration_ms": 2645
+      "duration_ms": 2403
     },
     {
       "id": "sfx_path_cleared",
       "category": "battle",
       "priority": 5,
-      "gain": 0.62,
+      "gain": 0.95,
       "fade_in_ms": 0,
       "fade_out_ms": 400,
       "duration_ms": 1760
@@ -2352,25 +2739,25 @@
       "id": "sfx_loot_cache",
       "category": "battle",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 300,
-      "duration_ms": 1279
+      "duration_ms": 1271
     },
     {
       "id": "sfx_forage_gather",
       "category": "battle",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 300,
-      "duration_ms": 1058
+      "duration_ms": 1046
     },
     {
       "id": "sfx_datapad_read",
       "category": "battle",
       "priority": 4,
-      "gain": 0.88,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 880
@@ -2379,7 +2766,7 @@
       "id": "sfx_cooking_sizzle",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 2200
@@ -2388,16 +2775,16 @@
       "id": "sfx_tinkering_wrench",
       "category": "battle",
       "priority": 5,
-      "gain": 0.92,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 300,
-      "duration_ms": 1500
+      "duration_ms": 1480
     },
     {
       "id": "sfx_ui_button_click",
       "category": "ui",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.88,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 480
@@ -2406,7 +2793,7 @@
       "id": "sfx_ui_confirm",
       "category": "ui",
       "priority": 5,
-      "gain": 0.48,
+      "gain": 0.72,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 800
@@ -2415,7 +2802,7 @@
       "id": "sfx_ui_cancel",
       "category": "ui",
       "priority": 5,
-      "gain": 0.85,
+      "gain": 0.88,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 419
@@ -2424,7 +2811,7 @@
       "id": "sfx_ui_error",
       "category": "ui",
       "priority": 5,
-      "gain": 0.52,
+      "gain": 0.82,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 880
@@ -2433,16 +2820,16 @@
       "id": "sfx_ui_tab_switch",
       "category": "ui",
       "priority": 5,
-      "gain": 0.85,
+      "gain": 0.88,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 450
+      "duration_ms": 220
     },
     {
       "id": "sfx_ui_equip_item",
       "category": "ui",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.92,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 880
@@ -2451,7 +2838,7 @@
       "id": "sfx_ui_item_pickup",
       "category": "ui",
       "priority": 5,
-      "gain": 0.62,
+      "gain": 0.78,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 1000
@@ -2460,7 +2847,7 @@
       "id": "sfx_door_airlock_open",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 2760
@@ -2469,16 +2856,16 @@
       "id": "sfx_door_airlock_close",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 1771
+      "duration_ms": 1456
     },
     {
       "id": "sfx_terminal_hack_success",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.52,
+      "gain": 0.58,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 2200
@@ -2487,52 +2874,52 @@
       "id": "sfx_loot_crate_open",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 1983
+      "duration_ms": 1984
     },
     {
       "id": "sfx_tape_insert",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 1081
+      "duration_ms": 1055
     },
     {
       "id": "sfx_scavenge_metal",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 1455
+      "duration_ms": 1396
     },
     {
       "id": "sfx_combat_blaster_fire",
       "category": "battle",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 1.0,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 1000
+      "duration_ms": 800
     },
     {
       "id": "sfx_combat_heavy_wrench",
       "category": "battle",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 1080
+      "duration_ms": 680
     },
     {
       "id": "sfx_combat_plasma_arc",
       "category": "battle",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 1480
@@ -2541,19 +2928,19 @@
       "id": "sfx_combat_phase_blade",
       "category": "battle",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 1280
+      "duration_ms": 578
     },
     {
       "id": "sfx_combat_shield_deflect",
       "category": "battle",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 1200
+      "duration_ms": 840
     },
     {
       "id": "sfx_combat_crit_hit",
@@ -2568,7 +2955,7 @@
       "id": "sfx_combat_enemy_screech",
       "category": "battle",
       "priority": 5,
-      "gain": 0.68,
+      "gain": 0.71,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 1760
@@ -2577,7 +2964,7 @@
       "id": "sfx_combat_robot_stomp",
       "category": "battle",
       "priority": 5,
-      "gain": 1.0,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 1760
@@ -2586,7 +2973,7 @@
       "id": "sfx_fishing_cast",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 1360
@@ -2595,7 +2982,7 @@
       "id": "sfx_fishing_splash",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 657
@@ -2604,7 +2991,7 @@
       "id": "sfx_fishing_bite",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 1080
@@ -2613,7 +3000,7 @@
       "id": "sfx_fishing_warning",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.85,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 150,
       "duration_ms": 880
@@ -2622,16 +3009,16 @@
       "id": "sfx_fishing_snap",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 997
+      "duration_ms": 184
     },
     {
       "id": "sfx_fishing_catch",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 1760
@@ -2640,7 +3027,7 @@
       "id": "sfx_arcade_coin_insert",
       "category": "ui",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.92,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 1360
@@ -2649,7 +3036,7 @@
       "id": "sfx_arcade_jump",
       "category": "ui",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.92,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 480
@@ -2658,7 +3045,7 @@
       "id": "sfx_arcade_laser",
       "category": "ui",
       "priority": 5,
-      "gain": 0.55,
+      "gain": 0.59,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 480
@@ -2667,7 +3054,7 @@
       "id": "sfx_arcade_game_over",
       "category": "ui",
       "priority": 5,
-      "gain": 0.5,
+      "gain": 0.55,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 2200
@@ -2676,7 +3063,7 @@
       "id": "sfx_tinkering_ratchet",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 1462
@@ -2685,25 +3072,25 @@
       "id": "sfx_combat_enemy_melee_slash",
       "category": "battle",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 1080
+      "duration_ms": 720
     },
     {
       "id": "sfx_combat_enemy_bite",
       "category": "battle",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 1000
+      "duration_ms": 991
     },
     {
       "id": "sfx_combat_enemy_spit_acid",
       "category": "battle",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 1360
@@ -2712,7 +3099,7 @@
       "id": "sfx_combat_enemy_spore_blast",
       "category": "battle",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 1.0,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 1360
@@ -2721,10 +3108,10 @@
       "id": "sfx_combat_enemy_drone_pulse",
       "category": "battle",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 0.91,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 1200
+      "duration_ms": 880
     },
     {
       "id": "sfx_combat_enemy_heavy_slam",
@@ -2733,13 +3120,13 @@
       "gain": 1.0,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 1480
+      "duration_ms": 1080
     },
     {
       "id": "sfx_combat_enemy_gunshot",
       "category": "battle",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 880
@@ -2748,7 +3135,7 @@
       "id": "sfx_combat_enemy_void_blast",
       "category": "battle",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 1.0,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 1600
@@ -2757,7 +3144,7 @@
       "id": "sfx_combat_enemy_flamethrower",
       "category": "battle",
       "priority": 5,
-      "gain": 0.65,
+      "gain": 0.66,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 1480
@@ -2766,31 +3153,31 @@
       "id": "sfx_rest_chime",
       "category": "ui",
       "priority": 3,
-      "gain": 0.72,
+      "gain": 0.9,
       "duration_ms": 1480
     },
     {
       "id": "voice_murmur_machine_01",
       "category": "voice",
-      "gain": 0.5,
+      "gain": 0.28,
       "duration_ms": 110
     },
     {
       "id": "voice_murmur_machine_02",
       "category": "voice",
-      "gain": 0.5,
+      "gain": 0.28,
       "duration_ms": 110
     },
     {
       "id": "voice_murmur_machine_03",
       "category": "voice",
-      "gain": 0.5,
+      "gain": 0.28,
       "duration_ms": 110
     },
     {
       "id": "voice_murmur_machine_04",
       "category": "voice",
-      "gain": 0.5,
+      "gain": 0.28,
       "duration_ms": 110
     },
     {
@@ -2842,118 +3229,280 @@
       "id": "sfx_skill_shock_arc",
       "category": "battle",
       "priority": 5,
-      "gain": 0.94,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 140,
-      "duration_ms": 890
+      "duration_ms": 840
     },
     {
       "id": "sfx_skill_cryo_freeze",
       "category": "battle",
       "priority": 5,
-      "gain": 0.92,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 160,
-      "duration_ms": 970
+      "duration_ms": 920
     },
     {
       "id": "sfx_skill_plasma_blast",
       "category": "battle",
       "priority": 5,
-      "gain": 0.96,
+      "gain": 1.0,
       "fade_in_ms": 0,
       "fade_out_ms": 180,
-      "duration_ms": 1040
+      "duration_ms": 1000
     },
     {
       "id": "sfx_skill_shockwave_slam",
       "category": "battle",
       "priority": 5,
-      "gain": 0.95,
+      "gain": 0.75,
       "fade_in_ms": 0,
       "fade_out_ms": 180,
-      "duration_ms": 1040
+      "duration_ms": 1000
     },
     {
       "id": "sfx_skill_precision_shot",
       "category": "battle",
       "priority": 5,
-      "gain": 0.92,
+      "gain": 0.72,
       "fade_in_ms": 0,
       "fade_out_ms": 120,
-      "duration_ms": 760
+      "duration_ms": 720
     },
     {
       "id": "sfx_skill_acid_burn",
       "category": "battle",
       "priority": 5,
-      "gain": 0.92,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 150,
-      "duration_ms": 910
+      "duration_ms": 880
     },
     {
       "id": "sfx_skill_source_harmonic",
       "category": "battle",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.63,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 1120
+      "duration_ms": 1080
     },
     {
       "id": "sfx_skill_heal",
       "category": "battle",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 180,
-      "duration_ms": 970
+      "duration_ms": 920
     },
     {
       "id": "sfx_skill_shield_up",
       "category": "battle",
       "priority": 5,
-      "gain": 0.9,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 150,
-      "duration_ms": 890
+      "duration_ms": 840
     },
     {
       "id": "sfx_skill_smoke_cloak",
       "category": "battle",
       "priority": 5,
-      "gain": 0.92,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 150,
-      "duration_ms": 890
+      "duration_ms": 840
     },
     {
       "id": "sfx_skill_power_up",
       "category": "battle",
       "priority": 5,
-      "gain": 0.88,
+      "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 160,
-      "duration_ms": 910
+      "duration_ms": 880
     },
     {
       "id": "sfx_skill_target_scan",
       "category": "battle",
       "priority": 5,
-      "gain": 0.88,
+      "gain": 0.95,
       "fade_in_ms": 0,
       "fade_out_ms": 120,
-      "duration_ms": 760
+      "duration_ms": 720
     },
     {
       "id": "sfx_skill_psionic_silence",
       "category": "battle",
       "priority": 5,
-      "gain": 0.94,
+      "gain": 0.75,
       "fade_in_ms": 0,
       "fade_out_ms": 180,
-      "duration_ms": 1040
+      "duration_ms": 1000
+    },
+    {
+      "id": "sfx_cine_zeke_radio_squelch",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.9,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 3075
+    },
+    {
+      "id": "sfx_cine_dominion_register_seal",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.98,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 3560
+    },
+    {
+      "id": "sfx_cine_elara_cryo_cable",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.98,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 4009
+    },
+    {
+      "id": "sfx_cine_soloist_grid_coil",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.9,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 4400
+    },
+    {
+      "id": "sfx_cine_blue_fire_lone_wake",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.9,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 3394
+    },
+    {
+      "id": "sfx_cine_reunion_three_footsteps",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.9,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 4073
+    },
+    {
+      "id": "wpn_ollie_slingshot",
+      "category": "battle",
+      "priority": 5,
+      "gain": 0.98,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 800
+    },
+    {
+      "id": "sfx_skill_prism_lance",
+      "category": "battle",
+      "priority": 5,
+      "gain": 0.98,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 1000
+    },
+    {
+      "id": "sfx_ui_turn_ready",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.93,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 520
+    },
+    {
+      "id": "sfx_ui_menu_open",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.77,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 470
+    },
+    {
+      "id": "sfx_ui_wall_bump",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.9,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 382
+    },
+    {
+      "id": "sfx_combat_impact_sub",
+      "category": "battle",
+      "priority": 5,
+      "gain": 0.98,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 640
+    },
+    {
+      "id": "sfx_combat_impact_crit_sweetener",
+      "category": "battle",
+      "priority": 5,
+      "gain": 0.93,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 840
+    },
+    {
+      "id": "sfx_step_metal",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.98,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 480
+    },
+    {
+      "id": "sfx_step_stone",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.65,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 433
+    },
+    {
+      "id": "sfx_step_gravel",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.9,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 480
+    },
+    {
+      "id": "sfx_step_water",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.98,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 457
+    },
+    {
+      "id": "sfx_step_foliage",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.83,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 480
     }
   ]
 }

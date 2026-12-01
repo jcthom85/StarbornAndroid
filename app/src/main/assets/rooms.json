@@ -868,15 +868,29 @@
     "description_variants": [
       {
         "requires_milestones": [
+          "ms_w1_mq01_cutter_under_load"
+        ],
+        "background_image": "images/cinematics/w1_cutter_surge_arc_v1.webp",
+        "description": "An arc from the cutter strikes the conduit beneath the bench. The clamp rattles and Jed points to the wall switch. [action:Cut bench power|Cut bench power]."
+      },
+      {
+        "requires_milestones": [
           "ms_w1_mq01_cutter_surge"
         ],
-        "description": "The live cutter test left a black crescent on the clamp. The mining cutter and grounded Flux Liner rest beside Jed's bench under the steady hum of the repaired cold loop."
+        "description": "The bench breaker stands open. A scorch mark runs from the clamp into the conduit under the floor. The terminal on the wall reads CUTTER FAULT 4C-117 // NOVA VANCE."
+      },
+      {
+        "requires_events": [
+          "w1_mq01_patch_flux_liner",
+          "w1_mq01_confirm_governor"
+        ],
+        "description": "The repaired Cryo-Inductor holds at 68%. Jed checks the Flux Liner’s ground strap. The mining cutter is set for the bypass sweep. [action:live cutter test|Run the live cutter test]."
       },
       {
         "requires_state": {
           "cryo_inductor_installed": true
         },
-        "description": "The rebuilt Cryo-Inductor hums at a clean 68% cold loop. Patch the Flux Liner, confirm the mining cutter bypass, then run the live cutter test."
+        "description": "The rebuilt Cryo-Inductor holds at a steady 68%. Ground the Flux Liner and confirm the mining cutter bypass before the live cutter test."
       }
     ],
     "npcs": [],
@@ -912,6 +926,7 @@
         "name": "mining cutter",
         "type": "generic",
         "action_event": "w1_mq01_confirm_governor",
+        "hide_when_milestone": "ms_w1_mq01_cutter_under_load",
         "show_when_milestone": "ms_w1_mq01_cryo_repaired",
         "condition_unmet_message": "Repair the Cryo-Inductor in Tinkering before checking the governor.",
         "unavailable_message": "Repair the Cryo-Inductor in Tinkering before checking the governor.",
@@ -922,6 +937,7 @@
         "name": "Flux Liner",
         "type": "generic",
         "action_event": "w1_mq01_patch_flux_liner",
+        "hide_when_milestone": "ms_w1_mq01_cutter_under_load",
         "show_when_milestone": "ms_w1_mq01_cryo_repaired",
         "condition_unmet_message": "Repair the Cryo-Inductor first, then ground the Flux Liner.",
         "unavailable_message": "Repair the Cryo-Inductor first, then ground the Flux Liner.",
@@ -935,7 +951,14 @@
         "show_when_milestone": "ms_w1_mq01_cryo_repaired",
         "hide_when_state": "cutter_surge_complete",
         "condition_unmet_message": "Repair the Cryo-Inductor, ground the Flux Liner and confirm the mining cutter bypass before testing.",
-        "unavailable_message": "Repair the Cryo-Inductor, ground the Flux Liner and confirm the mining cutter bypass before testing."
+        "unavailable_message": "Repair the Cryo-Inductor, ground the Flux Liner and confirm the mining cutter bypass before testing.",
+        "hide_when_milestone": "ms_w1_mq01_cutter_under_load"
+      },
+      {
+        "name": "Cut bench power",
+        "type": "generic",
+        "action_event": "w1_mq01_cut_test_power",
+        "show_when_event_available": true
       }
     ]
   },
@@ -15078,7 +15101,7 @@
         "forbidden_milestones": [
           "ms_w2_mq03_complete"
         ],
-        "description": "The aligned rings carry pressure safely around the memory shell beside the quiet ring console. The pod occupant is awake. Return west to Stasis Chamber to talk to him and open the separate Bridge cradle."
+        "description": "The rings carry pressure around the memory shell. Through the window, the pod stands open. Go west to the Stasis Chamber and talk to the man inside."
       },
       {
         "requires_milestones": [
@@ -15090,7 +15113,7 @@
         "forbidden_milestones": [
           "ms_w2_mq03_complete"
         ],
-        "description": "The three concentric stasis rings turn in a stable pattern now. The ring console is ready for Nova to release the stasis sequence."
+        "description": "Coolant is steady, but the pod is still under pressure. A warning lamp blinks above the [action:ring console|ring console]."
       },
       {
         "requires_milestones": [
@@ -16068,20 +16091,20 @@
     "id": "astra_bridge",
     "environmental_effects": [
       {
-        "id": "console_glow",
-        "preset": "light.gentle_pulse",
-        "intensity": 0.12,
-        "region": {
-          "x": 0.24,
-          "y": 0.25,
-          "width": 0.49,
-          "height": 0.24
-        },
+        "id": "bridge_ambient",
+        "preset": "legacy.industrial"
+      },
+      {
+        "id": "guidance_warning",
+        "preset": "astra_guidance_warning",
+        "requires_milestones": [
+          "ms_w2_astra_departure_in_flight"
+        ],
         "emitters": [
           {
-            "x": 0.48,
-            "y": 0.39,
-            "angle_degrees": -90
+            "x": 0.55,
+            "y": 0.63,
+            "radius": 0.13
           }
         ]
       }
@@ -16107,12 +16130,34 @@
         "name": "nav console",
         "type": "generic",
         "action_event": "astra_nav_console",
-        "condition_unmet_message": "The atmospheric route map is online. Inter-world travel will unlock as destinations and the Astra flight systems become available."
+        "condition_unmet_message": "The atmospheric route map is online. Inter-world travel will unlock as destinations and the Astra flight systems become available.",
+        "hide_when_milestone": "ms_w2_astra_departure_in_flight"
       },
       {
         "name": "Chime",
         "type": "generic",
-        "action_event": "astra_chime_archive"
+        "action_event": "astra_chime_archive",
+        "hide_when_milestone": "ms_w2_astra_departure_in_flight"
+      },
+      {
+        "name": "Guidance display",
+        "type": "generic",
+        "action_event": "w2_mq05_read_guidance",
+        "show_when_event_available": true,
+        "hide_when_milestone": "ms_w2_astra_departure_route_ready"
+      },
+      {
+        "name": "Ask Orion",
+        "type": "generic",
+        "action_event": "w2_mq05_ask_orion_route",
+        "show_when_event_available": true,
+        "hide_when_milestone": "ms_w2_astra_departure_route_ready"
+      },
+      {
+        "name": "Take us down",
+        "type": "generic",
+        "action_event": "w2_mq05_commit_descent",
+        "show_when_event_available": true
       }
     ],
     "npc_presence": [
@@ -16124,6 +16169,21 @@
       }
     ],
     "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_w2_astra_departure_in_flight",
+          "ms_w2_astra_departure_route_ready"
+        ],
+        "background_image": "images/cinematics/w2_astra_bridge_crew_v1.png",
+        "description": "Zeke holds the Astra on the manual bus. Below the streetlights, a service lane drops through a gap in the towers. Gh0st steadies Orion by the harness. [action:Take us down|Take us down] at the console when the gap comes into view."
+      },
+      {
+        "requires_milestones": [
+          "ms_w2_astra_departure_in_flight"
+        ],
+        "background_image": "images/cinematics/w2_astra_bridge_crew_v1.png",
+        "description": "A red guidance lamp cuts through the amber glow. The yoke twists toward a climb, straight into the Spire's scanners. Zeke fights the controls. [action:Guidance display|Check the guidance display] or [action:Ask Orion|ask Orion for a lower route]."
+      },
       {
         "requires_milestones": [
           "ms_w4_engine_stolen"

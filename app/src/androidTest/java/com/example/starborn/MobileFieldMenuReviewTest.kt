@@ -139,7 +139,7 @@ class MobileFieldMenuReviewTest {
             CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
                 StarbornTheme {
                     ModernFieldMenu(MenuTab.FIELD_KIT, null, PartyStatusUi(), null, "125 credits",
-                        rememberScrollState(), true, false, accent,
+                        scroll = rememberScrollState(), tinkerTutorial = true, gearTutorial = false, roomAccent = accent,
                         onSelectTab = {}, onSelectMember = {}, onBack = {}, onSave = {}, onClose = {}) {
                         val ready = step == TinkeringTutorialStep.SYNTHESIZE
                         ModernTinkerWorkbench(

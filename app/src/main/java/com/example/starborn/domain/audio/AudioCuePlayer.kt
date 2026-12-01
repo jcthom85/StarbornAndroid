@@ -16,13 +16,20 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.RawResourceDataSource
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import com.example.starborn.core.platform.AudioDriver
+import java.nio.ByteBuffer
 import java.util.EnumMap
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 
 private const val TAG = "AudioCuePlayer"
@@ -42,8 +49,99 @@ private data class PendingShortCue(
 private data class ActiveShortStream(
     val streamId: Int,
     val baseGain: Float,
+    val pan: Float,
     val loop: Boolean
 )
+
+private fun stereoPanGains(pan: Float): Pair<Float, Float> {
+    val p = pan.coerceIn(-1f, 1f)
+    if (kotlin.math.abs(p) < 0.005f) return 1f to 1f
+    val angle = (p + 1.0) * (Math.PI / 4.0)
+    // Normalized so center pan (0f) = 1.0f, full hard pan = 1.0f without clipping SoundPool [0..1]
+    val root2 = 1.41421356
+    val left = (cos(angle) * root2).toFloat().coerceIn(0f, 1f)
+    val right = (sin(angle) * root2).toFloat().coerceIn(0f, 1f)
+    return left to right
+}
+
+/**
+ * Click-free 2-pole (-12 dB/oct) warm analog RC low-pass filter for real-time menu,
+ * stasis, and low-HP muffling on streaming ExoPlayer decks.
+ */
+@OptIn(UnstableApi::class)
+private class WarmLowPassAudioProcessor : BaseAudioProcessor() {
+    @Volatile
+    var muffleAmount: Float = 0f
+
+    private var currentAlpha: Float = 1f
+    private var z1 = FloatArray(2)
+    private var z2 = FloatArray(2)
+
+    override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
+        return if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT &&
+            inputAudioFormat.channelCount in 1..2 &&
+            inputAudioFormat.sampleRate > 0
+        ) {
+            inputAudioFormat
+        } else {
+            AudioProcessor.AudioFormat.NOT_SET
+        }
+    }
+
+    override fun queueInput(inputBuffer: ByteBuffer) {
+        val remaining = inputBuffer.remaining()
+        if (remaining == 0) return
+        val out = replaceOutputBuffer(remaining)
+        val muffle = muffleAmount.coerceIn(0f, 1f)
+        val sr = inputAudioFormat.sampleRate.toFloat().coerceAtLeast(8000f)
+        val channels = inputAudioFormat.channelCount.coerceIn(1, 2)
+
+        val targetAlpha = if (muffle <= 0.002f) {
+            1f
+        } else {
+            // Exponentially sweep cutoff from 18,000 Hz down to 860 Hz
+            val cutoffHz = 18000f * (860f / 18000f).pow(muffle)
+            val rc = (2.0 * Math.PI * cutoffHz / sr).toFloat()
+            (rc / (rc + 1f)).coerceIn(0.03f, 1f)
+        }
+
+        if (muffle <= 0.002f && currentAlpha >= 0.996f) {
+            out.put(inputBuffer)
+            out.flip()
+            return
+        }
+
+        val gainTrim = 1f - 0.16f * muffle
+        while (inputBuffer.remaining() >= channels * 2) {
+            currentAlpha += (targetAlpha - currentAlpha) * 0.0022f
+            val a = currentAlpha
+            for (ch in 0 until channels) {
+                val sample = inputBuffer.short.toFloat()
+                val s1 = z1[ch] + a * (sample - z1[ch])
+                val s2 = z2[ch] + a * (s1 - z2[ch])
+                z1[ch] = s1
+                z2[ch] = s2
+                val scaled = (s2 * gainTrim).toInt().coerceIn(-32768, 32767)
+                out.putShort(scaled.toShort())
+            }
+        }
+        if (inputBuffer.hasRemaining()) {
+            out.put(inputBuffer)
+        }
+        out.flip()
+    }
+
+    override fun onFlush() {
+        z1.fill(0f)
+        z2.fill(0f)
+    }
+
+    override fun onReset() {
+        z1.fill(0f)
+        z2.fill(0f)
+        currentAlpha = 1f
+    }
+}
 
 /**
  * Wall-clock gain ramp driven by [SystemClock.uptimeMillis] rather than Android's [ValueAnimator],
@@ -116,13 +214,50 @@ class AudioCuePlayer(
         .setMaxStreams(16)
         .build()
 
+    private val musicLowPassProcessor = WarmLowPassAudioProcessor()
+    private val standbyMusicLowPassProcessor = WarmLowPassAudioProcessor()
+
     /**
      * Disable ExoPlayer's internal per-player audio focus handling so that dual-deck
      * music crossfades (musicPlayer + standbyMusicPlayer) never steal focus from each
      * other and hard-pause the outgoing deck mid-fade. AudioFocus is managed once at
      * the AudioCuePlayer level below.
      */
-    private fun createMusicExoPlayer(): ExoPlayer = ExoPlayer.Builder(context)
+    private fun createMusicExoPlayer(processor: WarmLowPassAudioProcessor): ExoPlayer {
+        val renderersFactory = object : DefaultRenderersFactory(context) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean
+            ): AudioSink {
+                return DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .setAudioProcessors(arrayOf(processor))
+                    .build()
+            }
+        }
+        return ExoPlayer.Builder(context, renderersFactory)
+            .setAudioAttributes(
+                androidx.media3.common.AudioAttributes.Builder()
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .setUsage(C.USAGE_GAME)
+                    .build(),
+                /* handleAudioFocus = */ false
+            )
+            .build()
+            .apply {
+                addListener(object : Player.Listener {
+                    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                        if (mediaItemCount > 1 && currentMediaItemIndex == mediaItemCount - 1) {
+                            repeatMode = Player.REPEAT_MODE_ONE
+                        }
+                    }
+                })
+            }
+    }
+
+    private fun createAmbientExoPlayer(): ExoPlayer = ExoPlayer.Builder(context)
         .setAudioAttributes(
             androidx.media3.common.AudioAttributes.Builder()
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -141,16 +276,6 @@ class AudioCuePlayer(
             })
         }
 
-    private fun createAmbientExoPlayer(): ExoPlayer = ExoPlayer.Builder(context)
-        .setAudioAttributes(
-            androidx.media3.common.AudioAttributes.Builder()
-                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                .setUsage(C.USAGE_GAME)
-                .build(),
-            /* handleAudioFocus = */ false
-        )
-        .build()
-
     private fun createStingerExoPlayer(): ExoPlayer = ExoPlayer.Builder(context)
         .setAudioAttributes(
             androidx.media3.common.AudioAttributes.Builder()
@@ -162,9 +287,13 @@ class AudioCuePlayer(
         .build()
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var musicPlayer: ExoPlayer = createMusicExoPlayer()
-    private var standbyMusicPlayer: ExoPlayer = createMusicExoPlayer()
+    private var musicPlayer: ExoPlayer = createMusicExoPlayer(musicLowPassProcessor)
+    private var standbyMusicPlayer: ExoPlayer = createMusicExoPlayer(standbyMusicLowPassProcessor)
     private var outgoingMusicAnimator: MonotonicAudioRamp? = null
+    private var transientDuckAnimator: MonotonicAudioRamp? = null
+    private var muffleAnimator: MonotonicAudioRamp? = null
+    private var transientMusicDuckMultiplier: Float = 1f
+    private var currentMuffleAmount: Float = 0f
     private var stingerPlayer: ExoPlayer? = null
     private var stingerCueId: String? = null
     private var stingerType: AudioCueType = AudioCueType.UI
@@ -297,7 +426,7 @@ class AudioCuePlayer(
     }
 
     private fun effectiveMusicVolume(gain: Float): Float =
-        (gain * userMusicGain * focusDuckMultiplier).coerceIn(0f, 1f)
+        (gain * userMusicGain * focusDuckMultiplier * transientMusicDuckMultiplier).coerceIn(0f, 1f)
 
     private fun effectiveAmbientVolume(gain: Float): Float {
         val coexistenceTrim = if (currentMusicCue != null) AMBIENT_UNDER_MUSIC_SCALE else 1f
@@ -338,8 +467,82 @@ class AudioCuePlayer(
                 is AudioCommand.Stop -> stopCommand(command)
                 is AudioCommand.Duck -> scheduleGain(command.type, command.gain, command.fadeMs)
                 is AudioCommand.Restore -> scheduleGain(command.type, 1f, command.fadeMs)
+                is AudioCommand.TransientDuck -> triggerTransientDuck(command)
+                is AudioCommand.SetMuffle -> scheduleMuffle(command.amount, command.fadeMs)
             }
         }
+    }
+
+    private fun triggerTransientDuck(command: AudioCommand.TransientDuck) {
+        if (command.type != AudioCueType.MUSIC) return
+        val targetDip = command.duckGain.coerceIn(0.25f, 1f)
+        // Keep the deeper of any already-active transient dip
+        val startMult = transientMusicDuckMultiplier
+        val dipTarget = minOf(startMult, targetDip)
+        transientDuckAnimator?.cancel()
+        val attackMs = command.attackMs.coerceIn(5L, 80L)
+        val releaseMs = command.releaseMs.coerceIn(40L, 800L)
+        val totalMs = attackMs + releaseMs
+        val attackFrac = attackMs.toFloat() / totalMs.toFloat()
+        val anim = MonotonicAudioRamp(
+            handler = mainHandler,
+            durationMs = totalMs,
+            onUpdate = { frac ->
+                transientMusicDuckMultiplier = if (frac <= attackFrac) {
+                    val t = (frac / attackFrac.coerceAtLeast(0.001f)).coerceIn(0f, 1f)
+                    startMult + (dipTarget - startMult) * t
+                } else {
+                    val t = ((frac - attackFrac) / (1f - attackFrac).coerceAtLeast(0.001f)).coerceIn(0f, 1f)
+                    val curve = sin(t.toDouble() * Math.PI / 2.0).toFloat()
+                    dipTarget + (1f - dipTarget) * curve
+                }
+                musicPlayer.volume = effectiveMusicVolume(musicGain)
+            },
+            onEnd = { ramp ->
+                if (transientDuckAnimator === ramp) transientDuckAnimator = null
+                transientMusicDuckMultiplier = 1f
+                musicPlayer.volume = effectiveMusicVolume(musicGain)
+            },
+            onCancel = { ramp ->
+                if (transientDuckAnimator === ramp) transientDuckAnimator = null
+            }
+        )
+        transientDuckAnimator = anim
+        anim.start()
+    }
+
+    private fun scheduleMuffle(targetAmount: Float, fadeMs: Long) {
+        val clamped = targetAmount.coerceIn(0f, 1f)
+        muffleAnimator?.cancel()
+        muffleAnimator = null
+        val start = currentMuffleAmount
+        if (fadeMs <= 0L || kotlin.math.abs(clamped - start) < 0.005f) {
+            currentMuffleAmount = clamped
+            musicLowPassProcessor.muffleAmount = clamped
+            standbyMusicLowPassProcessor.muffleAmount = clamped
+            return
+        }
+        val anim = MonotonicAudioRamp(
+            handler = mainHandler,
+            durationMs = fadeMs,
+            onUpdate = { frac ->
+                val v = (start + (clamped - start) * frac).coerceIn(0f, 1f)
+                currentMuffleAmount = v
+                musicLowPassProcessor.muffleAmount = v
+                standbyMusicLowPassProcessor.muffleAmount = v
+            },
+            onEnd = { ramp ->
+                if (muffleAnimator === ramp) muffleAnimator = null
+                currentMuffleAmount = clamped
+                musicLowPassProcessor.muffleAmount = clamped
+                standbyMusicLowPassProcessor.muffleAmount = clamped
+            },
+            onCancel = { ramp ->
+                if (muffleAnimator === ramp) muffleAnimator = null
+            }
+        )
+        muffleAnimator = anim
+        anim.start()
     }
 
     private fun playCommand(command: AudioCommand.Play) {
@@ -489,14 +692,17 @@ class AudioCuePlayer(
             else -> 1
         }
         val pitchRate = command.pitch.coerceIn(0.5f, 2.0f)
-        val streamId = soundPool.play(soundId, scaledGain, scaledGain, streamPriority, loopMode, pitchRate)
+        val (panL, panR) = stereoPanGains(command.pan)
+        val leftGain = (scaledGain * panL).coerceIn(0f, 1f)
+        val rightGain = (scaledGain * panR).coerceIn(0f, 1f)
+        val streamId = soundPool.play(soundId, leftGain, rightGain, streamPriority, loopMode, pitchRate)
         if (streamId == 0) {
             queuePendingShort(soundId, type, cueId, command)
             return
         }
         activeShortStreams.compute(key) { _, existing ->
             val list = existing ?: mutableListOf()
-            list += ActiveShortStream(streamId = streamId, baseGain = baseGain, loop = command.loop)
+            list += ActiveShortStream(streamId = streamId, baseGain = baseGain, pan = command.pan, loop = command.loop)
             while (list.size > MAX_TRACKED_STREAMS_PER_CUE) {
                 list.removeAt(0)
             }
@@ -516,12 +722,13 @@ class AudioCuePlayer(
             soundPool.stop(stream.streamId)
             return
         }
+        val (panL, panR) = stereoPanGains(stream.pan)
         val animator = MonotonicAudioRamp(
             handler = mainHandler,
             durationMs = fadeMs,
             onUpdate = { frac ->
                 val v = (startVol * (1f - frac)).coerceIn(0f, 1f)
-                soundPool.setVolume(stream.streamId, v, v)
+                soundPool.setVolume(stream.streamId, (v * panL).coerceIn(0f, 1f), (v * panR).coerceIn(0f, 1f))
             },
             onEnd = {
                 streamFadeAnimators.remove(stream.streamId)
@@ -538,6 +745,8 @@ class AudioCuePlayer(
 
     private fun userGainForShort(type: AudioCueType): Float = when (type) {
         AudioCueType.VOICE -> userVoiceGain
+        AudioCueType.UI -> userSfxGain * 0.68f
+        AudioCueType.BATTLE -> userSfxGain * 0.80f
         else -> userSfxGain
     }
 
@@ -682,7 +891,8 @@ class AudioCuePlayer(
             handler = mainHandler,
             durationMs = fadeMs,
             onUpdate = { frac ->
-                val curve = cos(frac.toDouble() * Math.PI / 2.0).toFloat()
+                val halfCos = 0.5 * (1.0 + cos(frac.toDouble() * Math.PI))
+                val curve = (halfCos * halfCos).toFloat()
                 outgoingDeck.volume = (startVol * curve).coerceIn(0f, 1f)
             },
             onEnd = { ramp ->
@@ -722,8 +932,49 @@ class AudioCuePlayer(
         val player = ambientPlayers.getOrPut(cueId) { createAmbientExoPlayer() }
         player.volume = 0f
         player.stop()
-        player.setMediaItem(MediaItem.fromUri(uri))
-        player.repeatMode = if (command.loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+        val loopStartMs = command.loopStartMs?.coerceAtLeast(0L)
+        val loopEndMs = command.loopEndMs?.takeIf { it > (loopStartMs ?: 0L) }
+        if (command.loop && ((loopStartMs ?: 0L) > 0L || loopEndMs != null)) {
+            val ls = loopStartMs ?: 0L
+            val le = loopEndMs ?: C.TIME_END_OF_SOURCE
+            if (ls > 0L) {
+                val introItem = MediaItem.Builder()
+                    .setUri(uri)
+                    .setClippingConfiguration(
+                        MediaItem.ClippingConfiguration.Builder()
+                            .setStartPositionMs(0L)
+                            .setEndPositionMs(ls)
+                            .build()
+                    )
+                    .build()
+                val loopItem = MediaItem.Builder()
+                    .setUri(uri)
+                    .setClippingConfiguration(
+                        MediaItem.ClippingConfiguration.Builder()
+                            .setStartPositionMs(ls)
+                            .setEndPositionMs(le)
+                            .build()
+                    )
+                    .build()
+                player.setMediaItems(listOf(introItem, loopItem))
+                player.repeatMode = Player.REPEAT_MODE_OFF
+            } else {
+                val loopItem = MediaItem.Builder()
+                    .setUri(uri)
+                    .setClippingConfiguration(
+                        MediaItem.ClippingConfiguration.Builder()
+                            .setStartPositionMs(0L)
+                            .setEndPositionMs(le)
+                            .build()
+                    )
+                    .build()
+                player.setMediaItem(loopItem)
+                player.repeatMode = Player.REPEAT_MODE_ONE
+            }
+        } else {
+            player.setMediaItem(MediaItem.fromUri(uri))
+            player.repeatMode = if (command.loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+        }
         val baseGain = command.gain.coerceIn(0f, 1f)
         ambientBaseGains[cueId] = baseGain
         val targetVol = effectiveAmbientVolume(baseGain * ambientGain)
@@ -935,7 +1186,8 @@ class AudioCuePlayer(
                     streams.forEach { stream ->
                         if (!streamFadeAnimators.containsKey(stream.streamId)) {
                             val scaled = (stream.baseGain * clamped * userGain).coerceIn(0f, 1f)
-                            soundPool.setVolume(stream.streamId, scaled, scaled)
+                            val (panL, panR) = stereoPanGains(stream.pan)
+                            soundPool.setVolume(stream.streamId, (scaled * panL).coerceIn(0f, 1f), (scaled * panR).coerceIn(0f, 1f))
                         }
                     }
                 }
@@ -1112,8 +1364,9 @@ class AudioCuePlayer(
                 val layerGain = layerGains[key.first] ?: 1f
                 streams.forEach { stream ->
                     if (!streamFadeAnimators.containsKey(stream.streamId)) {
-                        val scaled = (stream.baseGain * layerGain * userSfxGain).coerceIn(0f, 1f)
-                        soundPool.setVolume(stream.streamId, scaled, scaled)
+                        val scaled = (stream.baseGain * layerGain * userGainForShort(key.first)).coerceIn(0f, 1f)
+                        val (panL, panR) = stereoPanGains(stream.pan)
+                        soundPool.setVolume(stream.streamId, (scaled * panL).coerceIn(0f, 1f), (scaled * panR).coerceIn(0f, 1f))
                     }
                 }
             }
@@ -1131,7 +1384,8 @@ class AudioCuePlayer(
                 streams.forEach { stream ->
                     if (!streamFadeAnimators.containsKey(stream.streamId)) {
                         val scaled = (stream.baseGain * layerGain * userVoiceGain).coerceIn(0f, 1f)
-                        soundPool.setVolume(stream.streamId, scaled, scaled)
+                        val (panL, panR) = stereoPanGains(stream.pan)
+                        soundPool.setVolume(stream.streamId, (scaled * panL).coerceIn(0f, 1f), (scaled * panR).coerceIn(0f, 1f))
                     }
                 }
             }
@@ -1152,18 +1406,8 @@ class AudioCuePlayer(
     }
 
     private fun performHapticPulse() {
-        if (!hapticsEnabled) return
-        val vibrator = vibrator ?: return
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator.vibrate(VibrationEffect.createOneShot(32L, VibrationEffect.DEFAULT_AMPLITUDE))
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(32L)
-            }
-        } catch (t: Throwable) {
-            Log.w(TAG, "Failed to trigger haptic feedback", t)
-        }
+        if (!hapticsEnabled || userSfxGain <= 0.001f) return
+        com.example.starborn.ui.haptics.Haptics.lightImpact(context, intensity = 0.72f, enabledOverride = hapticsEnabled)
     }
 
     override fun execute(command: AudioCommand) {

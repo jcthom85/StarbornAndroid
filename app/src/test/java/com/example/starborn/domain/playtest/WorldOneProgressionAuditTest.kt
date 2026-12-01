@@ -61,20 +61,30 @@ class WorldOneProgressionAuditTest {
 
     @Test fun `cutter test refuses missing parts without consuming event then permits retry`() {
         val store = GameSessionStore().apply {
+            setRoom("workshop_floor")
             startQuest("w1_mq01")
             listOf("use_tinkering_table", "patch_flux_liner", "confirm_governor_bypass").forEach {
                 setQuestTaskCompleted("w1_mq01", it, true)
             }
         }
-        val event = events.single { it.id == "w1_mq01_cutter_surge" }
-        var scenes = 0
-        val manager = EventManager(listOf(event), store, EventHooks(onPlayCinematic = { _, _ -> scenes++ }))
+        val cutterEvents = events.filter { it.id in setOf("w1_mq01_cutter_surge", "w1_mq01_cut_test_power") }
+        val scenes = linkedMapOf<String, () -> Unit>()
+        val manager = EventManager(cutterEvents, store, EventHooks(onPlayCinematic = { id, done ->
+            scenes[requireNotNull(id)] = done
+        }))
         manager.handleTrigger("player_action", EventPayload.Action("w1_mq01_cutter_surge"))
-        assertFalse(event.id in store.state.value.completedEvents)
-        assertEquals(0, scenes)
+        assertFalse("w1_mq01_cutter_surge" in store.state.value.completedEvents)
+        assertTrue(scenes.isEmpty())
         store.setInventory(mapOf("functional_cryo_inductor" to 1))
         manager.handleTrigger("player_action", EventPayload.Action("w1_mq01_cutter_surge"))
-        assertEquals(1, scenes)
+        assertEquals(setOf("scene_cutter_sweep"), scenes.keys)
+        assertFalse("ms_w1_mq01_cutter_under_load" in store.state.value.completedMilestones)
+        manager.handleTrigger("player_action", EventPayload.Action("w1_mq01_cut_test_power"))
+        assertEquals(setOf("scene_cutter_sweep"), scenes.keys)
+        scenes.getValue("scene_cutter_sweep").invoke()
+        assertTrue("ms_w1_mq01_cutter_under_load" in store.state.value.completedMilestones)
+        manager.handleTrigger("player_action", EventPayload.Action("w1_mq01_cut_test_power"))
+        assertEquals(setOf("scene_cutter_sweep", "scene_cutter_surge"), scenes.keys)
     }
 
     @Test fun `relic cinematic resumes followup after restore`() {

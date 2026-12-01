@@ -26,8 +26,8 @@ class IntroCinematicAssetIntegrityTest {
         assertEquals("illustrated", intro.presentation)
         assertEquals(true, intro.skippable)
         assertEquals("amb_intro_containment_pressure", intro.ambientCue)
-        assertEquals(10, steps.size)
-        assertTrue(steps.sumOf { it.durationSeconds ?: 0.0 } in 30.0..42.0)
+        assertEquals(11, steps.size)
+        assertTrue(steps.sumOf { it.durationSeconds ?: 0.0 } in 58.0..72.0)
 
         val completeCopy = steps.joinToString("\n") { it.text.orEmpty() }
         listOf(
@@ -53,19 +53,25 @@ class IntroCinematicAssetIntegrityTest {
         assertEquals("pull_down", interactiveSteps[1].interaction?.kind)
         assertEquals("PULL DOWN TO SEAL STASIS", interactiveSteps[1].interaction?.prompt)
         assertEquals("cryo_frost", interactiveSteps[1].interaction?.effectStyle)
-        assertEquals(true, interactiveSteps[1].interaction?.duckMusicOnHold)
+        assertTrue(interactiveSteps[1].interaction?.duckMusicOnHold != true)
 
         val beastIndex = steps.indexOfFirst { it.imagePath?.contains("beast_strike") == true }
-        val stillnessStep = steps[beastIndex - 1]
-        assertEquals("Stasis seal must hold a quiet frozen stillness beat before the beast strikes", "auto", stillnessStep.advanceMode)
-        assertEquals("silence", stillnessStep.musicCue)
-        assertTrue("Frozen stillness beat should breathe for ~2s before impact", (stillnessStep.durationSeconds ?: 0.0) in 1.8..2.6)
+        val sealIndex = steps.indexOf(interactiveSteps[1])
+        val sealedBeats = steps.subList(sealIndex + 1, beastIndex)
+        assertEquals(2, sealedBeats.size)
+        val (lock, stillness) = sealedBeats
+        assertTrue(sealedBeats.all { it.advanceMode == "auto" && it.captionStyle == "none" && it.musicCue == null })
+        assertEquals("sfx_intro_stasis_lock", lock.audioCue)
+        assertEquals(null, stillness.audioCue)
+        assertTrue(stillness.imagePath.orEmpty().contains("stasis_stillness"))
+        assertTrue("Hold a distinct shot before impact", (stillness.durationSeconds ?: 0.0) in 4.5..5.5)
+        assertTrue("Allow the lock and stillness to play for at least 6.5s", sealedBeats.sumOf { it.durationSeconds ?: 0.0 } >= 6.5)
 
         val beastStrikeStep = steps.single { it.imagePath?.contains("beast_strike") == true }
         assertEquals("none", beastStrikeStep.captionStyle)
         assertEquals("auto", beastStrikeStep.advanceMode)
         assertEquals("sfx_intro_beast_strike", beastStrikeStep.audioCue)
-        assertEquals("silence", beastStrikeStep.musicCue)
+        assertEquals(null, beastStrikeStep.musicCue)
         val titleCard = steps.single { it.imagePath?.contains("intro_title_wordmark") == true }
         assertEquals("The prologue must land on the title card", "none", titleCard.captionStyle)
         assertEquals("The title card must close intro_prologue before waking in Nova's bunk", titleCard, steps.last())
@@ -79,8 +85,26 @@ class IntroCinematicAssetIntegrityTest {
             "The title card asset must exist in the asset pack: $titleCardPath",
             File("../world_assets/src/main/assets/$titleCardPath").isFile
         )
-        assertEquals("music_intro_title_sting", titleCard.musicCue)
-        assertEquals("music_intro_sector9_loop", steps.first().musicCue)
+        assertTrue(
+            "The widescreen cosmic title backdrop must exist in world_assets",
+            File("../world_assets/src/main/assets/images/cinematics/intro_title_space_backdrop.webp").isFile
+        )
+        assertTrue(
+            "The portrait cosmic title backdrop must exist in world_assets",
+            File("../world_assets/src/main/assets/images/cinematics/intro_title_space_backdrop_portrait.webp").isFile
+        )
+        assertTrue(
+            "The title card must hold long enough for the full Nova motif stinger and decay tail",
+            (titleCard.durationSeconds ?: 0.0) >= 28.8
+        )
+        assertEquals("music_intro_nova_wordmark", titleCard.musicCue)
+        val titleLeadIn = steps[steps.lastIndex - 1]
+        assertEquals(null, titleLeadIn.imagePath)
+        assertEquals(null, titleLeadIn.musicCue)
+        assertTrue(File("../world_assets/src/main/assets/audio/music_intro_nova_wordmark.wav").isFile)
+        assertEquals("music_intro_prologue_pressure", steps.first().musicCue)
+        assertTrue(steps.subList(1, steps.lastIndex).all { it.musicCue.isNullOrBlank() })
+        assertTrue(File("../world_assets/src/main/assets/audio/music_intro_prologue_pressure.wav").isFile)
         val sunoLoopWav = File("../world_assets/src/main/assets/audio/music_intro_sector9_loop.wav")
         assertTrue(
             "Suno Sector 9 looping WAV must exist in world_assets",
@@ -101,7 +125,7 @@ class IntroCinematicAssetIntegrityTest {
         assertTrue("The redundant Shift System card should remain removed", steps.none { it.speaker == "SHIFT SYSTEM" })
         assertTrue("The prologue should cut directly into the bunk", !completeCopy.contains("Nova got"))
         val fadeIn = scenes.single { it.id == "new_game_fade_in" }.steps.orEmpty().filterNotNull().single()
-        assertEquals("sfx_intro_wake_hum", fadeIn.audioCue)
+        assertEquals(null, fadeIn.audioCue)
         assertTrue(
             "The wake-up fade must stay deliberate without feeling stalled",
             (fadeIn.durationSeconds ?: 0.0) in 3.5..6.0
@@ -146,13 +170,15 @@ class IntroCinematicAssetIntegrityTest {
 
         assertTrue(
             "The cold open should carry at least five distinct panels, found ${panelSeconds.size}",
-            panelSeconds.size >= 5
+            panelSeconds.size >= 9
         )
-        val hog = panelSeconds.maxByOrNull { it.value }
+        val storyPanelSeconds = panelSeconds.filterKeys { !it.contains("intro_title_wordmark") }
+        val storyTotalSeconds = storyPanelSeconds.values.sum()
+        val hog = storyPanelSeconds.maxByOrNull { it.value }
         assertTrue(
-            "No single panel should hold more than 35% of the intro; ${hog?.key} holds " +
-                "${"%.0f".format(100.0 * (hog?.value ?: 0.0) / totalSeconds)}%",
-            (hog?.value ?: 0.0) / totalSeconds <= 0.35
+            "No single story panel should hold more than 35% of the cold-open story beats; ${hog?.key} holds " +
+                "${"%.0f".format(100.0 * (hog?.value ?: 0.0) / storyTotalSeconds)}%",
+            (hog?.value ?: 0.0) / storyTotalSeconds <= 0.35
         )
         val beastStep = steps.single { it.imagePath?.contains("beast_strike") == true }
         val shortest = steps.filter { !it.imagePath.isNullOrBlank() }.minOf { it.durationSeconds ?: 0.0 }
@@ -187,10 +213,33 @@ class IntroCinematicAssetIntegrityTest {
         }
 
         val w2Awakening = illustrated.single { it.id == "scene_w2_orion_awakening" }
-        val unsealStep = w2Awakening.steps.orEmpty().filterNotNull().first()
-        assertEquals("interact", unsealStep.advanceMode)
-        assertEquals("swipe_up", unsealStep.interaction?.kind)
-        assertEquals("SWIPE UP TO UNSEAL STASIS", unsealStep.interaction?.prompt)
-        assertEquals("cryo_thaw", unsealStep.interaction?.effectStyle)
+        val releaseShots = w2Awakening.steps.orEmpty().filterNotNull()
+        assertEquals(2, releaseShots.size)
+        assertTrue(releaseShots.all { it.advanceMode == "auto" && it.interaction == null })
+        assertTrue(releaseShots.sumOf { it.durationSeconds ?: 0.0 } in 10.5..12.0)
+        assertEquals("music_intro_sector9_loop", releaseShots.first().musicCue)
+        assertEquals(null, releaseShots.last().musicCue)
+        assertTrue(requireNotNull(releaseShots.last().musicGain) in 0.4f..0.7f)
+        assertEquals("images/cinematics/w2_orion_awakening_brace_v3.png", releaseShots.last().imagePath)
+        assertTrue(File("../world_assets/src/main/assets/${releaseShots.last().imagePath}").isFile)
+
+        val cutterSweep = illustrated.single { it.id == "scene_cutter_sweep" }.steps.orEmpty().single()
+        assertEquals("sfx_w1_cutter_pass", cutterSweep?.audioCue)
+        assertTrue(File("src/main/res/raw/sfx_w1_cutter_pass.wav").isFile)
+        assertTrue(cutterSweep?.imagePath.orEmpty().startsWith("images/cinematics/"))
+        assertTrue(File("../world_assets/src/main/assets/${cutterSweep?.imagePath}").isFile)
+
+        val descent = illustrated.single { it.id == "scene_w2_astra_descent" }
+        val touchdown = descent.steps.orEmpty().filterNotNull().last()
+        assertTrue(touchdown.imagePath.orEmpty().contains("touchdown"))
+        assertTrue(touchdown.text.orEmpty().contains("We're down."))
+        assertEquals("sfx_w2_astra_touchdown", touchdown.audioCue)
+        assertTrue(File("src/main/res/raw/sfx_w2_astra_touchdown.wav").isFile)
+        assertTrue(descent.steps.orEmpty().none { it?.audioCue == "sfx_crash_impact" })
+        assertTrue(File("../world_assets/src/main/assets/${touchdown.imagePath}").isFile)
+        listOf("scene_cutter_sweep", "scene_cutter_surge", "scene_w2_orion_awakening",
+            "scene_w2_astra_departure", "scene_w2_astra_descent").forEach { id ->
+            assertEquals(id, true, illustrated.single { it.id == id }.fadeOnExit)
+        }
     }
 }
