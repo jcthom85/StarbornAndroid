@@ -9109,6 +9109,8 @@ internal fun IllustratedCinematicOverlay(
 
     val suppressAmbientForStep = state.step.musicCue.equals("silence", ignoreCase = true) ||
         state.step.imagePath?.contains("intro_title_wordmark") == true ||
+        state.step.imagePath?.contains("stasis_stillness") == true ||
+        state.step.imagePath?.contains("beast_strike") == true ||
         state.step.imagePath?.contains("intro_v2_00_sealed_sky") == true ||
         state.step.imagePath?.contains("intro_v2_08_the_pit") == true ||
         (state.step.imagePath.isNullOrBlank() && state.backdrop == CinematicBackdrop.BLACK)
@@ -10434,11 +10436,11 @@ private fun AnimatedStarbornTitleCard(
     val backdropDriftYDp = lerp(12f, -9f, p)
 
     // Dramatic slow wordmark emergence (3.2s -> 10.2s) after the cosmos has begun waking,
-    // and slow dissolve back into the starfield (21.5s -> 28.0s) alongside the dying reverb.
+    // and slow dissolve back into the starfield (21.5s -> 26.8s) so the solitary O-star lingers after.
     val rawEnter = ((p - 0.110f) / 0.240f).coerceIn(0f, 1f)
     val smoothEnter = rawEnter * rawEnter * (3f - 2f * rawEnter)
     val wordmarkEnter = Math.pow(smoothEnter.toDouble(), 1.35).toFloat()
-    val rawExit = ((p - 0.736f) / 0.224f).coerceIn(0f, 1f)
+    val rawExit = ((p - 0.736f) / 0.182f).coerceIn(0f, 1f)
     val wordmarkExit = 1f - (rawExit * rawExit * (3f - 2f * rawExit))
     val wordmarkAlpha = (wordmarkEnter * wordmarkExit).coerceIn(0f, 1f)
     val logoScale = lerp(0.94f, 1.045f, smoothProgress)
@@ -10449,8 +10451,7 @@ private fun AnimatedStarbornTitleCard(
 
     BoxWithConstraints(
         modifier = modifier
-            .background(Color(0xFF02040A))
-            .graphicsLayer { alpha = contentAlpha },
+            .background(Color(0xFF02040A)),
         contentAlignment = Alignment.Center
     ) {
         val isPortrait = maxHeight > maxWidth * 1.05f
@@ -10475,6 +10476,7 @@ private fun AnimatedStarbornTitleCard(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
+                    alpha = contentAlpha
                     scaleX = backdropScale
                     scaleY = backdropScale
                     translationX = backdropDriftXDp.dp.toPx()
@@ -10482,7 +10484,7 @@ private fun AnimatedStarbornTitleCard(
                 }
         )
 
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        Canvas(modifier = Modifier.fillMaxSize().graphicsLayer { alpha = contentAlpha }) {
             val cx = size.width * 0.5f
             val cy = size.height * 0.47f
             val maxDim = maxOf(size.width, size.height)
@@ -10689,11 +10691,12 @@ private fun AnimatedStarbornTitleCard(
                 }
             }
 
-            // Beat 6 (17.6s..22.8s): Expanding climax light sweep originating ONLY when ready to expand!
+            // Beat 6 (17.6s..22.8s): Symmetric expanding climax light sweep centered on screen width
+            // so left and right wings extend equally through both sides of STARBORN.
             if (!suppressFlashes && p in 0.602f..0.785f && wordmarkAlpha > 0.02f) {
                 val expandT = FastOutSlowInEasing.transform(((p - 0.602f) / 0.125f).coerceIn(0f, 1f))
                 val fadeEnv = kotlin.math.sin((((p - 0.602f) / 0.183f).coerceIn(0f, 1f) * Math.PI)).toFloat()
-                val flareHalfW = size.width * 0.62f * expandT
+                val flareHalfW = size.width * 0.56f * expandT
                 if (flareHalfW > 2f) {
                     val flareAlpha = (0.50f * fadeEnv * auraPulse * wordmarkAlpha).coerceIn(0f, 0.52f)
                     drawLine(
@@ -10705,11 +10708,11 @@ private fun AnimatedStarbornTitleCard(
                                 Color(0xFF7BE8FF).copy(alpha = flareAlpha * 0.80f),
                                 Color.Transparent
                             ),
-                            startX = starX - flareHalfW,
-                            endX = starX + flareHalfW
+                            startX = cx - flareHalfW,
+                            endX = cx + flareHalfW
                         ),
-                        start = Offset(starX - flareHalfW, starY),
-                        end = Offset(starX + flareHalfW, starY),
+                        start = Offset(cx - flareHalfW, starY),
+                        end = Offset(cx + flareHalfW, starY),
                         strokeWidth = 2.4.dp.toPx()
                     )
                 }
@@ -10722,7 +10725,6 @@ private fun AnimatedStarbornTitleCard(
                 .widthIn(max = logoMaxWidthDp)
                 .aspectRatio(650f / 203f)
                 .graphicsLayer {
-                    alpha = wordmarkAlpha
                     scaleX = logoScale
                     scaleY = logoScale
                     translationY = logoOffsetYDp.dp.toPx()
@@ -10732,40 +10734,48 @@ private fun AnimatedStarbornTitleCard(
                 painter = wordmarkPainter,
                 contentDescription = "Starborn",
                 contentScale = ContentScale.FillBounds,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = wordmarkAlpha * contentAlpha }
             )
 
             // Foreground '+' glint locked 1:1 to the exact measured 4-point star inside the "O"
-            // of intro_title_wordmark.webp (norm 0.6326, 0.4976).
-            if (!suppressFlashes && wordmarkAlpha > 0.02f) {
+            // (norm 0.6326, 0.4976). Ignites at the 20s climax, pulses on the 24.4s grace chime,
+            // and lingers alone in the dark after the STARBORN letters fade out before winking out.
+            if (!suppressFlashes && p >= 0.595f) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val starX = size.width * 0.6326f
                     val starY = size.height * 0.4976f
 
-                    val climaxGlint = if (p in 0.595f..0.770f) {
+                    val igniteIn = FastOutSlowInEasing.transform(((p - 0.595f) / 0.085f).coerceIn(0f, 1f))
+                    val climaxPeak = if (p in 0.595f..0.770f) {
                         kotlin.math.sin(((p - 0.595f) / 0.175f) * Math.PI).toFloat()
                     } else 0f
-                    val graceChimeGlint = if (p in 0.822f..0.888f) {
-                        kotlin.math.sin(((p - 0.822f) / 0.066f) * Math.PI).toFloat() * 0.82f
+                    val gracePulse = if (p in 0.822f..0.888f) {
+                        kotlin.math.sin(((p - 0.822f) / 0.066f) * Math.PI).toFloat() * 0.35f
                     } else 0f
-                    val glint = maxOf(climaxGlint, graceChimeGlint)
+                    val solitaryHold = 0.58f + 0.42f * climaxPeak + gracePulse
+                    val rawStarExit = ((p - 0.905f) / 0.088f).coerceIn(0f, 1f)
+                    val starFadeOut = 1f - (rawStarExit * rawStarExit * (3f - 2f * rawStarExit))
+                    val glint = (igniteIn * solitaryHold * starFadeOut).coerceIn(0f, 1f)
+
                     if (glint > 0.01f) {
-                        val armH = (16f + 22f * glint).dp.toPx()
-                        val armV = (12f + 16f * glint).dp.toPx()
+                        val armH = (12f + 26f * glint).dp.toPx()
+                        val armV = (9f + 19f * glint).dp.toPx()
                         drawCircle(
                             brush = Brush.radialGradient(
-                                0.0f to Color.White.copy(alpha = 0.85f * glint),
-                                0.45f to Color(0xFFFFE6A3).copy(alpha = 0.42f * glint),
+                                0.0f to Color.White.copy(alpha = 0.88f * glint),
+                                0.45f to Color(0xFFFFE6A3).copy(alpha = 0.44f * glint),
                                 1.0f to Color.Transparent,
                                 center = Offset(starX, starY),
-                                radius = (14f + 12f * glint).dp.toPx()
+                                radius = (12f + 14f * glint).dp.toPx()
                             ),
-                            radius = (14f + 12f * glint).dp.toPx(),
+                            radius = (12f + 14f * glint).dp.toPx(),
                             center = Offset(starX, starY)
                         )
                         drawLine(
                             brush = Brush.horizontalGradient(
-                                listOf(Color.Transparent, Color.White.copy(alpha = 0.88f * glint), Color.Transparent),
+                                listOf(Color.Transparent, Color.White.copy(alpha = 0.90f * glint), Color.Transparent),
                                 startX = starX - armH,
                                 endX = starX + armH
                             ),
@@ -10775,7 +10785,7 @@ private fun AnimatedStarbornTitleCard(
                         )
                         drawLine(
                             brush = Brush.verticalGradient(
-                                listOf(Color.Transparent, Color(0xFFFFE8AD).copy(alpha = 0.82f * glint), Color.Transparent),
+                                listOf(Color.Transparent, Color(0xFFFFE8AD).copy(alpha = 0.84f * glint), Color.Transparent),
                                 startY = starY - armV,
                                 endY = starY + armV
                             ),

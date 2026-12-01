@@ -2447,6 +2447,7 @@ class ExplorationController(
             lastCinematicMusicStepKey = null
             if (cinematicMusicActive) {
                 cinematicMusicActive = false
+                emitAudioCommands(listOf(AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 0f, fadeMs = 0L)))
                 // Hand the music layer back to the room. Without this the cold open's title theme
                 // kept playing straight through the wake-up fade and into Nova's dark bunk: room
                 // audio is applied once during load, before the cinematic runs, so the bunk's
@@ -2461,9 +2462,25 @@ class ExplorationController(
         lastCinematicMusicStepKey = stepKey
         val step = playback.scene.steps.getOrNull(playback.stepIndex) ?: return
 
-        // Begin a smooth 3.0-second perceptual fade-out of the Sector 9 breach score 1.4s into
-        // the Beast Strike so it melts naturally into dark silence across the post-strike pause
-        // instead of stopping abruptly when the Starborn logo appears.
+        // Diegetic "Cut the sound. Seal me in." beat: as the stasis pod locks shut (Step 6),
+        // muffle the intense breach score behind the cryo glass and drop it into vacuum silence
+        // so the 5.0s frozen stillness and subsequent Beast Strike shatter out of pin-drop quiet.
+        if (playback.scene.id == "intro_prologue" && step.audioCue == "sfx_intro_stasis_lock") {
+            prologueMusicFadeJob?.cancel()
+            prologueMusicFadeJob = null
+            emitAudioCommands(
+                listOf(AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 1.0f, fadeMs = 420L)) +
+                    audioRouter.commandsForCinematicMusic(
+                        cueId = "silence",
+                        gain = null,
+                        fadeInMs = 0L,
+                        fadeOutMs = 1_450L
+                    )
+            )
+            return
+        }
+
+        // Fallback fade-out if a test or debug jump lands directly on Beast Strike or the black lead-in.
         if (playback.scene.id == "intro_prologue" && step.audioCue == "sfx_intro_beast_strike") {
             prologueMusicFadeJob?.cancel()
             prologueMusicFadeJob = viewModelScope.launch(dispatchers.main) {
@@ -2474,7 +2491,7 @@ class ExplorationController(
                         cueId = "silence",
                         gain = null,
                         fadeInMs = 0L,
-                        fadeOutMs = 3_000L
+                        fadeOutMs = 2_800L
                     )
                 )
             }
@@ -2500,11 +2517,13 @@ class ExplorationController(
                     )
                 )
             }
+            emitAudioCommands(listOf(AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 0f, fadeMs = 0L)))
             return
         }
         prologueMusicFadeJob?.cancel()
         prologueMusicFadeJob = null
         if (step.musicCue.isNullOrBlank() && step.musicGain == null) return
+        emitAudioCommands(listOf(AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 0f, fadeMs = 0L)))
         cinematicMusicActive = true
         if (step.musicCue == "music_intro_nova_wordmark" && _uiState.value.forceBlackScreen) {
             novaIntroBridgeActive = true

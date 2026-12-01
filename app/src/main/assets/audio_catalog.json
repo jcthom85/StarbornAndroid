@@ -796,12 +796,12 @@
       "title": "Sector 9 Containment Pressure",
       "category": "cinematic",
       "loop": true,
-      "gain": 0.64,
-      "fade_in_ms": 1500,
-      "fade_out_ms": 2800,
-      "duration_ms": 32295,
-      "loop_start_ms": 2712,
-      "loop_end_ms": 27451
+      "gain": 0.88,
+      "fade_in_ms": 1400,
+      "fade_out_ms": 1450,
+      "duration_ms": 48799,
+      "loop_start_ms": 7070,
+      "loop_end_ms": 42383
     },
     {
       "id": "music_intro_sector9_loop",
