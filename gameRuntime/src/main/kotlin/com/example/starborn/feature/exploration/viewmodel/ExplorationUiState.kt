@@ -308,8 +308,17 @@ data class CinematicStepUi(
     val voiceCue: String? = null,
     val musicCue: String? = null,
     val fadeOutSeconds: Double? = null,
-    val captionStyle: com.example.starborn.domain.cinematic.CinematicCaptionStyle = com.example.starborn.domain.cinematic.CinematicCaptionStyle.NARRATION
-)
+    val captionStyle: com.example.starborn.domain.cinematic.CinematicCaptionStyle = com.example.starborn.domain.cinematic.CinematicCaptionStyle.NARRATION,
+    val advanceMode: com.example.starborn.domain.cinematic.CinematicAdvanceMode = com.example.starborn.domain.cinematic.CinematicAdvanceMode.DEFAULT,
+    val vfx: List<String> = emptyList(),
+    val interaction: com.example.starborn.domain.cinematic.CinematicInteraction? = null
+) {
+    fun resolvedAdvanceMode(): com.example.starborn.domain.cinematic.CinematicAdvanceMode = when {
+        interaction != null -> com.example.starborn.domain.cinematic.CinematicAdvanceMode.INTERACT
+        advanceMode != com.example.starborn.domain.cinematic.CinematicAdvanceMode.DEFAULT -> advanceMode
+        else -> com.example.starborn.domain.cinematic.CinematicAdvanceMode.AUTO
+    }
+}
 
 data class DialogueUi(
     val line: com.example.starborn.domain.model.DialogueLine,

@@ -30,5 +30,10 @@ class CinematicModelsTest {
             CinematicCaptionStyle.NONE,
             CinematicCaptionStyle.fromRaw("none", CinematicStepType.NARRATION)
         )
+        assertEquals(CinematicAdvanceMode.TAP, CinematicAdvanceMode.fromRaw("tap"))
+        assertEquals(CinematicAdvanceMode.INTERACT, CinematicAdvanceMode.fromRaw("interact"))
+        assertEquals(CinematicInteractionKind.HOLD, CinematicInteractionKind.fromRaw("hold"))
+        assertEquals(CinematicInteractionEffect.CRYO_FROST, CinematicInteractionEffect.fromRaw("cryo_frost"))
+        assertEquals(listOf("ash_snow", "breach_sparks"), parseCinematicVfxTags("ash_snow, breach_sparks"))
     }
 }

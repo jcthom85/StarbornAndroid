@@ -1,11 +1,13 @@
 package com.example.starborn.desktop.ui
 
 import com.example.starborn.shared.ui.typewriterText
-import com.example.starborn.ui.cinematic.rememberCinematicAdvance
+import com.example.starborn.ui.cinematic.*
 
 import androidx.compose.animation.core.*
 import androidx.compose.animation.core.Animatable as CoreAnimatable
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -202,28 +204,19 @@ private fun DesktopStandardCinematicOverlay(
                 .padding(start = 28.dp, end = 28.dp, bottom = 48.dp)
                 .widthIn(max = 760.dp)
                 .fillMaxWidth(),
-            color = Color(0xFF060B14).copy(alpha = 0.96f),
-            shape = RoundedCornerShape(24.dp),
-            border = BorderStroke(
-                1.2.dp,
-                Brush.linearGradient(
-                    listOf(
-                        accentColor.copy(alpha = 0.45f),
-                        accentColor.copy(alpha = 0.12f),
-                        accentColor.copy(alpha = 0.30f)
-                    )
-                )
-            ),
+            color = CarbonCinemaDesign.gunmetal,
+            shape = CarbonCinemaDesign.slateShape,
+            border = BorderStroke(1.dp, CarbonCinemaDesign.steelBorder),
             shadowElevation = 16.dp
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 28.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                CinematicAccentBar(accentColor)
+                CinematicAccentBar(CarbonCinemaDesign.brass)
                 Text(
                     text = typewriterText(text, revealed),
-                    color = Color.White.copy(alpha = 0.94f),
+                    color = CarbonCinemaDesign.ivory.copy(alpha = 0.94f),
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontStyle = FontStyle.Italic,
                         lineHeight = 28.sp,
@@ -235,9 +228,9 @@ private fun DesktopStandardCinematicOverlay(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = advanceOrReveal) { Text("Continue") }
+                    TextButton(onClick = advanceOrReveal) { Text("Continue ▸", color = CarbonCinemaDesign.brass) }
                     if (state.skippable) {
-                        TextButton(onClick = onSkip) { Text("Skip") }
+                        TextButton(onClick = onSkip) { Text("Skip", color = CarbonCinemaDesign.muted) }
                     }
                 }
             }
@@ -268,17 +261,60 @@ fun DesktopIllustratedCinematicOverlay(
     val disableFlashes = userSettings.disableFlashes
     val stepKey = "${state.sceneId}_${state.stepIndex}"
     val advanceOnce = rememberCinematicAdvance(state.sceneId, state.stepIndex, onAdvance)
+    val advanceMode = state.step.resolvedAdvanceMode()
+    val interaction = state.step.interaction
     // Capture the previous step once, before updating its replacement's visible transform.
     val lastRenderedFrame = remember(state.sceneId) { mutableStateOf<RenderedCinematicFrame?>(null) }
     val outgoing = remember(stepKey) { lastRenderedFrame.value }
     val durationMs = ((state.step.durationSeconds ?: 4.0) * 1000.0).toLong().coerceAtLeast(500L)
-    val waitsForTextReveal = state.step.captionStyle == CinematicCaptionStyle.DIALOGUE ||
-        state.step.captionStyle == CinematicCaptionStyle.NARRATION
+    val waitsForTextReveal = state.step.text.isNotBlank() && (
+        state.step.captionStyle == CinematicCaptionStyle.DIALOGUE ||
+            state.step.captionStyle == CinematicCaptionStyle.NARRATION ||
+            (advanceMode == CinematicAdvanceMode.TAP && state.step.captionStyle == CinematicCaptionStyle.SUBTITLE)
+        )
     var captionRevealFinished by remember(stepKey) { mutableStateOf(!waitsForTextReveal) }
     var revealAllRequest by remember(stepKey) { mutableIntStateOf(0) }
+    var isPointerPressed by remember(stepKey) { mutableStateOf(false) }
+    var isKeyPressed by remember(stepKey) { mutableStateOf(false) }
+    val isInteractionPressed = isPointerPressed || isKeyPressed
+    var interactionProgress by remember(stepKey) { mutableFloatStateOf(0f) }
+    var interactionCompleted by remember(stepKey) { mutableStateOf(false) }
+    var rawParallaxX by remember(stepKey) { mutableFloatStateOf(0f) }
+    var rawParallaxY by remember(stepKey) { mutableFloatStateOf(0f) }
+    val smoothParallaxX by animateFloatAsState(
+        targetValue = if (disableScreenshake) 0f else rawParallaxX,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        label = "desktop_cinema_parallax_x"
+    )
+    val smoothParallaxY by animateFloatAsState(
+        targetValue = if (disableScreenshake) 0f else rawParallaxY,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        label = "desktop_cinema_parallax_y"
+    )
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(stepKey) {
+        if (advanceMode != CinematicAdvanceMode.AUTO) {
+            runCatching { focus.requestFocus() }
+        }
+    }
 
     state.preloadImages.forEach { imagePath ->
         rememberAssetPainter(imagePath, fallback = ColorPainter(Color.Black), async = true)
+    }
+
+    val sceneHasHoldDucking = remember(state.sceneId) { state.step.interaction?.duckMusicOnHold == true }
+    var duckedByHold by remember(state.sceneId) { mutableStateOf(false) }
+    DisposableEffect(state.sceneId, services) {
+        onDispose {
+            if (duckedByHold || sceneHasHoldDucking) {
+                services.audioDriver.executeAll(
+                    listOf(
+                        AudioCommand.Restore(AudioCueType.MUSIC, fadeMs = 180L),
+                        AudioCommand.Restore(AudioCueType.AMBIENT, fadeMs = 180L)
+                    )
+                )
+            }
+        }
     }
 
     val suppressAmbientForStep = state.step.musicCue.equals("silence", ignoreCase = true) ||
@@ -305,21 +341,23 @@ fun DesktopIllustratedCinematicOverlay(
         }
     }
 
+    fun calibratedDesktopCinematicCueGain(cue: String): Float = when (cue) {
+        "sfx_intro_door_buckle" -> 0.34f
+        "sfx_intro_door_collapse" -> 0.46f
+        "sfx_intro_chime_charge" -> 0.30f
+        "sfx_intro_chime_launch" -> 0.56f
+        "sfx_intro_chorus_answer" -> 0.54f
+        "sfx_intro_stasis_seal" -> 0.54f
+        "sfx_intro_stasis_lock" -> 0.42f
+        "sfx_intro_beast_strike" -> 0.68f
+        "sfx_intro_wake_hum" -> 0.82f
+        else -> 1.0f
+    }
+
     LaunchedEffect(stepKey, services) {
         state.step.audioCue?.takeIf { it.isNotBlank() }?.let { cue ->
-            val cueGain = when (cue) {
-                "sfx_intro_door_buckle" -> 0.34f
-                "sfx_intro_door_collapse" -> 0.46f
-                "sfx_intro_chime_launch" -> 0.56f
-                "sfx_intro_chorus_answer" -> 0.54f
-                "sfx_intro_stasis_seal" -> 0.58f
-                "sfx_intro_stasis_lock" -> 0.38f
-                "sfx_intro_beast_strike" -> 0.68f
-                "sfx_intro_wake_hum" -> 0.82f
-                else -> 1.0f
-            }
             services.audioDriver.executeAll(
-                listOf(AudioCommand.Play(AudioCueType.UI, cue, loop = false, fadeMs = 0L, gain = cueGain))
+                listOf(AudioCommand.Play(AudioCueType.UI, cue, loop = false, fadeMs = 0L, gain = calibratedDesktopCinematicCueGain(cue)))
             )
         }
         state.step.voiceCue?.takeIf { it.isNotBlank() }?.let { cue ->
@@ -336,9 +374,20 @@ fun DesktopIllustratedCinematicOverlay(
         .coerceIn(0L, durationMs)
     var contentDimmed by remember(stepKey) { mutableStateOf(false) }
 
-    LaunchedEffect(stepKey, durationMs, foreground) {
-        if (foreground) {
+    LaunchedEffect(stepKey, durationMs, foreground, advanceMode) {
+        if (foreground && advanceMode == CinematicAdvanceMode.AUTO) {
             delay((durationMs - fadeOutMs).coerceAtLeast(0L))
+            if (fadeOutMs > 0L) {
+                contentDimmed = true
+                delay(fadeOutMs)
+            }
+            advanceOnce()
+        }
+    }
+
+    LaunchedEffect(stepKey, advanceMode, captionRevealFinished, userSettings.autoAdvanceDialogue, foreground) {
+        if (foreground && advanceMode == CinematicAdvanceMode.TAP && captionRevealFinished && userSettings.autoAdvanceDialogue) {
+            delay(1600L)
             if (fadeOutMs > 0L) {
                 contentDimmed = true
                 delay(fadeOutMs)
@@ -775,22 +824,227 @@ fun DesktopIllustratedCinematicOverlay(
         }
     }
 
-    val effectiveTranslationX = if (disableScreenshake) 0f else (driftX + impactShakeX.value)
-    val effectiveTranslationY = if (disableScreenshake) 0f else (driftY + impactShakeY.value)
+    val breathAngle by rememberInfiniteTransition(label = "desktop_cinema_breath").animateFloat(
+        initialValue = 0f,
+        targetValue = (2.0 * kotlin.math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(durationMillis = 7600, easing = LinearEasing), RepeatMode.Restart),
+        label = "desktop_breath_angle"
+    )
+    val isLivingStep = advanceMode != CinematicAdvanceMode.AUTO && !isAnimatedTitleCard
+    val breathScale = if (isLivingStep && !disableScreenshake) {
+        1f + 0.006f * kotlin.math.sin(breathAngle.toDouble()).toFloat() + interactionProgress * 0.036f
+    } else 1f
+    val breathOffsetX = if (isLivingStep && !disableScreenshake) {
+        with(density) { (kotlin.math.sin(breathAngle.toDouble()).toFloat() * 3.5f).dp.toPx() }
+    } else 0f
+    val breathOffsetY = if (isLivingStep && !disableScreenshake) {
+        with(density) { (kotlin.math.cos((breathAngle * 0.7f).toDouble()).toFloat() * 2.6f).dp.toPx() }
+    } else 0f
+    val holdTremorX = if (isInteractionPressed && interactionProgress > 0.05f && !disableScreenshake) {
+        with(density) { (kotlin.math.sin((breathAngle * 42f).toDouble()).toFloat() * interactionProgress * 2.1f).dp.toPx() }
+    } else 0f
+
+    val effectiveScale = scale * breathScale
+    val effectiveTranslationX = if (disableScreenshake) 0f else (driftX + impactShakeX.value + breathOffsetX + smoothParallaxX + holdTremorX)
+    val effectiveTranslationY = if (disableScreenshake) 0f else (driftY + impactShakeY.value + breathOffsetY + smoothParallaxY)
 
     SideEffect {
         lastRenderedFrame.value = RenderedCinematicFrame(
             imagePath = state.step.imagePath,
-            scale = scale,
+            scale = effectiveScale,
             translationX = effectiveTranslationX,
             translationY = effectiveTranslationY,
             alpha = contentAlpha
         )
     }
+
+    val desktopScope = rememberCoroutineScope()
+    val advanceOrReveal: () -> Unit = {
+        if (waitsForTextReveal && !captionRevealFinished) {
+            revealAllRequest += 1
+        } else if (fadeOutMs > 0L && !contentDimmed) {
+            contentDimmed = true
+            desktopScope.launch {
+                delay(fadeOutMs)
+                requestAdvance()
+            }
+        } else {
+            requestAdvance()
+        }
+    }
+
+    val completeDesktopInteraction: () -> Unit = {
+        if (!interactionCompleted && interaction != null) {
+            interactionCompleted = true
+            interactionProgress = 1f
+            isPointerPressed = false
+            isKeyPressed = false
+            interaction.startAudioCue?.takeIf { it.isNotBlank() }?.let { startCue ->
+                services.audioDriver.executeAll(listOf(AudioCommand.Stop(AudioCueType.UI, startCue, fadeMs = 60L)))
+            }
+            interaction.completeAudioCue?.takeIf { it.isNotBlank() }?.let { doneCue ->
+                services.audioDriver.executeAll(
+                    listOf(AudioCommand.Play(AudioCueType.UI, doneCue, loop = false, fadeMs = 0L, gain = calibratedDesktopCinematicCueGain(doneCue)))
+                )
+            }
+            if (!disableFlashes) {
+                desktopScope.launch {
+                    impactFlash.snapTo(0.46f)
+                    impactFlash.animateTo(0f, animationSpec = tween(durationMillis = 240, easing = LinearEasing))
+                }
+            }
+            requestAdvance()
+        }
+    }
+
+    LaunchedEffect(stepKey, isInteractionPressed, interaction) {
+        if (interaction == null || interaction.kind != CinematicInteractionKind.HOLD || interactionCompleted) {
+            return@LaunchedEffect
+        }
+        val holdSec = interaction.holdSeconds.toFloat().coerceAtLeast(0.35f)
+        if (isInteractionPressed) {
+            interaction.startAudioCue?.takeIf { it.isNotBlank() }?.let { startCue ->
+                services.audioDriver.executeAll(
+                    listOf(AudioCommand.Play(AudioCueType.UI, startCue, loop = false, fadeMs = 0L, gain = calibratedDesktopCinematicCueGain(startCue)))
+                )
+            }
+            var lastNanos = withFrameNanos { it }
+            var duckAccumMs = 999f
+            while (isInteractionPressed && !interactionCompleted) {
+                val now = withFrameNanos { it }
+                val dt = ((now - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.08f)
+                lastNanos = now
+                interactionProgress = (interactionProgress + dt / holdSec).coerceIn(0f, 1f)
+                if (interaction.duckMusicOnHold) {
+                    duckAccumMs += dt * 1000f
+                    if (duckAccumMs >= 60f) {
+                        duckAccumMs = 0f
+                        duckedByHold = true
+                        val targetMusicGain = cinematicLerp(0.95f, 0.14f, interactionProgress)
+                        val targetAmbGain = cinematicLerp(0.95f, 0.10f, interactionProgress)
+                        services.audioDriver.executeAll(
+                            listOf(
+                                AudioCommand.Duck(AudioCueType.MUSIC, gain = targetMusicGain, fadeMs = 55L),
+                                AudioCommand.Duck(AudioCueType.AMBIENT, gain = targetAmbGain, fadeMs = 55L)
+                            )
+                        )
+                    }
+                }
+                if (interactionProgress >= 1f) {
+                    completeDesktopInteraction()
+                    return@LaunchedEffect
+                }
+            }
+        } else if (interactionProgress > 0f && !interactionCompleted) {
+            interaction.startAudioCue?.takeIf { it.isNotBlank() }?.let { startCue ->
+                services.audioDriver.executeAll(listOf(AudioCommand.Stop(AudioCueType.UI, startCue, fadeMs = 90L)))
+            }
+            if (interaction.duckMusicOnHold && duckedByHold) {
+                duckedByHold = false
+                services.audioDriver.executeAll(
+                    listOf(
+                        AudioCommand.Restore(AudioCueType.MUSIC, fadeMs = 240L),
+                        AudioCommand.Restore(AudioCueType.AMBIENT, fadeMs = 240L)
+                    )
+                )
+            }
+            var lastNanos = withFrameNanos { it }
+            while (!isInteractionPressed && interactionProgress > 0f && !interactionCompleted) {
+                val now = withFrameNanos { it }
+                val dt = ((now - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.08f)
+                lastNanos = now
+                interactionProgress = (interactionProgress - dt * 2.2f).coerceIn(0f, 1f)
+            }
+        }
+    }
+
+    val maxParallaxPx = with(density) { 6.5.dp.toPx() }
     val isIntroPrologue = state.sceneId == "intro_prologue"
-    // Illustrated cinematics play on their authored step durations so timed scores and SFX
-    // stay locked to the visuals; players can always use HOLD TO SKIP.
-    val cinematicInteractionModifier = Modifier
+    val cinematicInteractionModifier = when (advanceMode) {
+        CinematicAdvanceMode.TAP -> Modifier
+            .focusRequester(focus)
+            .onPreviewKeyEvent { event ->
+                if (event.key == Key.Enter || event.key == Key.Spacebar) {
+                    if (event.type == KeyEventType.KeyUp) advanceOrReveal()
+                    true
+                } else false
+            }
+            .focusable()
+            .semantics {
+                contentDescription = "Tap to continue cinematic"
+                onClick(label = "Continue") {
+                    advanceOrReveal()
+                    true
+                }
+            }
+            .pointerInput(stepKey, captionRevealFinished, waitsForTextReveal) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = true)
+                    val wHalf = (size.width * 0.5f).coerceAtLeast(1f)
+                    val hHalf = (size.height * 0.5f).coerceAtLeast(1f)
+                    rawParallaxX = (((down.position.x - wHalf) / wHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                    rawParallaxY = (((down.position.y - hHalf) / hHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                    var releasedCleanly = false
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val change = ev.changes.firstOrNull() ?: break
+                        if (change.isConsumed) break
+                        rawParallaxX = (((change.position.x - wHalf) / wHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                        rawParallaxY = (((change.position.y - hHalf) / hHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                        if (ev.changes.none { it.pressed }) {
+                            releasedCleanly = true
+                            break
+                        }
+                    }
+                    rawParallaxX = 0f
+                    rawParallaxY = 0f
+                    if (releasedCleanly) advanceOrReveal()
+                }
+            }
+
+        CinematicAdvanceMode.INTERACT -> Modifier
+            .focusRequester(focus)
+            .onPreviewKeyEvent { event ->
+                if (event.key == Key.Enter || event.key == Key.Spacebar) {
+                    if (interaction?.kind == CinematicInteractionKind.TAP) {
+                        if (event.type == KeyEventType.KeyUp) completeDesktopInteraction()
+                    } else {
+                        isKeyPressed = event.type == KeyEventType.KeyDown
+                    }
+                    true
+                } else false
+            }
+            .focusable()
+            .pointerInput(stepKey, interaction) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = true)
+                    val wHalf = (size.width * 0.5f).coerceAtLeast(1f)
+                    val hHalf = (size.height * 0.5f).coerceAtLeast(1f)
+                    rawParallaxX = (((down.position.x - wHalf) / wHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                    rawParallaxY = (((down.position.y - hHalf) / hHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                    if (interaction?.kind == CinematicInteractionKind.TAP) {
+                        completeDesktopInteraction()
+                        return@awaitEachGesture
+                    }
+                    isPointerPressed = true
+                    try {
+                        while (true) {
+                            val ev = awaitPointerEvent()
+                            val change = ev.changes.firstOrNull() ?: break
+                            rawParallaxX = (((change.position.x - wHalf) / wHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                            rawParallaxY = (((change.position.y - hHalf) / hHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                            if (ev.changes.none { it.pressed }) break
+                        }
+                    } finally {
+                        isPointerPressed = false
+                        rawParallaxX = 0f
+                        rawParallaxY = 0f
+                    }
+                }
+            }
+
+        else -> Modifier
+    }
 
     Box(
         modifier = modifier
@@ -823,12 +1077,12 @@ fun DesktopIllustratedCinematicOverlay(
         } else if (!state.step.imagePath.isNullOrBlank()) {
             DesktopPortraitBackdrop(painter, null,
                 modifier = Modifier.graphicsLayer { alpha = contentAlpha },
-                extensionScale = scale,
+                extensionScale = effectiveScale,
                 extensionTranslationX = effectiveTranslationX,
                 extensionTranslationY = effectiveTranslationY, animateCenter = true)
         }
 
-        // Impact flash on violent beast strike or electrical surge
+        // Impact flash on violent beast strike, lock-in, or electrical surge
         if (!disableFlashes && impactFlash.value > 0f) {
             Box(
                 modifier = Modifier
@@ -838,299 +1092,55 @@ fun DesktopIllustratedCinematicOverlay(
             )
         }
 
-        // Atmospheric Layers 3–13 synced from Android (scaled responsively to widescreen viewport)
-        val imagePath = state.step.imagePath.orEmpty()
-        when {
-            "cutter_surge_arc" in imagePath -> CinematicPulsingRadialGlow(
-                label = "cutter_arc_flicker", minAlpha = 0.06f, maxAlpha = 0.26f, durationMillis = 140,
-                contentAlpha = contentAlpha, normX = 0.48f, normY = 0.81f, radiusFraction = 0.55f,
-                primary = Color(0xFF80F8FF).copy(alpha = 0.72f), secondary = Color(0xFFFFB300).copy(alpha = 0.28f)
-            )
-            "cutter_surge_steady" in imagePath -> CinematicPulsingRadialGlow(
-                label = "cutter_aftermath_glow", minAlpha = 0.06f, maxAlpha = 0.24f, durationMillis = 720,
-                contentAlpha = contentAlpha, normX = 0.54f, normY = 0.81f, radiusFraction = 0.46f,
-                primary = Color(0xFF40E8FF).copy(alpha = 0.65f), secondary = Color(0xFF00B8D4).copy(alpha = 0.20f)
-            )
-            "relic_sync_discharge" in imagePath -> CinematicPulsingRadialGlow(
-                label = "relic_discharge_glow", minAlpha = 0.08f, maxAlpha = 0.28f, durationMillis = 190,
-                contentAlpha = contentAlpha, normX = 0.50f, normY = 0.90f, radiusFraction = 0.55f,
-                primary = Color(0xFFFFB74D).copy(alpha = 0.65f), secondary = Color(0xFF40E8FF).copy(alpha = 0.30f)
-            )
-            "relic_sync_fork" in imagePath -> CinematicPulsingRadialGlow(
-                label = "relic_fork_halo", minAlpha = 0.10f, maxAlpha = 0.26f, durationMillis = 1600,
-                contentAlpha = contentAlpha, normX = 0.56f, normY = 0.36f, radiusFraction = 0.48f,
-                primary = Color(0xFF40E8FF).copy(alpha = 0.60f), secondary = Color(0xFF00B8D4).copy(alpha = 0.20f)
-            )
-            "pod_shield_impact" in imagePath -> CinematicPulsingRadialGlow(
-                label = "pod_shield_glare", minAlpha = 0.08f, maxAlpha = 0.28f, durationMillis = 260,
-                contentAlpha = contentAlpha, normX = 0.50f, normY = 0.28f, radiusFraction = 0.62f,
-                primary = Color(0xFFFFE5E5).copy(alpha = 0.65f), secondary = Color(0xFFFF2A2A).copy(alpha = 0.32f)
-            )
-            "pod_brace_storm" in imagePath -> CinematicPulsingRadialGlow(
-                label = "pod_storm_alarm", minAlpha = 0.05f, maxAlpha = 0.22f, durationMillis = 520,
-                contentAlpha = contentAlpha, normX = 0.28f, normY = 0.12f, radiusFraction = 0.44f,
-                primary = Color(0xFFFF1744).copy(alpha = 0.65f), secondary = Color(0xFFD50000).copy(alpha = 0.20f)
-            )
-            "anchor_drill_buckle" in imagePath -> CinematicPulsingRadialGlow(
-                label = "anchor_buckle_glow", minAlpha = 0.08f, maxAlpha = 0.28f, durationMillis = 180,
-                contentAlpha = contentAlpha, normX = 0.48f, normY = 0.67f, radiusFraction = 0.50f,
-                primary = Color(0xFFFFD54F).copy(alpha = 0.65f), secondary = Color(0xFF40E8FF).copy(alpha = 0.30f)
-            )
-            "anchor_drill_circuit" in imagePath -> CinematicPulsingRadialGlow(
-                label = "anchor_circuit_halo", minAlpha = 0.08f, maxAlpha = 0.22f, durationMillis = 1400,
-                contentAlpha = contentAlpha, normX = 0.50f, normY = 0.67f, radiusFraction = 0.56f,
-                primary = Color(0xFF40E8FF).copy(alpha = 0.55f), secondary = Color(0xFF00B8D4).copy(alpha = 0.18f)
-            )
-            "w2_orion_stasis_unseal" in imagePath -> CinematicPulsingRadialGlow(
-                label = "stasis_unseal_glow", minAlpha = 0.08f, maxAlpha = 0.22f, durationMillis = 1600,
-                contentAlpha = contentAlpha, normX = 0.50f, normY = 0.40f, radiusFraction = 0.54f,
-                primary = Color(0xFFB3F7FF).copy(alpha = 0.50f), secondary = Color(0xFFFFD54F).copy(alpha = 0.20f)
-            )
-            "w3_lens_vault_claim" in imagePath -> CinematicPulsingRadialGlow(
-                label = "lens_prism_glow", minAlpha = 0.08f, maxAlpha = 0.24f, durationMillis = 1500,
-                contentAlpha = contentAlpha, normX = 0.50f, normY = 0.28f, radiusFraction = 0.52f,
-                primary = Color(0xFFFFE57F).copy(alpha = 0.55f), secondary = Color(0xFF40E8FF).copy(alpha = 0.30f)
-            )
-            "w3_spire_burn_notice" in imagePath -> CinematicPulsingRadialGlow(
-                label = "burn_notice_strobe", minAlpha = 0.06f, maxAlpha = 0.24f, durationMillis = 480,
-                contentAlpha = contentAlpha, normX = 0.50f, normY = 0.31f, radiusFraction = 0.58f,
-                primary = Color(0xFFFF1744).copy(alpha = 0.55f), secondary = Color(0xFFD50000).copy(alpha = 0.20f)
-            )
-            "w3_foundry_descent" in imagePath -> CinematicPulsingRadialGlow(
-                label = "foundry_magma_glow", minAlpha = 0.08f, maxAlpha = 0.20f, durationMillis = 1800,
-                contentAlpha = contentAlpha, normX = 0.50f, normY = 0.67f, radiusFraction = 0.60f,
-                primary = Color(0xFFFF6D00).copy(alpha = 0.52f), secondary = Color(0xFFFF3D00).copy(alpha = 0.20f)
-            )
-            "w4_anvil_construct" in imagePath -> CinematicPulsingRadialGlow(
-                label = "anvil_construct_glow", minAlpha = 0.08f, maxAlpha = 0.24f, durationMillis = 1350,
-                contentAlpha = contentAlpha, normX = 0.49f, normY = 0.53f, radiusFraction = 0.52f,
-                primary = Color(0xFFFFD740).copy(alpha = 0.56f), secondary = Color(0xFF40E8FF).copy(alpha = 0.26f)
-            )
-            "w4_rylos_spared" in imagePath -> CinematicPulsingRadialGlow(
-                label = "rylos_dock_embers", minAlpha = 0.06f, maxAlpha = 0.18f, durationMillis = 1900,
-                contentAlpha = contentAlpha, normX = 0.47f, normY = 0.62f, radiusFraction = 0.56f,
-                primary = Color(0xFFFF6D00).copy(alpha = 0.45f), secondary = Color(0xFF40E8FF).copy(alpha = 0.16f)
-            )
-            "w4_outer_shield_breach" in imagePath -> CinematicPulsingRadialGlow(
-                label = "outer_shield_breach_glow", minAlpha = 0.08f, maxAlpha = 0.26f, durationMillis = 680,
-                contentAlpha = contentAlpha, normX = 0.52f, normY = 0.34f, radiusFraction = 0.54f,
-                primary = Color(0xFF80F8FF).copy(alpha = 0.56f), secondary = Color(0xFFFFD54F).copy(alpha = 0.28f)
-            )
-            "w5_stasis_lunge" in imagePath -> CinematicPulsingRadialGlow(
-                label = "w5_stasis_lock_glow", minAlpha = 0.08f, maxAlpha = 0.24f, durationMillis = 1200,
-                contentAlpha = contentAlpha, normX = 0.50f, normY = 0.36f, radiusFraction = 0.54f,
-                primary = Color(0xFF80F8FF).copy(alpha = 0.56f), secondary = Color(0xFF2979FF).copy(alpha = 0.22f)
-            )
-            "w5_vale_soloist_tear" in imagePath || "w5_tear_hands" in imagePath -> CinematicPulsingRadialGlow(
-                label = "w5_tear_rift_glow", minAlpha = 0.08f, maxAlpha = 0.24f, durationMillis = 1100,
-                contentAlpha = contentAlpha, normX = 0.50f, normY = 0.34f, radiusFraction = 0.56f,
-                primary = Color(0xFFB388FF).copy(alpha = 0.54f), secondary = Color(0xFF40E8FF).copy(alpha = 0.28f)
-            )
-            "w6_campfire_reunion" in imagePath || "w5_tear_nova_wakes" in imagePath -> CinematicPulsingRadialGlow(
-                label = "w6_source_fire_glow", minAlpha = 0.06f, maxAlpha = 0.18f, durationMillis = 1500,
-                contentAlpha = contentAlpha, normX = 0.49f, normY = 0.60f, radiusFraction = 0.50f,
-                primary = Color(0xFF40E8FF).copy(alpha = 0.52f), secondary = Color(0xFF00B8D4).copy(alpha = 0.20f)
-            )
-            "w6_silence_rises" in imagePath -> CinematicPulsingRadialGlow(
-                label = "w6_silence_radiance", minAlpha = 0.08f, maxAlpha = 0.26f, durationMillis = 1200,
-                contentAlpha = contentAlpha, normX = 0.50f, normY = 0.28f, radiusFraction = 0.58f,
-                primary = Color(0xFFFFFFFF).copy(alpha = 0.48f), secondary = Color(0xFFB388FF).copy(alpha = 0.30f)
-            )
-        }
-        if (state.sceneId == "scene_w2_astra_departure" && state.stepIndex in 3..6) {
-            CinematicPulsingRadialGlow(
-                label = "spire_interference_pulse", minAlpha = 0.04f, maxAlpha = 0.20f, durationMillis = 440,
-                contentAlpha = contentAlpha, normX = 0.50f, normY = 0.24f, radiusFraction = 0.52f,
-                primary = Color(0xFFFF1744).copy(alpha = 0.58f), secondary = Color(0xFFD50000).copy(alpha = 0.18f)
-            )
-        }
+        CarbonCinematicVfxLayer(
+            state = state,
+            contentAlpha = contentAlpha,
+            stepProgress = progress,
+            interactionProgress = interactionProgress,
+            parallaxX = smoothParallaxX,
+            parallaxY = smoothParallaxY,
+            suppressFlashes = disableFlashes,
+            modifier = Modifier.fillMaxSize()
+        )
 
-        // Atmospheric Layer 1: Emergency breach alarm strobe, sparks & telemetry scanlines
-        val isEmergency = state.step.captionStyle == CinematicCaptionStyle.SYSTEM ||
-            state.step.captionStyle == CinematicCaptionStyle.ALERT_STRIP ||
-            (state.step.imagePath?.contains("breach") == true &&
-                state.step.captionStyle != CinematicCaptionStyle.LOCATION &&
-                state.step.captionStyle != CinematicCaptionStyle.TITLE_PLATE) ||
-            state.step.imagePath?.contains("door_buckling") == true ||
-            state.step.imagePath?.contains("beast_strike") == true
-        if (isEmergency) {
-            val strobeTransition = rememberInfiniteTransition(label = "emergency_strobe")
-            val strobeAlpha by strobeTransition.animateFloat(
-                initialValue = 0.04f,
-                targetValue = if (state.step.imagePath?.contains("beast_strike") == true) 0.28f else 0.22f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 520, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "strobe_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = (if (disableFlashes) 0.08f else strobeAlpha) * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFFF2A00).copy(alpha = 0.52f),
-                                Color(0xFFFF5722).copy(alpha = 0.16f),
-                                Color.Transparent
-                            ),
-                            center = Offset.Zero,
-                            radius = 960f
-                        )
-                    )
-            )
-            if (state.step.captionStyle == CinematicCaptionStyle.SYSTEM ||
-                state.step.captionStyle == CinematicCaptionStyle.ALERT_STRIP
-            ) {
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = 0.10f * contentAlpha }
-                ) {
-                    val stepPx = 4.dp.toPx()
-                    var y = 0f
-                    while (y < size.height) {
-                        drawLine(
-                            color = Color.Black,
-                            start = Offset(0f, y),
-                            end = Offset(size.width, y),
-                            strokeWidth = 1.dp.toPx()
-                        )
-                        y += stepPx
-                    }
-                }
-            }
-        }
-        if (!disableFlashes && state.step.imagePath?.contains("intro_v2_05_chorus_answer") == true) {
-            val ringTransition = rememberInfiniteTransition(label = "desktop_chorus_rings")
-            val ringPhase by ringTransition.animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 3200, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart
-                ),
-                label = "desktop_chorus_ring_phase"
-            )
-            Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = contentAlpha }
-            ) {
-                val center = Offset(size.width * 0.50f, size.height * 0.21f)
-                val maxR = minOf(size.width, size.height) * 0.36f
-                for (k in 0 until 3) {
-                    val t = (ringPhase + k / 3f) % 1f
-                    val r = maxR * (0.10f + t * 0.90f)
-                    val alpha = (1f - t) * 0.40f
-                    drawCircle(
-                        color = Color(0xFF7BE8FF).copy(alpha = alpha),
-                        radius = r,
-                        center = center,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = (1.8f * (1f - t * 0.5f)).dp.toPx())
-                    )
-                }
-            }
-        }
-
-        // Atmospheric Layer 2: Cryogenic stasis chamber mist & frost creep
         val isStasisPod = state.step.imagePath?.contains("stasis") == true
-        if (isStasisPod) {
-            val mistTransition = rememberInfiniteTransition(label = "stasis_mist")
-            val mistPulse by mistTransition.animateFloat(
-                initialValue = 0.14f,
-                targetValue = 0.30f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "mist_pulse"
-            )
-            val isV2Stasis = state.step.imagePath?.contains("intro_v2_06_stasis_seal") == true
-            val isInitialStasisDialogue = state.step.captionStyle == CinematicCaptionStyle.DIALOGUE ||
-                !state.step.speaker.isNullOrBlank()
-            if (isV2Stasis) {
-                val frostAlpha = if (isInitialStasisDialogue) {
-                    (progress * 0.26f).coerceIn(0f, 0.26f)
-                } else {
-                    (0.26f + progress * 0.22f).coerceIn(0.26f, 0.48f)
-                }
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = (frostAlpha + mistPulse * 0.25f) * contentAlpha }
-                ) {
-                    val r = maxOf(size.width, size.height) * 0.72f
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color(0xFF80DEEA).copy(alpha = 0.16f),
-                                Color(0xFFD6F7FF).copy(alpha = 0.62f)
-                            ),
-                            center = Offset(size.width * 0.5f, size.height * 0.44f),
-                            radius = r
-                        )
-                    )
-                }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = mistPulse * contentAlpha }
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0xFF00E5FF).copy(alpha = 0.22f),
-                                    Color(0xFF4DD0E1).copy(alpha = 0.16f),
-                                    Color(0xFF00E5FF).copy(alpha = 0.38f)
-                                ),
-                                startY = 0f,
-                                endY = Float.POSITIVE_INFINITY
-                            )
-                        )
-                )
-                val frostAlpha = if (isInitialStasisDialogue) {
-                    (progress * 0.45f).coerceIn(0f, 0.45f)
-                } else {
-                    0.45f
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = frostAlpha * contentAlpha }
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0xFFE0F7FA).copy(alpha = 0.65f),
-                                    Color(0xFFB2EBF2).copy(alpha = 0.40f),
-                                    Color(0xFF80DEEA).copy(alpha = 0.35f),
-                                    Color(0xFFB2EBF2).copy(alpha = 0.55f),
-                                    Color(0xFFE0F7FA).copy(alpha = 0.75f)
-                                ),
-                                startY = 0f,
-                                endY = Float.POSITIVE_INFINITY
-                            )
-                        )
-                )
-            }
-        }
-
         if (state.step.captionStyle != CinematicCaptionStyle.NONE) {
+            val isCenteredPlate = state.step.captionStyle == CinematicCaptionStyle.TITLE_PLATE
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                if (isStasisPod) Color.Transparent else Color.Black.copy(alpha = 0.28f),
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.32f),
-                                Color.Black.copy(alpha = 0.94f)
+                        if (isCenteredPlate) {
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    Color.Black.copy(alpha = 0.48f),
+                                    Color.Black.copy(alpha = 0.22f),
+                                    Color.Black.copy(alpha = 0.62f)
+                                )
                             )
-                        )
+                        } else {
+                            Brush.verticalGradient(
+                                listOf(
+                                    if (isStasisPod) Color.Transparent else Color.Black.copy(alpha = 0.28f),
+                                    Color.Transparent,
+                                    Color.Black.copy(alpha = 0.32f),
+                                    Color.Black.copy(alpha = 0.94f)
+                                )
+                            )
+                        }
                     )
+            )
+        }
+
+        if (interaction != null) {
+            CarbonTactileInteractionPrompt(
+                interaction = interaction,
+                progress = interactionProgress,
+                isPressed = isInteractionPressed,
+                largeTouchTargets = userSettings.largeTouchTargets,
+                showDesktopKeyHint = true,
+                onAccessibilityActivate = completeDesktopInteraction,
+                modifier = Modifier.graphicsLayer { alpha = contentAlpha }
             )
         }
 
@@ -1153,6 +1163,8 @@ fun DesktopIllustratedCinematicOverlay(
             }
             DesktopIllustratedCinematicCaption(
                 state = state,
+                showAdvanceCue = advanceMode == CinematicAdvanceMode.TAP,
+                instantSubtitleReveal = advanceMode != CinematicAdvanceMode.TAP,
                 revealAllRequest = revealAllRequest,
                 onRevealFinished = { captionRevealFinished = true },
                 onAdvance = requestAdvance,
@@ -1166,104 +1178,61 @@ fun DesktopIllustratedCinematicOverlay(
                         } else {
                             Modifier
                                 .navigationBarsPadding()
-                                .padding(start = 28.dp, end = 28.dp, bottom = 54.dp)
+                                .padding(start = 28.dp, end = 28.dp, bottom = 48.dp)
                         }
                     )
             )
         }
 
         if (state.skippable) {
-            Surface(
-                color = Color.Black.copy(alpha = 0.52f),
-                shape = RoundedCornerShape(999.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)),
+            CarbonHoldToSkipCapsule(
+                sceneId = state.sceneId,
+                onSkip = onSkip,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
                     .padding(18.dp)
-                    .semantics {
-                        contentDescription = if (state.sceneId == "intro_prologue") "Skip intro" else "Skip cinematic"
-                        onClick(label = "Skip cinematic") {
-                            onSkip()
-                            true
-                        }
-                    }
-                    .pointerInput(state.sceneId) {
-                        detectTapGestures(onLongPress = { onSkip() })
-                    }
-            ) {
-                Text(
-                    "HOLD TO SKIP",
-                    color = Color.White.copy(alpha = 0.76f),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CinematicPulsingRadialGlow(
-    label: String,
-    minAlpha: Float,
-    maxAlpha: Float,
-    durationMillis: Int,
-    contentAlpha: Float,
-    normX: Float,
-    normY: Float,
-    radiusFraction: Float,
-    primary: Color,
-    secondary: Color
-) {
-    val transition = rememberInfiniteTransition(label = label)
-    val pulse by transition.animateFloat(
-        initialValue = minAlpha,
-        targetValue = maxAlpha,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = durationMillis, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "${label}_alpha"
-    )
-    Canvas(
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer { alpha = pulse * contentAlpha }
-    ) {
-        val radius = maxOf(size.width, size.height) * radiusFraction
-        drawRect(
-            brush = Brush.radialGradient(
-                colors = listOf(primary, secondary, Color.Transparent),
-                center = Offset(size.width * normX, size.height * normY),
-                radius = radius.coerceAtLeast(1f)
             )
-        )
+        }
     }
 }
 
 @Composable
 private fun DesktopIllustratedCinematicCaption(
     state: CinematicUiState,
+    showAdvanceCue: Boolean,
+    instantSubtitleReveal: Boolean,
     revealAllRequest: Int,
     onRevealFinished: () -> Unit,
     onAdvance: () -> Unit,
     services: DesktopAppServices,
     modifier: Modifier = Modifier
 ) {
+    val stepKey = "${state.sceneId}_${state.stepIndex}"
     if (state.step.captionStyle == CinematicCaptionStyle.TITLE_PLATE) {
-        DesktopCinemaTitlePlate(text = state.step.text, modifier = modifier)
+        CarbonCinemaTitlePlate(text = state.step.text, modifier = modifier)
         return
     }
     if (state.step.captionStyle == CinematicCaptionStyle.ALERT_STRIP) {
-        DesktopCinemaAlertStrip(speaker = state.step.speaker, text = state.step.text, modifier = modifier)
+        CarbonCinemaAlertStrip(
+            speaker = state.step.speaker,
+            text = state.step.text,
+            showAdvanceCue = showAdvanceCue,
+            isSystemStyle = false,
+            modifier = modifier
+        )
         return
     }
     if (state.step.captionStyle == CinematicCaptionStyle.SUBTITLE) {
-        DesktopCinemaSubtitle(
+        CarbonCinemaSubtitle(
             speaker = state.step.speaker,
             text = state.step.text,
+            stepKey = stepKey,
             isDialogue = state.step.type == CinematicStepType.DIALOGUE,
+            instantReveal = instantSubtitleReveal,
+            revealAllRequest = revealAllRequest,
+            showAdvanceCue = showAdvanceCue,
+            onRevealFinished = onRevealFinished,
             modifier = modifier
         )
         return
@@ -1274,7 +1243,7 @@ private fun DesktopIllustratedCinematicCaption(
             services = services,
             dialogue = DialogueUi(
                 line = DialogueLine(
-                    id = "${state.sceneId}_${state.stepIndex}",
+                    id = stepKey,
                     speaker = speaker,
                     text = state.step.text,
                     portrait = state.step.portrait,
@@ -1306,20 +1275,19 @@ private fun DesktopIllustratedCinematicCaption(
     }
 
     if (state.step.captionStyle == CinematicCaptionStyle.NARRATION) {
-        IllustratedNarrationCaption(
+        CarbonNarrationSlate(
             text = state.step.text,
-            stepKey = "${state.sceneId}_${state.stepIndex}",
+            stepKey = stepKey,
             revealAllRequest = revealAllRequest,
             onRevealFinished = onRevealFinished,
-            isLastStep = state.stepIndex + 1 >= state.stepCount,
-            showTapToContinue = false,
+            showAdvanceCue = showAdvanceCue,
             modifier = modifier
         )
         return
     }
 
     if (state.step.captionStyle == CinematicCaptionStyle.LOCATION) {
-        IllustratedLocationPlate(
+        CarbonLocationPlate(
             text = state.step.text,
             modifier = modifier
         )
@@ -1327,55 +1295,13 @@ private fun DesktopIllustratedCinematicCaption(
     }
 
     if (state.step.captionStyle == CinematicCaptionStyle.SYSTEM) {
-        val alert = Color(0xFFFFA45B)
-        Surface(
+        CarbonCinemaAlertStrip(
+            speaker = state.step.speaker,
+            text = state.step.text,
+            showAdvanceCue = showAdvanceCue,
+            isSystemStyle = true,
             modifier = modifier
-                .widthIn(max = 720.dp)
-                .fillMaxWidth(),
-            color = Color(0xF2070B10),
-            contentColor = Color.White,
-            border = BorderStroke(1.dp, alert.copy(alpha = 0.72f)),
-            shadowElevation = 12.dp,
-            shape = RoundedCornerShape(10.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .padding(horizontal = 18.dp, vertical = 15.dp)
-                    .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(4.dp)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(alert)
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    state.step.speaker?.takeIf { it.isNotBlank() }?.let { speaker ->
-                        Text(
-                            text = speaker.uppercase(Locale.getDefault()),
-                            color = alert,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 1.2.sp
-                            )
-                        )
-                    }
-                    Text(
-                        text = state.step.text,
-                        color = Color.White.copy(alpha = 0.96f),
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 17.sp,
-                            lineHeight = 23.sp,
-                            letterSpacing = 0.2.sp
-                        )
-                    )
-                }
-            }
-        }
+        )
         return
     }
 
@@ -1383,7 +1309,7 @@ private fun DesktopIllustratedCinematicCaption(
         state.step.speaker?.takeIf { it.isNotBlank() }?.let { speaker ->
             Text(
                 text = speaker.uppercase(),
-                color = Color(0xFF7BE8FF),
+                color = CarbonCinemaDesign.cyan,
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Black,
                     letterSpacing = 1.4.sp
@@ -1392,7 +1318,7 @@ private fun DesktopIllustratedCinematicCaption(
         }
         Text(
             text = state.step.text,
-            color = Color.White,
+            color = CarbonCinemaDesign.ivory,
             style = MaterialTheme.typography.headlineSmall.copy(
                 fontWeight = FontWeight.Black,
                 letterSpacing = 1.2.sp

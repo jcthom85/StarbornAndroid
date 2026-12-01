@@ -225,11 +225,26 @@ import androidx.constraintlayout.compose.Dimension
 import kotlin.math.roundToInt
 import com.example.starborn.R
 import com.example.starborn.domain.model.DialogueLine
+import com.example.starborn.domain.cinematic.CinematicAdvanceMode
 import com.example.starborn.domain.cinematic.CinematicBackdrop
 import com.example.starborn.domain.cinematic.CinematicCameraMotion
 import com.example.starborn.domain.cinematic.CinematicCaptionStyle
+import com.example.starborn.domain.cinematic.CinematicInteractionKind
 import com.example.starborn.domain.cinematic.CinematicTransition
 import com.example.starborn.domain.cinematic.CinematicPresentation
+import com.example.starborn.ui.cinematic.CarbonCinemaAlertStrip
+import com.example.starborn.ui.cinematic.CarbonCinemaDesign
+import com.example.starborn.ui.cinematic.CarbonCinemaSubtitle
+import com.example.starborn.ui.cinematic.CarbonCinemaTitlePlate
+import com.example.starborn.ui.cinematic.CarbonCinematicVfxLayer
+import com.example.starborn.ui.cinematic.CarbonHoldToSkipCapsule
+import com.example.starborn.ui.cinematic.CarbonLocationPlate
+import com.example.starborn.ui.cinematic.CarbonNarrationSlate
+import com.example.starborn.ui.cinematic.CarbonTactileInteractionPrompt
+import com.example.starborn.ui.haptics.HapticType
+import com.example.starborn.ui.haptics.Haptics
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import com.example.starborn.domain.audio.AudioCommand
 import com.example.starborn.domain.audio.AudioCueType
 import com.example.starborn.domain.audio.AudioCuePlayer
@@ -8825,86 +8840,71 @@ private fun CinematicNarrationCard(
     showTapToContinue: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val glowAlpha by rememberInfiniteTransition(label = "cinematicGlow").animateFloat(
-        initialValue = 0.25f,
-        targetValue = 0.55f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "cinematicGlowPulse"
-    )
-    val accentColor = Color(0xFF7BE8FF)
-    val cardShape = RoundedCornerShape(28.dp)
     val narrationStyle = MaterialTheme.typography.bodyLarge.copy(
         fontStyle = FontStyle.Italic,
-        lineHeight = 28.sp,
-        letterSpacing = 0.3.sp
+        lineHeight = 26.sp,
+        letterSpacing = 0.25.sp
     )
-
-    Box(
+    Surface(
         modifier = modifier
-            .widthIn(max = 720.dp)
-            .fillMaxWidth(0.88f)
+            .widthIn(max = 700.dp)
+            .fillMaxWidth(0.90f),
+        color = CarbonCinemaDesign.gunmetal,
+        shape = CarbonCinemaDesign.slateShape,
+        border = BorderStroke(1.dp, CarbonCinemaDesign.steelBorder),
+        shadowElevation = 14.dp
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .matchParentSize()
-                .graphicsLayer { alpha = glowAlpha }
+                .fillMaxWidth()
                 .background(
-                    brush = Brush.radialGradient(
-                        colors = listOf(accentColor.copy(alpha = 0.12f), Color.Transparent),
-                        radius = 400f
-                    ),
-                    shape = cardShape
-                )
-        )
-        Surface(
-            color = Color(0xFF060B14).copy(alpha = 0.96f),
-            shape = cardShape,
-            border = BorderStroke(
-                1.2.dp,
-                Brush.linearGradient(
-                    listOf(
-                        accentColor.copy(alpha = 0.45f),
-                        accentColor.copy(alpha = 0.12f),
-                        accentColor.copy(alpha = 0.30f)
+                    Brush.verticalGradient(
+                        listOf(
+                            CarbonCinemaDesign.graphite.copy(alpha = 0.55f),
+                            Color.Transparent
+                        )
                     )
                 )
-            ),
-            shadowElevation = 16.dp
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(
+            CinematicAccentBar(CarbonCinemaDesign.brass)
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 28.dp, vertical = 26.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .heightIn(max = 340.dp)
+                    .verticalScroll(rememberScrollState())
             ) {
-                CinematicAccentBar(accentColor)
-                Box(
+                Text(
+                    text = fullText,
+                    color = Color.Transparent,
+                    style = narrationStyle,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 360.dp)
-                        .verticalScroll(rememberScrollState())
+                        .clearAndSetSemantics { }
+                )
+                Text(
+                    text = typewriterText(fullText, displayedText.length),
+                    color = CarbonCinemaDesign.ivory.copy(alpha = 0.94f),
+                    style = narrationStyle,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            if (showTapToContinue) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
                 ) {
                     Text(
-                        text = fullText,
-                        color = Color.Transparent,
-                        style = narrationStyle,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clearAndSetSemantics { }
-                    )
-                    Text(
-                        text = typewriterText(fullText, displayedText.length),
-                        color = Color.White.copy(alpha = 0.92f),
-                        style = narrationStyle,
-                        modifier = Modifier.fillMaxWidth()
+                        text = if (revealFinished) (if (isLastStep) "FINISH ▸" else "CONTINUE ▸") else "▸",
+                        color = CarbonCinemaDesign.brass.copy(alpha = if (revealFinished) 0.90f else 0.35f),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.4.sp
+                        )
                     )
                 }
-
-                CinematicAccentBar(accentColor)
             }
         }
     }
@@ -8959,18 +8959,54 @@ internal fun IllustratedCinematicOverlay(
     val suppressFlashes = disableFlashes || persistedSettings.disableFlashes || systemReducedMotion
     val stepKey = "${state.sceneId}_${state.stepIndex}"
     val advanceOnce = rememberCinematicAdvance(state.sceneId, state.stepIndex, onAdvance)
+    val advanceMode = state.step.resolvedAdvanceMode()
+    val interaction = state.step.interaction
     // Capture the previous step once, before updating its replacement's visible transform.
     val lastRenderedFrame = remember(state.sceneId) { mutableStateOf<RenderedCinematicFrame?>(null) }
     val outgoing = remember(stepKey) { lastRenderedFrame.value }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val durationMs = ((state.step.durationSeconds ?: 4.0) * 1000.0).toLong().coerceAtLeast(500L)
-    val waitsForTextReveal = state.step.captionStyle == CinematicCaptionStyle.DIALOGUE ||
-        state.step.captionStyle == CinematicCaptionStyle.NARRATION
+    val waitsForTextReveal = state.step.text.isNotBlank() && (
+        state.step.captionStyle == CinematicCaptionStyle.DIALOGUE ||
+            state.step.captionStyle == CinematicCaptionStyle.NARRATION ||
+            (advanceMode == CinematicAdvanceMode.TAP && state.step.captionStyle == CinematicCaptionStyle.SUBTITLE)
+        )
     var captionRevealFinished by remember(stepKey) { mutableStateOf(!waitsForTextReveal) }
     var revealAllRequest by remember(stepKey) { mutableIntStateOf(0) }
+    var isInteractionPressed by remember(stepKey) { mutableStateOf(false) }
+    var interactionProgress by remember(stepKey) { mutableFloatStateOf(0f) }
+    var interactionCompleted by remember(stepKey) { mutableStateOf(false) }
+    var rawParallaxX by remember(stepKey) { mutableFloatStateOf(0f) }
+    var rawParallaxY by remember(stepKey) { mutableFloatStateOf(0f) }
+    val smoothParallaxX by animateFloatAsState(
+        targetValue = if (suppressShake) 0f else rawParallaxX,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        label = "cinema_parallax_x"
+    )
+    val smoothParallaxY by animateFloatAsState(
+        targetValue = if (suppressShake) 0f else rawParallaxY,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        label = "cinema_parallax_y"
+    )
 
     state.preloadImages.forEach { imagePath ->
         rememberAssetPainter(imagePath, fallback = ColorPainter(Color.Black), async = true)
+    }
+
+    // Ensure any real-time hold audio muffling is cleanly restored if the scene ends or is skipped mid-hold.
+    val sceneHasHoldDucking = remember(state.sceneId) { state.step.interaction?.duckMusicOnHold == true }
+    var duckedByHold by remember(state.sceneId) { mutableStateOf(false) }
+    DisposableEffect(state.sceneId, audioCuePlayer) {
+        onDispose {
+            if (duckedByHold || sceneHasHoldDucking) {
+                audioCuePlayer?.execute(
+                    listOf(
+                        AudioCommand.Restore(AudioCueType.MUSIC, fadeMs = 180L),
+                        AudioCommand.Restore(AudioCueType.AMBIENT, fadeMs = 180L)
+                    )
+                )
+            }
+        }
     }
 
     val suppressAmbientForStep = state.step.musicCue.equals("silence", ignoreCase = true) ||
@@ -8997,6 +9033,19 @@ internal fun IllustratedCinematicOverlay(
         }
     }
 
+    fun calibratedCinematicCueGain(cue: String): Float = when (cue) {
+        "sfx_intro_door_buckle" -> 0.34f
+        "sfx_intro_door_collapse" -> 0.46f
+        "sfx_intro_chime_charge" -> 0.30f
+        "sfx_intro_chime_launch" -> 0.56f
+        "sfx_intro_chorus_answer" -> 0.54f
+        "sfx_intro_stasis_seal" -> 0.54f
+        "sfx_intro_stasis_lock" -> 0.42f
+        "sfx_intro_beast_strike" -> 0.68f
+        "sfx_intro_wake_hum" -> 0.82f
+        else -> 1.0f
+    }
+
     LaunchedEffect(stepKey, audioCuePlayer) {
         state.step.audioCue?.takeIf { it.isNotBlank() }?.let { cue ->
             val isHeavyImpact = cue == "sfx_intro_beast_strike" ||
@@ -9014,16 +9063,8 @@ internal fun IllustratedCinematicOverlay(
                 cue == "sfx_w3_shield_anchor" ||
                 cue == "sfx_intro_stasis_lock" ||
                 cue == "sfx_combat_enemy_void_blast"
-            val cueGain = when (cue) {
-                "sfx_intro_door_buckle" -> 0.34f
-                "sfx_intro_door_collapse" -> 0.46f
-                "sfx_intro_chime_launch" -> 0.56f
-                "sfx_intro_chorus_answer" -> 0.54f
-                "sfx_intro_stasis_seal" -> 0.58f
-                "sfx_intro_stasis_lock" -> 0.38f
-                "sfx_intro_beast_strike" -> 0.68f
-                "sfx_intro_wake_hum" -> 0.82f
-                else -> 1.0f
+            if (cue == "sfx_intro_beast_strike" || cue == "sfx_crash_impact") {
+                Haptics.heavyImpact(appContext, enabledOverride = !persistedSettings.disableHaptics)
             }
             audioCuePlayer?.execute(
                 listOf(
@@ -9032,7 +9073,7 @@ internal fun IllustratedCinematicOverlay(
                         cueId = cue,
                         loop = false,
                         fadeMs = 0L,
-                        gain = cueGain,
+                        gain = calibratedCinematicCueGain(cue),
                         triggerHaptic = isHeavyImpact
                     )
                 )
@@ -9052,9 +9093,23 @@ internal fun IllustratedCinematicOverlay(
         .coerceIn(0L, durationMs)
     var contentDimmed by remember(stepKey) { mutableStateOf(false) }
 
-    LaunchedEffect(stepKey, durationMs, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            delay((durationMs - fadeOutMs).coerceAtLeast(0L))
+    LaunchedEffect(stepKey, durationMs, lifecycle, advanceMode) {
+        if (advanceMode == CinematicAdvanceMode.AUTO) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                delay((durationMs - fadeOutMs).coerceAtLeast(0L))
+                if (fadeOutMs > 0L) {
+                    contentDimmed = true
+                    delay(fadeOutMs)
+                }
+                advanceOnce()
+            }
+        }
+    }
+
+    // Optional accessibility auto-advance for player-paced TAP steps when enabled in Settings.
+    LaunchedEffect(stepKey, advanceMode, captionRevealFinished, persistedSettings.autoAdvanceDialogue) {
+        if (advanceMode == CinematicAdvanceMode.TAP && captionRevealFinished && persistedSettings.autoAdvanceDialogue) {
+            delay(1600L)
             if (fadeOutMs > 0L) {
                 contentDimmed = true
                 delay(fadeOutMs)
@@ -9512,29 +9567,237 @@ internal fun IllustratedCinematicOverlay(
         }
     }
 
-    val effectiveTranslationX = if (suppressShake) 0f else (driftX + impactShakeX.value)
-    val effectiveTranslationY = if (suppressShake) 0f else (driftY + impactShakeY.value)
+    // Infinite micro-breathing drift & hold-tension zoom so player-paced panels stay alive while reading.
+    val breathAngle by rememberInfiniteTransition(label = "cinema_living_breath").animateFloat(
+        initialValue = 0f,
+        targetValue = (2.0 * kotlin.math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(durationMillis = 7600, easing = LinearEasing), RepeatMode.Restart),
+        label = "cinema_breath_angle"
+    )
+    val isLivingStep = advanceMode != CinematicAdvanceMode.AUTO && !isAnimatedTitleCard
+    val breathScale = if (isLivingStep && !suppressShake) {
+        1f + 0.006f * kotlin.math.sin(breathAngle.toDouble()).toFloat() + interactionProgress * 0.036f
+    } else 1f
+    val breathOffsetX = if (isLivingStep && !suppressShake) {
+        with(density) { (kotlin.math.sin(breathAngle.toDouble()).toFloat() * 3.5f).dp.toPx() }
+    } else 0f
+    val breathOffsetY = if (isLivingStep && !suppressShake) {
+        with(density) { (kotlin.math.cos((breathAngle * 0.7f).toDouble()).toFloat() * 2.6f).dp.toPx() }
+    } else 0f
+    val holdTremorX = if (isInteractionPressed && interactionProgress > 0.05f && !suppressShake) {
+        with(density) { (kotlin.math.sin((breathAngle * 42f).toDouble()).toFloat() * interactionProgress * 2.1f).dp.toPx() }
+    } else 0f
+
+    val effectiveScale = scale * breathScale
+    val effectiveTranslationX = if (suppressShake) 0f else (driftX + impactShakeX.value + breathOffsetX + smoothParallaxX + holdTremorX)
+    val effectiveTranslationY = if (suppressShake) 0f else (driftY + impactShakeY.value + breathOffsetY + smoothParallaxY)
 
     SideEffect {
         lastRenderedFrame.value = RenderedCinematicFrame(
             imagePath = state.step.imagePath,
-            scale = scale,
+            scale = effectiveScale,
             translationX = effectiveTranslationX,
             translationY = effectiveTranslationY,
             alpha = contentAlpha
         )
     }
+
+    val tapAdvanceScope = rememberCoroutineScope()
     val advanceOrReveal: () -> Unit = {
+        Haptics.pulse(appContext, HapticType.TICK)
         if (waitsForTextReveal && !captionRevealFinished) {
             revealAllRequest += 1
+        } else if (fadeOutMs > 0L && !contentDimmed) {
+            contentDimmed = true
+            tapAdvanceScope.launch {
+                delay(fadeOutMs)
+                requestAdvance()
+            }
         } else {
             requestAdvance()
         }
     }
+
+    val completeTactileInteraction: () -> Unit = {
+        if (!interactionCompleted && interaction != null) {
+            interactionCompleted = true
+            interactionProgress = 1f
+            isInteractionPressed = false
+            interaction.startAudioCue?.takeIf { it.isNotBlank() }?.let { startCue ->
+                audioCuePlayer?.execute(listOf(AudioCommand.Stop(AudioCueType.UI, startCue, fadeMs = 60L)))
+            }
+            interaction.completeAudioCue?.takeIf { it.isNotBlank() }?.let { doneCue ->
+                audioCuePlayer?.execute(
+                    listOf(
+                        AudioCommand.Play(
+                            type = AudioCueType.UI,
+                            cueId = doneCue,
+                            loop = false,
+                            fadeMs = 0L,
+                            gain = calibratedCinematicCueGain(doneCue),
+                            triggerHaptic = false
+                        )
+                    )
+                )
+            }
+            Haptics.lockIn(appContext, enabledOverride = !persistedSettings.disableHaptics)
+            if (!suppressFlashes) {
+                tapAdvanceScope.launch {
+                    impactFlash.snapTo(0.46f)
+                    impactFlash.animateTo(0f, animationSpec = tween(durationMillis = 240, easing = LinearEasing))
+                }
+            }
+            requestAdvance()
+        }
+    }
+
+    // Frame-accurate HOLD charge/decay loop with accelerating Pixel haptics & optional real-time music muffling.
+    LaunchedEffect(stepKey, isInteractionPressed, interaction) {
+        if (interaction == null || interaction.kind != CinematicInteractionKind.HOLD || interactionCompleted) {
+            return@LaunchedEffect
+        }
+        val holdSec = interaction.holdSeconds.toFloat().coerceAtLeast(0.35f)
+        if (isInteractionPressed) {
+            interaction.startAudioCue?.takeIf { it.isNotBlank() }?.let { startCue ->
+                audioCuePlayer?.execute(
+                    listOf(
+                        AudioCommand.Play(
+                            type = AudioCueType.UI,
+                            cueId = startCue,
+                            loop = false,
+                            fadeMs = 0L,
+                            gain = calibratedCinematicCueGain(startCue)
+                        )
+                    )
+                )
+            }
+            var lastNanos = withFrameNanos { it }
+            var hapticAccumMs = 999f
+            var duckAccumMs = 999f
+            while (isInteractionPressed && !interactionCompleted) {
+                val now = withFrameNanos { it }
+                val dt = ((now - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.08f)
+                lastNanos = now
+                interactionProgress = (interactionProgress + dt / holdSec).coerceIn(0f, 1f)
+                val dtMs = dt * 1000f
+                hapticAccumMs += dtMs
+                val tickIntervalMs = lerp(135f, 52f, interactionProgress)
+                if (hapticAccumMs >= tickIntervalMs && interactionProgress < 0.99f) {
+                    hapticAccumMs = 0f
+                    Haptics.chargeTick(appContext, interactionProgress, enabledOverride = !persistedSettings.disableHaptics)
+                }
+                if (interaction.duckMusicOnHold) {
+                    duckAccumMs += dtMs
+                    if (duckAccumMs >= 60f) {
+                        duckAccumMs = 0f
+                        duckedByHold = true
+                        val targetMusicGain = lerp(0.95f, 0.14f, interactionProgress)
+                        val targetAmbGain = lerp(0.95f, 0.10f, interactionProgress)
+                        audioCuePlayer?.execute(
+                            listOf(
+                                AudioCommand.Duck(AudioCueType.MUSIC, gain = targetMusicGain, fadeMs = 55L),
+                                AudioCommand.Duck(AudioCueType.AMBIENT, gain = targetAmbGain, fadeMs = 55L)
+                            )
+                        )
+                    }
+                }
+                if (interactionProgress >= 1f) {
+                    completeTactileInteraction()
+                    return@LaunchedEffect
+                }
+            }
+        } else if (interactionProgress > 0f && !interactionCompleted) {
+            interaction.startAudioCue?.takeIf { it.isNotBlank() }?.let { startCue ->
+                audioCuePlayer?.execute(listOf(AudioCommand.Stop(AudioCueType.UI, startCue, fadeMs = 90L)))
+            }
+            if (interaction.duckMusicOnHold && duckedByHold) {
+                duckedByHold = false
+                audioCuePlayer?.execute(
+                    listOf(
+                        AudioCommand.Restore(AudioCueType.MUSIC, fadeMs = 240L),
+                        AudioCommand.Restore(AudioCueType.AMBIENT, fadeMs = 240L)
+                    )
+                )
+            }
+            var lastNanos = withFrameNanos { it }
+            while (!isInteractionPressed && interactionProgress > 0f && !interactionCompleted) {
+                val now = withFrameNanos { it }
+                val dt = ((now - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.08f)
+                lastNanos = now
+                interactionProgress = (interactionProgress - dt * 2.2f).coerceIn(0f, 1f)
+            }
+        }
+    }
+
+    val maxParallaxPx = with(density) { 6.5.dp.toPx() }
     val isIntroPrologue = state.sceneId == "intro_prologue"
-    // Illustrated cinematics play on their authored step durations so timed scores and SFX
-    // stay locked to the visuals; players can always use HOLD TO SKIP.
-    val cinematicInteractionModifier = Modifier
+    val cinematicInteractionModifier = when (advanceMode) {
+        CinematicAdvanceMode.TAP -> Modifier
+            .semantics {
+                contentDescription = "Tap to continue cinematic"
+                onClick(label = "Continue") {
+                    advanceOrReveal()
+                    true
+                }
+            }
+            .pointerInput(stepKey, captionRevealFinished, waitsForTextReveal) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = true)
+                    val wHalf = (size.width * 0.5f).coerceAtLeast(1f)
+                    val hHalf = (size.height * 0.5f).coerceAtLeast(1f)
+                    rawParallaxX = (((down.position.x - wHalf) / wHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                    rawParallaxY = (((down.position.y - hHalf) / hHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                    var releasedCleanly = false
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val change = ev.changes.firstOrNull() ?: break
+                        if (change.isConsumed) break
+                        rawParallaxX = (((change.position.x - wHalf) / wHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                        rawParallaxY = (((change.position.y - hHalf) / hHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                        if (ev.changes.none { it.pressed }) {
+                            releasedCleanly = true
+                            break
+                        }
+                    }
+                    rawParallaxX = 0f
+                    rawParallaxY = 0f
+                    if (releasedCleanly) {
+                        advanceOrReveal()
+                    }
+                }
+            }
+
+        CinematicAdvanceMode.INTERACT -> Modifier
+            .pointerInput(stepKey, interaction) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = true)
+                    val wHalf = (size.width * 0.5f).coerceAtLeast(1f)
+                    val hHalf = (size.height * 0.5f).coerceAtLeast(1f)
+                    rawParallaxX = (((down.position.x - wHalf) / wHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                    rawParallaxY = (((down.position.y - hHalf) / hHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                    if (interaction?.kind == CinematicInteractionKind.TAP) {
+                        completeTactileInteraction()
+                        return@awaitEachGesture
+                    }
+                    isInteractionPressed = true
+                    try {
+                        while (true) {
+                            val ev = awaitPointerEvent()
+                            val change = ev.changes.firstOrNull() ?: break
+                            rawParallaxX = (((change.position.x - wHalf) / wHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                            rawParallaxY = (((change.position.y - hHalf) / hHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                            if (ev.changes.none { it.pressed }) break
+                        }
+                    } finally {
+                        isInteractionPressed = false
+                        rawParallaxX = 0f
+                        rawParallaxY = 0f
+                    }
+                }
+            }
+
+        else -> Modifier
+    }
 
     Box(
         modifier = modifier
@@ -9582,15 +9845,15 @@ internal fun IllustratedCinematicOverlay(
                     .fillMaxSize()
                     .graphicsLayer {
                         alpha = contentAlpha
-                        scaleX = scale
-                        scaleY = scale
+                        scaleX = effectiveScale
+                        scaleY = effectiveScale
                         translationX = effectiveTranslationX
                         translationY = effectiveTranslationY
                     }
             )
         }
 
-        // Impact flash on violent beast strike or electrical surge
+        // Impact flash on violent beast strike, lock-in, or electrical surge
         if (!suppressFlashes && impactFlash.value > 0f) {
             Box(
                 modifier = Modifier
@@ -9600,929 +9863,19 @@ internal fun IllustratedCinematicOverlay(
             )
         }
 
-        // Atmospheric Layer 3: Live plasma cutter welding-arc flicker
-        val isCutterArc = !suppressFlashes && state.step.imagePath?.contains("cutter_surge_arc") == true
-        if (isCutterArc) {
-            val arcTransition = rememberInfiniteTransition(label = "cutter_arc_flicker")
-            val arcAlpha by arcTransition.animateFloat(
-                initialValue = 0.06f,
-                targetValue = 0.26f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 140, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "arc_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = arcAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFF80F8FF).copy(alpha = 0.72f),
-                                Color(0xFFFFB300).copy(alpha = 0.28f),
-                                Color.Transparent
-                            ),
-                            center = Offset(520f, 1550f),
-                            radius = 950f
-                        )
-                    )
-            )
-        }
-        val isCutterAftermath = state.step.imagePath?.contains("cutter_surge_steady") == true
-        if (isCutterAftermath) {
-            val aftermathTransition = rememberInfiniteTransition(label = "cutter_aftermath_glow")
-            val conduitPulse by aftermathTransition.animateFloat(
-                initialValue = 0.06f,
-                targetValue = 0.24f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 720, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "conduit_pulse"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = conduitPulse * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFF40E8FF).copy(alpha = 0.65f),
-                                Color(0xFF00B8D4).copy(alpha = 0.20f),
-                                Color.Transparent
-                            ),
-                            center = Offset(580f, 1560f),
-                            radius = 780f
-                        )
-                    )
-            )
-        }
+        // Unified data-driven Carbon atmospheric & interactive VFX layer
+        CarbonCinematicVfxLayer(
+            state = state,
+            contentAlpha = contentAlpha,
+            stepProgress = progress,
+            interactionProgress = interactionProgress,
+            parallaxX = smoothParallaxX,
+            parallaxY = smoothParallaxY,
+            suppressFlashes = suppressFlashes,
+            modifier = Modifier.fillMaxSize()
+        )
 
-        // Atmospheric Layer 4: Relic discharge & levitating Fork resonance glows
-        val isRelicDischarge = state.step.imagePath?.contains("relic_sync_discharge") == true
-        if (isRelicDischarge) {
-            val dischargeTransition = rememberInfiniteTransition(label = "relic_discharge_glow")
-            val dischargeAlpha by dischargeTransition.animateFloat(
-                initialValue = 0.08f,
-                targetValue = 0.28f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 190, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "discharge_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = dischargeAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFFFB74D).copy(alpha = 0.65f),
-                                Color(0xFF40E8FF).copy(alpha = 0.30f),
-                                Color.Transparent
-                            ),
-                            center = Offset(540f, 1750f),
-                            radius = 950f
-                        )
-                    )
-            )
-        }
-        val isRelicFork = state.step.imagePath?.contains("relic_sync_fork") == true
-        if (isRelicFork) {
-            val forkTransition = rememberInfiniteTransition(label = "relic_fork_halo")
-            val forkAlpha by forkTransition.animateFloat(
-                initialValue = 0.10f,
-                targetValue = 0.26f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "fork_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = forkAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFF40E8FF).copy(alpha = 0.60f),
-                                Color(0xFF00B8D4).copy(alpha = 0.20f),
-                                Color.Transparent
-                            ),
-                            center = Offset(660f, 680f),
-                            radius = 820f
-                        )
-                    )
-            )
-        }
-
-        // Atmospheric Layer 5: Planetary Shield impact glare & red alarm pulse
-        val isPodShieldImpact = state.step.imagePath?.contains("pod_shield_impact") == true
-        if (isPodShieldImpact) {
-            val shieldTransition = rememberInfiniteTransition(label = "pod_shield_glare")
-            val shieldAlpha by shieldTransition.animateFloat(
-                initialValue = 0.08f,
-                targetValue = 0.28f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "shield_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = shieldAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFFFE5E5).copy(alpha = 0.65f),
-                                Color(0xFFFF2A2A).copy(alpha = 0.32f),
-                                Color.Transparent
-                            ),
-                            center = Offset(540f, 520f),
-                            radius = 1050f
-                        )
-                    )
-            )
-        }
-
-        // Atmospheric Layer 6: Storm-tossed pod red cabin alarm + cold lightning sheen
-        val isPodBraceStorm = state.step.imagePath?.contains("pod_brace_storm") == true
-        if (isPodBraceStorm) {
-            val stormTransition = rememberInfiniteTransition(label = "pod_storm_alarm")
-            val alarmAlpha by stormTransition.animateFloat(
-                initialValue = 0.05f,
-                targetValue = 0.22f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 520, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "alarm_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = alarmAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFFF1744).copy(alpha = 0.65f),
-                                Color(0xFFD50000).copy(alpha = 0.20f),
-                                Color.Transparent
-                            ),
-                            center = Offset(180f, 180f),
-                            radius = 720f
-                        )
-                    )
-            )
-        }
-
-        // Atmospheric Layer 7: Anchor Drill Bridge overload & grounded circuit resonance
-        val isAnchorBuckle = state.step.imagePath?.contains("anchor_drill_buckle") == true
-        if (isAnchorBuckle) {
-            val buckleTransition = rememberInfiniteTransition(label = "anchor_buckle_glow")
-            val buckleAlpha by buckleTransition.animateFloat(
-                initialValue = 0.08f,
-                targetValue = 0.28f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "buckle_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = buckleAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFFFD54F).copy(alpha = 0.65f),
-                                Color(0xFF40E8FF).copy(alpha = 0.30f),
-                                Color.Transparent
-                            ),
-                            center = Offset(520f, 1280f),
-                            radius = 860f
-                        )
-                    )
-            )
-        }
-        val isAnchorCircuit = state.step.imagePath?.contains("anchor_drill_circuit") == true
-        if (isAnchorCircuit) {
-            val circuitTransition = rememberInfiniteTransition(label = "anchor_circuit_halo")
-            val circuitAlpha by circuitTransition.animateFloat(
-                initialValue = 0.08f,
-                targetValue = 0.22f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "circuit_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = circuitAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFF40E8FF).copy(alpha = 0.55f),
-                                Color(0xFF00B8D4).copy(alpha = 0.18f),
-                                Color.Transparent
-                            ),
-                            center = Offset(540f, 1280f),
-                            radius = 960f
-                        )
-                    )
-            )
-        }
-
-        // Atmospheric Layer 8: Spire approach interference & Astra bridge warning pulse
-        val isSpireInterference = (state.sceneId == "scene_w2_astra_departure" && state.stepIndex in 3..6)
-        if (isSpireInterference) {
-            val interferenceTransition = rememberInfiniteTransition(label = "spire_interference_pulse")
-            val interferenceAlpha by interferenceTransition.animateFloat(
-                initialValue = 0.04f,
-                targetValue = 0.20f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 440, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "interference_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = interferenceAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFFF1744).copy(alpha = 0.58f),
-                                Color(0xFFD50000).copy(alpha = 0.18f),
-                                Color.Transparent
-                            ),
-                            center = Offset(540f, 460f),
-                            radius = 900f
-                        )
-                    )
-            )
-        }
-
-        // Atmospheric Layer 9: Orion stasis unseal cryo-resonance glow
-        val isStasisUnseal = state.step.imagePath?.contains("w2_orion_stasis_unseal") == true
-        if (isStasisUnseal) {
-            val stasisTransition = rememberInfiniteTransition(label = "stasis_unseal_glow")
-            val stasisAlpha by stasisTransition.animateFloat(
-                initialValue = 0.08f,
-                targetValue = 0.22f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "stasis_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = stasisAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFB3F7FF).copy(alpha = 0.50f),
-                                Color(0xFFFFD54F).copy(alpha = 0.20f),
-                                Color.Transparent
-                            ),
-                            center = Offset(540f, 760f),
-                            radius = 920f
-                        )
-                    )
-            )
-        }
-
-        // Atmospheric Layer 10: Spire Lens prism refraction, lockdown alarm & Foundry magma glow
-        val isLensVaultClaim = state.step.imagePath?.contains("w3_lens_vault_claim") == true
-        if (isLensVaultClaim) {
-            val prismTransition = rememberInfiniteTransition(label = "lens_prism_glow")
-            val prismAlpha by prismTransition.animateFloat(
-                initialValue = 0.08f,
-                targetValue = 0.24f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "prism_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = prismAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFFFE57F).copy(alpha = 0.55f),
-                                Color(0xFF40E8FF).copy(alpha = 0.30f),
-                                Color.Transparent
-                            ),
-                            center = Offset(540f, 520f),
-                            radius = 900f
-                        )
-                    )
-            )
-        }
-        val isSpireBurnNotice = state.step.imagePath?.contains("w3_spire_burn_notice") == true
-        if (isSpireBurnNotice) {
-            val burnTransition = rememberInfiniteTransition(label = "burn_notice_strobe")
-            val burnAlpha by burnTransition.animateFloat(
-                initialValue = 0.06f,
-                targetValue = 0.24f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 480, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "burn_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = burnAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFFF1744).copy(alpha = 0.55f),
-                                Color(0xFFD50000).copy(alpha = 0.20f),
-                                Color.Transparent
-                            ),
-                            center = Offset(540f, 580f),
-                            radius = 980f
-                        )
-                    )
-            )
-        }
-        val isFoundryDescent = state.step.imagePath?.contains("w3_foundry_descent") == true
-        if (isFoundryDescent) {
-            val magmaTransition = rememberInfiniteTransition(label = "foundry_magma_glow")
-            val magmaAlpha by magmaTransition.animateFloat(
-                initialValue = 0.08f,
-                targetValue = 0.20f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "magma_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = magmaAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFFF6D00).copy(alpha = 0.52f),
-                                Color(0xFFFF3D00).copy(alpha = 0.20f),
-                                Color.Transparent
-                            ),
-                            center = Offset(540f, 1280f),
-                            radius = 1040f
-                        )
-                    )
-            )
-        }
-
-        // Atmospheric Layer 11: Foundry Anvil Construct, Rylos Titan Dock embers & Outer Shield breach
-        val isAnvilConstruct = state.step.imagePath?.contains("w4_anvil_construct") == true
-        if (isAnvilConstruct) {
-            val anvilTransition = rememberInfiniteTransition(label = "anvil_construct_glow")
-            val anvilAlpha by anvilTransition.animateFloat(
-                initialValue = 0.08f,
-                targetValue = 0.24f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1350, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "anvil_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = anvilAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFFFD740).copy(alpha = 0.56f),
-                                Color(0xFF40E8FF).copy(alpha = 0.26f),
-                                Color.Transparent
-                            ),
-                            center = Offset(520f, 1020f),
-                            radius = 900f
-                        )
-                    )
-            )
-        }
-        val isRylosSpared = state.step.imagePath?.contains("w4_rylos_spared") == true
-        if (isRylosSpared) {
-            val dockTransition = rememberInfiniteTransition(label = "rylos_dock_embers")
-            val dockAlpha by dockTransition.animateFloat(
-                initialValue = 0.06f,
-                targetValue = 0.18f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "dock_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = dockAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFFF6D00).copy(alpha = 0.45f),
-                                Color(0xFF40E8FF).copy(alpha = 0.16f),
-                                Color.Transparent
-                            ),
-                            center = Offset(480f, 1180f),
-                            radius = 960f
-                        )
-                    )
-            )
-        }
-        val isOuterShieldBreach = state.step.imagePath?.contains("w4_outer_shield_breach") == true
-        if (isOuterShieldBreach) {
-            val breachTransition = rememberInfiniteTransition(label = "outer_shield_breach_glow")
-            val breachAlpha by breachTransition.animateFloat(
-                initialValue = 0.08f,
-                targetValue = 0.26f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 680, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "breach_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = breachAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFF80F8FF).copy(alpha = 0.56f),
-                                Color(0xFFFFD54F).copy(alpha = 0.28f),
-                                Color.Transparent
-                            ),
-                            center = Offset(560f, 640f),
-                            radius = 920f
-                        )
-                    )
-            )
-        }
-
-        // Atmospheric Layer 12: World 5 Stasis lock shimmer & Soloist/Tear rift luminescence
-        val isStasisLunge = state.step.imagePath?.contains("w5_stasis_lunge") == true
-        if (isStasisLunge) {
-            val stasisLockTransition = rememberInfiniteTransition(label = "w5_stasis_lock_glow")
-            val stasisLockAlpha by stasisLockTransition.animateFloat(
-                initialValue = 0.08f,
-                targetValue = 0.24f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "stasis_lock_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = stasisLockAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFF80F8FF).copy(alpha = 0.56f),
-                                Color(0xFF2979FF).copy(alpha = 0.22f),
-                                Color.Transparent
-                            ),
-                            center = Offset(540f, 680f),
-                            radius = 920f
-                        )
-                    )
-            )
-        }
-        val isSoloistTear = state.step.imagePath?.contains("w5_vale_soloist_tear") == true ||
-            state.step.imagePath?.contains("w5_tear_hands") == true
-        if (isSoloistTear) {
-            val tearTransition = rememberInfiniteTransition(label = "w5_tear_rift_glow")
-            val tearAlpha by tearTransition.animateFloat(
-                initialValue = 0.08f,
-                targetValue = 0.24f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1100, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "tear_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = tearAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFB388FF).copy(alpha = 0.54f),
-                                Color(0xFF40E8FF).copy(alpha = 0.28f),
-                                Color.Transparent
-                            ),
-                            center = Offset(540f, 640f),
-                            radius = 960f
-                        )
-                    )
-            )
-        }
-
-        // Atmospheric Layer 13: World 6 Source campfire warmth & Ascended Silence radiance
-        val isCampfireReunion = state.step.imagePath?.contains("w6_campfire_reunion") == true ||
-            state.step.imagePath?.contains("w5_tear_nova_wakes") == true
-        if (isCampfireReunion) {
-            val fireTransition = rememberInfiniteTransition(label = "w6_source_fire_glow")
-            val fireAlpha by fireTransition.animateFloat(
-                initialValue = 0.06f,
-                targetValue = 0.18f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "fire_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = fireAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFF40E8FF).copy(alpha = 0.52f),
-                                Color(0xFF00B8D4).copy(alpha = 0.20f),
-                                Color.Transparent
-                            ),
-                            center = Offset(520f, 1140f),
-                            radius = 860f
-                        )
-                    )
-            )
-        }
-        val isSilenceRises = state.step.imagePath?.contains("w6_silence_rises") == true
-        if (isSilenceRises) {
-            val silenceTransition = rememberInfiniteTransition(label = "w6_silence_radiance")
-            val silenceAlpha by silenceTransition.animateFloat(
-                initialValue = 0.08f,
-                targetValue = 0.26f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "silence_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = silenceAlpha * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFFFFFFF).copy(alpha = 0.48f),
-                                Color(0xFFB388FF).copy(alpha = 0.30f),
-                                Color.Transparent
-                            ),
-                            center = Offset(540f, 520f),
-                            radius = 980f
-                        )
-                    )
-            )
-        }
-
-        // Atmospheric Layer 1: Emergency breach alarm strobe, sparks & telemetry scanlines
-        val isEmergency = state.step.captionStyle == CinematicCaptionStyle.SYSTEM ||
-            state.step.captionStyle == CinematicCaptionStyle.ALERT_STRIP ||
-            (state.step.imagePath?.contains("breach") == true &&
-                state.step.captionStyle != CinematicCaptionStyle.LOCATION &&
-                state.step.captionStyle != CinematicCaptionStyle.TITLE_PLATE) ||
-            state.step.imagePath?.contains("door_buckling") == true ||
-            state.step.imagePath?.contains("beast_strike") == true
-        val showBreachSparks = !suppressFlashes && (
-            state.step.imagePath?.contains("intro_v2_01_breach") == true ||
-                state.step.imagePath?.contains("intro_v2_02_door_buckling") == true ||
-                state.step.imagePath?.contains("intro_v2_03_chime_load") == true
-            )
-        if (isEmergency) {
-            val strobeTransition = rememberInfiniteTransition(label = "emergency_strobe")
-            val strobeAlpha by strobeTransition.animateFloat(
-                initialValue = 0.04f,
-                targetValue = if (state.step.imagePath?.contains("beast_strike") == true) 0.28f else 0.22f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 520, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "strobe_alpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = (if (suppressFlashes) 0.08f else strobeAlpha) * contentAlpha }
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFFF2A00).copy(alpha = 0.52f),
-                                Color(0xFFFF5722).copy(alpha = 0.16f),
-                                Color.Transparent
-                            ),
-                            center = Offset.Zero,
-                            radius = 960f
-                        )
-                    )
-            )
-            if (state.step.captionStyle == CinematicCaptionStyle.SYSTEM ||
-                state.step.captionStyle == CinematicCaptionStyle.ALERT_STRIP
-            ) {
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = 0.10f * contentAlpha }
-                ) {
-                    val stepPx = 4.dp.toPx()
-                    var y = 0f
-                    while (y < size.height) {
-                        drawLine(
-                            color = Color.Black,
-                            start = Offset(0f, y),
-                            end = Offset(size.width, y),
-                            strokeWidth = 1.dp.toPx()
-                        )
-                        y += stepPx
-                    }
-                }
-            }
-        }
-        if (showBreachSparks) {
-            val sparkTransition = rememberInfiniteTransition(label = "intro_breach_sparks")
-            val sparkPhase by sparkTransition.animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 2800, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart
-                ),
-                label = "spark_phase"
-            )
-            Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = contentAlpha }
-            ) {
-                for (i in 0 until 22) {
-                    val seedX = ((i * 73 + 19) % 100) / 100f
-                    val speed = 0.65f + (i % 5) * 0.18f
-                    val t = (sparkPhase * speed + (i * 0.137f)) % 1f
-                    val x = size.width * seedX + kotlin.math.sin((t * 6.28f + i).toDouble()).toFloat() * 14.dp.toPx()
-                    val y = size.height * (0.12f + t * 0.85f)
-                    val radius = (1.1f + (i % 3) * 0.65f).dp.toPx()
-                    val fade = kotlin.math.sin((t * kotlin.math.PI)).toFloat().coerceIn(0f, 1f)
-                    val color = if (i % 4 == 0) Color(0xFF7BE8FF) else Color(0xFFFFA040)
-                    drawCircle(color = color.copy(alpha = fade * 0.68f), radius = radius, center = Offset(x, y))
-                }
-            }
-        }
-
-        // Atmospheric Layer 1a: Sealed Sky gentle star twinkle & Pit rising warm amber embers
-        val isSealedSkyV2 = !suppressFlashes && state.step.imagePath?.contains("intro_v2_00_sealed_sky") == true
-        if (isSealedSkyV2) {
-            val skyTransition = rememberInfiniteTransition(label = "sealed_sky_shimmer")
-            val skyPhase by skyTransition.animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 3600, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart
-                ),
-                label = "sealed_sky_phase"
-            )
-            Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = contentAlpha }
-            ) {
-                // Soft luminous shimmer breathing along the hexagonal shield arc
-                val glow = 0.08f + 0.10f * kotlin.math.sin((skyPhase * 6.283f).toDouble()).toFloat()
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFF63E6FF).copy(alpha = glow), Color.Transparent),
-                        center = Offset(size.width * 0.48f, size.height * 0.56f),
-                        radius = size.width * 0.85f
-                    )
-                )
-                for (i in 0 until 24) {
-                    val sx = ((i * 89 + 23) % 100) / 100f * size.width
-                    val sy = ((i * 53 + 11) % 48) / 100f * size.height
-                    val twinkle = 0.35f + 0.65f * kotlin.math.sin((skyPhase * 6.283f + i * 1.4f).toDouble()).toFloat()
-                    drawCircle(
-                        color = Color(0xFFD6F7FF).copy(alpha = twinkle * 0.55f),
-                        radius = (0.9f + (i % 3) * 0.5f).dp.toPx(),
-                        center = Offset(sx, sy)
-                    )
-                }
-            }
-        }
-        val isThePitV2 = !suppressFlashes && state.step.imagePath?.contains("intro_v2_08_the_pit") == true
-        if (isThePitV2) {
-            val pitTransition = rememberInfiniteTransition(label = "the_pit_embers")
-            val pitPhase by pitTransition.animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 4800, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart
-                ),
-                label = "pit_ember_phase"
-            )
-            Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = contentAlpha }
-            ) {
-                for (i in 0 until 20) {
-                    val seedX = ((i * 67 + 17) % 100) / 100f
-                    val t = (pitPhase * (0.65f + (i % 4) * 0.15f) + i * 0.17f) % 1f
-                    val x = size.width * seedX + kotlin.math.sin((t * 6.28f + i).toDouble()).toFloat() * 12.dp.toPx()
-                    val y = size.height * (0.94f - t * 0.72f)
-                    val fade = kotlin.math.sin((t * kotlin.math.PI)).toFloat().coerceIn(0f, 1f)
-                    drawCircle(
-                        color = Color(0xFFFFB74D).copy(alpha = fade * 0.52f),
-                        radius = (1.1f + (i % 3) * 0.55f).dp.toPx(),
-                        center = Offset(x, y)
-                    )
-                }
-            }
-        }
-
-        // Atmospheric Layer 1b: Chime vertical launch luminous streaks
-        val isChimeLaunchV2 = !suppressFlashes && state.step.imagePath?.contains("intro_v2_04_chime_launch") == true
-        if (isChimeLaunchV2) {
-            val launchTransition = rememberInfiniteTransition(label = "chime_launch_streaks")
-            val streakPhase by launchTransition.animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1200, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart
-                ),
-                label = "launch_streak_phase"
-            )
-            Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = contentAlpha * 0.55f }
-            ) {
-                for (i in 0 until 14) {
-                    val x = size.width * (0.18f + ((i * 47) % 64) / 100f)
-                    val t = (streakPhase + i * 0.19f) % 1f
-                    val bottomY = size.height * (1.05f - t * 1.15f)
-                    val len = (48f + (i % 4) * 28f).dp.toPx()
-                    val alpha = kotlin.math.sin((t * kotlin.math.PI)).toFloat().coerceIn(0f, 1f)
-                    drawLine(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(Color(0xFFB3F7FF).copy(alpha = alpha * 0.85f), Color.Transparent),
-                            startY = bottomY - len,
-                            endY = bottomY
-                        ),
-                        start = Offset(x, bottomY - len),
-                        end = Offset(x, bottomY),
-                        strokeWidth = (1.3f + (i % 2) * 0.8f).dp.toPx()
-                    )
-                }
-            }
-        }
-
-        // Atmospheric Layer 1c: Chorus observatory concentric harmonic ripples
-        val isChorusAnswerV2 = !suppressFlashes && state.step.imagePath?.contains("intro_v2_05_chorus_answer") == true
-        if (isChorusAnswerV2) {
-            val ringTransition = rememberInfiniteTransition(label = "chorus_harmonic_rings")
-            val ringPhase by ringTransition.animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 3200, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart
-                ),
-                label = "chorus_ring_phase"
-            )
-            Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = contentAlpha }
-            ) {
-                val center = Offset(size.width * 0.50f, size.height * 0.21f)
-                val maxR = size.width * 0.44f
-                for (k in 0 until 3) {
-                    val t = (ringPhase + k / 3f) % 1f
-                    val r = maxR * (0.10f + t * 0.90f)
-                    val alpha = (1f - t) * 0.42f
-                    drawCircle(
-                        color = Color(0xFF7BE8FF).copy(alpha = alpha),
-                        radius = r,
-                        center = center,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = (1.8f * (1f - t * 0.5f)).dp.toPx())
-                    )
-                }
-            }
-        }
-
-        // Atmospheric Layer 2: Cryogenic stasis chamber mist & frost creep
         val isStasisPod = state.step.imagePath?.contains("stasis") == true
-        if (isStasisPod) {
-            val mistTransition = rememberInfiniteTransition(label = "stasis_mist")
-            val mistPulse by mistTransition.animateFloat(
-                initialValue = 0.14f,
-                targetValue = 0.30f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "mist_pulse"
-            )
-            val isV2Stasis = state.step.imagePath?.contains("intro_v2_06_stasis_seal") == true
-            val isInitialStasisDialogue = state.step.captionStyle == CinematicCaptionStyle.DIALOGUE ||
-                !state.step.speaker.isNullOrBlank()
-            if (isV2Stasis) {
-                // Radial edge-frost vignette so Orion stays crisp in the center while cold creeps inward
-                val frostAlpha = if (isInitialStasisDialogue) {
-                    (progress * 0.26f).coerceIn(0f, 0.26f)
-                } else {
-                    (0.26f + progress * 0.22f).coerceIn(0.26f, 0.48f)
-                }
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = (frostAlpha + mistPulse * 0.25f) * contentAlpha }
-                ) {
-                    val r = maxOf(size.width, size.height) * 0.72f
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color(0xFF80DEEA).copy(alpha = 0.16f),
-                                Color(0xFFD6F7FF).copy(alpha = 0.62f)
-                            ),
-                            center = Offset(size.width * 0.5f, size.height * 0.44f),
-                            radius = r
-                        )
-                    )
-                }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = mistPulse * contentAlpha }
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0xFF00E5FF).copy(alpha = 0.22f),
-                                    Color(0xFF4DD0E1).copy(alpha = 0.16f),
-                                    Color(0xFF00E5FF).copy(alpha = 0.38f)
-                                ),
-                                startY = 0f,
-                                endY = Float.POSITIVE_INFINITY
-                            )
-                        )
-                )
-                val frostAlpha = if (isInitialStasisDialogue) {
-                    (progress * 0.45f).coerceIn(0f, 0.45f)
-                } else {
-                    0.45f
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = frostAlpha * contentAlpha }
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0xFFE0F7FA).copy(alpha = 0.65f),
-                                    Color(0xFFB2EBF2).copy(alpha = 0.40f),
-                                    Color(0xFF80DEEA).copy(alpha = 0.35f),
-                                    Color(0xFFB2EBF2).copy(alpha = 0.55f),
-                                    Color(0xFFE0F7FA).copy(alpha = 0.75f)
-                                ),
-                                startY = 0f,
-                                endY = Float.POSITIVE_INFINITY
-                            )
-                        )
-                )
-            }
-        }
-
         if (state.step.captionStyle != CinematicCaptionStyle.NONE) {
             val isCenteredPlate = state.step.captionStyle == CinematicCaptionStyle.TITLE_PLATE
             Box(
@@ -10551,6 +9904,18 @@ internal fun IllustratedCinematicOverlay(
             )
         }
 
+        if (interaction != null) {
+            CarbonTactileInteractionPrompt(
+                interaction = interaction,
+                progress = interactionProgress,
+                isPressed = isInteractionPressed,
+                largeTouchTargets = persistedSettings.largeTouchTargets,
+                showDesktopKeyHint = false,
+                onAccessibilityActivate = completeTactileInteraction,
+                modifier = Modifier.graphicsLayer { alpha = contentAlpha }
+            )
+        }
+
         if (state.step.captionStyle != CinematicCaptionStyle.NONE) {
             val isCenteredPlate = state.step.captionStyle == CinematicCaptionStyle.TITLE_PLATE
             val isCleanCinema = state.step.captionStyle == CinematicCaptionStyle.SUBTITLE ||
@@ -10570,6 +9935,8 @@ internal fun IllustratedCinematicOverlay(
             }
             IllustratedCinematicCaption(
                 state = state,
+                showAdvanceCue = advanceMode == CinematicAdvanceMode.TAP,
+                instantSubtitleReveal = advanceMode != CinematicAdvanceMode.TAP,
                 revealAllRequest = revealAllRequest,
                 onRevealFinished = { captionRevealFinished = true },
                 onAdvance = requestAdvance,
@@ -10583,7 +9950,7 @@ internal fun IllustratedCinematicOverlay(
                         } else {
                             Modifier
                                 .navigationBarsPadding()
-                                .padding(start = 28.dp, end = 28.dp, bottom = 52.dp)
+                                .padding(start = 28.dp, end = 28.dp, bottom = 46.dp)
                         }
                     )
             )
@@ -10594,9 +9961,9 @@ internal fun IllustratedCinematicOverlay(
             val totalSec = durationMs / 1000f
             val imageName = state.step.imagePath?.substringAfterLast('/') ?: "none"
             Surface(
-                color = Color.Black.copy(alpha = 0.72f),
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, Color(0xFF63E6FF).copy(alpha = 0.45f)),
+                color = CarbonCinemaDesign.gunmetal,
+                shape = CarbonCinemaDesign.stripShape,
+                border = BorderStroke(1.dp, CarbonCinemaDesign.steelBorder),
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .statusBarsPadding()
@@ -10607,8 +9974,8 @@ internal fun IllustratedCinematicOverlay(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        "${state.sceneId} · Step ${state.stepIndex + 1}/${state.stepCount}",
-                        color = Color(0xFF63E6FF),
+                        "${state.sceneId} · Step ${state.stepIndex + 1}/${state.stepCount} [${advanceMode.name}]",
+                        color = CarbonCinemaDesign.cyan,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -10620,7 +9987,7 @@ internal fun IllustratedCinematicOverlay(
                     if (!state.step.audioCue.isNullOrBlank() || !state.step.musicCue.isNullOrBlank()) {
                         Text(
                             "sfx: ${state.step.audioCue ?: "-"} | mus: ${state.step.musicCue ?: "-"}",
-                            color = Color(0xFFFFC857),
+                            color = CarbonCinemaDesign.brass,
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
@@ -10629,32 +9996,15 @@ internal fun IllustratedCinematicOverlay(
         }
 
         if (state.skippable) {
-            Surface(
-                color = Color.Black.copy(alpha = 0.52f),
-                shape = RoundedCornerShape(999.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)),
+            CarbonHoldToSkipCapsule(
+                sceneId = state.sceneId,
+                onSkip = onSkip,
+                onHoldTick = { Haptics.pulse(appContext, HapticType.TICK) },
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
                     .padding(18.dp)
-                    .semantics {
-                        contentDescription = if (state.sceneId == "intro_prologue") "Skip intro" else "Skip cinematic"
-                        onClick(label = "Skip cinematic") {
-                            onSkip()
-                            true
-                        }
-                    }
-                    .pointerInput(state.sceneId) {
-                        detectTapGestures(onLongPress = { onSkip() })
-                    }
-            ) {
-                Text(
-                    "HOLD TO SKIP",
-                    color = Color.White.copy(alpha = 0.76f),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
+            )
         }
     }
 }
@@ -10662,14 +10012,17 @@ internal fun IllustratedCinematicOverlay(
 @Composable
 private fun IllustratedCinematicCaption(
     state: CinematicUiState,
+    showAdvanceCue: Boolean,
+    instantSubtitleReveal: Boolean,
     revealAllRequest: Int,
     onRevealFinished: () -> Unit,
     onAdvance: () -> Unit,
     audioCuePlayer: AudioCuePlayer? = null,
     modifier: Modifier = Modifier
 ) {
+    val stepKey = "${state.sceneId}_${state.stepIndex}"
     if (state.step.captionStyle == CinematicCaptionStyle.TITLE_PLATE) {
-        IllustratedCinemaTitlePlate(
+        CarbonCinemaTitlePlate(
             text = state.step.text,
             modifier = modifier
         )
@@ -10677,19 +10030,26 @@ private fun IllustratedCinematicCaption(
     }
 
     if (state.step.captionStyle == CinematicCaptionStyle.ALERT_STRIP) {
-        IllustratedCinemaAlertStrip(
+        CarbonCinemaAlertStrip(
             speaker = state.step.speaker,
             text = state.step.text,
+            showAdvanceCue = showAdvanceCue,
+            isSystemStyle = false,
             modifier = modifier
         )
         return
     }
 
     if (state.step.captionStyle == CinematicCaptionStyle.SUBTITLE) {
-        IllustratedCinemaSubtitle(
+        CarbonCinemaSubtitle(
             speaker = state.step.speaker,
             text = state.step.text,
+            stepKey = stepKey,
             isDialogue = state.step.type == com.example.starborn.domain.cinematic.CinematicStepType.DIALOGUE,
+            instantReveal = instantSubtitleReveal,
+            revealAllRequest = revealAllRequest,
+            showAdvanceCue = showAdvanceCue,
+            onRevealFinished = onRevealFinished,
             modifier = modifier
         )
         return
@@ -10700,7 +10060,7 @@ private fun IllustratedCinematicCaption(
         DialogueOverlay(
             dialogue = DialogueUi(
                 line = DialogueLine(
-                    id = "${state.sceneId}_${state.stepIndex}",
+                    id = stepKey,
                     speaker = speaker,
                     text = state.step.text,
                     portrait = state.step.portrait,
@@ -10727,20 +10087,19 @@ private fun IllustratedCinematicCaption(
     }
 
     if (state.step.captionStyle == CinematicCaptionStyle.NARRATION) {
-        IllustratedNarrationCaption(
+        CarbonNarrationSlate(
             text = state.step.text,
-            stepKey = "${state.sceneId}_${state.stepIndex}",
+            stepKey = stepKey,
             revealAllRequest = revealAllRequest,
             onRevealFinished = onRevealFinished,
-            isLastStep = state.stepIndex + 1 >= state.stepCount,
-            showTapToContinue = false,
+            showAdvanceCue = showAdvanceCue,
             modifier = modifier
         )
         return
     }
 
     if (state.step.captionStyle == CinematicCaptionStyle.LOCATION) {
-        IllustratedLocationPlate(
+        CarbonLocationPlate(
             text = state.step.text,
             modifier = modifier
         )
@@ -10748,55 +10107,13 @@ private fun IllustratedCinematicCaption(
     }
 
     if (state.step.captionStyle == CinematicCaptionStyle.SYSTEM) {
-        val alert = Color(0xFFFFA45B)
-        Surface(
+        CarbonCinemaAlertStrip(
+            speaker = state.step.speaker,
+            text = state.step.text,
+            showAdvanceCue = showAdvanceCue,
+            isSystemStyle = true,
             modifier = modifier
-                .widthIn(max = 720.dp)
-                .fillMaxWidth(),
-            color = Color(0xF2070B10),
-            contentColor = Color.White,
-            border = BorderStroke(1.dp, alert.copy(alpha = 0.72f)),
-            shadowElevation = 12.dp,
-            shape = RoundedCornerShape(10.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .padding(horizontal = 18.dp, vertical = 15.dp)
-                    .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(4.dp)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(alert)
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    state.step.speaker?.takeIf { it.isNotBlank() }?.let { speaker ->
-                        Text(
-                            text = speaker.uppercase(Locale.getDefault()),
-                            color = alert,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 1.2.sp
-                            )
-                        )
-                    }
-                    Text(
-                        text = state.step.text,
-                        color = Color.White.copy(alpha = 0.96f),
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 17.sp,
-                            lineHeight = 23.sp,
-                            letterSpacing = 0.2.sp
-                        )
-                    )
-                }
-            }
-        }
+        )
         return
     }
 
@@ -10804,7 +10121,7 @@ private fun IllustratedCinematicCaption(
         state.step.speaker?.takeIf { it.isNotBlank() }?.let { speaker ->
             Text(
                 text = speaker.uppercase(),
-                color = Color(0xFF7BE8FF),
+                color = CarbonCinemaDesign.cyan,
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Black,
                     letterSpacing = 1.4.sp
@@ -10813,7 +10130,7 @@ private fun IllustratedCinematicCaption(
         }
         Text(
             text = state.step.text,
-            color = Color.White,
+            color = CarbonCinemaDesign.ivory,
             style = MaterialTheme.typography.headlineSmall.copy(
                 fontWeight = FontWeight.Black,
                 letterSpacing = 1.2.sp
@@ -10941,274 +10258,6 @@ private fun AnimatedStarbornTitleCard(
                 }
         )
     }
-}
-
-@Composable
-private fun IllustratedCinemaTitlePlate(
-    text: String,
-    modifier: Modifier = Modifier
-) {
-    val parts = remember(text) { text.split("//", limit = 2).map(String::trim) }
-    val primary = parts.firstOrNull().orEmpty()
-    val secondary = parts.getOrNull(1).orEmpty()
-    val accent = Color(0xFF7BE8FF)
-    val shadow = androidx.compose.ui.graphics.Shadow(
-        color = Color.Black.copy(alpha = 0.92f),
-        offset = Offset(0f, 3f),
-        blurRadius = 14f
-    )
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(
-            text = primary,
-            color = Color.White,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 5.5.sp,
-                shadow = shadow
-            )
-        )
-        Box(
-            modifier = Modifier
-                .width(96.dp)
-                .height(1.5.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color.Transparent, accent.copy(alpha = 0.9f), Color.Transparent)
-                    )
-                )
-        )
-        if (secondary.isNotBlank()) {
-            Text(
-                text = secondary,
-                color = accent.copy(alpha = 0.90f),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = 3.4.sp,
-                    shadow = shadow
-                )
-            )
-        }
-    }
-}
-
-@Composable
-private fun IllustratedCinemaAlertStrip(
-    speaker: String?,
-    text: String,
-    modifier: Modifier = Modifier
-) {
-    val alert = Color(0xFFFF6E4A)
-    val pulseTransition = rememberInfiniteTransition(label = "cinema_alert_dot")
-    val dotAlpha by pulseTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 420, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "cinema_alert_dot_alpha"
-    )
-    Surface(
-        modifier = modifier
-            .widthIn(max = 640.dp)
-            .fillMaxWidth(),
-        color = Color(0xCC120506),
-        shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, alert.copy(alpha = 0.55f))
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(alert.copy(alpha = dotAlpha))
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                speaker?.takeIf { it.isNotBlank() }?.let { tag ->
-                    Text(
-                        text = tag.uppercase(Locale.getDefault()),
-                        color = alert.copy(alpha = 0.90f),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 2.sp
-                        )
-                    )
-                }
-                Text(
-                    text = text,
-                    color = Color(0xFFFFECE6),
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 1.1.sp,
-                        lineHeight = 20.sp
-                    )
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun IllustratedCinemaSubtitle(
-    speaker: String?,
-    text: String,
-    isDialogue: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val shadow = androidx.compose.ui.graphics.Shadow(
-        color = Color.Black.copy(alpha = 0.95f),
-        offset = Offset(0f, 2.5f),
-        blurRadius = 12f
-    )
-    Column(
-        modifier = modifier
-            .widthIn(max = 640.dp)
-            .fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        speaker?.takeIf { it.isNotBlank() }?.let { tag ->
-            Text(
-                text = tag.uppercase(Locale.getDefault()),
-                color = Color(0xFF8BE8FF).copy(alpha = 0.85f),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.6.sp,
-                    shadow = shadow
-                )
-            )
-        }
-        Text(
-            text = if (isDialogue) "“$text”" else text,
-            color = Color.White.copy(alpha = 0.96f),
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = if (isDialogue) FontWeight.Medium else FontWeight.Normal,
-                fontStyle = if (isDialogue) FontStyle.Normal else FontStyle.Italic,
-                fontSize = 19.sp,
-                lineHeight = 28.sp,
-                letterSpacing = 0.35.sp,
-                shadow = shadow
-            )
-        )
-    }
-}
-
-@Composable
-private fun IllustratedLocationPlate(
-    text: String,
-    modifier: Modifier = Modifier
-) {
-    val parts = remember(text) { text.split("//", limit = 2).map(String::trim) }
-    val location = parts.firstOrNull().orEmpty()
-    val time = parts.getOrNull(1).orEmpty()
-    val accent = Color(0xFF7BE8FF)
-
-    Box(
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            color = Color(0xE8060B14),
-            contentColor = Color.White,
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, accent.copy(alpha = 0.52f)),
-            shadowElevation = 14.dp,
-            modifier = Modifier.widthIn(min = 280.dp, max = 520.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 28.dp, vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                Text(
-                    text = location,
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.2.sp
-                    )
-                )
-                Box(
-                    modifier = Modifier
-                        .width(72.dp)
-                        .height(2.dp)
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(Color.Transparent, accent.copy(alpha = 0.82f), Color.Transparent)
-                            )
-                        )
-                )
-                if (time.isNotBlank()) {
-                    Text(
-                        text = time,
-                        color = accent.copy(alpha = 0.86f),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontWeight = FontWeight.Medium,
-                            letterSpacing = 1.1.sp
-                        )
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun IllustratedNarrationCaption(
-    text: String,
-    stepKey: String,
-    revealAllRequest: Int,
-    onRevealFinished: () -> Unit,
-    isLastStep: Boolean,
-    showTapToContinue: Boolean = true,
-    modifier: Modifier = Modifier
-) {
-    var revealedCount by remember(stepKey) { mutableIntStateOf(0) }
-    val revealFinished = revealedCount >= text.length
-    val displayedText = text.take(revealedCount.coerceIn(0, text.length))
-
-    LaunchedEffect(stepKey, text) {
-        revealedCount = 0
-        if (text.isBlank()) {
-            revealedCount = text.length
-            return@LaunchedEffect
-        }
-        for (index in text.indices) {
-            if (revealedCount >= text.length) return@LaunchedEffect
-            revealedCount = index + 1
-            delay(12L)
-        }
-    }
-    LaunchedEffect(stepKey, revealAllRequest) {
-        if (revealAllRequest > 0) revealedCount = text.length
-    }
-    LaunchedEffect(stepKey, revealFinished) {
-        if (revealFinished) onRevealFinished()
-    }
-
-    CinematicNarrationCard(
-        fullText = text,
-        displayedText = displayedText,
-        revealFinished = revealFinished,
-        isLastStep = isLastStep,
-        showTapToContinue = showTapToContinue,
-        modifier = modifier
-    )
 }
 
 

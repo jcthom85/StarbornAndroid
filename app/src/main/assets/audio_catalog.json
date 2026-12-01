@@ -116,7 +116,7 @@
     {
       "id": "music_cinematic_cutter_surge",
       "type": "music",
-      "loop": false,
+      "loop": true,
       "fade_in_ms": 150,
       "fade_out_ms": 800,
       "gain": 0.9,
@@ -144,7 +144,7 @@
     {
       "id": "music_crash_flight",
       "type": "music",
-      "loop": false,
+      "loop": true,
       "fade_in_ms": 500,
       "fade_out_ms": 500,
       "gain": 1,
@@ -695,6 +695,26 @@
       ]
     },
     {
+      "id": "music_intro_sector9_loop",
+      "type": "music",
+      "title": "Sector 9 - Containment Pulse",
+      "category": "cinematic",
+      "loop": true,
+      "gain": 0.96,
+      "fade_in_ms": 80,
+      "fade_out_ms": 180,
+      "duration_ms": 74843,
+      "loop_start_ms": 38250,
+      "loop_end_ms": 70765,
+      "tags": [
+        "intro",
+        "cinematic",
+        "sector_9",
+        "loop",
+        "tension"
+      ]
+    },
+    {
       "id": "music_intro_prelude",
       "type": "music",
       "title": "The Sealed Sky",
@@ -753,7 +773,7 @@
       "title": "Twenty Years Later - The Pit",
       "category": "cinematic",
       "loop": false,
-      "gain": 0.90,
+      "gain": 0.9,
       "fade_in_ms": 160,
       "fade_out_ms": 1400,
       "duration_ms": 14050,
@@ -1129,7 +1149,7 @@
     {
       "id": "music_elaras_song",
       "type": "music",
-      "loop": false,
+      "loop": true,
       "fade_in_ms": 800,
       "fade_out_ms": 1200,
       "gain": 0.85,
@@ -1158,7 +1178,7 @@
     {
       "id": "music_epilogue",
       "type": "music",
-      "loop": false,
+      "loop": true,
       "fade_in_ms": 1000,
       "fade_out_ms": 1500,
       "gain": 0.82,
@@ -1641,6 +1661,18 @@
         "intro",
         "beast",
         "impact"
+      ]
+    },
+    {
+      "id": "sfx_intro_chime_charge",
+      "category": "battle",
+      "gain": 0.42,
+      "duration_ms": 2200,
+      "tags": [
+        "intro",
+        "chime",
+        "charge",
+        "tactile"
       ]
     },
     {

@@ -74,7 +74,10 @@ object CinematicPlaybackManager {
             voiceCue = step.voiceCue,
             musicCue = step.musicCue,
             fadeOutSeconds = step.fadeOutSeconds,
-            captionStyle = step.captionStyle
+            captionStyle = step.captionStyle,
+            advanceMode = step.advanceMode,
+            vfx = step.vfx,
+            interaction = step.interaction
         )
         return CinematicUiState(
             sceneId = playback.scene.id,

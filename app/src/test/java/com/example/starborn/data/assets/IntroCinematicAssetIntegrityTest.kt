@@ -26,31 +26,41 @@ class IntroCinematicAssetIntegrityTest {
         assertEquals("illustrated", intro.presentation)
         assertEquals(true, intro.skippable)
         assertEquals("amb_intro_containment_pressure", intro.ambientCue)
-        assertTrue(steps.sumOf { it.durationSeconds ?: 0.0 } in 45.0..60.0)
+        assertEquals(9, steps.size)
+        assertTrue(steps.sumOf { it.durationSeconds ?: 0.0 } in 28.0..40.0)
 
         val completeCopy = steps.joinToString("\n") { it.text.orEmpty() }
         listOf(
-            "They told us the sky was sealed to keep us safe.",
             "SECTOR 9 // TWENTY YEARS EARLIER",
             "CONTAINMENT BREACH",
             "Send the signal. Don't let them take it.",
             "Far away in the dark, something answers.",
-            "Cut the sound. Seal me in.",
-            "The chamber freezes over. The signal keeps calling.",
-            "THE PIT // TWENTY YEARS LATER",
-            "The signal was forgotten. Only the debt remained."
+            "Cut the sound. Seal me in."
         ).forEach { required ->
             assertTrue("Intro is missing required beat: $required", completeCopy.contains(required))
         }
+        assertTrue("Intro must cut narrator prelude bloat", !completeCopy.contains("They told us"))
+        assertTrue("Intro must cut post-title Pit epilogue bloat", !completeCopy.contains("Only the debt remained"))
 
         assertTrue("The prologue must not reveal the unknown speaker", steps.none { it.speaker == "Orion" })
         assertTrue("The prologue must not identify Orion in narration", !completeCopy.contains("Orion"))
+
+        val interactiveSteps = steps.filter { it.interaction != null }
+        assertEquals("Intro must feature two tactile climax interactions (Chime Launch + Stasis Seal)", 2, interactiveSteps.size)
+        assertEquals("HOLD TO LAUNCH SIGNAL", interactiveSteps[0].interaction?.prompt)
+        assertEquals("brass_conduit", interactiveSteps[0].interaction?.effectStyle)
+        assertEquals("HOLD TO SEAL STASIS", interactiveSteps[1].interaction?.prompt)
+        assertEquals("cryo_frost", interactiveSteps[1].interaction?.effectStyle)
+        assertEquals(true, interactiveSteps[1].interaction?.duckMusicOnHold)
+
         val beastStrikeStep = steps.single { it.imagePath?.contains("beast_strike") == true }
         assertEquals("none", beastStrikeStep.captionStyle)
+        assertEquals("auto", beastStrikeStep.advanceMode)
         assertEquals("sfx_intro_beast_strike", beastStrikeStep.audioCue)
         assertEquals("silence", beastStrikeStep.musicCue)
         val titleCard = steps.single { it.imagePath?.contains("intro_title_wordmark") == true }
         assertEquals("The prologue must land on the title card", "none", titleCard.captionStyle)
+        assertEquals("The title card must close intro_prologue before waking in Nova's bunk", titleCard, steps.last())
         val titleCardPath = titleCard.imagePath.orEmpty()
         assertEquals(
             "The title card must use the shipped Starborn wordmark",
@@ -62,19 +72,23 @@ class IntroCinematicAssetIntegrityTest {
             File("../world_assets/src/main/assets/$titleCardPath").isFile
         )
         assertEquals("music_intro_title_sting", titleCard.musicCue)
-        assertEquals("music_intro_prelude", steps.first().musicCue)
-        assertTrue(steps.any { it.musicCue == "music_intro_breach" })
-        assertTrue(steps.any { it.musicCue == "music_intro_pit_bridge" })
-        val titleFadeOut = titleCard.fadeOutSeconds ?: 0.0
+        assertEquals("music_intro_sector9_loop", steps.first().musicCue)
+        val sunoLoopWav = File("../world_assets/src/main/assets/audio/music_intro_sector9_loop.wav")
         assertTrue(
-            "The title card must dim cleanly into Act IV",
-            titleFadeOut > 0.0 && titleFadeOut < (titleCard.durationSeconds ?: 0.0)
+            "Suno Sector 9 looping WAV must exist in world_assets",
+            sunoLoopWav.isFile && sunoLoopWav.length() > 1_000_000L
         )
-        val closingStep = steps.last()
-        val closingFadeOut = closingStep.fadeOutSeconds ?: 0.0
+        val catalogJson = File("src/main/assets/audio_catalog.json").readText()
         assertTrue(
-            "The closing Pit shot must dim into the bunk fade rather than cutting",
-            closingFadeOut > 0.0 && closingFadeOut < (closingStep.durationSeconds ?: 0.0)
+            "Primary Sector 9 score must be registered as looping in audio_catalog.json",
+            catalogJson.contains("\"id\": \"music_intro_sector9_loop\"") &&
+                catalogJson.contains("\"loop_start_ms\": 38250") &&
+                catalogJson.contains("\"loop_end_ms\": 70765")
+        )
+        val closingFadeOut = titleCard.fadeOutSeconds ?: 0.0
+        assertTrue(
+            "The closing title card must dim cleanly into the bunk wake-up fade",
+            closingFadeOut > 0.0 && closingFadeOut < (titleCard.durationSeconds ?: 0.0)
         )
         assertTrue("The redundant Shift System card should remain removed", steps.none { it.speaker == "SHIFT SYSTEM" })
         assertTrue("The prologue should cut directly into the bunk", !completeCopy.contains("Nova got"))
@@ -143,5 +157,31 @@ class IntroCinematicAssetIntegrityTest {
             val file = File("../world_assets/src/main/assets/$portraitPath")
             assertTrue("Missing cinematic portrait: $portraitPath", file.isFile && file.length() > 100_000L)
         }
+    }
+
+    @Test
+    fun allCampaignIllustratedCinematicsFollowTactileLivingPanelsInvariants() {
+        val type = Types.newParameterizedType(List::class.java, CinematicSceneAsset::class.java)
+        val scenes = moshi.adapter<List<CinematicSceneAsset>>(type)
+            .fromJson(File("src/main/assets/cinematics.json").readText())
+            .orEmpty()
+        val illustrated = scenes.filter { it.presentation == "illustrated" && it.id != "new_game_fade_in" }
+        assertTrue("Expected at least 21 campaign illustrated cinematics, found ${illustrated.size}", illustrated.size >= 21)
+
+        illustrated.forEach { scene ->
+            val steps = scene.steps.orEmpty().filterNotNull()
+            assertTrue("${scene.id} must declare explicit advance_mode on every step",
+                steps.all { it.advanceMode in setOf("auto", "tap", "interact") })
+            steps.filter { it.advanceMode == "interact" }.forEach { interactive ->
+                assertTrue("${scene.id} interact step must define non-blank prompt",
+                    !interactive.interaction?.prompt.isNullOrBlank())
+            }
+        }
+
+        val w2Awakening = illustrated.single { it.id == "scene_w2_orion_awakening" }
+        val unsealStep = w2Awakening.steps.orEmpty().filterNotNull().first()
+        assertEquals("interact", unsealStep.advanceMode)
+        assertEquals("HOLD TO UNSEAL STASIS", unsealStep.interaction?.prompt)
+        assertEquals("cryo_thaw", unsealStep.interaction?.effectStyle)
     }
 }

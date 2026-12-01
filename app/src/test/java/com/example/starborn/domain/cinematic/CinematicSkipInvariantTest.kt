@@ -324,7 +324,23 @@ class CinematicSkipInvariantTest {
                         voiceCue = step.voiceCue,
                         musicCue = step.musicCue,
                         fadeOutSeconds = step.fadeOutSeconds,
-                        captionStyle = CinematicCaptionStyle.fromRaw(step.captionStyle, type)
+                        captionStyle = CinematicCaptionStyle.fromRaw(step.captionStyle, type),
+                        advanceMode = CinematicAdvanceMode.fromRaw(step.advanceMode),
+                        vfx = parseCinematicVfxTags(step.vfx),
+                        interaction = step.interaction?.prompt?.takeIf { it.isNotBlank() }?.let { prompt ->
+                            CinematicInteraction(
+                                kind = CinematicInteractionKind.fromRaw(step.interaction?.kind),
+                                prompt = prompt,
+                                holdSeconds = step.interaction?.holdSeconds ?: 1.35,
+                                anchorX = step.interaction?.anchorX ?: 0.5,
+                                anchorY = step.interaction?.anchorY ?: 0.72,
+                                accentHex = step.interaction?.accentHex,
+                                effectStyle = CinematicInteractionEffect.fromRaw(step.interaction?.effectStyle),
+                                startAudioCue = step.interaction?.startAudioCue,
+                                completeAudioCue = step.interaction?.completeAudioCue,
+                                duckMusicOnHold = step.interaction?.duckMusicOnHold ?: false
+                            )
+                        }
                     )
                 }
             )

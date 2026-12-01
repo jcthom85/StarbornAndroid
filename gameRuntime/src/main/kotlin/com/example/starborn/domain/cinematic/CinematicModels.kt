@@ -64,8 +64,89 @@ data class CinematicStep(
      * off in a single frame.
      */
     val fadeOutSeconds: Double? = null,
-    val captionStyle: CinematicCaptionStyle = CinematicCaptionStyle.NARRATION
+    val captionStyle: CinematicCaptionStyle = CinematicCaptionStyle.NARRATION,
+    val advanceMode: CinematicAdvanceMode = CinematicAdvanceMode.DEFAULT,
+    val vfx: List<String> = emptyList(),
+    val interaction: CinematicInteraction? = null
+) {
+    fun resolvedAdvanceMode(): CinematicAdvanceMode = when {
+        interaction != null -> CinematicAdvanceMode.INTERACT
+        advanceMode != CinematicAdvanceMode.DEFAULT -> advanceMode
+        else -> CinematicAdvanceMode.AUTO
+    }
+}
+
+enum class CinematicAdvanceMode {
+    DEFAULT,
+    AUTO,
+    TAP,
+    INTERACT;
+
+    companion object {
+        fun fromRaw(raw: String?): CinematicAdvanceMode = when (raw?.trim()?.lowercase()) {
+            "auto" -> AUTO
+            "tap" -> TAP
+            "interact", "interactive" -> INTERACT
+            else -> DEFAULT
+        }
+    }
+}
+
+enum class CinematicInteractionKind {
+    TAP,
+    HOLD;
+
+    companion object {
+        fun fromRaw(raw: String?): CinematicInteractionKind = when (raw?.trim()?.lowercase()) {
+            "tap" -> TAP
+            else -> HOLD
+        }
+    }
+}
+
+enum class CinematicInteractionEffect {
+    HARMONIC_CHARGE,
+    BRASS_CONDUIT,
+    CRYO_FROST,
+    CRYO_THAW,
+    ARC_STEADY,
+    BRACE_IMPACT,
+    FORGE_STRIKE,
+    SOURCE_CHORD;
+
+    companion object {
+        fun fromRaw(raw: String?): CinematicInteractionEffect = when (raw?.trim()?.lowercase()) {
+            "brass_conduit" -> BRASS_CONDUIT
+            "cryo_frost" -> CRYO_FROST
+            "cryo_thaw" -> CRYO_THAW
+            "arc_steady" -> ARC_STEADY
+            "brace_impact" -> BRACE_IMPACT
+            "forge_strike" -> FORGE_STRIKE
+            "source_chord" -> SOURCE_CHORD
+            else -> HARMONIC_CHARGE
+        }
+    }
+}
+
+data class CinematicInteraction(
+    val kind: CinematicInteractionKind = CinematicInteractionKind.HOLD,
+    val prompt: String,
+    val holdSeconds: Double = 1.35,
+    val anchorX: Double = 0.50,
+    val anchorY: Double = 0.72,
+    val accentHex: String? = null,
+    val effectStyle: CinematicInteractionEffect = CinematicInteractionEffect.HARMONIC_CHARGE,
+    val startAudioCue: String? = null,
+    val completeAudioCue: String? = null,
+    val duckMusicOnHold: Boolean = false
 )
+
+fun parseCinematicVfxTags(raw: String?): List<String> =
+    raw?.split(',', ';', '|')
+        ?.map { it.trim().lowercase() }
+        ?.filter { it.isNotEmpty() }
+        ?.distinct()
+        ?: emptyList()
 
 enum class CinematicCameraMotion {
     NONE,

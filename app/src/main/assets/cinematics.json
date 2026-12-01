@@ -405,7 +405,9 @@
         "camera_start_y": -12.0,
         "camera_end_y": 2.0,
         "transition": "fade",
-        "duration_seconds": 5.0
+        "duration_seconds": 5.0,
+        "advance_mode": "tap",
+        "vfx": "conduit_glow"
       },
       {
         "type": "narration",
@@ -418,7 +420,9 @@
         "camera_start_y": 2.0,
         "camera_end_y": 8.0,
         "transition": "cut",
-        "duration_seconds": 4.4
+        "duration_seconds": 4.4,
+        "advance_mode": "tap",
+        "vfx": "conduit_glow"
       },
       {
         "type": "narration",
@@ -430,7 +434,18 @@
         "camera_start_y": -18.0,
         "camera_end_y": -2.0,
         "transition": "cut",
-        "duration_seconds": 5.4
+        "duration_seconds": 5.4,
+        "advance_mode": "interact",
+        "interaction": {
+          "kind": "hold",
+          "prompt": "HOLD TO GROUND CIRCUIT",
+          "hold_seconds": 1.3,
+          "anchor_x": 0.5,
+          "anchor_y": 0.48,
+          "accent_hex": "#FFC857",
+          "effect_style": "arc_steady"
+        },
+        "vfx": "relic_discharge,breach_sparks"
       },
       {
         "type": "narration",
@@ -443,7 +458,9 @@
         "camera_start_y": -2.0,
         "camera_end_y": 16.0,
         "transition": "cut",
-        "duration_seconds": 5.8
+        "duration_seconds": 5.8,
+        "advance_mode": "tap",
+        "vfx": "relic_discharge,breach_sparks"
       },
       {
         "type": "narration",
@@ -458,7 +475,9 @@
         "camera_end_y": 12.0,
         "transition": "fade",
         "fade_out_seconds": 1.2,
-        "duration_seconds": 5.8
+        "duration_seconds": 5.8,
+        "advance_mode": "tap",
+        "vfx": "relic_halo,harmonic_rings"
       }
     ]
   },
@@ -476,7 +495,9 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.14,
         "camera_start_y": 18.0,
-        "camera_end_y": -22.0
+        "camera_end_y": -22.0,
+        "advance_mode": "tap",
+        "vfx": "launch_streaks"
       },
       {
         "type": "narration",
@@ -487,7 +508,8 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.1,
         "camera_start_y": 8.0,
-        "camera_end_y": -10.0
+        "camera_end_y": -10.0,
+        "advance_mode": "tap"
       },
       {
         "type": "narration",
@@ -499,7 +521,9 @@
         "camera_start_scale": 1.12,
         "camera_end_scale": 1.04,
         "camera_start_y": -8.0,
-        "camera_end_y": 6.0
+        "camera_end_y": 6.0,
+        "advance_mode": "tap",
+        "vfx": "shield_glare,emergency_strobe"
       },
       {
         "type": "dialogue",
@@ -515,7 +539,9 @@
         "camera_end_x": 22.0,
         "camera_start_y": 6.0,
         "camera_end_y": -4.0,
-        "portrait": "images/characters/emotes/zeke_worried.png"
+        "portrait": "images/characters/emotes/zeke_worried.png",
+        "advance_mode": "tap",
+        "vfx": "shield_glare,emergency_strobe"
       },
       {
         "type": "dialogue",
@@ -532,7 +558,18 @@
         "camera_end_x": 10.0,
         "camera_start_y": 6.0,
         "camera_end_y": -6.0,
-        "portrait": "images/characters/emotes/nova_worried.png"
+        "portrait": "images/characters/emotes/nova_worried.png",
+        "advance_mode": "interact",
+        "interaction": {
+          "kind": "hold",
+          "prompt": "HOLD TO BRACE FOR IMPACT",
+          "hold_seconds": 1.35,
+          "anchor_x": 0.5,
+          "anchor_y": 0.48,
+          "accent_hex": "#FF5A4F",
+          "effect_style": "brace_impact"
+        },
+        "vfx": "storm_alarm,breach_sparks"
       },
       {
         "type": "narration",
@@ -545,7 +582,9 @@
         "camera_end_x": -12.0,
         "camera_start_y": -6.0,
         "camera_end_y": -14.0,
-        "fade_out_seconds": 0.7
+        "fade_out_seconds": 0.7,
+        "advance_mode": "tap",
+        "vfx": "storm_alarm,breach_sparks"
       },
       {
         "type": "narration",
@@ -558,7 +597,8 @@
         "camera_end_scale": 1.02,
         "camera_start_y": -14.0,
         "camera_end_y": 10.0,
-        "fade_out_seconds": 1.5
+        "fade_out_seconds": 1.5,
+        "advance_mode": "tap"
       }
     ],
     "presentation": "illustrated",
@@ -618,76 +658,69 @@
     "steps": [
       {
         "type": "narration",
-        "text": "They told us the sky was sealed to keep us safe.",
-        "caption_style": "subtitle",
-        "image": "images/cinematics/intro_v2_00_sealed_sky.webp",
-        "camera_start_scale": 1.0,
-        "camera_end_scale": 1.06,
-        "camera_start_y": 10.0,
-        "camera_end_y": -4.0,
-        "duration_seconds": 5.0,
-        "transition": "fade",
-        "music_cue": "music_intro_prelude"
-      },
-      {
-        "type": "narration",
-        "text": "Twenty years ago, something beneath the world tried to call out.",
-        "caption_style": "subtitle",
-        "image": "images/cinematics/intro_v2_00_sealed_sky.webp",
-        "camera_start_scale": 1.06,
-        "camera_end_scale": 1.12,
-        "camera_start_y": -4.0,
-        "camera_end_y": -16.0,
-        "duration_seconds": 5.0,
-        "transition": "cut"
-      },
-      {
-        "type": "narration",
         "text": "SECTOR 9 // TWENTY YEARS EARLIER",
         "caption_style": "title_plate",
+        "advance_mode": "auto",
+        "vfx": "ash_snow,breach_sparks",
         "image": "images/cinematics/intro_v2_01_breach_hall.webp",
         "camera_start_scale": 1.0,
         "camera_end_scale": 1.05,
         "camera_start_y": 6.0,
         "camera_end_y": 0.0,
-        "duration_seconds": 3.0,
+        "duration_seconds": 3.8,
         "transition": "fade",
-        "music_cue": "music_intro_breach"
+        "music_cue": "music_intro_sector9_loop"
       },
       {
         "type": "message",
         "speaker": "SECTOR 9 // LAB PA",
         "text": "CONTAINMENT BREACH — INNER SEAL FAILING",
         "caption_style": "alert_strip",
+        "advance_mode": "tap",
+        "vfx": "emergency_strobe,breach_sparks",
         "image": "images/cinematics/intro_v2_02_door_buckling.webp",
         "camera_start_scale": 1.0,
-        "camera_end_scale": 1.09,
+        "camera_end_scale": 1.08,
         "camera_start_y": 0.0,
         "camera_end_y": 8.0,
         "transition": "cut",
         "audio_cue": "sfx_intro_door_buckle",
-        "duration_seconds": 3.6
+        "duration_seconds": 3.8
       },
       {
         "type": "dialogue",
         "speaker": "????",
         "text": "Send the signal. Don't let them take it.",
         "caption_style": "subtitle",
+        "advance_mode": "interact",
+        "vfx": "breach_sparks",
         "image": "images/cinematics/intro_v2_03_chime_load.webp",
         "camera_start_scale": 1.0,
-        "camera_end_scale": 1.08,
-        "camera_start_x": -14.0,
+        "camera_end_scale": 1.07,
+        "camera_start_x": -12.0,
         "camera_end_x": 4.0,
         "camera_start_y": 4.0,
         "camera_end_y": -4.0,
         "transition": "fade",
         "audio_cue": "sfx_intro_door_collapse",
-        "duration_seconds": 4.4
+        "duration_seconds": 4.4,
+        "interaction": {
+          "kind": "hold",
+          "prompt": "HOLD TO LAUNCH SIGNAL",
+          "hold_seconds": 1.25,
+          "anchor_x": 0.5,
+          "anchor_y": 0.66,
+          "accent_hex": "#FFC857",
+          "effect_style": "brass_conduit",
+          "start_audio_cue": "sfx_intro_chime_charge"
+        }
       },
       {
         "type": "narration",
         "text": "",
         "caption_style": "none",
+        "advance_mode": "auto",
+        "vfx": "launch_streaks",
         "image": "images/cinematics/intro_v2_04_chime_launch.webp",
         "camera_start_scale": 1.04,
         "camera_end_scale": 1.12,
@@ -695,56 +728,58 @@
         "camera_end_y": -20.0,
         "audio_cue": "sfx_intro_chime_launch",
         "transition": "cut",
-        "duration_seconds": 3.0
+        "duration_seconds": 2.8
       },
       {
         "type": "narration",
         "text": "Far away in the dark, something answers.",
         "caption_style": "subtitle",
+        "advance_mode": "tap",
+        "vfx": "harmonic_rings",
         "image": "images/cinematics/intro_v2_05_chorus_answer.webp",
         "camera_start_scale": 1.08,
-        "camera_end_scale": 1.0,
+        "camera_end_scale": 1.01,
         "camera_start_y": -8.0,
         "camera_end_y": 4.0,
         "audio_cue": "sfx_intro_chorus_answer",
         "transition": "fade",
-        "duration_seconds": 4.0
+        "duration_seconds": 4.2
       },
       {
         "type": "dialogue",
         "speaker": "????",
         "text": "Cut the sound. Seal me in.",
         "caption_style": "subtitle",
+        "advance_mode": "interact",
+        "vfx": "cryo_frost",
         "image": "images/cinematics/intro_v2_06_stasis_seal.webp",
         "camera_start_scale": 1.0,
-        "camera_end_scale": 1.06,
+        "camera_end_scale": 1.07,
         "camera_start_x": 0.0,
         "camera_end_x": 0.0,
         "camera_start_y": 4.0,
-        "camera_end_y": -4.0,
+        "camera_end_y": -6.0,
         "audio_cue": "sfx_intro_stasis_seal",
-        "duration_seconds": 3.0,
-        "transition": "fade"
-      },
-      {
-        "type": "narration",
-        "text": "The chamber freezes over. The signal keeps calling.",
-        "caption_style": "subtitle",
-        "image": "images/cinematics/intro_v2_06_stasis_seal.webp",
-        "camera_start_scale": 1.06,
-        "camera_end_scale": 1.13,
-        "camera_start_x": 0.0,
-        "camera_end_x": 0.0,
-        "camera_start_y": -4.0,
-        "camera_end_y": -14.0,
-        "audio_cue": "sfx_intro_stasis_lock",
-        "transition": "cut",
-        "duration_seconds": 3.0
+        "duration_seconds": 4.6,
+        "transition": "fade",
+        "interaction": {
+          "kind": "hold",
+          "prompt": "HOLD TO SEAL STASIS",
+          "hold_seconds": 1.45,
+          "anchor_x": 0.5,
+          "anchor_y": 0.66,
+          "accent_hex": "#7FE6FF",
+          "effect_style": "cryo_frost",
+          "complete_audio_cue": "sfx_intro_stasis_lock",
+          "duck_music_on_hold": true
+        }
       },
       {
         "type": "narration",
         "text": "",
         "caption_style": "none",
+        "advance_mode": "auto",
+        "vfx": "emergency_strobe",
         "image": "images/cinematics/intro_v2_07_beast_strike.webp",
         "camera_start_scale": 1.0,
         "camera_end_scale": 1.11,
@@ -759,45 +794,21 @@
         "type": "narration",
         "text": "",
         "caption_style": "none",
+        "advance_mode": "auto",
         "transition": "cut",
-        "duration_seconds": 0.8
+        "duration_seconds": 0.75
       },
       {
         "type": "narration",
         "text": "STARBORN",
         "caption_style": "none",
+        "advance_mode": "auto",
         "image": "images/cinematics/intro_title_wordmark.webp",
         "camera_start_scale": 0.98,
         "camera_end_scale": 1.02,
         "transition": "fade",
         "music_cue": "music_intro_title_sting",
-        "fade_out_seconds": 1.4,
-        "duration_seconds": 5.0
-      },
-      {
-        "type": "narration",
-        "text": "THE PIT // TWENTY YEARS LATER",
-        "caption_style": "title_plate",
-        "image": "images/cinematics/intro_v2_08_the_pit.webp",
-        "camera_start_scale": 1.02,
-        "camera_end_scale": 1.07,
-        "camera_start_y": -14.0,
-        "camera_end_y": 4.0,
-        "transition": "fade",
-        "music_cue": "music_intro_pit_bridge",
-        "duration_seconds": 4.0
-      },
-      {
-        "type": "narration",
-        "text": "The signal was forgotten. Only the debt remained.",
-        "caption_style": "subtitle",
-        "image": "images/cinematics/intro_v2_08_the_pit.webp",
-        "camera_start_scale": 1.07,
-        "camera_end_scale": 1.13,
-        "camera_start_y": 4.0,
-        "camera_end_y": 18.0,
-        "transition": "cut",
-        "fade_out_seconds": 1.8,
+        "fade_out_seconds": 1.5,
         "duration_seconds": 5.0
       }
     ]
@@ -819,7 +830,8 @@
         "camera_start_y": 8.0,
         "camera_end_y": -4.0,
         "transition": "fade",
-        "duration_seconds": 4.6
+        "duration_seconds": 4.6,
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -834,7 +846,8 @@
         "transition": "cut",
         "duration_seconds": 2.8,
         "emote": "confident",
-        "portrait": "images/characters/emotes/nova_confident.png"
+        "portrait": "images/characters/emotes/nova_confident.png",
+        "advance_mode": "tap"
       },
       {
         "type": "narration",
@@ -848,7 +861,9 @@
         "camera_start_y": -14.0,
         "camera_end_y": 4.0,
         "transition": "cut",
-        "duration_seconds": 5.2
+        "duration_seconds": 5.2,
+        "advance_mode": "tap",
+        "vfx": "cutter_arc,breach_sparks"
       },
       {
         "type": "dialogue",
@@ -864,7 +879,18 @@
         "camera_end_y": 14.0,
         "transition": "cut",
         "duration_seconds": 2.6,
-        "portrait": "images/npcs/jed_portrait_v2.webp"
+        "portrait": "images/npcs/jed_portrait_v2.webp",
+        "advance_mode": "interact",
+        "interaction": {
+          "kind": "hold",
+          "prompt": "HOLD TO STEADY CUTTER",
+          "hold_seconds": 1.25,
+          "anchor_x": 0.5,
+          "anchor_y": 0.48,
+          "accent_hex": "#7FE6FF",
+          "effect_style": "arc_steady"
+        },
+        "vfx": "cutter_arc,breach_sparks"
       },
       {
         "type": "dialogue",
@@ -881,7 +907,9 @@
         "camera_end_y": -10.0,
         "transition": "cut",
         "duration_seconds": 3.8,
-        "portrait": "images/characters/emotes/nova_worried.png"
+        "portrait": "images/characters/emotes/nova_worried.png",
+        "advance_mode": "tap",
+        "vfx": "conduit_glow"
       },
       {
         "type": "narration",
@@ -896,7 +924,9 @@
         "camera_end_y": 8.0,
         "transition": "cut",
         "duration_seconds": 5.8,
-        "fade_out_seconds": 1.0
+        "fade_out_seconds": 1.0,
+        "advance_mode": "tap",
+        "vfx": "conduit_glow"
       }
     ]
   },
@@ -922,7 +952,8 @@
         "camera_end_y": -4.0,
         "transition": "fade",
         "duration_seconds": 4.4,
-        "portrait": "images/characters/emotes/gh0st_puzzled.png"
+        "portrait": "images/characters/emotes/gh0st_puzzled.png",
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -939,7 +970,8 @@
         "camera_end_y": -2.0,
         "transition": "cut",
         "duration_seconds": 4.0,
-        "portrait": "images/characters/emotes/nova_confident.png"
+        "portrait": "images/characters/emotes/nova_confident.png",
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -956,7 +988,8 @@
         "camera_end_y": 2.0,
         "transition": "cut",
         "duration_seconds": 4.2,
-        "portrait": "images/characters/emotes/gh0st_confident.png"
+        "portrait": "images/characters/emotes/gh0st_confident.png",
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -973,7 +1006,8 @@
         "camera_end_y": -6.0,
         "transition": "cut",
         "duration_seconds": 4.6,
-        "portrait": "images/characters/emotes/orion_worried.png"
+        "portrait": "images/characters/emotes/orion_worried.png",
+        "advance_mode": "tap"
       },
       {
         "type": "narration",
@@ -986,7 +1020,9 @@
         "camera_start_y": -10.0,
         "camera_end_y": 8.0,
         "transition": "cut",
-        "duration_seconds": 4.8
+        "duration_seconds": 4.8,
+        "advance_mode": "tap",
+        "vfx": "anchor_buckle,breach_sparks"
       },
       {
         "type": "dialogue",
@@ -1003,7 +1039,9 @@
         "camera_end_y": -12.0,
         "transition": "cut",
         "duration_seconds": 5.0,
-        "portrait": "images/characters/emotes/orion_worried.png"
+        "portrait": "images/characters/emotes/orion_worried.png",
+        "advance_mode": "tap",
+        "vfx": "anchor_buckle,breach_sparks"
       },
       {
         "type": "narration",
@@ -1016,7 +1054,9 @@
         "camera_start_y": -12.0,
         "camera_end_y": 4.0,
         "transition": "cut",
-        "duration_seconds": 5.2
+        "duration_seconds": 5.2,
+        "advance_mode": "tap",
+        "vfx": "anchor_buckle,breach_sparks"
       },
       {
         "type": "dialogue",
@@ -1033,7 +1073,18 @@
         "camera_end_y": 6.0,
         "transition": "cut",
         "duration_seconds": 3.4,
-        "portrait": "images/characters/emotes/gh0st_confident.png"
+        "portrait": "images/characters/emotes/gh0st_confident.png",
+        "advance_mode": "interact",
+        "interaction": {
+          "kind": "hold",
+          "prompt": "HOLD TO SHARE THE CURRENT",
+          "hold_seconds": 1.35,
+          "anchor_x": 0.5,
+          "anchor_y": 0.48,
+          "accent_hex": "#7FE6FF",
+          "effect_style": "source_chord"
+        },
+        "vfx": "anchor_buckle,breach_sparks"
       },
       {
         "type": "narration",
@@ -1045,7 +1096,9 @@
         "camera_start_y": 10.0,
         "camera_end_y": -6.0,
         "transition": "fade",
-        "duration_seconds": 5.6
+        "duration_seconds": 5.6,
+        "advance_mode": "tap",
+        "vfx": "anchor_circuit,harmonic_rings"
       },
       {
         "type": "dialogue",
@@ -1061,7 +1114,9 @@
         "transition": "cut",
         "duration_seconds": 5.0,
         "fade_out_seconds": 1.4,
-        "portrait": "images/characters/emotes/nova_confident.png"
+        "portrait": "images/characters/emotes/nova_confident.png",
+        "advance_mode": "tap",
+        "vfx": "anchor_circuit,harmonic_rings"
       }
     ]
   },
@@ -1078,7 +1133,9 @@
         "transition": "fade",
         "image": "images/cinematics/w6_ending_circuit_v1.webp",
         "camera_start_scale": 1.06,
-        "camera_end_scale": 1.09
+        "camera_end_scale": 1.09,
+        "advance_mode": "tap",
+        "vfx": "void_tear,harmonic_rings"
       },
       {
         "type": "dialogue",
@@ -1091,7 +1148,9 @@
         "camera_end_scale": 1.11,
         "caption_style": "dialogue",
         "emote": "worried",
-        "portrait": "images/characters/emotes/gh0st_worried.png"
+        "portrait": "images/characters/emotes/gh0st_worried.png",
+        "advance_mode": "tap",
+        "vfx": "void_tear,harmonic_rings"
       },
       {
         "type": "dialogue",
@@ -1104,7 +1163,9 @@
         "camera_end_scale": 1.09,
         "caption_style": "dialogue",
         "emote": "confident",
-        "portrait": "images/characters/emotes/orion_confident.png"
+        "portrait": "images/characters/emotes/orion_confident.png",
+        "advance_mode": "tap",
+        "vfx": "void_tear,harmonic_rings"
       },
       {
         "type": "narration",
@@ -1113,7 +1174,9 @@
         "transition": "cut",
         "image": "images/cinematics/w6_ending_circuit_v1.webp",
         "camera_start_scale": 1.09,
-        "camera_end_scale": 1.11
+        "camera_end_scale": 1.11,
+        "advance_mode": "tap",
+        "vfx": "void_tear,harmonic_rings"
       },
       {
         "type": "dialogue",
@@ -1126,7 +1189,9 @@
         "camera_start_scale": 1.06,
         "camera_end_scale": 1.09,
         "caption_style": "dialogue",
-        "portrait": "images/characters/emotes/nova_confident.png"
+        "portrait": "images/characters/emotes/nova_confident.png",
+        "advance_mode": "tap",
+        "vfx": "void_tear,harmonic_rings"
       },
       {
         "type": "narration",
@@ -1136,7 +1201,18 @@
         "transition": "cut",
         "image": "images/cinematics/w6_ending_circuit_v1.webp",
         "camera_start_scale": 1.09,
-        "camera_end_scale": 1.11
+        "camera_end_scale": 1.11,
+        "advance_mode": "interact",
+        "interaction": {
+          "kind": "hold",
+          "prompt": "HOLD THE FIVE-PART CIRCUIT",
+          "hold_seconds": 1.5,
+          "anchor_x": 0.5,
+          "anchor_y": 0.46,
+          "accent_hex": "#7FE6FF",
+          "effect_style": "source_chord"
+        },
+        "vfx": "void_tear,harmonic_rings"
       },
       {
         "type": "dialogue",
@@ -1149,7 +1225,9 @@
         "camera_start_scale": 1.06,
         "camera_end_scale": 1.09,
         "caption_style": "dialogue",
-        "portrait": "images/characters/emotes/orion_confident.png"
+        "portrait": "images/characters/emotes/orion_confident.png",
+        "advance_mode": "tap",
+        "vfx": "void_tear,harmonic_rings"
       },
       {
         "type": "narration",
@@ -1159,7 +1237,9 @@
         "transition": "cut",
         "image": "images/cinematics/w6_ending_circuit_v1.webp",
         "camera_start_scale": 1.09,
-        "camera_end_scale": 1.11
+        "camera_end_scale": 1.11,
+        "advance_mode": "tap",
+        "vfx": "void_tear,harmonic_rings"
       },
       {
         "type": "narration",
@@ -1168,7 +1248,9 @@
         "transition": "fade",
         "image": "images/cinematics/w6_ending_crossing_v1.webp",
         "camera_start_scale": 1.06,
-        "camera_end_scale": 1.09
+        "camera_end_scale": 1.09,
+        "advance_mode": "tap",
+        "vfx": "harmonic_rings,campfire_warmth"
       },
       {
         "type": "narration",
@@ -1177,7 +1259,9 @@
         "transition": "cut",
         "image": "images/cinematics/w6_ending_crossing_v1.webp",
         "camera_start_scale": 1.09,
-        "camera_end_scale": 1.11
+        "camera_end_scale": 1.11,
+        "advance_mode": "tap",
+        "vfx": "harmonic_rings,campfire_warmth"
       },
       {
         "type": "dialogue",
@@ -1190,7 +1274,9 @@
         "camera_end_scale": 1.09,
         "caption_style": "dialogue",
         "emote": "worried",
-        "portrait": "images/characters/emotes/zeke_worried.png"
+        "portrait": "images/characters/emotes/zeke_worried.png",
+        "advance_mode": "tap",
+        "vfx": "harmonic_rings,campfire_warmth"
       },
       {
         "type": "narration",
@@ -1199,7 +1285,9 @@
         "transition": "cut",
         "image": "images/cinematics/w6_ending_crossing_v1.webp",
         "camera_start_scale": 1.09,
-        "camera_end_scale": 1.11
+        "camera_end_scale": 1.11,
+        "advance_mode": "tap",
+        "vfx": "harmonic_rings,campfire_warmth"
       },
       {
         "type": "dialogue",
@@ -1213,7 +1301,9 @@
         "caption_style": "dialogue",
         "music_cue": "music_nova_theme",
         "emote": "happy",
-        "portrait": "images/characters/emotes/nova_happy.png"
+        "portrait": "images/characters/emotes/nova_happy.png",
+        "advance_mode": "tap",
+        "vfx": "harmonic_rings,campfire_warmth"
       },
       {
         "type": "dialogue",
@@ -1226,7 +1316,9 @@
         "camera_end_scale": 1.11,
         "caption_style": "dialogue",
         "emote": "confident",
-        "portrait": "images/characters/emotes/orion_confident.png"
+        "portrait": "images/characters/emotes/orion_confident.png",
+        "advance_mode": "tap",
+        "vfx": "harmonic_rings,campfire_warmth"
       },
       {
         "type": "dialogue",
@@ -1238,7 +1330,9 @@
         "image": "images/cinematics/w6_ending_crossing_v1.webp",
         "emote": "worried",
         "camera_start_scale": 1.04,
-        "camera_end_scale": 1.1
+        "camera_end_scale": 1.1,
+        "advance_mode": "tap",
+        "vfx": "harmonic_rings,campfire_warmth"
       },
       {
         "type": "narration",
@@ -1246,7 +1340,18 @@
         "duration_seconds": 5.2,
         "image": "images/cinematics/w6_ending_crossing_v1.webp",
         "camera_start_scale": 1.1,
-        "camera_end_scale": 1.14
+        "camera_end_scale": 1.14,
+        "advance_mode": "interact",
+        "interaction": {
+          "kind": "hold",
+          "prompt": "REACH FOR ELARA",
+          "hold_seconds": 1.25,
+          "anchor_x": 0.5,
+          "anchor_y": 0.48,
+          "accent_hex": "#FFC857",
+          "effect_style": "harmonic_charge"
+        },
+        "vfx": "harmonic_rings,campfire_warmth"
       },
       {
         "type": "dialogue",
@@ -1259,7 +1364,9 @@
         "music_cue": "music_elaras_song",
         "camera_start_scale": 1.12,
         "camera_end_scale": 1.15,
-        "transition": "cut"
+        "transition": "cut",
+        "advance_mode": "tap",
+        "vfx": "harmonic_rings,campfire_warmth"
       },
       {
         "type": "dialogue",
@@ -1272,7 +1379,9 @@
         "image": "images/cinematics/w6_ending_crossing_v1.webp",
         "camera_start_scale": 1.14,
         "camera_end_scale": 1.16,
-        "transition": "cut"
+        "transition": "cut",
+        "advance_mode": "tap",
+        "vfx": "harmonic_rings,campfire_warmth"
       },
       {
         "type": "narration",
@@ -1282,7 +1391,9 @@
         "image": "images/cinematics/w6_ending_crossing_v1.webp",
         "camera_start_scale": 1.06,
         "camera_end_scale": 1.09,
-        "fade_out_seconds": 1.2
+        "fade_out_seconds": 1.2,
+        "advance_mode": "tap",
+        "vfx": "harmonic_rings,campfire_warmth"
       }
     ],
     "skippable": true,
@@ -1301,7 +1412,8 @@
         "transition": "fade",
         "image": "images/cinematics/w6_ending_morning_v1.webp",
         "camera_start_scale": 1.06,
-        "camera_end_scale": 1.09
+        "camera_end_scale": 1.09,
+        "advance_mode": "tap"
       },
       {
         "type": "narration",
@@ -1310,7 +1422,8 @@
         "transition": "fade",
         "image": "images/cinematics/w6_ending_diner_v1.webp",
         "camera_start_scale": 1.06,
-        "camera_end_scale": 1.09
+        "camera_end_scale": 1.09,
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -1323,7 +1436,8 @@
         "camera_start_scale": 1.06,
         "camera_end_scale": 1.09,
         "caption_style": "dialogue",
-        "portrait": "images/characters/emotes/zeke_happy.png"
+        "portrait": "images/characters/emotes/zeke_happy.png",
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -1336,7 +1450,8 @@
         "camera_start_scale": 1.09,
         "camera_end_scale": 1.11,
         "caption_style": "dialogue",
-        "portrait": "images/characters/emotes/gh0st_cool.png"
+        "portrait": "images/characters/emotes/gh0st_cool.png",
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -1349,7 +1464,8 @@
         "camera_start_scale": 1.06,
         "camera_end_scale": 1.09,
         "caption_style": "dialogue",
-        "portrait": "images/characters/emotes/nova_happy.png"
+        "portrait": "images/characters/emotes/nova_happy.png",
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -1362,7 +1478,8 @@
         "camera_start_scale": 1.09,
         "camera_end_scale": 1.11,
         "caption_style": "dialogue",
-        "portrait": "images/characters/emotes/orion_happy.png"
+        "portrait": "images/characters/emotes/orion_happy.png",
+        "advance_mode": "tap"
       },
       {
         "type": "narration",
@@ -1371,7 +1488,8 @@
         "transition": "fade",
         "image": "images/cinematics/w6_ending_morning_v1.webp",
         "camera_start_scale": 1.06,
-        "camera_end_scale": 1.09
+        "camera_end_scale": 1.09,
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -1384,7 +1502,8 @@
         "camera_end_scale": 1.09,
         "caption_style": "dialogue",
         "emote": "happy",
-        "portrait": "images/characters/emotes/zeke_happy.png"
+        "portrait": "images/characters/emotes/zeke_happy.png",
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -1397,7 +1516,8 @@
         "camera_end_scale": 1.09,
         "caption_style": "dialogue",
         "emote": "happy",
-        "portrait": "images/characters/emotes/gh0st_happy.png"
+        "portrait": "images/characters/emotes/gh0st_happy.png",
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -1410,7 +1530,8 @@
         "camera_end_scale": 1.11,
         "caption_style": "dialogue",
         "emote": "cool",
-        "portrait": "images/characters/emotes/orion_cool.png"
+        "portrait": "images/characters/emotes/orion_cool.png",
+        "advance_mode": "tap"
       },
       {
         "type": "narration",
@@ -1419,7 +1540,8 @@
         "transition": "cut",
         "image": "images/cinematics/w6_ending_diner_v1.webp",
         "camera_start_scale": 1.06,
-        "camera_end_scale": 1.09
+        "camera_end_scale": 1.09,
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -1432,7 +1554,8 @@
         "camera_end_scale": 1.11,
         "caption_style": "dialogue",
         "emote": "sad",
-        "portrait": "images/characters/emotes/nova_sad.png"
+        "portrait": "images/characters/emotes/nova_sad.png",
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -1445,7 +1568,8 @@
         "camera_end_scale": 1.09,
         "caption_style": "dialogue",
         "emote": "happy",
-        "portrait": "images/characters/emotes/zeke_happy.png"
+        "portrait": "images/characters/emotes/zeke_happy.png",
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -1458,7 +1582,8 @@
         "camera_end_scale": 1.11,
         "caption_style": "dialogue",
         "emote": "happy",
-        "portrait": "images/characters/emotes/nova_happy.png"
+        "portrait": "images/characters/emotes/nova_happy.png",
+        "advance_mode": "tap"
       },
       {
         "type": "narration",
@@ -1467,21 +1592,24 @@
         "transition": "cut",
         "image": "images/cinematics/w6_ending_diner_v1.webp",
         "camera_start_scale": 1.06,
-        "camera_end_scale": 1.09
+        "camera_end_scale": 1.09,
+        "advance_mode": "tap"
       },
       {
         "type": "narration",
         "text": "STAR BORN",
         "music_cue": "music_credits_ending",
         "duration_seconds": 3.1,
-        "transition": "fade"
+        "transition": "fade",
+        "advance_mode": "auto"
       },
       {
         "type": "narration",
         "text": "Created by the Starborn team. Thank you for playing.",
         "duration_seconds": 3.8,
         "transition": "cut",
-        "fade_out_seconds": 1.2
+        "fade_out_seconds": 1.2,
+        "advance_mode": "auto"
       }
     ],
     "skippable": true,
@@ -1503,7 +1631,19 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.1,
         "camera_start_y": 12.0,
-        "camera_end_y": -4.0
+        "camera_end_y": -4.0,
+        "advance_mode": "interact",
+        "interaction": {
+          "kind": "hold",
+          "prompt": "HOLD TO UNSEAL STASIS",
+          "hold_seconds": 1.45,
+          "anchor_x": 0.5,
+          "anchor_y": 0.48,
+          "accent_hex": "#FFC857",
+          "effect_style": "cryo_thaw",
+          "complete_audio_cue": "wpn_orion_bowl_resonance"
+        },
+        "vfx": "cryo_frost,harmonic_rings"
       },
       {
         "type": "narration",
@@ -1515,7 +1655,9 @@
         "camera_start_scale": 1.1,
         "camera_end_scale": 1.18,
         "camera_start_y": -4.0,
-        "camera_end_y": -18.0
+        "camera_end_y": -18.0,
+        "advance_mode": "tap",
+        "vfx": "cryo_frost,harmonic_rings"
       },
       {
         "type": "narration",
@@ -1526,7 +1668,9 @@
         "camera_start_scale": 1.14,
         "camera_end_scale": 1.04,
         "camera_start_y": -14.0,
-        "camera_end_y": 4.0
+        "camera_end_y": 4.0,
+        "advance_mode": "tap",
+        "vfx": "cryo_frost"
       },
       {
         "type": "dialogue",
@@ -1542,7 +1686,9 @@
         "camera_end_scale": 1.08,
         "camera_start_y": 4.0,
         "camera_end_y": -6.0,
-        "fade_out_seconds": 1.4
+        "fade_out_seconds": 1.4,
+        "advance_mode": "tap",
+        "vfx": "cryo_frost"
       }
     ],
     "skippable": true,
@@ -1564,7 +1710,9 @@
         "camera_start_scale": 1.04,
         "camera_end_scale": 1.14,
         "camera_start_y": 16.0,
-        "camera_end_y": -18.0
+        "camera_end_y": -18.0,
+        "advance_mode": "auto",
+        "vfx": "launch_streaks"
       },
       {
         "type": "dialogue",
@@ -1581,7 +1729,8 @@
         "camera_start_x": 0.0,
         "camera_end_x": 10.0,
         "camera_start_y": 8.0,
-        "camera_end_y": -2.0
+        "camera_end_y": -2.0,
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -1596,7 +1745,8 @@
         "camera_start_x": 10.0,
         "camera_end_x": -18.0,
         "camera_start_y": -2.0,
-        "camera_end_y": -8.0
+        "camera_end_y": -8.0,
+        "advance_mode": "tap"
       },
       {
         "type": "narration",
@@ -1607,7 +1757,9 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.12,
         "camera_start_y": -16.0,
-        "camera_end_y": 10.0
+        "camera_end_y": 10.0,
+        "advance_mode": "tap",
+        "vfx": "spire_strobe"
       },
       {
         "type": "dialogue",
@@ -1623,7 +1775,18 @@
         "camera_start_x": 6.0,
         "camera_end_x": 16.0,
         "camera_start_y": 4.0,
-        "camera_end_y": -4.0
+        "camera_end_y": -4.0,
+        "advance_mode": "interact",
+        "interaction": {
+          "kind": "hold",
+          "prompt": "HOLD MANUAL BUS",
+          "hold_seconds": 1.2,
+          "anchor_x": 0.5,
+          "anchor_y": 0.48,
+          "accent_hex": "#FFC857",
+          "effect_style": "brace_impact"
+        },
+        "vfx": "spire_strobe"
       },
       {
         "type": "narration",
@@ -1636,7 +1799,9 @@
         "camera_start_x": 16.0,
         "camera_end_x": -10.0,
         "camera_start_y": -4.0,
-        "camera_end_y": 6.0
+        "camera_end_y": 6.0,
+        "advance_mode": "tap",
+        "vfx": "spire_strobe"
       },
       {
         "type": "dialogue",
@@ -1650,7 +1815,9 @@
         "camera_start_scale": 1.08,
         "camera_end_scale": 1.18,
         "camera_start_y": 6.0,
-        "camera_end_y": 24.0
+        "camera_end_y": 24.0,
+        "advance_mode": "tap",
+        "vfx": "spire_strobe"
       },
       {
         "type": "narration",
@@ -1659,7 +1826,8 @@
         "audio_cue": "sfx_crash_impact",
         "music_cue": "silence",
         "transition": "cut",
-        "caption_style": "none"
+        "caption_style": "none",
+        "advance_mode": "auto"
       },
       {
         "type": "narration",
@@ -1671,7 +1839,8 @@
         "camera_end_scale": 1.02,
         "camera_start_y": -10.0,
         "camera_end_y": 8.0,
-        "fade_out_seconds": 1.4
+        "fade_out_seconds": 1.4,
+        "advance_mode": "tap"
       }
     ],
     "presentation": "illustrated",
@@ -1693,7 +1862,9 @@
         "camera_start_x": -10.0,
         "camera_end_x": 12.0,
         "camera_start_y": 14.0,
-        "camera_end_y": -10.0
+        "camera_end_y": -10.0,
+        "advance_mode": "tap",
+        "vfx": "ash_snow,breach_sparks"
       },
       {
         "type": "narration",
@@ -1701,7 +1872,16 @@
         "duration_seconds": 4.5,
         "audio_cue": "sfx_door_airlock_close",
         "music_cue": "silence",
-        "transition": "cut"
+        "transition": "cut",
+        "advance_mode": "interact",
+        "interaction": {
+          "kind": "tap",
+          "prompt": "TAP TO KEY RADIO",
+          "anchor_x": 0.5,
+          "anchor_y": 0.48,
+          "accent_hex": "#FFC857",
+          "effect_style": "harmonic_charge"
+        }
       },
       {
         "type": "dialogue",
@@ -1717,7 +1897,8 @@
         "camera_end_scale": 1.08,
         "camera_start_y": 12.0,
         "camera_end_y": -10.0,
-        "fade_out_seconds": 1.2
+        "fade_out_seconds": 1.2,
+        "advance_mode": "tap"
       }
     ],
     "presentation": "illustrated",
@@ -1739,7 +1920,18 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.1,
         "camera_start_y": 12.0,
-        "camera_end_y": -4.0
+        "camera_end_y": -4.0,
+        "advance_mode": "interact",
+        "interaction": {
+          "kind": "hold",
+          "prompt": "HOLD TO CLAIM THE LENS",
+          "hold_seconds": 1.25,
+          "anchor_x": 0.5,
+          "anchor_y": 0.48,
+          "accent_hex": "#7FE6FF",
+          "effect_style": "harmonic_charge"
+        },
+        "vfx": "lens_prism,harmonic_rings"
       },
       {
         "type": "narration",
@@ -1750,7 +1942,9 @@
         "camera_start_scale": 1.1,
         "camera_end_scale": 1.18,
         "camera_start_y": -4.0,
-        "camera_end_y": -16.0
+        "camera_end_y": -16.0,
+        "advance_mode": "tap",
+        "vfx": "lens_prism,harmonic_rings"
       },
       {
         "type": "message",
@@ -1765,7 +1959,9 @@
         "camera_start_scale": 1.04,
         "camera_end_scale": 1.13,
         "camera_start_y": -8.0,
-        "camera_end_y": 8.0
+        "camera_end_y": 8.0,
+        "advance_mode": "tap",
+        "vfx": "spire_strobe,emergency_strobe"
       },
       {
         "type": "narration",
@@ -1777,7 +1973,9 @@
         "camera_end_scale": 1.05,
         "camera_start_y": 8.0,
         "camera_end_y": -6.0,
-        "fade_out_seconds": 1.4
+        "fade_out_seconds": 1.4,
+        "advance_mode": "tap",
+        "vfx": "spire_strobe,emergency_strobe"
       }
     ],
     "presentation": "illustrated",
@@ -1799,7 +1997,9 @@
         "camera_start_scale": 1.04,
         "camera_end_scale": 1.14,
         "camera_start_y": 16.0,
-        "camera_end_y": -16.0
+        "camera_end_y": -16.0,
+        "advance_mode": "tap",
+        "vfx": "spire_strobe,emergency_strobe"
       },
       {
         "type": "dialogue",
@@ -1816,7 +2016,16 @@
         "camera_start_x": 6.0,
         "camera_end_x": -16.0,
         "camera_start_y": 2.0,
-        "camera_end_y": -6.0
+        "camera_end_y": -6.0,
+        "advance_mode": "interact",
+        "interaction": {
+          "kind": "tap",
+          "prompt": "PUNCH THROUGH SEAM",
+          "anchor_x": 0.5,
+          "anchor_y": 0.48,
+          "accent_hex": "#FFC857",
+          "effect_style": "brass_conduit"
+        }
       },
       {
         "type": "narration",
@@ -1828,7 +2037,9 @@
         "camera_start_scale": 1.1,
         "camera_end_scale": 1.2,
         "camera_start_y": -8.0,
-        "camera_end_y": -22.0
+        "camera_end_y": -22.0,
+        "advance_mode": "tap",
+        "vfx": "spire_strobe,emergency_strobe"
       },
       {
         "type": "dialogue",
@@ -1845,7 +2056,8 @@
         "camera_start_x": -6.0,
         "camera_end_x": 16.0,
         "camera_start_y": 4.0,
-        "camera_end_y": -4.0
+        "camera_end_y": -4.0,
+        "advance_mode": "tap"
       },
       {
         "type": "narration",
@@ -1857,7 +2069,9 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.12,
         "camera_start_y": -14.0,
-        "camera_end_y": 12.0
+        "camera_end_y": 12.0,
+        "advance_mode": "tap",
+        "vfx": "foundry_magma,dock_embers"
       },
       {
         "type": "narration",
@@ -1870,7 +2084,9 @@
         "camera_end_scale": 1.16,
         "camera_start_y": 12.0,
         "camera_end_y": 20.0,
-        "fade_out_seconds": 1.4
+        "fade_out_seconds": 1.4,
+        "advance_mode": "tap",
+        "vfx": "foundry_magma,dock_embers"
       }
     ],
     "presentation": "illustrated",
@@ -1892,7 +2108,18 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.1,
         "camera_start_y": 12.0,
-        "camera_end_y": -4.0
+        "camera_end_y": -4.0,
+        "advance_mode": "interact",
+        "interaction": {
+          "kind": "hold",
+          "prompt": "HOLD TO BEND THE SOURCE",
+          "hold_seconds": 1.35,
+          "anchor_x": 0.5,
+          "anchor_y": 0.48,
+          "accent_hex": "#FFC857",
+          "effect_style": "forge_strike"
+        },
+        "vfx": "anvil_lattice,foundry_magma"
       },
       {
         "type": "narration",
@@ -1904,7 +2131,9 @@
         "camera_start_scale": 1.1,
         "camera_end_scale": 1.18,
         "camera_start_y": -4.0,
-        "camera_end_y": -14.0
+        "camera_end_y": -14.0,
+        "advance_mode": "tap",
+        "vfx": "anvil_lattice,foundry_magma"
       },
       {
         "type": "dialogue",
@@ -1921,7 +2150,9 @@
         "camera_start_x": 0.0,
         "camera_end_x": -10.0,
         "camera_start_y": -10.0,
-        "camera_end_y": 2.0
+        "camera_end_y": 2.0,
+        "advance_mode": "tap",
+        "vfx": "anvil_lattice,foundry_magma"
       },
       {
         "type": "narration",
@@ -1934,7 +2165,9 @@
         "camera_end_scale": 1.02,
         "camera_start_y": 2.0,
         "camera_end_y": 10.0,
-        "fade_out_seconds": 1.4
+        "fade_out_seconds": 1.4,
+        "advance_mode": "tap",
+        "vfx": "anvil_lattice,foundry_magma"
       }
     ],
     "presentation": "illustrated",
@@ -1956,7 +2189,9 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.1,
         "camera_start_y": 10.0,
-        "camera_end_y": -6.0
+        "camera_end_y": -6.0,
+        "advance_mode": "tap",
+        "vfx": "dock_embers,ash_snow"
       },
       {
         "type": "dialogue",
@@ -1973,7 +2208,9 @@
         "camera_start_x": 0.0,
         "camera_end_x": 14.0,
         "camera_start_y": -6.0,
-        "camera_end_y": -2.0
+        "camera_end_y": -2.0,
+        "advance_mode": "tap",
+        "vfx": "dock_embers,ash_snow"
       },
       {
         "type": "narration",
@@ -1986,7 +2223,9 @@
         "camera_start_x": 14.0,
         "camera_end_x": 0.0,
         "camera_start_y": -2.0,
-        "camera_end_y": 4.0
+        "camera_end_y": 4.0,
+        "advance_mode": "tap",
+        "vfx": "dock_embers,ash_snow"
       },
       {
         "type": "narration",
@@ -1998,7 +2237,9 @@
         "camera_end_scale": 1.02,
         "camera_start_y": 4.0,
         "camera_end_y": 10.0,
-        "fade_out_seconds": 1.4
+        "fade_out_seconds": 1.4,
+        "advance_mode": "tap",
+        "vfx": "dock_embers,ash_snow"
       }
     ],
     "presentation": "illustrated",
@@ -2019,7 +2260,8 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.1,
         "camera_start_y": 10.0,
-        "camera_end_y": -6.0
+        "camera_end_y": -6.0,
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -2037,7 +2279,8 @@
         "camera_start_x": 0.0,
         "camera_end_x": 14.0,
         "camera_start_y": 6.0,
-        "camera_end_y": -4.0
+        "camera_end_y": -4.0,
+        "advance_mode": "tap"
       },
       {
         "type": "narration",
@@ -2049,7 +2292,18 @@
         "camera_start_scale": 1.04,
         "camera_end_scale": 1.18,
         "camera_start_y": 18.0,
-        "camera_end_y": -18.0
+        "camera_end_y": -18.0,
+        "advance_mode": "interact",
+        "interaction": {
+          "kind": "hold",
+          "prompt": "HOLD TO BREACH OUTER SHIELD",
+          "hold_seconds": 1.35,
+          "anchor_x": 0.5,
+          "anchor_y": 0.48,
+          "accent_hex": "#7FE6FF",
+          "effect_style": "brass_conduit"
+        },
+        "vfx": "outer_shield,launch_streaks"
       },
       {
         "type": "dialogue",
@@ -2067,7 +2321,9 @@
         "camera_start_x": 0.0,
         "camera_end_x": -10.0,
         "camera_start_y": 4.0,
-        "camera_end_y": -4.0
+        "camera_end_y": -4.0,
+        "advance_mode": "tap",
+        "vfx": "spire_strobe"
       },
       {
         "type": "dialogue",
@@ -2083,7 +2339,9 @@
         "camera_start_x": -10.0,
         "camera_end_x": 14.0,
         "camera_start_y": -4.0,
-        "camera_end_y": -6.0
+        "camera_end_y": -6.0,
+        "advance_mode": "tap",
+        "vfx": "spire_strobe"
       },
       {
         "type": "narration",
@@ -2095,7 +2353,9 @@
         "camera_start_scale": 1.12,
         "camera_end_scale": 1.12,
         "camera_start_x": 14.0,
-        "camera_end_x": 14.0
+        "camera_end_x": 14.0,
+        "advance_mode": "auto",
+        "vfx": "spire_strobe"
       },
       {
         "type": "dialogue",
@@ -2112,7 +2372,9 @@
         "camera_start_x": 14.0,
         "camera_end_x": -14.0,
         "camera_start_y": -6.0,
-        "camera_end_y": -8.0
+        "camera_end_y": -8.0,
+        "advance_mode": "tap",
+        "vfx": "spire_strobe"
       },
       {
         "type": "dialogue",
@@ -2129,7 +2391,9 @@
         "camera_start_x": -10.0,
         "camera_end_x": 0.0,
         "camera_start_y": -4.0,
-        "camera_end_y": 10.0
+        "camera_end_y": 10.0,
+        "advance_mode": "tap",
+        "vfx": "spire_strobe"
       },
       {
         "type": "narration",
@@ -2141,7 +2405,8 @@
         "camera_end_scale": 1.14,
         "camera_start_y": 12.0,
         "camera_end_y": -10.0,
-        "fade_out_seconds": 1.4
+        "fade_out_seconds": 1.4,
+        "advance_mode": "tap"
       }
     ],
     "presentation": "illustrated",
@@ -2162,7 +2427,8 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.12,
         "camera_start_y": 10.0,
-        "camera_end_y": -8.0
+        "camera_end_y": -8.0,
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -2177,7 +2443,8 @@
         "camera_start_scale": 1.12,
         "camera_end_scale": 1.18,
         "camera_start_y": -8.0,
-        "camera_end_y": -14.0
+        "camera_end_y": -14.0,
+        "advance_mode": "tap"
       },
       {
         "type": "narration",
@@ -2190,7 +2457,9 @@
         "camera_start_scale": 1.1,
         "camera_end_scale": 1.02,
         "camera_start_y": -8.0,
-        "camera_end_y": 4.0
+        "camera_end_y": 4.0,
+        "advance_mode": "auto",
+        "vfx": "stasis_lunge,cryo_frost"
       },
       {
         "type": "dialogue",
@@ -2208,7 +2477,9 @@
         "camera_start_x": -6.0,
         "camera_end_x": 6.0,
         "camera_start_y": 6.0,
-        "camera_end_y": -2.0
+        "camera_end_y": -2.0,
+        "advance_mode": "tap",
+        "vfx": "stasis_lunge,cryo_frost"
       },
       {
         "type": "dialogue",
@@ -2226,7 +2497,9 @@
         "camera_end_x": 12.0,
         "camera_start_y": -2.0,
         "camera_end_y": -6.0,
-        "fade_out_seconds": 1.4
+        "fade_out_seconds": 1.4,
+        "advance_mode": "tap",
+        "vfx": "stasis_lunge,cryo_frost"
       }
     ],
     "presentation": "illustrated",
@@ -2248,7 +2521,9 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.1,
         "camera_start_y": 14.0,
-        "camera_end_y": -4.0
+        "camera_end_y": -4.0,
+        "advance_mode": "tap",
+        "vfx": "void_tear"
       },
       {
         "type": "dialogue",
@@ -2262,7 +2537,9 @@
         "camera_start_scale": 1.1,
         "camera_end_scale": 1.18,
         "camera_start_y": -4.0,
-        "camera_end_y": -14.0
+        "camera_end_y": -14.0,
+        "advance_mode": "tap",
+        "vfx": "void_tear"
       },
       {
         "type": "narration",
@@ -2274,7 +2551,9 @@
         "camera_start_scale": 1.18,
         "camera_end_scale": 1.06,
         "camera_start_y": -14.0,
-        "camera_end_y": 4.0
+        "camera_end_y": 4.0,
+        "advance_mode": "tap",
+        "vfx": "void_tear"
       },
       {
         "type": "dialogue",
@@ -2290,7 +2569,9 @@
         "camera_end_scale": 1.02,
         "camera_start_y": 4.0,
         "camera_end_y": 10.0,
-        "fade_out_seconds": 1.4
+        "fade_out_seconds": 1.4,
+        "advance_mode": "tap",
+        "vfx": "void_tear"
       }
     ],
     "presentation": "illustrated",
@@ -2310,7 +2591,9 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.1,
         "camera_start_y": 12.0,
-        "camera_end_y": -6.0
+        "camera_end_y": -6.0,
+        "advance_mode": "tap",
+        "vfx": "void_tear"
       },
       {
         "type": "dialogue",
@@ -2325,7 +2608,9 @@
         "camera_start_scale": 1.1,
         "camera_end_scale": 1.18,
         "camera_start_y": -6.0,
-        "camera_end_y": -16.0
+        "camera_end_y": -16.0,
+        "advance_mode": "tap",
+        "vfx": "void_tear"
       },
       {
         "type": "narration",
@@ -2336,7 +2621,9 @@
         "transition": "cut",
         "audio_cue": "sfx_combat_enemy_void_blast",
         "camera_start_scale": 1.12,
-        "camera_end_scale": 1.04
+        "camera_end_scale": 1.04,
+        "advance_mode": "auto",
+        "vfx": "void_tear"
       },
       {
         "type": "dialogue",
@@ -2349,7 +2636,9 @@
         "image": "images/cinematics/w5_tear_hands_v2.webp",
         "transition": "cut",
         "camera_start_scale": 1.04,
-        "camera_end_scale": 1.08
+        "camera_end_scale": 1.08,
+        "advance_mode": "tap",
+        "vfx": "void_tear"
       },
       {
         "type": "narration",
@@ -2359,7 +2648,19 @@
         "camera_start_scale": 1.08,
         "camera_end_scale": 1.18,
         "music_cue": "silence",
-        "transition": "fade"
+        "transition": "fade",
+        "advance_mode": "interact",
+        "interaction": {
+          "kind": "hold",
+          "prompt": "HOLD ONTO ELARA",
+          "hold_seconds": 1.45,
+          "anchor_x": 0.5,
+          "anchor_y": 0.48,
+          "accent_hex": "#B388FF",
+          "effect_style": "source_chord",
+          "duck_music_on_hold": true
+        },
+        "vfx": "void_tear"
       },
       {
         "type": "narration",
@@ -2372,7 +2673,9 @@
         "camera_end_scale": 1.02,
         "camera_start_y": -10.0,
         "camera_end_y": 6.0,
-        "fade_out_seconds": 1.5
+        "fade_out_seconds": 1.5,
+        "advance_mode": "tap",
+        "vfx": "campfire_warmth"
       }
     ],
     "presentation": "illustrated",
@@ -2393,7 +2696,9 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.09,
         "camera_start_y": 10.0,
-        "camera_end_y": -4.0
+        "camera_end_y": -4.0,
+        "advance_mode": "tap",
+        "vfx": "campfire_warmth"
       },
       {
         "type": "dialogue",
@@ -2410,7 +2715,9 @@
         "camera_start_x": 0.0,
         "camera_end_x": 14.0,
         "camera_start_y": -4.0,
-        "camera_end_y": -6.0
+        "camera_end_y": -6.0,
+        "advance_mode": "tap",
+        "vfx": "campfire_warmth"
       },
       {
         "type": "dialogue",
@@ -2427,7 +2734,9 @@
         "camera_start_x": 14.0,
         "camera_end_x": -12.0,
         "camera_start_y": -6.0,
-        "camera_end_y": -2.0
+        "camera_end_y": -2.0,
+        "advance_mode": "tap",
+        "vfx": "campfire_warmth"
       },
       {
         "type": "narration",
@@ -2441,7 +2750,9 @@
         "camera_end_x": 0.0,
         "camera_start_y": -2.0,
         "camera_end_y": 8.0,
-        "fade_out_seconds": 1.4
+        "fade_out_seconds": 1.4,
+        "advance_mode": "tap",
+        "vfx": "campfire_warmth"
       }
     ],
     "presentation": "illustrated",
@@ -2463,7 +2774,8 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.12,
         "camera_start_y": 10.0,
-        "camera_end_y": -8.0
+        "camera_end_y": -8.0,
+        "advance_mode": "tap"
       },
       {
         "type": "narration",
@@ -2476,7 +2788,9 @@
         "camera_start_scale": 1.04,
         "camera_end_scale": 1.14,
         "camera_start_y": 16.0,
-        "camera_end_y": -14.0
+        "camera_end_y": -14.0,
+        "advance_mode": "tap",
+        "vfx": "silence_radiance,void_tear"
       },
       {
         "type": "dialogue",
@@ -2492,7 +2806,9 @@
         "camera_end_scale": 1.04,
         "camera_start_y": -14.0,
         "camera_end_y": 8.0,
-        "fade_out_seconds": 1.4
+        "fade_out_seconds": 1.4,
+        "advance_mode": "tap",
+        "vfx": "silence_radiance,void_tear"
       }
     ],
     "presentation": "illustrated",
@@ -2515,7 +2831,9 @@
         "camera_start_scale": 1.0,
         "camera_end_scale": 1.04,
         "transition": "fade",
-        "duration_seconds": 5.2
+        "duration_seconds": 5.2,
+        "advance_mode": "tap",
+        "vfx": "campfire_warmth"
       },
       {
         "type": "dialogue",
@@ -2527,7 +2845,9 @@
         "camera_end_scale": 1.07,
         "transition": "cut",
         "duration_seconds": 3.4,
-        "portrait": "images/npcs/jed_portrait_v2.webp"
+        "portrait": "images/npcs/jed_portrait_v2.webp",
+        "advance_mode": "tap",
+        "vfx": "campfire_warmth"
       },
       {
         "type": "dialogue",
@@ -2540,7 +2860,18 @@
         "transition": "cut",
         "duration_seconds": 5.0,
         "emote": "confident",
-        "portrait": "images/characters/emotes/nova_confident.png"
+        "portrait": "images/characters/emotes/nova_confident.png",
+        "advance_mode": "interact",
+        "interaction": {
+          "kind": "hold",
+          "prompt": "HOLD TO TEST THE JOINT",
+          "hold_seconds": 1.15,
+          "anchor_x": 0.5,
+          "anchor_y": 0.48,
+          "accent_hex": "#FFC857",
+          "effect_style": "brass_conduit"
+        },
+        "vfx": "campfire_warmth"
       },
       {
         "type": "narration",
@@ -2550,7 +2881,9 @@
         "camera_start_scale": 1.0,
         "camera_end_scale": 1.06,
         "transition": "fade",
-        "duration_seconds": 6.0
+        "duration_seconds": 6.0,
+        "advance_mode": "tap",
+        "vfx": "campfire_warmth"
       },
       {
         "type": "dialogue",
@@ -2564,7 +2897,9 @@
         "duration_seconds": 3.4,
         "emote": "happy",
         "portrait": "images/characters/emotes/nova_happy.png",
-        "fade_out_seconds": 1.4
+        "fade_out_seconds": 1.4,
+        "advance_mode": "tap",
+        "vfx": "campfire_warmth"
       }
     ]
   }

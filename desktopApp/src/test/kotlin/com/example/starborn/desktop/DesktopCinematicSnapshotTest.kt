@@ -25,7 +25,7 @@ class DesktopCinematicSnapshotTest {
         override fun release() {}
     }
 
-    @Test fun authoredIntroRunsAutomaticallyThroughTheLiveExplorationRoute() {
+    @Test fun authoredIntroRunsThroughTactileLivingPanelsInLiveExplorationRoute() {
         val directory = Files.createTempDirectory("starborn-cinematic-").toFile()
         val audio = RecordingAudio()
         val services = DesktopAppServices(directory, audio)
@@ -38,22 +38,40 @@ class DesktopCinematicSnapshotTest {
                 compose.onNodeWithText("Menu [Esc]").performClick()
             } ?: compose.onRoot().performClick()
             assertFalse("Movie clicks must not open the underlying menu", services.exploration.uiState.value.isMenuOverlayVisible)
-            compose.onAllNodesWithText("Continue", useUnmergedTree = true).assertCountEquals(0)
-            // Image loading/click synchronization can outlast a frame. Verify forward playback,
-            // without requiring the test to catch exactly the second authored frame.
+            // Step 0 (`SECTOR 9 // TWENTY YEARS EARLIER`) is AUTO and advances into player-paced Step 1 (`TAP`).
             compose.waitUntil(25_000) { compose.mainClock.advanceTimeBy(500); (services.exploration.uiState.value.cinematic?.stepIndex ?: 0) > 0 }
             val screenshots = File("build/reports/desktop/screenshots").apply { mkdirs() }
             ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(screenshots, "intro-breach-fullscreen.png"))
-            compose.waitUntil(180_000) {
-                compose.mainClock.advanceTimeBy(1_000)
-                services.exploration.uiState.value.cinematic?.sceneId != "intro_prologue"
+
+            // Drive TAP and HOLD tactile interactions across the remaining steps until intro_prologue completes.
+            var guardIterations = 0
+            while (services.exploration.uiState.value.cinematic?.sceneId == "intro_prologue" && guardIterations < 160) {
+                guardIterations++
+                val cine = services.exploration.uiState.value.cinematic ?: break
+                compose.mainClock.advanceTimeBy(600)
+                when (cine.step.resolvedAdvanceMode()) {
+                    CinematicAdvanceMode.TAP -> {
+                        compose.onNodeWithContentDescription("Tap to continue cinematic").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+                        compose.mainClock.advanceTimeBy(600)
+                    }
+                    CinematicAdvanceMode.INTERACT -> {
+                        val prompt = cine.step.interaction?.prompt ?: break
+                        compose.onNodeWithContentDescription(prompt).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+                        compose.mainClock.advanceTimeBy(600)
+                    }
+                    else -> {
+                        compose.mainClock.advanceTimeBy(600)
+                    }
+                }
             }
+            assertNotEquals("intro_prologue should have completed cleanly", "intro_prologue", services.exploration.uiState.value.cinematic?.sceneId)
+
             val plays = audio.commands.filterIsInstance<AudioCommand.Play>()
             assertTrue(plays.any { it.cueId == "amb_intro_containment_pressure" && it.type == AudioCueType.AMBIENT && it.loop })
             listOf("sfx_intro_door_buckle", "sfx_intro_door_collapse", "sfx_intro_chime_launch", "sfx_intro_stasis_seal", "sfx_intro_stasis_lock", "sfx_intro_beast_strike").forEach { cue ->
                 assertTrue("Missing authored sound: $cue", plays.any { it.cueId == cue && it.type == AudioCueType.UI })
             }
-            assertTrue(plays.any { it.cueId == "music_intro_breach" && it.type == AudioCueType.MUSIC })
+            assertTrue(plays.any { it.cueId == "music_intro_sector9_loop" && it.type == AudioCueType.MUSIC && it.loop })
             compose.waitForIdle()
             assertTrue(audio.commands.filterIsInstance<AudioCommand.Stop>().any { it.cueId == "amb_intro_containment_pressure" })
         } finally { services.close(); directory.deleteRecursively() }
