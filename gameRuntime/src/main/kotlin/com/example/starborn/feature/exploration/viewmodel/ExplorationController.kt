@@ -1182,7 +1182,7 @@ class ExplorationController(
         restMusicRestoreJob = viewModelScope.launch(dispatchers.main) {
             delay(4_700L)
             restMusicRestoreJob = null
-            emitAudioCommands(audioRouter.restoreLayer(AudioCueType.MUSIC, fadeMs = 1_200L))
+            emitAudioCommands(listOf(AudioCommand.Restore(AudioCueType.MUSIC, fadeMs = 1_200L)))
         }
         val resolvedMessage = sessionStore.takeRestBanter(
             _uiState.value.currentRoom?.id ?: state.roomId.orEmpty(), message

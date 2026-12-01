@@ -37,7 +37,8 @@ private const val MISSING_SOUND_ID = -1
 private const val MICRO_FADE_MS = 20L
 private const val SHORT_STOP_FADE_MS = 16L
 private const val MAX_TRACKED_STREAMS_PER_CUE = 4
-private const val AMBIENT_UNDER_MUSIC_SCALE = 0.50f
+private const val AMBIENT_UNDER_MUSIC_SCALE = 0.40f
+private const val MUSIC_BUS_MAKEUP_GAIN = 1.50f
 private const val AMBIENT_COEXISTENCE_FADE_MS = 450L
 
 private data class PendingShortCue(
@@ -105,23 +106,37 @@ private class WarmLowPassAudioProcessor : BaseAudioProcessor() {
             (rc / (rc + 1f)).coerceIn(0.03f, 1f)
         }
 
-        if (muffle <= 0.002f && currentAlpha >= 0.996f) {
-            out.put(inputBuffer)
-            out.flip()
-            return
-        }
-
-        val gainTrim = 1f - 0.16f * muffle
+        val gainTrim = MUSIC_BUS_MAKEUP_GAIN * (1f - 0.16f * muffle)
+        val bypassFilter = muffle <= 0.002f && currentAlpha >= 0.996f
+        val knee = 0.82f
+        val headroom = 0.16f
         while (inputBuffer.remaining() >= channels * 2) {
-            currentAlpha += (targetAlpha - currentAlpha) * 0.0022f
+            if (!bypassFilter) {
+                currentAlpha += (targetAlpha - currentAlpha) * 0.0022f
+            }
             val a = currentAlpha
             for (ch in 0 until channels) {
                 val sample = inputBuffer.short.toFloat()
-                val s1 = z1[ch] + a * (sample - z1[ch])
-                val s2 = z2[ch] + a * (s1 - z2[ch])
-                z1[ch] = s1
-                z2[ch] = s2
-                val scaled = (s2 * gainTrim).toInt().coerceIn(-32768, 32767)
+                val processed = if (bypassFilter) {
+                    z1[ch] = sample
+                    z2[ch] = sample
+                    sample
+                } else {
+                    val s1 = z1[ch] + a * (sample - z1[ch])
+                    val s2 = z2[ch] + a * (s1 - z2[ch])
+                    z1[ch] = s1
+                    z2[ch] = s2
+                    s2
+                }
+                val norm = (processed / 32768f) * gainTrim
+                val absNorm = kotlin.math.abs(norm)
+                val limited = if (absNorm <= knee) {
+                    norm
+                } else {
+                    val shaped = knee + headroom * kotlin.math.tanh(((absNorm - knee) / headroom).toDouble()).toFloat()
+                    if (norm >= 0f) shaped else -shaped
+                }
+                val scaled = (limited * 32767f).toInt().coerceIn(-32768, 32767)
                 out.putShort(scaled.toShort())
             }
         }

@@ -134,6 +134,8 @@ class DesktopAudioDriver private constructor(
             line.isOpen && line.isControlSupported(FloatControl.Type.MASTER_GAIN)
         }.getOrDefault(false)
 
+        private val makeupGain: Float = if (cue.startsWith("music_") || cue.startsWith("gf_")) 1.50f else 1f
+
         @Volatile var muffleAmount: Float = 0f
         private var currentFilterAlpha: Float = 1f
         private val filterZ1 = FloatArray(2)
@@ -308,9 +310,9 @@ class DesktopAudioDriver private constructor(
                     if (alignedBytes <= 0) continue
 
                     val muffle = muffleAmount.coerceIn(0f, 1f)
-                    val needSoftwareProcess = !hasHardwareGain || muffle > 0.002f || currentFilterAlpha < 0.996f
+                    val needSoftwareProcess = !hasHardwareGain || muffle > 0.002f || currentFilterAlpha < 0.996f || makeupGain > 1.001f
                     val outBytes = if (needSoftwareProcess) {
-                        val gain = (if (!hasHardwareGain) softwareLinearGain else 1f) * (1f - 0.16f * muffle)
+                        val gain = (if (!hasHardwareGain) softwareLinearGain else 1f) * makeupGain * (1f - 0.16f * muffle)
                         val channels = pcmFormat.channels.coerceIn(1, 2)
                         val targetAlpha = if (muffle <= 0.002f) {
                             1f
@@ -319,6 +321,8 @@ class DesktopAudioDriver private constructor(
                             val rc = (2.0 * Math.PI * cutoffHz / sampleRate).toFloat()
                             (rc / (rc + 1f)).coerceIn(0.03f, 1f)
                         }
+                        val knee = 0.82f
+                        val headroom = 0.16f
                         var i = 0
                         while (i + channels * 2 <= alignedBytes) {
                             currentFilterAlpha += (targetAlpha - currentFilterAlpha) * 0.0022f
@@ -338,7 +342,15 @@ class DesktopAudioDriver private constructor(
                                     filterZ2[ch] = s2
                                     s2
                                 }
-                                val scaled = (filtered * gain).toInt().coerceIn(-32768, 32767)
+                                val norm = (filtered / 32768f) * gain
+                                val absNorm = kotlin.math.abs(norm)
+                                val limited = if (absNorm <= knee) {
+                                    norm
+                                } else {
+                                    val shaped = knee + headroom * kotlin.math.tanh(((absNorm - knee) / headroom).toDouble()).toFloat()
+                                    if (norm >= 0f) shaped else -shaped
+                                }
+                                val scaled = (limited * 32767f).toInt().coerceIn(-32768, 32767)
                                 scaledBuffer[i] = (scaled and 0xFF).toByte()
                                 scaledBuffer[i + 1] = ((scaled ushr 8) and 0xFF).toByte()
                                 i += 2
