@@ -26,8 +26,8 @@ class IntroCinematicAssetIntegrityTest {
         assertEquals("illustrated", intro.presentation)
         assertEquals(true, intro.skippable)
         assertEquals("amb_intro_containment_pressure", intro.ambientCue)
-        assertEquals(9, steps.size)
-        assertTrue(steps.sumOf { it.durationSeconds ?: 0.0 } in 28.0..40.0)
+        assertEquals(10, steps.size)
+        assertTrue(steps.sumOf { it.durationSeconds ?: 0.0 } in 30.0..42.0)
 
         val completeCopy = steps.joinToString("\n") { it.text.orEmpty() }
         listOf(
@@ -46,12 +46,20 @@ class IntroCinematicAssetIntegrityTest {
         assertTrue("The prologue must not identify Orion in narration", !completeCopy.contains("Orion"))
 
         val interactiveSteps = steps.filter { it.interaction != null }
-        assertEquals("Intro must feature two tactile climax interactions (Chime Launch + Stasis Seal)", 2, interactiveSteps.size)
-        assertEquals("HOLD TO LAUNCH SIGNAL", interactiveSteps[0].interaction?.prompt)
+        assertEquals("Intro must feature two distinct directional tactile interactions", 2, interactiveSteps.size)
+        assertEquals("swipe_up", interactiveSteps[0].interaction?.kind)
+        assertEquals("SWIPE UP TO LAUNCH SIGNAL", interactiveSteps[0].interaction?.prompt)
         assertEquals("brass_conduit", interactiveSteps[0].interaction?.effectStyle)
-        assertEquals("HOLD TO SEAL STASIS", interactiveSteps[1].interaction?.prompt)
+        assertEquals("pull_down", interactiveSteps[1].interaction?.kind)
+        assertEquals("PULL DOWN TO SEAL STASIS", interactiveSteps[1].interaction?.prompt)
         assertEquals("cryo_frost", interactiveSteps[1].interaction?.effectStyle)
         assertEquals(true, interactiveSteps[1].interaction?.duckMusicOnHold)
+
+        val beastIndex = steps.indexOfFirst { it.imagePath?.contains("beast_strike") == true }
+        val stillnessStep = steps[beastIndex - 1]
+        assertEquals("Stasis seal must hold a quiet frozen stillness beat before the beast strikes", "auto", stillnessStep.advanceMode)
+        assertEquals("silence", stillnessStep.musicCue)
+        assertTrue("Frozen stillness beat should breathe for ~2s before impact", (stillnessStep.durationSeconds ?: 0.0) in 1.8..2.6)
 
         val beastStrikeStep = steps.single { it.imagePath?.contains("beast_strike") == true }
         assertEquals("none", beastStrikeStep.captionStyle)
@@ -181,7 +189,8 @@ class IntroCinematicAssetIntegrityTest {
         val w2Awakening = illustrated.single { it.id == "scene_w2_orion_awakening" }
         val unsealStep = w2Awakening.steps.orEmpty().filterNotNull().first()
         assertEquals("interact", unsealStep.advanceMode)
-        assertEquals("HOLD TO UNSEAL STASIS", unsealStep.interaction?.prompt)
+        assertEquals("swipe_up", unsealStep.interaction?.kind)
+        assertEquals("SWIPE UP TO UNSEAL STASIS", unsealStep.interaction?.prompt)
         assertEquals("cryo_thaw", unsealStep.interaction?.effectStyle)
     }
 }

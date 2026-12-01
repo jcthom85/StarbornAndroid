@@ -94,11 +94,20 @@ enum class CinematicAdvanceMode {
 
 enum class CinematicInteractionKind {
     TAP,
-    HOLD;
+    HOLD,
+    SWIPE_UP,
+    PULL_DOWN,
+    SLIDE_ALIGN;
+
+    val isDirectionalDrag: Boolean
+        get() = this == SWIPE_UP || this == PULL_DOWN || this == SLIDE_ALIGN
 
     companion object {
         fun fromRaw(raw: String?): CinematicInteractionKind = when (raw?.trim()?.lowercase()) {
             "tap" -> TAP
+            "swipe_up", "slide_up" -> SWIPE_UP
+            "pull_down", "swipe_down", "slide_down" -> PULL_DOWN
+            "slide_align", "align", "swipe_right" -> SLIDE_ALIGN
             else -> HOLD
         }
     }

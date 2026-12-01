@@ -480,9 +480,32 @@ fun CarbonCinematicVfxLayer(
                 }
 
                 CinematicInteractionEffect.CRYO_FROST -> {
-                    // Base cold mist + frost physically creeping inward under the player's thumb
+                    // Base cold mist + frost physically creeping inward (or descending canopy on PULL_DOWN)
                     val baseMist = 0.10f + slowBreath * 0.08f
                     val creepRadius = maxDim * (0.86f - p * 0.38f)
+                    if (interaction.kind == CinematicInteractionKind.PULL_DOWN && p > 0.01f) {
+                        val curtainBottom = h * (0.06f + p * 0.94f)
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color(0xFFD6F7FF).copy(alpha = 0.42f * p),
+                                    Color(0xFF7FE6FF).copy(alpha = 0.24f * p),
+                                    Color(0xFFE8FBFF).copy(alpha = 0.56f * p)
+                                ),
+                                startY = 0f,
+                                endY = curtainBottom
+                            ),
+                            topLeft = Offset.Zero,
+                            size = Size(w, curtainBottom)
+                        )
+                        // Frosted glass leading edge seal bar descending with thumb
+                        drawLine(
+                            color = Color(0xFFE8FBFF).copy(alpha = 0.72f * p),
+                            start = Offset(0f, curtainBottom),
+                            end = Offset(w, curtainBottom),
+                            strokeWidth = 2.5.dp.toPx()
+                        )
+                    }
                     drawRect(
                         brush = Brush.radialGradient(
                             colors = listOf(
@@ -573,8 +596,8 @@ fun CarbonCinematicVfxLayer(
 }
 
 /**
- * Diegetic Carbon tactile prompt (`HOLD` or `TAP`) anchored over the artwork's focal mechanism.
- * Visually positioned at `(anchorX, anchorY)` while driven by the parent overlay's full-canvas gesture.
+ * Diegetic Carbon tactile prompt (`SWIPE_UP`, `PULL_DOWN`, `SLIDE_ALIGN`, `HOLD`, or `TAP`)
+ * anchored over the artwork's focal mechanism while driven by full-canvas gestures.
  */
 @Composable
 fun CarbonTactileInteractionPrompt(
@@ -596,15 +619,26 @@ fun CarbonTactileInteractionPrompt(
         label = "reticle_beacon"
     )
     val clamped = progress.coerceIn(0f, 1f)
-    val reticleSize = if (largeTouchTargets) 94.dp else 80.dp
-    val activeColor = if (clamped >= 0.96f) CarbonCinemaDesign.phosphor else accent
+    val activeColor = if (clamped >= 0.94f) CarbonCinemaDesign.phosphor else accent
+    val widgetWidthDp = when (interaction.kind) {
+        CinematicInteractionKind.SLIDE_ALIGN -> 236.dp
+        CinematicInteractionKind.PULL_DOWN -> 176.dp
+        CinematicInteractionKind.SWIPE_UP -> 72.dp
+        else -> if (largeTouchTargets) 94.dp else 80.dp
+    }
+    val widgetHeightDp = when (interaction.kind) {
+        CinematicInteractionKind.SWIPE_UP -> 150.dp
+        CinematicInteractionKind.PULL_DOWN -> 144.dp
+        CinematicInteractionKind.SLIDE_ALIGN -> 64.dp
+        else -> if (largeTouchTargets) 94.dp else 80.dp
+    }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val maxW = constraints.maxWidth.toFloat()
         val maxH = constraints.maxHeight.toFloat()
-        val blockW = with(density) { 248.dp.toPx() }
-        val blockH = with(density) { (reticleSize + 56.dp).toPx() }
+        val blockW = with(density) { 256.dp.toPx() }
+        val blockH = with(density) { (widgetHeightDp + 58.dp).toPx() }
         val targetCenterX = (maxW * interaction.anchorX.toFloat()).coerceIn(blockW * 0.5f + 16f, (maxW - blockW * 0.5f - 16f).coerceAtLeast(blockW * 0.5f + 16f))
         val targetCenterY = (maxH * interaction.anchorY.toFloat()).coerceIn(blockH * 0.5f + 48f, (maxH - blockH * 0.5f - 36f).coerceAtLeast(blockH * 0.5f + 48f))
 
@@ -612,7 +646,7 @@ fun CarbonTactileInteractionPrompt(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
-                .width(248.dp)
+                .width(256.dp)
                 .offset {
                     IntOffset(
                         x = (targetCenterX - blockW * 0.5f).roundToInt(),
@@ -628,120 +662,355 @@ fun CarbonTactileInteractionPrompt(
                     }
                 }
         ) {
-            // Precision Carbon Instrument Reticle
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(reticleSize)
+                    .width(widgetWidthDp)
+                    .height(widgetHeightDp)
                     .graphicsLayer {
-                        val pressScale = if (isPressed) (1.04f + clamped * 0.06f) else 1.0f
+                        val pressScale = if (isPressed && !interaction.kind.isDirectionalDrag) (1.04f + clamped * 0.06f) else 1.0f
                         scaleX = pressScale
                         scaleY = pressScale
                     }
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val center = Offset(size.width * 0.5f, size.height * 0.5f)
-                    val outerR = size.minDimension * 0.46f
-                    val ringR = size.minDimension * 0.38f
+                    when (interaction.kind) {
+                        CinematicInteractionKind.SWIPE_UP -> {
+                            // Machined vertical launch rail with flowing upward chevrons & brass shuttle
+                            val cx = size.width * 0.5f
+                            val trackW = 28.dp.toPx()
+                            val padY = 14.dp.toPx()
+                            val trackTop = padY
+                            val trackBottom = size.height - padY
+                            val trackH = (trackBottom - trackTop).coerceAtLeast(1f)
+                            val handleY = trackBottom - clamped * trackH
 
-                    // Expanding idle beacon ring so eye finds the mechanism Effortlessly
-                    if (!isPressed) {
-                        drawCircle(
-                            color = accent.copy(alpha = (1f - pulse) * 0.42f),
-                            radius = ringR + pulse * 16.dp.toPx(),
-                            center = center,
-                            style = Stroke(width = 1.4.dp.toPx())
-                        )
+                            // Gunmetal channel
+                            drawRoundRect(
+                                color = CarbonCinemaDesign.gunmetalSolid.copy(alpha = 0.88f),
+                                topLeft = Offset(cx - trackW * 0.5f, trackTop - 6.dp.toPx()),
+                                size = Size(trackW, trackH + 12.dp.toPx()),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx())
+                            )
+                            drawRoundRect(
+                                color = CarbonCinemaDesign.steelBorder,
+                                topLeft = Offset(cx - trackW * 0.5f, trackTop - 6.dp.toPx()),
+                                size = Size(trackW, trackH + 12.dp.toPx()),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()),
+                                style = Stroke(width = 1.2.dp.toPx())
+                            )
+
+                            // Energized conduit fill below shuttle
+                            if (clamped > 0.01f) {
+                                drawRoundRect(
+                                    brush = Brush.verticalGradient(
+                                        colors = listOf(activeColor.copy(alpha = 0.85f), activeColor.copy(alpha = 0.25f)),
+                                        startY = handleY,
+                                        endY = trackBottom
+                                    ),
+                                    topLeft = Offset(cx - trackW * 0.26f, handleY),
+                                    size = Size(trackW * 0.52f, (trackBottom - handleY).coerceAtLeast(1f)),
+                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx())
+                                )
+                            }
+
+                            // Side calibration ticks
+                            for (i in 0..8) {
+                                val ty = trackBottom - (i / 8f) * trackH
+                                val lit = (i / 8f) <= clamped && clamped > 0.01f
+                                val tLen = if (i % 4 == 0) 7.dp.toPx() else 4.dp.toPx()
+                                val tCol = if (lit) activeColor else CarbonCinemaDesign.steelBorder
+                                drawLine(tCol, Offset(cx - trackW * 0.5f - tLen - 3.dp.toPx(), ty), Offset(cx - trackW * 0.5f - 3.dp.toPx(), ty), 1.3.dp.toPx())
+                                drawLine(tCol, Offset(cx + trackW * 0.5f + 3.dp.toPx(), ty), Offset(cx + trackW * 0.5f + tLen + 3.dp.toPx(), ty), 1.3.dp.toPx())
+                            }
+
+                            // 3 animated upward chevron pulses guiding the thumb up the rail
+                            for (c in 0 until 3) {
+                                val phase = (pulse + c / 3f) % 1f
+                                val cy = trackBottom - phase * trackH
+                                if (cy < handleY - 12.dp.toPx()) {
+                                    val a = sin(phase * PI).toFloat().coerceIn(0f, 1f) * 0.85f
+                                    val chevW = 7.dp.toPx()
+                                    val chevH = 4.5.dp.toPx()
+                                    val pth = Path().apply {
+                                        moveTo(cx - chevW, cy + chevH)
+                                        lineTo(cx, cy)
+                                        lineTo(cx + chevW, cy + chevH)
+                                    }
+                                    drawPath(pth, activeColor.copy(alpha = a), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                                }
+                            }
+
+                            // Top lock cap
+                            drawLine(activeColor.copy(alpha = 0.85f), Offset(cx - 12.dp.toPx(), trackTop - 6.dp.toPx()), Offset(cx + 12.dp.toPx(), trackTop - 6.dp.toPx()), 2.4.dp.toPx())
+
+                            // Machined shuttle grip
+                            val gw = 44.dp.toPx()
+                            val gh = 22.dp.toPx()
+                            drawRoundRect(
+                                color = CarbonCinemaDesign.graphite,
+                                topLeft = Offset(cx - gw * 0.5f, handleY - gh * 0.5f),
+                                size = Size(gw, gh),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())
+                            )
+                            drawRoundRect(
+                                color = activeColor,
+                                topLeft = Offset(cx - gw * 0.5f, handleY - gh * 0.5f),
+                                size = Size(gw, gh),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()),
+                                style = Stroke(width = 1.8.dp.toPx())
+                            )
+                            val tip = Path().apply {
+                                moveTo(cx - 6.dp.toPx(), handleY + 2.dp.toPx())
+                                lineTo(cx, handleY - 4.dp.toPx())
+                                lineTo(cx + 6.dp.toPx(), handleY + 2.dp.toPx())
+                            }
+                            drawPath(tip, activeColor, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                        }
+
+                        CinematicInteractionKind.PULL_DOWN -> {
+                            // Twin-rail descending cryo canopy latch bar
+                            val cx = size.width * 0.5f
+                            val railOffset = 52.dp.toPx()
+                            val padY = 14.dp.toPx()
+                            val trackTop = padY
+                            val trackBottom = size.height - padY
+                            val trackH = (trackBottom - trackTop).coerceAtLeast(1f)
+                            val handleY = trackTop + clamped * trackH
+
+                            // Frosted veil descending between the twin rails
+                            if (clamped > 0.01f) {
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        colors = listOf(activeColor.copy(alpha = 0.14f), activeColor.copy(alpha = 0.34f)),
+                                        startY = trackTop,
+                                        endY = handleY
+                                    ),
+                                    topLeft = Offset(cx - railOffset, trackTop),
+                                    size = Size(railOffset * 2f, (handleY - trackTop).coerceAtLeast(1f))
+                                )
+                            }
+
+                            // Twin vertical guide rails
+                            listOf(cx - railOffset, cx + railOffset).forEach { rx ->
+                                drawLine(CarbonCinemaDesign.steelBorder, Offset(rx, trackTop), Offset(rx, trackBottom), 2.5.dp.toPx())
+                                if (clamped > 0.01f) {
+                                    drawLine(activeColor, Offset(rx, trackTop), Offset(rx, handleY), 2.5.dp.toPx())
+                                }
+                            }
+
+                            // Animated downward chevrons guiding thumb pull
+                            for (c in 0 until 3) {
+                                val phase = (pulse + c / 3f) % 1f
+                                val cy = trackTop + phase * trackH
+                                if (cy > handleY + 14.dp.toPx()) {
+                                    val a = sin(phase * PI).toFloat().coerceIn(0f, 1f) * 0.85f
+                                    val chevW = 9.dp.toPx()
+                                    val chevH = 5.dp.toPx()
+                                    val pth = Path().apply {
+                                        moveTo(cx - chevW, cy - chevH)
+                                        lineTo(cx, cy)
+                                        lineTo(cx + chevW, cy - chevH)
+                                    }
+                                    drawPath(pth, activeColor.copy(alpha = a), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                                }
+                            }
+
+                            // Bottom lock anvil
+                            drawLine(activeColor.copy(alpha = 0.65f), Offset(cx - railOffset - 6.dp.toPx(), trackBottom), Offset(cx + railOffset + 6.dp.toPx(), trackBottom), 2.dp.toPx())
+
+                            // Horizontal Carbon pull-bar handle
+                            val barW = railOffset * 2f + 22.dp.toPx()
+                            val barH = 24.dp.toPx()
+                            drawRoundRect(
+                                color = CarbonCinemaDesign.gunmetalSolid.copy(alpha = 0.94f),
+                                topLeft = Offset(cx - barW * 0.5f, handleY - barH * 0.5f),
+                                size = Size(barW, barH),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())
+                            )
+                            drawRoundRect(
+                                color = activeColor,
+                                topLeft = Offset(cx - barW * 0.5f, handleY - barH * 0.5f),
+                                size = Size(barW, barH),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()),
+                                style = Stroke(width = 1.8.dp.toPx())
+                            )
+                            // Center downward grip ribs
+                            for (g in -1..1) {
+                                val gx = cx + g * 12.dp.toPx()
+                                drawLine(activeColor.copy(alpha = 0.85f), Offset(gx, handleY - 5.dp.toPx()), Offset(gx, handleY + 5.dp.toPx()), 1.8.dp.toPx())
+                            }
+                        }
+
+                        CinematicInteractionKind.SLIDE_ALIGN -> {
+                            // Horizontal Carbon vernier waveform aligner
+                            val padX = 18.dp.toPx()
+                            val cy = size.height * 0.5f
+                            val leftX = padX
+                            val rightX = size.width - padX
+                            val trackW = (rightX - leftX).coerceAtLeast(1f)
+                            val handleX = leftX + clamped * trackW
+
+                            // Recessed instrument chassis
+                            drawRoundRect(
+                                color = CarbonCinemaDesign.gunmetalSolid.copy(alpha = 0.90f),
+                                topLeft = Offset(4.dp.toPx(), 6.dp.toPx()),
+                                size = Size(size.width - 8.dp.toPx(), size.height - 12.dp.toPx()),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx())
+                            )
+                            drawRoundRect(
+                                color = CarbonCinemaDesign.steelBorder,
+                                topLeft = Offset(4.dp.toPx(), 6.dp.toPx()),
+                                size = Size(size.width - 8.dp.toPx(), size.height - 12.dp.toPx()),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()),
+                                style = Stroke(width = 1.2.dp.toPx())
+                            )
+
+                            // Live dual sine wave: jittery out-of-phase at 0%, snapping into pure lock at 100%
+                            val instability = (1f - clamped).coerceIn(0f, 1f)
+                            val wavePathA = Path()
+                            val wavePathB = Path()
+                            val steps = 36
+                            for (s in 0..steps) {
+                                val u = s / steps.toFloat()
+                                val x = leftX + u * trackW
+                                val amp = 10.dp.toPx() * (0.45f + 0.55f * instability)
+                                val yA = cy + sin((u * 4.0 * PI + pulse * 2.0 * PI)).toFloat() * amp
+                                val yB = cy + sin((u * 4.0 * PI + pulse * 2.0 * PI + instability * 2.4)).toFloat() * amp
+                                if (s == 0) {
+                                    wavePathA.moveTo(x, yA)
+                                    wavePathB.moveTo(x, yB)
+                                } else {
+                                    wavePathA.lineTo(x, yA)
+                                    wavePathB.lineTo(x, yB)
+                                }
+                            }
+                            drawPath(wavePathA, activeColor.copy(alpha = 0.72f), style = Stroke(width = 1.8.dp.toPx()))
+                            drawPath(wavePathB, CarbonCinemaDesign.ivory.copy(alpha = 0.45f + clamped * 0.45f), style = Stroke(width = 1.4.dp.toPx()))
+
+                            // Right target lock bracket
+                            drawLine(activeColor, Offset(rightX, cy - 16.dp.toPx()), Offset(rightX, cy + 16.dp.toPx()), 2.2.dp.toPx())
+
+                            // Animated rightward chevron cue
+                            if (clamped < 0.85f) {
+                                val cxArrow = handleX + 18.dp.toPx() + pulse * 22.dp.toPx()
+                                if (cxArrow < rightX - 6.dp.toPx()) {
+                                    val chev = Path().apply {
+                                        moveTo(cxArrow - 5.dp.toPx(), cy - 6.dp.toPx())
+                                        lineTo(cxArrow + 2.dp.toPx(), cy)
+                                        lineTo(cxArrow - 5.dp.toPx(), cy + 6.dp.toPx())
+                                    }
+                                    drawPath(chev, activeColor.copy(alpha = (1f - pulse) * 0.9f), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                                }
+                            }
+
+                            // Draggable vernier slider knob
+                            val kw = 18.dp.toPx()
+                            val kh = 34.dp.toPx()
+                            drawRoundRect(
+                                color = CarbonCinemaDesign.graphite,
+                                topLeft = Offset(handleX - kw * 0.5f, cy - kh * 0.5f),
+                                size = Size(kw, kh),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())
+                            )
+                            drawRoundRect(
+                                color = activeColor,
+                                topLeft = Offset(handleX - kw * 0.5f, cy - kh * 0.5f),
+                                size = Size(kw, kh),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()),
+                                style = Stroke(width = 1.8.dp.toPx())
+                            )
+                        }
+
+                        CinematicInteractionKind.HOLD,
+                        CinematicInteractionKind.TAP -> {
+                            val center = Offset(size.width * 0.5f, size.height * 0.5f)
+                            val outerR = size.minDimension * 0.46f
+                            val ringR = size.minDimension * 0.38f
+
+                            if (!isPressed) {
+                                drawCircle(
+                                    color = accent.copy(alpha = (1f - pulse) * 0.42f),
+                                    radius = ringR + pulse * 16.dp.toPx(),
+                                    center = center,
+                                    style = Stroke(width = 1.4.dp.toPx())
+                                )
+                            }
+
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        CarbonCinemaDesign.graphite.copy(alpha = 0.90f),
+                                        CarbonCinemaDesign.gunmetalSolid.copy(alpha = 0.94f)
+                                    ),
+                                    center = center,
+                                    radius = ringR
+                                ),
+                                radius = ringR,
+                                center = center
+                            )
+
+                            for (t in 0 until 24) {
+                                val angle = (t / 24.0) * 2.0 * PI - PI / 2.0
+                                val isCardinal = t % 6 == 0
+                                val innerTick = outerR - (if (isCardinal) 5.5.dp else 3.dp).toPx()
+                                val lit = (t / 24f) <= clamped && clamped > 0.01f
+                                drawLine(
+                                    color = when {
+                                        lit -> activeColor.copy(alpha = 0.95f)
+                                        isCardinal -> accent.copy(alpha = 0.55f)
+                                        else -> CarbonCinemaDesign.steelBorder.copy(alpha = 0.85f)
+                                    },
+                                    start = Offset(center.x + cos(angle).toFloat() * innerTick, center.y + sin(angle).toFloat() * innerTick),
+                                    end = Offset(center.x + cos(angle).toFloat() * outerR, center.y + sin(angle).toFloat() * outerR),
+                                    strokeWidth = (if (isCardinal) 1.6.dp else 1.dp).toPx()
+                                )
+                            }
+
+                            drawCircle(
+                                color = CarbonCinemaDesign.steelBorder,
+                                radius = ringR,
+                                center = center,
+                                style = Stroke(width = 3.2.dp.toPx())
+                            )
+
+                            val sweep = if (interaction.kind == CinematicInteractionKind.TAP) 360f else (clamped * 360f).coerceIn(0f, 360f)
+                            if (sweep > 0.5f) {
+                                val arcAlpha = if (interaction.kind == CinematicInteractionKind.TAP) 0.48f else 0.96f
+                                val topLeft = Offset(center.x - ringR, center.y - ringR)
+                                val arcSize = Size(ringR * 2f, ringR * 2f)
+                                drawArc(
+                                    color = activeColor.copy(alpha = arcAlpha * 0.32f),
+                                    startAngle = -90f,
+                                    sweepAngle = sweep,
+                                    useCenter = false,
+                                    topLeft = topLeft,
+                                    size = arcSize,
+                                    style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Butt)
+                                )
+                                drawArc(
+                                    color = activeColor.copy(alpha = arcAlpha),
+                                    startAngle = -90f,
+                                    sweepAngle = sweep,
+                                    useCenter = false,
+                                    topLeft = topLeft,
+                                    size = arcSize,
+                                    style = Stroke(width = 3.2.dp.toPx(), cap = StrokeCap.Butt)
+                                )
+                            }
+
+                            val d = (8.5f + clamped * 3.5f).dp.toPx()
+                            val diamond = Path().apply {
+                                moveTo(center.x, center.y - d)
+                                lineTo(center.x + d, center.y)
+                                lineTo(center.x, center.y + d)
+                                lineTo(center.x - d, center.y)
+                                close()
+                            }
+                            drawPath(path = diamond, color = activeColor.copy(alpha = if (isPressed) 0.92f else 0.28f))
+                            drawPath(path = diamond, color = activeColor.copy(alpha = 0.92f), style = Stroke(width = 1.6.dp.toPx()))
+                        }
                     }
-
-                    // Recessed matte gunmetal core
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                CarbonCinemaDesign.graphite.copy(alpha = 0.90f),
-                                CarbonCinemaDesign.gunmetalSolid.copy(alpha = 0.94f)
-                            ),
-                            center = center,
-                            radius = ringR
-                        ),
-                        radius = ringR,
-                        center = center
-                    )
-
-                    // 24 calibrated degree ticks around outer bezel
-                    for (t in 0 until 24) {
-                        val angle = (t / 24.0) * 2.0 * PI - PI / 2.0
-                        val isCardinal = t % 6 == 0
-                        val innerTick = outerR - (if (isCardinal) 5.5.dp else 3.dp).toPx()
-                        val lit = (t / 24f) <= clamped && clamped > 0.01f
-                        drawLine(
-                            color = when {
-                                lit -> activeColor.copy(alpha = 0.95f)
-                                isCardinal -> accent.copy(alpha = 0.55f)
-                                else -> CarbonCinemaDesign.steelBorder.copy(alpha = 0.85f)
-                            },
-                            start = Offset(center.x + cos(angle).toFloat() * innerTick, center.y + sin(angle).toFloat() * innerTick),
-                            end = Offset(center.x + cos(angle).toFloat() * outerR, center.y + sin(angle).toFloat() * outerR),
-                            strokeWidth = (if (isCardinal) 1.6.dp else 1.dp).toPx()
-                        )
-                    }
-
-                    // Steel inner track ring
-                    drawCircle(
-                        color = CarbonCinemaDesign.steelBorder,
-                        radius = ringR,
-                        center = center,
-                        style = Stroke(width = 3.2.dp.toPx())
-                    )
-
-                    // High-luminance charge arc for HOLD (or full subtle ring for TAP)
-                    val sweep = if (interaction.kind == CinematicInteractionKind.TAP) {
-                        360f
-                    } else {
-                        (clamped * 360f).coerceIn(0f, 360f)
-                    }
-                    if (sweep > 0.5f) {
-                        val arcAlpha = if (interaction.kind == CinematicInteractionKind.TAP) 0.48f else 0.96f
-                        val topLeft = Offset(center.x - ringR, center.y - ringR)
-                        val arcSize = Size(ringR * 2f, ringR * 2f)
-                        drawArc(
-                            color = activeColor.copy(alpha = arcAlpha * 0.32f),
-                            startAngle = -90f,
-                            sweepAngle = sweep,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Butt)
-                        )
-                        drawArc(
-                            color = activeColor.copy(alpha = arcAlpha),
-                            startAngle = -90f,
-                            sweepAngle = sweep,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = Stroke(width = 3.2.dp.toPx(), cap = StrokeCap.Butt)
-                        )
-                    }
-
-                    // Center machined diamond actuator
-                    val d = (8.5f + clamped * 3.5f).dp.toPx()
-                    val diamond = Path().apply {
-                        moveTo(center.x, center.y - d)
-                        lineTo(center.x + d, center.y)
-                        lineTo(center.x, center.y + d)
-                        lineTo(center.x - d, center.y)
-                        close()
-                    }
-                    drawPath(
-                        path = diamond,
-                        color = activeColor.copy(alpha = if (isPressed) 0.92f else 0.28f)
-                    )
-                    drawPath(
-                        path = diamond,
-                        color = activeColor.copy(alpha = 0.92f),
-                        style = Stroke(width = 1.6.dp.toPx())
-                    )
                 }
             }
 
@@ -776,8 +1045,15 @@ fun CarbonTactileInteractionPrompt(
                             )
                         )
                         if (showDesktopKeyHint) {
+                            val keyHint = when (interaction.kind) {
+                                CinematicInteractionKind.SWIPE_UP -> "[DRAG UP / ↑ / SPACE]"
+                                CinematicInteractionKind.PULL_DOWN -> "[PULL DOWN / ↓ / SPACE]"
+                                CinematicInteractionKind.SLIDE_ALIGN -> "[SLIDE RIGHT / → / SPACE]"
+                                CinematicInteractionKind.HOLD -> "[HOLD SPACE / CLICK]"
+                                CinematicInteractionKind.TAP -> "[SPACE / CLICK]"
+                            }
                             Text(
-                                text = if (interaction.kind == CinematicInteractionKind.HOLD) "[HOLD SPACE / CLICK]" else "[SPACE / CLICK]",
+                                text = keyHint,
                                 color = CarbonCinemaDesign.muted.copy(alpha = 0.75f),
                                 textAlign = TextAlign.Center,
                                 style = MaterialTheme.typography.labelSmall.copy(

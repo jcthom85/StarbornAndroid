@@ -897,11 +897,35 @@ fun DesktopIllustratedCinematicOverlay(
         }
     }
 
-    LaunchedEffect(stepKey, isInteractionPressed, interaction) {
-        if (interaction == null || interaction.kind != CinematicInteractionKind.HOLD || interactionCompleted) {
+    LaunchedEffect(stepKey, isPointerPressed, isKeyPressed, interaction) {
+        if (interaction == null || interactionCompleted) return@LaunchedEffect
+        val driveWithKey = interaction.kind.isDirectionalDrag && isKeyPressed
+        if (interaction.kind.isDirectionalDrag && !driveWithKey) {
+            if (!isPointerPressed && interactionProgress > 0f) {
+                interaction.startAudioCue?.takeIf { it.isNotBlank() }?.let { startCue ->
+                    services.audioDriver.executeAll(listOf(AudioCommand.Stop(AudioCueType.UI, startCue, fadeMs = 90L)))
+                }
+                if (interaction.duckMusicOnHold && duckedByHold) {
+                    duckedByHold = false
+                    services.audioDriver.executeAll(
+                        listOf(
+                            AudioCommand.Restore(AudioCueType.MUSIC, fadeMs = 240L),
+                            AudioCommand.Restore(AudioCueType.AMBIENT, fadeMs = 240L)
+                        )
+                    )
+                }
+                var lastNanos = withFrameNanos { it }
+                while (!isPointerPressed && !isKeyPressed && interactionProgress > 0f && !interactionCompleted) {
+                    val now = withFrameNanos { it }
+                    val dt = ((now - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.08f)
+                    lastNanos = now
+                    interactionProgress = (interactionProgress - dt * 2.8f).coerceIn(0f, 1f)
+                }
+            }
             return@LaunchedEffect
         }
-        val holdSec = interaction.holdSeconds.toFloat().coerceAtLeast(0.35f)
+        if (interaction.kind != CinematicInteractionKind.HOLD && !driveWithKey) return@LaunchedEffect
+        val holdSec = (if (driveWithKey) 0.78f else interaction.holdSeconds.toFloat()).coerceAtLeast(0.35f)
         if (isInteractionPressed) {
             interaction.startAudioCue?.takeIf { it.isNotBlank() }?.let { startCue ->
                 services.audioDriver.executeAll(
@@ -959,6 +983,9 @@ fun DesktopIllustratedCinematicOverlay(
     }
 
     val maxParallaxPx = with(density) { 6.5.dp.toPx() }
+    val dragDistancePx = with(density) {
+        (if (interaction?.kind == CinematicInteractionKind.SLIDE_ALIGN) 165.dp else 138.dp).toPx()
+    }
     val isIntroPrologue = state.sceneId == "intro_prologue"
     val cinematicInteractionModifier = when (advanceMode) {
         CinematicAdvanceMode.TAP -> Modifier
@@ -1005,7 +1032,13 @@ fun DesktopIllustratedCinematicOverlay(
         CinematicAdvanceMode.INTERACT -> Modifier
             .focusRequester(focus)
             .onPreviewKeyEvent { event ->
-                if (event.key == Key.Enter || event.key == Key.Spacebar) {
+                val matchesKey = when (interaction?.kind) {
+                    CinematicInteractionKind.SWIPE_UP -> event.key == Key.DirectionUp || event.key == Key.W || event.key == Key.Spacebar || event.key == Key.Enter
+                    CinematicInteractionKind.PULL_DOWN -> event.key == Key.DirectionDown || event.key == Key.S || event.key == Key.Spacebar || event.key == Key.Enter
+                    CinematicInteractionKind.SLIDE_ALIGN -> event.key == Key.DirectionRight || event.key == Key.D || event.key == Key.Spacebar || event.key == Key.Enter
+                    else -> event.key == Key.Enter || event.key == Key.Spacebar
+                }
+                if (matchesKey) {
                     if (interaction?.kind == CinematicInteractionKind.TAP) {
                         if (event.type == KeyEventType.KeyUp) completeDesktopInteraction()
                     } else {
@@ -1027,12 +1060,48 @@ fun DesktopIllustratedCinematicOverlay(
                         return@awaitEachGesture
                     }
                     isPointerPressed = true
+                    val isDrag = interaction?.kind?.isDirectionalDrag == true
+                    val startPos = down.position
+                    val baseProgress = interactionProgress
+                    var lastDuckNotch = -1
+                    if (isDrag) {
+                        interaction?.startAudioCue?.takeIf { it.isNotBlank() }?.let { startCue ->
+                            services.audioDriver.executeAll(
+                                listOf(AudioCommand.Play(AudioCueType.UI, startCue, loop = false, fadeMs = 0L, gain = calibratedDesktopCinematicCueGain(startCue)))
+                            )
+                        }
+                    }
                     try {
                         while (true) {
                             val ev = awaitPointerEvent()
                             val change = ev.changes.firstOrNull() ?: break
                             rawParallaxX = (((change.position.x - wHalf) / wHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
                             rawParallaxY = (((change.position.y - hHalf) / hHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                            if (isDrag && interaction != null && !interactionCompleted) {
+                                val travel = when (interaction.kind) {
+                                    CinematicInteractionKind.SWIPE_UP -> (startPos.y - change.position.y) / dragDistancePx
+                                    CinematicInteractionKind.PULL_DOWN -> (change.position.y - startPos.y) / dragDistancePx
+                                    CinematicInteractionKind.SLIDE_ALIGN -> (change.position.x - startPos.x) / dragDistancePx
+                                    else -> 0f
+                                }
+                                val next = (baseProgress + travel).coerceIn(0f, 1f)
+                                interactionProgress = next
+                                val notch = (next * 8f).toInt()
+                                if (interaction.duckMusicOnHold && notch != lastDuckNotch) {
+                                    lastDuckNotch = notch
+                                    duckedByHold = true
+                                    services.audioDriver.executeAll(
+                                        listOf(
+                                            AudioCommand.Duck(AudioCueType.MUSIC, gain = cinematicLerp(0.95f, 0.14f, next), fadeMs = 60L),
+                                            AudioCommand.Duck(AudioCueType.AMBIENT, gain = cinematicLerp(0.95f, 0.10f, next), fadeMs = 60L)
+                                        )
+                                    )
+                                }
+                                if (next >= 0.94f) {
+                                    completeDesktopInteraction()
+                                    break
+                                }
+                            }
                             if (ev.changes.none { it.pressed }) break
                         }
                     } finally {

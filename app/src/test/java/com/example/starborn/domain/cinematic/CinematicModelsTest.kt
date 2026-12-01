@@ -33,6 +33,9 @@ class CinematicModelsTest {
         assertEquals(CinematicAdvanceMode.TAP, CinematicAdvanceMode.fromRaw("tap"))
         assertEquals(CinematicAdvanceMode.INTERACT, CinematicAdvanceMode.fromRaw("interact"))
         assertEquals(CinematicInteractionKind.HOLD, CinematicInteractionKind.fromRaw("hold"))
+        assertEquals(CinematicInteractionKind.SWIPE_UP, CinematicInteractionKind.fromRaw("swipe_up"))
+        assertEquals(CinematicInteractionKind.PULL_DOWN, CinematicInteractionKind.fromRaw("pull_down"))
+        assertEquals(CinematicInteractionKind.SLIDE_ALIGN, CinematicInteractionKind.fromRaw("slide_align"))
         assertEquals(CinematicInteractionEffect.CRYO_FROST, CinematicInteractionEffect.fromRaw("cryo_frost"))
         assertEquals(listOf("ash_snow", "breach_sparks"), parseCinematicVfxTags("ash_snow, breach_sparks"))
     }
