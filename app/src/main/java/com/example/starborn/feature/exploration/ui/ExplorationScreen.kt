@@ -9109,8 +9109,6 @@ internal fun IllustratedCinematicOverlay(
 
     val suppressAmbientForStep = state.step.musicCue.equals("silence", ignoreCase = true) ||
         state.step.imagePath?.contains("intro_title_wordmark") == true ||
-        state.step.imagePath?.contains("stasis_stillness") == true ||
-        state.step.imagePath?.contains("beast_strike") == true ||
         state.step.imagePath?.contains("intro_v2_00_sealed_sky") == true ||
         state.step.imagePath?.contains("intro_v2_08_the_pit") == true ||
         (state.step.imagePath.isNullOrBlank() && state.backdrop == CinematicBackdrop.BLACK)
@@ -9389,6 +9387,7 @@ internal fun IllustratedCinematicOverlay(
             "sfx_security_lockdown" -> Color(0xFFFF1744)
             "sfx_w3_shield_anchor" -> Color(0xFFFFE57F)
             "sfx_intro_stasis_lock" -> Color(0xFFB3F7FF)
+            "sfx_intro_beast_strike" -> Color(0xFFD8F6FF)
             "sfx_combat_enemy_void_blast" -> Color(0xFFD1A6FF)
             "sfx_combat_shield_deflect" -> Color(0xFFFFE0E0)
             else -> Color.White
@@ -9440,8 +9439,8 @@ internal fun IllustratedCinematicOverlay(
             }
         } else if (cue == "sfx_intro_door_collapse" || cue == "sfx_intro_beast_strike") {
             val isBeast = cue == "sfx_intro_beast_strike"
-            val initialAmp = with(density) { (if (isBeast) 18.dp else 13.dp).toPx() }
-            val tremorAmp = with(density) { (if (isBeast) 4.5.dp else 3.dp).toPx() }
+            val initialAmp = with(density) { (if (isBeast) 22.dp else 13.dp).toPx() }
+            val tremorAmp = with(density) { (if (isBeast) 5.5.dp else 3.dp).toPx() }
             // 1. Initial high-energy violent transient slam
             launch {
                 impactShakeX.snapTo(initialAmp)
@@ -9721,8 +9720,8 @@ internal fun IllustratedCinematicOverlay(
         }
         if (cue == "sfx_intro_beast_strike") {
             launch {
-                impactFlash.snapTo(0.28f)
-                impactFlash.animateTo(0f, animationSpec = tween(durationMillis = 180, easing = LinearEasing))
+                impactFlash.snapTo(0.55f)
+                impactFlash.animateTo(0f, animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing))
             }
         } else if (cue == "sfx_combat_plasma_arc") {
             launch {
@@ -10095,6 +10094,10 @@ internal fun IllustratedCinematicOverlay(
                 modifier = Modifier.fillMaxSize()
             )
         } else if (!state.step.imagePath.isNullOrBlank()) {
+            val isBeastStrikeStep = state.step.audioCue == "sfx_intro_beast_strike"
+            val dizzyRoll = if (isBeastStrikeStep && !suppressShake) {
+                lerp(0f, -1.7f, FastOutSlowInEasing.transform(progress.coerceIn(0f, 1f)))
+            } else 0f
             Image(
                 painter = painter,
                 contentDescription = null,
@@ -10107,8 +10110,16 @@ internal fun IllustratedCinematicOverlay(
                         scaleY = effectiveScale
                         translationX = effectiveTranslationX
                         translationY = effectiveTranslationY
+                        rotationZ = dizzyRoll
                     }
             )
+            if (isBeastStrikeStep) {
+                BeastStrikeBlackoutOverlay(
+                    progress = progress,
+                    contentAlpha = contentAlpha,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
 
         // Impact flash on violent beast strike, lock-in, or electrical surge
@@ -10406,6 +10417,189 @@ private fun IllustratedCinematicCaption(
                 letterSpacing = 1.2.sp
             )
         )
+    }
+}
+
+@Composable
+private fun BeastStrikeBlackoutOverlay(
+    progress: Float,
+    contentAlpha: Float,
+    modifier: Modifier = Modifier
+) {
+    val p = progress.coerceIn(0f, 1f)
+    fun smoothstep(t: Float): Float {
+        val c = t.coerceIn(0f, 1f)
+        return c * c * (3f - 2f * c)
+    }
+
+    // Spiderweb glass crack snaps outward in the first ~130ms of impact
+    val crackGrow = smoothstep(p / 0.035f)
+    // Eyelid + tunnel-vision closure curve:
+    //   0.00..0.09: shock of slam (eyes wide open)
+    //   0.09..0.38: eyelids droop heavily (0 -> 0.68)
+    //   0.38..0.46: one desperate blink-flutter back open (0.68 -> 0.34)
+    //   0.46..0.52: brief heavy hang (0.34 -> 0.42)
+    //   0.52..0.95: inevitable sink into total blackout (0.42 -> 1.0)
+    //   0.95..1.00: hold pitch black into Step 9
+    val closure = when {
+        p < 0.09f -> 0f
+        p < 0.38f -> smoothstep((p - 0.09f) / 0.29f) * 0.68f
+        p < 0.46f -> lerp(0.68f, 0.34f, smoothstep((p - 0.38f) / 0.08f))
+        p < 0.52f -> lerp(0.34f, 0.42f, smoothstep((p - 0.46f) / 0.06f))
+        p < 0.95f -> lerp(0.42f, 1.0f, smoothstep((p - 0.52f) / 0.43f))
+        else -> 1f
+    }
+
+    val rayAnglesDeg = remember {
+        floatArrayOf(12f, 44f, 78f, 112f, 148f, 182f, 214f, 246f, 278f, 312f, 342f)
+    }
+
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        if (w <= 1f || h <= 1f) return@Canvas
+        val maxDim = kotlin.math.max(w, h)
+        val impactX = w * 0.52f
+        val impactY = h * 0.44f
+
+        // 1. Cryo-glass frost bloom & jagged spiderweb fractures (fade gently as blackout completes)
+        val crackVisibility = (1f - ((closure - 0.72f) / 0.28f).coerceIn(0f, 1f)) * contentAlpha
+        if (crackGrow > 0.01f && crackVisibility > 0.01f) {
+            val frostRadius = maxDim * 0.46f * crackGrow
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xFFDFF8FF).copy(alpha = 0.26f * crackVisibility),
+                        Color(0xFF8BE2FF).copy(alpha = 0.11f * crackVisibility),
+                        Color.Transparent
+                    ),
+                    center = Offset(impactX, impactY),
+                    radius = frostRadius.coerceAtLeast(1f)
+                ),
+                radius = frostRadius,
+                center = Offset(impactX, impactY)
+            )
+
+            // 11 radial jagged fracture rays branching outward from strike epicenter
+            val rayLenMax = maxDim * 0.68f * crackGrow
+            for (i in rayAnglesDeg.indices) {
+                val baseRad = Math.toRadians(rayAnglesDeg[i].toDouble())
+                val segCount = 4
+                var prevX = impactX
+                var prevY = impactY
+                val reachFactor = if (i % 3 == 0) 1.0f else if (i % 2 == 0) 0.78f else 0.58f
+                val totalLen = rayLenMax * reachFactor
+                for (s in 1..segCount) {
+                    val frac = s.toFloat() / segCount
+                    val jitter = (((i * 37 + s * 19) % 11) - 5) * 0.032f
+                    val ang = baseRad + jitter
+                    val dist = totalLen * frac
+                    val nextX = impactX + kotlin.math.cos(ang).toFloat() * dist
+                    val nextY = impactY + kotlin.math.sin(ang).toFloat() * dist
+                    val strokeW = ((1.2f - frac * 0.75f) * (if (i % 3 == 0) 2.8f else 1.8f)).coerceAtLeast(0.8f)
+                    val lineAlpha = (0.72f - frac * 0.32f) * crackVisibility
+                    // Subtle dark shadow offset for glass depth
+                    drawLine(
+                        color = Color(0xFF04101A).copy(alpha = lineAlpha * 0.55f),
+                        start = Offset(prevX + 1.5f, prevY + 1.5f),
+                        end = Offset(nextX + 1.5f, nextY + 1.5f),
+                        strokeWidth = strokeW + 0.8f,
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round
+                    )
+                    // Bright icy fracture specular edge
+                    drawLine(
+                        color = Color(0xFFE8FAFF).copy(alpha = lineAlpha),
+                        start = Offset(prevX, prevY),
+                        end = Offset(nextX, nextY),
+                        strokeWidth = strokeW,
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round
+                    )
+                    prevX = nextX
+                    prevY = nextY
+                }
+            }
+
+            // Concentric spiderweb cross-fractures connecting adjacent rays
+            val ringRadii = floatArrayOf(0.065f, 0.145f, 0.25f)
+            for (rIdx in ringRadii.indices) {
+                val rDist = maxDim * ringRadii[rIdx] * crackGrow
+                val ringAlpha = (0.52f - rIdx * 0.12f) * crackVisibility
+                for (i in rayAnglesDeg.indices) {
+                    if ((i + rIdx) % 4 == 3) continue
+                    val a1 = Math.toRadians(rayAnglesDeg[i].toDouble())
+                    val a2 = Math.toRadians(rayAnglesDeg[(i + 1) % rayAnglesDeg.size].toDouble())
+                    val p1 = Offset(
+                        impactX + kotlin.math.cos(a1).toFloat() * rDist,
+                        impactY + kotlin.math.sin(a1).toFloat() * rDist
+                    )
+                    val p2 = Offset(
+                        impactX + kotlin.math.cos(a2).toFloat() * (rDist * 0.96f),
+                        impactY + kotlin.math.sin(a2).toFloat() * (rDist * 0.96f)
+                    )
+                    drawLine(
+                        color = Color(0xFFDDF7FF).copy(alpha = ringAlpha),
+                        start = p1,
+                        end = p2,
+                        strokeWidth = (1.6f - rIdx * 0.3f).coerceAtLeast(0.8f),
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round
+                    )
+                }
+            }
+        }
+
+        // 2. Cold peripheral tunnel-vision vignette creeping in as consciousness fades
+        if (closure > 0.005f) {
+            val tunnelRadius = (maxDim * lerp(0.86f, 0.12f, closure)).coerceAtLeast(1f)
+            val edgeAlpha = (0.35f + closure * 0.65f).coerceIn(0f, 1f)
+            drawRect(
+                brush = Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color.Transparent,
+                        0.45f to Color(0xFF02070E).copy(alpha = (closure * 0.42f).coerceIn(0f, 1f)),
+                        0.82f to Color(0xFF010409).copy(alpha = (edgeAlpha * 0.92f).coerceIn(0f, 1f)),
+                        1.0f to Color.Black.copy(alpha = edgeAlpha)
+                    ),
+                    center = Offset(w * 0.5f, h * 0.48f),
+                    radius = tunnelRadius
+                )
+            )
+
+            // 3. Heavy top & bottom feathered eyelid curtains closing over the viewport
+            val lidReach = (closure * 0.62f).coerceIn(0f, 0.62f)
+            val feather = 0.22f
+            val topSolid = (lidReach - feather * 0.55f).coerceAtLeast(0f)
+            val topEnd = (lidReach + feather * 0.65f).coerceAtMost(1f)
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color.Black,
+                        topSolid to Color.Black.copy(alpha = (0.88f + closure * 0.12f).coerceAtMost(1f)),
+                        topEnd to Color.Transparent
+                    ),
+                    startY = 0f,
+                    endY = h
+                )
+            )
+            val botSolid = (1f - lidReach + feather * 0.55f).coerceAtMost(1f)
+            val botStart = (1f - lidReach - feather * 0.65f).coerceAtLeast(0f)
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        botStart to Color.Transparent,
+                        botSolid to Color.Black.copy(alpha = (0.88f + closure * 0.12f).coerceAtMost(1f)),
+                        1.0f to Color.Black
+                    ),
+                    startY = 0f,
+                    endY = h
+                )
+            )
+
+            // 4. Final full-screen pitch-black seal so the cut into Step 9 is 100% seamless
+            val blackoutVeil = smoothstep((closure - 0.76f) / 0.22f)
+            if (blackoutVeil > 0.005f) {
+                drawRect(color = Color.Black.copy(alpha = blackoutVeil))
+            }
+        }
     }
 }
 

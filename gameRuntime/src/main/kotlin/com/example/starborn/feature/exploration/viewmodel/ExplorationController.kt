@@ -2462,37 +2462,22 @@ class ExplorationController(
         lastCinematicMusicStepKey = stepKey
         val step = playback.scene.steps.getOrNull(playback.stepIndex) ?: return
 
-        // Diegetic "Cut the sound. Seal me in." beat: as the stasis pod locks shut (Step 6),
-        // muffle the intense breach score behind the cryo glass and drop it into vacuum silence
-        // so the 5.0s frozen stillness and subsequent Beast Strike shatter out of pin-drop quiet.
-        if (playback.scene.id == "intro_prologue" && step.audioCue == "sfx_intro_stasis_lock") {
-            prologueMusicFadeJob?.cancel()
-            prologueMusicFadeJob = null
-            emitAudioCommands(
-                listOf(AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 1.0f, fadeMs = 420L)) +
-                    audioRouter.commandsForCinematicMusic(
-                        cueId = "silence",
-                        gain = null,
-                        fadeInMs = 0L,
-                        fadeOutMs = 1_450L
-                    )
-            )
-            return
-        }
-
-        // Fallback fade-out if a test or debug jump lands directly on Beast Strike or the black lead-in.
+        // As Orion loses consciousness after the Beast Strike (Step 8, 3.8s), smoothly muffle
+        // the Sector 9 Breach score underwater and melt it into silence across the closing
+        // cryo blackout so the 1.6s black pause before Nova's piano stinger is pitch quiet.
         if (playback.scene.id == "intro_prologue" && step.audioCue == "sfx_intro_beast_strike") {
             prologueMusicFadeJob?.cancel()
             prologueMusicFadeJob = viewModelScope.launch(dispatchers.main) {
-                delay(1_400L)
+                delay(450L)
                 prologueMusicFadeJob = null
                 emitAudioCommands(
-                    audioRouter.commandsForCinematicMusic(
-                        cueId = "silence",
-                        gain = null,
-                        fadeInMs = 0L,
-                        fadeOutMs = 2_800L
-                    )
+                    listOf(AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 1.0f, fadeMs = 1_800L)) +
+                        audioRouter.commandsForCinematicMusic(
+                            cueId = "silence",
+                            gain = null,
+                            fadeInMs = 0L,
+                            fadeOutMs = 3_200L
+                        )
                 )
             }
             return

@@ -1,10 +1,9 @@
 package com.example.starborn.feature.exploration.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -136,8 +135,8 @@ fun QuickQuestPeekOverlay(
 
     AnimatedVisibility(
         visible = visible && displayedQuest != null,
-        enter = if (reducedMotion) fadeIn() else fadeIn() + slideInVertically(initialOffsetY = { it / 3 }),
-        exit = if (reducedMotion) fadeOut() else fadeOut() + slideOutVertically(targetOffsetY = { it / 3 }),
+        enter = fadeIn(animationSpec = tween(durationMillis = if (reducedMotion) 120 else 180)),
+        exit = fadeOut(animationSpec = tween(durationMillis = if (reducedMotion) 100 else 150)),
         modifier = modifier.fillMaxSize()
     ) {
         val quest = displayedQuest ?: return@AnimatedVisibility
