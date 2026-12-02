@@ -10094,8 +10094,9 @@ internal fun IllustratedCinematicOverlay(
                 modifier = Modifier.fillMaxSize()
             )
         } else if (!state.step.imagePath.isNullOrBlank()) {
-            val isBeastStrikeStep = state.step.audioCue == "sfx_intro_beast_strike"
-            val dizzyRoll = if (isBeastStrikeStep && !suppressShake) {
+            val isImpactBlackoutStep = state.step.audioCue == "sfx_intro_beast_strike" ||
+                state.step.audioCue == "sfx_crash_impact"
+            val dizzyRoll = if (isImpactBlackoutStep && !suppressShake) {
                 lerp(0f, -1.7f, FastOutSlowInEasing.transform(progress.coerceIn(0f, 1f)))
             } else 0f
             Image(
@@ -10113,7 +10114,7 @@ internal fun IllustratedCinematicOverlay(
                         rotationZ = dizzyRoll
                     }
             )
-            if (isBeastStrikeStep) {
+            if (isImpactBlackoutStep) {
                 BeastStrikeBlackoutOverlay(
                     progress = progress,
                     contentAlpha = contentAlpha,

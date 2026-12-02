@@ -1242,8 +1242,9 @@ fun DesktopIllustratedCinematicOverlay(
                 modifier = Modifier.fillMaxSize()
             )
         } else if (!state.step.imagePath.isNullOrBlank()) {
-            val isBeastStrikeStep = state.step.audioCue == "sfx_intro_beast_strike"
-            val dizzyRoll = if (isBeastStrikeStep && !disableScreenshake) {
+            val isImpactBlackoutStep = state.step.audioCue == "sfx_intro_beast_strike" ||
+                state.step.audioCue == "sfx_crash_impact"
+            val dizzyRoll = if (isImpactBlackoutStep && !disableScreenshake) {
                 cinematicLerp(0f, -1.7f, FastOutSlowInEasing.transform(progress.coerceIn(0f, 1f)))
             } else 0f
             DesktopPortraitBackdrop(painter, null,
@@ -1254,7 +1255,7 @@ fun DesktopIllustratedCinematicOverlay(
                 extensionScale = effectiveScale,
                 extensionTranslationX = effectiveTranslationX,
                 extensionTranslationY = effectiveTranslationY, animateCenter = true)
-            if (isBeastStrikeStep) {
+            if (isImpactBlackoutStep) {
                 DesktopBeastStrikeBlackoutOverlay(
                     progress = progress,
                     contentAlpha = contentAlpha,
