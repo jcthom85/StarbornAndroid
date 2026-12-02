@@ -2,6 +2,7 @@ package com.example.starborn.feature.mainmenu
 
 enum class DebugScenarioCategory(val label: String) {
     BURGFEST("BurgQuest"),
+    CINEMATICS("Cinematics"),
     STORY("Story"),
     TUTORIAL("Tutorials"),
     WORLD("Worlds"),
@@ -31,7 +32,7 @@ object DebugScenarioCatalog {
         scenario("burgfest_story", "The Awakening - Story Preview", "Meet Nova in the unabridged campaign opening. Read at your own pace; combat may take longer than ten minutes to reach.", DebugScenarioCategory.BURGFEST, worldLabel = "World 1: The Mines")
     )
 
-    val scenarios: List<DebugScenario> = burgfestScenarios + CrewBuildScenarios.all + listOf(
+    val scenarios: List<DebugScenario> = burgfestScenarios + com.example.starborn.debug.DebugSetpieceScenarios.scenarios + CrewBuildScenarios.all + listOf(
         DebugScenario("nova_build_prototype", "Nova / Specializations Prototype",
             "Play the normal opening with Nova's Saboteur and Improviser paths and earned AP.",
             DebugScenarioCategory.SYSTEM, DebugScenarioDestination.EXPLORATION, "World 1: The Mines",

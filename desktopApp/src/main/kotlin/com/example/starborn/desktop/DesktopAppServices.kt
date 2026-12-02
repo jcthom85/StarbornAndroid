@@ -366,6 +366,20 @@ class DesktopAppServices(
             // Interactive prototype launches must use the separate prototype save directory.
             return java.lang.Boolean.getBoolean("starborn.novaPrototype") && startNewGame(novaPrototype = true)
         }
+        if (scenarioId == com.example.starborn.debug.DebugSetpieceScenarios.INTRO) {
+            return startNewGame()
+        }
+        com.example.starborn.debug.DebugSetpieceScenarios.checkpoint(scenarioId, worldDataSource)?.let { checkpoint ->
+            resetExploration()
+            cinematicCoordinator.cancelAll()
+            tutorialManager.cancelAllScheduled()
+            promptManager.discardMatching { true }
+            encounterCoordinator.clear()
+            inventoryBridge.restore(checkpoint)
+            sessionActive = false
+            playIntroOnStart = false
+            return true
+        }
         val scenario = com.example.starborn.feature.mainmenu.DebugScenarioCatalog.scenarios.firstOrNull { it.id == scenarioId } ?: return false
         val hubs = worldDataSource.loadHubs()
         val nodes = worldDataSource.loadHubNodes()
