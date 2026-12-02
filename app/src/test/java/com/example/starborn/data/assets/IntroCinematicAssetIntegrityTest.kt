@@ -219,7 +219,10 @@ class IntroCinematicAssetIntegrityTest {
         val w2Awakening = illustrated.single { it.id == "scene_w2_orion_awakening" }
         val releaseShots = w2Awakening.steps.orEmpty().filterNotNull()
         assertEquals(2, releaseShots.size)
-        assertTrue(releaseShots.all { it.advanceMode == "auto" && it.interaction == null })
+        assertEquals("interact", releaseShots.first().advanceMode)
+        assertEquals("swipe_up", releaseShots.first().interaction?.kind)
+        assertEquals("auto", releaseShots.last().advanceMode)
+        assertEquals(null, releaseShots.last().interaction)
         assertTrue(releaseShots.sumOf { it.durationSeconds ?: 0.0 } in 10.5..12.0)
         assertEquals("music_intro_sector9_loop", releaseShots.first().musicCue)
         assertEquals(null, releaseShots.last().musicCue)
