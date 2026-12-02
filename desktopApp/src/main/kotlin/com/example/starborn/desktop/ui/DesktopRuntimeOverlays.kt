@@ -9,7 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -637,7 +637,22 @@ internal fun DesktopRuntimeOverlays(
                 }
             }
         ) {
-            DesktopConsoleLazyList(accent = FieldMenuDesign.gold) {
+            var crtFullscreen by remember { mutableStateOf(false) }
+            LaunchedEffect(ui.playingTapeId) {
+                if (ui.playingTapeId == null) crtFullscreen = false
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                com.example.starborn.ui.vhs.GreatFrontierCrtMonitor(
+                    playingTapeId = ui.playingTapeId,
+                    onEject = {
+                        crtFullscreen = false
+                        runtime.stopTapeTrack()
+                    },
+                    onToggleFullscreen = { crtFullscreen = !crtFullscreen },
+                    isFullscreen = crtFullscreen
+                )
+                if (!crtFullscreen) {
+                    DesktopConsoleLazyList(accent = FieldMenuDesign.gold) {
                 items(AstraCatalog.films, key = { it.first }) { (tape, cue, metadata) ->
                     val owned = ui.inventoryPreview.any { it.id == tape && it.quantity > 0 }
                     val isPlaying = ui.playingTapeId == tape
@@ -679,6 +694,8 @@ internal fun DesktopRuntimeOverlays(
                 item(key = "tape-stop") {
                     TextButton(onClick = runtime::stopTapeTrack, modifier = Modifier.desktopPointerHover()) {
                         Text("Stop")
+                    }
+                }
                     }
                 }
             }

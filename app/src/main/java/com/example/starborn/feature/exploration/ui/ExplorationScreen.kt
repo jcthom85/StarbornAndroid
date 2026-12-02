@@ -4523,23 +4523,27 @@ private fun TapeDeckDialog(
     modifier: Modifier = Modifier
 ) {
     val ownedTapeIds = remember(inventory) { inventory.map { it.id }.toSet() }
-
     val tapes = com.example.starborn.feature.exploration.presentation.AstraCatalog.films
+    var isCrtFullscreen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(playingTapeId) {
+        if (playingTapeId == null) isCrtFullscreen = false
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             modifier = modifier
-                .fillMaxWidth(0.96f)
-                .fillMaxHeight(0.85f),
+                .fillMaxWidth(if (isCrtFullscreen) 0.99f else 0.96f)
+                .then(if (isCrtFullscreen) Modifier.wrapContentHeight() else Modifier.fillMaxHeight(0.88f)),
             shape = RoundedCornerShape(18.dp),
             color = Color(0xFF141210),
             border = BorderStroke(1.5.dp, Color(0xFFFFB300).copy(alpha = 0.8f))
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .then(if (isCrtFullscreen) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -4574,57 +4578,19 @@ private fun TapeDeckDialog(
                     }
                 }
 
-                // Currently Playing Status Bar
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFF211E1A),
-                    border = BorderStroke(1.dp, if (playingTapeId != null) Color(0xFFFFB300) else Color.White.copy(alpha = 0.2f))
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = if (playingTapeId != null) "▶ NOW SCREENING:" else "■ CINEMA STANDBY:",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = if (playingTapeId != null) Color(0xFFFFB300) else Color.White.copy(alpha = 0.5f)
-                            )
-                            Text(
-                                text = tapes.firstOrNull { it.first == playingTapeId }?.third?.first ?: "No film loaded",
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = Color.White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        if (playingTapeId != null) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = Color(0xFFFF5252).copy(alpha = 0.2f),
-                                border = BorderStroke(1.dp, Color(0xFFFF5252).copy(alpha = 0.7f)),
-                                modifier = Modifier.clickable { onStopTrack() }
-                            ) {
-                                Text(
-                                    text = "EJECT",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = Color(0xFFFF8A80),
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                    }
-                }
+                // Living 4:3 Retro CRT VHS Screening Monitor
+                com.example.starborn.ui.vhs.GreatFrontierCrtMonitor(
+                    playingTapeId = playingTapeId,
+                    onEject = {
+                        isCrtFullscreen = false
+                        onStopTrack()
+                    },
+                    onToggleFullscreen = { isCrtFullscreen = !isCrtFullscreen },
+                    isFullscreen = isCrtFullscreen
+                )
 
-                // Tape List
+                // Tape List (hidden while expanded to fullscreen CRT)
+                if (!isCrtFullscreen) {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -4703,6 +4669,7 @@ private fun TapeDeckDialog(
                             }
                         }
                     }
+                }
                 }
             }
         }
