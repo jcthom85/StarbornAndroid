@@ -52,19 +52,22 @@ class DesktopCinematicSnapshotTest {
             awaitIntroStep(1)
             compose.mainClock.advanceTimeBy(400)
             ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(screenshots, "intro-breach-fullscreen.png"))
-            compose.onNode(hasText("Continue") and hasClickAction()).performMouseInput { click() }
+            compose.onRoot().performMouseInput { click() }
 
             awaitIntroStep(2)
-            compose.onNode(hasText("Launch signal") and hasClickAction()).assertExists()
-            compose.onRoot().performKeyInput { pressKey(Key.Enter) }
+            compose.onAllNodesWithText("Launch signal").assertCountEquals(0)
+            compose.onNodeWithContentDescription("SWIPE UP TO LAUNCH SIGNAL")
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
 
             awaitIntroStep(4)
             compose.mainClock.advanceTimeBy(2_000)
             compose.onNodeWithText("Far away in the dark, something answers.").assertExists()
-            compose.onNode(hasText("Continue") and hasClickAction()).performClick()
+            compose.onRoot().performMouseInput { click() }
 
             awaitIntroStep(5)
-            compose.onNode(hasText("Seal pod") and hasClickAction()).performMouseInput { click() }
+            compose.onAllNodesWithText("Seal pod").assertCountEquals(0)
+            compose.onNodeWithContentDescription("PULL DOWN TO SEAL STASIS")
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
 
             awaitIntroStep(7)
             compose.mainClock.advanceTimeBy(4_000)

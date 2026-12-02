@@ -138,8 +138,12 @@ class IntroCinematicAssetIntegrityTest {
         val unknownDialogue = steps.filter { it.speaker == "????" }
         assertEquals(2, unknownDialogue.size)
         assertTrue(
-            "Spoken intro lines must use gameplay dialogue boxes without spoiling portraits",
-            unknownDialogue.all { it.type == "dialogue" && it.captionStyle == "dialogue" && it.portrait == null }
+            "Spoken intro lines must use gameplay dialogue boxes with Orion's portrait while keeping speaker masked as ????",
+            unknownDialogue.all {
+                it.type == "dialogue" &&
+                    it.captionStyle == "dialogue" &&
+                    it.portrait?.contains("orion_") == true
+            }
         )
         val illustratedSteps = steps.filter { it.imagePath != null }
         illustratedSteps.zipWithNext().forEach { (current, next) ->

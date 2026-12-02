@@ -688,6 +688,7 @@
       {
         "type": "dialogue",
         "speaker": "????",
+        "portrait": "images/characters/emotes/orion_angry.png",
         "text": "Send the signal. Don't let them take it.",
         "caption_style": "dialogue",
         "advance_mode": "interact",
@@ -745,6 +746,7 @@
       {
         "type": "dialogue",
         "speaker": "????",
+        "portrait": "images/characters/emotes/orion_worried.png",
         "text": "Cut the sound. Seal me in.",
         "caption_style": "dialogue",
         "advance_mode": "interact",

@@ -109,8 +109,10 @@ class LateGameLandmarksAndCinematicsTest {
 
         val intro = scenes.getValue("intro_prologue")
         assertTrue(
-            "intro_prologue spoken beats should use dialogue boxes without spoiling gameplay portraits",
-            intro.steps.orEmpty().filterNotNull().none { it.portrait != null }
+            "intro_prologue spoken beats should use dialogue boxes with Orion's portrait while keeping speaker masked",
+            intro.steps.orEmpty().filterNotNull()
+                .filter { it.type == "dialogue" }
+                .all { it.speaker == "????" && it.portrait?.contains("orion_") == true }
         )
     }
 }

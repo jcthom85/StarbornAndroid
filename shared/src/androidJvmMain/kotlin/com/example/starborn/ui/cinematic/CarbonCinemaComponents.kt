@@ -1082,18 +1082,12 @@ fun CarbonTactileInteractionPrompt(
     }
 }
 
-fun CinematicUiState.introActionLabel(): String? {
-    if (sceneId != "intro_prologue") return null
-    return when (step.resolvedAdvanceMode()) {
-        CinematicAdvanceMode.TAP -> "Continue"
-        CinematicAdvanceMode.INTERACT -> when (step.interaction?.kind) {
-            CinematicInteractionKind.SWIPE_UP -> "Launch signal"
-            CinematicInteractionKind.PULL_DOWN -> "Seal pod"
-            else -> null
-        }
-        else -> null
-    }
-}
+/**
+ * Legacy intro bypass buttons ("Continue" / "Launch signal" / "Seal pod") are intentionally
+ * disabled so players experience the tactile swipe/pull gestures directly; screen-reader
+ * activation remains available via CarbonTactileInteractionPrompt's accessibility semantics.
+ */
+fun CinematicUiState.introActionLabel(): String? = null
 
 @Composable
 fun CarbonCinemaActionButton(
