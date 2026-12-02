@@ -43,6 +43,8 @@ object DebugSetpieceScenarios {
     const val W6_SILENCE_RISES = "setpiece_w6_silence_rises"
     const val W6_FINAL_NOTE = "setpiece_w6_final_note"
 
+    const val GREAT_FRONTIER_TAPES = "setpiece_great_frontier_tapes"
+
     val scenarios = listOf(
         // --- WORLD 1 ---
         DebugScenario(
@@ -323,6 +325,20 @@ object DebugSetpieceScenarios {
                 "Exploration stays active in the New World epilogue room afterward."
             ),
             "w6_mq30"
+        ),
+        // --- THE ASTRA ---
+        scenario(
+            GREAT_FRONTIER_TAPES, "Astra / Great Frontier Film Archive (All 10 Tapes)", "The Astra",
+            "In the Astra Common Room with all 10 Great Frontier VHS tapes recovered and the full crew aboard.",
+            listOf(
+                "Open Recreation in the Astra Common Room and select Films to open the Great Frontier Archive.",
+                "Play any of the 10 recovered VHS reels on the Retro CRT monitor, toggle CC or EXPAND, and eject cleanly."
+            ),
+            listOf(
+                "All 10 Great Frontier tapes are unlocked with unique CRT visuals, captions, and crew notes.",
+                "Ejecting or closing the archive leaves normal Astra exploration active."
+            ),
+            "w2_mq05"
         )
     )
 
@@ -558,6 +574,16 @@ object DebugSetpieceScenarios {
                 completedMilestones = setOf("ms_w5_mq25_complete", "ms_w6_mq29_complete"),
                 roomStates = mapOf("source_center" to mapOf("encounter_cleared:ascended_vale" to true)),
                 revealedNodes = setOf("source_center_node")
+            )
+
+            GREAT_FRONTIER_TAPES -> GameSessionState(
+                worldId = AstraTravel.WORLD_ID, hubId = AstraTravel.HUB_ID, roomId = "astra_common_room",
+                astraReturnWorldId = "world_2", astraReturnHubId = "hub_4_facility", astraReturnRoomId = "sector9_hangar_bay",
+                playerLevel = 12, partyMembers = fullCrew,
+                completedQuests = w1All + w2All,
+                completedMilestones = setOf("ms_w2_mq05_complete"),
+                inventory = (1..10).associate { "vhs_tape_${it.toString().padStart(2, '0')}" to 1 },
+                revealedNodes = setOf(AstraTravel.NODE_ID)
             )
 
             else -> return null
