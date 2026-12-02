@@ -59,6 +59,7 @@ class DesktopCinematicSnapshotTest {
             compose.onRoot().performKeyInput { pressKey(Key.Enter) }
 
             awaitIntroStep(4)
+            compose.mainClock.advanceTimeBy(2_000)
             compose.onNodeWithText("Far away in the dark, something answers.").assertExists()
             compose.onNode(hasText("Continue") and hasClickAction()).performClick()
 

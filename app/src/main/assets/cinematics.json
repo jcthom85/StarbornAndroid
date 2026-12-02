@@ -42,7 +42,7 @@
       },
       {
         "type": "narration",
-        "text": "Check your objectives or inventory—certain rooms need power restored or a keycard before they open."
+        "text": "Check your objectives or inventory\u2014certain rooms need power restored or a keycard before they open."
       }
     ]
   },
@@ -56,7 +56,7 @@
       },
       {
         "type": "narration",
-        "text": "Clear nearby threats or prepare a pre-emptive strike—some exits stay sealed until the ambush is dealt with."
+        "text": "Clear nearby threats or prepare a pre-emptive strike\u2014some exits stay sealed until the ambush is dealt with."
       }
     ]
   },
@@ -72,7 +72,7 @@
       {
         "type": "dialogue",
         "speaker": "Ollie",
-        "text": "Come on. If he’s started clearing the bench, we’ll have to help."
+        "text": "Come on. If he\u2019s started clearing the bench, we\u2019ll have to help."
       }
     ]
   },
@@ -395,7 +395,7 @@
     "steps": [
       {
         "type": "narration",
-        "text": "Phase sweep: 87 kHz. Cold loop: 68%. Ground phase: 180°. The three bands lock together, and the cutter stops fighting her.",
+        "text": "Phase sweep: 87 kHz. Cold loop: 68%. Ground phase: 180\u00b0. The three bands lock together, and the cutter stops fighting her.",
         "music_cue": "music_orion_theme",
         "audio_cue": "sfx_chime_splice",
         "image": "images/cinematics/w1_relic_sync_lock_v1.webp",
@@ -410,7 +410,7 @@
       },
       {
         "type": "narration",
-        "text": "The damaged cradle closes its circuit through cutter, suit, and operator. The grip turns hot—her fingers won't open.",
+        "text": "The damaged cradle closes its circuit through cutter, suit, and operator. The grip turns hot\u2014her fingers won't open.",
         "image": "images/cinematics/w1_relic_sync_lock_v1.webp",
         "camera_start_scale": 1.05,
         "camera_end_scale": 1.12,
@@ -462,7 +462,7 @@
       },
       {
         "type": "narration",
-        "text": "The cutter drops. The Fork lifts free of its cradle—and above the mine, a Harmony sensor flashes red.",
+        "text": "The cutter drops. The Fork lifts free of its cradle\u2014and above the mine, a Harmony sensor flashes red.",
         "audio_cue": "wpn_orion_bowl_resonance",
         "image": "images/cinematics/w1_relic_sync_fork_v1.webp",
         "camera_start_scale": 1.0,
@@ -485,7 +485,7 @@
     "steps": [
       {
         "type": "narration",
-        "text": "The pod’s capacitors kick it off the rail. Nova catches one last glimpse of the colony before the Chime opens the interlock and locks navigation onto its paired beacon.",
+        "text": "The pod\u2019s capacitors kick it off the rail. Nova catches one last glimpse of the colony before the Chime opens the interlock and locks navigation onto its paired beacon.",
         "audio_cue": "sfx_pod_launch",
         "music_cue": "music_crash_flight",
         "duration_seconds": 6.8,
@@ -511,7 +511,7 @@
       },
       {
         "type": "narration",
-        "text": "The shield rejects the pod. White light floods the cabin—the impact shears a stabilizer loose and hurls them back toward Sector 9.",
+        "text": "The shield rejects the pod. White light floods the cabin\u2014the impact shears a stabilizer loose and hurls them back toward Sector 9.",
         "audio_cue": "sfx_combat_shield_deflect",
         "duration_seconds": 5.2,
         "image": "images/cinematics/w1_pod_shield_impact_v1.png",
@@ -672,7 +672,7 @@
       {
         "type": "message",
         "speaker": "SECTOR 9 // LAB PA",
-        "text": "CONTAINMENT BREACH — INNER SEAL FAILING",
+        "text": "CONTAINMENT BREACH \u2014 INNER SEAL FAILING",
         "caption_style": "alert_strip",
         "advance_mode": "tap",
         "vfx": "breach_sparks",
@@ -689,7 +689,7 @@
         "type": "dialogue",
         "speaker": "????",
         "text": "Send the signal. Don't let them take it.",
-        "caption_style": "subtitle",
+        "caption_style": "dialogue",
         "advance_mode": "interact",
         "vfx": "none",
         "image": "images/cinematics/intro_v3_03_chime_load.webp",
@@ -706,7 +706,7 @@
           "kind": "swipe_up",
           "prompt": "SWIPE UP TO LAUNCH SIGNAL",
           "anchor_x": 0.5,
-          "anchor_y": 0.56,
+          "anchor_y": 0.45,
           "accent_hex": "#FFC857",
           "effect_style": "brass_conduit",
           "start_audio_cue": "sfx_intro_chime_charge"
@@ -730,7 +730,7 @@
       {
         "type": "narration",
         "text": "Far away in the dark, something answers.",
-        "caption_style": "subtitle",
+        "caption_style": "narration",
         "advance_mode": "tap",
         "vfx": "none",
         "image": "images/cinematics/intro_v3_05_chorus_answer.webp",
@@ -746,7 +746,7 @@
         "type": "dialogue",
         "speaker": "????",
         "text": "Cut the sound. Seal me in.",
-        "caption_style": "subtitle",
+        "caption_style": "dialogue",
         "advance_mode": "interact",
         "vfx": "cryo_frost",
         "image": "images/cinematics/intro_v4_06_stasis_seal.png",
@@ -759,7 +759,7 @@
           "kind": "pull_down",
           "prompt": "PULL DOWN TO SEAL STASIS",
           "anchor_x": 0.5,
-          "anchor_y": 0.56,
+          "anchor_y": 0.45,
           "accent_hex": "#7FE6FF",
           "effect_style": "cryo_frost"
         }
@@ -838,7 +838,7 @@
       {
         "type": "narration",
         "text": "The cutter makes a clean pass. The coolant temperature holds.",
-        "caption_style": "subtitle",
+        "caption_style": "narration",
         "advance_mode": "auto",
         "transition": "cut",
         "duration_seconds": 4.4,
@@ -875,7 +875,7 @@
         "type": "dialogue",
         "speaker": "Nova",
         "text": "The bench is dead. That line is still lit.",
-        "caption_style": "subtitle",
+        "caption_style": "dialogue",
         "advance_mode": "auto",
         "transition": "cut",
         "duration_seconds": 4.6,
@@ -887,7 +887,7 @@
       {
         "type": "narration",
         "text": "Deep below the workshop, the surge cracks an old seal.",
-        "caption_style": "subtitle",
+        "caption_style": "narration",
         "advance_mode": "auto",
         "transition": "cut",
         "duration_seconds": 4.3,
@@ -910,7 +910,7 @@
         "type": "dialogue",
         "speaker": "Gh0st",
         "emote": "puzzled",
-        "text": "The order’s still in my head. I lowered the rifle anyway.",
+        "text": "The order\u2019s still in my head. I lowered the rifle anyway.",
         "caption_style": "dialogue",
         "image": "images/cinematics/w2_anchor_drill_truce_v1.webp",
         "camera_start_scale": 1.02,
@@ -1031,7 +1031,7 @@
         "type": "dialogue",
         "speaker": "Gh0st",
         "emote": "confident",
-        "text": "I’ve got her. Go ahead.",
+        "text": "I\u2019ve got her. Go ahead.",
         "caption_style": "dialogue",
         "image": "images/cinematics/w2_anchor_drill_buckle_v1.webp",
         "camera_start_scale": 1.13,
@@ -1072,7 +1072,7 @@
         "type": "dialogue",
         "speaker": "Nova",
         "emote": "confident",
-        "text": "My hand’s stopped shaking. Can you both still feel the current?",
+        "text": "My hand\u2019s stopped shaking. Can you both still feel the current?",
         "caption_style": "dialogue",
         "image": "images/cinematics/w2_anchor_drill_circuit_v1.webp",
         "camera_start_scale": 1.02,
@@ -1108,7 +1108,7 @@
       {
         "type": "dialogue",
         "speaker": "Gh0st",
-        "text": "I can still hear someone on the other side. They’re asking for the door.",
+        "text": "I can still hear someone on the other side. They\u2019re asking for the door.",
         "duration_seconds": 5.4,
         "transition": "cut",
         "image": "images/cinematics/w6_ending_circuit_v1.webp",
@@ -1248,7 +1248,7 @@
       },
       {
         "type": "narration",
-        "text": "Nova reaches for the Source and feels only the cold floor. Zeke’s voice reaches her through a thin, high whine.",
+        "text": "Nova reaches for the Source and feels only the cold floor. Zeke\u2019s voice reaches her through a thin, high whine.",
         "duration_seconds": 7.2,
         "transition": "cut",
         "image": "images/cinematics/w6_ending_crossing_v1.webp",
@@ -1276,7 +1276,7 @@
       {
         "type": "dialogue",
         "speaker": "Orion",
-        "text": "The corridor’s holding. I can hear people calling through it. Let’s get you up.",
+        "text": "The corridor\u2019s holding. I can hear people calling through it. Let\u2019s get you up.",
         "duration_seconds": 5.4,
         "transition": "cut",
         "image": "images/cinematics/w6_ending_crossing_v1.webp",
@@ -1292,7 +1292,7 @@
         "type": "dialogue",
         "speaker": "Gh0st",
         "portrait": "images/characters/emotes/gh0st_worried.png",
-        "text": "Elara? If you hear me, wait at the opening. We’re coming through.",
+        "text": "Elara? If you hear me, wait at the opening. We\u2019re coming through.",
         "duration_seconds": 5.6,
         "caption_style": "dialogue",
         "image": "images/cinematics/w6_ending_crossing_v1.webp",
@@ -1324,7 +1324,7 @@
         "type": "dialogue",
         "speaker": "Elara",
         "portrait": "images/npcs/elara_portrait_v2.webp",
-        "text": "I’m here, brother. You left the light on.",
+        "text": "I\u2019m here, brother. You left the light on.",
         "duration_seconds": 4.4,
         "caption_style": "dialogue",
         "image": "images/cinematics/w6_ending_crossing_v1.webp",
@@ -1340,7 +1340,7 @@
         "speaker": "Gh0st",
         "emote": "happy",
         "portrait": "images/characters/emotes/gh0st_happy.png",
-        "text": "I’ve got you, Elara. And I waited.",
+        "text": "I\u2019ve got you, Elara. And I waited.",
         "duration_seconds": 4.0,
         "caption_style": "dialogue",
         "image": "images/cinematics/w6_ending_crossing_v1.webp",
@@ -1352,7 +1352,7 @@
       },
       {
         "type": "narration",
-        "text": "The crew crosses together—five silhouettes stepping into open air. Behind them, the last forced link goes dark.",
+        "text": "The crew crosses together\u2014five silhouettes stepping into open air. Behind them, the last forced link goes dark.",
         "duration_seconds": 5.0,
         "transition": "cut",
         "image": "images/cinematics/w6_ending_crossing_v1.webp",
@@ -1384,7 +1384,7 @@
       },
       {
         "type": "narration",
-        "text": "Later, at Zeke’s diner, Nova holds a photograph from their first trip back to Tideglass. In it, Gh0st has one hand on Orion’s shoulder.",
+        "text": "Later, at Zeke\u2019s diner, Nova holds a photograph from their first trip back to Tideglass. In it, Gh0st has one hand on Orion\u2019s shoulder.",
         "duration_seconds": 8.8,
         "transition": "fade",
         "image": "images/cinematics/w6_ending_diner_v1.webp",
@@ -1396,7 +1396,7 @@
         "type": "dialogue",
         "speaker": "Zeke",
         "emote": "happy",
-        "text": "You caught him like that on our first flight. I thought we’d lost him when the deck tilted.",
+        "text": "You caught him like that on our first flight. I thought we\u2019d lost him when the deck tilted.",
         "duration_seconds": 5.1,
         "transition": "cut",
         "image": "images/cinematics/w6_ending_diner_v1.webp",
@@ -1424,7 +1424,7 @@
         "type": "dialogue",
         "speaker": "Nova",
         "emote": "happy",
-        "text": "I can’t feel the Source anymore. My ears are still ringing. I remember the rest.",
+        "text": "I can\u2019t feel the Source anymore. My ears are still ringing. I remember the rest.",
         "duration_seconds": 4.8,
         "transition": "cut",
         "image": "images/cinematics/w6_ending_diner_v1.webp",
@@ -1438,7 +1438,7 @@
         "type": "dialogue",
         "speaker": "Orion",
         "emote": "happy",
-        "text": "Stay a while. There’s a breeze through the window.",
+        "text": "Stay a while. There\u2019s a breeze through the window.",
         "duration_seconds": 3.2,
         "transition": "cut",
         "image": "images/cinematics/w6_ending_diner_v1.webp",
@@ -1461,7 +1461,7 @@
       {
         "type": "dialogue",
         "speaker": "Zeke",
-        "text": "They asked if we could spare a hand on the receiver after breakfast. I said we’d come look.",
+        "text": "They asked if we could spare a hand on the receiver after breakfast. I said we\u2019d come look.",
         "duration_seconds": 6.6,
         "transition": "fade",
         "image": "images/cinematics/w6_ending_diner_v1.webp",
@@ -1475,7 +1475,7 @@
       {
         "type": "dialogue",
         "speaker": "Gh0st",
-        "text": "Elara’s already down at the relay yard checking the wiring. She told me to finish breakfast first—and she’d wait.",
+        "text": "Elara\u2019s already down at the relay yard checking the wiring. She told me to finish breakfast first\u2014and she\u2019d wait.",
         "duration_seconds": 5.6,
         "transition": "cut",
         "image": "images/cinematics/w6_ending_diner_v1.webp",
@@ -1645,7 +1645,7 @@
       {
         "type": "dialogue",
         "text": "Power's steady. She's holding.",
-        "caption_style": "subtitle",
+        "caption_style": "dialogue",
         "advance_mode": "auto",
         "transition": "fade",
         "duration_seconds": 5.8,
@@ -1687,7 +1687,7 @@
         "type": "dialogue",
         "speaker": "Zeke",
         "text": "We're down. Keep the lights off.",
-        "caption_style": "subtitle",
+        "caption_style": "dialogue",
         "advance_mode": "auto",
         "transition": "cut",
         "duration_seconds": 5.3,
@@ -1724,7 +1724,7 @@
       },
       {
         "type": "narration",
-        "text": "The shutters seal. Nova keys her radio and waits. Jed’s channel stays silent.",
+        "text": "The shutters seal. Nova keys her radio and waits. Jed\u2019s channel stays silent.",
         "duration_seconds": 4.5,
         "audio_cue": "sfx_door_airlock_close",
         "music_cue": "silence",
@@ -1743,7 +1743,7 @@
         "type": "dialogue",
         "speaker": "Zeke",
         "portrait": "images/characters/emotes/zeke_sad.png",
-        "text": "Nova. I’m still here. Follow my light.",
+        "text": "Nova. I\u2019m still here. Follow my light.",
         "duration_seconds": 6.2,
         "image": "images/rooms/world_1/launch_lift.webp",
         "transition": "fade",
@@ -1790,7 +1790,7 @@
       },
       {
         "type": "narration",
-        "text": "It reads her back—tracing a thin, old thread woven straight through her own signal.",
+        "text": "It reads her back\u2014tracing a thin, old thread woven straight through her own signal.",
         "duration_seconds": 4.4,
         "image": "images/cinematics/w3_lens_vault_claim_v1.png",
         "transition": "cut",
@@ -1820,7 +1820,7 @@
       },
       {
         "type": "narration",
-        "text": "Blast shutters slam across the glass. Every drone rail lights crimson. The only route left is up to the roof—where the Astra waits.",
+        "text": "Blast shutters slam across the glass. Every drone rail lights crimson. The only route left is up to the roof\u2014where the Astra waits.",
         "duration_seconds": 5.2,
         "image": "images/cinematics/w3_spire_burn_notice_v1.png",
         "transition": "cut",
@@ -1978,7 +1978,7 @@
       },
       {
         "type": "narration",
-        "text": "For one blinding breath, the shape holds—then fractures into drifting sparks across the slag as Gh0st steadies her arm.",
+        "text": "For one blinding breath, the shape holds\u2014then fractures into drifting sparks across the slag as Gh0st steadies her arm.",
         "duration_seconds": 4.6,
         "image": "images/cinematics/w4_anvil_construct_v1.png",
         "audio_cue": "sfx_combat_plasma_arc",
@@ -2011,7 +2011,7 @@
       },
       {
         "type": "narration",
-        "text": "Beyond the Forge walls, heavy hydraulics answer—Rylos is bringing the Titan Walker onto the dock.",
+        "text": "Beyond the Forge walls, heavy hydraulics answer\u2014Rylos is bringing the Titan Walker onto the dock.",
         "duration_seconds": 4.8,
         "image": "images/cinematics/w4_anvil_construct_v1.png",
         "audio_cue": "sfx_distant_gate_rumble",
@@ -2035,7 +2035,7 @@
     "steps": [
       {
         "type": "narration",
-        "text": "The Titan’s hatch hisses open through the smoke. Rylos reaches for a sidearm he can’t lift.",
+        "text": "The Titan\u2019s hatch hisses open through the smoke. Rylos reaches for a sidearm he can\u2019t lift.",
         "duration_seconds": 4.4,
         "image": "images/cinematics/w4_rylos_spared_v1.png",
         "audio_cue": "sfx_door_airlock_open",
@@ -2053,7 +2053,7 @@
         "speaker": "Gh0st",
         "emote": "cool",
         "portrait": "images/characters/emotes/gh0st_cool.png",
-        "text": "Leave it. There’s a way out behind you.",
+        "text": "Leave it. There\u2019s a way out behind you.",
         "duration_seconds": 4.2,
         "caption_style": "dialogue",
         "image": "images/cinematics/w4_rylos_spared_v1.png",
@@ -2123,7 +2123,7 @@
         "speaker": "Zeke",
         "emote": "confident",
         "portrait": "images/characters/emotes/zeke_confident.png",
-        "text": "Engine’s holding. Give me the arrays. Now.",
+        "text": "Engine\u2019s holding. Give me the arrays. Now.",
         "duration_seconds": 4.2,
         "caption_style": "dialogue",
         "image": "images/cinematics/w2_astra_bridge_crew_v1.png",
@@ -2163,7 +2163,7 @@
         "type": "dialogue",
         "speaker": "Vale",
         "portrait": "images/npcs/vale_portrait_v2.webp",
-        "text": "Commander Rylos, bring up the ownership register. Director Thorne’s signature is no longer valid.",
+        "text": "Commander Rylos, bring up the ownership register. Director Thorne\u2019s signature is no longer valid.",
         "duration_seconds": 6.7,
         "caption_style": "dialogue",
         "image": "images/cinematics/w4_coup_display_v2.webp",
@@ -2215,7 +2215,7 @@
         "type": "dialogue",
         "speaker": "Vale",
         "portrait": "images/npcs/vale_portrait_v2.webp",
-        "text": "It includes the authorization you gave me at the Spire. I’ve extended it to the Ring. All sectors, lock down.",
+        "text": "It includes the authorization you gave me at the Spire. I\u2019ve extended it to the Ring. All sectors, lock down.",
         "duration_seconds": 7.4,
         "caption_style": "dialogue",
         "image": "images/cinematics/w4_coup_display_v2.webp",
@@ -2235,7 +2235,7 @@
         "speaker": "Gh0st",
         "emote": "worried",
         "portrait": "images/characters/emotes/gh0st_worried.png",
-        "text": "The Ring used to announce whose orders I was following. Listen. It’s stopped saying her name.",
+        "text": "The Ring used to announce whose orders I was following. Listen. It\u2019s stopped saying her name.",
         "duration_seconds": 6.5,
         "caption_style": "dialogue",
         "image": "images/cinematics/w4_coup_display_v2.webp",
@@ -2320,7 +2320,7 @@
         "speaker": "Gh0st",
         "emote": "worried",
         "portrait": "images/characters/emotes/gh0st_worried.png",
-        "text": "I’m still here. Can I get you out?",
+        "text": "I\u2019m still here. Can I get you out?",
         "duration_seconds": 4.0,
         "caption_style": "dialogue",
         "image": "images/cinematics/w5_stasis_elara_v2.webp",
@@ -2339,7 +2339,7 @@
         "type": "dialogue",
         "speaker": "Elara",
         "portrait": "images/npcs/elara_portrait_v2.webp",
-        "text": "The tank still has me. Follow my cable to the Throne Room. I’ll hold the door for you.",
+        "text": "The tank still has me. Follow my cable to the Throne Room. I\u2019ll hold the door for you.",
         "duration_seconds": 7.5,
         "caption_style": "dialogue",
         "image": "images/cinematics/w5_stasis_elara_v2.webp",
@@ -2366,7 +2366,7 @@
     "steps": [
       {
         "type": "narration",
-        "text": "The Ring’s lights die in long white strips. Every stolen current in the station coils into Vale’s raised hand.",
+        "text": "The Ring\u2019s lights die in long white strips. Every stolen current in the station coils into Vale\u2019s raised hand.",
         "duration_seconds": 4.8,
         "image": "images/cinematics/w5_vale_soloist_tear_v1.webp",
         "audio_cue": "sfx_cine_soloist_grid_coil",
@@ -2414,7 +2414,7 @@
         "speaker": "Nova",
         "emote": "confident",
         "portrait": "images/characters/emotes/nova_confident.png",
-        "text": "That cable runs straight back to Elara. Gh0st—with me!",
+        "text": "That cable runs straight back to Elara. Gh0st\u2014with me!",
         "duration_seconds": 4.6,
         "caption_style": "dialogue",
         "image": "images/cinematics/w5_vale_soloist_tear_v1.webp",
@@ -2438,7 +2438,7 @@
     "steps": [
       {
         "type": "narration",
-        "text": "The Tear shears straight down through the Anchor Chamber below—shattering the conductive tank. Through the breach, Elara clings to the last live cable as it peels away from the deck.",
+        "text": "The Tear shears straight down through the Anchor Chamber below\u2014shattering the conductive tank. Through the breach, Elara clings to the last live cable as it peels away from the deck.",
         "duration_seconds": 5.6,
         "image": "images/rooms/world_5/deep_tear.webp",
         "transition": "fade",
@@ -2484,7 +2484,7 @@
         "speaker": "Nova",
         "emote": "confident",
         "portrait": "images/characters/emotes/nova_confident.png",
-        "text": "We’re going after her. Take my arm.",
+        "text": "We\u2019re going after her. Take my arm.",
         "duration_seconds": 4.2,
         "caption_style": "dialogue",
         "image": "images/cinematics/w5_tear_hands_v2.webp",
@@ -2518,7 +2518,7 @@
       },
       {
         "type": "narration",
-        "text": "Nova wakes beside the blue fire—alone—and reaches into empty air.",
+        "text": "Nova wakes beside the blue fire\u2014alone\u2014and reaches into empty air.",
         "duration_seconds": 6.0,
         "image": "images/cinematics/w5_tear_nova_wakes_v1.webp",
         "transition": "fade",
@@ -2559,7 +2559,7 @@
         "speaker": "Zeke",
         "emote": "happy",
         "portrait": "images/characters/emotes/zeke_happy.png",
-        "text": "Nova? I’ve got an extra glove. Your hand’s shaking.",
+        "text": "Nova? I\u2019ve got an extra glove. Your hand\u2019s shaking.",
         "duration_seconds": 4.4,
         "caption_style": "dialogue",
         "image": "images/cinematics/w6_campfire_reunion_v1.png",
@@ -2619,7 +2619,7 @@
     "steps": [
       {
         "type": "narration",
-        "text": "Vale’s knees buckle. His outline cracks, and the sound goes with it.",
+        "text": "Vale\u2019s knees buckle. His outline cracks, and the sound goes with it.",
         "duration_seconds": 4.4,
         "image": "images/rooms/world_6/source_center.webp",
         "audio_cue": "sfx_distant_gate_rumble",
@@ -2678,7 +2678,7 @@
     "steps": [
       {
         "type": "narration",
-        "text": "A repaired lead lies across the bench. Jed’s echo leans close to the new solder joint.",
+        "text": "A repaired lead lies across the bench. Jed\u2019s echo leans close to the new solder joint.",
         "audio_cue": "sfx_tinkering_wrench",
         "music_cue": "music_jed_theme",
         "image": "images/cinematics/w6_jed_echo_bench_v1.webp",

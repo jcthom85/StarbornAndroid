@@ -109,7 +109,7 @@ class LateGameLandmarksAndCinematicsTest {
 
         val intro = scenes.getValue("intro_prologue")
         assertTrue(
-            "intro_prologue spoken beats should use borderless cinema subtitles without gameplay portraits",
+            "intro_prologue spoken beats should use dialogue boxes without spoiling gameplay portraits",
             intro.steps.orEmpty().filterNotNull().none { it.portrait != null }
         )
     }
