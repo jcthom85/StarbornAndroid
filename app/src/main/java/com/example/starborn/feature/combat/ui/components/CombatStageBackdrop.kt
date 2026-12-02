@@ -348,9 +348,13 @@ fun CombatTutorialOverlay(
             }
         }
     } else {
-        Surface(modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
-            shape = RoundedCornerShape(12.dp), color = panel.copy(alpha = .96f),
-            border = BorderStroke(1.dp, accent.copy(alpha = .65f))) {
+        Surface(
+            modifier = modifier.fillMaxWidth().padding(vertical = 2.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = panel.copy(alpha = if (highContrastMode) 0.98f else 0.95f),
+            border = BorderStroke(1.dp, accent.copy(alpha = .65f)),
+            shadowElevation = 8.dp
+        ) {
             Text(message, Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 color = Color.White, style = MaterialTheme.typography.bodyMedium)
         }

@@ -1183,58 +1183,79 @@ fun CombatScreen(
                                 }
                             }
                         )
-                        combatTutorial?.takeUnless { it.showsModal }?.let { tutorial ->
-                            CombatTutorialOverlay(tutorial, viewModel.theme, highContrastMode,
-                                viewModel::onCombatTutorialContinue, viewModel::skipCombatTutorial,
-                                Modifier.testTag("combat-tutorial-guidance"))
-                        }
-                        if (multipart) {
-                            com.example.starborn.feature.combat.ui.components.MultipartEnemyStatus(
-                                state, orderedMultipartIds, activeId, selectedEnemyIds, atbMeters, accentColor,
-                                modifier = Modifier.zIndex(2f),
-                                onEnemyTap = ::handleEnemyTap,
-                                onEnemyLongPress = { if (!combatLocked) viewModel.inspectEnemy(it) }
-                            )
-                        }
-                        com.example.starborn.feature.combat.ui.components.EnemyFormationViewport(
-                            Modifier.fillMaxWidth().zIndex(1f)
-                                .then(if (scrollBattle) Modifier.height(280.dp) else Modifier.weight(1f))
-                                .testTag("combat-enemies"),
-                            topOverlap = if (titanFormation) 8.dp else if (silenceFormation) 6.dp else 0.dp
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(if (scrollBattle) Modifier else Modifier.weight(1f))
                         ) {
-                          EnemyRoster(
-                            enemies = enemies,
-                            combatantIds = enemyCombatantIds,
-                            combatState = state,
-                            activeId = activeId,
-                            selectedEnemyIds = selectedEnemyIds,
-                            labelBorderColor = accentColor,
-                            damageFx = damageFx,
-                            attackFx = attackHitFx,
-                            healFx = healFx,
-                            statusFx = statusFx,
-                            shieldBreakFx = shieldBreakFx,
-
-                            knockoutFx = knockoutFx,
-                            telegraphFx = telegraphFx,
-                            delayedDeathTargets = delayedDeathTargets,
-                            onEnemyTap = { handleEnemyTap(it) },
-                            onEnemyLongPress = {
-                                if (!combatLocked) {
-                                    viewModel.inspectEnemy(it)
+                            Column(
+                                modifier = if (scrollBattle) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                if (multipart) {
+                                    com.example.starborn.feature.combat.ui.components.MultipartEnemyStatus(
+                                        state, orderedMultipartIds, activeId, selectedEnemyIds, atbMeters, accentColor,
+                                        modifier = Modifier.zIndex(2f),
+                                        onEnemyTap = ::handleEnemyTap,
+                                        onEnemyLongPress = { if (!combatLocked) viewModel.inspectEnemy(it) }
+                                    )
                                 }
-                            },
-                            atbMeters = atbMeters,
-                            lungeActorId = lungeActorId,
-                            lungeToken = lungeToken,
-                            missLungeActorId = missLungeActorId,
-                            missLungeToken = missLungeToken,
-                            onLungeFinished = viewModel::onLungeFinished,
-                            onMissLungeFinished = viewModel::onMissLungeFinished,
-                            showTargetPrompt = false,
-                            lungeStyle = lungeStyle,
-                            knownEnemyWeaknesses = environmentSession.knownEnemyWeaknesses
-                        )
+                                com.example.starborn.feature.combat.ui.components.EnemyFormationViewport(
+                                    Modifier.fillMaxWidth().zIndex(1f)
+                                        .then(if (scrollBattle) Modifier.height(280.dp) else Modifier.weight(1f))
+                                        .testTag("combat-enemies"),
+                                    topOverlap = if (titanFormation) 8.dp else if (silenceFormation) 6.dp else 0.dp
+                                ) {
+                                  EnemyRoster(
+                                    enemies = enemies,
+                                    combatantIds = enemyCombatantIds,
+                                    combatState = state,
+                                    activeId = activeId,
+                                    selectedEnemyIds = selectedEnemyIds,
+                                    labelBorderColor = accentColor,
+                                    damageFx = damageFx,
+                                    attackFx = attackHitFx,
+                                    healFx = healFx,
+                                    statusFx = statusFx,
+                                    shieldBreakFx = shieldBreakFx,
+
+                                    knockoutFx = knockoutFx,
+                                    telegraphFx = telegraphFx,
+                                    delayedDeathTargets = delayedDeathTargets,
+                                    onEnemyTap = { handleEnemyTap(it) },
+                                    onEnemyLongPress = {
+                                        if (!combatLocked) {
+                                            viewModel.inspectEnemy(it)
+                                        }
+                                    },
+                                    atbMeters = atbMeters,
+                                    lungeActorId = lungeActorId,
+                                    lungeToken = lungeToken,
+                                    missLungeActorId = missLungeActorId,
+                                    missLungeToken = missLungeToken,
+                                    onLungeFinished = viewModel::onLungeFinished,
+                                    onMissLungeFinished = viewModel::onMissLungeFinished,
+                                    showTargetPrompt = false,
+                                    lungeStyle = lungeStyle,
+                                    knownEnemyWeaknesses = environmentSession.knownEnemyWeaknesses
+                                )
+                                }
+                            }
+                            combatTutorial?.takeUnless { it.showsModal }?.let { tutorial ->
+                                CombatTutorialOverlay(
+                                    tutorial,
+                                    viewModel.theme,
+                                    highContrastMode,
+                                    viewModel::onCombatTutorialContinue,
+                                    viewModel::skipCombatTutorial,
+                                    Modifier
+                                        .align(Alignment.TopCenter)
+                                        .padding(top = 2.dp)
+                                        .zIndex(12f)
+                                        .testTag("combat-tutorial-guidance")
+                                )
+                            }
                         }
                     }
                 }
