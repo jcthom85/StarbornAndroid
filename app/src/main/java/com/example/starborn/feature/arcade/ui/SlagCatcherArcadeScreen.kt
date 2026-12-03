@@ -1,6 +1,7 @@
 package com.example.starborn.feature.arcade.ui
 
 import android.graphics.BitmapFactory
+import com.example.starborn.ui.arcade.drawSlagCrucibles
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -17,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -48,7 +50,6 @@ import kotlin.math.sin
 private val MoltenOrange = Color(0xFFFF7B00)
 private val BlastYellow = Color(0xFFFFD000)
 private val FoundryCabinet = Color(0xFF19100C)
-private val CrucibleSteel = Color(0xFF382C26)
 private val IngotCyan = Color(0xFF00E5FF)
 private val HazardRed = Color(0xFFFF3344)
 private val SteamWhite = Color(0xFFE2E8F0)
@@ -175,12 +176,9 @@ fun SlagCatcherArcadeScreen(
                 SlagOverlay(
                     title = "HOW TO SMELT",
                     lines = listOf(
-                        "Drag or steer the Crucible Bucket left & right.",
-                        "Catch Molten Slag (+100) and Titanium Ingots (+300).",
-                        "Snag Prismatic Cores (+1,000) to cool the crucible.",
-                        "DODGE Volatile Slag Bombs to prevent bucket loss!",
-                        "Tap VENT STEAM when heat rises to score big bonuses.",
-                        "Don't let valuable slag drop into the waste drain."
+                        "Drag or use the arrows to steer.",
+                        "Catch metal and dodge bombs.",
+                        "Tap Vent when the heat rises."
                     ),
                     action = "START SHIFT",
                     onAction = { tutorial = false; onPlayCue("sfx_arcade_coin_insert") },
@@ -230,7 +228,7 @@ fun SlagCatcherArcadeScreen(
             modifier = Modifier.fillMaxWidth(.88f),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            SlagServiceKey(text = "SERVICE  •  PAUSE", onClick = { paused = true }, modifier = Modifier.weight(1f))
+            SlagServiceKey(text = "PAUSE", onClick = { paused = true }, modifier = Modifier.weight(1f))
             SlagServiceKey(text = "LEAVE CABINET", onClick = onBack, modifier = Modifier.weight(1f))
         }
     }
@@ -352,6 +350,7 @@ private fun SlagCanvas(
     val latestDirectTouch by rememberUpdatedState(onDirectTouch)
     Canvas(
         modifier
+            .clipToBounds()
             .background(Color(0xFF0D0604), RoundedCornerShape(8.dp))
             .pointerInput(Unit) {
                 detectDragGestures { change, _ ->
@@ -388,6 +387,7 @@ private fun SlagCanvas(
 
         // 2. Falling Objects
         snapshot.fallingItems.forEach { item ->
+            if (item.caught) return@forEach
             val ix = item.x * w
             val iy = item.y * h
             val ir = item.radius * w
@@ -408,49 +408,23 @@ private fun SlagCanvas(
                 }
                 SlagItemType.PRISMATIC_CORE -> {
                     // Prismatic Alloy Core
-                    val pulse = (sin(snapshot.elapsedSeconds * 12f) * 2f).coerceAtLeast(0f)
+                    val pulse = if (reducedFlashes) 0f else (sin(snapshot.elapsedSeconds * 12f) * 2f).coerceAtLeast(0f)
                     drawCircle(Color(0x7700FF9D), radius = ir * 1.8f + pulse, center = Offset(ix, iy))
                     drawCircle(Color(0xFF00FF9D), radius = ir, center = Offset(ix, iy))
                     drawCircle(Color.White, radius = ir * 0.4f, center = Offset(ix, iy))
                 }
                 SlagItemType.VOLATILE_BOMB -> {
                     // Dark Crimson Hazard Bomb
-                    val blink = if ((snapshot.elapsedSeconds * 8f).toInt() % 2 == 0) HazardRed else Color(0xFF6B0F1A)
-                    drawCircle(blink, radius = ir * 1.2f, center = Offset(ix, iy))
-                    drawCircle(Color.Black, radius = ir * 0.6f, center = Offset(ix, iy))
-                    drawCircle(HazardRed, radius = ir * 0.25f, center = Offset(ix, iy))
+                    drawCircle(Color(0xFF38131D), radius = ir, center = Offset(ix, iy))
+                    drawCircle(HazardRed, radius = ir, center = Offset(ix, iy), style = Stroke(1.6.dp.toPx()))
+                    val cross = ir * .45f
+                    drawLine(HazardRed, Offset(ix - cross, iy - cross), Offset(ix + cross, iy + cross), 1.5.dp.toPx())
+                    drawLine(HazardRed, Offset(ix + cross, iy - cross), Offset(ix - cross, iy + cross), 1.5.dp.toPx())
                 }
             }
         }
 
-        // 3. The Crucible Bucket Paddle
-        val pw = snapshot.paddleWidth * w
-        val ph = 24.dp.toPx()
-        val px = snapshot.paddleX * w - pw / 2f
-        val py = 0.88f * h
-
-        // Steam Vent Plume
-        if (snapshot.steamVentingSeconds > 0f) {
-            val alpha = (snapshot.steamVentingSeconds / 0.6f).coerceIn(0f, 0.8f)
-            drawCircle(SteamWhite.copy(alpha = alpha), radius = pw * 0.7f, center = Offset(px + pw / 2f, py - 10.dp.toPx()))
-            drawCircle(Color.White.copy(alpha = alpha * 0.6f), radius = pw * 0.4f, center = Offset(px + pw / 2f, py - 20.dp.toPx()))
-        }
-
-        // Stacked Crucible Buckets
-        repeat(snapshot.buckets) { bIndex ->
-            val bucketY = py + bIndex * 6.dp.toPx()
-            val bucketW = pw - bIndex * 6.dp.toPx()
-            val bucketX = snapshot.paddleX * w - bucketW / 2f
-
-            drawRoundRect(CrucibleSteel, topLeft = Offset(bucketX, bucketY), size = Size(bucketW, ph), cornerRadius = CornerRadius(6f, 6f))
-            drawRoundRect(Color(0xFF523F36), topLeft = Offset(bucketX, bucketY), size = Size(bucketW, ph), cornerRadius = CornerRadius(6f, 6f), style = Stroke(1.5f))
-
-            // Molten core inside top bucket
-            if (bIndex == 0) {
-                val heatAlpha = (snapshot.heat / 100f).coerceIn(0.2f, 1f)
-                drawRoundRect(MoltenOrange.copy(alpha = heatAlpha), topLeft = Offset(bucketX + 3f, bucketY + 3f), size = Size(bucketW - 6f, 6.dp.toPx()), cornerRadius = CornerRadius(3f, 3f))
-            }
-        }
+        drawSlagCrucibles(snapshot, reducedFlashes)
 
         // 4. Waste Drain Bottom Lip
         drawLine(Color(0xFF33160A), Offset(0f, 0.96f * h), Offset(w, 0.96f * h), 3f)
@@ -486,8 +460,8 @@ private fun SlagControls(
     ) {
         // LEFT: Steer Left / Right
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SteerButton("◀ STEER", buttonSize, input.moveLeft) { held -> onUpdateInput { it.copy(moveLeft = held, paddleTargetX = null) } }
-            SteerButton("STEER ▶", buttonSize, input.moveRight) { held -> onUpdateInput { it.copy(moveRight = held, paddleTargetX = null) } }
+            SteerButton("◀", buttonSize, input.moveLeft) { held -> onUpdateInput { it.copy(moveLeft = held, paddleTargetX = null) } }
+            SteerButton("▶", buttonSize, input.moveRight) { held -> onUpdateInput { it.copy(moveRight = held, paddleTargetX = null) } }
         }
 
         // CENTER DIVIDER
@@ -503,7 +477,7 @@ private fun SlagControls(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text("HEAT PURGE", color = if (canVent) SteamWhite else Color(0xFF7A5C4D), fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
+            Text(if (heat >= 75f) "VENT NOW" else "HEAT ${heat.toInt()}%", color = if (canVent) SteamWhite else Color(0xFFAF8E7A), fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
             Box(
                 Modifier
                     .size(ventSize)
@@ -525,8 +499,11 @@ private fun SlagControls(
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false)
                                 latestUpdate { it.copy(ventSteam = true) }
-                                waitForUpOrCancellation()
-                                latestUpdate { it.copy(ventSteam = false) }
+                                try {
+                                    waitForUpOrCancellation()
+                                } finally {
+                                    latestUpdate { it.copy(ventSteam = false) }
+                                }
                             }
                         }
                         .testTag("arcade_slag_vent"),
@@ -615,11 +592,15 @@ private fun SlagOverlay(
         Text("// SMELTER BRIEF //", color = Color(0xFF9E7C68), fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, letterSpacing = 1.sp)
         Text(title, color = MoltenOrange, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 1.sp)
         Spacer(Modifier.height(6.dp))
-        lines.forEachIndexed { index, line ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("0${index + 1}", color = BlastYellow, fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                Text(line, color = WarmIvory, fontFamily = FontFamily.Monospace, fontSize = 9.5.sp, lineHeight = 12.sp)
-            }
+        lines.forEach { line ->
+            Text(
+                line,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                color = WarmIvory,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                lineHeight = 15.sp
+            )
         }
         Spacer(Modifier.height(10.dp))
         Button(

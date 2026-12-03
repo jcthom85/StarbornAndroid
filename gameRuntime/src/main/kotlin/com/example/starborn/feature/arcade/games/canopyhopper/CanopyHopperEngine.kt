@@ -25,7 +25,8 @@ data class CanopyPlatform(
     val speed: Float,
     val isLilypad: Boolean = false,
     val isEel: Boolean = false,
-    val electrified: Boolean = false
+    val electrified: Boolean = false,
+    val charging: Boolean = false
 )
 
 data class CanopyHazard(
@@ -101,6 +102,7 @@ class CanopyHopperEngine(private val seed: Long = 0x504F4432L) {
     private var audioEvent = CanopyHopperAudioEvent.NONE
 
     private var prevInput = CanopyHopperInput()
+    private var pendingHop: CanopyDirection? = null
     private var platforms = mutableListOf<CanopyPlatform>()
     private var hazards = mutableListOf<CanopyHazard>()
     private var pickups = mutableListOf<CanopyPickup>()
@@ -120,7 +122,16 @@ class CanopyHopperEngine(private val seed: Long = 0x504F4432L) {
         message = "CROSS THE SWAMP TO THE CANOPY"; elapsed = 0f; accumulator = 0f
         audioEvent = CanopyHopperAudioEvent.NONE
         prevInput = CanopyHopperInput()
+        clearPendingHop()
         spawnEntities()
+    }
+
+    fun queueHop(direction: CanopyDirection) {
+        pendingHop = direction
+    }
+
+    fun clearPendingHop() {
+        pendingHop = null
     }
 
     fun advance(deltaSeconds: Float, input: CanopyHopperInput) {
@@ -153,10 +164,20 @@ class CanopyHopperEngine(private val seed: Long = 0x504F4432L) {
         prevInput = input
 
         when {
-            edgeUp || edgeHop -> moveHopper(0, -1, CanopyDirection.UP)
-            edgeDown -> moveHopper(0, 1, CanopyDirection.DOWN)
-            edgeLeft -> moveHopper(-1, 0, CanopyDirection.LEFT)
-            edgeRight -> moveHopper(1, 0, CanopyDirection.RIGHT)
+            edgeUp || edgeHop -> queueHop(CanopyDirection.UP)
+            edgeDown -> queueHop(CanopyDirection.DOWN)
+            edgeLeft -> queueHop(CanopyDirection.LEFT)
+            edgeRight -> queueHop(CanopyDirection.RIGHT)
+        }
+        if (hopAnim >= 1f) {
+            when (pendingHop) {
+                CanopyDirection.UP -> moveHopper(0, -1, CanopyDirection.UP)
+                CanopyDirection.DOWN -> moveHopper(0, 1, CanopyDirection.DOWN)
+                CanopyDirection.LEFT -> moveHopper(-1, 0, CanopyDirection.LEFT)
+                CanopyDirection.RIGHT -> moveHopper(1, 0, CanopyDirection.RIGHT)
+                null -> Unit
+            }
+            clearPendingHop()
         }
 
         // Smooth Hop Animation Interpolation
@@ -290,6 +311,7 @@ class CanopyHopperEngine(private val seed: Long = 0x504F4432L) {
     }
 
     private fun respawnAtBottom() {
+        clearPendingHop()
         gridX = 4
         gridY = 8
         prevGridX = 4
@@ -322,8 +344,8 @@ class CanopyHopperEngine(private val seed: Long = 0x504F4432L) {
             } else if (plat.speed < 0 && newX < -plat.width - 20f) {
                 newX = WORLD_WIDTH + 20f
             }
-            val eelShock = if (plat.isEel) ((elapsed * 2.5f + plat.id).toInt() % 4 == 0) else false
-            plat.copy(x = newX, electrified = eelShock)
+            val phase = (elapsed * 2.5f + plat.id).toInt() % 4
+            plat.copy(x = newX, electrified = plat.isEel && phase == 0, charging = plat.isEel && phase == 3)
         }.toMutableList()
 
         // Update Road Hazards

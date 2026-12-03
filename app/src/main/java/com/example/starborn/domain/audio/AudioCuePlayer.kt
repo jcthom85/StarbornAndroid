@@ -398,14 +398,12 @@ class AudioCuePlayer(
 
     init {
         soundPool.setOnLoadCompleteListener { _, sampleId, status ->
-            val pending = pendingShortCues.remove(sampleId).orEmpty()
-            if (status != 0) {
-                pending.forEach { Log.d(TAG, "Unable to load audio cue '${it.cueId}'") }
-                return@setOnLoadCompleteListener
-            }
-            if (pending.isNotEmpty()) {
-                mainHandler.post {
+            mainHandler.post {
+                val pending = pendingShortCues.remove(sampleId).orEmpty()
+                if (status == 0) {
                     pending.forEach { playLoadedShort(sampleId, it.type, it.cueId, it.command) }
+                } else {
+                    pending.forEach { Log.d(TAG, "Unable to load audio cue '${it.cueId}'") }
                 }
             }
         }
@@ -605,6 +603,12 @@ class AudioCuePlayer(
                 if (shouldStreamShortCue(normalized)) {
                     stopStingerStreaming(normalized, command.fadeMs)
                     return
+                }
+                soundCache[normalized]?.let { sampleId ->
+                    pendingShortCues.computeIfPresent(sampleId) { _, pending ->
+                        pending.filterNot { it.type == command.type && it.cueId == normalized }.toMutableList()
+                            .takeIf { it.isNotEmpty() }
+                    }
                 }
                 val key = command.type to normalized
                 val streams = activeShortStreams.remove(key).orEmpty()

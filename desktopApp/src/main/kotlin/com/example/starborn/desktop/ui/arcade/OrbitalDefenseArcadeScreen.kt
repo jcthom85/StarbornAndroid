@@ -109,7 +109,7 @@ fun OrbitalDefenseArcadeScreen(
     LaunchedEffect(snapshot.audioEvent) {
         when (snapshot.audioEvent) {
             OrbitalAudioEvent.PLAYER_FIRE -> onPlayCue("sfx_arcade_laser")
-            OrbitalAudioEvent.ENEMY_EXPLODE -> onPlayCue("sfx_arcade_laser")
+            OrbitalAudioEvent.ENEMY_EXPLODE -> onPlayCue("sfx_arcade_ship_burst")
             OrbitalAudioEvent.MYSTERY_SPAWN -> onPlayCue("confirm")
             OrbitalAudioEvent.EMP_BLAST -> onPlayCue("sfx_arcade_jump")
             OrbitalAudioEvent.PLAYER_HIT -> onPlayCue("action_inspect")
@@ -157,11 +157,9 @@ fun OrbitalDefenseArcadeScreen(
                 OrbitalOverlay(
                     title = "ORBITAL DEFENSE BRIEF",
                     lines = listOf(
-                        "Steer starfighter with A / D, Arrow keys, or touch pads.",
-                        "Hold Space / W / Up (or click FIRE) for Twin Plasma Cannons.",
-                        "Destroy Flagships, Cruisers, and diving Swarm Drones for 2× points!",
-                        "Intercept the high-value Mystery Mothership.",
-                        "Press E / S / Down / F to trigger EMP BOMBS and vaporize incoming plasma."
+                        "← / → steer. Hold Space to fire.",
+                        "Press E to clear incoming shots with EMP.",
+                        "Clear each wave and take down the dreadnought."
                     ),
                     action = "ENGAGE ENEMY FLEET",
                     onAction = { tutorial = false; onPlayCue("confirm") }
@@ -192,7 +190,7 @@ fun OrbitalDefenseArcadeScreen(
 
         OrbitalStatusLamp(snapshot.message, snapshot.gameOver)
         Spacer(Modifier.height(4.dp))
-        OrbitalControls(input, snapshot.empBombs, largeTouchTargets) { input = it }
+        OrbitalControls(input, snapshot.empBombs, largeTouchTargets) { transform -> input = transform(input) }
         Spacer(Modifier.height(4.dp))
         OrbitalServiceKey { paused = true }
     }
@@ -360,6 +358,29 @@ private fun OrbitalCanvas(
             val er = 10.dp.toPx()
 
             when (e.type) {
+                EnemyType.DREADNOUGHT -> {
+                    val halfWidth = w * .11f
+                    val hull = Path().apply {
+                        moveTo(ex - halfWidth, ey - er * .45f)
+                        lineTo(ex + halfWidth, ey - er * .45f)
+                        lineTo(ex + halfWidth * .68f, ey + er * .68f)
+                        lineTo(ex - halfWidth * .68f, ey + er * .68f)
+                        close()
+                    }
+                    drawPath(hull, Color(0xFF6E318D))
+                    drawPath(hull, MysteryGold, style = Stroke(2f))
+                    for (offset in OrbitalDefenseEngine.DREADNOUGHT_CANNON_OFFSETS) {
+                        val cannon = Offset(ex + w * offset, ey + er * .3f)
+                        drawCircle(HazardOrange, radius = 3.dp.toPx(), center = cannon)
+                        if (snapshot.dreadnoughtCharging) {
+                            drawCircle(MysteryGold, radius = 7.dp.toPx(), center = cannon, style = Stroke(2.dp.toPx()))
+                        }
+                    }
+                    val barY = ey - er * 1.1f
+                    drawLine(Color(0xFF382542), Offset(ex - halfWidth, barY), Offset(ex + halfWidth, barY), 4.dp.toPx())
+                    drawLine(MysteryGold, Offset(ex - halfWidth, barY),
+                        Offset(ex - halfWidth + halfWidth * 2 * e.hp / EnemyType.DREADNOUGHT.maxHp, barY), 3.dp.toPx())
+                }
                 EnemyType.FLAGSHIP -> {
                     // Command Flagship (Purple/Gold)
                     val shipPath = Path().apply {
@@ -434,8 +455,9 @@ private fun OrbitalControls(
     input: OrbitalDefenseInput,
     empBombs: Int,
     large: Boolean,
-    onInput: (OrbitalDefenseInput) -> Unit
+    onUpdateInput: ((OrbitalDefenseInput) -> OrbitalDefenseInput) -> Unit
 ) {
+    val latestUpdate by rememberUpdatedState(onUpdateInput)
     val buttonSize = if (large) 58.dp else 48.dp
     val actionSize = if (large) 76.dp else 64.dp
 
@@ -450,8 +472,8 @@ private fun OrbitalControls(
     ) {
         // LEFT: Steer Left / Right
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SteerButton("◀", buttonSize, input.moveLeft) { onInput(input.copy(moveLeft = it, shipTargetX = null)) }
-            SteerButton("▶", buttonSize, input.moveRight) { onInput(input.copy(moveRight = it, shipTargetX = null)) }
+            SteerButton("◀", buttonSize, input.moveLeft) { held -> onUpdateInput { it.copy(moveLeft = held, shipTargetX = null) } }
+            SteerButton("▶", buttonSize, input.moveRight) { held -> onUpdateInput { it.copy(moveRight = held, shipTargetX = null) } }
         }
 
         // CENTER DIVIDER
@@ -484,9 +506,12 @@ private fun OrbitalControls(
                         .pointerInput(Unit) {
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false)
-                                onInput(input.copy(triggerEmp = true))
-                                waitForUpOrCancellation()
-                                onInput(input.copy(triggerEmp = false))
+                                latestUpdate { it.copy(triggerEmp = true) }
+                                try {
+                                    waitForUpOrCancellation()
+                                } finally {
+                                    latestUpdate { it.copy(triggerEmp = false) }
+                                }
                             }
                         }
                         .testTag("arcade_orbital_emp"),
@@ -516,9 +541,12 @@ private fun OrbitalControls(
                         .pointerInput(Unit) {
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false)
-                                onInput(input.copy(fire = true))
-                                waitForUpOrCancellation()
-                                onInput(input.copy(fire = false))
+                                latestUpdate { it.copy(fire = true) }
+                                try {
+                                    waitForUpOrCancellation()
+                                } finally {
+                                    latestUpdate { it.copy(fire = false) }
+                                }
                             }
                         }
                         .testTag("arcade_orbital_fire")
@@ -539,6 +567,7 @@ private fun SteerButton(
     pressed: Boolean,
     onHeld: (Boolean) -> Unit
 ) {
+    val latestOnHeld by rememberUpdatedState(onHeld)
     Box(
         Modifier
             .size(size)
@@ -558,9 +587,12 @@ private fun SteerButton(
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
-                        onHeld(true)
-                        waitForUpOrCancellation()
-                        onHeld(false)
+                        latestOnHeld(true)
+                        try {
+                            waitForUpOrCancellation()
+                        } finally {
+                            latestOnHeld(false)
+                        }
                     }
                 }
                 .testTag("steer_$glyph")
@@ -583,7 +615,7 @@ private fun OrbitalServiceKey(onClick: () -> Unit) {
             .border(1.dp, Color(0xFF152E4A), RoundedCornerShape(4.dp))
             .desktopPointerHover()
     ) {
-        Text("SERVICE  •  PAUSE / EXIT", fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+        Text("PAUSE", fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
     }
 }
 
@@ -600,11 +632,15 @@ private fun OrbitalOverlay(title: String, lines: List<String>, action: String, o
         Text("// PATROL BRIEF //", color = Color(0xFF6B8CA8), fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, letterSpacing = 1.sp)
         Text(title, color = CobaltBlue, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 1.sp)
         Spacer(Modifier.height(6.dp))
-        lines.forEachIndexed { index, line ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("0${index + 1}", color = MysteryGold, fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                Text(line, color = WarmIvory, fontFamily = FontFamily.Monospace, fontSize = 9.5.sp, lineHeight = 12.sp)
-            }
+        lines.forEach { line ->
+            Text(
+                line,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                color = WarmIvory,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                lineHeight = 15.sp
+            )
         }
         Spacer(Modifier.height(10.dp))
         Button(

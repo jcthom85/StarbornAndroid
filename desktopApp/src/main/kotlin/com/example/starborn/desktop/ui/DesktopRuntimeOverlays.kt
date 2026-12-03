@@ -2,6 +2,8 @@ package com.example.starborn.desktop.ui
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
+import com.example.starborn.ui.arcade.ArcadePanelAccent
+import com.example.starborn.ui.arcade.arcadeMarqueeColor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -81,10 +83,10 @@ internal fun DesktopRuntimeOverlays(
         val installedCount = entries.count { it.installed }
         val totalCount = entries.size.coerceAtLeast(1)
         DesktopConsoleModal(
-            eyebrow = "Astra Lounge · Recreation",
-            title = "Recreation",
+            eyebrow = "Astra · Simulation Deck",
+            title = "Arcade Cabinets",
             onDismiss = runtime::closeAstraRecreation,
-            accent = FieldMenuDesign.cyan,
+            accent = ArcadePanelAccent,
             maxWidth = 680.dp,
             testTag = "astra-recreation-console",
             headerTrailing = {
@@ -95,7 +97,7 @@ internal fun DesktopRuntimeOverlays(
                         border = BorderStroke(1.dp, FieldMenuDesign.gold.copy(alpha = 0.55f))
                     ) {
                         Text(
-                            text = "Tokens: ${ui.astraArcadeTokens} · $installedCount/$totalCount",
+                            text = "Tokens: ${ui.astraArcadeTokens}",
                             color = FieldMenuDesign.gold,
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
@@ -109,34 +111,22 @@ internal fun DesktopRuntimeOverlays(
                 }
             }
         ) {
-            DesktopConsoleLazyList(accent = FieldMenuDesign.cyan) {
-                item(key = "rec-actions") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+            DesktopConsoleLazyList(accent = ArcadePanelAccent) {
+                if (ui.astraPrizesAvailable) {
+                    item(key = "rec-prizes") {
                         OutlinedButton(
-                            onClick = runtime::openRecreationFilms,
-                            modifier = Modifier.weight(1f).heightIn(min = 46.dp).desktopPointerHover(),
-                            border = BorderStroke(1.dp, FieldMenuDesign.cyan.copy(alpha = 0.5f))
+                            onClick = runtime::openRecreationPrizes,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp).desktopPointerHover(),
+                            border = BorderStroke(1.dp, FieldMenuDesign.gold.copy(alpha = 0.65f))
                         ) {
-                            Text("Great Frontier films", fontWeight = FontWeight.SemiBold)
-                        }
-                        if (ui.astraPrizesAvailable) {
-                            OutlinedButton(
-                                onClick = runtime::openRecreationPrizes,
-                                modifier = Modifier.weight(1f).heightIn(min = 46.dp).desktopPointerHover(),
-                                border = BorderStroke(1.dp, FieldMenuDesign.gold.copy(alpha = 0.65f))
-                            ) {
-                                Text("Arcade prizes", color = FieldMenuDesign.gold, fontWeight = FontWeight.SemiBold)
-                            }
+                            Text("Arcade Prize Dispenser", color = FieldMenuDesign.gold, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
                 item(key = "rec-heading") {
                     Text(
                         "Restored cabinets ($installedCount/$totalCount)",
-                        color = FieldMenuDesign.cyan,
+                        color = ArcadePanelAccent,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
                 }
@@ -152,11 +142,12 @@ internal fun DesktopRuntimeOverlays(
                 itemsIndexed(entries, key = { index, game -> "${game.id}_$index" }) { index, game ->
                     when {
                         game.installed -> {
+                            val accent = arcadeMarqueeColor(game.id)
                             Surface(
                                 onClick = { runtime.openRecreationArcade(game.id) },
-                                color = Color(0xFF0E2030),
+                                color = accent.copy(alpha = 0.10f),
                                 shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, FieldMenuDesign.cyan.copy(alpha = 0.45f)),
+                                border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
                                 modifier = Modifier.fillMaxWidth().desktopPointerHover()
                             ) {
                                 Row(
@@ -168,7 +159,7 @@ internal fun DesktopRuntimeOverlays(
                                         Text(
                                             game.title,
                                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = FieldMenuDesign.text
+                                            color = accent
                                         )
                                         Row(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),

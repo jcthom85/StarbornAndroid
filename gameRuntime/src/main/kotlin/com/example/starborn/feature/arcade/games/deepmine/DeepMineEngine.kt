@@ -67,6 +67,8 @@ class DeepMineEngine(private val seed: Long = 0x48595045L) {
         const val SHIP_HALF_WIDTH = 8f
         const val SHIP_HALF_HEIGHT = 9f
         const val GROUND_Y = 326f
+        const val MAX_LANDING_DESCENT = 34f
+        const val MAX_LANDING_SLIDE = 22f
         private const val STEP = 1f / 60f
     }
 
@@ -238,7 +240,7 @@ class DeepMineEngine(private val seed: Long = 0x48595045L) {
             shipX >= pad.x + SHIP_HALF_WIDTH && shipX <= pad.x + pad.width - SHIP_HALF_WIDTH
         }
 
-        if (targetPad == null || abs(vx) > 22f || vy > 34f) {
+        if (targetPad == null || abs(vx) > MAX_LANDING_SLIDE || vy > MAX_LANDING_DESCENT) {
             crash(if (targetPad == null) "MISSED THE ORE PAD" else "HULL FAILURE // HARD IMPACT")
             return
         }

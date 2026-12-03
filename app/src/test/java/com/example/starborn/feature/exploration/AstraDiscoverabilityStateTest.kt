@@ -16,7 +16,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AstraDiscoverabilityStateTest {
-    @Test fun `ship rooms have at most three actions per flight state and recreation has one entrance`() {
+    @Test fun `ship rooms have at most three actions per flight state and deck has distinct arcade and film entrances`() {
         val reader = AssetJsonReader(DesktopAssetProvider(), MoshiProvider.instance)
         val rooms = reader.readList<Room>("rooms.json").filter { it.id.startsWith("astra_") }
         assertEquals(5, rooms.size)
@@ -31,7 +31,13 @@ class AstraDiscoverabilityStateTest {
         val common = rooms.single { it.id == "astra_common_room" }
         assertEquals(setOf("central table", "galley kitchenette"), common.actions.map { it["name"] }.toSet())
         val deck = rooms.single { it.id == "astra_simulation_deck" }
-        assertEquals(1, deck.actions.count { it["action_event"] == "astra_recreation" })
+        assertEquals(mapOf("arcade cabinets" to "astra_recreation", "Great Frontier VHS" to "astra_open_tape_deck"),
+            deck.actions.filter { it["name"] != "archive console" }.associate { it["name"] to it["action_event"] })
+        listOf(emptySet(), setOf("ms_arcade_cabinet_01_repaired"), setOf("ms_all_arcade_cabinets_restored")).forEach { milestones ->
+            val description = requireNotNull(resolveRoomDescription(deck, emptyMap(), milestones, false))
+            assertTrue(description.contains("[action:arcade cabinets|arcade cabinets]"))
+            assertTrue(description.contains("[action:Great Frontier VHS|Great Frontier VHS]"))
+        }
         assertFalse(rooms.any { room -> room.actions.any { it["type"] == "arcade" } })
         assertTrue(rooms.single { it.id == "astra_cargo_bay" }.actions.any { it["action_event"] == "astra_cargo_records" })
     }

@@ -30,14 +30,18 @@ class DesktopAstraCatchLogTest {
             services.sessionStore.restore(services.sessionStore.state.value.copy(
                 worldId = AstraTravel.WORLD_ID, hubId = AstraTravel.HUB_ID, roomId = "astra_simulation_deck",
                 arcadeProgress = progress))
-            val current = withTimeout(15000) { services.exploration.uiState.first { it.currentRoom?.id == "astra_simulation_deck" && it.actions.any { a -> a.name == "recreation console" } } }
-            val console = current.actions.single { it.name == "recreation console" }
+            val current = withTimeout(15000) { services.exploration.uiState.first {
+                it.currentRoom?.id == "astra_simulation_deck" && it.actions.any { a -> a.name == "arcade cabinets" }
+            } }
+            val console = current.actions.single { it.name == "arcade cabinets" }
+            val films = current.actions.single { it.name == "Great Frontier VHS" }
             compose.setContent { DesktopStarbornTheme {
                 val state by services.exploration.uiState.collectAsState()
                 DesktopRuntimeOverlays(services, services.exploration, state)
             } }
             compose.runOnIdle { services.exploration.onActionSelected(console) }
             compose.onNodeWithText("Canopy Hopper").assertIsDisplayed()
+            compose.onNodeWithText("Great Frontier films").assertDoesNotExist()
             compose.onNodeWithText("Deep Mine Asteroid Drill").assertDoesNotExist()
             compose.runOnIdle { services.exploration.openRecreationArcade("deep_mine_asteroid_drill") }
             assertTrue(services.exploration.uiState.value.isAstraRecreationVisible)
@@ -48,8 +52,7 @@ class DesktopAstraCatchLogTest {
             assertEquals("canopy_hopper", (launched.await() as ExplorationEvent.OpenArcade).cabinetId)
             assertEquals(progress, services.sessionStore.state.value.arcadeProgress)
             assertFalse(services.exploration.uiState.value.isAstraRecreationVisible)
-            compose.runOnIdle { services.exploration.onActionSelected(console) }
-            compose.onNodeWithText("Great Frontier films").performClick()
+            compose.runOnIdle { services.exploration.onActionSelected(films) }
             compose.waitForIdle()
             assertTrue(services.exploration.uiState.value.isTapeDeckVisible)
             assertFalse(services.exploration.uiState.value.isAstraRecreationVisible)

@@ -69,19 +69,20 @@ class AstraArcadeNavigationTest {
                 }
                 compose.waitUntil(10_000) {
                     compose.mainClock.advanceTimeBy(100)
-                    exploration.uiState.value.actions.any { it.name == "recreation console" }
+                    exploration.uiState.value.actions.any { it.name == "arcade cabinets" }
                 }
                 instrumentation.runOnMainSync {
-                    exploration.runtime.onActionSelected(exploration.uiState.value.actions.single { it.name == "recreation console" })
+                    exploration.runtime.onActionSelected(exploration.uiState.value.actions.single { it.name == "arcade cabinets" })
                 }
                 compose.mainClock.advanceTimeBy(500)
 
                 compose.waitUntil(30_000) {
-                    compose.onAllNodesWithText("Recreation Lounge").fetchSemanticsNodes().isNotEmpty()
+                    compose.onAllNodesWithText("Arcade Cabinets").fetchSemanticsNodes().isNotEmpty()
                 }
                 val cabinet = compose.onNodeWithText(title)
                 if (!cabinet.isDisplayed()) {
-                    compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+                    compose.onNode(hasScrollAction() and hasAnyAncestor(isDialog()))
+                        .performTouchInput { swipeUp() }
                     compose.mainClock.advanceTimeBy(800)
                 }
                 cabinet.assertIsDisplayed().performClick()
@@ -95,6 +96,25 @@ class AstraArcadeNavigationTest {
                     screenshot.compress(Bitmap.CompressFormat.PNG, 100, it)
                 }
                 screenshot.recycle()
+                val startAction = when (id) {
+                    "canopy_hopper" -> "START RUN"
+                    "spire_infiltrator" -> "START INFILTRATION"
+                    "slag_catcher" -> "START SHIFT"
+                    "harmonic_pulse" -> "START RESONANCE"
+                    else -> null
+                }
+                if (startAction != null) {
+                    compose.onNodeWithText(startAction).performClick()
+                    compose.mainClock.advanceTimeBy(1650)
+                    compose.onNodeWithText(startAction).assertDoesNotExist()
+                    compose.waitForIdle()
+                    SystemClock.sleep(250)
+                    val gameplay = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+                    File(evidence, "$id-gameplay.png").outputStream().use {
+                        gameplay.compress(Bitmap.CompressFormat.PNG, 100, it)
+                    }
+                    gameplay.recycle()
+                }
                 instrumentation.runOnMainSync {
                     assertEquals(title, NavigationDestination.Arcade.route, nav.currentDestination?.route)
                     assertEquals(id, nav.currentBackStackEntry?.arguments?.getString("cabinetId"))

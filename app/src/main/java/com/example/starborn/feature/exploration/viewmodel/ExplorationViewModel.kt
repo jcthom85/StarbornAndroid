@@ -258,7 +258,6 @@ class ExplorationViewModel(
     fun toggleQuestTracking(questId: String) = runtime.toggleQuestTracking(questId)
     fun closeAstraRecreation() = runtime.closeAstraRecreation()
     fun openRecreationArcade(id: String) = runtime.openRecreationArcade(id)
-    fun openRecreationFilms() = runtime.openRecreationFilms()
     fun openRecreationPrizes() = runtime.openRecreationPrizes()
     fun selectCargoRecord(section: String) = runtime.selectCargoRecord(section)
     fun selectAstraFacilityEntry(action: String) = runtime.selectAstraFacilityEntry(action)

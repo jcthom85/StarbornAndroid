@@ -127,15 +127,29 @@ class MobileFieldMenuReviewTest {
 
     }
 
-    @Test fun astraRecreationOpensTheFilmDeck() = reviewExploration("astra_simulation_deck") { _, vm, _ ->
-        compose.waitUntil(10000) { vm.uiState.value.actions.any { it.name == "recreation console" } }
-        compose.runOnIdle { vm.runtime.onActionSelected(vm.uiState.value.actions.single { it.name == "recreation console" }) }
-        compose.onNodeWithText("Recreation").assertIsDisplayed()
-        compose.onNodeWithText("Great Frontier films").assertIsDisplayed()
-        capture("1.3-astra-recreation")
-        compose.onNodeWithText("Great Frontier films").performClick()
+    @Test fun astraRoomLinksOpenTheArcadeAndFilmDeckDirectly() = reviewExploration("astra_simulation_deck") { services, vm, _ ->
+        compose.runOnIdle {
+            val state = services.sessionStore.state.value
+            val cabinets = com.example.starborn.feature.exploration.presentation.AstraCatalog.arcades
+            services.sessionStore.restore(state.copy(arcadeProgress = cabinets.associate {
+                it.id to com.example.starborn.domain.session.ArcadeCabinetProgress(discovered = true, repaired = true, installed = true)
+            }))
+        }
+        val arcade = compose.onAllNodesWithContentDescription("arcade cabinets").onFirst()
+        val films = compose.onAllNodesWithContentDescription("Great Frontier VHS").onFirst()
+        arcade.assertIsDisplayed().performClick()
+        compose.onNodeWithText("Arcade Cabinets").assertIsDisplayed()
+        compose.onNodeWithText("Deep Mine Asteroid Drill").assertIsDisplayed()
+        assertTrue(!vm.uiState.value.isTapeDeckVisible)
+        SystemClock.sleep(350)
+        capture("astra-arcade-cabinets")
+        compose.onNodeWithText("Close").performClick()
+        films.assertIsDisplayed().performClick()
         compose.waitUntil(5000) { vm.uiState.value.isTapeDeckVisible }
+        compose.onNodeWithText("THE GREAT FRONTIER // FILM ARCHIVE").assertIsDisplayed()
         assertTrue(!vm.uiState.value.isAstraRecreationVisible)
+        SystemClock.sleep(350)
+        capture("astra-great-frontier-vhs")
     }
 
     @Test fun repairGuideAndResultRemainReachableWithLargeText() {

@@ -1,5 +1,10 @@
 package com.example.starborn.desktop.ui.arcade
 
+import com.example.starborn.ui.arcade.drawHarmonicResonance
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,12 +19,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -34,7 +39,6 @@ import com.example.starborn.feature.arcade.domain.ArcadeRunSubmission
 import com.example.starborn.feature.arcade.domain.ArcadeService
 import com.example.starborn.feature.arcade.games.harmonicpulse.*
 import kotlinx.coroutines.isActive
-import kotlin.math.sin
 
 private val LaneCyan = Color(0xFF00F0FF)
 private val LaneGold = Color(0xFFFFD600)
@@ -56,6 +60,7 @@ fun HarmonicPulseArcadeScreen(
     onMusicPausedChanged: ((Boolean) -> Unit)? = null
 ) {
     val engine = remember { HarmonicPulseEngine() }
+    val backdrop = arcadeBackdrop("images/arcade/harmonic_pulse/source_prism_v1.png")
     var snapshot by remember { mutableStateOf(engine.snapshot()) }
     var input by remember { mutableStateOf(HarmonicPulseInput()) }
     var paused by remember { mutableStateOf(false) }
@@ -65,6 +70,9 @@ fun HarmonicPulseArcadeScreen(
     val latestMusicPositionProvider by rememberUpdatedState(musicPositionSecondsProvider)
     val latestOnRestartMusic by rememberUpdatedState(onRestartMusic)
     val latestOnMusicPausedChanged by rememberUpdatedState(onMusicPausedChanged)
+    val queueTap: (Int) -> Unit = { lane ->
+        if (!paused && !tutorial && !snapshot.gameOver) engine.queueTap(lane)
+    }
     val bindings = com.example.starborn.desktop.ui.LocalDesktopKeyBindings.current
     val lane0Code = bindings.awtKeyCode(com.example.starborn.desktop.DesktopAction.ARCADE_LANE_1) ?: java.awt.event.KeyEvent.VK_D
     val lane1Code = bindings.awtKeyCode(com.example.starborn.desktop.DesktopAction.ARCADE_LANE_2) ?: java.awt.event.KeyEvent.VK_F
@@ -72,6 +80,7 @@ fun HarmonicPulseArcadeScreen(
     val lane3Code = bindings.awtKeyCode(com.example.starborn.desktop.DesktopAction.ARCADE_LANE_4) ?: java.awt.event.KeyEvent.VK_K
 
     LaunchedEffect(paused, tutorial, snapshot.gameOver) {
+        if (paused) engine.clearPendingTaps()
         if (!tutorial && !snapshot.gameOver) {
             latestOnMusicPausedChanged?.invoke(paused)
         }
@@ -86,6 +95,7 @@ fun HarmonicPulseArcadeScreen(
             tutorial = false
             paused = false
         }
+        val previousInput = input
         input = when (code) {
             lane0Code, java.awt.event.KeyEvent.VK_1, java.awt.event.KeyEvent.VK_NUMPAD1, java.awt.event.KeyEvent.VK_LEFT -> input.copy(tapLane0 = pressed)
             lane1Code, java.awt.event.KeyEvent.VK_2, java.awt.event.KeyEvent.VK_NUMPAD2, java.awt.event.KeyEvent.VK_DOWN -> input.copy(tapLane1 = pressed)
@@ -93,6 +103,10 @@ fun HarmonicPulseArcadeScreen(
             lane3Code, java.awt.event.KeyEvent.VK_4, java.awt.event.KeyEvent.VK_NUMPAD4, java.awt.event.KeyEvent.VK_RIGHT -> input.copy(tapLane3 = pressed)
             else -> input
         }
+        if (input.tapLane0 && !previousInput.tapLane0) queueTap(0)
+        if (input.tapLane1 && !previousInput.tapLane1) queueTap(1)
+        if (input.tapLane2 && !previousInput.tapLane2) queueTap(2)
+        if (input.tapLane3 && !previousInput.tapLane3) queueTap(3)
     }
     BackHandler {
         if (!paused && !snapshot.gameOver) paused = true else onBack()
@@ -118,7 +132,7 @@ fun HarmonicPulseArcadeScreen(
                         lastRawMusicSec = -1f
                         null
                     }
-                    engine.advance(frameDeltaSec, input, interpolatedMusicSec)
+                    engine.advance(frameDeltaSec, HarmonicPulseInput(), interpolatedMusicSec)
                     val next = engine.snapshot()
                     snapshot = next
                     when (next.audioEvent) {
@@ -176,6 +190,7 @@ fun HarmonicPulseArcadeScreen(
         ) {
             HarmonicCanvas(
                 snapshot = snapshot,
+                backdrop = backdrop,
                 reducedFlashes = reducedFlashes,
                 modifier = Modifier
                     .fillMaxSize()
@@ -186,12 +201,8 @@ fun HarmonicPulseArcadeScreen(
                 HarmonicOverlay(
                     title = "HARMONIC RESONANCE BRIEF",
                     lines = listOf(
-                        "Press 1-4 or click the frequency pads as nodes reach the strike line.",
-                        "Time strikes with precision for PERFECT (+300) hits.",
-                        "Maintain combo streaks to raise the score multiplier.",
-                        "Reach 100% Harmony to ignite HARMONIC OVERDRIVE (2× multiplier)!",
-                        "Missing nodes or striking empty lanes destabilizes the core.",
-                        "Clear all 3 cadence tracks to achieve resonance mastery."
+                        "Press 1–4 or click the matching pad as a note reaches its ring.",
+                        "Hit both keys together for paired notes."
                     ),
                     action = "START RESONANCE",
                     onAction = {
@@ -228,7 +239,7 @@ fun HarmonicPulseArcadeScreen(
 
         HarmonicStatusLamp(snapshot.message, snapshot.gameOver)
         Spacer(Modifier.height(4.dp))
-        HarmonicStrikeDeck(input, largeTouchTargets) { input = it }
+        HarmonicStrikeDeck(input, largeTouchTargets, queueTap) { transform -> input = transform(input) }
         Spacer(Modifier.height(4.dp))
         HarmonicServiceKey { paused = true }
     }
@@ -359,70 +370,44 @@ private fun HarmonicStatusLamp(message: String, failure: Boolean) {
 @Composable
 private fun HarmonicCanvas(
     snapshot: HarmonicPulseSnapshot,
+    backdrop: ImageBitmap?,
     reducedFlashes: Boolean,
     modifier: Modifier
 ) {
     val laneColors = listOf(LaneCyan, LaneGold, LaneMagenta, LaneEmerald)
 
-    Canvas(modifier.background(Color(0xFF07020E), RoundedCornerShape(8.dp))) {
+    Canvas(modifier.clipToBounds().background(Color(0xFF07020E), RoundedCornerShape(8.dp))) {
         val w = size.width
         val h = size.height
         val laneWidth = w / 4f
         val strikeY = HarmonicPulseEngine.STRIKE_LINE_Y * h
 
-        // 1. Overdrive Rainbow Ambient Aura
-        if (snapshot.overdriveSeconds > 0f) {
-            val alpha = (snapshot.overdriveSeconds / 6f * 0.18f)
-            drawRect(SourceViolet.copy(alpha = alpha), topLeft = Offset(0f, 0f), size = Size(w, h))
+        backdrop?.let { bg ->
+            drawImage(
+                image = bg,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(bg.width, bg.height),
+                dstOffset = IntOffset.Zero,
+                dstSize = IntSize(w.toInt(), h.toInt()),
+                alpha = 0.72f,
+                filterQuality = FilterQuality.Low
+            )
+            drawRect(Color(0xFF07020E).copy(alpha = 0.28f))
         }
 
-        // 2. Draw 4 Frequency Highway Lanes
-        repeat(4) { lane ->
-            val lx = lane * laneWidth
-            val color = laneColors[lane]
-
-            // Lane Divider
-            if (lane > 0) {
-                drawLine(Color(0xFF220A38), Offset(lx, 0f), Offset(lx, h), 1.5f)
-            }
-
-            // Lane subtle stream glow
-            drawRect(color.copy(alpha = 0.03f), topLeft = Offset(lx, 0f), size = Size(laneWidth, h))
-        }
-
-        // 3. Receptor Strike Line
-        drawLine(Color(0xFF5A189A), Offset(0f, strikeY), Offset(w, strikeY), 2.5f)
-        repeat(4) { lane ->
-            val lx = lane * laneWidth
-            val color = laneColors[lane]
-            drawCircle(color.copy(alpha = 0.4f), radius = 16.dp.toPx(), center = Offset(lx + laneWidth / 2f, strikeY), style = Stroke(2f))
-            drawCircle(color.copy(alpha = 0.8f), radius = 4.dp.toPx(), center = Offset(lx + laneWidth / 2f, strikeY))
-        }
+        drawLine(Color(0xFF594077), Offset(0f, strikeY), Offset(w, strikeY), 1.2.dp.toPx())
+        drawHarmonicResonance(snapshot, laneColors, reducedFlashes)
 
         // 4. Falling Rhythm Nodes
         snapshot.notes.forEach { note ->
             val color = laneColors[note.lane]
             val nx = note.lane * laneWidth + laneWidth / 2f
-            val ny = note.y * strikeY
+            val ny = note.y * h
             val nr = 14.dp.toPx()
 
-            // Outer pulse halo
-            val pulse = (sin(snapshot.elapsedSeconds * 16f + note.lane) * 2f).coerceAtLeast(0f)
-            drawCircle(color.copy(alpha = 0.35f), radius = nr + pulse, center = Offset(nx, ny))
+            drawCircle(color.copy(alpha = 0.28f), radius = nr, center = Offset(nx, ny))
             drawCircle(color, radius = nr * 0.7f, center = Offset(nx, ny))
             drawCircle(Color.White, radius = nr * 0.3f, center = Offset(nx, ny))
-        }
-
-        // 5. Active Hit Rating Indicator
-        if (snapshot.ratingTimer > 0f && snapshot.lastRating != null) {
-            val ratingColor = when (requireNotNull(snapshot.lastRating)) {
-                HitRating.PERFECT -> LaneGold
-                HitRating.GREAT -> LaneCyan
-                HitRating.OK -> LaneEmerald
-                HitRating.MISS -> Color(0xFFFF3366)
-            }
-            val alpha = (snapshot.ratingTimer / 0.5f).coerceIn(0f, 1f)
-            drawCircle(ratingColor.copy(alpha = alpha * 0.3f), radius = 32.dp.toPx(), center = Offset(w / 2f, strikeY - 40.dp.toPx()))
         }
 
         // 6. Scanlines
@@ -437,7 +422,8 @@ private fun HarmonicCanvas(
 private fun HarmonicStrikeDeck(
     input: HarmonicPulseInput,
     large: Boolean,
-    onInput: (HarmonicPulseInput) -> Unit
+    onTap: (Int) -> Unit,
+    onUpdateInput: ((HarmonicPulseInput) -> HarmonicPulseInput) -> Unit
 ) {
     val deckHeight = if (large) 72.dp else 60.dp
 
@@ -450,10 +436,22 @@ private fun HarmonicStrikeDeck(
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        StrikePad("ALPHA", LaneCyan, input.tapLane0, Modifier.weight(1f)) { onInput(input.copy(tapLane0 = it)) }
-        StrikePad("THETA", LaneGold, input.tapLane1, Modifier.weight(1f)) { onInput(input.copy(tapLane1 = it)) }
-        StrikePad("GAMMA", LaneMagenta, input.tapLane2, Modifier.weight(1f)) { onInput(input.copy(tapLane2 = it)) }
-        StrikePad("DELTA", LaneEmerald, input.tapLane3, Modifier.weight(1f)) { onInput(input.copy(tapLane3 = it)) }
+        StrikePad("1", LaneCyan, input.tapLane0, Modifier.weight(1f)) { held ->
+            if (held) onTap(0)
+            onUpdateInput { it.copy(tapLane0 = held) }
+        }
+        StrikePad("2", LaneGold, input.tapLane1, Modifier.weight(1f)) { held ->
+            if (held) onTap(1)
+            onUpdateInput { it.copy(tapLane1 = held) }
+        }
+        StrikePad("3", LaneMagenta, input.tapLane2, Modifier.weight(1f)) { held ->
+            if (held) onTap(2)
+            onUpdateInput { it.copy(tapLane2 = held) }
+        }
+        StrikePad("4", LaneEmerald, input.tapLane3, Modifier.weight(1f)) { held ->
+            if (held) onTap(3)
+            onUpdateInput { it.copy(tapLane3 = held) }
+        }
     }
 }
 
@@ -465,6 +463,7 @@ private fun StrikePad(
     modifier: Modifier,
     onHeld: (Boolean) -> Unit
 ) {
+    val latestOnHeld by rememberUpdatedState(onHeld)
     Box(
         modifier
             .fillMaxHeight()
@@ -484,9 +483,12 @@ private fun StrikePad(
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
-                        onHeld(true)
-                        waitForUpOrCancellation()
-                        onHeld(false)
+                        latestOnHeld(true)
+                        try {
+                            waitForUpOrCancellation()
+                        } finally {
+                            latestOnHeld(false)
+                        }
                     }
                 }
                 .testTag("strike_pad_$label")
@@ -512,7 +514,7 @@ private fun HarmonicServiceKey(onClick: () -> Unit) {
             .border(1.dp, Color(0xFF38105C), RoundedCornerShape(4.dp))
             .desktopPointerHover()
     ) {
-        Text("SERVICE  •  PAUSE / EXIT", fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+        Text("PAUSE", fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
     }
 }
 
@@ -529,11 +531,15 @@ private fun HarmonicOverlay(title: String, lines: List<String>, action: String, 
         Text("// CADENCE BRIEF //", color = Color(0xFF9F86C0), fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, letterSpacing = 1.sp)
         Text(title, color = SourceViolet, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 1.sp)
         Spacer(Modifier.height(6.dp))
-        lines.forEachIndexed { index, line ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("0${index + 1}", color = LaneGold, fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                Text(line, color = WarmIvory, fontFamily = FontFamily.Monospace, fontSize = 9.5.sp, lineHeight = 12.sp)
-            }
+        lines.forEach { line ->
+            Text(
+                line,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                color = WarmIvory,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                lineHeight = 15.sp
+            )
         }
         Spacer(Modifier.height(10.dp))
         Button(

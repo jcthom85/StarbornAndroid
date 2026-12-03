@@ -804,6 +804,11 @@ internal fun CampaignNavigationHost(
                             largeTouchTargets = userSettings.largeTouchTargets,
                             reducedFlashes = userSettings.disableFlashes,
                             onPlayCue = { cue -> services.audioCuePlayer.execute(services.audioRouter.commandsForUi(cue)) },
+                            onToolLoop = { cue, playing ->
+                                val command = if (playing) AudioCommand.Play(AudioCueType.UI, cue, loop = true, gain = .65f, fadeMs = 0)
+                                    else AudioCommand.Stop(AudioCueType.UI, cue, fadeMs = 90)
+                                services.audioCuePlayer.execute(listOf(command))
+                            },
                             hapticsDisabled = userSettings.disableHaptics
                         )
                     }

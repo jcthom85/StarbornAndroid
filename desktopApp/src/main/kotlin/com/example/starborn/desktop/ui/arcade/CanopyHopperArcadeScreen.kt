@@ -1,5 +1,13 @@
 package com.example.starborn.desktop.ui.arcade
 
+import com.example.starborn.ui.arcade.drawCanopyNest
+import com.example.starborn.ui.arcade.drawCanopyPlatform
+import com.example.starborn.ui.arcade.drawCanopyHazard
+import com.example.starborn.ui.arcade.drawBogHopper
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,11 +22,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -38,7 +46,6 @@ import kotlin.math.sin
 private val EmeraldPhosphor = Color(0xFF00FF9D)
 private val SwampCabinet = Color(0xFF0F1A15)
 private val SwampWater = Color(0xFF071B14)
-private val MossGreen = Color(0xFF2C6B4F)
 private val GoldSpore = Color(0xFFFFD700)
 private val VoltCyan = Color(0xFF00E5FF)
 private val DangerOrange = Color(0xFFFF6B52)
@@ -53,6 +60,7 @@ fun CanopyHopperArcadeScreen(
     onPlayCue: (String) -> Unit
 ) {
     val engine = remember { CanopyHopperEngine() }
+    val backdrop = arcadeBackdrop("images/arcade/canopy_hopper/canopy_swamp_v1.png")
     var snapshot by remember { mutableStateOf(engine.snapshot()) }
     var input by remember { mutableStateOf(CanopyHopperInput()) }
     var paused by remember { mutableStateOf(false) }
@@ -65,21 +73,39 @@ fun CanopyHopperArcadeScreen(
     val leftCode = bindings.awtKeyCode(com.example.starborn.desktop.DesktopAction.WEST) ?: java.awt.event.KeyEvent.VK_A
     val rightCode = bindings.awtKeyCode(com.example.starborn.desktop.DesktopAction.EAST) ?: java.awt.event.KeyEvent.VK_D
 
+    fun updateInput(next: CanopyHopperInput) {
+        if (!paused && !tutorial && !snapshot.gameOver) {
+            val direction = when {
+                (next.up && !input.up) || (next.hop && !input.hop) -> CanopyDirection.UP
+                next.down && !input.down -> CanopyDirection.DOWN
+                next.left && !input.left -> CanopyDirection.LEFT
+                next.right && !input.right -> CanopyDirection.RIGHT
+                else -> null
+            }
+            direction?.let(engine::queueHop)
+        }
+        input = next
+    }
+
     DesktopArcadeKeys { code, pressed ->
         if (pressed && (code == java.awt.event.KeyEvent.VK_ENTER || (code == java.awt.event.KeyEvent.VK_SPACE && tutorial))) {
             if (tutorial) onPlayCue("confirm")
             tutorial = false
             paused = false
         }
-        input = when (code) {
+        updateInput(when (code) {
             java.awt.event.KeyEvent.VK_UP, upCode -> input.copy(up = pressed)
             java.awt.event.KeyEvent.VK_DOWN, downCode -> input.copy(down = pressed)
             java.awt.event.KeyEvent.VK_LEFT, leftCode -> input.copy(left = pressed)
             java.awt.event.KeyEvent.VK_RIGHT, rightCode -> input.copy(right = pressed)
             java.awt.event.KeyEvent.VK_SPACE -> input.copy(hop = pressed)
             else -> input
-        }
+        })
     }
+    LaunchedEffect(paused) {
+        if (paused) engine.clearPendingHop()
+    }
+
     BackHandler {
         if (!paused && !snapshot.gameOver) paused = true else onBack()
     }
@@ -89,7 +115,7 @@ fun CanopyHopperArcadeScreen(
         while (isActive) {
             withFrameNanos { now ->
                 if (previous != 0L && !paused && !tutorial) {
-                    engine.advance((now - previous) / 1_000_000_000f, input)
+                    engine.advance((now - previous) / 1_000_000_000f, CanopyHopperInput())
                     snapshot = engine.snapshot()
                 }
                 previous = now
@@ -143,6 +169,7 @@ fun CanopyHopperArcadeScreen(
         ) {
             CanopyCanvas(
                 snapshot = snapshot,
+                backdrop = backdrop,
                 reducedFlashes = reducedFlashes,
                 modifier = Modifier
                     .fillMaxSize()
@@ -153,12 +180,9 @@ fun CanopyHopperArcadeScreen(
                 CanopyOverlay(
                     title = "HOW TO HOP",
                     lines = listOf(
-                        "Use Arrow keys / WASD, or click the D-Pad / HOP button to leap across lanes.",
-                        "Cross the Predator Thicket without getting crushed.",
-                        "Rest on the Mud Bank and snag Golden Spores.",
-                        "Ride logs and lilypads across the rapids.",
-                        "Avoid flashing Volt Eels and reach the Canopy Nests!",
-                        "Fill all 5 nests before Poison Fog fills the swamp."
+                        "Arrow keys move. Space hops forward.",
+                        "Ride logs and pads. Avoid eels and predators.",
+                        "Fill all five nests before the fog rises."
                     ),
                     action = "START RUN",
                     onAction = { tutorial = false; onPlayCue("confirm") }
@@ -189,7 +213,7 @@ fun CanopyHopperArcadeScreen(
 
         CanopyStatusLamp(snapshot.message, snapshot.gameOver)
         Spacer(Modifier.height(4.dp))
-        CanopyControls(input, largeTouchTargets) { input = it }
+        CanopyControls(input, largeTouchTargets) { transform -> updateInput(transform(input)) }
         Spacer(Modifier.height(4.dp))
         CanopyServiceKey { paused = true }
     }
@@ -301,28 +325,34 @@ private fun CanopyStatusLamp(message: String, failure: Boolean) {
 @Composable
 private fun CanopyCanvas(
     snapshot: CanopyHopperSnapshot,
+    backdrop: ImageBitmap?,
     reducedFlashes: Boolean,
     modifier: Modifier
 ) {
-    Canvas(modifier.background(Color(0xFF05100B), RoundedCornerShape(8.dp))) {
+    Canvas(modifier.clipToBounds().background(Color(0xFF05100B), RoundedCornerShape(8.dp))) {
         val sx = size.width / CanopyHopperEngine.WORLD_WIDTH
         val sy = size.height / CanopyHopperEngine.WORLD_HEIGHT
 
+        backdrop?.let { bg ->
+            drawImage(
+                image = bg,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(bg.width, bg.height),
+                dstOffset = IntOffset.Zero,
+                dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                alpha = 0.78f,
+                filterQuality = FilterQuality.Low
+            )
+        }
+
         // 1. Lane 0: Canopy Nests (Top Safe Zone)
-        drawRect(Color(0xFF0E2A1C), topLeft = Offset(0f, 0f), size = Size(size.width, 36f * sy))
-        repeat(5) { i ->
-            val nestX = (i * 2 + 1) * 32f * sx
-            val nestW = 32f * sx
-            val occupied = snapshot.nests.getOrElse(i) { false }
-            drawRect(if (occupied) Color(0xFF1F5C3B) else Color(0xFF071A10), topLeft = Offset(nestX, 4f * sy), size = Size(nestW, 28f * sy))
-            drawRect(if (occupied) EmeraldPhosphor else MossGreen, topLeft = Offset(nestX, 4f * sy), size = Size(nestW, 28f * sy), style = Stroke(1.5f))
-            if (occupied) {
-                drawCircle(EmeraldPhosphor, radius = 5f * sx, center = Offset(nestX + nestW / 2f, 18f * sy))
-            }
+        drawRect(Color(0xB80E2A1C), topLeft = Offset(0f, 0f), size = Size(size.width, 36f * sy))
+        snapshot.nests.forEachIndexed { index, occupied ->
+            drawCanopyNest((index * 2 + 1) * 32f * sx, sx, sy, occupied)
         }
 
         // 2. Lanes 1, 2, 3: Swamp Rapids (Water)
-        drawRect(SwampWater, topLeft = Offset(0f, 36f * sy), size = Size(size.width, 108f * sy))
+        drawRect(SwampWater.copy(alpha = 0.72f), topLeft = Offset(0f, 36f * sy), size = Size(size.width, 108f * sy))
         // Water ripples
         repeat(12) { index ->
             val rippleY = (36f + (index * 9f + snapshot.elapsedSeconds * 12f) % 108f) * sy
@@ -330,67 +360,25 @@ private fun CanopyCanvas(
             drawLine(Color(0x3300FF9D), Offset(rippleX, rippleY), Offset(rippleX + 18f * sx, rippleY), 1f)
         }
 
-        // Render River Platforms (Logs, Lilypads, Volt Eels)
-        snapshot.platforms.forEach { plat ->
-            val px = plat.x * sx
-            val py = plat.lane * 36f * sy + 5f * sy
-            val pw = plat.width * sx
-            val ph = 26f * sy
-
-            if (plat.isLilypad) {
-                drawCircle(Color(0xFF1E5E3A), radius = pw / 2f, center = Offset(px + pw / 2f, py + ph / 2f))
-                drawCircle(EmeraldPhosphor, radius = pw / 2f, center = Offset(px + pw / 2f, py + ph / 2f), style = Stroke(1.5f))
-            } else if (plat.isEel) {
-                val eelColor = if (plat.electrified) VoltCyan else Color(0xFF1E4D40)
-                drawRoundRect(eelColor, topLeft = Offset(px, py), size = Size(pw, ph), cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f, 6f))
-                if (plat.electrified) {
-                    drawRect(Color.White, topLeft = Offset(px + 4f, py + 4f), size = Size(pw - 8f, ph - 8f))
-                }
-            } else {
-                // Moss Log
-                drawRoundRect(Color(0xFF382312), topLeft = Offset(px, py), size = Size(pw, ph), cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f, 6f))
-                drawRect(MossGreen, topLeft = Offset(px, py), size = Size(pw, 6f * sy))
-                drawRoundRect(Color(0xFF5E3C1F), topLeft = Offset(px, py), size = Size(pw, ph), cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f, 6f), style = Stroke(1.5f))
-            }
-        }
+        snapshot.platforms.forEach { drawCanopyPlatform(it, sx, sy) }
 
         // 3. Lane 4: Mud Bank Island (Center Safe Zone)
-        drawRect(Color(0xFF26190E), topLeft = Offset(0f, 144f * sy), size = Size(size.width, 36f * sy))
+        drawRect(Color(0xBD26190E), topLeft = Offset(0f, 144f * sy), size = Size(size.width, 36f * sy))
         drawLine(Color(0xFF4A3420), Offset(0f, 144f * sy), Offset(size.width, 144f * sy), 2f)
         drawLine(Color(0xFF4A3420), Offset(0f, 180f * sy), Offset(size.width, 180f * sy), 2f)
 
         // 4. Lanes 5, 6, 7: Predator Thicket (Road Hazards)
-        drawRect(Color(0xFF101712), topLeft = Offset(0f, 180f * sy), size = Size(size.width, 108f * sy))
+        drawRect(Color(0xA8101712), topLeft = Offset(0f, 180f * sy), size = Size(size.width, 108f * sy))
         // Thicket lines
         for (lane in 5..7) {
             val y = (lane * 36f + 35f) * sy
             drawLine(Color(0x333F6B52), Offset(0f, y), Offset(size.width, y), 1f)
         }
 
-        // Render Hazards
-        snapshot.hazards.forEach { h ->
-            val hx = h.x * sx
-            val hy = h.lane * 36f * sy + 6f * sy
-            val hw = h.width * sx
-            val hh = 24f * sy
-
-            when (h.type) {
-                "skimmer" -> {
-                    drawRoundRect(Color(0xFF8B261D), topLeft = Offset(hx, hy), size = Size(hw, hh), cornerRadius = androidx.compose.ui.geometry.CornerRadius(4f, 4f))
-                    drawRect(DangerOrange, topLeft = Offset(hx + 2f, hy + 2f), size = Size(hw - 4f, 4f * sy))
-                }
-                "centipede" -> {
-                    drawRoundRect(Color(0xFF6B441D), topLeft = Offset(hx, hy), size = Size(hw, hh), cornerRadius = androidx.compose.ui.geometry.CornerRadius(4f, 4f))
-                    drawCircle(DangerOrange, radius = 3f * sx, center = Offset(hx + 4f * sx, hy + hh / 2f))
-                }
-                else -> {
-                    drawRect(Color(0xFF3B1E28), topLeft = Offset(hx, hy), size = Size(hw, hh))
-                }
-            }
-        }
+        snapshot.hazards.forEach { drawCanopyHazard(it, sx, sy, snapshot.elapsedSeconds, reducedFlashes) }
 
         // 5. Lane 8: Starting Shore (Bottom Safe Zone)
-        drawRect(Color(0xFF1A2E22), topLeft = Offset(0f, 288f * sy), size = Size(size.width, 72f * sy))
+        drawRect(Color(0xB81A2E22), topLeft = Offset(0f, 288f * sy), size = Size(size.width, 72f * sy))
         drawLine(Color(0xFF38664D), Offset(0f, 288f * sy), Offset(size.width, 288f * sy), 2f)
 
         // Pickups (Golden Spores & Fireflies)
@@ -398,7 +386,7 @@ private fun CanopyCanvas(
             val px = pick.x * sx
             val py = pick.lane * 36f * sy + 18f * sy
             if (pick.type == "golden_spore") {
-                val glowR = (5f + sin(snapshot.elapsedSeconds * 8f) * 1.5f) * sx
+                val glowR = (5f + if (reducedFlashes) 0f else sin(snapshot.elapsedSeconds * 8f) * 1.5f) * sx
                 drawCircle(Color(0x66FFD700), radius = glowR, center = Offset(px, py))
                 drawCircle(GoldSpore, radius = 3.5f * sx, center = Offset(px, py))
             } else {
@@ -407,38 +395,7 @@ private fun CanopyCanvas(
             }
         }
 
-        // 6. The Bog Hopper (Player Character)
-        val frogX = snapshot.hopperPixelX * sx
-        val frogY = snapshot.hopperPixelY * sy
-        val frogRadius = 9f * sx
-        val isJumping = snapshot.hopProgress < 1f
-        val jumpHeight = if (isJumping) sin(snapshot.hopProgress * 3.14159f) * 8f * sy else 0f
-
-        // Hopper Shadow
-        drawCircle(Color(0x55000000), radius = frogRadius * 0.9f, center = Offset(frogX, frogY))
-
-        // Hopper Body
-        val hopperCenter = Offset(frogX, frogY - jumpHeight)
-        drawCircle(EmeraldPhosphor, radius = frogRadius, center = hopperCenter)
-        drawCircle(Color(0xFF0F4D32), radius = frogRadius * 0.7f, center = hopperCenter)
-
-        // Eyes based on facing
-        val eyeOffset1 = when (snapshot.facing) {
-            CanopyDirection.UP -> Offset(-4f * sx, -6f * sy)
-            CanopyDirection.DOWN -> Offset(-4f * sx, 6f * sy)
-            CanopyDirection.LEFT -> Offset(-6f * sx, -4f * sy)
-            CanopyDirection.RIGHT -> Offset(6f * sx, -4f * sy)
-        }
-        val eyeOffset2 = when (snapshot.facing) {
-            CanopyDirection.UP -> Offset(4f * sx, -6f * sy)
-            CanopyDirection.DOWN -> Offset(4f * sx, 6f * sy)
-            CanopyDirection.LEFT -> Offset(-6f * sx, 4f * sy)
-            CanopyDirection.RIGHT -> Offset(6f * sx, 4f * sy)
-        }
-        drawCircle(Color.White, radius = 2.2f * sx, center = hopperCenter + eyeOffset1)
-        drawCircle(Color.Black, radius = 1.2f * sx, center = hopperCenter + eyeOffset1)
-        drawCircle(Color.White, radius = 2.2f * sx, center = hopperCenter + eyeOffset2)
-        drawCircle(Color.Black, radius = 1.2f * sx, center = hopperCenter + eyeOffset2)
+        drawBogHopper(snapshot, sx, sy)
 
         // Scanlines
         for (i in 0..18) {
@@ -452,8 +409,9 @@ private fun CanopyCanvas(
 private fun CanopyControls(
     input: CanopyHopperInput,
     large: Boolean,
-    onInput: (CanopyHopperInput) -> Unit
+    onUpdateInput: ((CanopyHopperInput) -> CanopyHopperInput) -> Unit
 ) {
+    val latestUpdate by rememberUpdatedState(onUpdateInput)
     val buttonSize = if (large) 58.dp else 48.dp
     val hopSize = if (large) 76.dp else 64.dp
 
@@ -471,11 +429,11 @@ private fun CanopyControls(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            DpadButton("▲", buttonSize, input.up) { onInput(input.copy(up = it)) }
+            DpadButton("▲", buttonSize, input.up) { held -> onUpdateInput { it.copy(up = held) } }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                DpadButton("◀", buttonSize, input.left) { onInput(input.copy(left = it)) }
-                DpadButton("▼", buttonSize, input.down) { onInput(input.copy(down = it)) }
-                DpadButton("▶", buttonSize, input.right) { onInput(input.copy(right = it)) }
+                DpadButton("◀", buttonSize, input.left) { held -> onUpdateInput { it.copy(left = held) } }
+                DpadButton("▼", buttonSize, input.down) { held -> onUpdateInput { it.copy(down = held) } }
+                DpadButton("▶", buttonSize, input.right) { held -> onUpdateInput { it.copy(right = held) } }
             }
         }
 
@@ -492,7 +450,6 @@ private fun CanopyControls(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text("PRIMARY LEAP", color = Color(0xFF759E8B), fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
             Box(
                 Modifier
                     .size(hopSize)
@@ -513,9 +470,12 @@ private fun CanopyControls(
                         .pointerInput(Unit) {
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false)
-                                onInput(input.copy(hop = true))
-                                waitForUpOrCancellation()
-                                onInput(input.copy(hop = false))
+                                latestUpdate { it.copy(hop = true) }
+                                try {
+                                    waitForUpOrCancellation()
+                                } finally {
+                                    latestUpdate { it.copy(hop = false) }
+                                }
                             }
                         }
                         .testTag("arcade_canopy_hop")
@@ -536,6 +496,7 @@ private fun DpadButton(
     pressed: Boolean,
     onHeld: (Boolean) -> Unit
 ) {
+    val latestOnHeld by rememberUpdatedState(onHeld)
     Box(
         Modifier
             .size(size)
@@ -555,9 +516,12 @@ private fun DpadButton(
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
-                        onHeld(true)
-                        waitForUpOrCancellation()
-                        onHeld(false)
+                        latestOnHeld(true)
+                        try {
+                            waitForUpOrCancellation()
+                        } finally {
+                            latestOnHeld(false)
+                        }
                     }
                 }
                 .testTag("dpad_$glyph")
@@ -580,7 +544,7 @@ private fun CanopyServiceKey(onClick: () -> Unit) {
             .border(1.dp, Color(0xFF204232), RoundedCornerShape(4.dp))
             .desktopPointerHover()
     ) {
-        Text("SERVICE  •  PAUSE / EXIT", fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+        Text("PAUSE", fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
     }
 }
 
@@ -597,11 +561,15 @@ private fun CanopyOverlay(title: String, lines: List<String>, action: String, on
         Text("// OPERATOR BRIEF //", color = Color(0xFF759E8B), fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, letterSpacing = 1.sp)
         Text(title, color = EmeraldPhosphor, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 1.sp)
         Spacer(Modifier.height(6.dp))
-        lines.forEachIndexed { index, line ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("0${index + 1}", color = GoldSpore, fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                Text(line, color = WarmIvory, fontFamily = FontFamily.Monospace, fontSize = 9.5.sp, lineHeight = 12.sp)
-            }
+        lines.forEach { line ->
+            Text(
+                line,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                color = WarmIvory,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                lineHeight = 15.sp
+            )
         }
         Spacer(Modifier.height(10.dp))
         Button(

@@ -31,6 +31,8 @@ data class SlagCatcherInput(
     val ventSteam: Boolean = false
 )
 
+data class SlagImpact(val type: SlagItemType, val x: Float, val time: Float, val bucketLost: Boolean)
+
 data class SlagCatcherSnapshot(
     val paddleX: Float, // 0f to 1f
     val paddleWidth: Float,
@@ -46,7 +48,8 @@ data class SlagCatcherSnapshot(
     val gameOver: Boolean,
     val message: String,
     val elapsedSeconds: Float,
-    val audioEvent: SlagAudioEvent = SlagAudioEvent.NONE
+    val audioEvent: SlagAudioEvent = SlagAudioEvent.NONE,
+    val impacts: List<SlagImpact> = emptyList()
 )
 
 class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
@@ -55,6 +58,8 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
         const val BASE_PADDLE_WIDTH = 0.22f
         const val MAX_HEAT = 100f
         const val SHIFT_ITEMS = 35
+        const val STEAM_SECONDS = 0.6f
+        const val IMPACT_SECONDS = 0.34f
     }
 
     private var rng = seed
@@ -77,12 +82,14 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
     private var currentAudioEvent = SlagAudioEvent.NONE
 
     private val fallingItems = mutableListOf<FallingSlag>()
+    private val impacts = mutableListOf<SlagImpact>()
 
     init {
         reset()
     }
 
     fun reset() {
+        impacts.clear()
         rng = seed
         paddleX = 0.5f
         buckets = 3
@@ -115,6 +122,7 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
 
     private fun update(dt: Float, input: SlagCatcherInput) {
         elapsed += dt
+        impacts.removeAll { elapsed - it.time >= IMPACT_SECONDS }
 
         // 1. Handle Paddle Movement
         val moveSpeed = 1.3f // normalized screens per second
@@ -130,7 +138,7 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
 
         // 2. Handle Steam Venting
         if (input.ventSteam && heat > 20f && steamVentingSeconds <= 0f) {
-            steamVentingSeconds = 0.6f
+            steamVentingSeconds = STEAM_SECONDS
             val ventedHeat = heat
             heat = 0f
             val ventBonus = (ventedHeat * 10f).toInt() * multiplier
@@ -168,7 +176,9 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
                 val halfW = currentPaddleWidth / 2f
                 if (item.x >= paddleX - halfW && item.x <= paddleX + halfW) {
                     item.caught = true
+                    val bucketsBefore = buckets
                     processCatch(item)
+                    impacts.add(SlagImpact(item.type, item.x, elapsed, bucketLost = buckets < bucketsBefore))
                 }
             }
 
@@ -317,6 +327,7 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
         gameOver = gameOver,
         message = message,
         elapsedSeconds = elapsed,
-        audioEvent = currentAudioEvent
+        audioEvent = currentAudioEvent,
+        impacts = impacts.toList()
     )
 }

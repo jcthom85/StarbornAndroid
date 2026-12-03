@@ -7,7 +7,8 @@ enum class EnemyType(val points: Int, val divePoints: Int, val maxHp: Int) {
     FLAGSHIP(300, 600, 2),
     CRUISER(150, 300, 1),
     SWARM(80, 160, 1),
-    MYSTERY(1500, 1500, 3)
+    MYSTERY(1500, 1500, 3),
+    DREADNOUGHT(2400, 2400, 18)
 }
 
 enum class EnemyFlightState { GRID, DIVING, RETURNING, MYSTERY_FLYBY }
@@ -58,6 +59,7 @@ data class OrbitalDefenseSnapshot(
     val enemies: List<EnemyShip>,
     val projectiles: List<Projectile>,
     val empActiveSeconds: Float,
+    val dreadnoughtCharging: Boolean,
     val gameOver: Boolean,
     val message: String,
     val elapsedSeconds: Float,
@@ -71,6 +73,8 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
         const val PLAYER_WIDTH = 0.08f
         const val GRID_COLS = 6
         const val GRID_ROWS = 3
+        const val DREADNOUGHT_SECTOR = 3
+        val DREADNOUGHT_CANNON_OFFSETS = listOf(-.11f, 0f, .11f)
     }
 
     private var rng = seed
@@ -84,6 +88,7 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
     private var fireCooldown = 0f
     private var empActiveSeconds = 0f
     private var diveCooldown = 2.5f
+    private var dreadnoughtFireCooldown = 2f
     private var mysteryCooldown = 12f
     private var nextEntityId = 1
 
@@ -112,6 +117,7 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
         fireCooldown = 0f
         empActiveSeconds = 0f
         diveCooldown = 2.5f
+        dreadnoughtFireCooldown = 2f
         mysteryCooldown = 12f
         nextEntityId = 1
         gameOver = false
@@ -126,6 +132,11 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
 
     private fun spawnWave() {
         enemies.clear()
+        if (round % DREADNOUGHT_SECTOR == 0) {
+            dreadnoughtFireCooldown = 2f
+            enemies.add(EnemyShip(nextEntityId++, EnemyType.DREADNOUGHT, 0, 0, .5f, .18f, EnemyType.DREADNOUGHT.maxHp))
+            return
+        }
         for (r in 0 until GRID_ROWS) {
             val type = when (r) {
                 0 -> EnemyType.FLAGSHIP
@@ -202,16 +213,19 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
         // 4. Update Grid Wave Sway
         val waveSway = sin(elapsed * 2.2f) * 0.06f
         enemies.filter { it.alive && it.flightState == EnemyFlightState.GRID }.forEach { e ->
-            val baseX = 0.18f + e.gridCol * 0.13f
-            val baseY = 0.12f + e.gridRow * 0.09f
-            e.x = baseX + waveSway
-            e.y = baseY
+            if (e.type == EnemyType.DREADNOUGHT) {
+                e.x = .5f + sin(elapsed * 1.35f) * .25f
+                e.y = .18f
+            } else {
+                e.x = .18f + e.gridCol * .13f + waveSway
+                e.y = .12f + e.gridRow * .09f
+            }
         }
 
         // 5. Dive Bombing AI
         diveCooldown -= dt
         if (diveCooldown <= 0f && empActiveSeconds <= 0f) {
-            val aliveInGrid = enemies.filter { it.alive && it.flightState == EnemyFlightState.GRID }
+            val aliveInGrid = enemies.filter { it.alive && it.flightState == EnemyFlightState.GRID && it.type != EnemyType.DREADNOUGHT }
             if (aliveInGrid.isNotEmpty()) {
                 val diver = aliveInGrid.random(randomSource())
                 diver.flightState = EnemyFlightState.DIVING
@@ -280,10 +294,24 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
 
         // 7. Enemy Shooting (Grid)
         if (empActiveSeconds <= 0f && randomFloat() < (0.04f + round * 0.01f)) {
-            val shooters = enemies.filter { it.alive && it.flightState == EnemyFlightState.GRID }
+            val shooters = enemies.filter {
+                it.alive && it.flightState == EnemyFlightState.GRID && it.type != EnemyType.DREADNOUGHT
+            }
             if (shooters.isNotEmpty()) {
                 val shooter = shooters.random(randomSource())
                 projectiles.add(Projectile(nextEntityId++, shooter.x, shooter.y + 0.02f, 0.6f * speedMultiplier, isPlayer = false))
+            }
+        }
+
+        val dreadnought = enemies.firstOrNull { it.alive && it.type == EnemyType.DREADNOUGHT }
+        if (dreadnought != null && empActiveSeconds <= 0f) {
+            dreadnoughtFireCooldown -= dt
+            if (dreadnoughtFireCooldown <= 0f) {
+                for (offset in DREADNOUGHT_CANNON_OFFSETS) {
+                    projectiles.add(Projectile(nextEntityId++, dreadnought.x + offset,
+                        dreadnought.y + .045f, .53f, isPlayer = false))
+                }
+                dreadnoughtFireCooldown = 1.35f
             }
         }
 
@@ -296,7 +324,8 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
             if (p.isPlayer) {
                 // Check collision with enemies
                 val target = enemies.firstOrNull { e ->
-                    e.alive && abs(p.x - e.x) < 0.05f && abs(p.y - e.y) < 0.04f
+                    val halfWidth = if (e.type == EnemyType.DREADNOUGHT) .11f else .05f
+                    e.alive && abs(p.x - e.x) < halfWidth && abs(p.y - e.y) < .04f
                 }
                 if (target != null) {
                     p.active = false
@@ -366,7 +395,10 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
         if (lives < 3) lives++
         if (empBombs < 2) empBombs++
         multiplier = (multiplier + 1).coerceAtMost(5)
-        message = "ORBITAL SECTOR ${round - 1} CLEARED // BONUS +$waveBonus PTS"
+        message = if (round % DREADNOUGHT_SECTOR == 0) "DREADNOUGHT INCOMING"
+            else "SECTOR ${round - 1} CLEAR  ·  +$waveBonus"
+        projectiles.clear()
+        fireCooldown = 0f
         currentAudioEvent = OrbitalAudioEvent.ROUND_CLEAR
         spawnWave()
     }
@@ -391,6 +423,7 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
         enemies = enemies.filter { it.alive }.map { it.copy() },
         projectiles = projectiles.filter { it.active }.map { it.copy() },
         empActiveSeconds = empActiveSeconds,
+        dreadnoughtCharging = round % DREADNOUGHT_SECTOR == 0 && empActiveSeconds <= 0f && dreadnoughtFireCooldown <= .45f,
         gameOver = gameOver,
         message = message,
         elapsedSeconds = elapsed,

@@ -3072,6 +3072,24 @@
       "duration_ms": 480
     },
     {
+      "id": "sfx_arcade_probe_boost",
+      "category": "sfx",
+      "gain": 0.65,
+      "duration_ms": 1000
+    },
+    {
+      "id": "sfx_arcade_probe_drill",
+      "category": "sfx",
+      "gain": 0.65,
+      "duration_ms": 1000
+    },
+    {
+      "id": "sfx_arcade_ship_burst",
+      "category": "ui",
+      "gain": 0.65,
+      "duration_ms": 240
+    },
+    {
       "id": "sfx_arcade_laser",
       "category": "ui",
       "priority": 5,

@@ -1,5 +1,7 @@
 package com.example.starborn.desktop.ui
 
+import com.example.starborn.domain.audio.AudioCueType
+import com.example.starborn.domain.audio.AudioCommand
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
@@ -258,7 +260,11 @@ fun DesktopArcadeScreen(services: DesktopAppServices, onClose: () -> Unit) {
     }
 
     when (playing) {
-        ArcadeIds.DEEP_MINE -> DeepMineArcadeScreen(services.arcadeService, back, settings.largeTouchTargets, settings.disableFlashes, cue)
+        ArcadeIds.DEEP_MINE -> DeepMineArcadeScreen(services.arcadeService, back, settings.largeTouchTargets, settings.disableFlashes, cue) { id, playing ->
+            val command = if (playing) AudioCommand.Play(AudioCueType.UI, id, loop = true, gain = .65f, fadeMs = 0)
+                else AudioCommand.Stop(AudioCueType.UI, id, fadeMs = 90)
+            services.audioDriver.execute(command)
+        }
         ArcadeIds.CANOPY_HOPPER -> CanopyHopperArcadeScreen(services.arcadeService, back, settings.largeTouchTargets, settings.disableFlashes, cue)
         ArcadeIds.SPIRE_INFILTRATOR -> SpireInfiltratorArcadeScreen(services.arcadeService, back, settings.largeTouchTargets, settings.disableFlashes, cue)
         ArcadeIds.SLAG_CATCHER -> SlagCatcherArcadeScreen(services.arcadeService, back, settings.largeTouchTargets, settings.disableFlashes, cue)

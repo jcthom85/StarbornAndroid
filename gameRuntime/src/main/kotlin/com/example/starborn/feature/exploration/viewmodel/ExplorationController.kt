@@ -3990,12 +3990,6 @@ class ExplorationController(
         emitEvent(ExplorationEvent.OpenArcade(id))
     }
 
-    fun openRecreationFilms() {
-        if (sessionStore.state.value.hubId != AstraTravel.HUB_ID || !_uiState.value.isAstraRecreationVisible) return
-        closeAstraRecreation()
-        triggerPlayerAction("astra_open_tape_deck")
-    }
-
     fun openRecreationPrizes() {
         if (sessionStore.state.value.hubId != AstraTravel.HUB_ID || !_uiState.value.isAstraRecreationVisible || isBurgQuestSession) return
         closeAstraRecreation()

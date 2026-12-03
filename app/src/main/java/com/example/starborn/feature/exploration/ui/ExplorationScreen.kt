@@ -2233,7 +2233,6 @@ fun ExplorationScreen(
                 tokenBalance = uiState.astraArcadeTokens,
                 prizesAvailable = uiState.astraPrizesAvailable,
                 onGame = viewModel::openRecreationArcade,
-                onFilms = viewModel::openRecreationFilms,
                 onPrizes = viewModel::openRecreationPrizes,
                 onClose = viewModel::closeAstraRecreation
             )

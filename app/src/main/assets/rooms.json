@@ -17556,7 +17556,7 @@
     "weather": "industrial",
     "title": "Astra Simulation Deck",
     "background_image": "images/rooms/astra/simulation_deck.webp",
-    "description": "Cold blue projectors surround a circular training floor. The [action:archive console|training console] runs combat simulations. Beside it, a [action:recreation console|recreation console] opens restored arcade cabinets, the Great Frontier film collection, and the prize dispenser.",
+    "description": "Cold blue projectors surround a circular training floor. The [action:archive console|training console] runs combat simulations. The [action:arcade cabinets|arcade cabinets] line one wall beside a token dispenser. Across the deck, a CRT sits above a stack of [action:Great Frontier VHS|Great Frontier VHS] tapes.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -17577,9 +17577,14 @@
         "condition_unmet_message": "The simulation projectors need repairs. They will be ready after the escape from the Spire."
       },
       {
-        "name": "recreation console",
+        "name": "arcade cabinets",
         "type": "generic",
         "action_event": "astra_recreation"
+      },
+      {
+        "name": "Great Frontier VHS",
+        "type": "generic",
+        "action_event": "astra_open_tape_deck"
       }
     ],
     "description_variants": [
@@ -17587,13 +17592,13 @@
         "requires_milestones": [
           "ms_all_arcade_cabinets_restored"
         ],
-        "description": "Cold blue projectors surround a circular training floor. The [action:archive console|training console] runs combat simulations. Beside it, a [action:recreation console|recreation console] opens restored arcade cabinets, the Great Frontier film collection, and the prize dispenser. All six restored cabinets brighten the recreation side of the deck."
+        "description": "Cold blue projectors surround a circular training floor. The [action:archive console|training console] runs combat simulations. The [action:arcade cabinets|arcade cabinets] line one wall beside a token dispenser. Across the deck, a CRT sits above a stack of [action:Great Frontier VHS|Great Frontier VHS] tapes. All six restored cabinets brighten the recreation side of the deck."
       },
       {
         "requires_milestones": [
           "ms_arcade_cabinet_01_repaired"
         ],
-        "description": "Cold blue projectors surround a circular training floor. The [action:archive console|training console] runs combat simulations. Beside it, a [action:recreation console|recreation console] opens restored arcade cabinets, the Great Frontier film collection, and the prize dispenser. Restored arcade screens cast warm reflections beside the blue training projectors."
+        "description": "Cold blue projectors surround a circular training floor. The [action:archive console|training console] runs combat simulations. The [action:arcade cabinets|arcade cabinets] line one wall beside a token dispenser. Across the deck, a CRT sits above a stack of [action:Great Frontier VHS|Great Frontier VHS] tapes. Restored arcade screens cast warm reflections beside the blue training projectors."
       }
     ]
   },

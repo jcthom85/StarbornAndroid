@@ -22,6 +22,32 @@ class HarmonicPulseEngineTest {
     }
 
     @Test
+    fun queuedTap_waitsForNextSimulationStep() {
+        val engine = HarmonicPulseEngine(42)
+        val idle = HarmonicPulseInput()
+        val step = 1f / 60f
+        val strikeY = HarmonicPulseEngine.STRIKE_LINE_Y
+        var note = engine.snapshot().notes.firstOrNull { it.y >= strikeY }
+        repeat(90) {
+            if (note == null) {
+                engine.advance(step, idle)
+                note = engine.snapshot().notes.firstOrNull { it.y >= strikeY }
+            }
+        }
+        val lane = requireNotNull(note).lane
+        engine.queueTap(lane)
+        engine.advance(step / 2, idle)
+        assertEquals(0, engine.snapshot().combo)
+        engine.advance(step / 2, idle)
+        assertEquals(HitRating.PERFECT, engine.snapshot().lastRating)
+        assertEquals(1, engine.snapshot().combo)
+        assertEquals(0f, engine.snapshot().strikeAges[lane], 0.001f)
+        assertEquals(1, engine.snapshot().strikeAges.count { it < HarmonicPulseEngine.STRIKE_EFFECT_SECONDS })
+        repeat(24) { engine.advance(step, idle) }
+        assertEquals(HarmonicPulseEngine.STRIKE_EFFECT_SECONDS, engine.snapshot().strikeAges[lane], 0.001f)
+    }
+
+    @Test
     fun reset_restoresFreshTrack() {
         val engine = HarmonicPulseEngine(7)
         repeat(60) { engine.advance(1f / 60f, HarmonicPulseInput(tapLane1 = true)) }

@@ -1,5 +1,10 @@
 package com.example.starborn.desktop.ui.arcade
 
+import com.example.starborn.ui.arcade.drawSpireSentinel
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -40,7 +46,6 @@ private val MainframeCabinet = Color(0xFF0D0B14)
 private val GridFloor = Color(0xFF06050A)
 private val CircuitBlue = Color(0xFF1A3A5E)
 private val DataGold = Color(0xFFFFD700)
-private val VulnerableBlue = Color(0xFF3A86FF)
 private val WarmIvory = Color(0xFFFFE7B0)
 
 @Composable
@@ -52,6 +57,7 @@ fun SpireInfiltratorArcadeScreen(
     onPlayCue: (String) -> Unit
 ) {
     val engine = remember { SpireInfiltratorEngine() }
+    val backdrop = arcadeBackdrop("images/arcade/spire_infiltrator/spire_grid_v1.png")
     var snapshot by remember { mutableStateOf(engine.snapshot()) }
     var input by remember { mutableStateOf(InfiltratorInput()) }
     var paused by remember { mutableStateOf(false) }
@@ -142,6 +148,7 @@ fun SpireInfiltratorArcadeScreen(
         ) {
             SpireCanvas(
                 snapshot = snapshot,
+                backdrop = backdrop,
                 reducedFlashes = reducedFlashes,
                 modifier = Modifier
                     .fillMaxSize()
@@ -152,11 +159,9 @@ fun SpireInfiltratorArcadeScreen(
                 SpireOverlay(
                     title = "HOW TO INFILTRATE",
                     lines = listOf(
-                        "Use Arrow keys / WASD or click D-Pad to steer and buffer turns.",
-                        "Harvest all encrypted Data Nodes across the server grid.",
-                        "Evade the 4 patrolling ICE Sentinel security routines.",
-                        "Snag OVERCLOCK Nodes to dereference vulnerable Sentinels!",
-                        "Clear all nodes in the sector to access the next mainframe layer."
+                        "Arrow keys queue your next turn. Hold Space to boost.",
+                        "Collect every dot and avoid sentinels.",
+                        "Grab an Overclock node to chase them."
                     ),
                     action = "START INFILTRATION",
                     onAction = { tutorial = false; onPlayCue("confirm") }
@@ -187,7 +192,7 @@ fun SpireInfiltratorArcadeScreen(
 
         SpireStatusLamp(snapshot.message, snapshot.gameOver)
         Spacer(Modifier.height(4.dp))
-        SpireControls(input, largeTouchTargets) { input = it }
+        SpireControls(input, largeTouchTargets) { transform -> input = transform(input) }
         Spacer(Modifier.height(4.dp))
         SpireServiceKey { paused = true }
     }
@@ -243,6 +248,7 @@ private fun ScoreCell(label: String, value: String, modifier: Modifier, valueCol
 @Composable
 private fun OverclockGauge(overclockSeconds: Float) {
     val active = overclockSeconds > 0f
+    val expiring = overclockSeconds > 0f && overclockSeconds <= 2f
     Row(
         Modifier
             .fillMaxWidth()
@@ -252,7 +258,7 @@ private fun OverclockGauge(overclockSeconds: Float) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text("OVERCLOCK", color = if (active) NeonMagenta else Color(0xFF796590), fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
+        Text(if (expiring) "OVERCLOCK ENDING" else "OVERCLOCK", color = if (expiring) DataGold else if (active) NeonMagenta else Color(0xFF796590), fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
         Box(
             Modifier
                 .weight(1f)
@@ -300,12 +306,26 @@ private fun SpireStatusLamp(message: String, failure: Boolean) {
 @Composable
 private fun SpireCanvas(
     snapshot: SpireInfiltratorSnapshot,
+    backdrop: ImageBitmap?,
     reducedFlashes: Boolean,
     modifier: Modifier
 ) {
-    Canvas(modifier.background(GridFloor, RoundedCornerShape(8.dp))) {
+    Canvas(modifier.clipToBounds().background(GridFloor, RoundedCornerShape(8.dp))) {
         val sx = size.width / (SpireInfiltratorEngine.COLS * SpireInfiltratorEngine.TILE_SIZE + 20f)
         val sy = size.height / (SpireInfiltratorEngine.ROWS * SpireInfiltratorEngine.TILE_SIZE + 40f)
+
+        backdrop?.let { bg ->
+            drawImage(
+                image = bg,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(bg.width, bg.height),
+                dstOffset = IntOffset.Zero,
+                dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                alpha = 0.65f,
+                filterQuality = FilterQuality.Low
+            )
+            drawRect(GridFloor.copy(alpha = 0.30f))
+        }
 
         // 1. Draw Maze Circuit Grid
         for (r in 0 until SpireInfiltratorEngine.ROWS) {
@@ -319,7 +339,7 @@ private fun SpireCanvas(
                 when (char) {
                     '#' -> {
                         // Neon Wall
-                        drawRect(Color(0xFF110B22), topLeft = Offset(tileX, tileY), size = Size(tileW, tileH))
+                        drawRect(Color(0xD9110B22), topLeft = Offset(tileX, tileY), size = Size(tileW, tileH))
                         drawRect(CircuitBlue, topLeft = Offset(tileX + 1f, tileY + 1f), size = Size(tileW - 2f, tileH - 2f), style = Stroke(1f))
                     }
                     '.' -> {
@@ -328,7 +348,7 @@ private fun SpireCanvas(
                     }
                     'O' -> {
                         // Overclock Node
-                        val pulse = (4.5f + sin(snapshot.elapsedSeconds * 10f) * 1.5f) * sx
+                        val pulse = (4.5f + if (reducedFlashes) 0f else sin(snapshot.elapsedSeconds * 10f) * 1.5f) * sx
                         drawCircle(Color(0x66FF007F), radius = pulse * 1.4f, center = Offset(tileX + tileW / 2f, tileY + tileH / 2f))
                         drawCircle(NeonMagenta, radius = pulse, center = Offset(tileX + tileW / 2f, tileY + tileH / 2f))
                         drawCircle(Color.White, radius = 2f * sx, center = Offset(tileX + tileW / 2f, tileY + tileH / 2f))
@@ -337,35 +357,7 @@ private fun SpireCanvas(
             }
         }
 
-        // 2. Render Sentinels
-        snapshot.sentinels.forEach { s ->
-            val sxPos = s.pixelX * sx
-            val syPos = s.pixelY * sy
-            val sRadius = 7.5f * sx
-
-            if (s.state == SentinelState.DEREFERENCED) {
-                // Ghost Address
-                drawCircle(Color(0x3300E5FF), radius = sRadius * 0.7f, center = Offset(sxPos, syPos))
-            } else if (s.state == SentinelState.VULNERABLE) {
-                // Vulnerable Sentinel (Blue/Cyan Glitching)
-                drawCircle(VulnerableBlue, radius = sRadius, center = Offset(sxPos, syPos))
-                drawCircle(Color.White, radius = sRadius * 0.4f, center = Offset(sxPos, syPos))
-            } else {
-                // Active Sentinel
-                val color = when (s.name) {
-                    "Red" -> Color(0xFFFF3366)
-                    "Cyan" -> NeonCyan
-                    "Gold" -> DataGold
-                    else -> Color(0xFFBD00FF)
-                }
-                drawCircle(color, radius = sRadius, center = Offset(sxPos, syPos))
-                // Eyes
-                drawCircle(Color.White, radius = 2.2f * sx, center = Offset(sxPos - 2.5f * sx, syPos - 1.5f * sy))
-                drawCircle(Color.White, radius = 2.2f * sx, center = Offset(sxPos + 2.5f * sx, syPos - 1.5f * sy))
-                drawCircle(Color.Black, radius = 1.2f * sx, center = Offset(sxPos - 2.5f * sx, syPos - 1.5f * sy))
-                drawCircle(Color.Black, radius = 1.2f * sx, center = Offset(sxPos + 2.5f * sx, syPos - 1.5f * sy))
-            }
-        }
+        snapshot.sentinels.forEach { drawSpireSentinel(it, sx, sy, snapshot.overclockSeconds) }
 
         // 3. Render Player Data Packet
         val px = snapshot.playerPixelX * sx
@@ -396,8 +388,9 @@ private fun SpireCanvas(
 private fun SpireControls(
     input: InfiltratorInput,
     large: Boolean,
-    onInput: (InfiltratorInput) -> Unit
+    onUpdateInput: ((InfiltratorInput) -> InfiltratorInput) -> Unit
 ) {
+    val latestUpdate by rememberUpdatedState(onUpdateInput)
     val buttonSize = if (large) 58.dp else 48.dp
     val boostSize = if (large) 76.dp else 64.dp
 
@@ -415,11 +408,11 @@ private fun SpireControls(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            DpadButton("▲", buttonSize, input.up) { onInput(input.copy(up = it)) }
+            DpadButton("▲", buttonSize, input.up) { held -> onUpdateInput { it.copy(up = held) } }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                DpadButton("◀", buttonSize, input.left) { onInput(input.copy(left = it)) }
-                DpadButton("▼", buttonSize, input.down) { onInput(input.copy(down = it)) }
-                DpadButton("▶", buttonSize, input.right) { onInput(input.copy(right = it)) }
+                DpadButton("◀", buttonSize, input.left) { held -> onUpdateInput { it.copy(left = held) } }
+                DpadButton("▼", buttonSize, input.down) { held -> onUpdateInput { it.copy(down = held) } }
+                DpadButton("▶", buttonSize, input.right) { held -> onUpdateInput { it.copy(right = held) } }
             }
         }
 
@@ -436,7 +429,6 @@ private fun SpireControls(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text("DATA OVERDRIVE", color = Color(0xFF8E7AA6), fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
             Box(
                 Modifier
                     .size(boostSize)
@@ -457,9 +449,12 @@ private fun SpireControls(
                         .pointerInput(Unit) {
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false)
-                                onInput(input.copy(boost = true))
-                                waitForUpOrCancellation()
-                                onInput(input.copy(boost = false))
+                                latestUpdate { it.copy(boost = true) }
+                                try {
+                                    waitForUpOrCancellation()
+                                } finally {
+                                    latestUpdate { it.copy(boost = false) }
+                                }
                             }
                         }
                         .testTag("arcade_spire_boost"),
@@ -479,6 +474,7 @@ private fun DpadButton(
     pressed: Boolean,
     onHeld: (Boolean) -> Unit
 ) {
+    val latestOnHeld by rememberUpdatedState(onHeld)
     Box(
         Modifier
             .size(size)
@@ -498,9 +494,12 @@ private fun DpadButton(
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
-                        onHeld(true)
-                        waitForUpOrCancellation()
-                        onHeld(false)
+                        latestOnHeld(true)
+                        try {
+                            waitForUpOrCancellation()
+                        } finally {
+                            latestOnHeld(false)
+                        }
                     }
                 }
                 .testTag("dpad_$glyph")
@@ -523,7 +522,7 @@ private fun SpireServiceKey(onClick: () -> Unit) {
             .border(1.dp, Color(0xFF2E1754), RoundedCornerShape(4.dp))
             .desktopPointerHover()
     ) {
-        Text("SERVICE  •  PAUSE / EXIT", fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+        Text("PAUSE", fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
     }
 }
 
@@ -540,11 +539,15 @@ private fun SpireOverlay(title: String, lines: List<String>, action: String, onA
         Text("// MAINFRAME BRIEF //", color = Color(0xFF8E7AA6), fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, letterSpacing = 1.sp)
         Text(title, color = NeonCyan, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 1.sp)
         Spacer(Modifier.height(6.dp))
-        lines.forEachIndexed { index, line ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("0${index + 1}", color = NeonMagenta, fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                Text(line, color = WarmIvory, fontFamily = FontFamily.Monospace, fontSize = 9.5.sp, lineHeight = 12.sp)
-            }
+        lines.forEach { line ->
+            Text(
+                line,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                color = WarmIvory,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                lineHeight = 15.sp
+            )
         }
         Spacer(Modifier.height(10.dp))
         Button(

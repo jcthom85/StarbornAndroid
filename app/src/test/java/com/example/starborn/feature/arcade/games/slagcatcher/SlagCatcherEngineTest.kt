@@ -30,6 +30,24 @@ class SlagCatcherEngineTest {
     }
 
     @Test
+    fun catchImpact_tracksTheActualContactAndExpires() {
+        val engine = SlagCatcherEngine(7)
+        val step = SlagCatcherEngine.STEP
+        val idle = SlagCatcherInput()
+        while (engine.snapshot().fallingItems.isEmpty()) engine.advance(step, idle)
+        val item = engine.snapshot().fallingItems.first()
+        val intercept = SlagCatcherInput(paddleTargetX = item.x)
+        repeat(180) {
+            if (engine.snapshot().impacts.isEmpty()) engine.advance(step, intercept)
+        }
+        val impact = engine.snapshot().impacts.single()
+        assertEquals(item.type, impact.type)
+        assertEquals(item.x, impact.x, 0.001f)
+        repeat(24) { engine.advance(step, idle) }
+        assertTrue(engine.snapshot().impacts.isEmpty())
+    }
+
+    @Test
     fun reset_restoresFreshShift() {
         val engine = SlagCatcherEngine(7)
         repeat(60) { engine.advance(1f / 60f, SlagCatcherInput(moveLeft = true)) }

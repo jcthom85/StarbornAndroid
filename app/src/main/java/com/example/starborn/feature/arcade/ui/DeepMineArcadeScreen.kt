@@ -63,7 +63,8 @@ fun DeepMineArcadeScreen(
     largeTouchTargets: Boolean,
     reducedFlashes: Boolean,
     onPlayCue: (String) -> Unit,
-    hapticsDisabled: Boolean = false
+    hapticsDisabled: Boolean = false,
+    onToolLoop: (String, Boolean) -> Unit = { _, _ -> }
 ) {
     val engine = remember { DeepMineEngine() }
     val context = LocalContext.current
@@ -98,7 +99,7 @@ fun DeepMineArcadeScreen(
                             onPlayCue("sfx_arcade_jump")
                             if (!hapticsDisabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         }
-                        DeepMineAudioEvent.THRUST -> onPlayCue("sfx_arcade_laser")
+                        DeepMineAudioEvent.THRUST -> Unit
                         DeepMineAudioEvent.CLEAN_LANDING -> {
                             onPlayCue("confirm")
                             if (!hapticsDisabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -130,6 +131,21 @@ fun DeepMineArcadeScreen(
                 onPlayCue("sfx_arcade_game_over")
             }
         }
+    }
+
+    val playTools = !paused && !tutorial && !snapshot.gameOver && snapshot.fuel > 0f
+    val boosting = playTools && input.boost && !(snapshot.landed && input.drill && snapshot.activePad?.ore?.let { it > 0f } == true)
+    val drilling = playTools && input.drill && snapshot.landed && snapshot.activePad?.ore?.let { it > 0f } == true
+    val toolLoop by rememberUpdatedState(onToolLoop)
+    DisposableEffect(boosting) {
+        val cue = "sfx_arcade_probe_boost"
+        if (boosting) toolLoop(cue, true)
+        onDispose { if (boosting) toolLoop(cue, false) }
+    }
+    DisposableEffect(drilling) {
+        val cue = "sfx_arcade_probe_drill"
+        if (drilling) toolLoop(cue, true)
+        onDispose { if (drilling) toolLoop(cue, false) }
     }
 
     LaunchedEffect(snapshot.fuel < 20f) {
@@ -174,11 +190,9 @@ fun DeepMineArcadeScreen(
                 ArcadeOverlay(
                     title = "HOW TO DRILL",
                     lines = listOf(
-                        "Use PORT and STBD thrusters to bank and steer.",
-                        "Feather MAIN BOOST to control descent speed.",
-                        "Land gently on Amber Veins or High-Yield Fissures.",
-                        "Hold DRILL to extract ore and recharge fuel.",
-                        "Snag drifting Coolant Pods for instant +22% fuel!"
+                        "Steer with ← and →. Hold Boost to slow your fall.",
+                        "Green guide means lined up at a safe speed.",
+                        "Hold Drill after landing to mine and refuel."
                     ),
                     action = "START RUN",
                     onAction = { tutorial = false; onPlayCue("sfx_arcade_coin_insert") },
@@ -228,7 +242,7 @@ fun DeepMineArcadeScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             ServiceKey(
-                text = "SERVICE  •  PAUSE",
+                text = "PAUSE",
                 onClick = { paused = true },
                 modifier = Modifier.weight(1f)
             )
@@ -441,6 +455,33 @@ private fun DeepMineCanvas(
             }
         }
 
+        if (!snapshot.landed && !snapshot.gameOver && snapshot.shipY > DeepMineEngine.GROUND_Y - 140f) {
+            val half = DeepMineEngine.SHIP_HALF_WIDTH
+            val aligned = snapshot.pads.any { snapshot.shipX in (it.x + half)..(it.x + it.width - half) }
+            val safeSpeed = snapshot.velocityY <= DeepMineEngine.MAX_LANDING_DESCENT &&
+                kotlin.math.abs(snapshot.velocityX) <= DeepMineEngine.MAX_LANDING_SLIDE
+            val indicator = when {
+                !safeSpeed -> Color(0xFFFF8063)
+                aligned -> Color(0xFF90E6B7)
+                else -> Color(0xFFFFCD78)
+            }
+            val line = DeepMineEngine.GROUND_Y - 11f
+            val marker = p(snapshot.shipX, line)
+            drawLine(indicator.copy(alpha = .44f), p(snapshot.shipX, snapshot.shipY + 12f), marker, 1.dp.toPx())
+            val chevron = Path().apply {
+                moveTo(marker.x - 5.dp.toPx(), marker.y - 4.dp.toPx())
+                lineTo(marker.x, marker.y)
+                lineTo(marker.x + 5.dp.toPx(), marker.y - 4.dp.toPx())
+            }
+            drawPath(chevron, indicator, style = Stroke(2.dp.toPx()))
+            val gaugeTop = p(snapshot.shipX + 15f, snapshot.shipY - 12f)
+            val gaugeHeight = 23f * sy
+            val speed = (snapshot.velocityY / 72f).coerceIn(0f, 1f)
+            drawLine(Color(0xFF30231B), gaugeTop, gaugeTop + Offset(0f, gaugeHeight), 4.dp.toPx())
+            drawLine(indicator, gaugeTop + Offset(0f, gaugeHeight * (1f - speed)),
+                gaugeTop + Offset(0f, gaugeHeight), 3.dp.toPx())
+        }
+
         // Drilling Particle Sparks & Splinters
         if (snapshot.landed && input.drill && !snapshot.gameOver) {
             val isFissure = snapshot.activePad?.isFissure == true
@@ -534,8 +575,8 @@ private fun ArcadeControls(
     large: Boolean,
     onUpdateInput: ((DeepMineInput) -> DeepMineInput) -> Unit
 ) {
-    val buttonSize = if (large) 70.dp else 58.dp
-    val boostWidth = if (large) 84.dp else 70.dp
+    val buttonSize = if (large) 62.dp else 56.dp
+    val boostWidth = if (large) 72.dp else 65.dp
 
     Row(
         Modifier
@@ -551,10 +592,9 @@ private fun ArcadeControls(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text("LATERAL THRUST", color = Color(0xFF948A76), fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                CabinetControl("◀", "PORT", "LEFT", buttonSize, Color(0xFF1F3D35), input.left) { held -> onUpdateInput { it.copy(left = held) } }
-                CabinetControl("▶", "STBD", "RIGHT", buttonSize, Color(0xFF1F3D35), input.right) { held -> onUpdateInput { it.copy(right = held) } }
+                CabinetControl("◀", "LEFT", buttonSize, Color(0xFF1F3D35), input.left) { held -> onUpdateInput { it.copy(left = held) } }
+                CabinetControl("▶", "RIGHT", buttonSize, Color(0xFF1F3D35), input.right) { held -> onUpdateInput { it.copy(right = held) } }
             }
         }
 
@@ -571,10 +611,9 @@ private fun ArcadeControls(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text("PRIMARY SYSTEMS", color = Color(0xFF948A76), fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                CabinetControl("▲", "MAIN", "BOOST", buttonSize, Color(0xFF8D352B), input.boost, customWidth = boostWidth) { held -> onUpdateInput { it.copy(boost = held) } }
-                CabinetControl("◆", "ORE", "DRILL", buttonSize, Color(0xFF8E6F18), input.drill) { held -> onUpdateInput { it.copy(drill = held) } }
+                CabinetControl("▲", "BOOST", buttonSize, Color(0xFF8D352B), input.boost, customWidth = boostWidth) { held -> onUpdateInput { it.copy(boost = held) } }
+                CabinetControl("◆", "DRILL", buttonSize, Color(0xFF8E6F18), input.drill) { held -> onUpdateInput { it.copy(drill = held) } }
             }
         }
     }
@@ -584,7 +623,6 @@ private fun ArcadeControls(
 private fun CabinetControl(
     glyph: String,
     label: String,
-    function: String,
     size: Dp,
     color: Color,
     pressed: Boolean,
@@ -621,14 +659,13 @@ private fun CabinetControl(
                         latestOnHeld(false)
                     }
                 }
-                .testTag("arcade_${label.lowercase()}_${function.lowercase()}"),
+                .testTag("arcade_${label.lowercase()}"),
                 contentAlignment = Alignment.Center
             ) {
                 Text(glyph, color = WarmIvory, fontSize = if (glyph == "◆") 20.sp else 23.sp, fontWeight = FontWeight.Black)
             }
         }
-        Text(label, color = Color(0xFFB7AA8E), fontFamily = FontFamily.Monospace, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = .6.sp)
-        Text(function, color = WarmIvory, fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = .5.sp)
+        Text(label, color = WarmIvory, fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = .5.sp)
     }
 }
 
@@ -671,11 +708,15 @@ private fun ArcadeOverlay(
         Text("// OPERATOR BRIEF //", color = Color(0xFF8F8064), fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, letterSpacing = 1.sp)
         Text(title, color = Phosphor, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 1.sp)
         Spacer(Modifier.height(7.dp))
-        lines.forEachIndexed { index, line ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("0${index + 1}", color = Brass, fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                Text(line, color = WarmIvory, fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 13.sp)
-            }
+        lines.forEach { line ->
+            Text(
+                line,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                color = WarmIvory,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                lineHeight = 15.sp
+            )
         }
         Spacer(Modifier.height(10.dp))
         Button(

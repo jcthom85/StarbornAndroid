@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.starborn.ui.arcade.ArcadePanelAccent
+import com.example.starborn.ui.arcade.arcadeMarqueeColor
 import com.example.starborn.feature.exploration.presentation.AstraArcadeStatusUi
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 
@@ -34,7 +36,6 @@ internal fun AstraRecreationDialog(
     tokenBalance: Int,
     prizesAvailable: Boolean,
     onGame: (String) -> Unit,
-    onFilms: () -> Unit,
     onPrizes: () -> Unit,
     onClose: () -> Unit
 ) {
@@ -43,18 +44,18 @@ internal fun AstraRecreationDialog(
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             Modifier.fillMaxWidth().padding(16.dp),
-            color = FieldMenuDesign.shell,
+            color = Color(0xFF101923),
             contentColor = FieldMenuDesign.text,
             shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, FieldMenuDesign.cyan.copy(alpha = 0.35f))
+            border = BorderStroke(1.dp, ArcadePanelAccent.copy(alpha = 0.55f))
         ) {
             Column(Modifier.heightIn(max = 620.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Recreation Lounge", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Arcade Cabinets", color = ArcadePanelAccent, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         if (prizesAvailable) {
                             Text(
-                                "Arcade Tokens: $tokenBalance · Restored $installedCount/$totalCount",
+                                "Arcade Tokens: $tokenBalance",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = Color(0xFFFFC857)
                             )
@@ -66,9 +67,6 @@ internal fun AstraRecreationDialog(
                     Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlinedButton(onClick = onFilms, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text("Great Frontier Films")
-                    }
                     if (prizesAvailable) {
                         OutlinedButton(
                             onClick = onPrizes,
@@ -76,25 +74,26 @@ internal fun AstraRecreationDialog(
                             border = BorderStroke(1.dp, Color(0xFFFFC857).copy(alpha = 0.65f))
                         ) {
                             Text(
-                                "Arcade Prize Dispenser ($tokenBalance Tokens)",
+                                "Arcade Prize Dispenser",
                                 color = Color(0xFFFFC857),
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
                     Text(
-                        "Arcade Cabinets ($installedCount/$totalCount Restored)",
-                        color = FieldMenuDesign.cyan,
+                        "Restored cabinets ($installedCount/$totalCount)",
+                        color = ArcadePanelAccent,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
                     games.forEachIndexed { index, game ->
                         if (game.installed) {
+                            val accent = arcadeMarqueeColor(game.id)
                             Surface(
                                 onClick = { onGame(game.id) },
-                                color = Color(0xFF102234),
+                                color = accent.copy(alpha = 0.10f),
                                 shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, FieldMenuDesign.cyan.copy(alpha = 0.45f)),
+                                border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -107,7 +106,7 @@ internal fun AstraRecreationDialog(
                                             game.title,
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold,
-                                            color = FieldMenuDesign.text
+                                            color = accent
                                         )
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Text(

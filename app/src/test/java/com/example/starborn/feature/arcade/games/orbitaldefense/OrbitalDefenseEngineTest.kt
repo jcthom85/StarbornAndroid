@@ -42,4 +42,29 @@ class OrbitalDefenseEngineTest {
         assertEquals(1, snap.empBombs)
         assertEquals(18, snap.enemies.size)
     }
+    @Test
+    fun thirdSectorIntroducesDreadnoughtWithReadableSalvosAndReturnsToFormation() {
+        val engine = OrbitalDefenseEngine(7)
+        val completeWave = OrbitalDefenseEngine::class.java.getDeclaredMethod("completeWave").apply { isAccessible = true }
+        completeWave.invoke(engine)
+        assertEquals(18, engine.snapshot().enemies.size)
+        completeWave.invoke(engine)
+        val arrival = engine.snapshot()
+        assertEquals(3, arrival.round)
+        assertEquals("DREADNOUGHT INCOMING", arrival.message)
+        assertEquals(EnemyType.DREADNOUGHT, arrival.enemies.single().type)
+        repeat(110) { engine.advance(OrbitalDefenseEngine.STEP, OrbitalDefenseInput()) }
+        assertTrue(engine.snapshot().dreadnoughtCharging)
+        assertTrue(engine.snapshot().projectiles.none { !it.isPlayer })
+        repeat(15) { engine.advance(OrbitalDefenseEngine.STEP, OrbitalDefenseInput()) }
+        val salvo = engine.snapshot()
+        assertEquals(EnemyFlightState.GRID, salvo.enemies.single().flightState)
+        assertEquals(3, salvo.projectiles.count { !it.isPlayer })
+        engine.advance(OrbitalDefenseEngine.STEP, OrbitalDefenseInput(triggerEmp = true))
+        assertTrue(engine.snapshot().projectiles.none { !it.isPlayer })
+        completeWave.invoke(engine)
+        assertEquals(4, engine.snapshot().round)
+        assertEquals(18, engine.snapshot().enemies.size)
+    }
+
 }

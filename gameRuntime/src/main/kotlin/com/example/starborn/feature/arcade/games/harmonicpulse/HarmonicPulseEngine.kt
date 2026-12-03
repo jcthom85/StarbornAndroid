@@ -18,7 +18,7 @@ data class RhythmNote(
     val id: Int,
     val lane: Int, // 0 to 3
     var targetTime: Float, // seconds into song
-    var y: Float = -0.05f, // 0f (top) to 1f (strike line)
+    var y: Float = -0.05f, // Normalized playfield height
     var hit: Boolean = false,
     var missed: Boolean = false
 )
@@ -45,7 +45,9 @@ data class HarmonicPulseSnapshot(
     val message: String,
     val elapsedSeconds: Float,
     val audioEvent: PulseAudioEvent = PulseAudioEvent.NONE,
-    val songTimeSeconds: Float = 0f
+    val songTimeSeconds: Float = 0f,
+    val barBeat: Float = 0f,
+    val strikeAges: List<Float> = emptyList()
 )
 
 class HarmonicPulseEngine(
@@ -59,6 +61,7 @@ class HarmonicPulseEngine(
         const val NOTE_FALL_DURATION = 1.4f // seconds from top to strike line
         const val LANES = 4
         const val TRACK_DURATION = 42f // seconds per song phase
+        const val STRIKE_EFFECT_SECONDS = 0.32f
     }
 
     private var rng = seed
@@ -76,6 +79,7 @@ class HarmonicPulseEngine(
     private var nextNoteId = 1
 
     private var prevInput = HarmonicPulseInput()
+    private var pendingTaps = 0
     private var gameOver = false
     private var message = "THE SOURCE // HARMONIC RESONANCE START"
     private var elapsed = 0f
@@ -83,6 +87,8 @@ class HarmonicPulseEngine(
     private var currentAudioEvent = PulseAudioEvent.NONE
 
     private val notes = mutableListOf<RhythmNote>()
+    private val strikeTimes = FloatArray(LANES)
+    private val beatSeconds = 60f / bpm.coerceIn(60f, 220f)
 
     init {
         reset()
@@ -103,6 +109,8 @@ class HarmonicPulseEngine(
         ratingTimer = 0f
         nextNoteId = 1
         prevInput = HarmonicPulseInput()
+        clearPendingTaps()
+        strikeTimes.fill(Float.NEGATIVE_INFINITY)
         gameOver = false
         message = "THE SOURCE // HARMONIC RESONANCE START"
         elapsed = 0f
@@ -114,7 +122,6 @@ class HarmonicPulseEngine(
 
     private fun generateInitialTrack() {
         notes.clear()
-        val beatSeconds = 60f / bpm.coerceIn(60f, 220f)
         val eighthStep = beatSeconds * 0.5f
         val totalEighths = ((TRACK_DURATION - beatSeconds * 2f) / eighthStep).toInt()
         val eighthChance = when (round) {
@@ -157,6 +164,14 @@ class HarmonicPulseEngine(
         advance(deltaSeconds, input, audioSongTimeSeconds = null)
     }
 
+    fun queueTap(lane: Int) {
+        if (lane in 0 until LANES) pendingTaps = pendingTaps or (1 shl lane)
+    }
+
+    fun clearPendingTaps() {
+        pendingTaps = 0
+    }
+
     fun advance(
         deltaSeconds: Float,
         input: HarmonicPulseInput,
@@ -164,6 +179,11 @@ class HarmonicPulseEngine(
     ) {
         if (gameOver) return
         currentAudioEvent = PulseAudioEvent.NONE
+        if (input.tapLane0 && !prevInput.tapLane0) queueTap(0)
+        if (input.tapLane1 && !prevInput.tapLane1) queueTap(1)
+        if (input.tapLane2 && !prevInput.tapLane2) queueTap(2)
+        if (input.tapLane3 && !prevInput.tapLane3) queueTap(3)
+        prevInput = input
         val clampedDelta = deltaSeconds.coerceIn(0f, .1f)
         accumulator = (accumulator + clampedDelta).coerceAtMost(.2f)
         val stepsToRun = (accumulator / STEP).toInt()
@@ -183,14 +203,13 @@ class HarmonicPulseEngine(
             }
             update(
                 dt = STEP,
-                input = input,
                 targetSongTime = if (currentAudioEvent == PulseAudioEvent.TRACK_CLEAR) null else interpolatedTarget
             )
             accumulator -= STEP
         }
     }
 
-    private fun update(dt: Float, input: HarmonicPulseInput, targetSongTime: Float? = null) {
+    private fun update(dt: Float, targetSongTime: Float?) {
         elapsed += dt
         if (targetSongTime != null) {
             val predicted = songTime + dt
@@ -222,32 +241,24 @@ class HarmonicPulseEngine(
             }
         }
 
-        // 2. Process Edge-Triggered Lane Taps
-        val tappedLanes = mutableListOf<Int>()
-        if (input.tapLane0 && !prevInput.tapLane0) tappedLanes.add(0)
-        if (input.tapLane1 && !prevInput.tapLane1) tappedLanes.add(1)
-        if (input.tapLane2 && !prevInput.tapLane2) tappedLanes.add(2)
-        if (input.tapLane3 && !prevInput.tapLane3) tappedLanes.add(3)
-        prevInput = input
-
-        tappedLanes.forEach { lane ->
-            processLaneTap(lane)
-        }
-
-        // 3. Update Note Positions & Check Misses
         val speedMultiplier = 1f + (round - 1) * 0.08f
         val noteFallSpeed = STRIKE_LINE_Y / NOTE_FALL_DURATION * speedMultiplier
-
         notes.forEach { note ->
             if (!note.hit && !note.missed) {
-                val timeUntilTarget = note.targetTime - songTime
-                note.y = STRIKE_LINE_Y - (timeUntilTarget * noteFallSpeed)
+                note.y = STRIKE_LINE_Y - (note.targetTime - songTime) * noteFallSpeed
+            }
+        }
 
-                // Check Miss (Passed strike line without tap)
-                if (note.y > STRIKE_LINE_Y + 0.12f) {
-                    note.missed = true
-                    processHit(HitRating.MISS)
-                }
+        val taps = pendingTaps
+        clearPendingTaps()
+        for (lane in 0 until LANES) {
+            if (taps and (1 shl lane) != 0) processLaneTap(lane)
+        }
+
+        notes.forEach { note ->
+            if (!note.hit && !note.missed && note.y > STRIKE_LINE_Y + 0.12f) {
+                note.missed = true
+                processHit(HitRating.MISS)
             }
         }
 
@@ -273,6 +284,7 @@ class HarmonicPulseEngine(
 
             if (rating != null) {
                 candidate.hit = true
+                strikeTimes[lane] = elapsed
                 processHit(rating)
             } else if (dist >= 0.24f) {
                 combo = 0
@@ -331,6 +343,7 @@ class HarmonicPulseEngine(
         score += clearBonus
         harmony = (harmony + 25f).coerceIn(0f, 100f)
         songTime = 0f
+        strikeTimes.fill(Float.NEGATIVE_INFINITY)
         message = "RESONANCE LAYER ${round - 1} CLEARED // BONUS +$clearBonus PTS"
         currentAudioEvent = PulseAudioEvent.TRACK_CLEAR
         generateInitialTrack()
@@ -356,6 +369,8 @@ class HarmonicPulseEngine(
         message = message,
         elapsedSeconds = elapsed,
         audioEvent = currentAudioEvent,
-        songTimeSeconds = songTime
+        songTimeSeconds = songTime,
+        barBeat = (songTime / beatSeconds) % 4f,
+        strikeAges = strikeTimes.map { (elapsed - it).coerceAtMost(STRIKE_EFFECT_SECONDS) }
     )
 }

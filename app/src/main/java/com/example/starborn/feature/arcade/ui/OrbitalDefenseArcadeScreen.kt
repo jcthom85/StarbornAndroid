@@ -94,7 +94,7 @@ fun OrbitalDefenseArcadeScreen(
                     when (next.audioEvent) {
                         OrbitalAudioEvent.PLAYER_FIRE -> onPlayCue("sfx_arcade_laser")
                         OrbitalAudioEvent.ENEMY_EXPLODE -> {
-                            onPlayCue("sfx_arcade_laser")
+                            onPlayCue("sfx_arcade_ship_burst")
                             if (!hapticsDisabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         }
                         OrbitalAudioEvent.MYSTERY_SPAWN -> onPlayCue("confirm")
@@ -170,12 +170,9 @@ fun OrbitalDefenseArcadeScreen(
                 OrbitalOverlay(
                     title = "ORBITAL DEFENSE BRIEF",
                     lines = listOf(
-                        "Steer your starfighter across the orbital defense line.",
-                        "Hold FIRE to unleash Twin Plasma Cannons.",
-                        "Destroy Flagships, Cruisers, and Swarm Drones.",
-                        "Shoot diving enemies for 2× BONUS points!",
-                        "Intercept the high-value Mystery Mothership.",
-                        "Trigger EMP BOMBS to clear all enemy plasma volleys."
+                        "Drag or use the arrows to steer. Hold Fire to shoot.",
+                        "Tap EMP to clear incoming shots.",
+                        "Clear each wave and take down the dreadnought."
                     ),
                     action = "ENGAGE ENEMY FLEET",
                     onAction = { tutorial = false; onPlayCue("sfx_arcade_coin_insert") },
@@ -225,7 +222,7 @@ fun OrbitalDefenseArcadeScreen(
             modifier = Modifier.fillMaxWidth(.88f),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OrbitalServiceKey(text = "SERVICE  •  PAUSE", onClick = { paused = true }, modifier = Modifier.weight(1f))
+            OrbitalServiceKey(text = "PAUSE", onClick = { paused = true }, modifier = Modifier.weight(1f))
             OrbitalServiceKey(text = "LEAVE CABINET", onClick = onBack, modifier = Modifier.weight(1f))
         }
     }
@@ -408,6 +405,29 @@ private fun OrbitalCanvas(
             val er = 10.dp.toPx()
 
             when (e.type) {
+                EnemyType.DREADNOUGHT -> {
+                    val halfWidth = w * .11f
+                    val hull = Path().apply {
+                        moveTo(ex - halfWidth, ey - er * .45f)
+                        lineTo(ex + halfWidth, ey - er * .45f)
+                        lineTo(ex + halfWidth * .68f, ey + er * .68f)
+                        lineTo(ex - halfWidth * .68f, ey + er * .68f)
+                        close()
+                    }
+                    drawPath(hull, Color(0xFF6E318D))
+                    drawPath(hull, MysteryGold, style = Stroke(2f))
+                    for (offset in OrbitalDefenseEngine.DREADNOUGHT_CANNON_OFFSETS) {
+                        val cannon = Offset(ex + w * offset, ey + er * .3f)
+                        drawCircle(HazardOrange, radius = 3.dp.toPx(), center = cannon)
+                        if (snapshot.dreadnoughtCharging) {
+                            drawCircle(MysteryGold, radius = 7.dp.toPx(), center = cannon, style = Stroke(2.dp.toPx()))
+                        }
+                    }
+                    val barY = ey - er * 1.1f
+                    drawLine(Color(0xFF382542), Offset(ex - halfWidth, barY), Offset(ex + halfWidth, barY), 4.dp.toPx())
+                    drawLine(MysteryGold, Offset(ex - halfWidth, barY),
+                        Offset(ex - halfWidth + halfWidth * 2 * e.hp / EnemyType.DREADNOUGHT.maxHp, barY), 3.dp.toPx())
+                }
                 EnemyType.FLAGSHIP -> {
                     // Command Flagship (Purple/Gold)
                     val shipPath = Path().apply {
@@ -534,8 +554,11 @@ private fun OrbitalControls(
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false)
                                 latestUpdate { it.copy(triggerEmp = true) }
-                                waitForUpOrCancellation()
-                                latestUpdate { it.copy(triggerEmp = false) }
+                                try {
+                                    waitForUpOrCancellation()
+                                } finally {
+                                    latestUpdate { it.copy(triggerEmp = false) }
+                                }
                             }
                         }
                         .testTag("arcade_orbital_emp"),
@@ -566,8 +589,11 @@ private fun OrbitalControls(
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false)
                                 latestUpdate { it.copy(fire = true) }
-                                waitForUpOrCancellation()
-                                latestUpdate { it.copy(fire = false) }
+                                try {
+                                    waitForUpOrCancellation()
+                                } finally {
+                                    latestUpdate { it.copy(fire = false) }
+                                }
                             }
                         }
                         .testTag("arcade_orbital_fire"),
@@ -655,11 +681,15 @@ private fun OrbitalOverlay(
         Text("// PATROL BRIEF //", color = Color(0xFF6B8CA8), fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, letterSpacing = 1.sp)
         Text(title, color = CobaltBlue, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 1.sp)
         Spacer(Modifier.height(6.dp))
-        lines.forEachIndexed { index, line ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("0${index + 1}", color = MysteryGold, fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                Text(line, color = WarmIvory, fontFamily = FontFamily.Monospace, fontSize = 9.5.sp, lineHeight = 12.sp)
-            }
+        lines.forEach { line ->
+            Text(
+                line,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                color = WarmIvory,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                lineHeight = 15.sp
+            )
         }
         Spacer(Modifier.height(10.dp))
         Button(
