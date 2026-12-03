@@ -199,7 +199,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
             com.example.starborn.domain.audio.AudioCommand.SetMuffle(
                 type = com.example.starborn.domain.audio.AudioCueType.MUSIC,
                 amount = if (menuOpen) 0.78f else 0f,
-                fadeMs = 220L
+                fadeMs = if (menuOpen) 65L else 110L
             )
         )
     }

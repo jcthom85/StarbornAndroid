@@ -37,7 +37,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -285,18 +284,6 @@ internal fun AreaEntryOverlay(
                     fontWeight = FontWeight.Medium,
                     letterSpacing = 2.sp,
                     textAlign = TextAlign.Center
-                )
-            }
-
-            entry.text?.trim()?.takeIf { it.isNotEmpty() }?.let { flavor ->
-                Text(
-                    text = flavor,
-                    color = Color.White.copy(alpha = 0.78f * detailAlpha.value),
-                    fontSize = 14.sp,
-                    fontStyle = FontStyle.Italic,
-                    lineHeight = 20.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 4.dp)
                 )
             }
         }

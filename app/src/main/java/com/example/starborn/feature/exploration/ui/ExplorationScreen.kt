@@ -746,13 +746,28 @@ fun ExplorationScreen(
 
     var showExitConfirmDialog by remember { mutableStateOf(false) }
 
+    val openFieldMenuImmediately = remember(audioCuePlayer, viewModel) {
+        { defaultTab: MenuTab? ->
+            audioCuePlayer.execute(
+                listOf(
+                    com.example.starborn.domain.audio.AudioCommand.SetMuffle(
+                        type = com.example.starborn.domain.audio.AudioCueType.MUSIC,
+                        amount = 0.78f,
+                        fadeMs = 65L
+                    )
+                )
+            )
+            viewModel.openMenuOverlay(defaultTab)
+        }
+    }
+
     LaunchedEffect(uiState.isMenuOverlayVisible) {
         audioCuePlayer.execute(
             listOf(
                 com.example.starborn.domain.audio.AudioCommand.SetMuffle(
                     type = com.example.starborn.domain.audio.AudioCueType.MUSIC,
                     amount = if (uiState.isMenuOverlayVisible) 0.78f else 0f,
-                    fadeMs = 220L
+                    fadeMs = if (uiState.isMenuOverlayVisible) 65L else 110L
                 )
             )
         )
@@ -1291,7 +1306,7 @@ fun ExplorationScreen(
                     onMapClick = {
                         if (!isRoomDark) {
                             viewModel.selectMenuTab(MenuTab.MAP)
-                            viewModel.openMenuOverlay(MenuTab.MAP)
+                            openFieldMenuImmediately(MenuTab.MAP)
                         }
                     }
                 )
@@ -2084,7 +2099,7 @@ fun ExplorationScreen(
             CarbonRoomSetpieceControls(
                 caption = roomSetpiece.caption,
                 controlsVisible = !blockingOverlayActive && !importantQuestPopupVisible && !roomTransitionInProgress,
-                onOpenMenu = { viewModel.openMenuOverlay() },
+                onOpenMenu = { openFieldMenuImmediately(null) },
                 modifier = Modifier.maestroTag("room-${uiState.currentRoom?.id.orEmpty()}")
                     .statusBarsPadding().navigationBarsPadding()
             ) {
@@ -2105,7 +2120,7 @@ fun ExplorationScreen(
             } else null
             ExplorationBottomControls(
                 isTutorialBeacon = uiState.isTinkeringTutorialActive || uiState.isGearTutorialActive,
-                onOpenMenu = { viewModel.openMenuOverlay() },
+                onOpenMenu = { openFieldMenuImmediately(null) },
                 enabled = !blockingOverlayActive && !importantQuestPopupVisible && !roomTransitionInProgress && !uiState.isLoading,
                 trackedQuest = bottomTrackedQuest,
                 activeQuestCount = uiState.questLogActive.size,
@@ -2317,11 +2332,11 @@ fun ExplorationScreen(
             onTrackQuest = { questId -> viewModel.toggleQuestTracking(questId) },
             onOpenFullJournal = {
                 viewModel.selectMenuTab(MenuTab.JOURNAL)
-                viewModel.openMenuOverlay(MenuTab.JOURNAL)
+                openFieldMenuImmediately(MenuTab.JOURNAL)
             },
             onOpenQuestDetails = { questId ->
                 viewModel.selectMenuTab(MenuTab.JOURNAL)
-                viewModel.openMenuOverlay(MenuTab.JOURNAL)
+                openFieldMenuImmediately(MenuTab.JOURNAL)
                 viewModel.openQuestDetails(questId)
             },
             modifier = Modifier.zIndex(25f)
@@ -2340,7 +2355,7 @@ fun ExplorationScreen(
                     viewModel.toggleQuestTracking(questId)
                 }
                 viewModel.selectMenuTab(MenuTab.JOURNAL)
-                viewModel.openMenuOverlay(MenuTab.JOURNAL)
+                openFieldMenuImmediately(MenuTab.JOURNAL)
             },
             modifier = Modifier
                 .align(Alignment.TopCenter)

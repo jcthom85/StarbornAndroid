@@ -275,6 +275,35 @@ internal fun CampaignNavigationHost(
                     DisposableEffect(menuOwner) { onDispose { menuOwner.viewModelStore.clear() } }
                     val menuViewModel: ExplorationViewModel = viewModel(viewModelStoreOwner = menuOwner,
                         factory = ExplorationViewModelFactory(services, hubMenu = true))
+                    LaunchedEffect(menuViewModel, services.audioCuePlayer) {
+                        menuViewModel.events.collect { event ->
+                            if (event is com.example.starborn.feature.exploration.viewmodel.ExplorationEvent.AudioCommands) {
+                                services.audioCuePlayer.execute(event.commands)
+                            }
+                        }
+                    }
+                    DisposableEffect(services.audioCuePlayer) {
+                        services.audioCuePlayer.execute(
+                            listOf(
+                                com.example.starborn.domain.audio.AudioCommand.SetMuffle(
+                                    type = com.example.starborn.domain.audio.AudioCueType.MUSIC,
+                                    amount = 0.78f,
+                                    fadeMs = 65L
+                                )
+                            )
+                        )
+                        onDispose {
+                            services.audioCuePlayer.execute(
+                                listOf(
+                                    com.example.starborn.domain.audio.AudioCommand.SetMuffle(
+                                        type = com.example.starborn.domain.audio.AudioCueType.MUSIC,
+                                        amount = 0f,
+                                        fadeMs = 110L
+                                    )
+                                )
+                            )
+                        }
+                    }
                     val craftingViewModel: CraftingViewModel = viewModel(viewModelStoreOwner = menuOwner, factory = CraftingViewModelFactory(
                         services.craftingService, services.inventoryService, services.sessionStore))
                     com.example.starborn.feature.hub.ui.HubFieldMenu(menuViewModel, craftingViewModel, tab, quest,

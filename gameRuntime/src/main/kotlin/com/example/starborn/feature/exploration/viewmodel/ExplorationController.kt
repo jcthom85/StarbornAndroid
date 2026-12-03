@@ -4053,7 +4053,10 @@ class ExplorationController(
 
     fun openMenuOverlay(defaultTab: MenuTab? = null, showTutorial: Boolean = true) {
         viewModelScope.launch(dispatchers.main) {
-            playUiCue("menu_open")
+            emitAudioCommands(
+                audioRouter.commandsForUi("menu_open") +
+                    AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 0.78f, fadeMs = 65L)
+            )
             val isTinkeringTut = _uiState.value.isTinkeringTutorialActive
             val tab = defaultTab ?: if (isTinkeringTut) MenuTab.FIELD_KIT
                 else if (!hasOpenedFieldMenu && _uiState.value.settings.modernFieldMenu) MenuTab.STATS else lastMenuTab
@@ -4069,7 +4072,10 @@ class ExplorationController(
 
     fun closeMenuOverlay() {
         viewModelScope.launch(dispatchers.main) {
-            playUiCue("menu_close")
+            emitAudioCommands(
+                audioRouter.commandsForUi("menu_close") +
+                    AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 0f, fadeMs = 110L)
+            )
             promptManager.setToastsSuspended(false)
             _uiState.update {
                 it.copy(

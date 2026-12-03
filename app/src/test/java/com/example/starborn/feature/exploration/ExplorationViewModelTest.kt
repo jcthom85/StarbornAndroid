@@ -45,6 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -374,6 +375,46 @@ class ExplorationViewModelTest {
         assertNull(viewModel.uiState.value.questDetail)
         assertNull(viewModel.uiState.value.partyMemberDetails)
         assertNull(viewModel.uiState.value.skillTreeOverlay)
+    }
+
+    @Test
+    fun openingAndClosingFieldMenuEmitsImmediateMusicMuffleCommands() {
+        val viewModel = createViewModel()
+        val emittedCommands = mutableListOf<com.example.starborn.domain.audio.AudioCommand>()
+        val collectJob = scope.launch {
+            viewModel.events.collect { event ->
+                if (event is com.example.starborn.feature.exploration.viewmodel.ExplorationEvent.AudioCommands) {
+                    emittedCommands += event.commands
+                }
+            }
+        }
+        dispatcher.scheduler.advanceUntilIdle()
+        emittedCommands.clear()
+
+        viewModel.openMenuOverlay(MenuTab.STATS)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val openMuffle = emittedCommands
+            .filterIsInstance<com.example.starborn.domain.audio.AudioCommand.SetMuffle>()
+            .lastOrNull()
+        assertNotNull(openMuffle)
+        assertEquals(com.example.starborn.domain.audio.AudioCueType.MUSIC, openMuffle?.type)
+        assertEquals(0.78f, openMuffle?.amount ?: -1f, 0.001f)
+        assertEquals(65L, openMuffle?.fadeMs)
+
+        emittedCommands.clear()
+        viewModel.closeMenuOverlay()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val closeMuffle = emittedCommands
+            .filterIsInstance<com.example.starborn.domain.audio.AudioCommand.SetMuffle>()
+            .lastOrNull()
+        assertNotNull(closeMuffle)
+        assertEquals(com.example.starborn.domain.audio.AudioCueType.MUSIC, closeMuffle?.type)
+        assertEquals(0f, closeMuffle?.amount ?: -1f, 0.001f)
+        assertEquals(110L, closeMuffle?.fadeMs)
+
+        collectJob.cancel()
     }
 
     @Test

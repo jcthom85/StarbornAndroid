@@ -2374,7 +2374,7 @@
       "id": "ui_title_start",
       "category": "ui",
       "priority": 5,
-      "gain": 0.62,
+      "gain": 0.50,
       "fade_in_ms": 0,
       "fade_out_ms": 400,
       "duration_ms": 2400

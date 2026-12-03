@@ -325,7 +325,7 @@ class DesktopAudioDriver private constructor(
                         val headroom = 0.16f
                         var i = 0
                         while (i + channels * 2 <= alignedBytes) {
-                            currentFilterAlpha += (targetAlpha - currentFilterAlpha) * 0.0022f
+                            currentFilterAlpha += (targetAlpha - currentFilterAlpha) * 0.0035f
                             val a = currentFilterAlpha
                             for (ch in 0 until channels) {
                                 val lo = readBuffer[i].toInt() and 0xFF
@@ -437,6 +437,7 @@ class DesktopAudioDriver private constructor(
     @Volatile private var released = false
     @Volatile private var transientMusicDuckMultiplier: Float = 1f
     @Volatile private var currentMuffleAmount: Float = 0f
+    @Volatile private var targetMuffleAmount: Float = 0f
     private val transientDuckVersion = AtomicLong(0)
     private val muffleVersion = AtomicLong(0)
 
@@ -541,23 +542,36 @@ class DesktopAudioDriver private constructor(
 
     private fun scheduleMuffle(targetAmount: Float, fadeMs: Long) {
         val clamped = targetAmount.coerceIn(0f, 1f)
+        if (kotlin.math.abs(clamped - targetMuffleAmount) < 0.005f && kotlin.math.abs(clamped - currentMuffleAmount) > 0.005f) {
+            return
+        }
         val ver = muffleVersion.incrementAndGet()
+        targetMuffleAmount = clamped
         val start = currentMuffleAmount
         if (fadeMs <= 0L || kotlin.math.abs(clamped - start) < 0.005f) {
             currentMuffleAmount = clamped
             applyMuffleToActiveStreams(clamped)
             return
         }
-        val steps = (fadeMs.coerceIn(20L, 5000L) / 22L).toInt().coerceAtLeast(1)
+        val mufflingIn = clamped > start
+        val clampedFadeMs = fadeMs.coerceIn(20L, 5000L)
+        val steps = (clampedFadeMs / 16L).toInt().coerceAtLeast(1)
         for (step in 1..steps) {
             try {
                 musicWorker.schedule({
                     if (!released && muffleVersion.get() == ver) {
-                        val v = if (step == steps) clamped else (start + (clamped - start) * step / steps)
+                        val frac = step.toFloat() / steps.toFloat()
+                        val eased = if (mufflingIn) {
+                            val inv = 1f - frac
+                            1f - inv * inv * inv
+                        } else {
+                            kotlin.math.sin(frac.toDouble() * Math.PI / 2.0).toFloat()
+                        }
+                        val v = if (step == steps) clamped else (start + (clamped - start) * eased).coerceIn(0f, 1f)
                         currentMuffleAmount = v
                         applyMuffleToActiveStreams(v)
                     }
-                }, fadeMs.coerceIn(20L, 5000L) * step / steps, TimeUnit.MILLISECONDS)
+                }, clampedFadeMs * step / steps, TimeUnit.MILLISECONDS)
             } catch (_: java.util.concurrent.RejectedExecutionException) {}
         }
     }
