@@ -14,6 +14,9 @@ import com.example.starborn.domain.combat.EnemyPreparation
 import com.example.starborn.domain.combat.TurnSlot
 import com.example.starborn.domain.combat.CombatActionProcessor
 import com.example.starborn.domain.combat.CombatAiWeights
+import com.example.starborn.domain.combat.CombatElements
+import com.example.starborn.domain.combat.PartyCombatStats
+import com.example.starborn.domain.inventory.ModEquipmentRules
 import com.example.starborn.domain.combat.CombatEngine
 import com.example.starborn.domain.combat.CombatFormulas
 import com.example.starborn.domain.combat.CombatOutcome
@@ -39,7 +42,6 @@ import com.example.starborn.domain.combat.WeaponAttack
 import com.example.starborn.domain.inventory.InventoryEntry
 import com.example.starborn.domain.inventory.InventoryService
 import com.example.starborn.domain.inventory.ItemCatalog
-import com.example.starborn.domain.inventory.GearRules
 import com.example.starborn.domain.inventory.normalizeLootItemId
 import com.example.starborn.domain.leveling.LevelUpSummary
 import com.example.starborn.domain.leveling.LevelingManager
@@ -1249,11 +1251,16 @@ class CombatController(
     }
 
     fun weaponInfusionFor(actorId: String): Pair<String?, String?> {
-        val state = _state.value ?: return null to null
-        val weapon = state.combatants[actorId]?.combatant?.weapon ?: return null to null
-        val element = weapon.attack.element?.takeIf { it.isNotBlank() && it != "physical" }
-        val status = weapon.statusOnHit?.takeIf { it.isNotBlank() }
+        val weapon = _state.value?.combatants?.get(actorId)?.combatant?.weapon ?: return null to null
+        val element = CombatElements.normalize(weapon.attack.element)?.takeUnless { it == CombatElements.PHYSICAL }
+        val status = statusRegistry.definition(weapon.statusOnHit)?.let {
+            "${it.displayName ?: it.name} ${weapon.statusChance.toBigDecimal().stripTrailingZeros().toPlainString()}%"
+        }
         return element to status
+    }
+
+    fun hasBrittleEnemy(): Boolean = _state.value?.combatants?.values.orEmpty().any { target ->
+        target.combatant.side == CombatSide.ENEMY && target.hp > 0 && target.statusEffects.any { it.id == "brittle" }
     }
 
     private fun checkSkillConditions(
@@ -3190,208 +3197,33 @@ class CombatController(
             log = state.log + CombatLogEntry.TurnSkipped(state.round, owner, "${definition.name} deployed"))
     }
 
-    private data class EquipmentBonuses(
-        val hpBonus: Int = 0,
-        val strength: Int = 0,
-        val vitality: Int = 0,
-        val agility: Int = 0,
-        val focus: Int = 0,
-        val luck: Int = 0,
-        val speed: Int = 0,
-        val stability: Int = 0,
-        val accuracyBonus: Double = 0.0,
-        val evasionBonus: Double = 0.0,
-        val critBonus: Double = 0.0,
-        val flatDamageReduction: Int = 0
-    )
-
-    private fun equipmentBonuses(
-        characterId: String,
-        equippedItems: Map<String, String>,
-        equippedWeapons: Map<String, String>,
-        equippedArmors: Map<String, String>
-    ): EquipmentBonuses {
-        var hpBonus = 0
-        var strength = 0
-        var vitality = 0
-        var agility = 0
-        var focus = 0
-        var luck = 0
-        var speed = 0
-        var stability = 0
-        var accuracyBonus = 0.0
-        var evasionBonus = 0.0
-        var critBonus = 0.0
-        var flatDamageReduction = 0
-
-        val unlockedSkills = sessionStore.state.value.unlockedSkills + sessionStore.state.value.purchasedSkillNodes.keys
-        unlockedSkills.forEach { skillId ->
-            if (skillId.startsWith("${characterId}_")) {
-                val node = skillNodesById[skillId]
-                val effect = node?.effect
-                if (effect?.type == "buff") {
-                    val value = effect.value ?: 0
-                    val buffType = effect.buffType
-                    if (buffType != null && value != 0) {
-                        when (canonicalModKey(buffType)) {
-                            "strength" -> strength += value
-                            "vitality" -> vitality += value
-                            "agility" -> agility += value
-                            "focus" -> focus += value
-                            "luck" -> luck += value
-                            "speed" -> speed += value
-                            "stability" -> stability += value
-                            "accuracy" -> accuracyBonus += value
-                            "evasion" -> evasionBonus += value
-                            "crit_rate" -> critBonus += value
-                            "flat_defense" -> flatDamageReduction += value
-                        }
-                    }
-                }
-            }
-        }
-
-        val baseSlots = listOf("weapon", "armor", "accessory", "snack")
-        val weaponId = equippedWeaponId(characterId, equippedWeapons)
-        val armorId = equippedArmorId(characterId, equippedArmors)
-        val hasWeapon = !weaponId.isNullOrBlank()
-        val hasArmor = !armorId.isNullOrBlank()
-        val modSlots = listOf("weapon_mod1", "weapon_mod2", "armor_mod1", "armor_mod2")
-        (baseSlots + modSlots).forEach { slot ->
-            if (slot.startsWith("weapon_") && !hasWeapon) return@forEach
-            if (slot.startsWith("armor_") && !hasArmor) return@forEach
-            val itemId = when (slot) {
-                "weapon" -> weaponId
-                "armor" -> armorId
-                else -> equippedItemId(characterId, slot, equippedItems)
-            } ?: return@forEach
-            val item = itemCatalog.findItem(itemId) ?: return@forEach
-            val equipment = item.equipment ?: return@forEach
-            hpBonus += equipment.hpBonus ?: 0
-            flatDamageReduction += equipment.defense ?: 0
-            accuracyBonus += equipment.accuracy ?: 0.0
-            critBonus += equipment.critRate ?: 0.0
-            equipment.statMods?.forEach { (stat, value) ->
-                when (canonicalModKey(stat)) {
-                    "strength" -> strength += value
-                    "vitality" -> vitality += value
-                    "agility" -> agility += value
-                    "focus" -> focus += value
-                    "luck" -> luck += value
-                    "speed" -> speed += value
-                    "stability" -> stability += value
-                    "accuracy" -> accuracyBonus += value
-                    "evasion" -> evasionBonus += value
-                    "crit_rate" -> critBonus += value
-                    "flat_defense" -> flatDamageReduction += value
-                }
-            }
-        }
-
-        if (characterId.equals("zeke", ignoreCase = true) &&
-            com.example.starborn.domain.leveling.CrewBuildPrototype.ZEKE_UNSHACKLED in sessionStore.state.value.unlockedSkills) {
-            agility += 3
-            speed += 2
-        }
-        if (characterId.equals("gh0st", ignoreCase = true) &&
-            com.example.starborn.domain.leveling.CrewBuildPrototype.GH0ST_SOURCE_BALANCE in sessionStore.state.value.unlockedSkills) {
-            flatDamageReduction += 5
-        }
-
-        return EquipmentBonuses(
-            hpBonus = hpBonus,
-            strength = strength,
-            vitality = vitality,
-            agility = agility,
-            focus = focus,
-            luck = luck,
-            speed = speed,
-            stability = stability,
-            accuracyBonus = accuracyBonus,
-            evasionBonus = evasionBonus,
-            critBonus = critBonus,
-            flatDamageReduction = flatDamageReduction
-        )
-    }
-
-    private fun canonicalModKey(raw: String): String {
-        val normalized = raw.trim().lowercase(Locale.getDefault())
-        return when (normalized) {
-            "str", "atk", "attack" -> "strength"
-            "vit" -> "vitality"
-            "agi" -> "agility"
-            "foc", "int", "psi", "tech" -> "focus"
-            "lck" -> "luck"
-            "spd" -> "speed"
-            "stab", "stability" -> "stability"
-            "acc" -> "accuracy"
-            "eva" -> "evasion"
-            "crit", "crit_chance" -> "crit_rate"
-            "def", "defense", "armor", "damage_reduction", "dr" -> "flat_defense"
-            else -> normalized
-        }
-    }
-
     private fun Player.toCombatant(
         equippedItems: Map<String, String>,
         equippedWeapons: Map<String, String>,
         equippedArmors: Map<String, String>,
         mealBuff: com.example.starborn.domain.session.ActiveMealBuff? = null
-    ): Combatant =
-        run {
-            val session = sessionStore.state.value
-            val normalizedId = id.trim().lowercase(Locale.getDefault())
-            val resolvedLevel = session.partyMemberLevels[normalizedId]
-                ?: session.partyMemberLevels[id]
-                ?: session.playerLevel.takeIf { normalizedId == session.playerId?.trim()?.lowercase(Locale.getDefault()) }
-                ?: level
-            val levelGrowth = com.example.starborn.domain.leveling.LevelStatGrowth.forLevel(normalizedId, resolvedLevel)
-            val bonuses = equipmentBonuses(id, equippedItems, equippedWeapons, equippedArmors)
-            val adjustedStrength = (strength + levelGrowth.strength + bonuses.strength + (mealBuff?.strengthBonus ?: 0)).coerceAtLeast(0)
-            val adjustedVitality = (vitality + levelGrowth.vitality + bonuses.vitality).coerceAtLeast(0)
-            val adjustedAgility = (agility + levelGrowth.agility + bonuses.agility + (mealBuff?.agilityBonus ?: 0)).coerceAtLeast(0)
-            val adjustedFocus = (focus + levelGrowth.focus + bonuses.focus + (mealBuff?.focusBonus ?: 0)).coerceAtLeast(0)
-            val adjustedLuck = (luck + bonuses.luck + (mealBuff?.luckBonus ?: 0)).coerceAtLeast(0)
-            val mealSpeedBonus = mealBuff?.speedBonus ?: 0
-            val adjustedSpeed = CombatFormulas.speed(bonuses.speed + mealSpeedBonus, adjustedAgility).roundToInt().coerceAtLeast(0)
-            val mealHpBonus = mealBuff?.hpBonus ?: 0
-            val mealCritBonus = mealBuff?.critBonus ?: 0.0
-            val mealStabilityBonus = mealBuff?.stabilityBonus ?: 0
-            val mealResistBonus = mealBuff?.statusResistBonus ?: 0
-
-            Combatant(
+    ): Combatant {
+        val session = sessionStore.state.value
+        val loadout = session.copy(equippedItems = equippedItems, equippedWeapons = equippedWeapons, equippedArmors = equippedArmors)
+        return Combatant(
             id = id,
             name = name,
             side = CombatSide.PLAYER,
-            stats = StatBlock(
-                maxHp = com.example.starborn.domain.combat.PartyHealth.maxHp(this, session, itemCatalog::findItem, skillNodesById),
-                strength = adjustedStrength,
-                vitality = adjustedVitality,
-                agility = adjustedAgility,
-                focus = adjustedFocus,
-                luck = adjustedLuck,
-                speed = adjustedSpeed,
-                stability = 100 + bonuses.stability + mealStabilityBonus,
-                accuracyBonus = bonuses.accuracyBonus + (mealBuff?.accuracyBonus ?: 0).toDouble(),
-                evasionBonus = bonuses.evasionBonus + (mealBuff?.evasionBonus ?: 0).toDouble(),
-                critBonus = bonuses.critBonus + mealCritBonus,
-                flatDamageReduction = bonuses.flatDamageReduction + (mealBuff?.defenseBonus ?: 0),
-                statusResistance = mealResistBonus + if (com.example.starborn.domain.leveling.CrewBuildPrototype.isEnabled(sessionStore.state.value)) CombatFormulas.generalResistance(adjustedFocus) else 0
-            ),
+            stats = PartyCombatStats.resolve(this, loadout, itemCatalog::findItem, skillNodesById, mealBuff),
             resistances = if (id.equals("gh0st", ignoreCase = true) &&
-                com.example.starborn.domain.leveling.CrewBuildPrototype.GH0ST_SOURCE_BALANCE in sessionStore.state.value.unlockedSkills) {
+                com.example.starborn.domain.leveling.CrewBuildPrototype.GH0ST_SOURCE_BALANCE in session.unlockedSkills) {
                 ResistanceProfile(source = 25)
             } else {
                 ResistanceProfile()
             },
             skills = skills,
             weapon = resolveCombatWeapon(id, equippedItems, equippedWeapons),
-            talents = com.example.starborn.domain.leveling.CrewBuildPrototype.ownedTalents(sessionStore.state.value, id),
+            talents = com.example.starborn.domain.leveling.CrewBuildPrototype.ownedTalents(session, id),
             accessoryPassiveId = equippedItemId(id, "accessory", equippedItems)?.let(itemCatalog::findItem)?.equipment?.passiveId,
             accessoryName = equippedItemId(id, "accessory", equippedItems)?.let(itemCatalog::findItem)?.name,
             brokenTurns = 1
         )
-        }
+    }
 
     private fun Enemy.toCombatant(
         combatantId: String = id,
@@ -3436,27 +3268,11 @@ class CombatController(
         equippedItems: Map<String, String>,
         equippedWeapons: Map<String, String>
     ): CombatWeapon? {
-        val item = resolveWeaponItemForCharacter(characterId, equippedWeapons) ?: return null
+        val item = ModEquipmentRules.equippedWeapon(characterId, equippedWeapons, itemCatalog::findItem) ?: return null
         val equipment = item.equipment ?: return null
-        if (!equipment.slot.equals("weapon", ignoreCase = true)) return null
-
         val styleKey = equipment.attackStyle?.trim()?.lowercase(Locale.getDefault())
-        val modEquipments = listOf("weapon_mod1", "weapon_mod2").mapNotNull { slot ->
-            equippedItemId(characterId, slot, equippedItems)
-                ?.let { itemId -> itemCatalog.findItem(itemId) }
-                ?.equipment
-        }
-        val element = com.example.starborn.domain.inventory.ModEquipmentRules.resolveAttackElement(
-            equipment.attackElement, modEquipments.map { it.attackElement })
-        val baseStatus = equipment.statusOnHit?.trim()?.lowercase(Locale.getDefault())
-        val baseChance = equipment.statusChance ?: 100.0
-        val modStatus = modEquipments.mapNotNull { mod ->
-            val status = mod.statusOnHit?.trim()?.lowercase(Locale.getDefault())
-            val chance = mod.statusChance ?: 100.0
-            status?.let { it to chance }
-        }.maxByOrNull { it.second }
-        val statusOnHit = baseStatus ?: modStatus?.first
-        val statusChance = if (baseStatus != null) baseChance else (modStatus?.second ?: 0.0)
+        val effects = ModEquipmentRules.weaponEffects(item, characterId, equippedItems, itemCatalog::findItem)
+        val element = effects.element?.id
         val power = equipment.attackPowerMultiplier ?: 1.0
         val minDamage = equipment.damageMin?.coerceAtLeast(0) ?: 0
         val maxDamage = equipment.damageMax?.coerceAtLeast(minDamage) ?: minDamage
@@ -3488,64 +3304,13 @@ class CombatController(
             attack = attack,
             minDamage = minDamage,
             maxDamage = maxDamage,
-            statusOnHit = statusOnHit,
-            statusChance = statusChance
+            statusOnHit = effects.status?.id,
+            statusChance = effects.status?.chance ?: 0.0
         )
     }
 
-    private fun resolveWeaponItemForCharacter(
-        characterId: String,
-        equippedWeapons: Map<String, String>
-    ): Item? {
-        val normalizedId = characterId.trim().lowercase(Locale.getDefault())
-        val expectedType = GearRules.allowedWeaponTypeFor(normalizedId)
-        fun matches(item: Item): Boolean {
-            if (!item.isWeaponItem()) return false
-            if (expectedType == null) return true
-            val weaponType = item.equipment?.weaponType?.trim()?.lowercase(Locale.getDefault())
-                ?: item.type.trim().lowercase(Locale.getDefault())
-            return weaponType == expectedType
-        }
-
-        val equippedId = equippedWeaponId(characterId, equippedWeapons)
-        val equippedItem = equippedId?.let { itemCatalog.findItem(it) }
-        if (equippedItem != null && matches(equippedItem)) return equippedItem
-
-        return null
-    }
-
-    private fun equippedWeaponId(
-        characterId: String,
-        equippedWeapons: Map<String, String>
-    ): String? {
-        val normalizedId = characterId.trim().lowercase(Locale.getDefault())
-        return equippedWeapons[normalizedId]?.trim()?.takeIf { it.isNotBlank() }
-    }
-
-    private fun equippedArmorId(
-        characterId: String,
-        equippedArmors: Map<String, String>
-    ): String? {
-        val normalizedId = characterId.trim().lowercase(Locale.getDefault())
-        return equippedArmors[normalizedId]?.trim()?.takeIf { it.isNotBlank() }
-    }
-
-    private fun equippedItemId(
-        characterId: String,
-        slotId: String,
-        equippedItems: Map<String, String>
-    ): String? {
-        val normalizedId = characterId.trim().lowercase(Locale.getDefault())
-        val normalizedSlot = slotId.trim().lowercase(Locale.getDefault())
-        val scopedKey = "$normalizedId:$normalizedSlot"
-        val scoped = equippedItems.entries.firstOrNull { (key, value) ->
-            key.equals(scopedKey, ignoreCase = true) && value.isNotBlank()
-        }?.value
-        if (!scoped.isNullOrBlank()) return scoped
-        return equippedItems.entries.firstOrNull { (key, value) ->
-            key.equals(normalizedSlot, ignoreCase = true) && value.isNotBlank()
-        }?.value
-    }
+    private fun equippedItemId(characterId: String, slotId: String, equippedItems: Map<String, String>): String? =
+        PartyCombatStats.equippedItemId(equippedItems, characterId, slotId)
 
     private fun victoryReward(): CombatReward {
         if (sessionStore.state.value.roomId == "astra_simulation_deck") {
@@ -4289,13 +4054,6 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
     sealed interface TimedWindowType {
         data class Offense(val actorId: String, val targetId: String) : TimedWindowType
         data class Defense(val targetIds: List<String>) : TimedWindowType
-    }
-
-    private fun Item.isWeaponItem(): Boolean {
-        val normalizedType = type.trim().lowercase(Locale.getDefault())
-        return normalizedType == "weapon" ||
-            GearRules.isWeaponType(normalizedType) ||
-            equipment?.slot?.equals("weapon", ignoreCase = true) == true
     }
 
     fun toggleOpMode(): Boolean {

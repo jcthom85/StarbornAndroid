@@ -67,7 +67,9 @@ class CookingRefinementTest {
         val comparisons = crafting.equipmentComparison("ergonomic_grip")
         val nova = comparisons.single { it.target.key == "nova:weapon_mod1" }
         assertEquals("power_lens_mk_i", nova.equippedItemId)
-        assertEquals(mapOf("accuracy" to 2, "focus" to -2), nova.statDeltas)
+        assertEquals(mapOf("focus" to -2), nova.statDeltas)
+        assertEquals(1.6, nova.rateDeltas.getValue("Accuracy").delta, 0.001)
+        assertEquals(1.7, nova.rateDeltas.getValue("Crit").delta, 0.001)
         assertNull(comparisons.single { it.target.key == "zeke:weapon_mod1" }.equippedItemId)
         assertNotNull(comparisons.single { it.target.key == "nova:armor_mod1" }.blockedReason)
     }
@@ -188,9 +190,34 @@ class CookingRefinementTest {
         val recipe = recipes.single { it.id == "provision_spiced_ration_cache" }
         inventory.restore(recipe.ingredients.mapValues { it.value * 3 })
         assertEquals(2, recipe.resultQuantity)
-        assertTrue(crafting.cookMeal(recipe.id, batch = 3) is CraftingOutcome.Success)
+        val outcome = crafting.cookMeal(recipe.id, batch = 3) as CraftingOutcome.Success
+        assertEquals(inventory.snapshot().getValue("ration_pack"), outcome.producedQuantity)
         assertTrue(inventory.snapshot().getValue("ration_pack") in 6..9)
         recipe.ingredients.keys.forEach { assertFalse(inventory.hasItem(it)) }
+    }
+
+    @Test fun regionalAlternativesStayHiddenUntilDiscoveredAndKeepTheirOwnCost() {
+        val primary = recipes.single { it.id == "provision_tideglass_delight" }
+        val fanfin = recipes.single { it.id == "provision_tideglass_delight_fanfin" }
+        fun find(query: String) = crafting.knownCookingDishes("meal", query, inventory::itemDisplayName)
+        fanfin.ingredients.forEach { (id, count) -> inventory.addItem(id, count) }
+        assertTrue(find("Tideglass").isEmpty())
+        assertTrue(find("Canopy Fanfin").isEmpty())
+
+        crafting.recordCookingStationVisit(requireNotNull(fanfin.discoveryRoom))
+        val dish = find("Tideglass").single()
+        assertEquals("Tideglass Skewer", dish.title)
+        assertEquals(listOf(primary, fanfin), dish.recipes)
+        assertEquals(dish, find("Canopy Fanfin").single())
+        assertEquals(fanfin, dish.chooseRecipe(null, 1, crafting::canCook))
+        assertEquals(primary, dish.chooseRecipe(primary.id, 1, crafting::canCook))
+        assertTrue(crafting.cookMeal(primary.id) is CraftingOutcome.Failure)
+        assertTrue(inventory.hasItem("canopy_fanfin"))
+        val outcome = crafting.cookMeal(fanfin.id) as CraftingOutcome.Success
+        assertEquals(primary.result, outcome.itemId)
+        assertEquals(outcome.producedQuantity, inventory.snapshot()[primary.result])
+        assertFalse(inventory.hasItem("canopy_fanfin"))
+        assertEquals(6, MealRules.buff(items.getValue(primary.result), null).accuracyBonus)
     }
 
     private fun actor(id: String, side: CombatSide, resistance: Int = 0) = Combatant(

@@ -142,7 +142,7 @@ class World2ExplorationPolishTest {
         }
         compose.onNodeWithText("Schematics").performClick()
         compose.onNodeWithText("Materials · owned / required").assertIsDisplayed()
-        compose.onNodeWithText("Synthesize").assertIsNotEnabled()
+        compose.onNodeWithText("Craft mod").assertIsNotEnabled()
         compose.onNodeWithText("Missing:", substring = true).assertIsDisplayed()
         val image = File("build/reports/desktop/screenshots/world2-polish/schematic-details.png").apply { parentFile.mkdirs() }
         ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", image)

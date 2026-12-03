@@ -106,21 +106,25 @@ class DesktopCraftingFishingFlowTest {
                         onCookAndEat = use::cookAndEat, highContrastMode = true, largeTouchTargets = true)
                 }
             } }
-            compose.onNodeWithText("Find a recipe").performScrollTo().performTextInput(recipe.name)
-            compose.onAllNodesWithText("Cook and eat one portion").onFirst().performScrollTo().performClick()
+            compose.onNodeWithText("Find a dish").performTextInput(recipe.name)
+            compose.onNodeWithTag("cooking-select-${recipe.result}").performClick()
+            compose.onNodeWithTag("cooking-option-${recipe.id}").performScrollTo().performClick()
+            compose.onNodeWithText("Cook & eat").performClick()
             compose.onNodeWithText("Replace your active meal?").assertIsDisplayed()
             capture("cooking-replacement-high-contrast", dialog = true)
             compose.onNodeWithText("Cancel").performClick()
             assertEquals(before, services.inventoryService.snapshot())
             capture("cooking-compact")
-            compose.onAllNodesWithText("Cook and eat one portion").onFirst().performScrollTo().performClick()
+            compose.onNodeWithText("Cook & eat").performClick()
             compose.onNodeWithText("Replace meal").performClick()
             val ingredient = recipe.ingredients.entries.first()
             compose.waitUntil(5000) { services.inventoryService.snapshot()[ingredient.key] == ingredient.value }
             assertTrue(services.sessionStore.state.value.activeMealBuff != null)
-            compose.onNodeWithText("At the cookfire").assertIsDisplayed()
+            compose.onNodeWithTag("cooking-result").assertIsDisplayed()
+            assertEquals("ration_pack", services.sessionStore.state.value.activeMealBuff?.recipeId)
+            assertTrue(services.inventoryService.hasItem("ration_pack"))
             compose.onNodeWithText("Done").performClick()
-            compose.onAllNodesWithText("Cook and eat one portion").onFirst().assertIsEnabled()
+            compose.onNodeWithText("Cook & eat").assertIsEnabled()
         } finally { services.close(); directory.deleteRecursively() }
     }
 
@@ -145,6 +149,7 @@ class DesktopCraftingFishingFlowTest {
             compose.waitUntil(5000) { services.inventoryService.snapshot()["salvage_lure"] == 1 }
             assertEquals((before["scrap_metal"] ?: 0) + 1, services.inventoryService.snapshot()["scrap_metal"])
             compose.onNodeWithText("Workbench").performClick()
+            compose.onNodeWithText("Manual assembly").performClick()
             compose.onNodeWithTag("station-stacked-panes").assertExists()
             compose.onNodeWithText("Find a part").assertExists()
             capture("tinkering-workbench-compact")
@@ -179,16 +184,18 @@ class DesktopCraftingFishingFlowTest {
             } }
             compose.onNodeWithTag("station-side-by-side-panes").assertExists()
             val recipe = services.craftingService.cookingRecipes.single { it.id == "provision_spiced_ration_cache" }
-            compose.onNodeWithText("Find a recipe").performScrollTo().performTextInput(recipe.name)
-            compose.onNodeWithTag("cooking-select-${recipe.id}").performScrollTo().performClick()
-            compose.onNode(hasText(recipe.name) and hasAnyAncestor(hasTestTag("cooking-recipe-details"))).assertExists()
-            compose.onNode(hasText("Ingredients consumed") and hasAnyAncestor(hasTestTag("cooking-recipe-details"))).assertExists()
-            compose.onNodeWithText("×3").performClick()
-            compose.onNodeWithText("Yield: 6 portions", substring = true).assertExists()
+            compose.onNodeWithText("Find a dish").performTextInput(recipe.name)
+            compose.onNodeWithTag("cooking-select-${recipe.result}").performClick()
+            compose.onNode(hasText("Ration Pack") and hasAnyAncestor(hasTestTag("cooking-recipe-details"))).assertExists()
+            compose.onNode(hasText("Ingredients") and hasAnyAncestor(hasTestTag("cooking-recipe-details"))).assertExists()
+            compose.onNodeWithTag("cooking-option-${recipe.id}").performScrollTo().performClick()
+            compose.onNodeWithText("×3").performScrollTo().performClick()
+            compose.onNodeWithText("Batches · 6 portions").assertExists()
             capture("cooking-wide")
             compose.runOnIdle { screenWidth = 560.dp }
             compose.onNodeWithTag("cooking-recipe-details").assertDoesNotExist()
-            compose.onNodeWithText("Yield: 6 portions", substring = true).assertExists()
+            compose.onNodeWithTag("cooking-select-${recipe.result}").performClick()
+            compose.onNodeWithText("Batches · 6 portions").performScrollTo().assertIsDisplayed()
         } finally { services.close(); directory.deleteRecursively() }
     }
 

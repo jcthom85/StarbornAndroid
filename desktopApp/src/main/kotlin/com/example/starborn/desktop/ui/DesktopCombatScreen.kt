@@ -1,5 +1,6 @@
 package com.example.starborn.desktop.ui
 
+import com.example.starborn.domain.combat.CombatElements
 import com.example.starborn.domain.environment.EnvironmentalGeometry
 
 import androidx.compose.animation.core.Animatable
@@ -894,9 +895,15 @@ private fun DesktopCombatContent(
                                                 }
                                             }
                                             Text(skill.description, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f))
-                                            val elements = skill.combatTags.orEmpty().filter { it in setOf("physical", "burn", "freeze", "shock", "acid", "source") }
-                                            if (elements.isNotEmpty()) Text("Element: " + elements.joinToString { com.example.starborn.feature.combat.presentation.weaknessLabel(it) },
-                                                color = combatElementColor(elements.first()), style = MaterialTheme.typography.labelMedium)
+                                            val (weaponElement, onHit) = runtime.weaponInfusionFor(requireNotNull(actorId))
+                                            CombatElements.skillLabel(skill, weaponElement)?.let { label ->
+                                                Text(label, color = combatElementColor(CombatElements.forSkill(skill, weaponElement)),
+                                                    style = MaterialTheme.typography.labelMedium)
+                                                onHit?.let { Text("Weapon on hit · $it", style = MaterialTheme.typography.labelSmall) }
+                                            }
+                                            CombatElements.brittleHint(skill, weaponElement, runtime.hasBrittleEnemy())?.let {
+                                                Text(it, color = Color(0xFFFFBB55), style = MaterialTheme.typography.labelSmall)
+                                            }
                                             runtime.skillUnavailableReason(requireNotNull(actorId), skill)?.takeUnless { it == "On cooldown" }?.let { reason ->
                                                 Text(reason, color = Color(0xFFFFBB55), style = MaterialTheme.typography.bodySmall)
                                             }

@@ -39,6 +39,15 @@ object CombatFormulas {
     fun critChance(focus: Int, luck: Int = 0): Double =
         BASE_CRIT + focus * CRIT_PER_FOCUS + luck * CRIT_PER_LUCK
 
+    fun accuracyRating(focus: Int, bonus: Double, multiplier: Double = 1.0): Double =
+        ((accuracy(focus) + bonus) * multiplier).coerceIn(0.0, 100.0)
+
+    fun evasionRating(agility: Int, bonus: Double): Double =
+        (evasion(agility) + bonus).coerceIn(0.0, 99.5)
+
+    fun critRating(focus: Int, luck: Int, bonus: Double): Double =
+        (critChance(focus, luck) + bonus).coerceIn(0.0, 100.0)
+
     fun generalResistance(focus: Int): Int = max(0, (focus * RES_PER_FOCUS).toInt())
 
     fun skillPotencyMultiplier(focus: Int): Double = 1.0 + focus * SKILL_FOCUS_MULT

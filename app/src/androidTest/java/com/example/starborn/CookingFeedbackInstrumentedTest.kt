@@ -1,5 +1,7 @@
 package com.example.starborn
 
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -12,6 +14,7 @@ import com.example.starborn.domain.model.Item
 import com.example.starborn.domain.session.*
 import com.example.starborn.feature.crafting.ui.CookingScreen
 import com.example.starborn.ui.theme.StarbornTheme
+import java.io.File
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -40,11 +43,18 @@ class CookingFeedbackInstrumentedTest {
         val recipe = meals.last()
         val before = inventory.snapshot()[recipe.result] ?: 0
         rule.setContent { StarbornTheme { CookingScreen(service, inventory, "Campfire", {}) } }
-        rule.onNodeWithTag("cooking-recipes").performScrollToNode(hasTestTag("cook-${recipe.id}"))
+        val dish = "cooking-select-${recipe.result}"
+        rule.onNodeWithTag("cooking-recipes").performScrollToNode(hasTestTag(dish))
+        rule.onNodeWithTag(dish).performClick()
+        rule.onNodeWithTag("cooking-option-${recipe.id}").performScrollTo().performClick()
         rule.onNodeWithTag("cook-${recipe.id}").performClick()
-        rule.onNodeWithText("At the cookfire").assertIsDisplayed()
+        rule.onNodeWithTag("cooking-result").assertIsDisplayed()
+        rule.onNodeWithText("Packed for later").assertIsDisplayed()
+        File(context.getExternalFilesDir(null), "cooking-result-android.png").outputStream().use {
+            rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
         rule.onNodeWithText("Done").assertIsDisplayed().performClick()
-        rule.onNodeWithText("At the cookfire").assertDoesNotExist()
+        rule.onNodeWithTag("cooking-result").assertDoesNotExist()
         assertTrue((inventory.snapshot()[recipe.result] ?: 0) > before)
     }
 }

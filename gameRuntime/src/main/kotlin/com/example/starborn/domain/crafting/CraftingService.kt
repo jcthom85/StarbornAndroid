@@ -1,16 +1,28 @@
 package com.example.starborn.domain.crafting
 
 import com.example.starborn.data.assets.CraftingRecipeSource
+import com.example.starborn.domain.combat.CombatElements
+import com.example.starborn.domain.combat.CombatFormulas
+import com.example.starborn.domain.combat.PartyCombatStats
+import com.example.starborn.domain.combat.StatBlock
+import com.example.starborn.domain.combat.StatusRegistry
 import com.example.starborn.domain.inventory.*
 import com.example.starborn.domain.session.GameSessionStore
 import com.example.starborn.domain.model.CookingRecipe
 import com.example.starborn.domain.model.Item
+import com.example.starborn.domain.model.Player
+import com.example.starborn.domain.model.SkillTreeNode
 import com.example.starborn.domain.model.TinkeringRecipe
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
 
 class CraftingService(
     private val craftingDataSource: CraftingRecipeSource,
     private val inventoryService: InventoryService,
-    private val sessionStore: GameSessionStore
+    private val sessionStore: GameSessionStore,
+    private val characters: () -> Map<String, Player> = { emptyMap() },
+    private val skillNodes: (Int) -> Map<String, SkillTreeNode> = { emptyMap() },
+    private val statuses: StatusRegistry = StatusRegistry()
 ) {
     companion object {
         const val FIRST_SPECIALTY_MILESTONE = "ms_cooking_first_specialty"
@@ -24,6 +36,8 @@ class CraftingService(
 
     val tinkeringRecipes: List<TinkeringRecipe> by lazy { craftingDataSource.loadTinkeringRecipes() }
     val cookingRecipes: List<CookingRecipe> by lazy { craftingDataSource.loadCookingRecipes() }
+
+    private val cachedSkillNodes = ConcurrentHashMap<Int, Map<String, SkillTreeNode>>()
 
     val sessionState get() = sessionStore.state
     fun availableChefs(): List<String> = sessionStore.state.value.let { state ->
@@ -106,60 +120,115 @@ class CraftingService(
         return MealRules.comparison(state.activeMealBuff, MealRules.buff(item, chef))
     }
 
+    fun weaponLoadoutEffects(owner: String, weaponId: String): List<String> {
+        val state = sessionStore.state.value
+        val catalog = inventoryService::catalogItem
+        val ownerId = owner.trim().lowercase()
+        val weapons = state.equippedWeapons + (ownerId to weaponId)
+        val candidate = ModEquipmentRules.equippedWeapon(ownerId, weapons, catalog) ?: return emptyList()
+        val current = ModEquipmentRules.equippedWeapon(ownerId, state.equippedWeapons, catalog)
+        val before = ModEquipmentRules.weaponEffects(current, ownerId, state.equippedItems, catalog)
+        val after = ModEquipmentRules.weaponEffects(candidate, ownerId, state.equippedItems, catalog)
+        return weaponEffectLines(before, after)
+    }
+
     fun equipmentComparison(resultId: String): List<ModSlotComparison> {
         val item = inventoryService.catalogItem(resultId) ?: return emptyList()
-        if (item.equipment?.slot != "mod") return emptyList()
+        val equipment = item.equipment?.takeIf { it.slot == "mod" } ?: return emptyList()
         val state = sessionStore.state.value
-        val modElement = item.equipment.attackElement?.trim()?.lowercase()?.takeIf(String::isNotBlank)
-        val modStatus = item.equipment.statusOnHit?.trim()?.lowercase()?.takeIf(String::isNotBlank)
+        val catalog = inventoryService::catalogItem
+        val nodes = cachedSkillNodes.computeIfAbsent(state.progressionPrototypeVersion, skillNodes)
+        val definitions = characters()
+        val sources = ModEquipmentRules.locations(state, item.id)
         return state.partyMembers.ifEmpty { listOfNotNull(state.playerId) }.flatMap { owner ->
-            val weaponItem = state.equippedWeapons[owner]?.let(inventoryService::catalogItem)
-            val weaponElement = weaponItem?.equipment?.attackElement?.trim()?.lowercase()?.takeIf(String::isNotBlank)
-            val weaponStatus = weaponItem?.equipment?.statusOnHit?.trim()?.lowercase()?.takeIf(String::isNotBlank)
+            val player = definitions[owner] ?: Player(owner, owner, 1, 0, 1, 0, 0, 0, 0, 0, emptyList(), "")
+            val weapon = ModEquipmentRules.equippedWeapon(owner, state.equippedWeapons, catalog)
+            val before = PartyCombatStats.resolve(player, state, catalog, nodes)
+            val beforeEffects = ModEquipmentRules.weaponEffects(weapon, owner, state.equippedItems, catalog)
             ModEquipmentRules.slots.map { slot ->
                 val target = ModLocation(owner, slot)
-                val previousId = state.equippedItems[target.key]
-                val previous = previousId?.let(inventoryService::catalogItem)
-                val oldStats = previous?.equipment?.statMods.orEmpty()
-                val newStats = item.equipment.statMods.orEmpty()
-                val movingFrom = ModEquipmentRules.locations(state, resultId).firstOrNull { it.characterId.equals(owner, true) && it.key != target.key }
-                val deltas = (newStats.keys + oldStats.keys).associateWith {
-                    (if (movingFrom == null || (if (movingFrom.slotId.startsWith("weapon_")) state.equippedWeapons[owner].isNullOrBlank() else state.equippedArmors[owner].isNullOrBlank())) newStats[it] ?: 0 else 0) - (oldStats[it] ?: 0)
-                }.filterValues { it != 0 }
-                val projected = state.copy(equippedItems = (state.equippedItems - listOfNotNull(movingFrom?.key)) + (target.key to resultId))
+                val previousId = PartyCombatStats.equippedItemId(state.equippedItems, owner, slot)
+                val previous = previousId?.let(catalog)
                 val blocked = ModEquipmentRules.blockedReason(state, target, item)
-                val beforeElement = ModEquipmentRules.effectiveElement(state, owner, inventoryService::catalogItem)
-                val afterElement = ModEquipmentRules.effectiveElement(projected, owner, inventoryService::catalogItem)
-                val beforeStatus = ModEquipmentRules.effectiveStatus(state, owner, inventoryService::catalogItem)
-                val afterStatus = ModEquipmentRules.effectiveStatus(projected, owner, inventoryService::catalogItem)
-                val overrideNotes = buildList {
-                    if (slot.startsWith("weapon_") && blocked == null) {
-                        if (modElement != null && afterElement != null && afterElement != modElement) {
-                            val sourceLabel = if (weaponElement != null) weaponItem?.name ?: "equipped weapon" else "Weapon mod 1"
-                            add("Element stays $afterElement ($sourceLabel takes priority)")
-                        }
-                        if (modStatus != null && afterStatus != null && afterStatus != modStatus) {
-                            val sourceLabel = if (weaponStatus != null) weaponItem?.name ?: "equipped weapon" else "other weapon mod"
-                            add("On-hit stays $afterStatus ($sourceLabel takes priority)")
-                        }
+                val movingFrom = sources.firstOrNull {
+                    it.characterId.equals(owner, true) && it.key != target.key
+                }.takeIf { blocked == null && previousId != item.id }
+                val projected = if (blocked != null || previousId == item.id) state else state.copy(
+                    equippedItems = (state.equippedItems - listOfNotNull(movingFrom?.key)) + (target.key to item.id)
+                )
+                val after = PartyCombatStats.resolve(player, projected, catalog, nodes)
+                val rateDeltas = combatRateDeltas(before, after)
+                val afterEffects = ModEquipmentRules.weaponEffects(weapon, owner, projected.equippedItems, catalog)
+                val isWeaponSlot = blocked == null && slot in ModEquipmentRules.weaponSlots
+                val weaponChanged = beforeEffects != afterEffects
+                val effectLines = if (isWeaponSlot || weaponChanged) weaponEffectLines(beforeEffects, afterEffects) else emptyList()
+                val overrideNotes = if (isWeaponSlot) buildList {
+                    val elementSource = afterEffects.element?.source
+                    if (!equipment.attackElement.isNullOrBlank() && elementSource != null && elementSource.slot != slot) {
+                        add("${elementSource.name} takes priority for weapon damage.")
                     }
-                }
+                    val statusSource = afterEffects.status?.source
+                    if (!equipment.statusOnHit.isNullOrBlank() && statusSource != null && statusSource.slot != slot) {
+                        add("${statusSource.name} takes priority for on-hit effects.")
+                    }
+                } else emptyList()
                 ModSlotComparison(
                     target = target,
                     equippedItemId = previousId,
                     equippedItemName = previous?.name,
-                    statDeltas = deltas,
-                    effectiveElementBefore = beforeElement,
-                    effectiveElementAfter = afterElement,
+                    statDeltas = combatStatDeltas(before, after),
                     blockedReason = blocked,
                     movingFrom = movingFrom,
-                    effectiveStatusBefore = beforeStatus,
-                    effectiveStatusAfter = afterStatus,
-                    overrideNote = overrideNotes.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+                    rateDeltas = rateDeltas,
+                    effectLines = effectLines,
+                    overrideNote = overrideNotes.takeIf { it.isNotEmpty() }?.joinToString(" "),
+                    accuracyCapped = after.accuracyBonus > before.accuracyBonus && "Accuracy" !in rateDeltas &&
+                        CombatFormulas.accuracyRating(after.focus, after.accuracyBonus) == 100.0
                 )
             }
         }
     }
+
+    private fun weaponEffectLines(before: WeaponEffects, after: WeaponEffects): List<String> {
+        fun statusName(id: String): String = statuses.definition(id)?.let { it.displayName ?: it.name }
+            ?: CombatElements.label(id)
+        fun change(old: String, new: String): String = if (old == new) new else "$old → $new"
+
+        return buildList {
+            add("Weapon damage · ${change(before.elementLabel(), after.elementLabel())}")
+            if (before.status != null || after.status != null) {
+                add("On hit · ${change(before.statusLabel(::statusName), after.statusLabel(::statusName))}")
+            }
+        }
+    }
+
+    private fun combatStatDeltas(before: StatBlock, after: StatBlock): Map<String, Int> = mapOf(
+        "max_hp" to after.maxHp - before.maxHp,
+        "flat_defense" to after.flatDamageReduction - before.flatDamageReduction,
+        "stability" to after.stability - before.stability,
+        "strength" to after.strength - before.strength,
+        "vitality" to after.vitality - before.vitality,
+        "agility" to after.agility - before.agility,
+        "focus" to after.focus - before.focus,
+        "luck" to after.luck - before.luck,
+        "speed" to after.speed - before.speed,
+        "status_resist" to after.statusResistance - before.statusResistance
+    ).filterValues { it != 0 }
+
+    private fun combatRateDeltas(before: StatBlock, after: StatBlock): Map<String, ModRateChange> = mapOf(
+        "Accuracy" to ModRateChange(
+            CombatFormulas.accuracyRating(before.focus, before.accuracyBonus),
+            CombatFormulas.accuracyRating(after.focus, after.accuracyBonus)
+        ),
+        "Crit" to ModRateChange(
+            CombatFormulas.critRating(before.focus, before.luck, before.critBonus),
+            CombatFormulas.critRating(after.focus, after.luck, after.critBonus)
+        ),
+        "Evasion" to ModRateChange(
+            CombatFormulas.evasionRating(before.agility, before.evasionBonus),
+            CombatFormulas.evasionRating(after.agility, after.evasionBonus)
+        )
+    ).filterValues { abs(it.delta) >= 0.005 }
 
     fun copySummary(itemId: String): String {
         val owned = inventoryService.snapshot()[itemId] ?: 0
@@ -300,7 +369,10 @@ class CraftingService(
         sessionStore.setInventory(inventoryService.snapshot())
         val bonus = if (extra > 0) " Masterwork: +$extra extra portion${if (extra == 1) "" else "s"}." else ""
         val instruction = if (snack) " Equip it in a snack slot to use its cooldown ability." else " Eat from inventory to activate Well-Fed."
-        return CraftingOutcome.Success(recipe.result, "${recipe.successMessage ?: "Prepared ${recipe.name}"} (x$total)$bonus$instruction")
+        return CraftingOutcome.Success(
+            recipe.result, "${recipe.successMessage ?: "Prepared ${recipe.name}"} (x$total)$bonus$instruction",
+            producedQuantity = total
+        )
     }
 
     fun isBatchableTinkering(recipe: TinkeringRecipe): Boolean {
@@ -393,8 +465,8 @@ class CraftingService(
         val suffix = if (batch > 1 || extra > 0) " (x$totalProduced)" else ""
         val bonusNote = if (extra > 0) " Masterwork: +$extra extra." else ""
         val milestoneSuffix = if (milestoneNotices.isNotEmpty()) " ${milestoneNotices.joinToString(" ")}" else ""
-        recipe.successMessage?.let { return CraftingOutcome.Success(addedId, "$it$suffix$bonusNote$milestoneSuffix") }
-        return CraftingOutcome.Success(addedId, "Crafted ${recipe.name}$suffix$bonusNote$milestoneSuffix")
+        val message = recipe.successMessage ?: "Crafted ${recipe.name}"
+        return CraftingOutcome.Success(addedId, "$message$suffix$bonusNote$milestoneSuffix", producedQuantity = totalProduced)
     }
 
     private val rawSalvageReturns: Map<String, Map<String, Int>> = mapOf(
@@ -536,7 +608,8 @@ sealed interface CraftingOutcome {
         override val itemId: String,
         override val message: String?,
         override val audioCue: String? = null,
-        override val fxId: String? = null
+        override val fxId: String? = null,
+        val producedQuantity: Int? = null
     ) : CraftingOutcome
     data class Failure(
         override val message: String,

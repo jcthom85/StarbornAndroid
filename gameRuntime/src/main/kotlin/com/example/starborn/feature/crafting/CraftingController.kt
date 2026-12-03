@@ -5,6 +5,8 @@ import com.example.starborn.domain.crafting.CraftingService
 import com.example.starborn.domain.crafting.MealRules
 import com.example.starborn.domain.inventory.InventoryService
 import com.example.starborn.domain.inventory.ModSlotComparison
+import com.example.starborn.domain.inventory.ModEquipResult
+import com.example.starborn.domain.inventory.ModLocation
 import com.example.starborn.domain.model.TinkeringRecipe
 import com.example.starborn.domain.session.GameSessionStore
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -51,7 +53,16 @@ data class TinkeringUiState(
     val isSeasonedGalleyUnlocked: Boolean = false,
     val activeMealSummary: String? = null,
     val provisionGuide: List<ProvisionGuideEntryUi> = emptyList(),
-    val undiscoveredProvisionCount: Int = 0
+    val undiscoveredProvisionCount: Int = 0,
+    val finishedBuild: TinkeringBuildUi? = null
+)
+
+data class TinkeringBuildUi(
+    val itemId: String,
+    val name: String,
+    val quantity: Int,
+    val detail: String?,
+    val comparisons: List<ModSlotComparison>
 )
 
 data class TinkeringRecipeUi(
@@ -98,7 +109,8 @@ data class TinkeringItemChoice(
     val name: String,
     val description: String?,
     val quantity: Int,
-    val salvage: List<String> = emptyList()
+    val salvage: List<String> = emptyList(),
+    val spareQuantity: Int = quantity
 )
 
 data class TinkeringPreview(
@@ -198,6 +210,7 @@ class CraftingController(
                 name = it.item.name,
                 description = (listOfNotNull(it.item.description) + craftingService.usesFor(it.item.id)).joinToString("\n"),
                 quantity = it.quantity,
+                spareQuantity = craftingService.availableForCraft(it.item.id),
                 salvage = craftingService.salvageFor(it.item.id).map { (id, count) ->
                     "${inventoryService.itemDisplayName(id)} x$count"
                 }
@@ -278,7 +291,10 @@ class CraftingController(
                 isSeasonedGalleyUnlocked = craftingService.isSeasonedGalleyUnlocked(),
                 activeMealSummary = activeMealLine,
                 provisionGuide = guideEntries,
-                undiscoveredProvisionCount = hiddenCookingCount
+                undiscoveredProvisionCount = hiddenCookingCount,
+                finishedBuild = it.finishedBuild?.let { build ->
+                    build.copy(comparisons = craftingService.equipmentComparison(build.itemId))
+                }
             )
         }
     }
@@ -290,6 +306,16 @@ class CraftingController(
 
     fun dismissFeedback() {
         _uiState.update { it.copy(lastMessage = null) }
+    }
+
+    fun dismissBuild() {
+        _uiState.update { it.copy(finishedBuild = null) }
+    }
+
+    fun equipBuiltMod(target: ModLocation, source: ModLocation? = null): ModEquipResult {
+        val build = _uiState.value.finishedBuild ?: return ModEquipResult.Rejected("There is no completed build to equip.")
+        val item = inventoryService.catalogItem(build.itemId) ?: return ModEquipResult.Rejected("Unknown mod.")
+        return sessionStore.tryEquipMod(target, item, source)
     }
 
     fun learnFoundSchematic(itemId: String) {
@@ -309,13 +335,23 @@ class CraftingController(
             val outcome = craftingService.craftTinkering(id, batch)
             val message = when (outcome) {
                 is CraftingOutcome.Success -> {
-                    _craftResults.emit(outcome)
-                    if (_uiState.value.bench.activeRecipeId == id) {
-                        _uiState.update { it.copy(bench = TinkeringBenchState()) }
+                    val recipe = craftingService.tinkeringRecipes.first { it.id == id }
+                    val item = inventoryService.itemDetail(outcome.itemId)
+                    val displayItem = item?.name ?: recipe.name
+                    _uiState.update { current ->
+                        current.copy(
+                            bench = if (current.bench.activeRecipeId == id) TinkeringBenchState() else current.bench,
+                            lastMessage = null,
+                            finishedBuild = TinkeringBuildUi(
+                                outcome.itemId, displayItem, outcome.producedQuantity ?: recipe.resultQuantity * batch,
+                                if (recipe.category == "repair") recipe.description else item?.equipment?.passiveText ?: item?.description,
+                                craftingService.equipmentComparison(outcome.itemId)
+                            )
+                        )
                     }
+                    _craftResults.emit(outcome)
                     craftingService.learnSchematic(id)
                     sessionStore.setInventory(inventoryService.snapshot())
-                    val displayItem = inventoryService.itemDetail(outcome.itemId)?.name ?: outcome.itemId.replace('_', ' ')
                     outcome.message ?: "Crafted $displayItem."
                 }
                 is CraftingOutcome.Failure -> outcome.message

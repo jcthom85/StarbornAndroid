@@ -143,6 +143,31 @@ class AbilityRowInstrumentedTest {
         )
     }
 
+    @Test fun inheritedElementAndBrittlePayoffAreVisibleBeforeUse() {
+        val weaponElement = mutableStateOf<String?>(null)
+        val kick = Skill("nova_hydraulic_kick", "Hydraulic Kick", "nova", "active",
+            basePower = 30, cooldown = 2, description = "A powered kick.", scaling = "agility")
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.width(310.dp)) {
+                    AbilityRow(
+                        skill = kick, cooldownRemaining = 0, canUse = true, unavailableReason = null,
+                        highlighted = false, infusedElement = weaponElement.value, brittleEnemy = true,
+                        accent = Color.Cyan, border = Color.Cyan, highContrastMode = false,
+                        onDetails = {}, onUse = {}
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("PHYSICAL").assertIsDisplayed()
+        compose.onNodeWithText("+50% damage against Brittle targets").assertIsDisplayed()
+        compose.runOnIdle { weaponElement.value = "shock" }
+        compose.onNodeWithText("SHOCK").assertIsDisplayed()
+        compose.onNodeWithText("Weapon element", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Brittle rewards Physical hits").assertIsDisplayed()
+        compose.onNodeWithText("Use").assertIsEnabled()
+    }
+
     @Test fun novaLinkCardRetainsHealsPartyAndRegenLabel() {
         val link = Skill(
             id = "nova_link",

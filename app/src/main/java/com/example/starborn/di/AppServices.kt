@@ -131,9 +131,15 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
             isTestSession -> "debug-test-session/datastore"
             else -> "datastore"
         }))
-    val craftingService = CraftingService(craftingDataSource, inventoryService, sessionStore)
     val events: List<GameEvent> = eventDataSource.loadEvents()
     val statusRegistry = StatusRegistry(worldDataSource.loadStatuses())
+    private val modCharacters by lazy { worldDataSource.loadCharacters().associateBy { it.id } }
+    val craftingService = CraftingService(
+        craftingDataSource, inventoryService, sessionStore,
+        characters = { modCharacters },
+        skillNodes = worldDataSource::loadSkillNodes,
+        statuses = statusRegistry
+    )
     val combatEngine = CombatEngine(statusRegistry = statusRegistry)
     val encounterCoordinator = EncounterCoordinator()
     val levelingManager = LevelingManager(worldDataSource.loadLevelingData() ?: LevelingData())

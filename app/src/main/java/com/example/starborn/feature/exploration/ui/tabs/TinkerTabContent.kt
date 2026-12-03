@@ -1,5 +1,7 @@
 package com.example.starborn.feature.exploration.ui.tabs
 
+import com.example.starborn.ui.tinkering.TinkeringBuildReveal
+import com.example.starborn.ui.tinkering.TinkeringJobs
 import com.example.starborn.ui.components.maestroTag
 
 import com.example.starborn.feature.crafting.ui.ModComparisonPanel
@@ -78,6 +80,7 @@ fun TinkerTabContent(
 ) {
     val state by craftingViewModel.uiState.collectAsState()
     var mode by rememberSaveable { mutableStateOf(TinkerTabMode.WORKBENCH) }
+    var manual by rememberSaveable { mutableStateOf(false) }
     var activeSlot by remember { mutableStateOf(ActiveBenchSlot.BASE) }
     val shownTutorialSteps = remember { mutableSetOf<TinkeringTutorialStep>() }
     val musicSession = LocalTinkeringMusicSession.current
@@ -98,6 +101,7 @@ fun TinkerTabContent(
             val step = state.tutorialStep
             if (step != null && !shownTutorialSteps.contains(step)) {
                 shownTutorialSteps.add(step)
+                onTutorialStepChanged?.invoke(step)
             }
         }
     }
@@ -152,7 +156,12 @@ fun TinkerTabContent(
                 )
             }
 
-            state.lastMessage?.let { message ->
+            state.finishedBuild?.let { build ->
+                TinkeringBuildReveal(build, craftingViewModel.runtime::dismissBuild, craftingViewModel.runtime::equipBuiltMod, onPlayAudio) { id, artModifier ->
+                    Image(rememberItemIconPainter(id, fallbackType = "component"), null, artModifier)
+                }
+            }
+            state.lastMessage?.takeIf { state.finishedBuild == null }?.let { message ->
                 Surface(color = FieldMenuDesign.elevatedPanel, shape = RoundedCornerShape(12.dp)) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(message, Modifier.weight(1f).maestroTag("crafting-feedback").semantics { liveRegion = LiveRegionMode.Polite },
@@ -181,7 +190,10 @@ fun TinkerTabContent(
             }
             when (mode) {
                 TinkerTabMode.WORKBENCH -> {
-                    WorkbenchTerminalView(
+                    TinkeringJobs(state, manual, { manual = !manual }, { mode = TinkerTabMode.SCHEMATICS }, { craftingViewModel.craft(it) }, compare = { ModComparisonPanel(it) }) { id, artModifier ->
+                        Image(rememberItemIconPainter(id, fallbackType = "component"), null, artModifier)
+                    }
+                    if (manual || state.isTutorialActive) WorkbenchTerminalView(
                         bench = state.bench,
                         inventory = state.inventory,
                         learnedRecipes = state.learnedRecipes,
@@ -261,6 +273,7 @@ fun TinkerTabContent(
                         onLoadRecipe = { recipeId ->
                             craftingViewModel.autoFill(recipeId)
                             activeSlot = ActiveBenchSlot.BASE
+                            manual = true
                             mode = TinkerTabMode.WORKBENCH
                         },
                         onCraftDirect = { recipeId ->
@@ -1486,7 +1499,7 @@ fun TinkeringTutorialOverlay(
                 Text(if (step == TinkeringTutorialStep.COMPLETE) "Complete" else "Step ${step.ordinal + 1} of 3", style = MaterialTheme.typography.labelSmall)
             }
             if (step == TinkeringTutorialStep.SLOT_BASE) Text("Repair the Cryo-Inductor", style = MaterialTheme.typography.titleSmall)
-            Text(com.example.starborn.feature.crafting.tinkeringTutorialInstruction(step, "Synthesize"), style = MaterialTheme.typography.bodyMedium)
+            Text(com.example.starborn.feature.crafting.tinkeringTutorialInstruction(step), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

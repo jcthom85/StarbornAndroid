@@ -11,7 +11,7 @@ import com.example.starborn.core.platform.DesktopAssetProvider
 import com.example.starborn.desktop.ui.*
 import com.example.starborn.domain.audio.AudioCommand
 import com.example.starborn.domain.audio.AudioCueType
-import com.example.starborn.domain.model.CookingRecipe
+import com.example.starborn.domain.crafting.knownCookingDishes
 import com.example.starborn.feature.exploration.presentation.AstraArcadeStatusUi
 import com.example.starborn.feature.exploration.viewmodel.*
 import com.example.starborn.navigation.CombatResultPayload
@@ -297,14 +297,8 @@ class DesktopQualityElevationTest {
     @Test
     fun phase5_cookingStationRendersChefPortraitsAndRecipeIcons() = withServices { services ->
         services.startNewGame()
-        val sortedMeals = services.craftingService.cookingRecipes
-            .filter { it.category == "meal" }
-            .sortedWith(
-                compareByDescending<CookingRecipe> { services.craftingService.canCook(it) }
-                    .thenByDescending { services.craftingService.isRecipeRelevant(it) }
-            )
-        val visibleMeals = sortedMeals.filter { services.craftingService.isRecipeRelevant(it) }.ifEmpty { sortedMeals }
-        val autoSelected = visibleMeals.first()
+        val dish = services.craftingService.knownCookingDishes("meal", "", services.inventoryService::itemDisplayName).first()
+        val autoSelected = dish.chooseRecipe(null, 1, services.craftingService::canCook)
         compose.setContent {
             DesktopStarbornTheme(services) {
                 Box(Modifier.size(1100.dp, 760.dp)) {
@@ -322,7 +316,7 @@ class DesktopQualityElevationTest {
         val firstChef = services.craftingService.availableChefs().first()
         compose.onNodeWithTag("cooking-chef-portrait-$firstChef", useUnmergedTree = true).assertExists()
         assertTrue("Starter meal should be discovered", services.craftingService.isRecipeDiscovered(autoSelected))
-        compose.onNodeWithTag("cooking-detail-icon-${autoSelected.id}", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("cooking-detail-icon-${dish.result}", useUnmergedTree = true).assertExists()
         val firstIngredient = autoSelected.ingredients.keys.first()
         compose.onNodeWithTag("cooking-ingredient-icon-$firstIngredient", useUnmergedTree = true).assertExists()
     }

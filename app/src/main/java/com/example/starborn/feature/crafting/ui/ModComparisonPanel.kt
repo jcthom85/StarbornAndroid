@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.starborn.domain.crafting.MealRules
 import com.example.starborn.domain.inventory.ModSlotComparison
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 
@@ -146,60 +145,59 @@ fun ModComparisonPanel(comparisons: List<ModSlotComparison>) {
                 )
             }
 
-            // Stat Delta Pills
-            if (selected.statDeltas.isEmpty()) {
-                Text(
-                    text = "No change to party stats",
-                    color = FieldMenuDesign.textMuted,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            } else {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    selected.statDeltas.entries.forEach { (stat, delta) ->
-                        val positive = delta > 0
-                        val pillColor = if (positive) FieldMenuDesign.mint else FieldMenuDesign.coral
-                        val arrow = if (positive) "▲" else "▼"
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = pillColor.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, pillColor.copy(alpha = 0.55f))
-                        ) {
-                            Text(
-                                text = "${MealRules.bonusLabel(stat, delta)} $arrow",
-                                color = pillColor,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (selected.effectiveElementBefore != selected.effectiveElementAfter) {
-                Text(
-                    text = "Weapon attack element: ${selected.effectiveElementBefore ?: "None"} → ${selected.effectiveElementAfter ?: "None"}",
-                    color = FieldMenuDesign.cyan,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
-                )
-            }
-            if (selected.effectiveStatusBefore != selected.effectiveStatusAfter) {
-                Text(
-                    text = "Weapon on-hit status: ${selected.effectiveStatusBefore ?: "None"} → ${selected.effectiveStatusAfter ?: "None"}",
-                    color = FieldMenuDesign.cyan,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
-                )
-            }
-            selected.overrideNote?.let { note ->
-                Text(
-                    text = note,
-                    color = FieldMenuDesign.gold,
-                    style = MaterialTheme.typography.labelSmall
-                )
-            }
+            ModCombatChanges(selected)
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ModCombatChanges(selected: ModSlotComparison, showNoChange: Boolean = true) {
+    selected.blockedReason?.let {
+        Text(it, color = FieldMenuDesign.gold, style = MaterialTheme.typography.bodySmall)
+        return
+    }
+    val changes = selected.statChanges
+    if (showNoChange && changes.isEmpty() && !selected.accuracyCapped && selected.effectLines.isEmpty()) {
+        Text("No combat stat change", color = FieldMenuDesign.textMuted, style = MaterialTheme.typography.bodySmall)
+    }
+    if (changes.isNotEmpty()) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            changes.forEach { (label, positive) ->
+                val pillColor = if (positive) FieldMenuDesign.mint else FieldMenuDesign.coral
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = pillColor.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, pillColor.copy(alpha = 0.55f))
+                ) {
+                    Text(
+                        text = label,
+                        color = pillColor,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                    )
+                }
+            }
+        }
+    }
+    if (selected.accuracyCapped) {
+        Text("Accuracy stays at 100% before enemy evasion", color = FieldMenuDesign.textMuted, style = MaterialTheme.typography.labelSmall)
+    }
+    selected.effectLines.forEach { line ->
+        Text(
+            text = line,
+            color = FieldMenuDesign.cyan,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)
+        )
+    }
+    selected.overrideNote?.let { note ->
+        Text(
+            text = note,
+            color = FieldMenuDesign.gold,
+            style = MaterialTheme.typography.labelSmall
+        )
+    }
+}

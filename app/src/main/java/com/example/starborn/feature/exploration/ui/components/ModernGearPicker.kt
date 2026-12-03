@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.starborn.domain.inventory.ModSlotComparison
+import com.example.starborn.feature.crafting.ui.ModCombatChanges
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuHighContrast
 import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuLargeTargets
@@ -48,7 +50,9 @@ internal fun ModernGearPicker(
     equippedId: String?,
     onSelect: (String?) -> Unit,
     onDismiss: () -> Unit,
-    onUnequip: (() -> Unit)? = null
+    onUnequip: (() -> Unit)? = null,
+    compareMod: ((String) -> ModSlotComparison?)? = null,
+    weaponEffects: ((String) -> List<String>)? = null
 ) {
     val highContrast = LocalFieldMenuHighContrast.current
     val largeTargets = LocalFieldMenuLargeTargets.current
@@ -229,7 +233,11 @@ internal fun ModernGearPicker(
                                     label = "gearInspectorDeck"
                                 ) { item ->
                                     val itemIsEquipped = item.id.equals(equippedId, ignoreCase = true)
-                                    val chips = remember(item) { buildItemStatChips(item) }
+                                    val comparison = compareMod?.invoke(item.id)
+                                    val resolvedEffects = weaponEffects?.invoke(item.id).orEmpty()
+                                    val chips = remember(item, resolvedEffects.isNotEmpty()) {
+                                        buildItemStatChips(item, showWeaponEffects = resolvedEffects.isEmpty())
+                                    }
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -356,7 +364,9 @@ internal fun ModernGearPicker(
                                             }
                                         }
 
-                                        if (chips.isNotEmpty()) {
+                                        if (comparison != null) {
+                                            ModCombatChanges(comparison, showNoChange = !itemIsEquipped)
+                                        } else if (chips.isNotEmpty()) {
                                             FlowRow(
                                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -382,7 +392,11 @@ internal fun ModernGearPicker(
                                             }
                                         }
 
-                                        if (!itemIsEquipped && item.equipment != null && current?.equipment != null) {
+                                        resolvedEffects.forEach {
+                                            Text(it, color = FieldMenuDesign.cyan, style = MaterialTheme.typography.labelSmall)
+                                        }
+
+                                        if (comparison == null && !itemIsEquipped && item.equipment != null && current?.equipment != null) {
                                             EquipmentComparison(
                                                 candidate = item.equipment,
                                                 current = current.equipment,
@@ -563,20 +577,20 @@ internal fun ModernGearPicker(
     }
 }
 
-private fun buildItemStatChips(item: InventoryPreviewItemUi): List<Pair<String, Color>> = buildList {
+private fun buildItemStatChips(item: InventoryPreviewItemUi, showWeaponEffects: Boolean = true): List<Pair<String, Color>> = buildList {
     val gear = item.equipment
     if (gear != null) {
         gear.damageMin?.let { min -> add("DMG $min–${gear.damageMax ?: min}" to FieldMenuDesign.coral) }
         gear.defense?.let { add("DEF +$it" to FieldMenuDesign.cyan) }
         gear.hpBonus?.let { add("HP +$it" to FieldMenuDesign.mint) }
-        gear.attackElement?.let { add(equipmentLabel(it) to FieldMenuDesign.ember) }
+        if (showWeaponEffects) gear.attackElement?.let { add(equipmentLabel(it) to FieldMenuDesign.ember) }
         gear.attackStyle?.let { add(equipmentAttackStyle(it) to FieldMenuDesign.cyan) }
         gear.attackPowerMultiplier?.let { add("${equipmentNumber(it)}× Power" to FieldMenuDesign.gold) }
         gear.attackChargeTurns?.let { add("${it}T Charge" to FieldMenuDesign.ember) }
         gear.attackSplashMultiplier?.let { add("Splash ${equipmentPercent(it)}" to FieldMenuDesign.ember) }
         gear.accuracy?.let { add("ACC ${if (it > 0) "+" else ""}${equipmentNumber(it)}" to FieldMenuDesign.text) }
         gear.critRate?.let { add("CRIT ${equipmentPercent(it)}" to FieldMenuDesign.gold) }
-        gear.statusOnHit?.let { status ->
+        if (showWeaponEffects) gear.statusOnHit?.let { status ->
             val pct = gear.statusChance?.let { " ${equipmentPercent(it)}" }.orEmpty()
             add("${equipmentLabel(status)}$pct" to FieldMenuDesign.ember)
         }

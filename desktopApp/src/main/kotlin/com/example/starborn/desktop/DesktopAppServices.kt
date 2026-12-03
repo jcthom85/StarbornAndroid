@@ -119,9 +119,14 @@ class DesktopAppServices(
         startSession("desktop_app_launch")
     }
 
-    val craftingService = CraftingService(craftingDataSource, inventoryService, sessionStore)
     val events: List<GameEvent> = eventDataSource.loadEvents()
     val statusRegistry = StatusRegistry(worldDataSource.loadStatuses())
+    val craftingService = CraftingService(
+        craftingDataSource, inventoryService, sessionStore,
+        characters = { characterDefinitions },
+        skillNodes = worldDataSource::loadSkillNodes,
+        statuses = statusRegistry
+    )
     private val schematicNames by lazy { craftingDataSource.loadTinkeringRecipes().associate { it.id to it.name } }
     fun contentName(id: String): String = statusRegistry.definition(id)?.let { it.displayName ?: it.name }
         ?: schematicNames[id] ?: itemRepository.findItem(id)?.name ?: id

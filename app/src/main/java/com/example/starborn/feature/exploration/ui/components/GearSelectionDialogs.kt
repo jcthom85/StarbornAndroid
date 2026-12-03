@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.starborn.domain.inventory.ModSlotComparison
+import com.example.starborn.feature.crafting.ui.ModCombatChanges
 import com.example.starborn.domain.model.itemIconAssetPath
 import com.example.starborn.feature.exploration.ui.menu.LocalModernFieldMenu
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
@@ -45,10 +47,11 @@ fun GearSelectionDialog(
     borderColor: Color,
     onSelect: (String?) -> Unit,
     onUnequip: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    compareMod: ((String) -> ModSlotComparison?)? = null
 ) {
     if (LocalModernFieldMenu.current) {
-        ModernGearPicker(characterName, slotLabel, options, equippedId, onSelect, onDismiss, onUnequip)
+        ModernGearPicker(characterName, slotLabel, options, equippedId, onSelect, onDismiss, onUnequip, compareMod)
         return
     }
     val equippedNormalized = remember(equippedId) { equippedId?.lowercase(Locale.getDefault()).orEmpty() }
@@ -214,7 +217,10 @@ fun GearSelectionDialog(
                                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
                                             color = accentColor.copy(alpha = 0.75f)
                                         )
-                                        if (!isEquipped) {
+                                        val comparison = compareMod?.invoke(option.id)
+                                        if (comparison != null) {
+                                            ModCombatChanges(comparison, showNoChange = !isEquipped)
+                                        } else if (!isEquipped) {
                                             val current = options.firstOrNull { it.id.equals(equippedId, true) }
                                             EquipmentComparison(option.equipment, current?.equipment,
                                                 current?.name ?: equippedId?.takeIf { it.isNotBlank() })

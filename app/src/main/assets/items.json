@@ -1979,7 +1979,7 @@
   {
     "id": "ergonomic_grip",
     "name": "Ergonomic Grip",
-    "description": "A fitted grip that steadies your aim.",
+    "description": "A fitted grip that steadies aim and helps land critical hits.",
     "type": "mod",
     "value": 30,
     "buy_price": 60,
@@ -1987,7 +1987,8 @@
     "equipment": {
       "slot": "mod",
       "stat_mods": {
-        "accuracy": 2
+        "accuracy": 2,
+        "crit_rate": 2
       }
     }
   },
@@ -2737,7 +2738,7 @@
   {
     "id": "bulwark_layer",
     "name": "Bulwark Layer",
-    "description": "Dense weave that absorbs the first hit.",
+    "description": "Dense weave that cuts incoming damage and raises max HP.",
     "type": "mod",
     "value": 260,
     "buy_price": 520,
@@ -2863,7 +2864,7 @@
   {
     "id": "relic_mod_thermal_aegis",
     "name": "Thermal Aegis Plating",
-    "description": "Ancient foundry weave radiating counter-thermal fields to absorb punishing kinetic and heat impacts.",
+    "description": "Foundry plating that cuts incoming damage and adds a reserve of max HP.",
     "type": "mod",
     "value": 480,
     "buy_price": 960,

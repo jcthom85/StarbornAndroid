@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.starborn.R
+import com.example.starborn.domain.inventory.ModSlotComparison
 import com.example.starborn.domain.inventory.GearRules
 import com.example.starborn.domain.model.Equipment
 import com.example.starborn.domain.model.Item
@@ -107,6 +108,8 @@ fun InventoryTabContent(
     onUseConsumable: (InventoryPreviewItemUi) -> Unit,
     onShowItemDetails: (InventoryPreviewItemUi) -> Unit,
     creditsLabel: String,
+    compareMod: ((String) -> List<ModSlotComparison>)? = null,
+    weaponLoadoutEffects: ((String, String) -> List<String>)? = null,
     isGearTutorialActive: Boolean = false
 ) {
     var page by rememberSaveable {
@@ -283,6 +286,8 @@ fun InventoryTabContent(
                 resolveWeaponItem = resolveWeaponItem,
                 onEquipArmor = onEquipArmor,
                 resolveArmorItem = resolveArmorItem,
+                compareMod = compareMod,
+                weaponLoadoutEffects = weaponLoadoutEffects,
                 isGearTutorialActive = isGearTutorialActive
             )
             InventoryCarouselPage.KEY_ITEMS -> InventoryItemsPreview(
@@ -1039,6 +1044,8 @@ internal fun InventoryEquipmentPreview(
     resolveWeaponItem: (String) -> Item?,
     onEquipArmor: (String, String?) -> Unit,
     resolveArmorItem: (String) -> Item?,
+    compareMod: ((String) -> List<ModSlotComparison>)? = null,
+    weaponLoadoutEffects: ((String, String) -> List<String>)? = null,
     isGearTutorialActive: Boolean = false
 ) {
     var gearPicker by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -1300,6 +1307,7 @@ internal fun InventoryEquipmentPreview(
                 characterName = characterName,
                 weapons = weaponItemsForCharacter,
                 equippedWeaponId = equippedId,
+                weaponEffects = { weaponId -> weaponLoadoutEffects?.invoke(characterId, weaponId).orEmpty() },
                 accentColor = accentColor,
                 borderColor = borderColor,
                 onSelect = { selection ->
@@ -1360,6 +1368,7 @@ internal fun InventoryEquipmentPreview(
                 val equippedCount = equippedItems.values.count { it == option.id }
                 option.copy(description = "Owned: ${option.quantity} - Equipped: $equippedCount - Available: ${(option.quantity - equippedCount).coerceAtLeast(0)}\n${option.description.orEmpty()}")
             },
+            compareMod = { itemId -> compareMod?.invoke(itemId)?.firstOrNull { it.target.key == equippedKey } },
             equippedId = equippedId,
             accentColor = accentColor,
             borderColor = borderColor,
@@ -1714,6 +1723,7 @@ private fun WeaponSelectionDialog(
     characterName: String,
     weapons: List<Item>,
     equippedWeaponId: String?,
+    weaponEffects: (String) -> List<String>,
     accentColor: Color,
     borderColor: Color,
     onSelect: (String?) -> Unit,
@@ -1722,7 +1732,7 @@ private fun WeaponSelectionDialog(
     if (LocalModernFieldMenu.current) {
         ModernGearPicker(characterName, "Weapon", weapons.map {
             InventoryPreviewItemUi(it.id, it.name, 1, it.type, it.description, it.effect, it.equipment)
-        }, equippedWeaponId, onSelect, onDismiss, onUnequip = { onSelect(null) })
+        }, equippedWeaponId, onSelect, onDismiss, onUnequip = { onSelect(null) }, weaponEffects = weaponEffects)
         return
     }
     val equippedNormalized = remember(equippedWeaponId) { equippedWeaponId?.lowercase(Locale.getDefault()).orEmpty() }
@@ -1806,6 +1816,7 @@ private fun WeaponSelectionDialog(
                                     weapon = weapon,
                                     currentItem = weapons.firstOrNull { it.id.equals(equippedWeaponId, true) },
                                     isEquipped = isEquipped,
+                                    weaponEffects = weaponEffects(weapon.id),
                                     accentColor = accentColor,
                                     borderColor = borderColor,
                                     onSelect = { onSelect(weapon.id.takeUnless { isEquipped }) }
@@ -1934,12 +1945,15 @@ private fun WeaponFeatureCard(
     weapon: Item,
     currentItem: Item?,
     isEquipped: Boolean,
+    weaponEffects: List<String>,
     accentColor: Color,
     borderColor: Color,
     onSelect: () -> Unit
 ) {
     val iconRes = remember(weapon.id) { weaponIconRes(weapon) }
-    val abilities = remember(weapon.id) { weaponAbilityLines(weapon) }
+    val abilities = remember(weapon.id, weaponEffects.isEmpty()) {
+        weaponAbilityLines(weapon).filterNot { weaponEffects.isNotEmpty() && (it.startsWith("Element:") || it.startsWith("Status:")) }
+    }
     val description = weapon.description?.takeIf { it.isNotBlank() } ?: "No description available."
     val shape = RoundedCornerShape(22.dp)
     val background = if (LocalModernFieldMenu.current) { if (isEquipped) FieldMenuDesign.elevatedPanel else FieldMenuDesign.panel } else if (isEquipped) accentColor.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.05f)
@@ -2006,6 +2020,7 @@ private fun WeaponFeatureCard(
                     color = Color.White.copy(alpha = 0.8f)
                 )
                 if (!isEquipped) EquipmentComparison(weapon.equipment, currentItem?.equipment, currentItem?.name)
+                weaponEffects.forEach { Text(it, color = accentColor, style = MaterialTheme.typography.labelSmall) }
                 HorizontalDivider(color = borderColor.copy(alpha = 0.4f))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(

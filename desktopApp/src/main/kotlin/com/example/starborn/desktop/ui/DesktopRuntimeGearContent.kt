@@ -54,19 +54,34 @@ internal fun DesktopRuntimeGearContent(services: DesktopAppServices, characterId
     val slotUnlocked = slotBlockedReason == null
     val owned = (inventory.map { it.item.id } + listOfNotNull(equipped))
         .distinct().mapNotNull(catalog::get).filter {
-            (if (mod) it.type == "mod" || it.equipment?.slot == "mod" else GearRules.matchesSlot(it.equipment, slot, character, it.type)) && it.name.contains(search, true)
+            (if (mod) {
+                (it.type == "mod" || it.equipment?.slot == "mod") && ModEquipmentRules.slotCompatibilityError(slot, it) == null
+            } else GearRules.matchesSlot(it.equipment, slot, character, it.type)) && it.name.contains(search, true)
         }.sortedBy { it.name }
     val selected = owned.firstOrNull { it.id == selection } ?: owned.firstOrNull { it.id == equipped } ?: owned.firstOrNull()
+    val modComparison = if (mod && selected != null) {
+        remember(session, slot, selected.id) {
+            services.craftingService.equipmentComparison(selected.id).firstOrNull { it.target == ModLocation(character, slot) }
+        }
+    } else null
+    val weaponEffects = if (slot == "weapon" && selected != null) {
+        remember(session, character, selected.id) { services.craftingService.weaponLoadoutEffects(character, selected.id) }
+    } else emptyList()
     var detailsOpen by remember { mutableStateOf(false) }
     if (detailsOpen && selected != null) AlertDialog(
         onDismissRequest = { detailsOpen = false }, title = { Text(selected.name) },
         text = { Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             selected.description?.let { Text(it) }
-            Text("Equipment effects", color = FieldMenuDesign.gold)
-            ItemDetails.lines(selected, services::contentName).forEach { Text(it) }
-            equipped?.let { catalog[it] }?.let { current ->
-                Text("Currently equipped: ${current.name}", color = FieldMenuDesign.gold)
-                ItemDetails.lines(current, services::contentName).forEach { Text(it) }
+            weaponEffects.forEach { Text(it, color = FieldMenuDesign.cyan) }
+            if (modComparison != null) {
+                DesktopModCombatChanges(modComparison)
+            } else {
+                Text("Equipment effects", color = FieldMenuDesign.gold)
+                ItemDetails.lines(selected, services::contentName).forEach { Text(it) }
+                equipped?.let { catalog[it] }?.let { current ->
+                    Text("Currently equipped: ${current.name}", color = FieldMenuDesign.gold)
+                    ItemDetails.lines(current, services::contentName).forEach { Text(it) }
+                }
             }
         } }, confirmButton = { TextButton(onClick = { detailsOpen = false }) { Text("Close") } })
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -187,28 +202,33 @@ internal fun DesktopRuntimeGearContent(services: DesktopAppServices, characterId
                             DesktopMenuItemArt(services, item, Modifier.size(if (short) 48.dp else 80.dp))
                             Text(item.name, style = MaterialTheme.typography.titleLarge, color = FieldMenuDesign.gold)
                             item.description?.let { Text(it) }
+                            weaponEffects.forEach { Text(it, color = FieldMenuDesign.cyan, style = MaterialTheme.typography.bodySmall) }
                             val current = equipped?.let { catalog[it]?.equipment }
                             val candidate = item.equipment
                             HorizontalDivider()
                             Text("Compared with ${equipped?.let { catalog[it]?.name } ?: "empty slot"}", style = MaterialTheme.typography.labelLarge)
-                            Text("Equipment effects (before character bonuses)", style = MaterialTheme.typography.bodySmall, color = FieldMenuDesign.textMuted)
-                            candidate?.damageMin?.let { minimum ->
-                                Text("Damage: $minimum-${candidate.damageMax ?: minimum}", color = FieldMenuDesign.gold)
-                                current?.damageMin?.let { old -> Text("Currently: $old-${current.damageMax ?: old}", color = FieldMenuDesign.textMuted, style = MaterialTheme.typography.bodySmall) }
-                            }
-                            DesktopGearComparison("Defense", candidate?.defense?.toDouble(), current?.defense?.toDouble(), additive = true)
-                            DesktopGearComparison("HP bonus", candidate?.hpBonus?.toDouble(), current?.hpBonus?.toDouble(), additive = true)
-                            DesktopGearComparison("Accuracy", candidate?.accuracy, current?.accuracy, percent = true)
-                            DesktopGearComparison("Critical chance", candidate?.critRate, current?.critRate, percent = true)
-                            (candidate?.statMods.orEmpty().keys + current?.statMods.orEmpty().keys).distinct().forEach { stat ->
-                                DesktopGearComparison(services.contentName(stat), candidate?.statMods?.get(stat)?.toDouble(), current?.statMods?.get(stat)?.toDouble(), additive = true)
-                            }
-                            Text("Features", style = MaterialTheme.typography.titleSmall, color = FieldMenuDesign.gold)
-                            Text("Candidate", style = MaterialTheme.typography.labelMedium)
-                            ItemDetails.lines(item, services::contentName).filterNot { it.startsWith("Damage:") || it.startsWith("Defense:") || it.startsWith("HP bonus:") || it.startsWith("Accuracy:") || it.startsWith("Critical chance:") }.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
-                            equipped?.let { catalog[it] }?.takeIf { it.id != item.id }?.let { existing ->
-                                Text("Currently equipped", style = MaterialTheme.typography.labelMedium)
-                                ItemDetails.lines(existing, services::contentName).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = FieldMenuDesign.textMuted) }
+                            if (modComparison != null) {
+                                DesktopModCombatChanges(modComparison)
+                            } else {
+                                Text("Equipment effects (before character bonuses)", style = MaterialTheme.typography.bodySmall, color = FieldMenuDesign.textMuted)
+                                candidate?.damageMin?.let { minimum ->
+                                    Text("Damage: $minimum-${candidate.damageMax ?: minimum}", color = FieldMenuDesign.gold)
+                                    current?.damageMin?.let { old -> Text("Currently: $old-${current.damageMax ?: old}", color = FieldMenuDesign.textMuted, style = MaterialTheme.typography.bodySmall) }
+                                }
+                                DesktopGearComparison("Defense", candidate?.defense?.toDouble(), current?.defense?.toDouble(), additive = true)
+                                DesktopGearComparison("HP bonus", candidate?.hpBonus?.toDouble(), current?.hpBonus?.toDouble(), additive = true)
+                                DesktopGearComparison("Accuracy", candidate?.accuracy, current?.accuracy, percent = true)
+                                DesktopGearComparison("Critical chance", candidate?.critRate, current?.critRate, percent = true)
+                                (candidate?.statMods.orEmpty().keys + current?.statMods.orEmpty().keys).distinct().forEach { stat ->
+                                    DesktopGearComparison(services.contentName(stat), candidate?.statMods?.get(stat)?.toDouble(), current?.statMods?.get(stat)?.toDouble(), additive = true)
+                                }
+                                Text("Features", style = MaterialTheme.typography.titleSmall, color = FieldMenuDesign.gold)
+                                Text("Candidate", style = MaterialTheme.typography.labelMedium)
+                                ItemDetails.lines(item, services::contentName).filterNot { it.startsWith("Damage:") || it.startsWith("Defense:") || it.startsWith("HP bonus:") || it.startsWith("Accuracy:") || it.startsWith("Critical chance:") }.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                                equipped?.let { catalog[it] }?.takeIf { it.id != item.id }?.let { existing ->
+                                    Text("Currently equipped", style = MaterialTheme.typography.labelMedium)
+                                    ItemDetails.lines(existing, services::contentName).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = FieldMenuDesign.textMuted) }
+                                }
                             }
                         }
                             val unlocked = if (slot == "weapon" || slot == "armor") com.example.starborn.domain.inventory.BaseEquipmentRules.canEquip(

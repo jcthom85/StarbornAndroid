@@ -50,15 +50,16 @@ class DesktopPolishGateTest {
                     DesktopCookingScreen(services.craftingService, services.inventoryService, "Campfire", {})
                 }
             } }
-            val target = if (wide) "cooking-select-${recipe.id}" else "cook-${recipe.id}"
-            compose.onNodeWithTag("cooking-recipe-browser").performScrollToNode(hasTestTag(target))
-            if (wide) compose.onNodeWithTag(target).performClick()
-            compose.onNodeWithTag("cook-${recipe.id}").performScrollTo().performClick()
-            compose.onNodeWithText("At the cookfire").assertIsDisplayed()
-            compose.onAllNodesWithText("Eat from inventory to activate Well-Fed.", substring = true).assertCountEquals(1)
+            val target = "cooking-select-${recipe.result}"
+            compose.onNodeWithTag("cooking-recipes").performScrollToNode(hasTestTag(target))
+            compose.onNodeWithTag(target).performClick()
+            compose.onNodeWithTag("cooking-option-${recipe.id}").performScrollTo().performClick()
+            compose.onNodeWithTag("cook-${recipe.id}").performClick()
+            compose.onNodeWithTag("cooking-result").assertIsDisplayed()
+            compose.onNodeWithText("Packed for later").assertIsDisplayed()
             capture(if (wide) "cooking-wide" else "cooking-compact")
             compose.onNodeWithText("Done").performClick()
-            compose.onNodeWithText("At the cookfire").assertDoesNotExist()
+            compose.onNodeWithTag("cooking-result").assertDoesNotExist()
             assertTrue((services.inventoryService.snapshot()[recipe.result] ?: 0) > before)
         } finally { services.close(); directory.deleteRecursively() }
     }

@@ -1,5 +1,7 @@
 package com.example.starborn.desktop.ui
 
+import com.example.starborn.ui.tinkering.TinkeringBuildReveal
+import com.example.starborn.ui.tinkering.TinkeringJobs
 import androidx.compose.foundation.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -31,6 +33,7 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
     val resultFocus = remember { BringIntoViewRequester() }
     var detailSize by remember { mutableStateOf(IntSize.Zero) }
     var page by rememberSaveable { mutableStateOf("Workbench") }
+    var manual by rememberSaveable { mutableStateOf(false) }
     var socket by rememberSaveable { mutableIntStateOf(-1) }
     var query by rememberSaveable { mutableStateOf("") }
     var scrapId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -58,8 +61,17 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
         }
         if (cue != null) services.audioDriver.executeAll(services.audioRouter.commandsForUi(cue))
     } }
-    pendingScrap?.let { item ->
-        DesktopConsoleModal(
+    state.finishedBuild?.let { build ->
+        TinkeringBuildReveal(build, runtime::dismissBuild, runtime::equipBuiltMod,
+            { cue -> services.audioDriver.executeAll(services.audioRouter.commandsForUi(cue)) }) { id, artModifier ->
+            DesktopMenuItemArt(services, catalog[id], artModifier)
+        }
+    }
+    pendingScrap?.let { selection ->
+        val item = state.scrapChoices.firstOrNull { it.id == selection.id }
+        if (item == null) {
+            LaunchedEffect(selection.id) { pendingScrap = null }
+        } else DesktopConsoleModal(
             eyebrow = "Workbench Salvage",
             title = "Scrap ${item.name}?",
             onDismiss = { pendingScrap = null },
@@ -70,7 +82,7 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                 Button(onClick = { pendingScrap = null; runtime.scrap(item.id) }, modifier = Modifier.desktopPointerHover()) { Text("Scrap one") }
             }
         ) {
-            Text("Consumes one item. You receive:", color = FieldMenuDesign.textMuted)
+            Text("${item.scrapSummary()} · Recover:", color = FieldMenuDesign.textMuted)
             item.salvage.forEach { line -> Text(line, color = FieldMenuDesign.gold) }
         }
     }
@@ -255,7 +267,17 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
         }
 
         when (page) {
-            "Workbench" -> DesktopStationPanes(Modifier.weight(1f), stackBelow = 500.dp, primary = { paneModifier ->
+            "Workbench" -> if (!manual && !state.isTutorialActive) {
+                DesktopMenuScrollPane(Modifier.weight(1f).fillMaxWidth()) {
+                    TinkeringJobs(
+                        state, manual, { manual = true }, { page = "Schematics"; query = "" },
+                        { runtime.craft(it) }, itemArt = { id, artModifier -> DesktopMenuItemArt(services, catalog[id], artModifier) },
+                        compare = { DesktopModComparison(it) }
+                    )
+                }
+            } else {
+                if (!state.isTutorialActive) TextButton(onClick = { manual = false; query = "" }) { Text("Back to jobs") }
+                DesktopStationPanes(Modifier.weight(1f), stackBelow = 500.dp, primary = { paneModifier ->
                 Column(paneModifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(if (socket == -1) "Base items" else "Compatible components", style = MaterialTheme.typography.titleMedium)
                     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Find a part") }, singleLine = true)
@@ -357,12 +379,14 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                         val canBuild = state.bench.canCraftSelection && canAffordBenchBatch(effectiveBenchBatch)
                         Button(onClick = { runtime.craftFromBench(effectiveBenchBatch) }, enabled = canBuild, modifier = Modifier.testTag("tinker-build").desktopPointerHover(canBuild),
                             border = if (state.tutorialStep == TinkeringTutorialStep.SYNTHESIZE) BorderStroke(2.dp, FieldMenuDesign.cyan) else null) {
-                            Text(if (effectiveBenchBatch > 1) "Synthesize ×$effectiveBenchBatch" else "Synthesize")
+                            val preview = state.bench.preview
+                            Text(tinkeringActionLabel(preview?.category, preview?.method, preview?.resultId, effectiveBenchBatch))
                         }
                         TextButton(onClick = runtime::clearBench, modifier = Modifier.desktopPointerHover()) { Text("Clear") }
                     }
                 }
             })
+            }
             "Schematics" -> {
                 var showAllClues by rememberSaveable { mutableStateOf(false) }
                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Find a schematic") }, singleLine = true)
@@ -437,7 +461,7 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                             Button(onClick = { runtime.craft(recipe.id, effectiveSchematicBatch) }, enabled = canSynthesize,
                                 colors = ButtonDefaults.buttonColors(disabledContainerColor = FieldMenuDesign.elevatedPanel,
                                     disabledContentColor = FieldMenuDesign.textMuted)) {
-                                Text(if (effectiveSchematicBatch > 1) "Synthesize ×$effectiveSchematicBatch" else "Synthesize")
+                                Text(tinkeringActionLabel(recipe.category, recipe.method, recipe.resultId, effectiveSchematicBatch))
                             }
                             var notes by remember(recipe.id) { mutableStateOf(false) }
                             TextButton(onClick = { notes = !notes }) { Text(if (notes) "Hide assembly notes" else "Assembly notes") }
@@ -470,6 +494,7 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                     selected?.let { item -> DesktopMenuCard(paneModifier.fillMaxHeight()) {
                         Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             DesktopMenuSection(item.name)
+                            Text(item.scrapSummary(), color = FieldMenuDesign.textMuted, style = MaterialTheme.typography.labelSmall)
                             Text(services.craftingService.copySummary(item.id), style = MaterialTheme.typography.labelSmall)
                             DesktopMenuScrollPane(Modifier.weight(1f).fillMaxWidth()) {
                                 DesktopMenuItemArt(services, catalog[item.id], Modifier.size(64.dp))

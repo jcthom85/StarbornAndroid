@@ -128,7 +128,7 @@ class CombatActionProcessor(
                     attackerId = action.actorId,
                     preferredTargetId = action.targetId,
                     multiplier = attack.powerMultiplier,
-                    element = normalizeElement(attack.element) ?: PHYSICAL_ELEMENT,
+                    element = CombatElements.normalize(attack.element) ?: CombatElements.PHYSICAL,
                     forceHit = forcePhysicalHit(action.actorId, action.targetId)
                 )
             }
@@ -136,7 +136,7 @@ class CombatActionProcessor(
                 state.clearWeaponCharge(action.actorId).applyWeaponAttackAllEnemies(
                     attackerId = action.actorId,
                     multiplier = attack.powerMultiplier,
-                    element = normalizeElement(attack.element) ?: PHYSICAL_ELEMENT
+                    element = CombatElements.normalize(attack.element) ?: CombatElements.PHYSICAL
                 )
             }
             is WeaponAttack.ChargedSplash -> {
@@ -193,7 +193,7 @@ class CombatActionProcessor(
         }
         val outgoing = adjustOutgoingDamage(attacker, hit.damage)
         val brokenBonus = qualifiesForBrokenDamageBonus(attacker, target)
-        return applyDirectHit(state, action.actorId, targetId, outgoing, PHYSICAL_ELEMENT,
+        return applyDirectHit(state, action.actorId, targetId, outgoing, CombatElements.PHYSICAL,
             hit.critical, brokenBonus).consumeTargetLockIfPresent(targetId)
     }
 
@@ -265,7 +265,7 @@ class CombatActionProcessor(
             preferredTargetId = preferredTargetId,
             allowFallback = true
         ) ?: return this
-        val element = normalizeElement(attack.element) ?: PHYSICAL_ELEMENT
+        val element = CombatElements.normalize(attack.element) ?: CombatElements.PHYSICAL
         val primaryMultiplier = attack.powerMultiplier
         val splashMultiplier = attack.splashMultiplier
 
@@ -354,25 +354,29 @@ class CombatActionProcessor(
         val brokenBonus = qualifiesForBrokenDamageBonus(attacker, target)
         val damaged = applyDirectHit(this, attackerId, targetId, outgoing, element,
             allowCrit && hit.critical, brokenBonus)
-        val statusId = attacker.combatant.weapon?.statusOnHit
-            ?.trim()
-            ?.lowercase()
-        val statusChance = attacker.combatant.weapon?.statusChance ?: 0.0
-        val withStatus = if (!statusId.isNullOrBlank() && random.nextDouble(0.0, 100.0) <= statusChance) {
-            engine.applyStatus(
-                state = damaged,
-                targetId = targetId,
-                statusId = statusId,
-                duration = 0,
-                sourceId = attackerId
-            )
-        } else {
-            damaged
-        }
-        
+        val withStatus = if ((damaged.combatants[targetId]?.hp ?: target.hp) < target.hp) {
+            applyWeaponPayload(damaged, attacker, listOf(targetId))
+        } else damaged
+
         val withConsumedCrit = withStatus.consumeForceCritIfPresent(targetId)
         
         return if (shouldApplyTargetLock) withConsumedCrit.consumeTargetLockIfPresent(targetId) else withConsumedCrit
+    }
+
+    private fun applyWeaponPayload(
+        state: CombatState,
+        attacker: CombatantState,
+        struckTargets: List<String>,
+        authoredStatuses: Set<String> = emptySet()
+    ): CombatState {
+        val weapon = attacker.combatant.weapon ?: return state
+        val status = statusRegistry.definition(weapon.statusOnHit) ?: return state
+        if (status.id in authoredStatuses || weapon.statusChance <= 0.0) return state
+        return struckTargets.fold(state) { working, targetId ->
+            if (working.combatants[targetId]?.isAlive == true && random.nextDouble(0.0, 100.0) < weapon.statusChance) {
+                engine.applyStatus(working, targetId, status.id, duration = 0, sourceId = attacker.combatant.id)
+            } else working
+        }
     }
 
     private fun CombatState.clearWeaponCharge(actorId: String): CombatState {
@@ -587,22 +591,16 @@ class CombatActionProcessor(
         working = special.state
 
         if (!special.handled) {
-            val skillElement = resolveElement(skill)
-            val weaponElement = if (freshAttackerState.combatant.side == CombatSide.PLAYER) {
-                normalizeElement(freshAttackerState.combatant.weapon?.attack?.element)?.takeIf { it != PHYSICAL_ELEMENT }
-            } else null
-            val effectiveElement = if (skillElement != null && skillElement != PHYSICAL_ELEMENT) {
-                skillElement
-            } else {
-                weaponElement ?: skillElement ?: PHYSICAL_ELEMENT
-            }
+            val weaponElement = freshAttackerState.combatant.weapon?.attack?.element
+                .takeIf { freshAttackerState.combatant.side == CombatSide.PLAYER }
+            val effectiveElement = CombatElements.forSkill(skill, weaponElement)
             val explicitTargets = action.targetIds
             val mode = when {
                 skill == null -> SkillMode.Damage(
                     baseDamage = scaleDamage(freshAttackerState.effectiveStat("strength").coerceAtLeast(1), momentumMultiplier),
                     element = effectiveElement
                 )
-                isHealSkill(skill) -> SkillMode.Heal(
+                CombatElements.isHealing(skill) -> SkillMode.Heal(
                     scaleDamage(resolveSkillHeal(freshAttackerState, skill), momentumMultiplier)
                 )
                 else -> SkillMode.Damage(
@@ -617,6 +615,7 @@ class CombatActionProcessor(
                 )
             }
 
+            val struckTargets = mutableListOf<String>()
             working = when (mode) {
                 is SkillMode.Heal -> applyHealing(
                     state = working,
@@ -650,7 +649,8 @@ class CombatActionProcessor(
                             damageMode = mode,
                             forceCrit = forceCrit,
                             momentumSpent = momentumSpent,
-                            skillId = skill?.id
+                            skillId = skill?.id,
+                            struckTargets = struckTargets
                         )
                     }
                 }
@@ -671,6 +671,11 @@ class CombatActionProcessor(
                         descriptor.targets,
                         descriptor.definition,
                         skill.id
+                    )
+                }
+                if (freshAttackerState.combatant.side == CombatSide.PLAYER) {
+                    working = applyWeaponPayload(
+                        working, freshAttackerState, struckTargets, statusDescriptors.map { it.definition.id }.toSet()
                     )
                 }
             }
@@ -861,7 +866,7 @@ class CombatActionProcessor(
         val hpDamage = resolved((outgoing * TalentEffects.hpMultiplier(attacker, target, skillId, skillId != null && skillLookup(skillId)?.targeting?.contains("all") != true)).roundToInt())
         val stabilityBase = resolved(outgoing)
         var result = engine.applyDamage(state, attackerId, targetId, hpDamage, element, critical, brokenBonus,
-            momentumSpent, stabilityBase, TalentEffects.stabilityMultiplier(attacker, skillId, target, element == PHYSICAL_ELEMENT))
+            momentumSpent, stabilityBase, TalentEffects.stabilityMultiplier(attacker, skillId, target, element == CombatElements.PHYSICAL))
         val skill = skillId?.let(skillLookup)
         val area = if (skill == null) {
             val attack = attacker.combatant.weapon?.attack
@@ -870,7 +875,7 @@ class CombatActionProcessor(
             skill.targeting?.startsWith("all_", ignoreCase = true) == true ||
                 skill.combatTags.orEmpty().any { it.lowercase() in setOf("aoe", "burst", "multi") }
         }
-        val energy = element != null && element != PHYSICAL_ELEMENT
+        val energy = element != null && element != CombatElements.PHYSICAL
         val ranged = if (skill != null) skill.scaling.equals("focus", true)
             else attacker.combatant.weapon?.weaponType?.lowercase() in setOf("pistol", "rifle", "gun", "ranged")
         val reflect = target.statusEffects.maxOfOrNull { statusRegistry.definition(it.id)?.reflectSingleEnergy ?: 0.0 } ?: 0.0
@@ -889,7 +894,8 @@ class CombatActionProcessor(
         damageMode: SkillMode.Damage,
         forceCrit: Boolean = false,
         momentumSpent: Int = 0,
-        skillId: String? = null
+        skillId: String? = null,
+        struckTargets: MutableList<String>? = null
     ): CombatState {
         var working = state
         val attacker = working.combatants[attackerId]
@@ -948,6 +954,7 @@ class CombatActionProcessor(
                 isCrit, brokenBonus, momentumSpent, skillId, minimum)
             val finalDamage = previousHp - (working.combatants[targetId]?.hp ?: previousHp)
             if (finalDamage > 0) {
+                struckTargets?.add(targetId)
                 working = working.consumeForceCritIfPresent(targetId)
                 if (hadTargetLock) {
                     working = working.consumeTargetLockIfPresent(targetId)
@@ -1027,7 +1034,7 @@ class CombatActionProcessor(
         action: CombatAction.ItemUse,
         result: ItemUseResult.Damage
     ): CombatState {
-        val resolvedElement = normalizeElement(result.item.effect?.damageType) ?: PHYSICAL_ELEMENT
+        val resolvedElement = CombatElements.normalize(result.item.effect?.damageType) ?: CombatElements.PHYSICAL
         val damageMode = SkillMode.Damage(
             baseDamage = result.amount.coerceAtLeast(1),
             element = resolvedElement
@@ -1188,35 +1195,25 @@ class CombatActionProcessor(
     }
 
     private fun CombatantState.accuracyRating(): Double {
-        val buffs = totalBuffValue("accuracy")
-        val base = CombatFormulas.accuracy(effectiveStat("focus"))
-        var rating = base + combatant.stats.accuracyBonus + buffs
-        if (statusEffects.isNotEmpty()) {
-            var multiplier = 1.0
-            statusEffects.forEach { status ->
-                statusRegistry.definition(status.id)?.accuracyMultiplier?.let { multiplier *= it }
-            }
-            rating *= multiplier
+        val multiplier = statusEffects.fold(1.0) { value, status ->
+            value * (statusRegistry.definition(status.id)?.accuracyMultiplier ?: 1.0)
         }
-        return rating.coerceIn(0.0, 100.0)
+        return CombatFormulas.accuracyRating(
+            effectiveStat("focus"), combatant.stats.accuracyBonus + totalBuffValue("accuracy"), multiplier
+        )
     }
 
-    private fun CombatantState.evasionRating(): Double {
-        val buffs = totalBuffValue("evasion")
-        val base = CombatFormulas.evasion(effectiveStat("agility"))
-        return (base + combatant.stats.evasionBonus + buffs).coerceIn(0.0, 99.5)
-    }
+    private fun CombatantState.evasionRating(): Double = CombatFormulas.evasionRating(
+        effectiveStat("agility"), combatant.stats.evasionBonus + totalBuffValue("evasion")
+    )
 
     private fun CombatantState.critChance(): Double {
         val buffs = totalBuffValue("crit_rate")
-        val base = CombatFormulas.critChance(
-            focus = effectiveStat("focus"),
-            luck = effectiveStat("luck")
-        )
         val maxHp = combatant.stats.maxHp.toLong().coerceAtLeast(1L)
         val passiveCritBonus = (if (com.example.starborn.domain.leveling.CrewBuildPrototype.CORPORATE_INSIGHT in combatant.talents && hp.toLong() * 2 > maxHp) 10.0 else 0.0) +
             (if (com.example.starborn.domain.leveling.CrewBuildPrototype.NOVA_LEGACY in combatant.talents && hp.toLong() * 2 < maxHp) 15.0 else 0.0)
-        return (base + combatant.stats.critBonus + buffs + passiveCritBonus).coerceIn(0.0, 100.0)
+        return CombatFormulas.critRating(effectiveStat("focus"), effectiveStat("luck"),
+            combatant.stats.critBonus + buffs + passiveCritBonus)
     }
 
     private fun opposingSide(side: CombatSide): CombatSide =
@@ -1238,24 +1235,6 @@ class CombatActionProcessor(
                 SpecialCaseResult(updated, handled = true)
             }
             else -> SpecialCaseResult(state, handled = false)
-        }
-    }
-
-    private fun resolveElement(skill: Skill?): String? {
-        val tags = skill?.combatTags ?: return null
-        return tags.firstNotNullOfOrNull(::normalizeElement)
-    }
-
-    private fun normalizeElement(raw: String?): String? {
-        val key = raw?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
-        return when (key) {
-            "burn", "fire" -> "burn"
-            "freeze", "ice", "cryo" -> "freeze"
-            "shock", "lightning", "electric" -> "shock"
-            "acid", "poison", "corrosion" -> "acid"
-            "source", "harmonic", "psychic", "psionic" -> "source"
-            "physical" -> "physical"
-            else -> null
         }
     }
 
@@ -1321,15 +1300,6 @@ class CombatActionProcessor(
             .forEach { tag ->
                 statusRegistry.definition(tag)?.let { definitions.putIfAbsent(it.id, it) }
             }
-        if (attackerState.combatant.side == CombatSide.PLAYER && !isHealSkill(skill)) {
-            val weaponStatusId = attackerState.combatant.weapon?.statusOnHit?.trim()?.lowercase()
-            val weaponStatusChance = attackerState.combatant.weapon?.statusChance ?: 0.0
-            if (!weaponStatusId.isNullOrBlank() && random.nextDouble(0.0, 100.0) <= weaponStatusChance) {
-                statusRegistry.definition(weaponStatusId)?.let {
-                    definitions.putIfAbsent(it.id, it)
-                }
-            }
-        }
         if (definitions.isEmpty()) return emptyList()
 
         val enemyTargets = explicitTargets.ifEmpty {
@@ -1372,16 +1342,6 @@ class CombatActionProcessor(
         "ally", "allies" -> StatusTargeting.ALLY
         "self" -> StatusTargeting.SELF
         else -> StatusTargeting.ENEMY
-    }
-
-    private fun isHealSkill(skill: Skill): Boolean {
-        if (skill.type.equals("heal", ignoreCase = true)) return true
-        val tags = skill.combatTags.orEmpty()
-        if (tags.any { it.equals("heal", ignoreCase = true) }) return true
-        return skill.basePower <= 0 && (
-            skill.type.equals("support", ignoreCase = true) ||
-                tags.any { it.equals("support", ignoreCase = true) }
-            )
     }
 
     private fun finalizeAction(
@@ -1483,7 +1443,7 @@ class CombatActionProcessor(
                     } else mult
                     result *= effectiveMult
                 }
-                if (element == PHYSICAL_ELEMENT) {
+                if (element == CombatElements.PHYSICAL) {
                     definition.incomingMultiplierPhysical?.let { mult ->
                         val effectiveMult = if (pierce > 0.0 && mult in 0.01..0.999) {
                             1.0 - (1.0 - mult) * (1.0 - pierce)
@@ -1671,7 +1631,6 @@ class CombatActionProcessor(
 
     companion object {
         const val MAX_MOMENTUM = 3
-        private const val PHYSICAL_ELEMENT = "physical"
         private const val BROKEN_DAMAGE_MULTIPLIER = 1.25
         private const val DEFEND_BONUS = 20
         private const val DEFEND_DURATION = 2

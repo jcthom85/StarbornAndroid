@@ -27,6 +27,8 @@ class CraftingViewModel(
     val uiState get() = runtime.uiState
     val messages get() = runtime.messages
     val craftResults get() = runtime.craftResults
+    fun equipmentComparison(itemId: String) = craftingService.equipmentComparison(itemId)
+    fun weaponLoadoutEffects(owner: String, weaponId: String) = craftingService.weaponLoadoutEffects(owner, weaponId)
     fun dismissFeedback() = runtime.dismissFeedback()
     fun learnFoundSchematic(itemId: String) = runtime.learnFoundSchematic(itemId)
     fun craft(id: String, batch: Int = 1) = runtime.craft(id, batch)

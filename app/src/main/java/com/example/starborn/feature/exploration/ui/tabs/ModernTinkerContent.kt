@@ -1,5 +1,7 @@
 package com.example.starborn.feature.exploration.ui.tabs
 
+import com.example.starborn.feature.crafting.tinkeringActionLabel
+import com.example.starborn.feature.crafting.scrapSummary
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -237,7 +239,7 @@ internal fun ModernTinkerWorkbench(
                         )
                     }
                     Text(
-                        com.example.starborn.feature.crafting.tinkeringTutorialInstruction(step, "Repair"),
+                        com.example.starborn.feature.crafting.tinkeringTutorialInstruction(step),
                         style = MaterialTheme.typography.bodySmall,
                         color = FieldMenuDesign.text
                     )
@@ -373,12 +375,7 @@ internal fun ModernTinkerWorkbench(
                     if (req.label.startsWith("Tool: ")) req else req.copy(required = req.required * effectiveBatch)
                 }
             } else bench.requirements
-            val isRepair = preview.category.equals("repair", ignoreCase = true)
-            val actionLabel = when {
-                isRepair -> "Repair"
-                effectiveBatch > 1 -> "Synthesize ×$effectiveBatch"
-                else -> "Synthesize"
-            }
+            val actionLabel = tinkeringActionLabel(preview.category, preview.method, preview.resultId, effectiveBatch)
             val missingReqs = scaledRequirements.filter { it.available < it.required }
             TinkerPanel(
                 borderColor = if (bench.canCraftSelection) FieldMenuDesign.gold else FieldMenuDesign.coral.copy(alpha = 0.6f)
@@ -883,7 +880,7 @@ internal fun ModernTinkerSchematics(
                                 .heightIn(min = actionHeight())
                         ) {
                             Text(
-                                text = if (effectiveRecipeBatch > 1) "Synthesize ×$effectiveRecipeBatch" else "Synthesize",
+                                text = tinkeringActionLabel(recipe.category, recipe.method, recipe.resultId, effectiveRecipeBatch),
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -958,7 +955,7 @@ internal fun ModernTinkerScrap(items: List<TinkeringItemChoice>, onScrap: (Strin
             textContentColor = FieldMenuDesign.textMuted,
             title = { Text("Scrap ${item.name}?") },
             text = {
-                Text("Consumes one item. You recover:\n${item.salvage.joinToString("\n")}\n\nOnly the listed materials are recovered.")
+                Text("${item.scrapSummary()} · Recover:\n${item.salvage.joinToString("\n")}")
             },
             confirmButton = {
                 TextButton(onClick = { pendingId = null; onScrap(item.id) }) {
@@ -1001,12 +998,12 @@ internal fun ModernTinkerScrap(items: List<TinkeringItemChoice>, onScrap: (Strin
                         )
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                "${item.name} ×${item.quantity}",
+                                item.name,
                                 color = FieldMenuDesign.text,
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                             )
                             Text(
-                                "Recover: ${item.salvage.joinToString(", ")}",
+                                "${item.scrapSummary()} · Recover ${item.salvage.joinToString(", ")}",
                                 color = FieldMenuDesign.mint,
                                 style = MaterialTheme.typography.bodySmall
                             )

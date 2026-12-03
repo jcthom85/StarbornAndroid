@@ -34,7 +34,7 @@ class DesktopTinkeringTutorialReviewTest {
             compose.onAllNodesWithText(services.itemRepository.findItem("scrap_metal")!!.name).onFirst().performClick()
             capture(TinkeringTutorialStep.SYNTHESIZE)
             compose.onNodeWithTag("tinker-tutorial-result").assertIsDisplayed()
-            compose.onNodeWithText("Synthesize").assertIsDisplayed().assertIsEnabled()
+            compose.onNodeWithText("Repair Cryo-Inductor").assertIsDisplayed().assertIsEnabled()
         } finally { services.close(); directory.deleteRecursively() }
     }
 }

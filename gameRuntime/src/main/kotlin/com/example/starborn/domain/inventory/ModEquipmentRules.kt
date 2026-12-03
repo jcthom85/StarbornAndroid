@@ -1,12 +1,20 @@
 package com.example.starborn.domain.inventory
 
+import com.example.starborn.domain.combat.CombatElements
+import com.example.starborn.domain.combat.PartyCombatStats
+import com.example.starborn.domain.crafting.MealRules
 import com.example.starborn.domain.model.Equipment
 import com.example.starborn.domain.model.Item
 import com.example.starborn.domain.session.GameSessionState
 
 data class ModLocation(val characterId: String, val slotId: String) {
     val key get() = "${characterId.lowercase()}:${slotId.lowercase()}"
-    val label get() = "${characterId.replaceFirstChar { it.uppercase() }} / ${slotId.replace('_', ' ')}"
+    val label: String
+        get() {
+            val owner = if (characterId.equals("gh0st", true)) "GH0ST" else characterId.replaceFirstChar { it.uppercase() }
+            val slot = slotId.replace("_mod", " mod ").replaceFirstChar { it.uppercase() }
+            return "$owner · $slot"
+        }
 }
 data class ModTransferRequest(val target: ModLocation, val itemId: String, val sources: List<ModLocation>)
 
@@ -16,19 +24,55 @@ sealed interface ModEquipResult {
     data class TransferRequired(val sources: List<ModLocation>) : ModEquipResult
 }
 
+private fun percentNumber(value: Double): String =
+    java.math.BigDecimal.valueOf(value).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+
+data class ModRateChange(val before: Double, val after: Double) {
+    val delta get() = after - before
+    fun label(name: String) = "$name ${percentNumber(before)}% → ${percentNumber(after)}%"
+}
+
 data class ModSlotComparison(
     val target: ModLocation,
     val equippedItemId: String?,
     val equippedItemName: String?,
     val statDeltas: Map<String, Int>,
-    val effectiveElementBefore: String?,
-    val effectiveElementAfter: String?,
     val blockedReason: String?,
     val movingFrom: ModLocation? = null,
-    val effectiveStatusBefore: String? = null,
-    val effectiveStatusAfter: String? = null,
-    val overrideNote: String? = null
-)
+    val rateDeltas: Map<String, ModRateChange> = emptyMap(),
+    val effectLines: List<String> = emptyList(),
+    val overrideNote: String? = null,
+    val accuracyCapped: Boolean = false
+) {
+    val statChanges: List<Pair<String, Boolean>>
+        get() = statDeltas.map { (stat, delta) ->
+            val label = when (stat) {
+                "flat_defense" -> "Flat Defense ${if (delta > 0) "+" else ""}$delta"
+                "max_hp" -> "Max HP ${if (delta > 0) "+" else ""}$delta"
+                else -> MealRules.bonusLabel(stat, delta)
+            }
+            label to (delta > 0)
+        } + rateDeltas.map { (name, rate) -> rate.label(name) to (rate.delta > 0) }
+}
+
+data class WeaponEffectSource(val itemId: String, val name: String, val slot: String?)
+
+data class WeaponElementEffect(val id: String, val source: WeaponEffectSource)
+
+data class WeaponStatusEffect(val id: String, val chance: Double, val source: WeaponEffectSource)
+
+data class WeaponEffects(
+    val element: WeaponElementEffect? = null,
+    val status: WeaponStatusEffect? = null
+) {
+    fun elementLabel(): String {
+        val kind = CombatElements.label(CombatElements.normalize(element?.id) ?: CombatElements.PHYSICAL)
+        return element?.let { "$kind · ${it.source.name}" } ?: kind
+    }
+
+    fun statusLabel(statusName: (String) -> String): String =
+        status?.let { "${statusName(it.id)} ${percentNumber(it.chance)}% · ${it.source.name}" } ?: "None"
+}
 
 object ModEquipmentRules {
     val slots = listOf("weapon_mod1", "weapon_mod2", "armor_mod1", "armor_mod2")
@@ -121,32 +165,63 @@ object ModEquipmentRules {
         return state.copy(equippedItems = updated) to ModEquipResult.Success
     }
 
-    /** Same precedence used by combat: weapon element, then the first weapon mod element. */
-    fun resolveAttackElement(weaponElement: String?, modElements: List<String?>): String? =
-        (listOf(weaponElement) + modElements).firstNotNullOfOrNull { it?.trim()?.lowercase()?.takeIf(String::isNotBlank) }
+    val weaponSlots = slots.take(2)
 
-    fun effectiveElement(state: GameSessionState, owner: String, catalog: (String) -> Item?): String? =
-        resolveAttackElement(state.equippedWeapons[owner]?.let(catalog)?.equipment?.attackElement,
-            listOf("weapon_mod1", "weapon_mod2").map { slot ->
-                (state.equippedItems["$owner:$slot"] ?: state.equippedItems[slot])?.let(catalog)?.equipment?.attackElement
-            })
-
-    /** Same precedence used by combat: weapon status-on-hit, then highest-chance weapon mod status. */
-    fun resolveStatusOnHit(weaponStatus: String?, modStatuses: List<Pair<String?, Double?>>): String? {
-        val base = weaponStatus?.trim()?.lowercase()?.takeIf(String::isNotBlank)
-        if (base != null) return base
-        return modStatuses.mapNotNull { (status, chance) ->
-            status?.trim()?.lowercase()?.takeIf(String::isNotBlank)?.let { it to (chance ?: 100.0) }
-        }.maxByOrNull { it.second }?.first
+    fun equippedWeapon(owner: String, weapons: Map<String, String>, catalog: (String) -> Item?): Item? {
+        val ownerId = owner.trim().lowercase()
+        val weapon = weapons[ownerId]?.trim()?.takeIf(String::isNotBlank)?.let(catalog) ?: return null
+        val equipment = weapon.equipment ?: return null
+        if (!equipment.slot.equals("weapon", ignoreCase = true)) return null
+        val weaponType = equipment.weaponType?.trim()?.lowercase() ?: weapon.type.trim().lowercase()
+        return weapon.takeIf { GearRules.allowedWeaponTypeFor(ownerId)?.let { it == weaponType } ?: true }
     }
 
-    fun effectiveStatus(state: GameSessionState, owner: String, catalog: (String) -> Item?): String? {
-        val weaponEq = state.equippedWeapons[owner]?.let(catalog)?.equipment
-        val mods = listOf("weapon_mod1", "weapon_mod2").map { slot ->
-            val eq = (state.equippedItems["$owner:$slot"] ?: state.equippedItems[slot])?.let(catalog)?.equipment
-            eq?.statusOnHit to eq?.statusChance
+    private fun normalizedEffect(effect: String?): String? =
+        effect?.trim()?.lowercase()?.takeIf(String::isNotBlank)
+
+    private fun elementSource(elements: List<String?>): Int =
+        elements.indexOfFirst { normalizedEffect(it) != null }
+
+    private fun statusSource(statuses: List<Pair<String?, Double?>>): Int {
+        if (normalizedEffect(statuses.firstOrNull()?.first) != null) return 0
+        return statuses.indices.drop(1).filter { normalizedEffect(statuses[it].first) != null }
+            .maxByOrNull { statuses[it].second ?: 100.0 } ?: -1
+    }
+
+    fun resolveAttackElement(weaponElement: String?, modElements: List<String?>): String? {
+        val elements = listOf(weaponElement) + modElements
+        return normalizedEffect(elements.getOrNull(elementSource(elements)))
+    }
+
+    fun resolveStatusOnHit(weaponStatus: String?, modStatuses: List<Pair<String?, Double?>>): String? {
+        val statuses = listOf(weaponStatus to null) + modStatuses
+        return normalizedEffect(statuses.getOrNull(statusSource(statuses))?.first)
+    }
+
+    fun weaponEffects(
+        weapon: Item?,
+        owner: String,
+        equippedItems: Map<String, String>,
+        catalog: (String) -> Item?
+    ): WeaponEffects {
+        if (weapon == null) return WeaponEffects()
+        val items = listOf(weapon) + weaponSlots.map { slot ->
+            PartyCombatStats.equippedItemId(equippedItems, owner, slot)?.let(catalog)
         }
-        return resolveStatusOnHit(weaponEq?.statusOnHit, mods)
+        fun source(index: Int) = requireNotNull(items[index]).let {
+            WeaponEffectSource(it.id, it.name, weaponSlots.getOrNull(index - 1))
+        }
+        val elements = items.map { it?.equipment?.attackElement }
+        val statuses = items.map { it?.equipment?.let { eq -> eq.statusOnHit to eq.statusChance } ?: (null to null) }
+        val elementIndex = elementSource(elements)
+        val statusIndex = statusSource(statuses)
+        val element = normalizedEffect(elements.getOrNull(elementIndex))?.let {
+            WeaponElementEffect(it, source(elementIndex))
+        }
+        val status = statuses.getOrNull(statusIndex)?.let { (id, chance) ->
+            WeaponStatusEffect(requireNotNull(normalizedEffect(id)), chance ?: 100.0, source(statusIndex))
+        }
+        return WeaponEffects(element, status)
     }
 
     fun reconcile(state: GameSessionState, original: GameSessionState): GameSessionState {

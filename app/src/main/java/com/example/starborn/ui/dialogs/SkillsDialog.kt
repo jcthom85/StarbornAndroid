@@ -63,6 +63,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.starborn.R
 import com.example.starborn.data.local.Theme
+import com.example.starborn.domain.combat.CombatElements
 import com.example.starborn.domain.combat.CombatClarity
 import com.example.starborn.domain.model.Player
 import com.example.starborn.domain.model.Skill
@@ -82,7 +83,6 @@ import com.example.starborn.ui.components.maestroTag
 import com.example.starborn.ui.theme.themeColor
 import java.util.Locale
 
-private val ElementTags = listOf("shock", "burn", "freeze", "acid", "source", "physical")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -118,6 +118,7 @@ fun SkillsDialog(
                 momentum = momentum,
                 infusedElement = infusedElement,
                 infusedStatus = infusedStatus,
+                brittleEnemy = viewModel.hasBrittleEnemy(),
                 accent = accent,
                 border = border,
                 highContrastMode = highContrastMode,
@@ -226,7 +227,7 @@ fun SkillsDialog(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "Weapon Synergy:",
+                        text = "Weapon",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = Color(0xFF9FB4C4),
                         modifier = Modifier.align(Alignment.CenterVertically)
@@ -239,16 +240,11 @@ fun SkillsDialog(
                     }
                     infusedStatus?.let { status ->
                         AbilitySpecChip(
-                            text = CombatClarity.statusName(status),
+                            text = "On hit · $status",
                             tint = accent
                         )
                     }
-                    Text(
-                        text = "· Attack abilities",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF8399A8),
-                        modifier = Modifier.align(Alignment.CenterVertically)
-                    )
+
                 }
             }
 
@@ -292,7 +288,7 @@ fun SkillsDialog(
                             highlighted = highlighted,
                             momentum = momentum,
                             infusedElement = infusedElement,
-                            infusedStatus = infusedStatus,
+                            brittleEnemy = viewModel.hasBrittleEnemy(),
                             accent = accent,
                             border = border,
                             highContrastMode = highContrastMode,
@@ -354,6 +350,7 @@ fun SkillsDialog(
                 momentum = momentum,
                 infusedElement = infusedElement,
                 infusedStatus = infusedStatus,
+                brittleEnemy = viewModel.hasBrittleEnemy(),
                 accent = accent,
                 border = border,
                 panel = panel,
@@ -611,7 +608,7 @@ internal fun AbilityRow(
     highlighted: Boolean,
     momentum: Int = 0,
     infusedElement: String? = null,
-    infusedStatus: String? = null,
+    brittleEnemy: Boolean = false,
     accent: Color,
     border: Color,
     highContrastMode: Boolean,
@@ -619,7 +616,7 @@ internal fun AbilityRow(
     onUse: () -> Unit,
     targetScopeLabel: String? = null
 ) {
-    val visuals = remember(skill) { abilityCardVisuals(skill) }
+    val visuals = remember(skill, infusedElement) { abilityCardVisuals(skill, infusedElement) }
     val stackActions = LocalDensity.current.fontScale >= 1.5f
     val scalesWithOvercharge = momentum > 0 && (skill.basePower > 0 || skill.cooldown > 0)
     val overchargeHighlight = if (momentum >= 3) Color(0xFFFFD700) else Color(0xFF00E5FF)
@@ -670,7 +667,7 @@ internal fun AbilityRow(
                     modifier = Modifier.weight(1f)
                 )
                 val badgeLabel = when {
-                    visuals.isSourceArt -> "SOURCE ART"
+                    visuals.isSourceArt -> "${visuals.primaryLabel.uppercase(Locale.getDefault())} · ART"
                     else -> visuals.primaryLabel.uppercase(Locale.getDefault())
                 }
                 AbilitySpecChip(
@@ -690,11 +687,13 @@ internal fun AbilityRow(
                         raw.takeIf { it.isNotBlank() }?.let(CombatClarity::statusName)
                     }
                     .distinct()
-                    .filterNot { it.equals(visuals.primaryLabel, ignoreCase = true) }
+                    .filterNot { it.equals(visuals.primaryLabel, ignoreCase = true) || it.equals("Brittle", true) }
                     .take(2)
             }
+            val brittleHint = CombatElements.brittleHint(skill, infusedElement, brittleEnemy)
             val metaParts = buildList {
                 add(abilityCooldownLabel(skill.cooldown, cooldownRemaining, momentum))
+                if (CombatElements.inheritsWeaponElement(skill, infusedElement)) add("Weapon element")
                 skill.scaling?.takeIf { it.isNotBlank() }?.let { add("${it.toDisplayLabel()} scaling") }
                 skill.usesPerBattle?.let { uses -> add("$uses/battle") }
             }
@@ -706,6 +705,7 @@ internal fun AbilityRow(
                     powerChip = powerChip,
                     scopeText = scopeText,
                     statusPreviews = statusPreviews,
+                    brittleHint = brittleHint,
                     metaParts = metaParts,
                     cooldownRemaining = cooldownRemaining,
                     unavailableReason = unavailableReason,
@@ -737,6 +737,7 @@ internal fun AbilityRow(
                         powerChip = powerChip,
                         scopeText = scopeText,
                         statusPreviews = statusPreviews,
+                        brittleHint = brittleHint,
                         metaParts = metaParts,
                         cooldownRemaining = cooldownRemaining,
                         unavailableReason = unavailableReason,
@@ -771,6 +772,7 @@ private fun AbilityDetailsBlock(
     powerChip: String?,
     scopeText: String,
     statusPreviews: List<String>,
+    brittleHint: String?,
     metaParts: List<String>,
     cooldownRemaining: Int,
     unavailableReason: String?,
@@ -832,6 +834,9 @@ private fun AbilityDetailsBlock(
                     muted = !canUse
                 )
             }
+        }
+        brittleHint?.let {
+            Text(it, style = MaterialTheme.typography.labelSmall, color = Color(0xFFE0CBFF))
         }
         Text(
             text = metaParts.joinToString(" · "),
@@ -979,12 +984,13 @@ private fun ColumnScope.InlineAbilityDetailsBody(
     momentum: Int = 0,
     infusedElement: String? = null,
     infusedStatus: String? = null,
+    brittleEnemy: Boolean = false,
     accent: Color,
     border: Color,
     highContrastMode: Boolean,
     onBack: () -> Unit
 ) {
-    val visuals = remember(skill) { abilityCardVisuals(skill) }
+    val visuals = remember(skill, infusedElement) { abilityCardVisuals(skill, infusedElement) }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         val eyebrow = if (visuals.isSourceArt) {
             "${visuals.primaryLabel.uppercase(Locale.getDefault())} · SOURCE ART"
@@ -1071,33 +1077,15 @@ private fun ColumnScope.InlineAbilityDetailsBody(
                 }
             }
         }
-        if (!visuals.isHeal && (infusedElement != null || infusedStatus != null)) {
+        val damageLabel = CombatElements.skillLabel(skill, infusedElement)
+        if (damageLabel != null) {
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
-                    color = accent.copy(alpha = 0.12f),
-                    border = BorderStroke(1.dp, accent.copy(alpha = 0.45f))
-                ) {
-                    Column(
-                        modifier = Modifier.padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = "Weapon Synergy Infusion",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = accent
-                        )
-                        Text(
-                            text = buildString {
-                                if (infusedElement != null) append("Element: ${infusedElement.toDisplayLabel()}  ")
-                                if (infusedStatus != null) append("Status Proc: ${infusedStatus.toDisplayLabel()}")
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White
-                        )
-                    }
-                }
+                val details = listOfNotNull(
+                    damageLabel,
+                    infusedStatus?.let { "Weapon on hit · $it" },
+                    CombatElements.brittleHint(skill, infusedElement, brittleEnemy)
+                )
+                AbilityDetailSection("Damage", details, visuals.tint)
             }
         }
         item {
@@ -1180,13 +1168,14 @@ private fun AbilityDetailsDialog(
     momentum: Int = 0,
     infusedElement: String? = null,
     infusedStatus: String? = null,
+    brittleEnemy: Boolean = false,
     accent: Color,
     border: Color,
     panel: Color,
     highContrastMode: Boolean,
     onDismiss: () -> Unit
 ) {
-    val visuals = remember(skill) { abilityCardVisuals(skill) }
+    val visuals = remember(skill, infusedElement) { abilityCardVisuals(skill, infusedElement) }
     CombatDialogFrame(
         onDismiss = onDismiss,
         accent = accent,
@@ -1281,33 +1270,15 @@ private fun AbilityDetailsDialog(
                     }
                 }
             }
-            if (!visuals.isHeal && (infusedElement != null || infusedStatus != null)) {
+            val damageLabel = CombatElements.skillLabel(skill, infusedElement)
+            if (damageLabel != null) {
                 item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        color = accent.copy(alpha = 0.12f),
-                        border = BorderStroke(1.dp, accent.copy(alpha = 0.45f))
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "Weapon Synergy Infusion",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = accent
-                            )
-                            Text(
-                                text = buildString {
-                                    if (infusedElement != null) append("Element: ${infusedElement.toDisplayLabel()}  ")
-                                    if (infusedStatus != null) append("Status Proc: ${infusedStatus.toDisplayLabel()}")
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White
-                            )
-                        }
-                    }
+                    val details = listOfNotNull(
+                        damageLabel,
+                        infusedStatus?.let { "Weapon on hit · $it" },
+                        CombatElements.brittleHint(skill, infusedElement, brittleEnemy)
+                    )
+                    AbilityDetailSection("Damage", details, visuals.tint)
                 }
             }
             item {
@@ -1483,14 +1454,15 @@ private data class AbilityCardVisuals(
     val isNonHealSupport: Boolean
 )
 
-private fun abilityCardVisuals(skill: Skill): AbilityCardVisuals {
+private fun abilityCardVisuals(skill: Skill, weaponElement: String?): AbilityCardVisuals {
     val tags = skill.combatTags.orEmpty().map { it.trim().lowercase(Locale.getDefault()) }
     val isSourceArt = skill.type.equals("source_art", ignoreCase = true)
     val isHeal = isHealingSkill(skill)
     val isNonHealSupport = isPureSupportSkill(skill)
     val isAoE = "aoe" in tags || "burst" in tags || "multi" in tags
     val breaksGuard = "guard_break" in tags
-    val elementTag = ElementTags.firstOrNull { it in tags }
+    val elementTag = CombatElements.forSkill(skill, weaponElement)
+        .takeIf { CombatElements.skillLabel(skill, weaponElement) != null }
     val (label, tint) = when {
         elementTag != null -> weaknessLabel(elementTag) to weaknessTintColor(elementTag)
         isSourceArt -> "Source" to weaknessTintColor("source")

@@ -4189,6 +4189,8 @@ private fun MenuTabContentArea(
                 onUseConsumable = onUseInventoryItem,
                 onShowItemDetails = onShowItemDetails,
                 creditsLabel = creditsLabel,
+                compareMod = craftingViewModel?.let { it::equipmentComparison },
+                weaponLoadoutEffects = craftingViewModel?.let { it::weaponLoadoutEffects },
                 isGearTutorialActive = isGearTutorialActive
             )
             MenuTab.FIELD_KIT -> {
@@ -4252,6 +4254,8 @@ private fun MenuTabContentArea(
                         resolveWeaponItem = resolveWeaponItem,
                         onEquipArmor = onEquipArmor,
                         resolveArmorItem = resolveArmorItem,
+                        compareMod = craftingViewModel?.let { it::equipmentComparison },
+                        weaponLoadoutEffects = craftingViewModel?.let { it::weaponLoadoutEffects },
                         isGearTutorialActive = isGearTutorialActive && member?.id == "nova"
                     )
                 }

@@ -17,7 +17,7 @@ class ItemUseController(
 ) {
 
     sealed interface Result {
-        data class Success(val result: ItemUseResult, val message: String) : Result
+        data class Success(val result: ItemUseResult, val message: String, val cookedQuantity: Int? = null) : Result
         data class Failure(val message: String) : Result
     }
 
@@ -34,7 +34,9 @@ class ItemUseController(
             return Result.Failure(outcome.message ?: "Unable to cook this meal.")
         }
         return when (val used = useItem(outcome.itemId, replaceMeal = replaceMeal)) {
-            is Result.Success -> Result.Success(used.result, "${used.message} Any extra portions stay in inventory.")
+            is Result.Success -> Result.Success(
+                used.result, "${used.message} Any extra portions stay in inventory.", outcome.producedQuantity
+            )
             is Result.Failure -> Result.Failure("Meal cooked and kept in inventory. ${used.message}")
         }
     }

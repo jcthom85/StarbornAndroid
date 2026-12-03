@@ -1,5 +1,12 @@
 package com.example.starborn.feature.crafting.ui
 
+import com.example.starborn.feature.crafting.tinkeringActionLabel
+import com.example.starborn.ui.tinkering.TinkeringBuildReveal
+import com.example.starborn.ui.tinkering.TinkeringJobs
+import com.example.starborn.feature.exploration.ui.tabs.ModernTinkerScrap
+import com.example.starborn.feature.exploration.ui.components.rememberItemIconPainter
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.Image
 import com.example.starborn.ui.components.maestroTag
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -148,6 +155,9 @@ fun TinkeringRoute(
                         message.startsWith("You don't have") ||
                         message.startsWith("There is no room") -> onPlayAudio("error")
                 }
+                if (viewModel.uiState.value.finishedBuild != null && message == viewModel.uiState.value.lastMessage) {
+                    return@collectLatest
+                }
                 announcement = EventAnnouncementUi(
                     id = System.currentTimeMillis(),
                     title = null,
@@ -208,7 +218,12 @@ fun TinkeringRoute(
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 12.dp)
         )
-        announcement?.let { current ->
+        uiState.finishedBuild?.let { build ->
+            TinkeringBuildReveal(build, viewModel.runtime::dismissBuild, viewModel.runtime::equipBuiltMod, onPlayAudio) { id, artModifier ->
+                Image(rememberItemIconPainter(id, fallbackType = "component"), null, artModifier)
+            }
+        }
+        announcement?.takeIf { uiState.finishedBuild == null }?.let { current ->
             CraftAnnouncementOverlay(
                 announcement = current,
                 theme = theme,
@@ -260,21 +275,8 @@ private fun TinkeringScreen(
         )
     }
     var pickerTarget by remember { mutableStateOf<PickerTarget?>(null) }
-    var scrapSelection by remember { mutableStateOf<String?>(null) }
-    var pendingScrap by remember { mutableStateOf<String?>(null) }
-    pendingScrap?.let { id ->
-        state.scrapChoices.firstOrNull { it.id == id }?.let { item ->
-            AlertDialog(onDismissRequest = { pendingScrap = null },
-                title = { Text("Scrap ${item.name}?") },
-                text = { Text("Consumes one item. You receive:\n${item.salvage.joinToString("\n")}") },
-                confirmButton = { TextButton(onClick = { pendingScrap = null; onScrap(id) }) { Text("Scrap one") } },
-                dismissButton = { TextButton(onClick = { pendingScrap = null }) { Text("Cancel") } })
-        }
-    }
-    val fieldKitMode = source?.trim()?.equals("field_kit", ignoreCase = true) == true
-    var selectedSection by remember(source) {
-        mutableStateOf(if (fieldKitMode) TinkeringSection.Schematics else TinkeringSection.Tinker)
-    }
+    var selectedSection by remember(source) { mutableStateOf(TinkeringSection.Tinker) }
+    var manual by rememberSaveable(source) { mutableStateOf(false) }
     var selectedRecipePreview by remember { mutableStateOf<TinkeringPreview?>(null) }
 
     StationBackground(
@@ -309,12 +311,6 @@ private fun TinkeringScreen(
                     colors = colors,
                     source = source
                 )
-                if (state.scrapChoices.isNotEmpty() && scrapSelection == null) {
-                    scrapSelection = state.scrapChoices.firstOrNull()?.id
-                } else if (state.scrapChoices.isEmpty()) {
-                    scrapSelection = null
-                }
-
                 if (state.isLoading) {
                     Text("Loading schematics...", style = MaterialTheme.typography.bodyMedium)
                 } else {
@@ -325,6 +321,10 @@ private fun TinkeringScreen(
                             highContrastMode = highContrastMode,
                             largeTouchTargets = largeTouchTargets,
                             onBenchCraft = onBenchCraft,
+                            manual = manual,
+                            onToggleManual = { manual = !manual },
+                            onSchematics = { selectedSection = TinkeringSection.Schematics },
+                            onCraftJob = onRecipeCraft,
                             onClearBench = onClearBench,
                             onSelectMain = { pickerTarget = PickerTarget.Main },
                             onSelectComponent1 = { pickerTarget = PickerTarget.Component1 },
@@ -336,22 +336,20 @@ private fun TinkeringScreen(
                             onPreview = {
                                 selectedRecipePreview = it
                             },
-                            onAutoFillRecipe = onAutoFillRecipe,
+                            onAutoFillRecipe = { recipeId ->
+                                onAutoFillRecipe(recipeId)
+                                manual = true
+                                selectedSection = TinkeringSection.Tinker
+                            },
                             onCraft = onRecipeCraft,
                             onFilterChange = onFilterChange,
                             colors = colors,
                             highContrastMode = highContrastMode,
                             largeTouchTargets = largeTouchTargets
                         )
-                        TinkeringSection.Scrap -> ScrapSection(
-                            state = state,
-                            selectedId = scrapSelection,
-                            onSelect = { scrapSelection = it },
-                            onScrap = { pendingScrap = it },
-                            colors = colors,
-                            highContrastMode = highContrastMode,
-                            largeTouchTargets = largeTouchTargets
-                        )
+                        TinkeringSection.Scrap -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                            ModernTinkerScrap(state.scrapChoices, onScrap)
+                        }
                     }
                 }
             }
@@ -413,7 +411,7 @@ private fun SectionTabs(
     val tabs = listOf(
         TinkeringSection.Tinker to if (fieldKitMode) "Field Kit" else "Workbench",
         TinkeringSection.Schematics to "Schematics",
-        TinkeringSection.Scrap to "Reclaim"
+        TinkeringSection.Scrap to "Salvage"
     )
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -463,6 +461,10 @@ private fun TinkerSection(
     highContrastMode: Boolean,
     largeTouchTargets: Boolean,
     onBenchCraft: () -> Unit,
+    manual: Boolean,
+    onToggleManual: () -> Unit,
+    onSchematics: () -> Unit,
+    onCraftJob: (String) -> Unit,
     onClearBench: () -> Unit,
     onSelectMain: () -> Unit,
     onSelectComponent1: () -> Unit,
@@ -474,6 +476,10 @@ private fun TinkerSection(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        TinkeringJobs(state, manual, onToggleManual, onSchematics, onCraftJob, compare = { ModComparisonPanel(it) }) { id, artModifier ->
+            Image(rememberItemIconPainter(id, fallbackType = "component"), null, artModifier)
+        }
+        if (!manual && !state.isTutorialActive) return@Column
         TinkeringBenchCard(
             bench = state.bench,
             colors = colors,
@@ -503,7 +509,8 @@ private fun SchematicsSection(
     largeTouchTargets: Boolean
 ) {
     val recipes = remember(state.filter, state.learnedRecipes, state.lockedRecipes) {
-        val all = state.learnedRecipes + state.lockedRecipes
+        val all = (state.learnedRecipes + state.lockedRecipes.filter { it.canCraft || it.isRelevantDiscovery })
+            .sortedByDescending { it.canCraft }
         when (state.filter) {
             TinkeringFilter.ALL -> all
             TinkeringFilter.REPAIR -> all.filter { it.category.equals("repair", ignoreCase = true) }
@@ -565,107 +572,14 @@ private fun SchematicsSection(
                 }
             }
         }
-        PreviewCard(
-            preview = selectedPreview,
-            colors = colors,
-            highContrastMode = highContrastMode,
-            emptyMessage = "Tap a schematic to see its result."
-        )
-    }
-}
-
-@Composable
-private fun ScrapSection(
-    state: TinkeringUiState,
-    selectedId: String?,
-    onSelect: (String?) -> Unit,
-    onScrap: (String) -> Unit,
-    colors: TinkeringColors,
-    highContrastMode: Boolean,
-    largeTouchTargets: Boolean
-) {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        if (state.scrapChoices.isEmpty()) {
-            Surface(
-                tonalElevation = 2.dp,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "No crafted items to reclaim right now.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(20.dp)
-                )
-            }
-        } else {
-            ScrapCard(
-                choices = state.scrapChoices,
-                selectedId = selectedId,
-                onSelect = onSelect,
-                onScrap = { id -> id?.let(onScrap) },
-                highContrastMode = highContrastMode,
-                largeTouchTargets = largeTouchTargets
+        selectedPreview?.let { preview ->
+            AlertDialog(
+                onDismissRequest = { onPreview(null) },
+                text = { Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
+                    PreviewCard(preview, colors, highContrastMode)
+                } },
+                confirmButton = { TextButton(onClick = { onPreview(null) }) { Text("Done") } }
             )
-        }
-        val selectedChoice = state.scrapChoices.firstOrNull { it.id == selectedId }
-        val selectedName = selectedChoice?.name ?: selectedId
-        ScrapPreviewCard(
-            itemName = selectedName,
-            salvage = selectedChoice?.salvage.orEmpty(),
-            colors = colors,
-            highContrastMode = highContrastMode
-        )
-    }
-}
-
-@Composable
-private fun ScrapPreviewCard(
-    itemName: String?,
-    salvage: List<String>,
-    colors: TinkeringColors,
-    highContrastMode: Boolean
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 104.dp),
-        tonalElevation = 2.dp,
-        shape = RoundedCornerShape(14.dp),
-        color = colors.card.copy(alpha = 0.78f),
-        border = BorderStroke(1.dp, colors.border.copy(alpha = 0.28f))
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text("Reclaim Preview", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
-            when {
-                itemName.isNullOrBlank() -> Text(
-                    text = "Choose an unequipped item to see what you will reclaim.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary
-                )
-                salvage.isEmpty() -> Text(
-                    text = "No breakdown data found for $itemName.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary
-                )
-                else -> {
-                    Text(
-                        text = "Reclaiming $itemName yields:",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textPrimary
-                    )
-                    ItemPill(
-                        label = "Returned supplies",
-                        value = salvage.joinToString(),
-                        highContrastMode = highContrastMode
-                    )
-                }
-            }
         }
     }
 }
@@ -732,6 +646,7 @@ private fun TinkeringRecipeCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.Top
             ) {
+                Image(rememberItemIconPainter(recipe.resultId, fallbackType = "component"), null, Modifier.size(52.dp))
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
@@ -840,7 +755,7 @@ private fun TinkeringRecipeCard(
                         disabledContentColor = Color.White.copy(alpha = 0.45f)
                     )
                 ) {
-                    Text("Synthesize", fontWeight = FontWeight.Bold)
+                    Text(tinkeringActionLabel(recipe.category, recipe.method, recipe.resultId), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -983,7 +898,7 @@ private fun TinkeringBenchCard(
                     onClick = onSelectMain
                 )
                 SlotTile(
-                    label = "Part A",
+                    label = "Component 1",
                     value = bench.componentNames.getOrNull(0)?.takeIf { it.isNotBlank() } ?: "Optional",
                     selected = bench.componentNames.getOrNull(0)?.isNotBlank() == true,
                     isHighlighted = isComp1Highlighted,
@@ -992,7 +907,7 @@ private fun TinkeringBenchCard(
                     onClick = onSelectComponent1
                 )
                 SlotTile(
-                    label = "Part B",
+                    label = "Component 2",
                     value = bench.componentNames.getOrNull(1)?.takeIf { it.isNotBlank() } ?: "Optional",
                     selected = bench.componentNames.getOrNull(1)?.isNotBlank() == true,
                     icon = if (bench.componentNames.getOrNull(1)?.isNotBlank() == true) Icons.Filled.Close else Icons.Filled.Add,
@@ -1069,7 +984,7 @@ private fun TinkeringBenchCard(
                         disabledContentColor = colors.textSecondary
                     )
                 ) {
-                    Text("Synthesize", fontWeight = FontWeight.Bold)
+                    Text(tinkeringActionLabel(preview?.category, preview?.method, preview?.resultId), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -1330,86 +1245,6 @@ private fun StatusPill(text: String, color: Color, highContrastMode: Boolean) {
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold
         )
-    }
-}
-
-@Composable
-private fun ItemPill(label: String, value: String, highContrastMode: Boolean) {
-    Surface(
-        color = if (highContrastMode) Color(0xFF101826) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-        shape = RoundedCornerShape(14.dp),
-        tonalElevation = if (highContrastMode) 0.dp else 1.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = if (highContrastMode) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.bodySmall, color = if (highContrastMode) Color.White else MaterialTheme.colorScheme.onSurface)
-        }
-    }
-}
-
-@Composable
-private fun ScrapCard(
-    choices: List<TinkeringItemChoice>,
-    selectedId: String?,
-    onSelect: (String?) -> Unit,
-    onScrap: (String?) -> Unit,
-    highContrastMode: Boolean,
-    largeTouchTargets: Boolean
-) {
-    val buttonHeight = if (largeTouchTargets) 52.dp else 0.dp
-    Surface(
-        tonalElevation = 2.dp,
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(),
-        color = if (highContrastMode) Color(0xFF0C1520) else MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Scrap", style = MaterialTheme.typography.titleSmall, color = if (highContrastMode) Color.White else MaterialTheme.colorScheme.onSurface)
-                val current = choices.firstOrNull { it.id == selectedId }
-                Text(
-                    current?.let { "${it.name} (×${it.quantity})" } ?: "Select a crafted item",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                    color = if (highContrastMode) Color.White else MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    current?.salvage?.takeIf { it.isNotEmpty() }?.let { "Recover: ${it.joinToString(", ")}" }
-                        ?: current?.description
-                        ?: "Break crafted items back into their parts.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (highContrastMode) Color.White.copy(alpha = 0.85f) else Color(0xFF7CE8C8)
-                )
-            }
-            OutlinedButton(
-                onClick = {
-                    val next = choices.dropWhile { it.id != selectedId }.drop(1).firstOrNull() ?: choices.firstOrNull()
-                    onSelect(next?.id)
-                },
-                modifier = Modifier
-                    .defaultMinSize(minWidth = 116.dp)
-                    .heightIn(min = buttonHeight)
-            ) {
-                Text("Cycle")
-            }
-            Button(
-                onClick = { onScrap(selectedId) },
-                enabled = selectedId != null,
-                modifier = Modifier
-                    .defaultMinSize(minWidth = 116.dp)
-                    .heightIn(min = buttonHeight)
-            ) {
-                Text("Scrap")
-            }
-        }
     }
 }
 

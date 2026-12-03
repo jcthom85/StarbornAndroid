@@ -239,7 +239,7 @@
       "scrap_metal": 2
     },
     "result": "ergonomic_grip",
-    "description": "Mold reinforced weave and scrap into an equippable grip that improves accuracy.",
+    "description": "Mold reinforced weave and scrap into a grip that improves Accuracy and Crit.",
     "success_message": "You mold an Ergonomic Grip that feels perfect in the hand.",
     "salvage": {
       "ballistic_weave": 1

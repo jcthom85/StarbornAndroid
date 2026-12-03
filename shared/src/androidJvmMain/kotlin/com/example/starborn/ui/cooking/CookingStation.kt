@@ -1,0 +1,559 @@
+package com.example.starborn.ui.cooking
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import com.example.starborn.domain.crafting.*
+import com.example.starborn.domain.inventory.InventoryService
+import com.example.starborn.domain.inventory.ItemUseController
+import com.example.starborn.domain.model.CookingRecipe
+import com.example.starborn.domain.session.ActiveMealBuff
+import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign as Palette
+import kotlinx.coroutines.launch
+import kotlin.math.sin
+
+private data class PlatedDish(
+    val title: String,
+    val itemId: String,
+    val packed: Int,
+    val served: Boolean,
+    val snack: Boolean,
+    val meal: ActiveMealBuff?
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun CookingStation(
+    crafting: CraftingService,
+    inventory: InventoryService,
+    source: String?,
+    onBack: () -> Unit,
+    onPlayAudio: (String) -> Unit,
+    onCookAndEat: (suspend (String, String?, Int, Boolean) -> ItemUseController.Result)?,
+    highContrast: Boolean,
+    largeTouchTargets: Boolean,
+    desktop: Boolean,
+    characterName: (String) -> String,
+    itemArt: @Composable (String, Modifier) -> Unit,
+    modifier: Modifier = Modifier,
+    chefArt: @Composable (String, Modifier) -> Unit = { _, _ -> },
+    handleBack: @Composable (Boolean, () -> Unit) -> Unit = { _, _ -> }
+) {
+    val inventoryState by inventory.state.collectAsState()
+    val session by crafting.sessionState.collectAsState()
+    val scope = rememberCoroutineScope()
+    val focus = remember { FocusRequester() }
+    val actionHeight = if (largeTouchTargets) 54.dp else 48.dp
+    val panelBorder = if (highContrast) Palette.border else Palette.subtleBorder
+    var category by rememberSaveable { mutableStateOf("meal") }
+    var query by rememberSaveable { mutableStateOf("") }
+    var readyOnly by rememberSaveable { mutableStateOf(false) }
+    var selectedDishId by rememberSaveable { mutableStateOf<String?>(null) }
+    var compactDetail by rememberSaveable { mutableStateOf(false) }
+    var preferredRecipes by rememberSaveable { mutableStateOf(mapOf<String, String>()) }
+    var batches by rememberSaveable { mutableStateOf(mapOf<String, Int>()) }
+    var searchFocused by remember { mutableStateOf(false) }
+    var showChefs by rememberSaveable { mutableStateOf(false) }
+    var preparing by remember { mutableStateOf(false) }
+    var confirming by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var comparison by remember { mutableStateOf<String?>(null) }
+    var plated by remember { mutableStateOf<PlatedDish?>(null, neverEqualPolicy()) }
+    var servingNumber by remember { mutableIntStateOf(0) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    val chefs = crafting.availableChefs()
+    val chef = session.mealChefId.takeIf { it in chefs } ?: chefs.firstOrNull()
+    val knownDishes = remember(crafting, inventory, inventoryState, session, category, query) {
+        crafting.knownCookingDishes(category, query, inventory::itemDisplayName)
+    }
+    val dishes = if (readyOnly) knownDishes.filter { dish -> dish.recipes.any { crafting.canCook(it) } } else knownDishes
+    val selectedDish = knownDishes.firstOrNull { it.result == selectedDishId } ?: dishes.firstOrNull()
+
+    fun select(dish: CookingDish, open: Boolean = true) {
+        selectedDishId = dish.result
+        compactDetail = open
+        error = null
+        plated = null
+    }
+
+    fun changeCategory(value: String) {
+        category = value
+        selectedDishId = null
+        compactDetail = false
+        error = null
+        plated = null
+    }
+
+    fun batchFor(dish: CookingDish): Int =
+        if (dish.category == "snack") 1 else batches[dish.result] ?: 1
+
+    fun recipeFor(dish: CookingDish): CookingRecipe =
+        dish.chooseRecipe(preferredRecipes[dish.result], batchFor(dish), crafting::canCook)
+
+    fun reveal(dish: CookingDish, quantity: Int, served: Boolean) {
+        error = null
+        selectedDishId = dish.result
+        compactDetail = true
+        plated = PlatedDish(dish.title, dish.result, quantity - if (served) 1 else 0, served,
+            dish.category == "snack", if (served) crafting.sessionState.value.activeMealBuff else null)
+        servingNumber++
+        onPlayAudio("cooking_sizzle")
+    }
+
+    fun fail(message: String?) {
+        plated = null
+        error = message ?: "Couldn't prepare that dish."
+        onPlayAudio("error")
+    }
+
+    fun cook(dish: CookingDish, eat: Boolean = false) {
+        if (preparing || confirming != null) return
+        val recipe = recipeFor(dish)
+        val batch = batchFor(dish)
+        if (!crafting.canCook(recipe, batch)) return
+        if (!eat) {
+            when (val result = crafting.cookMeal(recipe.id, chef, batch)) {
+                is CraftingOutcome.Success -> reveal(dish, result.producedQuantity ?: recipe.resultQuantity * batch, false)
+                is CraftingOutcome.Failure -> fail(result.message)
+            }
+            return
+        }
+        val cookAndEat = onCookAndEat ?: return
+        fun serve(replace: Boolean) {
+            preparing = true
+            scope.launch {
+                try {
+                    when (val result = cookAndEat(recipe.id, chef, batch, replace)) {
+                        is ItemUseController.Result.Success ->
+                            reveal(dish, result.cookedQuantity ?: recipe.resultQuantity * batch, true)
+                        is ItemUseController.Result.Failure -> fail(result.message)
+                    }
+                } finally {
+                    preparing = false
+                }
+            }
+        }
+        if (session.activeMealBuff == null) serve(false) else {
+            comparison = crafting.mealComparison(recipe)
+            confirming = { serve(true) }
+        }
+    }
+
+    fun back() {
+        if (compactDetail) {
+            compactDetail = false
+        } else {
+            onBack()
+        }
+    }
+
+    handleBack(compactDetail && !desktop) { back() }
+
+    if (showChefs) {
+        Dialog(onDismissRequest = { showChefs = false }) {
+            Surface(shape = RoundedCornerShape(16.dp), color = Palette.panel) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Who’s cooking?", style = MaterialTheme.typography.titleLarge, color = Palette.ember)
+                    chefs.forEach { id ->
+                        OutlinedButton(
+                            onClick = { crafting.selectChef(id); showChefs = false },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = actionHeight),
+                            border = BorderStroke(1.dp, if (id == chef) Palette.ember else panelBorder)
+                        ) {
+                            chefArt(id, Modifier.size(40.dp).testTag("cooking-chef-portrait-$id"))
+                            Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                                Text(characterName(id), color = Palette.text)
+                                Text(MealRules.chefDescription(id), color = Palette.ember, style = MaterialTheme.typography.labelMedium)
+                            }
+                            if (id == chef) Text("Selected", color = Palette.ember)
+                        }
+                    }
+                    TextButton(onClick = { showChefs = false }) { Text("Close", color = Palette.ember) }
+                }
+            }
+        }
+    }
+
+    confirming?.let { confirm ->
+        AlertDialog(
+            onDismissRequest = { confirming = null },
+            containerColor = Palette.panel,
+            titleContentColor = Palette.text,
+            textContentColor = Palette.textMuted,
+            title = { Text("Replace your active meal?") },
+            text = { Text(comparison ?: "Eating now replaces your current Well-Fed bonus.") },
+            confirmButton = {
+                TextButton(onClick = { confirming = null; confirm() }) { Text("Replace meal", color = Palette.ember) }
+            },
+            dismissButton = { TextButton(onClick = { confirming = null }) { Text("Cancel", color = Palette.text) } }
+        )
+    }
+
+    BoxWithConstraints(
+        modifier.fillMaxSize().background(
+            if (highContrast) Brush.verticalGradient(listOf(Color.Black, Color.Black))
+            else Brush.verticalGradient(listOf(Color(0xFF24170F), Palette.shell, Palette.shell))
+        )
+    ) {
+        val wide = desktop && maxWidth >= 900.dp
+        val showDetail = wide || compactDetail
+        val keyboard = if (desktop) Modifier
+            .focusRequester(focus)
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown || searchFocused || confirming != null || showChefs) return@onPreviewKeyEvent false
+                when (event.key) {
+                    Key.C, Key.Enter -> selectedDish?.let { cook(it); true } ?: false
+                    Key.E, Key.Two -> selectedDish?.takeIf { it.category == "meal" }?.let { cook(it, eat = true); true } ?: false
+                    Key.Q, Key.LeftBracket, Key.RightBracket -> {
+                        changeCategory(if (category == "meal") "snack" else "meal")
+                        true
+                    }
+                    Key.DirectionUp, Key.DirectionDown -> {
+                        if (dishes.isEmpty()) false else {
+                            val step = if (event.key == Key.DirectionDown) 1 else -1
+                            val current = dishes.indexOf(selectedDish).coerceAtLeast(0)
+                            select(dishes[(current + step + dishes.size) % dishes.size], compactDetail)
+                            true
+                        }
+                    }
+                    Key.DirectionLeft, Key.DirectionRight -> {
+                        if (chefs.isEmpty() || category != "meal") false else {
+                            val step = if (event.key == Key.DirectionRight) 1 else -1
+                            val current = chefs.indexOf(chef).coerceAtLeast(0)
+                            crafting.selectChef(chefs[(current + step + chefs.size) % chefs.size])
+                            true
+                        }
+                    }
+                    Key.Escape -> { if (wide) onBack() else back(); true }
+                    else -> false
+                }
+            }.focusable() else Modifier
+        Column(
+            Modifier.fillMaxSize().then(keyboard).safeDrawingPadding().imePadding().padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (desktop) LaunchedEffect(focus) { focus.requestFocus() }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { if (wide) onBack() else back() }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack,
+                        if (compactDetail && !wide) "Back to dishes" else "Back to exploration", tint = Palette.text)
+                }
+                Text(source ?: "Cooking", color = Palette.ember, style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                if (category == "meal" && chef != null) {
+                    OutlinedButton(onClick = { showChefs = true }, modifier = Modifier.heightIn(min = actionHeight)) {
+                        chefArt(chef, Modifier.size(28.dp).testTag("cooking-chef-portrait-$chef"))
+                        Text("Chef · ${characterName(chef)}", color = Palette.text)
+                    }
+                }
+            }
+            if (category == "meal") {
+                val meal = session.activeMealBuff
+                Text(
+                    if (meal == null) "Eat before battle for a party bonus."
+                    else "${meal.recipeName} · ${battleCount(meal.remainingEncounters)} left",
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                    color = Palette.textMuted, style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            Row(
+                Modifier.weight(1f).fillMaxWidth().then(if (wide) Modifier.testTag("station-side-by-side-panes") else Modifier),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                if (wide || !showDetail) {
+                    Column(
+                        Modifier.weight(if (wide) 0.82f else 1f).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(category == "meal", { changeCategory("meal") }, { Text("Meals") },
+                                modifier = Modifier.heightIn(min = actionHeight), colors = cookingChipColors())
+                            FilterChip(category == "snack", { changeCategory("snack") }, { Text("Combat Snacks") },
+                                modifier = Modifier.heightIn(min = actionHeight), colors = cookingChipColors())
+                        }
+                        if (category == "snack") {
+                            Text("Equip once. Reuse the ability in combat.", color = Palette.textMuted, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(query, { query = it }, Modifier.weight(1f)
+                                .onFocusChanged { searchFocused = it.hasFocus },
+                                singleLine = true, label = { Text("Find a dish") },
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = Palette.text, unfocusedTextColor = Palette.text,
+                                    focusedLabelColor = Palette.ember, unfocusedLabelColor = Palette.textMuted
+                                ))
+                            FilterChip(readyOnly, { readyOnly = !readyOnly }, { Text("Ready") },
+                                modifier = Modifier.heightIn(min = actionHeight), colors = cookingChipColors())
+                        }
+                        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("cooking-recipes"),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (dishes.isEmpty()) item {
+                                Text(
+                                    when {
+                                        query.isNotBlank() -> "No known dishes match that search."
+                                        readyOnly -> "Nothing ready yet. Clear the Ready filter to browse your dishes."
+                                        else -> "Discover combat snacks as you visit cookfires."
+                                    },
+                                    color = Palette.textMuted, modifier = Modifier.padding(10.dp)
+                                )
+                            }
+                            items(dishes, key = { it.result }) { dish ->
+                                val ready = dish.recipes.any { crafting.canCook(it) }
+                                val owned = dish.category == "snack" && inventory.hasItem(dish.result)
+                                val active = wide && selectedDish?.result == dish.result
+                                Surface(
+                                    onClick = { select(dish, !wide); if (desktop) focus.requestFocus() },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (active) Palette.cookingActionFill else Palette.panel,
+                                    border = BorderStroke(1.dp, if (active) Palette.ember else panelBorder),
+                                    modifier = Modifier.fillMaxWidth().testTag("cooking-select-${dish.result}")
+                                ) {
+                                    Row(Modifier.padding(8.dp).heightIn(min = actionHeight), verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        itemArt(dish.result, Modifier.size(52.dp))
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text(dish.title, color = Palette.text, fontWeight = FontWeight.Bold)
+                                            Text(cookingDishBenefit(inventory.itemDetail(dish.result), dish.category),
+                                                color = Palette.textMuted, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        Text(
+                                            if (owned) "Owned" else if (ready) "Ready" else "Missing",
+                                            color = if (ready) Palette.mint else Palette.textMuted,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            modifier = Modifier.padding(end = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (showDetail) {
+                    selectedDish?.let { dish ->
+                        key(dish.result) {
+                            val recipe = recipeFor(dish)
+                            val batch = batchFor(dish)
+                            CookingDishPane(
+                                dish, recipe, batch, crafting, inventory, actionHeight, panelBorder,
+                                preparing, plated?.takeIf { it.itemId == dish.result }, servingNumber, error, itemArt,
+                                modifier = Modifier.weight(1f).fillMaxHeight()
+                                    .testTag(if (wide) "cooking-recipe-details" else "cooking-compact-detail"),
+                                allowEating = onCookAndEat != null,
+                                onRecipe = { preferredRecipes = preferredRecipes + (dish.result to it); error = null },
+                                onBatch = { batches = batches + (dish.result to it); error = null },
+                                onCook = { cook(dish) }, onCookAndEat = { cook(dish, eat = true) },
+                                onDismissResult = { plated = null; error = null }
+                            )
+                        }
+                    } ?: Text("Choose a known dish.", color = Palette.textMuted, modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CookingDishPane(
+    dish: CookingDish,
+    recipe: CookingRecipe,
+    batch: Int,
+    crafting: CraftingService,
+    inventory: InventoryService,
+    actionHeight: androidx.compose.ui.unit.Dp,
+    border: Color,
+    preparing: Boolean,
+    plated: PlatedDish?,
+    servingNumber: Int,
+    error: String?,
+    itemArt: @Composable (String, Modifier) -> Unit,
+    modifier: Modifier,
+    allowEating: Boolean,
+    onRecipe: (String) -> Unit,
+    onBatch: (Int) -> Unit,
+    onCook: () -> Unit,
+    onCookAndEat: () -> Unit,
+    onDismissResult: () -> Unit
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val snack = dish.category == "snack"
+    val ready = crafting.canCook(recipe, batch)
+    val owned = snack && inventory.hasItem(dish.result)
+    val portions = recipe.resultQuantity * batch
+    Surface(modifier, shape = RoundedCornerShape(16.dp), color = Palette.panel, border = BorderStroke(1.dp, border)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    itemArt(dish.result, Modifier.size(88.dp).testTag("cooking-detail-icon-${dish.result}"))
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(dish.title, color = Palette.text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(cookingDishBenefit(inventory.itemDetail(dish.result), dish.category), color = Palette.ember)
+                        Text(if (snack) "Reusable combat ability" else "Eat for a ${MealRules.BATTLES}-battle party bonus",
+                            color = Palette.textMuted, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                if (dish.recipes.size > 1) {
+                    Text("Choose ingredients", color = Palette.text, style = MaterialTheme.typography.titleSmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        dish.recipes.forEach { option ->
+                            val label = dish.ingredientOptionLabel(option, inventory::itemDisplayName)
+                            val optionReady = crafting.canCook(option, batch)
+                            FilterChip(
+                                selected = recipe.id == option.id,
+                                onClick = { onRecipe(option.id) },
+                                label = { Text(if (optionReady) "$label ✓" else label) },
+                                modifier = Modifier.heightIn(min = actionHeight).testTag("cooking-option-${option.id}"),
+                                colors = cookingChipColors()
+                            )
+                        }
+                    }
+                }
+                Text("Ingredients", color = Palette.text, style = MaterialTheme.typography.titleSmall)
+                recipe.ingredients.forEach { (id, quantity) ->
+                    val have = crafting.availableForCraft(id)
+                    val need = quantity * batch
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        itemArt(id, Modifier.size(30.dp).testTag("cooking-ingredient-icon-$id"))
+                        Text(inventory.itemDisplayName(id), Modifier.weight(1f), color = Palette.text)
+                        Text("$have / $need", color = if (have < need) Palette.coral else Palette.mint)
+                    }
+                }
+                if (!snack) {
+                    Text("Batches · $portions ${if (portions == 1) "portion" else "portions"}",
+                        color = Palette.text, style = MaterialTheme.typography.titleSmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        (1..5).forEach { amount ->
+                            FilterChip(batch == amount, { onBatch(amount) }, { Text("×$amount") },
+                                modifier = Modifier.heightIn(min = actionHeight), colors = cookingChipColors())
+                        }
+                    }
+                }
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(if (expanded) "Hide details" else "Recipe details", color = Palette.ember)
+                }
+                if (expanded) {
+                    recipe.description?.let { Text(it, color = Palette.textMuted) }
+                    Text(crafting.mealEffects(recipe), color = Palette.text, style = MaterialTheme.typography.bodySmall)
+                    if (!snack) {
+                        crafting.mealComparison(recipe)?.let { Text(it, color = Palette.textMuted, style = MaterialTheme.typography.bodySmall) }
+                        Text("Bonus portion chance · ${crafting.masterworkPercent()}% per batch",
+                            color = Palette.textMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            if (crafting.isSeasonedGalleyUnlocked()) "Seasoned Galley"
+                            else "Seasoned Galley · ${crafting.discoveredHearthCount()}/${CraftingService.SEASONED_GALLEY_HEARTHS} hearths",
+                            color = Palette.textMuted, style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    crafting.sharedIngredientNotes(recipe).forEach {
+                        Text(it, color = Palette.textMuted, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            if (plated != null) {
+                key(servingNumber) { CookingPlate(plated, itemArt, onDismissResult) }
+            }
+            if (error != null) Text(error, color = Palette.coral, style = MaterialTheme.typography.bodySmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onCook, enabled = ready && !preparing, modifier = Modifier.heightIn(min = actionHeight).testTag("cook-${recipe.id}"),
+                    colors = ButtonDefaults.buttonColors(containerColor = Palette.ember, contentColor = Palette.shell)
+                ) {
+                    Text(if (owned) "Already owned" else if (snack) "Make snack" else "Cook ×$portions")
+                }
+                if (!snack && allowEating) OutlinedButton(onCookAndEat, enabled = ready && !preparing,
+                    modifier = Modifier.heightIn(min = actionHeight), border = BorderStroke(1.dp, if (ready) Palette.ember else border)) {
+                    Text("Cook & eat", color = if (ready) Palette.text else Palette.textMuted)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CookingPlate(
+    dish: PlatedDish,
+    itemArt: @Composable (String, Modifier) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val steam = remember { Animatable(0f) }
+    LaunchedEffect(steam) { steam.animateTo(1f, tween(1100)) }
+    Surface(shape = RoundedCornerShape(12.dp), color = Palette.cookingActionFill,
+        border = BorderStroke(1.dp, Palette.ember), modifier = Modifier.fillMaxWidth().testTag("cooking-result")) {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(72.dp), contentAlignment = Alignment.BottomCenter) {
+                itemArt(dish.itemId, Modifier.size(64.dp))
+                if (!dish.snack) Canvas(Modifier.fillMaxSize()) {
+                    val elapsed = steam.value
+                    for (trail in 0..2) {
+                        val x = size.width * (0.36f + trail * 0.14f)
+                        val y = size.height * (0.40f - elapsed * 0.26f)
+                        val sway = sin(elapsed * 6f + trail) * size.width * 0.05f
+                        val path = Path().apply {
+                            moveTo(x, y + size.height * 0.17f)
+                            cubicTo(x + sway, y + size.height * 0.12f, x - sway, y + size.height * 0.04f, x, y)
+                        }
+                        drawPath(path, Palette.ember.copy(alpha = (1f - elapsed) * 0.5f),
+                            style = Stroke(width = 1.2.dp.toPx()))
+                    }
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                val quantity = dish.packed + if (dish.served) 1 else 0
+                Text("${dish.title} ×$quantity", color = Palette.text, fontWeight = FontWeight.Bold)
+                val detail = when {
+                    dish.snack -> "Equip in a Snack slot"
+                    !dish.served -> "Packed for later"
+                    dish.packed > 0 -> "1 served · ${dish.packed} packed"
+                    else -> "Served to the party"
+                }
+                Text(detail, color = Palette.text, style = MaterialTheme.typography.bodySmall)
+                dish.meal?.let {
+                    Text("${MealRules.summary(it)} · ${battleCount(it.remainingEncounters)}",
+                        color = Palette.ember, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            TextButton(onClick = onDismiss) { Text("Done", color = Palette.ember) }
+        }
+    }
+}
+
+@Composable
+private fun cookingChipColors() = FilterChipDefaults.filterChipColors(
+    labelColor = Palette.textMuted,
+    selectedLabelColor = Palette.text,
+    selectedContainerColor = Palette.cookingActionFill
+)
+
+private fun battleCount(count: Int): String = "$count ${if (count == 1) "battle" else "battles"}"

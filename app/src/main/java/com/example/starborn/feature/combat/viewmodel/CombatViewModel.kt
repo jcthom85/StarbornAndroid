@@ -191,6 +191,7 @@ class CombatViewModel(
     fun momentumFor(actorId: String) = runtime.momentumFor(actorId)
     fun isOverchargeReady(actorId: String) = runtime.isOverchargeReady(actorId)
     fun weaponInfusionFor(actorId: String) = runtime.weaponInfusionFor(actorId)
+    fun hasBrittleEnemy() = runtime.hasBrittleEnemy()
     fun consumeLevelUpSummaries() = runtime.consumeLevelUpSummaries()
     fun skillTargetScopeLabel(skill: Skill) = runtime.skillTargetScopeLabel(skill)
     fun targetRequirementFor(skill: Skill) = runtime.targetRequirementFor(skill)
