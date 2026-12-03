@@ -1,5 +1,6 @@
 package com.example.starborn.feature.arcade.ui
 
+import com.example.starborn.navigation.ReportScreenAwake
 import android.graphics.BitmapFactory
 import com.example.starborn.ui.arcade.drawCanopyNest
 import com.example.starborn.ui.arcade.drawCanopyPlatform
@@ -78,6 +79,7 @@ fun CanopyHopperArcadeScreen(
     var paused by remember { mutableStateOf(false) }
     var submitted by remember { mutableStateOf<ArcadeRunSubmission?>(null) }
     var tutorial by remember { mutableStateOf(true) }
+    ReportScreenAwake(!tutorial && !paused && !snapshot.gameOver)
     val highScore = maxOf(arcadeService.progress(ArcadeIds.CANOPY_HOPPER).highScore, submitted?.highScore ?: 0)
 
     fun updateInput(next: CanopyHopperInput) {

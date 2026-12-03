@@ -3,10 +3,12 @@ package com.example.starborn.debug
 import com.example.starborn.data.assets.WorldAssetDataSource
 import com.example.starborn.domain.leveling.LevelingManager
 import com.example.starborn.domain.leveling.ProgressionData
+import com.example.starborn.domain.session.ArcadeCabinetProgress
 import com.example.starborn.domain.session.AstraTravel
 import com.example.starborn.domain.session.GameBootstrap
 import com.example.starborn.domain.session.GameSessionState
 import com.example.starborn.domain.tutorial.NovaProgressionTutorial
+import com.example.starborn.feature.exploration.presentation.AstraCatalog
 import com.example.starborn.feature.mainmenu.DebugScenario
 import com.example.starborn.feature.mainmenu.DebugScenarioCategory
 import com.example.starborn.feature.mainmenu.DebugScenarioDestination
@@ -329,16 +331,18 @@ object DebugSetpieceScenarios {
         // --- THE ASTRA ---
         scenario(
             GREAT_FRONTIER_TAPES, "Astra / Great Frontier Film Archive (All 10 Tapes)", "The Astra",
-            "In the Astra Common Room with all 10 Great Frontier VHS tapes recovered and the full crew aboard.",
+            "On the Astra Simulation Deck with all 10 tapes, six restored arcade cabinets, every training program, and all six destinations available.",
             listOf(
-                "Open Recreation in the Astra Common Room and select Films to open the Great Frontier Archive.",
-                "Play a reel, expand the CRT picture, then eject the tape."
+                "Select Great Frontier VHS on the Simulation Deck. Play a reel, expand the CRT picture, then eject the tape.",
+                "Open arcade cabinets or training console from the Simulation Deck.",
+                "Go to the Bridge and use the nav console to select a world."
             ),
             listOf(
                 "All 10 reels are available. The play icon blinks beside a stationary PLAY SP label.",
-                "Ejecting or closing the archive leaves normal Astra exploration active."
+                "All six cabinets and every training program launch from their own menus.",
+                "The nav console offers Worlds 1 through 6."
             ),
-            "w2_mq05"
+            "w6_mq30"
         )
     )
 
@@ -583,13 +587,19 @@ object DebugSetpieceScenarios {
             )
 
             GREAT_FRONTIER_TAPES -> GameSessionState(
-                worldId = AstraTravel.WORLD_ID, hubId = AstraTravel.HUB_ID, roomId = "astra_common_room",
+                worldId = AstraTravel.WORLD_ID, hubId = AstraTravel.HUB_ID, roomId = "astra_simulation_deck",
                 astraReturnWorldId = "world_2", astraReturnHubId = "hub_4_facility", astraReturnRoomId = "sector9_hangar_bay",
-                playerLevel = 12, partyMembers = fullCrew,
-                completedQuests = w1All + w2All,
-                completedMilestones = setOf("ms_w2_mq05_complete"),
-                inventory = (1..10).associate { "vhs_tape_${it.toString().padStart(2, '0')}" to 1 },
-                revealedNodes = setOf(AstraTravel.NODE_ID)
+                playerLevel = 20, partyMembers = fullCrew,
+                completedQuests = w1All + w2All + w3All + w4All + w5All + (26..30).map { "w6_mq$it" },
+                completedMilestones = setOf(
+                    "ms_w2_mq05_complete", "ms_w3_mq15_complete", "ms_w4_mq20_complete", "ms_w5_mq25_complete", "ms_game_complete",
+                    "ms_all_arcade_cabinets_restored", "ms_arcade_deep_mine_install_seen", "ms_arcade_canopy_hopper_install_seen",
+                    "ms_arcade_spire_infiltrator_install_seen", "ms_arcade_slag_catcher_install_seen",
+                    "ms_arcade_orbital_defense_install_seen", "ms_arcade_harmonic_pulse_install_seen"
+                ),
+                arcadeProgress = AstraCatalog.arcades.associate { it.id to ArcadeCabinetProgress(discovered = true, repaired = true, installed = true) },
+                inventory = AstraCatalog.films.associate { it.first to 1 },
+                revealedNodes = AstraTravel.destinations.map { it.nodeId }.toSet() + AstraTravel.NODE_ID
             )
 
             else -> return null

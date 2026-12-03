@@ -61,6 +61,7 @@ internal fun ModernFieldMenu(
     onBack: () -> Unit,
     onSave: () -> Unit,
     onClose: () -> Unit,
+    returnReminderAction: @Composable () -> Unit = {},
     tutorialGuide: @Composable () -> Unit = {},
     content: @Composable () -> Unit
 ) {
@@ -233,6 +234,8 @@ internal fun ModernFieldMenu(
                 }
             }
         }
+
+        if (detailTitle == null) returnReminderAction()
 
         statusMessage?.takeIf { it.isNotBlank() }?.let {
             Surface(

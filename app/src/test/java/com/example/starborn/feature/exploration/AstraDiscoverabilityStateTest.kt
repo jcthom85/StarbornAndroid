@@ -3,19 +3,36 @@ package com.example.starborn.feature.exploration
 import com.example.starborn.core.MoshiProvider
 import com.example.starborn.core.platform.DesktopAssetProvider
 import com.example.starborn.data.assets.AssetJsonReader
+import com.example.starborn.data.assets.WorldAssetDataSource
+import com.example.starborn.debug.DebugSetpieceScenarios
 import com.example.starborn.domain.model.Room
 import com.example.starborn.domain.model.GameEvent
 import com.example.starborn.domain.event.EventManager
 import com.example.starborn.domain.event.EventPayload
 import com.example.starborn.domain.event.EventHooks
 import com.example.starborn.domain.session.GameSessionStore
+import com.example.starborn.domain.session.AstraTravel
 import com.example.starborn.domain.session.migrateOpeningNarrativeState
 import com.example.starborn.feature.exploration.presentation.resolveRoomDescription
+import com.example.starborn.feature.exploration.presentation.AstraCatalog
 import com.example.starborn.feature.exploration.viewmodel.narrativeActionVisible
 import org.junit.Assert.*
 import org.junit.Test
 
 class AstraDiscoverabilityStateTest {
+    @Test fun `Great Frontier playtest opens the equipped Simulation Deck and allows return from every world`() {
+        val assets = WorldAssetDataSource(AssetJsonReader(DesktopAssetProvider(), MoshiProvider.instance))
+        val state = requireNotNull(DebugSetpieceScenarios.checkpoint(DebugSetpieceScenarios.GREAT_FRONTIER_TAPES, assets))
+            .migrateOpeningNarrativeState()
+        assertEquals("astra_simulation_deck", state.roomId)
+        assertTrue(AstraCatalog.films.all { (tapeId) -> state.inventory[tapeId] == 1 })
+        assertEquals(AstraCatalog.arcades.map { it.id }.toSet(), state.arcadeProgress.filterValues { it.installed }.keys)
+        assertEquals(AstraCatalog.simulations, AstraCatalog.availableSimulations(state))
+        assertEquals(AstraTravel.destinations, AstraTravel.availableDestinations(state))
+        assertTrue("ms_w3_mq15_complete" in state.completedMilestones)
+        assertTrue("ms_game_complete" in state.completedMilestones)
+    }
+
     @Test fun `ship rooms have at most three actions per flight state and deck has distinct arcade and film entrances`() {
         val reader = AssetJsonReader(DesktopAssetProvider(), MoshiProvider.instance)
         val rooms = reader.readList<Room>("rooms.json").filter { it.id.startsWith("astra_") }

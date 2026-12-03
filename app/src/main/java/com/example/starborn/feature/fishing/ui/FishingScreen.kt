@@ -1,5 +1,6 @@
 package com.example.starborn.feature.fishing.ui
 
+import com.example.starborn.navigation.ReportScreenAwake
 import com.example.starborn.ui.fishing.*
 
 import com.example.starborn.domain.fishing.handlingSummary
@@ -127,6 +128,7 @@ fun FishingScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var activeModal by remember { mutableStateOf(FishingModalSheet.NONE) }
+    ReportScreenAwake(uiState.fishingState != FishingState.SETUP && uiState.fishingState != FishingState.RESULT)
 
     LaunchedEffect(uiState.fishingState) {
         if (uiState.fishingState != FishingState.SETUP && uiState.fishingState != FishingState.RESULT) {

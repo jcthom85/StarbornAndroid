@@ -22,6 +22,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.starborn.di.AppServices
 import com.example.starborn.R
+import com.example.starborn.BuildConfig
+import com.example.starborn.feature.reminder.rememberReturnReminderControls
 import com.example.starborn.domain.prompt.TutorialPrompt
 import com.example.starborn.domain.tutorial.TutorialEntry
 import com.example.starborn.feature.mainmenu.BurgQuestDemo
@@ -44,6 +46,7 @@ fun NavigationHost(
 ) {
     val context = LocalContext.current
     val services = remember(providedServices) { providedServices ?: AppServices(context, isTestSession = com.example.starborn.BuildConfig.IS_PLAYTEST_BUILD) }
+    val reminderControls = if (BuildConfig.ENABLE_SCENARIO_MENU && providedServices == null) rememberReturnReminderControls() else null
     var playtest by remember { mutableStateOf<PlaytestLaunch?>(null) }
     var demo by remember { mutableStateOf<BurgQuestLaunch?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -52,23 +55,27 @@ fun NavigationHost(
         if (demo != null || playtest != null) services.audioCuePlayer.pauseForBackground()
         else services.audioCuePlayer.resumeFromBackground()
     }
-    val selected = demo
-    val testLaunch = playtest
-    if (testLaunch != null) {
-        key(testLaunch) {
-            PlaytestVisit(testLaunch, showCombatActionText, onExit = { playtest = null })
+    val awakeRequests = remember { ScreenAwakeRequests() }
+    CompositionLocalProvider(LocalScreenAwakeRequests provides awakeRequests) {
+        val selected = demo
+        val testLaunch = playtest
+        if (testLaunch != null) {
+            key(testLaunch) {
+                PlaytestVisit(testLaunch, showCombatActionText, onExit = { playtest = null })
+            }
+        } else if (selected == null) {
+            CampaignNavigationHost(navController, showCombatActionText, services, initialDestination,
+                onBurgQuestLaunch = { demo = it },
+                reminderControls = reminderControls,
+                enableDemoSampler = enableDemoSampler,
+                onPlaytestLaunch = if (com.example.starborn.BuildConfig.ENABLE_SCENARIO_MENU && !services.isTestSession)
+                    { scenario -> playtest = PlaytestLaunch(scenario) } else null)
+        } else key(selected, attempt) {
+            BurgQuestVisit(selected, showCombatActionText, services::createBurgQuestSession,
+                onRetry = { attempt++ },
+                onChoose = { demo = it; attempt++ },
+                onExit = { demo = null })
         }
-    } else if (selected == null) {
-        CampaignNavigationHost(navController, showCombatActionText, services, initialDestination,
-            onBurgQuestLaunch = { demo = it },
-            enableDemoSampler = enableDemoSampler,
-            onPlaytestLaunch = if (com.example.starborn.BuildConfig.ENABLE_SCENARIO_MENU && !services.isTestSession)
-                { scenario -> playtest = PlaytestLaunch(scenario) } else null)
-    } else key(selected, attempt) {
-        BurgQuestVisit(selected, showCombatActionText, services::createBurgQuestSession,
-            onRetry = { attempt++ },
-            onChoose = { demo = it; attempt++ },
-            onExit = { demo = null })
     }
 }
 

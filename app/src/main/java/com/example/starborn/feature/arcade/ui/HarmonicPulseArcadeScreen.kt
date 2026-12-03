@@ -1,5 +1,6 @@
 package com.example.starborn.feature.arcade.ui
 
+import com.example.starborn.navigation.ReportScreenAwake
 import android.graphics.BitmapFactory
 import com.example.starborn.ui.arcade.drawHarmonicResonance
 import androidx.activity.compose.BackHandler
@@ -84,6 +85,7 @@ fun HarmonicPulseArcadeScreen(
     var paused by remember { mutableStateOf(false) }
     var submitted by remember { mutableStateOf<ArcadeRunSubmission?>(null) }
     var tutorial by remember { mutableStateOf(true) }
+    ReportScreenAwake(!tutorial && !paused && !snapshot.gameOver)
     val highScore = maxOf(arcadeService.progress(ArcadeIds.HARMONIC_PULSE).highScore, submitted?.highScore ?: 0)
     val latestMusicPositionProvider by rememberUpdatedState(musicPositionSecondsProvider)
     val latestOnRestartMusic by rememberUpdatedState(onRestartMusic)

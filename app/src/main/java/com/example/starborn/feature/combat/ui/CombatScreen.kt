@@ -1,5 +1,6 @@
 package com.example.starborn.feature.combat.ui
 
+import com.example.starborn.navigation.ReportScreenAwake
 import com.example.starborn.ui.vfx.AndroidRoomEnvironmentalEffects
 import com.example.starborn.ui.vfx.rememberEnvironmentalSettings
 
@@ -409,6 +410,7 @@ fun CombatScreen(
     val activeId = awaitingActionId
 
     val outcome = combatState?.outcome
+    ReportScreenAwake(!overlayPaused && !showCombatPause && (cinematicPlayback != null || outcome == null))
     if (outcome != null && pendingOutcome == null) {
         pendingOutcome = outcome
     }

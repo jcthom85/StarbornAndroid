@@ -1,5 +1,6 @@
 package com.example.starborn.feature.exploration.ui
 
+import com.example.starborn.navigation.ReportScreenAwake
 import android.content.ContextWrapper
 import android.view.KeyEvent as AndroidKeyEvent
 import com.example.starborn.MainActivity
@@ -399,7 +400,8 @@ fun ExplorationScreen(
     hubAreaEntry: com.example.starborn.feature.exploration.viewmodel.AreaEntryUi? = null,
     onHubAreaEntryFinished: () -> Unit = {},
     isTestSession: Boolean = false,
-    combatTransitionVisible: Boolean = false
+    combatTransitionVisible: Boolean = false,
+    returnReminderMenuAction: (@Composable (Boolean) -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val roomSetpiece = roomSetpiecePresentation(uiState)
@@ -804,6 +806,16 @@ fun ExplorationScreen(
     val keyboardNavigationReady = !blockingOverlayActive && !isAnyOverlayOpen &&
         !roomTransitionInProgress && !importantQuestPopupVisible && !uiState.isLoading &&
         !approachingCombat && !combatTransitionVisible
+    val keepScreenAwake = when {
+        uiState.isTapeDeckVisible -> uiState.playingTapeId != null
+        uiState.isSimulationDeckVisible || uiState.isMenuOverlayVisible -> false
+        uiState.isAstraNavConsoleVisible -> uiState.astraTransitTitle != null
+        uiState.cinematic != null || cinematicExit.active || scriptedTravelActive -> true
+        uiState.activeDialogue != null || queuedNotice == ExplorationNotice.NARRATION -> true
+        uiState.tuningPuzzle != null || uiState.gladeBallAnimating -> true
+        else -> !isAnyOverlayOpen && !walkthroughVisible
+    }
+    ReportScreenAwake(keepScreenAwake)
     fun handleMovementKey(event: AndroidKeyEvent): Boolean {
         if (roomSetpiece != null || !keyboardNavigationReady || event.action != AndroidKeyEvent.ACTION_DOWN ||
             !event.hasNoModifiers()) return false
@@ -1787,6 +1799,13 @@ fun ExplorationScreen(
             val trackedQuest = uiState.questLogActive.firstOrNull { it.id == uiState.trackedQuestId }
             MenuOverlay(
                 selectedTab = uiState.menuTab,
+                returnReminderAction = {
+                    if (uiState.isMenuOverlayVisible) {
+                        returnReminderMenuAction?.invoke(
+                            "w1_mq01" in uiState.completedQuests || "ms_w1_mq01_complete" in uiState.completedMilestones
+                        )
+                    }
+                },
                 onOpenWalkthrough = if (com.example.starborn.BuildConfig.ENABLE_SCENARIO_MENU) {
                     { walkthroughVisible = true }
                 } else null,
@@ -3097,6 +3116,7 @@ fun DrawScope.drawDarkRoomOverlay(
 @Composable
 internal fun MenuOverlay(
     selectedTab: MenuTab,
+    returnReminderAction: @Composable () -> Unit = {},
     onOpenRegionMap: (() -> Unit)? = null,
     onOpenWalkthrough: (() -> Unit)? = null,
     onSelectTab: (MenuTab) -> Unit,
@@ -3416,6 +3436,7 @@ internal fun MenuOverlay(
                         onBack = ::closeDetail,
                         onSave = onQuickSave,
                         onClose = { if (detailKind != null) closeDetail(); onClose() },
+                        returnReminderAction = returnReminderAction,
                         tutorialGuide = {
                             if (isTinkeringTutorialActive && selectedTab == MenuTab.FIELD_KIT && craftingViewModel != null) {
                                 val craftState by craftingViewModel.uiState.collectAsState()
@@ -3511,6 +3532,7 @@ internal fun MenuOverlay(
                     }
 
                     if (detailKind == null) {
+                        returnReminderAction()
                         MenuTabRow(
                             selectedTab = selectedTab,
                             onSelectTab = onSelectTab,

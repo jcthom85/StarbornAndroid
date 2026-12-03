@@ -1,5 +1,6 @@
 package com.example.starborn
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.starborn.navigation.NavigationHost
+import com.example.starborn.feature.reminder.ReturnReminder
 import com.example.starborn.ui.theme.StarbornTheme
 
 class MainActivity : ComponentActivity() {
@@ -26,6 +28,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (BuildConfig.ENABLE_SCENARIO_MENU) ReturnReminder.get(this).handleTap(intent)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -37,6 +40,24 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (BuildConfig.ENABLE_SCENARIO_MENU) ReturnReminder.get(this).handleTap(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (BuildConfig.ENABLE_SCENARIO_MENU) ReturnReminder.get(this).apply {
+            isForeground = true
+            refresh()
+        }
+    }
+
+    override fun onStop() {
+        if (BuildConfig.ENABLE_SCENARIO_MENU) ReturnReminder.get(this).isForeground = false
+        super.onStop()
     }
 }
 

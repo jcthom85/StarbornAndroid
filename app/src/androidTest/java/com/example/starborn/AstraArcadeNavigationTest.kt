@@ -3,6 +3,8 @@ package com.example.starborn
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.SystemClock
+import android.view.View
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.navigation.NavHostController
@@ -27,6 +29,7 @@ class AstraArcadeNavigationTest {
         val evidence = File(base.getExternalFilesDir(null), "astra-arcade-test").apply { mkdirs() }
         lateinit var services: AppServices
         lateinit var nav: NavHostController
+        lateinit var hostView: View
         instrumentation.runOnMainSync { services = AppServices(IsolatedProgressionContext(base), true) }
         try {
             SystemClock.sleep(1000)
@@ -45,6 +48,7 @@ class AstraArcadeNavigationTest {
             compose.mainClock.autoAdvance = false
             compose.setContent {
                 StarbornTheme {
+                    hostView = LocalView.current
                     nav = rememberNavController()
                     NavigationHost(navController = nav, providedServices = services,
                         initialDestination = NavigationDestination.Exploration.route)
@@ -59,9 +63,9 @@ class AstraArcadeNavigationTest {
                 "Slag Catcher" to "slag_catcher",
                 "Orbital Defense 2000" to "orbital_defense",
                 "Harmonic Pulse" to "harmonic_pulse")
+            lateinit var exploration: com.example.starborn.feature.exploration.viewmodel.ExplorationViewModel
             cabinets.forEach { (title, id) ->
                 compose.mainClock.advanceTimeBy(1500)
-                lateinit var exploration: com.example.starborn.feature.exploration.viewmodel.ExplorationViewModel
                 instrumentation.runOnMainSync {
                     exploration = androidx.lifecycle.ViewModelProvider(nav.getBackStackEntry(NavigationDestination.Exploration.route),
                         com.example.starborn.feature.exploration.viewmodel.ExplorationViewModelFactory(services))
@@ -79,6 +83,7 @@ class AstraArcadeNavigationTest {
                 compose.waitUntil(30_000) {
                     compose.onAllNodesWithText("Arcade Cabinets").fetchSemanticsNodes().isNotEmpty()
                 }
+                compose.runOnIdle { assertFalse("The cabinet list should follow Android's timeout", hostView.keepScreenOn) }
                 val cabinet = compose.onNodeWithText(title)
                 if (!cabinet.isDisplayed()) {
                     compose.onNode(hasScrollAction() and hasAnyAncestor(isDialog()))
@@ -90,6 +95,7 @@ class AstraArcadeNavigationTest {
                 compose.mainClock.autoAdvance = false
                 compose.mainClock.advanceTimeBy(1000)
                 compose.waitForIdle()
+                compose.runOnIdle { assertFalse("The arcade brief should follow Android's timeout", hostView.keepScreenOn) }
                 SystemClock.sleep(1000)
                 val screenshot = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
                 File(evidence, "$id.png").outputStream().use {
@@ -108,12 +114,21 @@ class AstraArcadeNavigationTest {
                     compose.mainClock.advanceTimeBy(1650)
                     compose.onNodeWithText(startAction).assertDoesNotExist()
                     compose.waitForIdle()
+                    compose.runOnIdle { assertTrue("Running arcades should keep the screen awake", hostView.keepScreenOn) }
                     SystemClock.sleep(250)
                     val gameplay = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
                     File(evidence, "$id-gameplay.png").outputStream().use {
                         gameplay.compress(Bitmap.CompressFormat.PNG, 100, it)
                     }
                     gameplay.recycle()
+                    if (id == "canopy_hopper") {
+                        compose.onNodeWithText("PAUSE").performClick()
+                        compose.mainClock.advanceTimeBy(300)
+                        compose.runOnIdle { assertFalse("Pausing should release the display", hostView.keepScreenOn) }
+                        compose.onNodeWithText("RESUME").performClick()
+                        compose.mainClock.advanceTimeBy(300)
+                        compose.runOnIdle { assertTrue("Resuming should keep the display awake again", hostView.keepScreenOn) }
+                    }
                 }
                 instrumentation.runOnMainSync {
                     assertEquals(title, NavigationDestination.Arcade.route, nav.currentDestination?.route)
@@ -124,6 +139,29 @@ class AstraArcadeNavigationTest {
                 compose.mainClock.advanceTimeBy(1500)
                 compose.waitForIdle()
             }
+            compose.runOnIdle {
+                assertTrue("Exploration should keep the display awake", hostView.keepScreenOn)
+                exploration.openMenuOverlay(showTutorial = false)
+            }
+            compose.mainClock.advanceTimeBy(500)
+            compose.runOnIdle {
+                assertFalse("The field menu should follow Android's timeout", hostView.keepScreenOn)
+                exploration.closeMenuOverlay()
+                exploration.runtime.onActionSelected(exploration.uiState.value.actions.single { it.name == "Great Frontier VHS" })
+            }
+            compose.mainClock.advanceTimeBy(500)
+            compose.runOnIdle {
+                assertTrue(exploration.uiState.value.isTapeDeckVisible)
+                assertFalse("The idle film shelf should follow Android's timeout", hostView.keepScreenOn)
+                exploration.playTapeTrack("vhs_tape_01", "gf_01_unpayable_debt")
+            }
+            compose.mainClock.advanceTimeBy(500)
+            compose.runOnIdle {
+                assertTrue("VHS playback should keep the display awake", hostView.keepScreenOn)
+                exploration.stopTapeTrack()
+            }
+            compose.mainClock.advanceTimeBy(500)
+            compose.runOnIdle { assertFalse("Ejecting should release the display", hostView.keepScreenOn) }
         } finally {
             instrumentation.runOnMainSync { services.release() }
         }

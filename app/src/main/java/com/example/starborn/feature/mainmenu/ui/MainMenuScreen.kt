@@ -1,6 +1,8 @@
 package com.example.starborn.feature.mainmenu.ui
 
+import com.example.starborn.navigation.ReportScreenAwake
 import com.example.starborn.ui.components.maestroTag
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -57,6 +59,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -141,7 +144,10 @@ fun MainMenuScreen(
     isTestSession: Boolean = false,
     onDebugLaunchArcade: ((String) -> Unit)? = null,
     onDebugLaunchPrizeDispenser: (() -> Unit)? = null,
-    showScenarioControls: Boolean = BuildConfig.ENABLE_SCENARIO_MENU
+    showScenarioControls: Boolean = BuildConfig.ENABLE_SCENARIO_MENU,
+    onReturnReminder: (() -> Unit)? = null,
+    onCancelReturnReminder: (() -> Unit)? = null,
+    onTestReturnReminder: (() -> Unit)? = null
 ) {
     var startingGame by remember { mutableStateOf(false) }
     var startingGamePlus by remember { mutableStateOf(false) }
@@ -603,6 +609,22 @@ fun MainMenuScreen(
                     enabled = buttonsInteractable,
                     primary = true
                 )
+                val reminderAction = onCancelReturnReminder ?: onReturnReminder
+                if (reminderAction != null) {
+                    if (!compactHeight) {
+                        Text(
+                            stringResource(R.string.return_reminder_last_save, latestSaveSlot.title),
+                            color = TitleText,
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
+                    TextButton(onClick = reminderAction, enabled = buttonsInteractable) {
+                        Text(stringResource(if (onCancelReturnReminder != null) {
+                            R.string.return_reminder_cancel
+                        } else R.string.return_reminder_schedule), color = TitleText)
+                    }
+                }
             }
             StarbornTitleButton(
                 text = "New Game",
@@ -690,6 +712,17 @@ fun MainMenuScreen(
                                     onClick = {
                                         showPlaytestTools = false
                                         showArcadeLauncher = true
+                                    },
+                                    enabled = true,
+                                    primary = false
+                                )
+                            }
+                            if (onTestReturnReminder != null) {
+                                StarbornTitleButton(
+                                    text = stringResource(R.string.return_reminder_test),
+                                    onClick = {
+                                        showPlaytestTools = false
+                                        onTestReturnReminder()
                                     },
                                     enabled = true,
                                     primary = false
@@ -886,6 +919,7 @@ fun MainMenuScreen(
         }
 
         val activeScreeningScene = screeningQueue.firstOrNull()
+        ReportScreenAwake(activeScreeningScene != null)
         LaunchedEffect(activeScreeningScene?.id, screeningStepIndex) {
             val scene = activeScreeningScene ?: return@LaunchedEffect
             val step = scene.steps.getOrNull(screeningStepIndex) ?: return@LaunchedEffect

@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
@@ -78,6 +79,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.starborn.feature.reminder.ReminderKind
+import com.example.starborn.feature.reminder.ReturnReminderControls
+import com.example.starborn.feature.reminder.ReturnReminderFieldMenuAction
 
 @Composable
 internal fun CampaignNavigationHost(
@@ -94,13 +98,16 @@ internal fun CampaignNavigationHost(
     onDemoCombatComposed: (() -> Unit)? = null,
     enableDemoSampler: Boolean = false,
     onPlaytestLaunch: ((com.example.starborn.feature.mainmenu.DebugScenario?) -> Unit)? = null,
-    onPlaytestExit: (() -> Unit)? = null
+    onPlaytestExit: (() -> Unit)? = null,
+    reminderControls: ReturnReminderControls? = null
 ) {
     val context = LocalContext.current
     val hostView = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
-    val keepScreenAwake = shouldKeepScreenAwake(currentBackStackEntry?.destination?.route)
+    val keepScreenAwake = LocalScreenAwakeRequests.current?.shouldKeepAwake(currentBackStackEntry) == true
+    val currentRoute = currentBackStackEntry?.destination?.route
+    val inCampaign by rememberUpdatedState(currentRoute != null && currentRoute != MainMenu.route)
     val services = remember(providedServices) { providedServices ?: AppServices(context, isTestSession = com.example.starborn.BuildConfig.IS_PLAYTEST_BUILD) }
     val userSettings by services.userSettingsStore.settings.collectAsState(initial = UserSettings())
     val sessionState by services.sessionStore.state.collectAsState()
@@ -154,6 +161,7 @@ internal fun CampaignNavigationHost(
                 Lifecycle.Event.ON_START -> {
                     services.audioCuePlayer.resumeFromBackground()
                     services.playtestTelemetry.record("app_foregrounded")
+                    if (inCampaign) reminderControls?.reminder?.campaignEntered(resumedSavedGame = true)
                 }
                 else -> Unit
             }
@@ -170,12 +178,16 @@ internal fun CampaignNavigationHost(
     ) {
         composable(MainMenu.route) {
             val mainMenuViewModel: MainMenuViewModel = viewModel(factory = MainMenuViewModelFactory(services))
+            val reminderScheduled = reminderControls?.reminder?.campaignScheduled?.collectAsState()?.value == true
             MainMenuScreen(
                 onBurgQuestLaunch = onBurgQuestLaunch,
                 onPlaytestLaunch = onPlaytestLaunch,
                 onPlaytestExit = onPlaytestExit,
                 isTestSession = services.isTestSession,
                 enableDemoSampler = enableDemoSampler,
+                onReturnReminder = reminderControls?.let { controls -> { controls.request(ReminderKind.CAMPAIGN) } },
+                onCancelReturnReminder = reminderControls?.cancel?.takeIf { reminderScheduled },
+                onTestReturnReminder = reminderControls?.let { controls -> { controls.request(ReminderKind.TEST) } },
                 viewModel = mainMenuViewModel,
                 audioCuePlayer = services.audioCuePlayer,
                 audioRouter = services.audioRouter,
@@ -211,18 +223,21 @@ internal fun CampaignNavigationHost(
                     settingsScope.launch { services.userSettingsStore.setHapticsDisabled(disabled) }
                 },
                 onStartGame = {
+                    reminderControls?.reminder?.campaignEntered(resumedSavedGame = false)
                     navController.navigate(Exploration.route) {
                         popUpTo(MainMenu.route) { inclusive = true }
                         launchSingleTop = true
                     }
                 },
                 onStartHub = {
+                    reminderControls?.reminder?.campaignEntered(resumedSavedGame = false)
                     navController.navigate(Hub.route) {
                         popUpTo(MainMenu.route) { inclusive = true }
                         launchSingleTop = true
                     }
                 },
                 onSlotLoaded = {
+                    reminderControls?.reminder?.campaignEntered(resumedSavedGame = true)
                     navController.navigate(if (services.sessionStore.state.value.roomId == null) Hub.route else Exploration.route) {
                         popUpTo(MainMenu.route) { inclusive = true }
                         launchSingleTop = true
@@ -479,6 +494,9 @@ internal fun CampaignNavigationHost(
                     }
                 ) {
                 ExplorationScreen(
+                    returnReminderMenuAction = reminderControls?.let { controls ->
+                        { canOffer -> ReturnReminderFieldMenuAction(controls, canOffer) }
+                    },
                     hubAreaEntry = pendingAreaEntry,
                     onHubAreaEntryFinished = { pendingAreaEntry = null },
                     isTestSession = services.isTestSession,
@@ -917,6 +935,3 @@ internal fun CampaignNavigationHost(
         }
     }
 }
-
-internal fun shouldKeepScreenAwake(route: String?): Boolean =
-    !route.isNullOrBlank() && route != MainMenu.route

@@ -1,0 +1,17 @@
+<resources>
+    <string name="return_reminder_channel">Return reminders</string>
+    <string name="return_reminder_title">Your place is saved</string>
+    <string name="return_reminder_body">Pick up the story whenever you’re ready.</string>
+    <string name="return_reminder_test_title">Starborn Playtest</string>
+    <string name="return_reminder_test_body">Return reminder test. Tap to open Starborn.</string>
+    <string name="return_reminder_schedule">Remind me tomorrow</string>
+    <string name="return_reminder_last_save">Last saved in %1$s</string>
+    <string name="return_reminder_cancel">Cancel return reminder</string>
+    <string name="return_reminder_test">Test Return Reminder</string>
+    <string name="return_reminder_scheduled">Reminder set for tomorrow.</string>
+    <string name="return_reminder_test_scheduled">Test queued for about 30 seconds from now. Press Home to try it.</string>
+    <string name="return_reminder_canceled">Return reminder canceled.</string>
+    <string name="return_reminder_settings">Allow Starborn notifications in Android Settings to set a reminder.</string>
+    <string name="return_reminder_no_save">Save your progress before setting a reminder.</string>
+    <string name="return_reminder_failed">Couldn’t set the reminder. You can try again.</string>
+</resources>
