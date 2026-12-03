@@ -248,6 +248,7 @@ private fun CinematicPlaybackState.toUiState(): CinematicUiState {
             presentation = scene.presentation,
             ambientCue = scene.ambientCue,
             skippable = scene.skippable,
+            fadeOnExit = scene.fadeOnExit,
             preloadImages = scene.steps.mapNotNull { it.imagePath }.distinct(),
             stepIndex = 0,
             stepCount = 0,
@@ -267,6 +268,7 @@ private fun CinematicPlaybackState.toUiState(): CinematicUiState {
         presentation = scene.presentation,
         ambientCue = scene.ambientCue,
         skippable = scene.skippable,
+        fadeOnExit = scene.fadeOnExit,
         preloadImages = scene.steps.mapNotNull { it.imagePath }.distinct(),
         stepIndex = safeIndex,
         stepCount = steps.size,
@@ -287,7 +289,12 @@ private fun CinematicPlaybackState.toUiState(): CinematicUiState {
             transition = step.transition,
             audioCue = step.audioCue,
             voiceCue = step.voiceCue,
-            captionStyle = step.captionStyle
+            musicCue = step.musicCue,
+            fadeOutSeconds = step.fadeOutSeconds,
+            captionStyle = step.captionStyle,
+            advanceMode = step.advanceMode,
+            vfx = step.vfx,
+            interaction = step.interaction
         )
     )
 }
@@ -308,6 +315,7 @@ fun CombatScreen(
     showCombatActionText: Boolean,
     cinematicState: StateFlow<CinematicPlaybackState?>? = null,
     onAdvanceCinematic: (() -> Unit)? = null,
+    onSkipCinematic: (() -> Unit)? = null,
     overlayPaused: Boolean = false,
     demoMode: Boolean = false,
     onDemoRootBack: (() -> Unit)? = null,
@@ -834,14 +842,14 @@ fun CombatScreen(
                     PendingTargetRequest.SkillRequest(
                         skill = skill,
                         filter = TargetFilter.ENEMY,
-                        instruction = "Choose an enemy for ${skill.name}"
+                        instruction = "Choose an enemy"
                     )
                 )
                 TargetRequirement.ALLY -> requestTarget(
                     PendingTargetRequest.SkillRequest(
                         skill = skill,
                         filter = TargetFilter.ALLY,
-                        instruction = "Choose an ally for ${skill.name}"
+                        instruction = "Choose an ally"
                     )
                 )
                 TargetRequirement.ANY -> requestTarget(
@@ -861,14 +869,14 @@ fun CombatScreen(
                     PendingTargetRequest.ItemRequest(
                         entry = entry,
                         filter = TargetFilter.ENEMY,
-                        instruction = "Choose an enemy for ${entry.item.name}"
+                        instruction = "Choose an enemy"
                     )
                 )
                 TargetFilter.ALLY -> requestTarget(
                     PendingTargetRequest.ItemRequest(
                         entry = entry,
                         filter = TargetFilter.ALLY,
-                        instruction = "Choose an ally for ${entry.item.name}"
+                        instruction = "Choose an ally"
                     )
                 )
                 TargetFilter.ANY -> requestTarget(
@@ -1156,7 +1164,13 @@ fun CombatScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         CombatEncounterHeader(
-                            locationTitle = viewModel.locationTitle,
+                            locationTitle = when (val request = pendingTargetRequest) {
+                                PendingTargetRequest.Attack -> "Attack"
+                                is PendingTargetRequest.SkillRequest -> request.skill.name
+                                is PendingTargetRequest.ItemRequest -> request.entry.item.name
+                                is PendingTargetRequest.SnackRequest -> request.snackName
+                                null -> viewModel.locationTitle
+                            },
                             statusText = targetPromptText ?: "Hostile Contact",
                             targetMode = targetMode,
                             onCancelTarget = if (pendingTargetRequest != null) {
@@ -1166,13 +1180,6 @@ fun CombatScreen(
                             highContrastMode = highContrastMode,
                             modifier = Modifier.fillMaxWidth().padding(end = if (demoMode) 76.dp else 0.dp),
                             actions = {
-                                if (showPlaytestControls) {
-                                    CombatPlaytestControls(
-                                        isOpMode = isOpMode,
-                                        onToggleOpMode = { viewModel.toggleOpMode() },
-                                        onInstaWin = { viewModel.instaWinBattle() }
-                                    )
-                                }
                                 if (!demoMode && !combatLocked && cinematicPlayback == null && !isExiting) {
                                     CombatPauseButton(
                                         onClick = { showCombatPause = true },
@@ -1380,14 +1387,14 @@ fun CombatScreen(
                             PendingTargetRequest.SnackRequest(
                                 snackName = snackBaseLabel,
                                 filter = TargetFilter.ENEMY,
-                                instruction = "Choose an enemy for $snackBaseLabel"
+                                instruction = "Choose an enemy"
                             )
                         )
                         TargetRequirement.ALLY -> requestTarget(
                             PendingTargetRequest.SnackRequest(
                                 snackName = snackBaseLabel,
                                 filter = TargetFilter.ALLY,
-                                instruction = "Choose an ally for $snackBaseLabel"
+                                instruction = "Choose an ally"
                             )
                         )
                         TargetRequirement.ANY -> requestTarget(
@@ -1518,6 +1525,18 @@ fun CombatScreen(
                     else -> null
                 }
                 CombatPauseOverlay(
+                    playtestControls = if (showPlaytestControls) {
+                        {
+                            CombatPlaytestControls(
+                                isOpMode = isOpMode,
+                                onToggleOpMode = { viewModel.toggleOpMode() },
+                                onInstaWin = {
+                                    showCombatPause = false
+                                    viewModel.instaWinBattle()
+                                }
+                            )
+                        }
+                    } else null,
                     theme = viewModel.theme,
                     highContrastMode = highContrastMode,
                     largeTouchTargets = largeTouchTargets,
@@ -1637,7 +1656,10 @@ fun CombatScreen(
             CinematicOverlayHost(
                 state = cinematicPlayback?.toUiState(),
                 onAdvance = { onAdvanceCinematic?.invoke() },
+                onSkip = { onSkipCinematic?.invoke() },
                 audioCuePlayer = audioCuePlayer,
+                disableScreenshake = effectiveSuppressScreenshake,
+                disableFlashes = effectiveSuppressFlashes,
                 modifier = Modifier
                     .fillMaxSize()
                     .zIndex(80f)

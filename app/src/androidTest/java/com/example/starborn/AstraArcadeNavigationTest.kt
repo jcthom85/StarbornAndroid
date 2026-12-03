@@ -77,10 +77,14 @@ class AstraArcadeNavigationTest {
                 compose.mainClock.advanceTimeBy(500)
 
                 compose.waitUntil(30_000) {
-                    compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
+                    compose.onAllNodesWithText("Recreation Lounge").fetchSemanticsNodes().isNotEmpty()
                 }
-                compose.onNodeWithText(title)
-                    .performScrollTo().performClick()
+                val cabinet = compose.onNodeWithText(title)
+                if (!cabinet.isDisplayed()) {
+                    compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+                    compose.mainClock.advanceTimeBy(800)
+                }
+                cabinet.assertIsDisplayed().performClick()
                 // Arcade engines animate continuously; they are not Compose-idle screens.
                 compose.mainClock.autoAdvance = false
                 compose.mainClock.advanceTimeBy(1000)

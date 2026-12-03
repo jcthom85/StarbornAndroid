@@ -90,20 +90,20 @@ object DebugSetpieceScenarios {
                 "Remain in Echo Heart afterward to inspect the unlocked Fork and Harmony alert."
             ),
             listOf(
-                "scene_relic_sync plays with Nova's dialogue boxes and SLIDE TO GROUND CIRCUIT.",
+                "scene_relic_sync plays with Nova's dialogue boxes and SLIDE TO GROUND THE CIRCUIT.",
                 "Exploration stays active in the Echo Chamber afterward."
             ),
             "w1_mq03"
         ),
         scenario(
             LIFT_SEPARATION, "W1 / The Cargo Lift (Jed's Sacrifice)", "World 1: The Mines",
-            "At Launch Access with Jed ready at the blast-door override during Red Alert.",
+            "At the Cargo Lift after the gauntlet, with Jed holding the override.",
             listOf(
-                "Trigger Jed's override sequence in Launch Access to play scene_w1_lift_separation.",
-                "Inspect the radio beat, Zeke's lantern, and the launch bay transition afterward."
+                "Talk to Jed at the Cargo Lift, then use the radio to call him.",
+                "Wait at the radio prompt, listen through Zeke’s reply, then continue toward the pod."
             ),
             listOf(
-                "scene_w1_lift_separation plays all 3 bespoke panels and hands control back in the Launch Bay.",
+                "Jed’s theme continues from his goodbye through all four beats. Control returns at the Cargo Lift.",
                 "Normal exploration continues toward the pod."
             ),
             "w1_mq04"
@@ -332,10 +332,10 @@ object DebugSetpieceScenarios {
             "In the Astra Common Room with all 10 Great Frontier VHS tapes recovered and the full crew aboard.",
             listOf(
                 "Open Recreation in the Astra Common Room and select Films to open the Great Frontier Archive.",
-                "Play any of the 10 recovered VHS reels on the Retro CRT monitor, toggle CC or EXPAND, and eject cleanly."
+                "Play a reel, expand the CRT picture, then eject the tape."
             ),
             listOf(
-                "All 10 Great Frontier tapes are unlocked with unique CRT visuals, captions, and crew notes.",
+                "All 10 reels are available. The play icon blinks beside a stationary PLAY SP label.",
                 "Ejecting or closing the archive leaves normal Astra exploration active."
             ),
             "w2_mq05"
@@ -387,7 +387,13 @@ object DebugSetpieceScenarios {
             )
 
             LIFT_SEPARATION -> GameSessionState(
-                worldId = "world_1", hubId = "hub_2_logistics", roomId = "launch_access",
+                worldId = "world_1", hubId = "hub_2_logistics", roomId = "launch_lift",
+                questStageById = mapOf("w1_mq04" to "cargo_lift_sacrifice"),
+                questTasksCompleted = mapOf("w1_mq04" to setOf("clear_escape_gauntlet", "reach_cargo_lift")),
+                roomStates = mapOf("launch_lift" to mapOf(
+                    "encounter_cleared:acoustic_bulwark" to true,
+                    "encounter_cleared:resonance_buoy" to true
+                )),
                 playerLevel = 5, partyMembers = listOf("nova", "zeke"),
                 completedQuests = setOf("w1_mq01", "w1_mq02", "w1_mq03"),
                 activeQuests = setOf("w1_mq04"), trackedQuestId = "w1_mq04",

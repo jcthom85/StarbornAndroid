@@ -15,11 +15,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -31,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,8 +61,7 @@ import kotlin.math.sin
  * Shared Retro 4:3 CRT VHS Screening Monitor for The Great Frontier film archive.
  * Renders a tactile spaceship CRT with blue-screen VIDEO 1 tracking boot, scanlines,
  * phosphor vignette, film-specific retro scenes (or optional key-frame poster art),
- * live ticking VCR OSD timecode, spinning cassette reels, toggleable [CC] captions,
- * crew reaction notes, and 1-tap fullscreen expansion.
+ * live ticking VCR OSD timecode, spinning cassette reels and fullscreen expansion.
  */
 @Composable
 fun GreatFrontierCrtMonitor(
@@ -74,7 +70,8 @@ fun GreatFrontierCrtMonitor(
     onToggleFullscreen: (() -> Unit)? = null,
     isFullscreen: Boolean = false,
     posterPainter: Painter? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    disableFlashes: Boolean = false
 ) {
     val presentation = remember(playingTapeId) {
         playingTapeId?.let { AstraCatalog.filmPresentations[it] }
@@ -83,7 +80,6 @@ fun GreatFrontierCrtMonitor(
     // Boot state when a new tape is inserted: 0 = blue screen, 1 = tracking snow, 2 = locked signal
     var bootStage by remember(playingTapeId) { mutableIntStateOf(if (playingTapeId != null) 0 else 2) }
     var elapsedSeconds by remember(playingTapeId) { mutableIntStateOf(0) }
-    var captionsEnabled by remember { mutableStateOf(true) }
 
     LaunchedEffect(playingTapeId) {
         if (playingTapeId == null) {
@@ -204,7 +200,7 @@ fun GreatFrontierCrtMonitor(
 
                     bootStage == 1 -> {
                         // VHS Tracking Static Burst
-                        VhsTrackingStaticCanvas(fastPhase = fastPhase, accent = accent, modifier = Modifier.fillMaxSize())
+                        VhsTrackingStaticCanvas(fastPhase = if (disableFlashes) 0f else fastPhase, accent = accent, modifier = Modifier.fillMaxSize())
                     }
 
                     else -> {
@@ -219,6 +215,7 @@ fun GreatFrontierCrtMonitor(
                         } else {
                             GreatFrontierFilmSceneCanvas(
                                 theme = presentation.visualTheme,
+                                disableFlashes = disableFlashes,
                                 accent = accent,
                                 secondary = secondary,
                                 phase = phase,
@@ -269,15 +266,31 @@ fun GreatFrontierCrtMonitor(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = if (blinkOn) "▶ PLAY  SP" else "  PLAY  SP",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp
-                                ),
-                                color = Color(0xFF9EFFA8).copy(alpha = 0.9f)
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Canvas(Modifier.size(8.dp)) {
+                                    if (blinkOn) {
+                                        val triangle = Path().apply {
+                                            moveTo(0f, 0f)
+                                            lineTo(size.width, size.height / 2)
+                                            lineTo(0f, size.height)
+                                            close()
+                                        }
+                                        drawPath(triangle, Color(0xFF9EFFA8).copy(alpha = 0.9f))
+                                    }
+                                }
+                                Text(
+                                    text = "PLAY  SP",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp
+                                    ),
+                                    color = Color(0xFF9EFFA8).copy(alpha = 0.9f)
+                                )
+                            }
                             Text(
                                 text = "CH ${presentation.channelNumber.toString().padStart(2, '0')}  $timecode",
                                 style = MaterialTheme.typography.labelSmall.copy(
@@ -289,28 +302,6 @@ fun GreatFrontierCrtMonitor(
                             )
                         }
 
-                        // Toggleable Closed Captions ([CC])
-                        if (captionsEnabled && presentation.captionBeats.isNotEmpty()) {
-                            val beatIdx = (elapsedSeconds / 11) % presentation.captionBeats.size
-                            Surface(
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                                shape = RoundedCornerShape(4.dp),
-                                color = Color.Black.copy(alpha = 0.78f)
-                            ) {
-                                Text(
-                                    text = presentation.captionBeats[beatIdx],
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = if (isFullscreen) 12.sp else 10.5.sp
-                                    ),
-                                    color = Color(0xFFFFF8DC),
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
                     }
                 }
 
@@ -362,11 +353,6 @@ fun GreatFrontierCrtMonitor(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (presentation != null) {
-                        VcrPillButton(
-                            label = if (captionsEnabled) "CC ON" else "CC OFF",
-                            accent = if (captionsEnabled) accent else Color.White.copy(alpha = 0.45f),
-                            onClick = { captionsEnabled = !captionsEnabled }
-                        )
                         if (onToggleFullscreen != null) {
                             VcrPillButton(
                                 label = if (isFullscreen) "COMPACT" else "EXPAND",
@@ -383,32 +369,6 @@ fun GreatFrontierCrtMonitor(
                 }
             }
 
-            // In-Character Crew Screening Note
-            if (presentation != null) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFF171512),
-                    border = BorderStroke(1.dp, accent.copy(alpha = 0.25f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Text(
-                            text = "${presentation.crewSpeaker.uppercase()}:",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = accent
-                        )
-                        Text(
-                            text = "\"${presentation.crewReaction}\"",
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                            color = Color.White.copy(alpha = 0.82f)
-                        )
-                    }
-                }
-            }
         }
     }
 }
@@ -523,6 +483,7 @@ private fun VhsTrackingStaticCanvas(fastPhase: Float, accent: Color, modifier: M
 @Composable
 private fun GreatFrontierFilmSceneCanvas(
     theme: String,
+    disableFlashes: Boolean,
     accent: Color,
     secondary: Color,
     phase: Float,
@@ -553,7 +514,7 @@ private fun GreatFrontierFilmSceneCanvas(
             }
             "storm_rain" -> {
                 // Lightning pulse + diagonal rain streaks
-                val flash = if (fastPhase in 0.82f..0.88f) 0.22f else 0f
+                val flash = if (!disableFlashes && fastPhase in 0.82f..0.88f) 0.22f else 0f
                 if (flash > 0f) drawRect(Color(0xFFD8F0FF).copy(alpha = flash))
                 for (i in 0 until 26) {
                     val x = ((i * 53f + phase * w * 2.5f) % (w + 60f)) - 30f
@@ -602,6 +563,30 @@ private fun GreatFrontierFilmSceneCanvas(
                     val x = ((i * 67f + sin((phase * 2f * PI + i).toDouble()).toFloat() * 18f) % w + w) % w
                     val y = h - ((i * 43f + fastPhase * h * 1.4f) % h)
                     drawCircle(accent.copy(alpha = 0.55f), radius = 2.2f, center = Offset(x, y))
+                }
+            }
+            "lantern_twilight" -> {
+                val window = Offset(w * 0.61f, h * 0.47f)
+                drawCircle(
+                    brush = Brush.radialGradient(listOf(accent.copy(alpha = 0.38f), Color.Transparent), window, h * .26f),
+                    center = window, radius = h * .26f
+                )
+                drawRect(secondary, Offset(w * .50f, h * .39f), Size(w * .24f, h * .26f))
+                drawRect(accent.copy(alpha = .72f), Offset(w * .58f, h * .43f), Size(w * .063f, h * .075f))
+                for (index in 0..4) {
+                    val y = h * (.62f + index * .065f)
+                    drawLine(accent.copy(alpha = .09f), Offset(0f, y), Offset(w, y + h * .024f), strokeWidth = h * .034f)
+                }
+            }
+            "tide_reflections" -> {
+                for (index in 0..12) {
+                    val y = horizonY + index * h * .027f
+                    val shimmer = sin((phase * 2 * PI + index * .8).toFloat())
+                    val width = w * (.07f + index * .014f)
+                    val centers = listOf(w * (.40f + .018f * shimmer), w * (.60f - .018f * shimmer))
+                    centers.forEach { x ->
+                        drawLine(accent.copy(alpha = .16f), Offset(x - width / 2, y), Offset(x + width / 2, y), strokeWidth = 1.5f)
+                    }
                 }
             }
             "orbital_dawn", "cosmic_horizon" -> {

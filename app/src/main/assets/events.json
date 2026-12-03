@@ -3193,12 +3193,6 @@
         "milestone": "ms_w1_chime_spliced",
         "do": [
           {
-            "type": "audio_layer",
-            "layer": "stinger",
-            "cue_id": "sfx_pod_launch",
-            "fade_ms": 0
-          },
-          {
             "type": "set_quest_task_done",
             "quest_id": "w1_mq05",
             "task_id": "launch_from_colony"
@@ -3207,12 +3201,6 @@
             "type": "play_cinematic",
             "scene_id": "scene_launch_crash",
             "on_complete": [
-              {
-                "type": "audio_layer",
-                "layer": "stinger",
-                "cue_id": "sfx_crash_impact",
-                "fade_ms": 0
-              },
               {
                 "type": "set_quest_task_done",
                 "quest_id": "w1_mq05",
@@ -13766,12 +13754,17 @@
   },
   {
     "id": "w1_dispense_admin_coffee",
-    "description": "Dispenses black coffee in the executive lounge.",
+    "description": "Dispenses black coffee in the executive lounge once before the heating coil recharges.",
     "trigger": {
       "type": "player_action",
       "action": "w1_dispense_admin_coffee"
     },
-    "repeatable": true,
+    "conditions": [
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w1_admin_lounge_dispensed"
+      }
+    ],
     "actions": [
       {
         "type": "give_item",
@@ -16434,10 +16427,79 @@
         "xp": 110
       },
       {
+        "type": "set_milestone",
+        "milestone": "ms_w1_sq04_complete"
+      },
+      {
         "type": "complete_quest",
         "quest_id": "w1_sq04"
       }
     ]
+  },
+  {
+    "id": "w1_sq04_checkpoint_override",
+    "description": "Uses the offline Server Room spoof to unseal Security Checkpoint B's emergency ordnance rack.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_sq04_checkpoint_override"
+    },
+    "conditions": [
+      {
+        "type": "quest_completed",
+        "quest_id": "w1_sq04"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w1_sq04_checkpoint_spoofed"
+      }
+    ],
+    "actions": [
+      {
+        "type": "audio_layer",
+        "layer": "ui",
+        "cue_id": "sfx_terminal_boot",
+        "fade_ms": 0
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w1_sq04_checkpoint_spoofed"
+      },
+      {
+        "type": "give_item",
+        "item_id": "pulse_grenade",
+        "quantity": 2
+      },
+      {
+        "type": "give_item",
+        "item_id": "medkit",
+        "quantity": 1
+      },
+      {
+        "type": "show_message",
+        "message": "Nova touches the spoofed Server Room board to the scanning arch. The Dominion audit flashes green and unlatches the emergency ordnance rack before cycling dark."
+      }
+    ]
+  },
+  {
+    "id": "w1_sq04_checkpoint_override_spent",
+    "description": "Confirms the Security Checkpoint B ordnance rack was already cleared via the rebel spoof.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_sq04_checkpoint_override"
+    },
+    "conditions": [
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w1_sq04_checkpoint_spoofed"
+      }
+    ],
+    "actions": [
+      {
+        "type": "show_message",
+        "message": "The scanning arch sits dark, its emergency ordnance rack emptied by the rebel spoof."
+      }
+    ],
+    "repeatable": true
   },
   {
     "id": "w1_sq04_read_ports",

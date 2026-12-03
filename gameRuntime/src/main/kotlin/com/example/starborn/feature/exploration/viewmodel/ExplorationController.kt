@@ -1,5 +1,7 @@
 package com.example.starborn.feature.exploration.viewmodel
 
+import com.example.starborn.feature.exploration.presentation.astraConversationChapter
+import com.example.starborn.feature.exploration.presentation.astraFacility
 import com.example.starborn.feature.exploration.presentation.resolveRoomDescription
 import com.example.starborn.feature.exploration.presentation.resolveRoomBackground
 import com.example.starborn.feature.exploration.presentation.inspectionReceiptKey
@@ -166,6 +168,8 @@ private const val ENCOUNTER_CLEARED_STATE_PREFIX = "encounter_cleared:"
 private const val BAG_TUTORIAL_ID = "bag_basics"
 private const val GEAR_TUTORIAL_ID = "gear_equip_basics"
 private const val PIT_ENTRY_ROOM_ID = "pit_L1_landing"
+private val WORLD1_LOCKDOWN_MILESTONES = setOf("ms_w1_mq03_complete", "ms_w1_mq04_complete", "ms_w1_mq05_complete")
+private val WORLD1_LOCKDOWN_ENTRY_ROOMS = setOf("echo_gap", "launch_access")
 
 
 
@@ -533,6 +537,9 @@ class ExplorationController(
                 }
                 milestoneManager.handleMilestone(milestone, null)
                 milestoneManager.applyEffectsFor(milestone)
+                if (milestone in WORLD1_LOCKDOWN_MILESTONES) {
+                    refreshCurrentRoomBlockedDirections()
+                }
 
                 itemPopupByMilestone[milestone]?.let { spec ->
                     promptManager.enqueue(
@@ -915,7 +922,6 @@ class ExplorationController(
 
     private var cinematicMusicRevealPending = false
     private var novaIntroBridgeActive = false
-    private var prologueMusicFadeJob: Job? = null
 
     fun fadeMusicForCinematicExit(durationMs: Int) {
         val scene = cinematicCoordinator.state.value?.scene ?: return
@@ -965,6 +971,8 @@ class ExplorationController(
                 hubNodeId = hubNodeId,
                 worldId = session.worldId,
                 musicOverride = musicOverride,
+                ambientOverride = if (roomId in setOf("astra_bridge", "astra_cargo_bay") &&
+                    "ms_w4_engine_stolen" in session.completedMilestones) "amb_astra_deep_core" else null,
                 fadeOverrideMs = if (isNodeTransition || _uiState.value.areaEntry != null) 1_350L else null
             ).map { command ->
                 if (musicFadeInMs != null && command is AudioCommand.Play && command.type == AudioCueType.MUSIC) {
@@ -1674,6 +1682,7 @@ class ExplorationController(
     private fun resolveBlockedIndicatorStatus(room: Room, direction: String): DirectionIndicatorStatus? {
         val normalized = direction.lowercase(Locale.getDefault())
         if (isAstraCockpitExitBlocked(room, normalized)) return DirectionIndicatorStatus.LOCKED
+        if (world1LockdownBlockedMessage(room, normalized) != null) return DirectionIndicatorStatus.LOCKED
         val currentBlock = room.blockedDirections?.get(normalized)
         if (currentBlock != null && isBlockActive(room, normalized, currentBlock)) {
             return currentBlock.toIndicatorStatus()
@@ -1904,25 +1913,36 @@ class ExplorationController(
                 )
             }
         }
-        val facilityId = mapOf("astra_cargo_records" to "cargo", "astra_cargo_manifest" to "cargo", "astra_relic_array" to "relics",
-            "astra_chime_archive" to "chime", "astra_crew_checkin" to "crew", "astra_crew_downtime" to "quarters")[actionId]
-        if (facilityId != null && sessionStore.state.value.hubId == AstraTravel.HUB_ID) {
-            if (facilityId in setOf("cargo", "relics", "chime")) {
-                playUiCue("terminal_boot")
-            }
-            val state = sessionStore.state.value
-            val facility = com.example.starborn.feature.exploration.presentation.astraFacility(facilityId, state, inventoryService::itemDetail)
-            _uiState.update { it.copy(astraFacility = facility) }
-            if (facilityId == "crew" || facilityId == "quarters") {
-                val chapter = when {
-                    "w5_mq25" in state.completedQuests || "ms_w5_mq25_complete" in state.completedMilestones -> 5
-                    "w4_mq20" in state.completedQuests || "ms_w4_mq20_complete" in state.completedMilestones -> 4
-                    "w3_mq15" in state.completedQuests || "ms_w3_mq15_complete" in state.completedMilestones -> 3
-                    "w2_mq05" in state.completedQuests || "ms_w2_mq05_complete" in state.completedMilestones -> 2
-                    else -> 1
+        val ship = sessionStore.state.value
+        if (ship.hubId == AstraTravel.HUB_ID) {
+            when (actionId) {
+                "astra_chime_archive" -> {
+                    val isolated = "ms_w6_elara_voice_isolated" in ship.completedMilestones
+                    playUiCue(if (isolated) "sfx_astra_chime_elara" else "sfx_intro_chime_charge")
+                    startImmediateDialogue(if (isolated) "line:astra_chime_elara" else "line:astra_chime_listen")
                 }
-                sessionStore.setRoomState(if (facilityId == "quarters") "astra_quarters" else "astra_common_room",
-                    "${if (facilityId == "quarters") "personal" else "table"}_checkin_$chapter", true)
+                "astra_crew_checkin" -> {
+                    val chapter = ship.astraConversationChapter()
+                    val seated = ship.partyMembers.containsAll(listOf("zeke", "orion", "gh0st"))
+                    val exchange = "astra_table_$chapter"
+                    when {
+                        !seated -> startImmediateDialogue("line:astra_table_early")
+                        ship.roomStates["astra_common_room"]?.get(exchange) == true ->
+                            startImmediateDialogue("line:astra_table_between")
+                        else -> startImmediateDialogue("line:$exchange")
+                    }
+                }
+                "astra_cargo_records", "astra_cargo_manifest", "astra_relic_array", "astra_crew_downtime" -> {
+                    val section = when (actionId) {
+                        "astra_cargo_records" -> "records"
+                        "astra_cargo_manifest" -> "cargo"
+                        "astra_relic_array" -> "relics"
+                        else -> "quarters"
+                    }
+                    if (section != "quarters") playUiCue("terminal_boot")
+                    val journal = if (section == "records") fishingService.getJournal() else emptyList()
+                    _uiState.update { it.copy(astraFacility = astraFacility(section, ship, inventoryService::itemDetail, journal)) }
+                }
             }
         }
         if (actionId.equals("astra_open_catch_log", ignoreCase = true) && sessionStore.state.value.hubId == AstraTravel.HUB_ID) {
@@ -2062,17 +2082,19 @@ class ExplorationController(
     }
 
     fun launchSimulationCombat(enemyIds: List<String>) {
+        if (_uiState.value.currentRoom?.id != "astra_simulation_deck") return
         if (com.example.starborn.feature.exploration.presentation.AstraCatalog.availableSimulations(sessionStore.state.value)
                 .none { it.enemyIds == enemyIds }) {
             postStatus("This simulation unlocks after the crew discovers its campaign encounter.")
             return
         }
         dismissSimulationDeck()
-        setRecoverableEncounter(EncounterDescriptor(enemyIds.map { EncounterEnemyInstance(enemyId = it, apReward = 0) }))
+        setRecoverableEncounter(EncounterDescriptor(enemyIds.map { EncounterEnemyInstance(enemyId = it) }))
         emitEvent(ExplorationEvent.EnterCombat(enemyIds))
     }
 
     fun dismissTapeDeck() {
+        if (_uiState.value.playingTapeId != null) stopTapeTrack()
         _uiState.update { it.copy(isTapeDeckVisible = false) }
     }
 
@@ -2442,8 +2464,6 @@ class ExplorationController(
      */
     private fun applyCinematicMusicCue(playback: CinematicPlaybackState?) {
         if (playback == null) {
-            prologueMusicFadeJob?.cancel()
-            prologueMusicFadeJob = null
             lastCinematicMusicStepKey = null
             if (cinematicMusicActive) {
                 cinematicMusicActive = false
@@ -2462,51 +2482,6 @@ class ExplorationController(
         lastCinematicMusicStepKey = stepKey
         val step = playback.scene.steps.getOrNull(playback.stepIndex) ?: return
 
-        // As Orion loses consciousness after the Beast Strike (Step 8, 3.8s), smoothly muffle
-        // the Sector 9 Breach score underwater and melt it into silence across the closing
-        // cryo blackout so the 1.6s black pause before Nova's piano stinger is pitch quiet.
-        if (playback.scene.id == "intro_prologue" && step.audioCue == "sfx_intro_beast_strike") {
-            prologueMusicFadeJob?.cancel()
-            prologueMusicFadeJob = viewModelScope.launch(dispatchers.main) {
-                delay(450L)
-                prologueMusicFadeJob = null
-                emitAudioCommands(
-                    listOf(AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 1.0f, fadeMs = 1_800L)) +
-                        audioRouter.commandsForCinematicMusic(
-                            cueId = "silence",
-                            gain = null,
-                            fadeInMs = 0L,
-                            fadeOutMs = 3_200L
-                        )
-                )
-            }
-            return
-        }
-
-        val isPostStrikeSilenceLeadIn = playback.scene.id == "intro_prologue" &&
-            playback.stepIndex == playback.scene.steps.lastIndex - 1 &&
-            step.imagePath.isNullOrBlank() &&
-            step.musicCue.isNullOrBlank()
-        if (isPostStrikeSilenceLeadIn) {
-            if (prologueMusicFadeJob != null) {
-                prologueMusicFadeJob?.cancel()
-                prologueMusicFadeJob = null
-                dialogueMusicTransitionJob?.cancel()
-                dialogueMusicTransitionJob = null
-                emitAudioCommands(
-                    audioRouter.commandsForCinematicMusic(
-                        cueId = "silence",
-                        gain = null,
-                        fadeInMs = 0L,
-                        fadeOutMs = 2_800L
-                    )
-                )
-            }
-            emitAudioCommands(listOf(AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 0f, fadeMs = 0L)))
-            return
-        }
-        prologueMusicFadeJob?.cancel()
-        prologueMusicFadeJob = null
         if (step.musicCue.isNullOrBlank() && step.musicGain == null) return
         emitAudioCommands(listOf(AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 0f, fadeMs = 0L)))
         cinematicMusicActive = true
@@ -2517,8 +2492,7 @@ class ExplorationController(
         dialogueMusicTransitionJob = null
         emitAudioCommands(
             audioRouter.commandsForCinematicMusic(
-                cueId = step.musicCue,
-                gain = step.musicGain,
+                step,
                 fadeInMs = DIALOGUE_MUSIC_FADE_IN_MS,
                 fadeOutMs = DIALOGUE_MUSIC_FADE_OUT_MS
             )
@@ -3093,6 +3067,23 @@ class ExplorationController(
     private fun isAstraCockpitExitBlocked(room: Room, direction: String): Boolean =
         room.id == "astra_bridge" && direction == "south" && firstAstraDepartureInFlight(sessionStore.state.value)
 
+    private fun isWorld1LockdownActive(state: GameSessionState = sessionStore.state.value): Boolean =
+        "ms_w1_mq03_complete" in state.completedMilestones &&
+            "ms_w1_mq05_complete" !in state.completedMilestones
+
+    private fun world1LockdownBlockedMessage(room: Room, normalizedDirection: String): String? {
+        val state = sessionStore.state.value
+        if (!isWorld1LockdownActive(state)) return null
+        return when {
+            room.id == "echo_heart" && normalizedDirection == "south" ->
+                "Containment shutters have sealed the upper mine behind Nova. Push north through the emergency exit."
+            room.id == "launch_lift" && normalizedDirection == "south" &&
+                "ms_w1_mq04_complete" in state.completedMilestones ->
+                "The blast shutters on Jed's side of the shaft are sealed. Follow Zeke's route north to the Pod Bay."
+            else -> null
+        }
+    }
+
     private fun maybeReviewBotanistScans() {
         val state = sessionStore.state.value
         val ui = _uiState.value
@@ -3366,10 +3357,18 @@ class ExplorationController(
     fun advanceDialogue() {
         val session = activeDialogueSession ?: return
         if (session.choices().isNotEmpty()) return
+        val finishedLine = session.current()
         val nextLine = session.advance()
         if (activeDialogueSession !== session) return
         if (nextLine == null) {
             val npcName = activeDialogueNpcName
+            if (finishedLine != null && finishedLine.next.isNullOrBlank()) {
+                val exchange = npcName?.removePrefix("line:").orEmpty()
+                when {
+                    exchange.startsWith("astra_private_") -> sessionStore.setRoomState("astra_quarters", exchange, true)
+                    exchange.matches(Regex("astra_table_[2-6]")) -> sessionStore.setRoomState("astra_common_room", exchange, true)
+                }
+            }
             activeDialogueSession = null
             activeDialogueNpcName = null
             _uiState.update { it.copy(activeDialogue = null, dialogueChoices = emptyList()) }
@@ -3507,7 +3506,17 @@ class ExplorationController(
     fun inspectRoomAction(action: RoomAction) {
         dismissRoomActions()
         if (_uiState.value.actions.none { it.actionKey() == action.actionKey() }) return
-        val offer = com.example.starborn.feature.exploration.presentation.roomObjectOffer(action)
+        val offer = if ((action as? GenericAction)?.actionEvent == "astra_disembark" && !isBurgQuestSession) {
+            val state = sessionStore.state.value
+            val dock = AstraTravel.dockingLocation(state, worldAssets.loadHubs(), worldAssets.loadHubNodes())
+            val destination = if (AstraTravel.disembarksToMap(state)) {
+                worldAssets.loadHubs().firstOrNull { it.id == dock.hubId }?.title ?: dock.title.substringAfter(": ")
+            } else {
+                roomsById[dock.roomId]?.title ?: dock.title.substringAfter(": ")
+            }
+            com.example.starborn.feature.exploration.presentation.RoomObjectOffer(action,
+                "Cargo ramp", "The ramp leads to $destination.", "Disembark")
+        } else com.example.starborn.feature.exploration.presentation.roomObjectOffer(action)
         val canOffer = (action as? GenericAction)?.actionEvent != "w3_mq15_launch_astra" ||
             ("scan_shield_gap" in sessionStore.state.value.questTasksCompleted["w3_mq15"].orEmpty() &&
                 eventManager.canHandleTrigger("player_action", EventPayload.Action("w3_mq15_launch_astra")))
@@ -3975,10 +3984,10 @@ class ExplorationController(
 
     fun openRecreationArcade(id: String) {
         if (sessionStore.state.value.hubId != AstraTravel.HUB_ID || !_uiState.value.isAstraRecreationVisible) return
-        val game = _uiState.value.astraArcades.firstOrNull { it.id == id } ?: return
-        if (!arcadeService.progress(id).installed) return
+        if (_uiState.value.astraArcades.none { it.id == id } || !arcadeService.progress(id).installed) return
         closeAstraRecreation()
-        handleGenericAction(GenericAction(game.title, "arcade", cabinetId = id))
+        playUiCue("arcade_coin")
+        emitEvent(ExplorationEvent.OpenArcade(id))
     }
 
     fun openRecreationFilms() {
@@ -3996,6 +4005,7 @@ class ExplorationController(
     fun selectCargoRecord(section: String) {
         if (sessionStore.state.value.hubId != AstraTravel.HUB_ID) return
         val action = when (section) {
+            "records" -> "astra_cargo_records"
             "cargo" -> "astra_cargo_manifest"
             "relics" -> "astra_relic_array"
             "catch" -> "astra_open_catch_log"
@@ -4004,6 +4014,17 @@ class ExplorationController(
         closeAstraFacility()
         closeCatchLog()
         triggerPlayerAction(action)
+    }
+
+    fun selectAstraFacilityEntry(action: String) {
+        val facility = _uiState.value.astraFacility ?: return
+        if (facility.entries.none { it.action == action }) return
+        if (facility.recordSection == "records") {
+            selectCargoRecord(action)
+        } else if (facility.recordSection == null && sessionStore.state.value.roomId == "astra_quarters") {
+            closeAstraFacility()
+            startImmediateDialogue("line:$action")
+        }
     }
 
     fun closeAstraFacility() { _uiState.update { it.copy(astraFacility = null) } }
@@ -5711,6 +5732,7 @@ class ExplorationController(
         val roomId = room?.id ?: return false
         if (!entryRoomIds.contains(roomId) && roomId != "source_new_world_node_scale_final") return false
         if (roomId.equals(PIT_ENTRY_ROOM_ID, ignoreCase = true) && !hasJedSentNovaToWorkshop()) return false
+        if (isWorld1LockdownActive() && roomId in WORLD1_LOCKDOWN_ENTRY_ROOMS) return false
         return true
     }
 
@@ -5720,6 +5742,8 @@ class ExplorationController(
             nodeIdByRoomId[roomId] == AstraTravel.NODE_ID -> "Use the cargo ramp to disembark from the Astra."
             roomId.equals(PIT_ENTRY_ROOM_ID, ignoreCase = true) && !hasJedSentNovaToWorkshop() ->
                 "Jed is waiting upstairs. Nova should check in before heading out."
+            isWorld1LockdownActive() && roomId in WORLD1_LOCKDOWN_ENTRY_ROOMS ->
+                "Colony lockdown is active. Every bulkhead behind Nova is sealed—push forward to the Pod Bay."
             else -> "You can only exit to the Overworld from the zone entrance."
         }
     }
@@ -6814,7 +6838,13 @@ class ExplorationController(
         val room = _uiState.value.currentRoom ?: return
         val blocked = computeBlockedDirections(room)
         val indicators = buildDirectionIndicators(room)
-        _uiState.update { it.copy(blockedDirections = blocked, directionIndicators = indicators) }
+        _uiState.update {
+            it.copy(
+                blockedDirections = blocked,
+                directionIndicators = indicators,
+                canReturnToHub = canReturnToHub(room)
+            )
+        }
     }
 
     private fun computeBlockedDirections(room: Room?): Set<String> {
@@ -6881,6 +6911,9 @@ class ExplorationController(
         val normalized = direction.lowercase(Locale.getDefault())
         if (isAstraCockpitExitBlocked(room, normalized)) {
             return DirectionEvaluation(true, "Stay on the bridge until the Astra lands.")
+        }
+        world1LockdownBlockedMessage(room, normalized)?.let { lockdownMessage ->
+            return DirectionEvaluation(true, lockdownMessage)
         }
         val reversible = reversibleBlocks[room.id]?.get(normalized)
         if (reversible == null && isDirectionUnlocked(room.id, normalized)) {

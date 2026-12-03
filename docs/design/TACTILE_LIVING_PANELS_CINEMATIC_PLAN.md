@@ -112,30 +112,20 @@ Defined directly in `cinematics.json` so any scene across Worlds 1–6 becomes p
 
 ---
 
-## 4. Phase 1 Blueprint — Engine + `intro_prologue` Gold-Standard Vertical Slice
+## 4. New-game opening
 
-> [!IMPORTANT]
-> Phase 1 strips out all narrator prelude and post-title epilogue bloat. `intro_prologue` opens **immediately** on the `SECTOR 9 // TWENTY YEARS EARLIER` vault door with drifting snow/ash motes, runs on **one** seamless looping tension score (`music_intro_sector9_loop`), puts **two** physical `HOLD` interactions under the player's thumb, and cuts from the `STARBORN` title card straight into the muffled shift buzzer of Nova's dark bunk.
+The opening is the reference for [Starborn's cinematic art direction](story_presentation/CINEMATIC_SHOT_AUDIT.md#cinematic-art-direction). The scene is authored in [the cinematic catalog](../../app/src/main/assets/cinematics.json) under `intro_prologue`.
 
-### Custom Audio Assets Generated for Phase 1
-1. **`music_intro_sector9_loop.mp3`** (`MUSIC`, `loop: true`, ~`36s`): Dark, hypnotic, urgent hybrid sci-fi tension pulse in D minor—deep sub-bass heartbeat, taut clockwork percussion, bowed low cello ostinato, and haunting brass-chime overtones engineered for seamless looping.
-2. **`sfx_intro_chime_charge.mp3`** (`UI`, ~`2.0s`): Rising brass-and-quartz harmonic capacitor whine triggered as the player presses and holds to launch the Chime.
-3. Existing balanced cues retained & gain-matched: `amb_intro_containment_pressure`, `sfx_intro_door_buckle`, `sfx_intro_door_collapse`, `sfx_intro_chime_launch`, `sfx_intro_chorus_answer`, `sfx_intro_stasis_seal`, `sfx_intro_stasis_lock`, `sfx_intro_beast_strike`, `music_intro_title_sting`, `sfx_intro_wake_hum`.
+| Beat | Playback |
+| --- | --- |
+| Sector 9 doors | The location and time appear over the closed corridor doors. The looping score and containment ambience begin. |
+| Containment warning | The doors buckle. **Continue** advances the lab alert. |
+| Load the Chime | Swipe or drag up. **Launch signal** also fires the Chime. The launch plays as a timed shot. |
+| The answer | The listening room shows the faint reply. **Continue** advances the subtitle. |
+| Enter stasis | Pull or drag down. **Seal pod** also closes the pod. The lock gets two seconds, followed by a five-second close-up in quiet. |
+| Beast strike and title | The Beast hits the glass with a brief flash and impact cue. A short cut to black leads to the Starborn wordmark and title sting, then Nova's bunk fades in. |
 
-### Beat-by-Beat `intro_prologue` Choreography (9 Steps + Bunk Wake)
-
-| # | Panel Asset | Mode | Caption / Prompt | VFX & Audio Choreography |
-| :- | :--- | :--- | :--- | :--- |
-| **1** | `intro_v2_01_breach_hall.webp` | `AUTO` (`3.8s`) | `TITLE_PLATE`: **`SECTOR 9 // TWENTY YEARS EARLIER`** | `vfx: "ash_snow,breach_sparks"`. Starts `music_intro_sector9_loop` (`loop: true`) + `amb_intro_containment_pressure`. Vault doors bow inward as pale ash/snow & sparks drift down. |
-| **2** | `intro_v2_02_door_buckling.webp` | `TAP` | `ALERT_STRIP` (`SECTOR 9 // LAB PA`): *"CONTAINMENT BREACH — INNER SEAL FAILING"* | Smash cut. `vfx: "emergency_strobe,breach_sparks"`. `sfx_intro_door_buckle` drives 5 escalating impact shakes; frame breathes with touch parallax until player taps `▸`. |
-| **3** | `intro_v2_03_chime_load.webp` | **`INTERACT`** (`HOLD` `1.25s`) | `SUBTITLE` (`????`): *"Send the signal. Don't let them take it."*<br>**Prompt:** `HOLD TO LAUNCH SIGNAL` (`BRASS_CONDUIT`) | `vfx: "breach_sparks"`. `sfx_intro_door_collapse` on entry. Holding triggers `sfx_intro_chime_charge`, accelerating Pixel haptics, and converging brass/cyan rings into the launch breech. |
-| **4** | `intro_v2_04_chime_launch.webp` | `AUTO` (`2.8s`) | `NONE` (Kinetic Payoff) | Instant smash cut on `100%` lock-in! `vfx: "launch_streaks"`, `sfx_intro_chime_launch`. Brass Chime rockets up the vertical launch shaft. |
-| **5** | `intro_v2_05_chorus_answer.webp` | `TAP` | `SUBTITLE`: *"Far away in the dark, something answers."* | Dissolve to observatory dome. `vfx: "harmonic_rings"`, `sfx_intro_chorus_answer`. Analog needles spike while cyan sky ripples expand infinitely until player taps `▸`. |
-| **6** | `intro_v2_06_stasis_seal.webp` | **`INTERACT`** (`HOLD` `1.45s`) | `SUBTITLE` (`????`): *"Cut the sound. Seal me in."*<br>**Prompt:** `HOLD TO SEAL STASIS` (`CRYO_FROST`) | `vfx: "cryo_frost"`. Holding creeps crystalline frost inward under your thumb, ticks heavy cryo haptics, and **progressively muffles `music_intro_sector9_loop` & ambience (`1.0f → 0.14f`)** until `sfx_intro_stasis_lock` snaps shut! |
-| **7** | `intro_v2_07_beast_strike.webp` | `AUTO` (`3.0s`) | `NONE` (Climax Smash Cut) | Instant cut in `music_cue: "silence"`. Monstrous claw shatters against frosted stasis glass (`sfx_intro_beast_strike` + `Haptics.heavyImpact` + white impact flash). |
-| **8** | *(Black Frame)* | `AUTO` (`0.75s`) | `NONE` | Hard cut to pitch black silence—letting the impact reverberate. |
-| **9** | `intro_title_wordmark.webp` | `AUTO` (`5.0s`) | `NONE` (`AnimatedStarbornTitleCard`) | `music_intro_title_sting`. Cosmic starfield & anamorphic flare bloom behind `STARBORN`, fading smoothly to black over final `1.5s`. |
-| **→** | `new_game_fade_in` | `AUTO` (`4.0s`) | Room Wake (`colony_quarters`) | `sfx_intro_wake_hum` muffled shift buzzer as Nova's dark bunk fades in; player immediately taps `[Turn on the light]`. |
+On desktop, **Enter** or **Space** activates the visible action and holding the indicated arrow key performs the directional gesture.
 
 ---
 

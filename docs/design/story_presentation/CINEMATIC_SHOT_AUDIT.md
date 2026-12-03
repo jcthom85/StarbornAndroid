@@ -1,6 +1,18 @@
 # Starborn cinematic shot audit
 
-The new-game cold open is the visual reference. Its ten beats use six purpose-built illustrations in 32 seconds. It holds on a frame when the action continues within it, then cuts when the subject changes. The Chime, sealed pod, and Beast are visible subjects. The captions can carry information the image cannot. Keep the cold open as authored.
+## Cinematic art direction
+
+Use grounded, painterly science-fiction illustration for new and revised Starborn cinematics. The new-game cold open is the reference. Its eleven beats use eight story panels and the title wordmark. After the stasis lock, the scene spends seven seconds across two shots with the score and room ambience fading out before the Beast strikes.
+
+- Start with shipped room art for the scene's world. Match the architecture, materials and practical light sources. Sector 9 uses worn blue steel, amber work lights and small cyan instrument lights. Other locations should draw their palettes from their own rooms.
+- Use the shipped portraits and sprites to match hair, clothing, silhouette and distinctive details. Render people with natural proportions, expressions and poses. Use framing, hands and props to show what a character is doing.
+- Show one clear action per shot and carry room geography and prop design across cuts. Give machinery weight, seams and fittings. Keep Source light and motion tied to a visible object or story event.
+- Keep the relevant action legible in the tall Android crop and the desktop frame. Leave room for captions and action controls. Text lives in the cinematic overlay.
+- Use readable, named actions for player-paced beats. Reserve timed holds for visual events, including silence and reaction shots. Verify the result in motion with subtitles, effects and reduced-motion settings.
+
+Look at the [Chime loading shot](../../../world_assets/src/main/assets/images/cinematics/intro_v3_03_chime_load.webp) for character staging and the [sealed pod close-up](../../../world_assets/src/main/assets/images/cinematics/intro_v3_07_stasis_stillness.webp) for lighting and material treatment. The in-game [Sector 9 observation room](../../../world_assets/src/main/assets/images/rooms/world_2/stasis_observation.webp) and [stasis chamber](../../../world_assets/src/main/assets/images/rooms/world_2/stasis_chamber.webp) are the source references for both.
+
+## Campaign shot review
 
 I reviewed the 12 other illustrated story scenes against their current art, timing, dialogue, and event handoffs. Counts are for distinct image files. A black frame and a new crop of existing art do not count as additional images. Durations are the authored totals before player advancement. This was a shot and source review. Timing and composition proposals still need playback on a phone.
 

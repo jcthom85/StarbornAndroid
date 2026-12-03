@@ -26,32 +26,11 @@ appId: ${APP_ID}
 - tapOn: ".*Factory sweep limit: 61 kHz.*"
 - tapOn: "live cutter test"
 - extendedWaitUntil:
-    visible: ".*Flux Liner's ground strip.*governor bypass.*"
+    visible:
+      id: room-action-Cut bench power
     timeout: 15000
-- tapOn: "Tap to continue.*"
-- extendedWaitUntil:
-    visible: ".*One sweep.*watching the heat.*"
-    timeout: 10000
 - tapOn:
-    point: "50%,85%"
-- extendedWaitUntil:
-    visible: ".*cutter fires.*buried.*conduit.*"
-    timeout: 10000
-- tapOn: "Tap to continue.*"
-- extendedWaitUntil:
-    visible: ".*Kill it.*"
-    timeout: 10000
-- tapOn:
-    point: "50%,85%"
-- extendedWaitUntil:
-    visible: ".*I have. Jed... it.s still answering.*"
-    timeout: 10000
-- tapOn:
-    point: "50%,85%"
-- extendedWaitUntil:
-    visible: ".*CUTTER FAULT 4C-117.*NOVA VANCE.*"
-    timeout: 15000
-- tapOn: "Tap to continue.*"
+    id: room-action-Cut bench power
 - extendedWaitUntil:
     visible: "QUEST COMPLETED"
     timeout: 15000

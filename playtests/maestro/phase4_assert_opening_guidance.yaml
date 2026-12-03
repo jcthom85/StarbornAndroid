@@ -13,12 +13,12 @@ appId: ${APP_ID}
     duration: 450
 - takeScreenshot: phase4-opening-current-stage
 - scrollUntilVisible:
-    element: "Run the live cutter test and wait for the fault log."
+    element: "Run the live cutter test. Use the bench cutoff if the cutter surges."
     direction: DOWN
     timeout: 15000
 - swipe:
     start: "50%, 82%"
     end: "50%, 60%"
     duration: 450
-- assertVisible: "Run the live cutter test and wait for the fault log."
+- assertVisible: "Run the live cutter test. Use the bench cutoff if the cutter surges."
 - takeScreenshot: phase4-opening-final-objectives

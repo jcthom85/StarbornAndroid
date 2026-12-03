@@ -14,7 +14,7 @@
     "nova": 3
   },
   "partyMemberHp": {
-    "nova": 128
+    "nova": 181
   },
   "trackedQuestId": "w1_sq05",
   "activeQuests": [
@@ -57,13 +57,13 @@
     "ms_w1_mq02_complete",
     "ms_w1_sq03_started",
     "ms_w1_sq03_hydraulic_kick_ready",
+    "ms_w1_sq04_complete",
     "ms_w1_guardbreak_trained",
     "ms_w1_guard_drill_won",
     "ms_w1_mq03_bogs_talked",
     "ms_mine_power_on"
   ],
   "milestoneHistory": [
-    "ms_w1_mq01_test_briefed",
     "ms_w1_mq01_cutter_surge",
     "ms_w1_mq01_complete",
     "ms_w1_mq02_clearance_ordered",
@@ -79,6 +79,7 @@
     "ms_w1_mq02_complete",
     "ms_w1_sq03_started",
     "ms_w1_sq03_hydraulic_kick_ready",
+    "ms_w1_sq04_complete",
     "ms_w1_guardbreak_trained",
     "ms_w1_guard_drill_won",
     "ms_w1_mq03_bogs_talked",
@@ -125,15 +126,13 @@
     "mining_pistol": 1,
     "nova_flux_liner": 1,
     "scrap_metal": 2,
-    "ration_pack": 5,
+    "ration_pack": 7,
     "functional_cryo_inductor": 1,
-    "medkit_i": 3,
+    "medkit": 2,
     "pulse_grenade": 3,
-    "vial_of_venom": 1,
     "mod_corrosive_rounds": 1,
     "mine_access_badge": 1,
     "circuit_board": 1,
-    "armor_plate": 1,
     "wiring_bundle": 1,
     "hydraulic_fluid": 1,
     "heavy_gear": 1,
@@ -280,6 +279,7 @@
     "w1_mq01_patch_flux_liner",
     "w1_mq01_confirm_governor",
     "w1_mq01_cutter_surge",
+    "w1_mq01_cut_test_power",
     "w1_open_workshop_delivery_gate",
     "w1_sq01_find_stash",
     "w1_sq01_open_rebel_cache",
@@ -747,6 +747,9 @@
   ],
   "knownEnemyWeaknesses": {
     "faulted_loader": [
+      "shock"
+    ],
+    "acoustic_bulwark": [
       "shock"
     ]
   },

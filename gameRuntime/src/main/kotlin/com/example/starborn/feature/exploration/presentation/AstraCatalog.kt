@@ -22,7 +22,7 @@ object AstraCatalog {
         AstraArcadeDefinition("slag_catcher", "Slag Catcher", "World 4 · Foundry Smelter"),
         AstraArcadeDefinition("orbital_defense", "Orbital Defense 2000", "World 5 · Zenith Ring"),
         AstraArcadeDefinition("harmonic_pulse", "Harmonic Pulse", "World 6 · The Source"))
-    const val simulationRules = "Simulations use your current equipment. Standard combat rewards and consumable costs apply; rest in Quarters afterward to recover."
+    const val simulationRules = "Training uses your current loadout. Consumables are spent and injuries carry over. Simulations grant no XP, AP, credits or loot."
 
     fun availableSimulations(state: com.example.starborn.domain.session.GameSessionState): List<SimulationProgramDefinition> {
         fun completed(quest: String) = quest in state.completedQuests || "ms_${quest}_complete" in state.completedMilestones
@@ -68,16 +68,16 @@ object AstraCatalog {
 
 
     val films = listOf(
-        Triple("vhs_tape_01", "gf_01_unpayable_debt", "Film 01: Unpayable Debt" to "Mining Pit - Supply Stash"),
-        Triple("vhs_tape_02", "gf_02_memories_of_another_life", "Film 02: Memories of Another Life" to "Colony - Jed's Office"),
-        Triple("vhs_tape_03", "gf_03_showdown_in_the_rain", "Film 03: Showdown in the Rain" to "Coast - Glow-Moss Cavern"),
-        Triple("vhs_tape_04", "gf_04_the_road_at_night", "Film 04: The Road at Night" to "Sector 9 - Ridge Plateau"),
-        Triple("vhs_tape_05", "gf_05_the_black_city", "Film 05: The Black City" to "Spire - Night Market"),
-        Triple("vhs_tape_06", "gf_06_refuge", "Film 06: Refuge" to "Spire - SkyPark Pavilion"),
-        Triple("vhs_tape_07", "gf_07_reclamation", "Film 07: Reclamation" to "Foundry - Smelter Waste"),
-        Triple("vhs_tape_08", "gf_08_the_end_of_the_beginning", "Film 08: The End of the Beginning" to "Foundry - Titan Dock"),
-        Triple("vhs_tape_09", "gf_09_reconciliation", "Film 09: Reconciliation" to "Void Ring - Solarium"),
-        Triple("vhs_tape_10", "gf_10_shackles", "Film 10: Shackles" to "Source - Memory Bridge")
+        Triple("vhs_tape_01", "gf_01_unpayable_debt", "Film 01: Unpayable Debt"),
+        Triple("vhs_tape_02", "gf_02_memories_of_another_life", "Film 02: Memories of Another Life"),
+        Triple("vhs_tape_03", "gf_03_showdown_in_the_rain", "Film 03: Showdown in the Rain"),
+        Triple("vhs_tape_04", "gf_04_the_road_at_night", "Film 04: The Road at Night"),
+        Triple("vhs_tape_05", "gf_05_the_black_city", "Film 05: The Black City"),
+        Triple("vhs_tape_06", "gf_06_refuge", "Film 06: Refuge"),
+        Triple("vhs_tape_07", "gf_07_reclamation", "Film 07: Reclamation"),
+        Triple("vhs_tape_08", "gf_08_the_end_of_the_beginning", "Film 08: The End of the Beginning"),
+        Triple("vhs_tape_09", "gf_09_reconciliation", "Film 09: Reconciliation"),
+        Triple("vhs_tape_10", "gf_10_shackles", "Film 10: Shackles")
     )
 
     data class GreatFrontierFilmPresentation(
@@ -88,10 +88,7 @@ object AstraCatalog {
         val subtitle: String,
         val visualTheme: String,
         val accentHex: Long,
-        val secondaryHex: Long,
-        val captionBeats: List<String>,
-        val crewSpeaker: String,
-        val crewReaction: String
+        val secondaryHex: Long
     )
 
     val filmPresentations: Map<String, GreatFrontierFilmPresentation> = listOf(
@@ -103,14 +100,7 @@ object AstraCatalog {
             subtitle = "FEATURE 01 // FRONTIER ARCHIVE",
             visualTheme = "desert_dust",
             accentHex = 0xFFFFB347L,
-            secondaryHex = 0xFF7A3A1EL,
-            captionBeats = listOf(
-                "OPENING REEL — A ledger that never clears on the outer rim.",
-                "Every shift buys one more day of air, never the ticket home.",
-                "Two drifters strike a bargain under twin amber suns."
-            ),
-            crewSpeaker = "Nova",
-            crewReaction = "Hits a little too close to home. Every mining colony has the same ledger."
+            secondaryHex = 0xFF7A3A1EL
         ),
         GreatFrontierFilmPresentation(
             tapeId = "vhs_tape_02",
@@ -120,14 +110,7 @@ object AstraCatalog {
             subtitle = "FEATURE 02 // FRONTIER ARCHIVE",
             visualTheme = "starlight_haze",
             accentHex = 0xFF7FE6FFL,
-            secondaryHex = 0xFF284B63L,
-            captionBeats = listOf(
-                "REEL 02 — Static clears into a quieter sky from before the walls went up.",
-                "Voices remember a home nobody on the manifest can still find.",
-                "Old tape hiss lingers like a half-remembered melody."
-            ),
-            crewSpeaker = "Zeke",
-            crewReaction = "Jed kept this one tucked behind his bench manuals. Guess I know why now."
+            secondaryHex = 0xFF284B63L
         ),
         GreatFrontierFilmPresentation(
             tapeId = "vhs_tape_03",
@@ -137,14 +120,7 @@ object AstraCatalog {
             subtitle = "FEATURE 03 // FRONTIER ARCHIVE",
             visualTheme = "storm_rain",
             accentHex = 0xFF66B2FFL,
-            secondaryHex = 0xFF1B2A4AL,
-            captionBeats = listOf(
-                "REEL 03 — Thunder rolls over a flooded rail yard at midnight.",
-                "Two silhouettes face off between lightning flashes and spilled coolant.",
-                "Nobody draws first until the storm drowns out the warning siren."
-            ),
-            crewSpeaker = "Zeke",
-            crewReaction = "Okay, THAT rain-yard standoff goes ridiculously hard."
+            secondaryHex = 0xFF1B2A4AL
         ),
         GreatFrontierFilmPresentation(
             tapeId = "vhs_tape_04",
@@ -154,14 +130,7 @@ object AstraCatalog {
             subtitle = "FEATURE 04 // FRONTIER ARCHIVE",
             visualTheme = "night_highway",
             accentHex = 0xFFFF6B9DL,
-            secondaryHex = 0xFF3A1C5AL,
-            captionBeats = listOf(
-                "REEL 04 — Headlights cut through a hundred miles of black highway.",
-                "No checkpoints, no signal towers—just engine hum and dashboard glow.",
-                "Outrunning yesterday one mile-marker at a time."
-            ),
-            crewSpeaker = "Nova",
-            crewReaction = "Weird how peaceful a bad-reception highway tape feels up here in orbit."
+            secondaryHex = 0xFF3A1C5AL
         ),
         GreatFrontierFilmPresentation(
             tapeId = "vhs_tape_05",
@@ -171,14 +140,7 @@ object AstraCatalog {
             subtitle = "FEATURE 05 // FRONTIER ARCHIVE",
             visualTheme = "noir_skyline",
             accentHex = 0xFF5CE1E6L,
-            secondaryHex = 0xFF16202CL,
-            captionBeats = listOf(
-                "REEL 05 — Towers of glass and wet steel rise into a permanent overcast.",
-                "Every streetlamp watches; every alleyway sells a different alibi.",
-                "A signal pulses from the penthouse above the rain."
-            ),
-            crewSpeaker = "Gh0st",
-            crewReaction = "Same skyline, different decade. Whoever filmed this knew the Spire."
+            secondaryHex = 0xFF16202CL
         ),
         GreatFrontierFilmPresentation(
             tapeId = "vhs_tape_06",
@@ -188,14 +150,7 @@ object AstraCatalog {
             subtitle = "FEATURE 06 // FRONTIER ARCHIVE",
             visualTheme = "lantern_twilight",
             accentHex = 0xFFFFCA64L,
-            secondaryHex = 0xFF3D2B1FL,
-            captionBeats = listOf(
-                "REEL 06 — A warm window lit above the mist where nobody asks for papers.",
-                "Weary travelers trade stories around a low generator flame.",
-                "For one reel, the chase stops at the door."
-            ),
-            crewSpeaker = "Orion",
-            crewReaction = "A rare thing—a story that remembers why people bother surviving."
+            secondaryHex = 0xFF3D2B1FL
         ),
         GreatFrontierFilmPresentation(
             tapeId = "vhs_tape_07",
@@ -205,14 +160,7 @@ object AstraCatalog {
             subtitle = "FEATURE 07 // FRONTIER ARCHIVE",
             visualTheme = "forge_sparks",
             accentHex = 0xFFFF6A3DL,
-            secondaryHex = 0xFF4A1914L,
-            captionBeats = listOf(
-                "REEL 07 — Furnace doors swing open; slag and sparks light the floor.",
-                "What was scrapped and written off gets hammered back into a blade.",
-                "The soundtrack drives forward like a piston."
-            ),
-            crewSpeaker = "Nova",
-            crewReaction = "Salvage turned into leverage. That's basically our whole flight plan."
+            secondaryHex = 0xFF4A1914L
         ),
         GreatFrontierFilmPresentation(
             tapeId = "vhs_tape_08",
@@ -222,14 +170,7 @@ object AstraCatalog {
             subtitle = "FEATURE 08 // FRONTIER ARCHIVE",
             visualTheme = "orbital_dawn",
             accentHex = 0xFF70D6FFL,
-            secondaryHex = 0xFF2B1B4DL,
-            captionBeats = listOf(
-                "REEL 08 — The horizon curves; blue atmosphere thins into starlight.",
-                "No turning back to the surface once the thrusters clear the dark.",
-                "Every thread from the first seven reels converges on one course."
-            ),
-            crewSpeaker = "Zeke",
-            crewReaction = "Man, whoever scored this series did NOT hold back on tape eight."
+            secondaryHex = 0xFF2B1B4DL
         ),
         GreatFrontierFilmPresentation(
             tapeId = "vhs_tape_09",
@@ -239,14 +180,7 @@ object AstraCatalog {
             subtitle = "FEATURE 09 // FRONTIER ARCHIVE",
             visualTheme = "tide_reflections",
             accentHex = 0xFF80F2D8L,
-            secondaryHex = 0xFF1A3A3AL,
-            captionBeats = listOf(
-                "REEL 09 — Still water mirrors the stars; old rivals finally lower their guard.",
-                "Forgiveness isn't forgetting—it's refusing to carry the blade forever.",
-                "Two voices find the same chord after years apart."
-            ),
-            crewSpeaker = "Orion",
-            crewReaction = "Even through analog static, that resolution rings true."
+            secondaryHex = 0xFF1A3A3AL
         ),
         GreatFrontierFilmPresentation(
             tapeId = "vhs_tape_10",
@@ -256,14 +190,7 @@ object AstraCatalog {
             subtitle = "FEATURE 10 // FINAL ARCHIVE REEL",
             visualTheme = "cosmic_horizon",
             accentHex = 0xFFD9A6FFL,
-            secondaryHex = 0xFF221338L,
-            captionBeats = listOf(
-                "FINAL REEL — Light fractures across the edge of a sealed sky.",
-                "Every chain forged in fear shatters when a chorus refuses silence.",
-                "END OF ARCHIVE — THE GREAT FRONTIER REMAINS OPEN."
-            ),
-            crewSpeaker = "Nova",
-            crewReaction = "All ten reels. Feels like whoever left these behind was rooting for us."
+            secondaryHex = 0xFF221338L
         )
     ).associateBy { it.tapeId }
 }

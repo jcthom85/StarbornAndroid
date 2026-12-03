@@ -16,11 +16,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AstraDiscoverabilityStateTest {
-    @Test fun `ship rooms have at most three authored interactions and recreation has one entrance`() {
+    @Test fun `ship rooms have at most three actions per flight state and recreation has one entrance`() {
         val reader = AssetJsonReader(DesktopAssetProvider(), MoshiProvider.instance)
         val rooms = reader.readList<Room>("rooms.json").filter { it.id.startsWith("astra_") }
         assertEquals(5, rooms.size)
-        rooms.forEach { assertTrue("${it.id}: ${it.actions.size}", it.actions.size <= 3) }
+        rooms.forEach { room ->
+            val dockedActions = room.actions.filterNot { it["show_when_event_available"] == true }
+            assertTrue("${room.id} docked: ${dockedActions.size}", dockedActions.size <= 3)
+        }
+        val bridge = rooms.single { it.id == "astra_bridge" }
+        assertEquals(3, bridge.actions.count { it["show_when_event_available"] == true })
+        assertTrue(bridge.actions.filterNot { it["show_when_event_available"] == true }
+            .all { it["hide_when_milestone"] == "ms_w2_astra_departure_in_flight" })
         val common = rooms.single { it.id == "astra_common_room" }
         assertEquals(setOf("central table", "galley kitchenette"), common.actions.map { it["name"] }.toSet())
         val deck = rooms.single { it.id == "astra_simulation_deck" }

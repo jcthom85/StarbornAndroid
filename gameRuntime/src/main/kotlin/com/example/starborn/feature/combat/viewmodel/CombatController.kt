@@ -1809,9 +1809,13 @@ class CombatController(
         return enemyAI.diversityPenalty(enemyId, skillId)
     }
 
+    private var zekePodBayRailSurgeUsed = false
+    private var zekePodBayReserveChargeUsed = false
+
     private fun updateState(block: (CombatState) -> CombatState) {
         val current = _state.value ?: return
-        val updated = AuthoredEncounterRules.reconcile(block(current), enemyDefinitions, statusRegistry, current)
+        val reconciled = AuthoredEncounterRules.reconcile(block(current), enemyDefinitions, statusRegistry, current)
+        val updated = applyPodBayZekeSupport(current, reconciled)
         if (updated === current) return
         _state.value = updated
         processNewLogEntries(current, updated)
@@ -1825,6 +1829,89 @@ class CombatController(
         refreshSelection(updated)
         pruneReadyActors(updated)
         updateActiveActorFromQueue(updated)
+    }
+
+    private fun applyPodBayZekeSupport(previous: CombatState, state: CombatState): CombatState {
+        if (state.outcome != null || !encounterRoomId.equals("launch_bay", ignoreCase = true)) return state
+        if ("ms_w1_mq04_complete" !in sessionStore.state.value.completedMilestones) return state
+        val wardenEntry = enemyDefinitions.entries.firstOrNull { it.value.id == "the_iron_warden" } ?: return state
+        val wardenId = wardenEntry.key
+        val warden = state.combatants[wardenId] ?: return state
+        val nova = state.combatants["nova"] ?: return state
+        if (!warden.isAlive || !nova.isAlive) return state
+
+        val prevWarden = previous.combatants[wardenId]
+        val hadShieldBefore = prevWarden?.statusEffects?.any { it.id == "shield" || it.id == "guard" } == true
+        val hasShieldNow = warden.statusEffects.any { it.id == "shield" || it.id == "guard" }
+
+        // Beat 1: First time the Warden plants his Riot Shield, Zeke bridges the live hatch rail into it.
+        if (!zekePodBayRailSurgeUsed && !hadShieldBefore && hasShieldNow && warden.hp > 40) {
+            zekePodBayRailSurgeUsed = true
+            val arcDamage = 32.coerceAtMost(warden.hp - 1)
+            val newStability = (warden.stability - 28).coerceAtLeast(1)
+            val updatedWarden = warden.copy(
+                hp = warden.hp - arcDamage,
+                stability = newStability
+            )
+            playBattleCue("skill_electric")
+            return state.copy(
+                combatants = state.combatants + (wardenId to updatedWarden),
+                log = state.log + listOf(
+                    CombatLogEntry.Damage(
+                        turn = state.round,
+                        sourceId = "nova",
+                        targetId = wardenId,
+                        amount = arcDamage,
+                        element = "shock",
+                        isWeakness = true
+                    ),
+                    CombatLogEntry.PassiveTriggered(
+                        turn = state.round,
+                        actorId = "nova",
+                        label = "Zeke · Hatch Conduit Surge",
+                        detail = "Shorts the cargo rail into the Warden's shield!"
+                    )
+                )
+            )
+        }
+
+        // Beat 2: When the Warden enters Emergency Overclock (<40% HP), Zeke dumps reserve pod power to Nova.
+        val enteredOverclock = wardenId !in previous.authored.phases && wardenId in state.authored.phases
+        if (!zekePodBayReserveChargeUsed && enteredOverclock) {
+            zekePodBayReserveChargeUsed = true
+            val maxHp = nova.combatant.stats.maxHp
+            val healed = (maxHp - nova.hp).coerceIn(0, 45)
+            val updatedNova = nova.copy(
+                hp = nova.hp + healed,
+                momentum = (nova.momentum + 1).coerceAtMost(3)
+            )
+            val extraLogs = buildList {
+                if (healed > 0) {
+                    add(
+                        CombatLogEntry.Heal(
+                            turn = state.round,
+                            sourceId = "nova",
+                            targetId = "nova",
+                            amount = healed
+                        )
+                    )
+                }
+                add(
+                    CombatLogEntry.PassiveTriggered(
+                        turn = state.round,
+                        actorId = "nova",
+                        label = "Zeke · Pod Reserve Charge",
+                        detail = "Hatch almost clear! Vents auxiliary charge to Nova (+1 Momentum)"
+                    )
+                )
+            }
+            return state.copy(
+                combatants = state.combatants + ("nova" to updatedNova),
+                log = state.log + extraLogs
+            )
+        }
+
+        return state
     }
 
     private fun processNewLogEntries(previous: CombatState, updated: CombatState) {
@@ -3461,6 +3548,9 @@ class CombatController(
     }
 
     private fun victoryReward(): CombatReward {
+        if (sessionStore.state.value.roomId == "astra_simulation_deck") {
+            return CombatReward(xp = 0, ap = 0, credits = 0, drops = emptyList())
+        }
         if (enemies.isEmpty()) return CombatReward()
         var xpTotal = 0
         var apTotal = 0

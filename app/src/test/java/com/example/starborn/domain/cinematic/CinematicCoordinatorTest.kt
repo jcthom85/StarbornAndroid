@@ -51,6 +51,45 @@ class CinematicCoordinatorTest {
         assertEquals(1, completions)
     }
 
+    @Test
+    fun completionSpawnedScenePlaysBeforeQueuedSceneAndPreservesAllCallbacks() {
+        val finale = scene("finale")
+        val epilogue = scene("epilogue")
+        val queued = scene("queued")
+        val service = mock<CinematicService> {
+            on { scene("finale") } doReturn finale
+            on { scene("epilogue") } doReturn epilogue
+            on { scene("queued") } doReturn queued
+        }
+
+        for (useSkip in listOf(false, true)) {
+            val coordinator = CinematicCoordinator(service)
+            val completedOrder = mutableListOf<String>()
+
+            assertTrue(coordinator.play("finale") {
+                completedOrder += "finale"
+                coordinator.play("epilogue") {
+                    completedOrder += "epilogue"
+                }
+            })
+            assertTrue(coordinator.play("queued") {
+                completedOrder += "queued"
+            })
+
+            fun stepOrSkip() = if (useSkip) coordinator.skip() else coordinator.advance()
+
+            assertEquals("finale", coordinator.state.value?.scene?.id)
+            stepOrSkip()
+            assertEquals("epilogue", coordinator.state.value?.scene?.id)
+            stepOrSkip()
+            assertEquals("queued", coordinator.state.value?.scene?.id)
+            stepOrSkip()
+
+            assertNull(coordinator.state.value)
+            assertEquals(listOf("finale", "epilogue", "queued"), completedOrder)
+        }
+    }
+
     private fun scene(id: String) = CinematicScene(
         id = id,
         steps = listOf(CinematicStep(CinematicStepType.NARRATION, text = id))

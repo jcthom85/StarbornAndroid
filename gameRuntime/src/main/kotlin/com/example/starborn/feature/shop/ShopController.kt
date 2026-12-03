@@ -447,6 +447,7 @@ class ShopController(
             "ms_w1_mq02_complete" to "Clear Transit Checkpoint",
             "ms_w1_mq03_complete" to "Complete Sector 4 Mine Assignment",
             "ms_w1_mq05_complete" to "Escape the Mining Colony",
+            "ms_w2_pod_examined" to "Recover Salvage Fishing Kit",
             "ms_w2_mq05_complete" to "Complete Sector 9",
             "ms_w3_prototype_tested" to "Complete Spire Prototype Trial",
             "ms_w3_mq15_complete" to "Launch from the Spire"

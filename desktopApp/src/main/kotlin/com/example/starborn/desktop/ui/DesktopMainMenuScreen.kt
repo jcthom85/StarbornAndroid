@@ -74,6 +74,7 @@ internal fun buildDesktopScreeningCatalog(services: DesktopAppServices): List<De
     val curatedOrder: List<Pair<String, List<String>>> = listOf(
         "World 1 — Mining Colony" to listOf(
             "intro_prologue",
+            "scene_cutter_sweep",
             "scene_cutter_surge",
             "scene_relic_sync",
             "scene_w1_lift_separation",
@@ -237,7 +238,7 @@ fun DesktopMainMenuScreen(
         val scene = activeScreeningScene ?: return@LaunchedEffect
         val step = scene.steps.getOrNull(screeningStepIndex) ?: return@LaunchedEffect
         services.audioDriver.executeAll(
-            services.audioRouter.commandsForCinematicMusic(step.musicCue, step.musicGain, fadeOutMs = 450L)
+            services.audioRouter.commandsForCinematicMusic(step, fadeOutMs = 450L)
         )
     }
 

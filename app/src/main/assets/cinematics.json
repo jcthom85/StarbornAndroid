@@ -399,7 +399,7 @@
     "steps": [
       {
         "type": "narration",
-        "text": "87 kHz. Cold loop locked. The cutter stops fighting her.",
+        "text": "87 kHz. The cold loop locks. The cutter steadies in her hand.",
         "music_cue": "music_orion_theme",
         "audio_cue": "sfx_chime_splice",
         "image": "images/cinematics/w1_relic_sync_lock_v1.webp",
@@ -417,7 +417,7 @@
         "speaker": "Nova",
         "portrait": "images/characters/emotes/nova_worried.png",
         "caption_style": "dialogue",
-        "text": "Wait\u2014the cradle's closing the circuit! My hand won't let go!",
+        "text": "My hand\u2019s stuck. I can still reach the ground strap.",
         "image": "images/cinematics/w1_relic_sync_lock_v1.webp",
         "camera_start_scale": 1.05,
         "camera_end_scale": 1.12,
@@ -427,12 +427,20 @@
         "camera_end_y": 8.0,
         "transition": "cut",
         "duration_seconds": 4.4,
-        "advance_mode": "tap",
-        "vfx": "conduit_glow"
+        "advance_mode": "interact",
+        "vfx": "conduit_glow",
+        "interaction": {
+          "kind": "slide_align",
+          "prompt": "SLIDE TO GROUND THE CIRCUIT",
+          "anchor_x": 0.32,
+          "anchor_y": 0.44,
+          "accent_hex": "#FFC857",
+          "effect_style": "arc_steady"
+        }
       },
       {
         "type": "narration",
-        "text": "The Cryo-Inductor pops. Her Flux Liner dumps the surge straight into the stone.",
+        "text": "The Cryo-Inductor blows. Her liner carries the surge into the stone.",
         "audio_cue": "sfx_combat_plasma_arc",
         "image": "images/cinematics/w1_relic_sync_discharge_v1.webp",
         "camera_start_scale": 1.0,
@@ -441,15 +449,7 @@
         "camera_end_y": -2.0,
         "transition": "cut",
         "duration_seconds": 5.2,
-        "advance_mode": "interact",
-        "interaction": {
-          "kind": "slide_align",
-          "prompt": "SLIDE TO GROUND CIRCUIT",
-          "anchor_x": 0.5,
-          "anchor_y": 0.44,
-          "accent_hex": "#FFC857",
-          "effect_style": "arc_steady"
-        },
+        "advance_mode": "tap",
         "vfx": "relic_discharge,breach_sparks"
       },
       {
@@ -457,7 +457,7 @@
         "speaker": "Nova",
         "portrait": "images/characters/emotes/nova_gasping.png",
         "caption_style": "dialogue",
-        "text": "My suit clock just skipped... there's a second pulse keeping time with my breath.",
+        "text": "I held my breath. That second beat kept going.",
         "image": "images/cinematics/w1_relic_sync_discharge_v1.webp",
         "camera_start_scale": 1.07,
         "camera_end_scale": 1.13,
@@ -468,11 +468,12 @@
         "transition": "cut",
         "duration_seconds": 5.4,
         "advance_mode": "tap",
-        "vfx": "relic_discharge,breach_sparks"
+        "audio_cue": "sfx_w1_resonance_pair",
+        "music_gain": 0.74
       },
       {
         "type": "narration",
-        "text": "The Fork lifts free of its cradle. Above the mine, a Harmony sensor flashes red.",
+        "text": "The Fork rises. Nova can open her hand again.",
         "audio_cue": "wpn_orion_bowl_resonance",
         "image": "images/cinematics/w1_relic_sync_fork_v1.webp",
         "camera_start_scale": 1.0,
@@ -482,10 +483,22 @@
         "camera_start_y": -10.0,
         "camera_end_y": 12.0,
         "transition": "fade",
-        "fade_out_seconds": 1.2,
         "duration_seconds": 5.4,
         "advance_mode": "tap",
-        "vfx": "relic_halo,harmonic_rings"
+        "vfx": "relic_halo"
+      },
+      {
+        "type": "narration",
+        "text": "Upper shaft \u00b7 Harmony monitor",
+        "caption_style": "narration",
+        "image": "images/cinematics/w1_harmony_receiver_v1.webp",
+        "transition": "cut",
+        "audio_cue": "sfx_w1_resonance_pair",
+        "camera_start_scale": 1.02,
+        "camera_end_scale": 1.07,
+        "advance_mode": "auto",
+        "duration_seconds": 3.3,
+        "fade_out_seconds": 0.6
       }
     ]
   },
@@ -495,7 +508,7 @@
     "steps": [
       {
         "type": "narration",
-        "text": "Capacitors fire. The Chime overrides the rail and locks onto its paired beacon.",
+        "text": "The capacitors kick the pod off the rail. The Chime locks onto its beacon.",
         "audio_cue": "sfx_pod_launch",
         "music_cue": "music_crash_flight",
         "duration_seconds": 5.6,
@@ -521,7 +534,7 @@
       },
       {
         "type": "narration",
-        "text": "The shield rejects them in a blinding flash\u2014shearing a stabilizer loose toward Sector 9.",
+        "text": "A stabilizer tears free against the Shield. The pod spins toward Sector 9.",
         "audio_cue": "sfx_combat_shield_deflect",
         "duration_seconds": 4.8,
         "image": "images/cinematics/w1_pod_shield_impact_v1.png",
@@ -531,14 +544,14 @@
         "camera_start_y": -8.0,
         "camera_end_y": 6.0,
         "advance_mode": "tap",
-        "vfx": "shield_glare,emergency_strobe"
+        "vfx": "shield_glare"
       },
       {
         "type": "dialogue",
         "speaker": "Zeke",
         "emote": "worried",
         "caption_style": "dialogue",
-        "text": "It won't let me turn! Nova, I can't get us clear!",
+        "text": "Nova, I\u2019ve got the stick hard over. Why are we still turning?",
         "audio_cue": "sfx_security_lockdown",
         "duration_seconds": 4.0,
         "image": "images/cinematics/w1_pod_shield_impact_v1.png",
@@ -549,8 +562,7 @@
         "camera_start_y": 6.0,
         "camera_end_y": -4.0,
         "portrait": "images/characters/emotes/zeke_worried.png",
-        "advance_mode": "tap",
-        "vfx": "shield_glare,emergency_strobe"
+        "advance_mode": "tap"
       },
       {
         "type": "dialogue",
@@ -558,7 +570,6 @@
         "emote": "worried",
         "caption_style": "dialogue",
         "text": "Look at me. Hook your arm through the frame. I'm here.",
-        "audio_cue": "sfx_combat_plasma_arc",
         "duration_seconds": 5.4,
         "image": "images/cinematics/w1_pod_brace_storm_v1.png",
         "transition": "cut",
@@ -572,18 +583,18 @@
         "advance_mode": "interact",
         "interaction": {
           "kind": "hold",
-          "prompt": "HOLD TO BRACE FOR IMPACT",
+          "prompt": "HOLD TO BRACE WITH ZEKE",
           "hold_seconds": 1.35,
           "anchor_x": 0.5,
           "anchor_y": 0.44,
           "accent_hex": "#FF5A4F",
           "effect_style": "brace_impact"
         },
-        "vfx": "storm_alarm,breach_sparks"
+        "music_gain": 0.72
       },
       {
         "type": "narration",
-        "text": "The console sparks and dies. Rain hammers the hull as the pod rolls into the storm.",
+        "text": "Zeke hooks his elbow through the frame. Nova holds on with him.",
         "duration_seconds": 4.8,
         "image": "images/cinematics/w1_pod_brace_storm_v1.png",
         "camera_start_scale": 1.11,
@@ -592,24 +603,26 @@
         "camera_end_x": -12.0,
         "camera_start_y": -6.0,
         "camera_end_y": -14.0,
-        "fade_out_seconds": 0.6,
         "advance_mode": "tap",
-        "vfx": "storm_alarm,breach_sparks"
+        "audio_cue": "sfx_w1_rain_on_hull",
+        "transition": "cut"
       },
       {
         "type": "narration",
-        "text": "Black branches tear across the glass. Nova is still reaching for Zeke when the lights go out.",
+        "text": "",
         "audio_cue": "sfx_crash_impact",
-        "duration_seconds": 4.8,
+        "duration_seconds": 3.8,
         "image": "images/cinematics/w1_pod_canopy_crash_v1.png",
         "transition": "cut",
         "camera_start_scale": 1.14,
         "camera_end_scale": 1.02,
         "camera_start_y": -14.0,
         "camera_end_y": 10.0,
-        "fade_out_seconds": 1.4,
+        "fade_out_seconds": 1.1,
         "advance_mode": "auto",
-        "vfx": "breach_sparks"
+        "vfx": "breach_sparks",
+        "caption_style": "none",
+        "music_gain": 0.9
       }
     ],
     "presentation": "illustrated",
@@ -622,16 +635,16 @@
     "steps": [
       {
         "type": "narration",
-        "text": "Nova seats the cracked circuit board in the isolated socket. Encrypted commands crowd the screen. She checks the disconnected network cable before touching the keys.",
+        "text": "Nova unplugs the network cable. Only then does she seat the cracked board in the terminal.",
         "audio_cue": "sfx_terminal_boot"
       },
       {
         "type": "narration",
-        "text": "A hidden block opens: overlapping wave patterns, repeated like a signature. Below them is one name: Chorus. Nova reads it twice."
+        "text": "Buried in the encrypted commands, three waves repeat like a signature. Someone has given it a name. Chorus."
       },
       {
         "type": "narration",
-        "text": "ACCESS KEY WRITTEN TO REMOVABLE BOARD. NETWORK TRANSMISSION: NONE. Nova pulls the board. The recovered key clears from the terminal, leaving nothing on the network to follow her.",
+        "text": "KEY COPIED. NO TRANSMISSION. Nova pockets the board. The socket goes dark.",
         "audio_cue": "sfx_terminal_hack_success"
       }
     ]
@@ -642,20 +655,20 @@
     "steps": [
       {
         "type": "narration",
-        "text": "The discarded datapad warms in Nova's hand. Its battery warning covers half a final shift log. She lowers the brightness to keep it alive.",
+        "text": "A dying battery warning covers the last shift log. Nova dims the screen until she can just make out the words.",
         "audio_cue": "sfx_datapad_read"
       },
       {
         "type": "narration",
-        "text": "'They sealed the doors from outside. Called the collapse a biohazard. We only broke into a pocket of hum. We've been knocking between shifts of the drills. Nobody's answered.'"
+        "text": "\u201cThey sealed the doors from outside. Called it a biohazard. All we hit was a pocket of hum. We knock whenever the drills stop.\u201d"
       },
       {
         "type": "narration",
-        "text": "'The sound comes in waves. We count them so we don't lose track of the hours. If somebody gets this out, tell them we were still here. We didn't abandon the shift.'"
+        "text": "\u201cThe hum comes in waves. We count them to keep time. Tell them we were here. We didn\u2019t abandon the shift.\u201d"
       },
       {
         "type": "narration",
-        "text": "The screen goes dark. Nova waits, then presses the power key once more. Nothing. She puts the datapad away instead of leaving it with the empty helmets."
+        "text": "The screen dies. Nova presses the key once more, then slips the pad into her coat. The empty helmets stay on their hooks."
       }
     ]
   },
@@ -790,7 +803,8 @@
         "camera_end_scale": 1.04,
         "transition": "cut",
         "audio_cue": "sfx_intro_stasis_lock",
-        "duration_seconds": 2.0
+        "duration_seconds": 2.0,
+        "music_gain": 0.65
       },
       {
         "type": "narration",
@@ -802,7 +816,8 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.02,
         "transition": "fade",
-        "duration_seconds": 5.0
+        "duration_seconds": 5.0,
+        "music_gain": 0.55
       },
       {
         "type": "narration",
@@ -817,7 +832,9 @@
         "camera_end_y": -8.0,
         "transition": "cut",
         "audio_cue": "sfx_intro_beast_strike",
-        "duration_seconds": 3.8
+        "duration_seconds": 3.8,
+        "music_cue": "stop",
+        "music_fade_out_ms": 3800
       },
       {
         "type": "narration",
@@ -852,7 +869,7 @@
     "steps": [
       {
         "type": "narration",
-        "text": "The cutter makes a clean pass. The coolant temperature holds.",
+        "text": "A clean strip of steel drops to the bench. The coolant needle holds steady.",
         "caption_style": "narration",
         "advance_mode": "tap",
         "transition": "cut",
@@ -883,10 +900,10 @@
         "duration_seconds": 1.5,
         "vfx": "cutter_arc,breach_sparks",
         "image": "images/cinematics/w1_cutter_surge_steady_v2.png",
-        "music_cue": "silence",
         "audio_cue": "sfx_combat_plasma_arc",
         "camera_start_scale": 1.0,
-        "camera_end_scale": 1.03
+        "camera_end_scale": 1.03,
+        "music_gain": 0.65
       },
       {
         "type": "dialogue",
@@ -904,16 +921,15 @@
       },
       {
         "type": "narration",
-        "text": "Deep below the workshop, the surge cracks an old seal.",
+        "text": "Beneath the workshop",
         "caption_style": "narration",
         "advance_mode": "tap",
-        "transition": "fade",
+        "transition": "cut",
         "duration_seconds": 4.3,
-        "vfx": "conduit_glow",
-        "image": "images/rooms/world_1/echo_heart.webp",
+        "image": "images/cinematics/w1_buried_seal_v1.webp",
         "audio_cue": "sfx_distant_gate_rumble",
         "camera_start_scale": 1.0,
-        "camera_end_scale": 1.08
+        "camera_end_scale": 1.05
       }
     ]
   },
@@ -1737,7 +1753,7 @@
     "steps": [
       {
         "type": "narration",
-        "text": "The car pulls away. Across the widening gap, Jed holds the override as the blast shutters slam shut.",
+        "text": "Jed stays at the lever. Nova grips the rail until he slips out of sight.",
         "duration_seconds": 4.8,
         "image": "images/cinematics/w1_lift_separation_gap_v1.png",
         "audio_cue": "sfx_w3_elevator_rise",
@@ -1748,11 +1764,13 @@
         "camera_start_y": 14.0,
         "camera_end_y": -10.0,
         "advance_mode": "tap",
-        "vfx": "ash_snow,breach_sparks"
+        "vfx": "ash_snow",
+        "music_cue": "music_jed_theme",
+        "music_gain": 0.88
       },
       {
         "type": "narration",
-        "text": "The shutters seal. Nova keys her radio and waits. Jed\u2019s channel stays silent.",
+        "text": "The shutters close between them. Nova raises her radio.",
         "duration_seconds": 4.8,
         "image": "images/cinematics/w1_lift_separation_radio_v1.png",
         "camera_start_scale": 1.02,
@@ -1760,18 +1778,33 @@
         "camera_start_y": 6.0,
         "camera_end_y": -6.0,
         "audio_cue": "sfx_door_airlock_close",
-        "music_cue": "silence",
         "transition": "cut",
-        "vfx": "ash_snow",
         "advance_mode": "interact",
         "interaction": {
           "kind": "tap",
-          "prompt": "TAP TO KEY RADIO",
-          "anchor_x": 0.5,
+          "prompt": "TAP TO CALL JED",
+          "anchor_x": 0.32,
           "anchor_y": 0.44,
           "accent_hex": "#FFC857",
           "effect_style": "harmonic_charge"
-        }
+        },
+        "music_gain": 0.68
+      },
+      {
+        "type": "dialogue",
+        "speaker": "Nova",
+        "text": "Jed? Come in.",
+        "caption_style": "dialogue",
+        "image": "images/cinematics/w1_lift_separation_radio_v1.png",
+        "transition": "cut",
+        "camera_start_scale": 1.08,
+        "camera_end_scale": 1.09,
+        "camera_start_y": -6.0,
+        "camera_end_y": -6.0,
+        "audio_cue": "sfx_w1_radio_carrier",
+        "duration_seconds": 2.5,
+        "advance_mode": "auto",
+        "portrait": "images/characters/emotes/nova_worried.png"
       },
       {
         "type": "dialogue",
@@ -1782,14 +1815,14 @@
         "image": "images/cinematics/w1_lift_separation_zeke_light_v1.png",
         "transition": "fade",
         "caption_style": "dialogue",
-        "music_cue": "music_jed_theme",
         "audio_cue": "sfx_cine_zeke_radio_squelch",
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.08,
         "camera_start_y": 12.0,
         "camera_end_y": -10.0,
         "fade_out_seconds": 1.2,
-        "advance_mode": "tap"
+        "advance_mode": "tap",
+        "music_gain": 0.88
       }
     ],
     "presentation": "illustrated",

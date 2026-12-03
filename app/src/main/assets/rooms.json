@@ -136,7 +136,34 @@
         ],
         "message_locked": "Jed is waiting in his bunk off the Lift Shaft. Pick up the kit before heading out."
       }
-    }
+    },
+    "environmental_effects": [
+      {
+        "id": "mess_warmth",
+        "preset": "lighting.bunk_warmth",
+        "intensity": 0.45,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.32,
+            "y": 0.26,
+            "radius": 0.2
+          },
+          {
+            "x": 0.72,
+            "y": 0.28,
+            "radius": 0.2
+          }
+        ]
+      },
+      {
+        "id": "mess_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.12,
+        "space": "scene"
+      }
+    ]
   },
   {
     "id": "pit_kitchen",
@@ -184,6 +211,42 @@
     "npc_presence": [
       {
         "npc": "cook_vance"
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "galley_steam",
+        "preset": "machinery.vent_mist",
+        "intensity": 0.28,
+        "space": "scene",
+        "emitters": [
+          {
+            "x": 0.44,
+            "y": 0.56,
+            "angle_degrees": -88,
+            "radius": 0.04
+          },
+          {
+            "x": 0.62,
+            "y": 0.58,
+            "angle_degrees": -94,
+            "radius": 0.03
+          }
+        ]
+      },
+      {
+        "id": "galley_warmth",
+        "preset": "lighting.bunk_warmth",
+        "intensity": 0.52,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.48,
+            "y": 0.34,
+            "radius": 0.24
+          }
+        ]
       }
     ]
   },
@@ -633,6 +696,53 @@
         ],
         "description": "A cramped storage bay. The emergency breaker hums, illuminating empty filter units and the pried-open loose floor panel."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "closet_standby_beacon",
+        "preset": "lighting.mine_beacon",
+        "intensity": 0.55,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "forbidden_state": {
+          "light_on": true
+        },
+        "emitters": [
+          {
+            "x": 0.52,
+            "y": 0.24,
+            "radius": 0.14
+          }
+        ]
+      },
+      {
+        "id": "closet_worklight",
+        "preset": "lighting.bunk_warmth",
+        "intensity": 0.72,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "hidden",
+        "requires_state": {
+          "light_on": true
+        },
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.22,
+            "radius": 0.24
+          }
+        ]
+      },
+      {
+        "id": "closet_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.16,
+        "space": "scene",
+        "requires_state": {
+          "light_on": true
+        }
+      }
     ]
   },
   {
@@ -673,6 +783,28 @@
         "name": "grates",
         "type": "generic",
         "condition_unmet_message": "Bolted shut, but the gaps are wide enough to peer through."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "crawl_steam",
+        "preset": "machinery.vent_mist",
+        "intensity": 0.24,
+        "space": "scene",
+        "emitters": [
+          {
+            "x": 0.64,
+            "y": 0.58,
+            "angle_degrees": -102,
+            "radius": 0.04
+          }
+        ]
+      },
+      {
+        "id": "crawl_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.18,
+        "space": "scene"
       }
     ]
   },
@@ -857,6 +989,30 @@
           "ms_w1_mq01_loader_cleared"
         ]
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "loader_relay_arc",
+        "preset": "machinery.electrical_arc",
+        "intensity": 0.38,
+        "space": "scene",
+        "forbidden_milestones": [
+          "ms_w1_mq01_loader_cleared"
+        ],
+        "emitters": [
+          {
+            "x": 0.52,
+            "y": 0.54,
+            "radius": 0.04
+          }
+        ]
+      },
+      {
+        "id": "yard_dust",
+        "preset": "legacy.industrial",
+        "intensity": 0.18,
+        "space": "scene"
+      }
     ]
   },
   {
@@ -960,6 +1116,46 @@
         "action_event": "w1_mq01_cut_test_power",
         "show_when_event_available": true
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "bench_worklight",
+        "preset": "lighting.bunk_warmth",
+        "intensity": 0.64,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.48,
+            "y": 0.36,
+            "radius": 0.24
+          },
+          {
+            "x": 0.24,
+            "y": 0.32,
+            "radius": 0.16
+          }
+        ]
+      },
+      {
+        "id": "cutter_sparks",
+        "preset": "machinery.sparks",
+        "intensity": 0.18,
+        "space": "scene",
+        "emitters": [
+          {
+            "x": 0.52,
+            "y": 0.54,
+            "radius": 0.03
+          }
+        ]
+      },
+      {
+        "id": "bench_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.14,
+        "space": "scene"
+      }
     ]
   },
   {
@@ -999,6 +1195,28 @@
         "name": "diagnostic bench drawer",
         "type": "generic",
         "condition_unmet_message": "An old diagnostic bench with a sealed drawer. Jed keeps his spare soldering tips and calibration logs inside."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "office_lamp",
+        "preset": "lighting.bunk_warmth",
+        "intensity": 0.54,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.54,
+            "y": 0.38,
+            "radius": 0.22
+          }
+        ]
+      },
+      {
+        "id": "office_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.12,
+        "space": "scene"
       }
     ]
   },
@@ -1048,6 +1266,21 @@
         "type": "inspect",
         "description": "Inspect the vintage brass-and-boxwood slide rule on the drafting desk.",
         "inspect_message": "A precision calculating slide rule engraved: 'C. Thomas — Master Shipwright & Marine Engineer'. Beside it lie handwritten hull stress calculations and a faded harbor postcard. A note in the leather case reads: 'Math is honest, steel holds true, and family is everything.'"
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "loft_shaft",
+        "preset": "light.shaft",
+        "intensity": 0.22,
+        "space": "viewport",
+        "in_combat": false
+      },
+      {
+        "id": "loft_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.16,
+        "space": "scene"
       }
     ]
   },
@@ -1140,6 +1373,39 @@
         ],
         "description": "Jed's subterranean test bench. The workbench power switch hums quietly over the opened components chest."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "basement_drip",
+        "preset": "legacy.cave_drip",
+        "intensity": 0.32,
+        "space": "viewport",
+        "dark_visibility": "emissive"
+      },
+      {
+        "id": "basement_damp_haze",
+        "preset": "atmosphere.fog",
+        "intensity": 0.26,
+        "space": "viewport"
+      },
+      {
+        "id": "basement_worklight",
+        "preset": "lighting.bunk_warmth",
+        "intensity": 0.74,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "hidden",
+        "requires_state": {
+          "light_on": true
+        },
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.3,
+            "radius": 0.26
+          }
+        ]
+      }
     ]
   },
   {
@@ -1183,6 +1449,21 @@
         "name": "scrap",
         "type": "generic",
         "condition_unmet_message": "A fresh delivery of salvaged engine parts, still warm from use."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "dock_shaft",
+        "preset": "light.shaft",
+        "intensity": 0.24,
+        "space": "viewport",
+        "in_combat": false
+      },
+      {
+        "id": "dock_dust",
+        "preset": "legacy.industrial",
+        "intensity": 0.16,
+        "space": "scene"
       }
     ]
   },
@@ -1266,6 +1547,28 @@
         ],
         "description": "Clean air lifts a corner of the chart under the lights by the bio-scanner. Through the south doors, Pam is cooking onions. Doc has turned off the fan by the benches."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "triage_flicker",
+        "preset": "light.power_flicker",
+        "intensity": 0.16,
+        "space": "viewport",
+        "in_combat": false,
+        "forbidden_milestones": [
+          "ms_w1_sq02_vent_patched"
+        ]
+      },
+      {
+        "id": "triage_clean_pulse",
+        "preset": "astra_core_light",
+        "intensity": 0.18,
+        "space": "viewport",
+        "in_combat": false,
+        "requires_milestones": [
+          "ms_w1_sq02_vent_patched"
+        ]
+      }
     ]
   },
   {
@@ -1293,6 +1596,22 @@
         "name": "monitor",
         "type": "generic",
         "condition_unmet_message": "The display is covered in status errors. Dominion's latest update seems to have broken the diagnostic tools."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "exam_clean_glow",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.38,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.32,
+            "radius": 0.22
+          }
+        ]
       }
     ]
   },
@@ -1349,6 +1668,30 @@
           "ms_w1_medbay_storage_looted"
         ],
         "description": "Emergency medical storage. The emergency terminal flickers over picked-through supplies and the open cryogenic locker."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "cryo_locker_glow",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.62,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.52,
+            "y": 0.44,
+            "radius": 0.18
+          }
+        ]
+      },
+      {
+        "id": "cryo_storage_mist",
+        "preset": "atmosphere.fog",
+        "intensity": 0.28,
+        "space": "viewport",
+        "dark_visibility": "emissive"
       }
     ]
   },
@@ -1431,6 +1774,50 @@
         "inspect_after_completion": true,
         "completed_inspection_message": "The blockage is gone and air moves freely."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "vent_toxic_fumes",
+        "preset": "atmosphere.gas",
+        "intensity": 0.46,
+        "space": "viewport",
+        "forbidden_milestones": [
+          "ms_w1_sq02_vent_patched"
+        ]
+      },
+      {
+        "id": "vent_clean_airflow",
+        "preset": "machinery.vent_mist",
+        "intensity": 0.28,
+        "space": "scene",
+        "requires_milestones": [
+          "ms_w1_sq02_vent_patched"
+        ],
+        "emitters": [
+          {
+            "x": 0.38,
+            "y": 0.54,
+            "angle_degrees": -84,
+            "radius": 0.04
+          },
+          {
+            "x": 0.64,
+            "y": 0.54,
+            "angle_degrees": -96,
+            "radius": 0.04
+          }
+        ]
+      },
+      {
+        "id": "vent_clean_shaft",
+        "preset": "light.shaft",
+        "intensity": 0.24,
+        "space": "viewport",
+        "in_combat": false,
+        "requires_milestones": [
+          "ms_w1_sq02_vent_patched"
+        ]
+      }
     ]
   },
   {
@@ -1460,6 +1847,34 @@
         "name": "grate",
         "type": "generic",
         "condition_unmet_message": "Bolted firmly into the canyon wall. No way out through here."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "exhaust_toxic_plume",
+        "preset": "atmosphere.gas",
+        "intensity": 0.38,
+        "space": "viewport",
+        "forbidden_milestones": [
+          "ms_w1_sq02_vent_patched"
+        ]
+      },
+      {
+        "id": "exhaust_clean_steam",
+        "preset": "machinery.vent_mist",
+        "intensity": 0.28,
+        "space": "scene",
+        "requires_milestones": [
+          "ms_w1_sq02_vent_patched"
+        ],
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.58,
+            "angle_degrees": -90,
+            "radius": 0.05
+          }
+        ]
       }
     ]
   },
@@ -1529,6 +1944,28 @@
         "name": "drawers",
         "type": "generic",
         "condition_unmet_message": "Numbered cryogenic drawers stamped with asset barcodes."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "morgue_cryo_fog",
+        "preset": "atmosphere.fog",
+        "intensity": 0.34,
+        "space": "viewport"
+      },
+      {
+        "id": "morgue_sterile_glow",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.44,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.4,
+            "radius": 0.22
+          }
+        ]
       }
     ]
   },
@@ -1618,6 +2055,33 @@
         "type": "generic",
         "condition_unmet_message": "Standard Dominion cells with the corporate serial numbers filed off—neatly enough that nobody asks questions."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "market_lanterns",
+        "preset": "lighting.bunk_warmth",
+        "intensity": 0.46,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.26,
+            "y": 0.32,
+            "radius": 0.18
+          },
+          {
+            "x": 0.74,
+            "y": 0.32,
+            "radius": 0.18
+          }
+        ]
+      },
+      {
+        "id": "market_haze",
+        "preset": "interior.dust_motes",
+        "intensity": 0.14,
+        "space": "scene"
+      }
     ]
   },
   {
@@ -1645,6 +2109,22 @@
         "name": "datapad",
         "type": "generic",
         "condition_unmet_message": "Encrypted and password-protected. Scrapper's ledger lists black-market contraband serial numbers."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "scrapper_lamp",
+        "preset": "lighting.bunk_warmth",
+        "intensity": 0.52,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.52,
+            "y": 0.38,
+            "radius": 0.2
+          }
+        ]
       }
     ]
   },
@@ -1686,6 +2166,31 @@
         "type": "generic",
         "condition_unmet_message": "A basic damping field to hide the contents from corporate scanners."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "stash_security_shimmer",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.55,
+        "space": "scene",
+        "in_combat": false,
+        "forbidden_milestones": [
+          "ms_w1_sq01_cache_opened"
+        ],
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.5,
+            "radius": 0.2
+          }
+        ]
+      },
+      {
+        "id": "stash_dust",
+        "preset": "interior.dust_motes",
+        "intensity": 0.15,
+        "space": "scene"
+      }
     ]
   },
   {
@@ -1720,6 +2225,33 @@
         "type": "generic",
         "condition_unmet_message": "It skips every few beats, making the singer sound like they're hiccuping."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "bar_smoke",
+        "preset": "atmosphere.smoke",
+        "intensity": 0.22,
+        "space": "viewport"
+      },
+      {
+        "id": "bar_amber_glow",
+        "preset": "lighting.bunk_warmth",
+        "intensity": 0.56,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.34,
+            "y": 0.36,
+            "radius": 0.2
+          },
+          {
+            "x": 0.68,
+            "y": 0.38,
+            "radius": 0.18
+          }
+        ]
+      }
     ]
   },
   {
@@ -1751,6 +2283,28 @@
         "name": "card games",
         "type": "generic",
         "condition_unmet_message": "Holo-cards dealing bad odds with bright, cheerful animations."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "den_smoke",
+        "preset": "atmosphere.smoke",
+        "intensity": 0.26,
+        "space": "viewport"
+      },
+      {
+        "id": "den_table_lamp",
+        "preset": "lighting.bunk_warmth",
+        "intensity": 0.58,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.42,
+            "radius": 0.22
+          }
+        ]
       }
     ]
   },
@@ -1791,6 +2345,28 @@
         "name": "scanner",
         "type": "generic",
         "condition_unmet_message": "An amber Dominion biometric scanner monitoring unauthorized access."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "freezer_fog",
+        "preset": "atmosphere.fog",
+        "intensity": 0.38,
+        "space": "viewport"
+      },
+      {
+        "id": "freezer_chill_light",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.36,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.3,
+            "radius": 0.22
+          }
+        ]
       }
     ]
   },
@@ -1857,6 +2433,28 @@
         "name": "pumps",
         "type": "generic",
         "condition_unmet_message": "Heavy wastewater pumps cycling graywater through the colony filtration loop."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "pump_steam",
+        "preset": "machinery.vent_mist",
+        "intensity": 0.28,
+        "space": "scene",
+        "emitters": [
+          {
+            "x": 0.38,
+            "y": 0.62,
+            "angle_degrees": -82,
+            "radius": 0.04
+          }
+        ]
+      },
+      {
+        "id": "pump_drip",
+        "preset": "legacy.cave_drip",
+        "intensity": 0.26,
+        "space": "viewport"
       }
     ]
   },
@@ -1933,6 +2531,15 @@
         "type": "generic",
         "condition_unmet_message": "Scratched and dented, built to withstand the weight of a hundred mining rigs a day."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "checkpoint_scanner",
+        "preset": "light.scanner",
+        "intensity": 0.26,
+        "space": "viewport",
+        "in_combat": false
+      }
     ]
   },
   {
@@ -1978,6 +2585,29 @@
         "requires_milestones": [],
         "forbidden_milestones": [
           "ms_w1_mq02_complete"
+        ]
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "booth_terminal_flicker",
+        "preset": "light.power_flicker",
+        "intensity": 0.16,
+        "space": "viewport",
+        "in_combat": false
+      },
+      {
+        "id": "booth_screen_glow",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.42,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.52,
+            "y": 0.46,
+            "radius": 0.18
+          }
         ]
       }
     ]
@@ -2132,6 +2762,15 @@
           "ms_w1_mq03_complete"
         ]
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "concourse_shaft",
+        "preset": "light.shaft",
+        "intensity": 0.2,
+        "space": "viewport",
+        "in_combat": false
+      }
     ]
   },
   {
@@ -2172,6 +2811,17 @@
     "title": "Customer Service",
     "background_image": "images/rooms/world_1/admin_window.webp",
     "description": "A row of identical glass booths processes the colony's living and dead. A call queue terminal flickers beside the window while verified badges chime softly.",
+    "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_w1_mq02_complete"
+        ],
+        "forbidden_milestones": [
+          "ms_w1_mq03_complete"
+        ],
+        "description": "A row of identical glass booths processes the colony's living and dead. [npc:Zeke] keeps his head down at the end window beside a flickering call queue terminal while verified badges chime softly."
+      }
+    ],
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -2246,6 +2896,22 @@
         "type": "generic",
         "condition_unmet_message": "The map traces power, freight, and worker traffic through Logistics."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "holomap_glow",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.48,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.38,
+            "radius": 0.24
+          }
+        ]
+      }
     ]
   },
   {
@@ -2314,6 +2980,29 @@
         "name": "chairs",
         "type": "generic",
         "condition_unmet_message": "Real leather. A single chair here costs more than three years of mining scrip."
+      },
+      {
+        "name": "break galley plate",
+        "activity_title": "Staff Lounge Galley",
+        "type": "rest_stop",
+        "cook_source": "Thermal Cooker",
+        "message": "A clean induction hotplate sits beside the break counter—warm enough to simmer rations and broth before the mine shift."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "lounge_warmth",
+        "preset": "lighting.bunk_warmth",
+        "intensity": 0.48,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.36,
+            "radius": 0.24
+          }
+        ]
       }
     ]
   },
@@ -2366,6 +3055,27 @@
         "name": "cables",
         "type": "generic",
         "condition_unmet_message": "Thick, grease-covered bundles of braided steel."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "shaft_beacons",
+        "preset": "lighting.mine_beacon",
+        "intensity": 0.5,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.28,
+            "y": 0.3,
+            "radius": 0.14
+          },
+          {
+            "x": 0.72,
+            "y": 0.3,
+            "radius": 0.14
+          }
+        ]
       }
     ]
   },
@@ -2426,6 +3136,15 @@
             "quantity": 1
           }
         ]
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "drill_scanner",
+        "preset": "light.scanner",
+        "intensity": 0.24,
+        "space": "viewport",
+        "in_combat": false
       }
     ]
   },
@@ -2509,6 +3228,33 @@
         "type": "generic",
         "condition_unmet_message": "Industrial mesh reveals labeled power conduits one level below."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "rack_leds",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.48,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.26,
+            "y": 0.42,
+            "radius": 0.18
+          },
+          {
+            "x": 0.74,
+            "y": 0.42,
+            "radius": 0.18
+          }
+        ]
+      },
+      {
+        "id": "aisle_chill_haze",
+        "preset": "atmosphere.fog",
+        "intensity": 0.22,
+        "space": "viewport"
+      }
     ]
   },
   {
@@ -2560,6 +3306,34 @@
         "name": "fans",
         "type": "generic",
         "condition_unmet_message": "Massive turbine fans roaring at maximum RPM."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "cooling_cryo_fog",
+        "preset": "atmosphere.fog",
+        "intensity": 0.36,
+        "space": "viewport"
+      },
+      {
+        "id": "cooling_vent_jet",
+        "preset": "machinery.vent_mist",
+        "intensity": 0.32,
+        "space": "scene",
+        "emitters": [
+          {
+            "x": 0.36,
+            "y": 0.58,
+            "angle_degrees": -84,
+            "radius": 0.04
+          },
+          {
+            "x": 0.66,
+            "y": 0.58,
+            "angle_degrees": -96,
+            "radius": 0.04
+          }
+        ]
       }
     ]
   },
@@ -2629,6 +3403,28 @@
         "type": "generic",
         "action_event": "w1_sq04_read_ports"
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "core_frost_fog",
+        "preset": "atmosphere.fog",
+        "intensity": 0.28,
+        "space": "viewport"
+      },
+      {
+        "id": "core_terminal_glow",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.56,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.44,
+            "radius": 0.24
+          }
+        ]
+      }
     ]
   },
   {
@@ -2686,6 +3482,39 @@
           "ms_w1_server_backup_looted"
         ],
         "description": "The colony's cold backup vault. The backup breaker box hums as data drives spin down beside the unsealed cases, and the archive terminal still glows on the wall."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "backup_standby_leds",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.54,
+        "space": "scene",
+        "in_combat": false,
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.3,
+            "y": 0.44,
+            "radius": 0.16
+          },
+          {
+            "x": 0.7,
+            "y": 0.44,
+            "radius": 0.16
+          }
+        ]
+      },
+      {
+        "id": "backup_worklight",
+        "preset": "light.shaft",
+        "intensity": 0.28,
+        "space": "viewport",
+        "in_combat": false,
+        "dark_visibility": "hidden",
+        "requires_state": {
+          "light_on": true
+        }
       }
     ]
   },
@@ -2767,7 +3596,38 @@
     ],
     "dark": true,
     "reveal_title_when_dark": true,
-    "description_dark": "A narrow cable crawlspace. High-voltage cables buzz in the dark, and an orange service junction glows at the far bend."
+    "description_dark": "A narrow cable crawlspace. High-voltage cables buzz in the dark, and an orange service junction glows at the far bend.",
+    "environmental_effects": [
+      {
+        "id": "crawl_conduit_arc",
+        "preset": "machinery.electrical_arc",
+        "intensity": 0.3,
+        "space": "scene",
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.58,
+            "y": 0.48,
+            "radius": 0.04
+          }
+        ]
+      },
+      {
+        "id": "crawl_vent_mist",
+        "preset": "machinery.vent_mist",
+        "intensity": 0.24,
+        "space": "scene",
+        "dark_visibility": "emissive",
+        "emitters": [
+          {
+            "x": 0.36,
+            "y": 0.62,
+            "angle_degrees": -82,
+            "radius": 0.04
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "mine_landing",
@@ -4184,7 +5044,41 @@
         "condition_unmet_message": "The cargo lift is half-open while Zeke's spoof keeps the gate sensor in a service loop."
       }
     ],
-    "enemies": []
+    "enemies": [],
+    "environmental_effects": [
+      {
+        "id": "lockdown_beacons",
+        "preset": "lighting.mine_beacon",
+        "intensity": 0.76,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.24,
+            "y": 0.26,
+            "radius": 0.18
+          },
+          {
+            "x": 0.76,
+            "y": 0.26,
+            "radius": 0.18
+          }
+        ]
+      },
+      {
+        "id": "access_sparks",
+        "preset": "machinery.sparks",
+        "intensity": 0.26,
+        "space": "scene",
+        "emitters": [
+          {
+            "x": 0.62,
+            "y": 0.38,
+            "radius": 0.04
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "launch_gantry",
@@ -4225,6 +5119,21 @@
         "name": "drums",
         "type": "generic",
         "condition_unmet_message": "Highly explosive. A single spark would take out the whole level."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "gantry_alarm_pulse",
+        "preset": "astra_guidance_warning",
+        "intensity": 0.28,
+        "space": "viewport",
+        "in_combat": false
+      },
+      {
+        "id": "gantry_dust",
+        "preset": "legacy.industrial",
+        "intensity": 0.2,
+        "space": "scene"
       }
     ]
   },
@@ -4277,6 +5186,48 @@
         "action_event": "w1_loot_launch_fuel",
         "requires_milestone_not_set": "ms_w1_launch_fuel_looted",
         "condition_unmet_message": "The emergency flight locker is empty."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "propellant_fog",
+        "preset": "atmosphere.fog",
+        "intensity": 0.36,
+        "space": "viewport"
+      },
+      {
+        "id": "fuel_line_vent",
+        "preset": "machinery.vent_mist",
+        "intensity": 0.34,
+        "space": "scene",
+        "emitters": [
+          {
+            "x": 0.34,
+            "y": 0.64,
+            "angle_degrees": -82,
+            "radius": 0.04
+          },
+          {
+            "x": 0.68,
+            "y": 0.62,
+            "angle_degrees": -98,
+            "radius": 0.04
+          }
+        ]
+      },
+      {
+        "id": "fuel_alarm_beacon",
+        "preset": "lighting.mine_beacon",
+        "intensity": 0.64,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.24,
+            "radius": 0.18
+          }
+        ]
       }
     ]
   },
@@ -4358,6 +5309,52 @@
           "ms_w1_mq04_complete"
         ]
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "lift_lockdown_beacons",
+        "preset": "lighting.mine_beacon",
+        "intensity": 0.74,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.22,
+            "y": 0.28,
+            "radius": 0.18
+          },
+          {
+            "x": 0.78,
+            "y": 0.28,
+            "radius": 0.18
+          }
+        ]
+      },
+      {
+        "id": "brake_housing_sparks",
+        "preset": "machinery.sparks",
+        "intensity": 0.32,
+        "space": "scene",
+        "forbidden_milestones": [
+          "ms_w1_mq04_complete"
+        ],
+        "emitters": [
+          {
+            "x": 0.48,
+            "y": 0.62,
+            "radius": 0.04
+          }
+        ]
+      },
+      {
+        "id": "shaft_aftermath_smoke",
+        "preset": "atmosphere.smoke",
+        "intensity": 0.24,
+        "space": "viewport",
+        "requires_milestones": [
+          "ms_w1_mq04_complete"
+        ]
+      }
     ]
   },
   {
@@ -4394,12 +5391,13 @@
       {
         "name": "checkpoint",
         "type": "generic",
-        "condition_unmet_message": "Automated turrets and scanning arches. You're in corporate-only territory now."
+        "action_event": "w1_sq04_checkpoint_override",
+        "condition_unmet_message": "Automated turrets and scanning arches. Corporate clearance locks the emergency ordnance rack."
       },
       {
         "name": "floodlights",
         "type": "generic",
-        "condition_unmet_message": "Searching for any movement. You'll need to be fast."
+        "condition_unmet_message": "Harsh security beams sweep the lane between the scanning arches."
       }
     ],
     "blocked_directions": {
@@ -4407,7 +5405,30 @@
         "type": "enemy",
         "message_locked": "A Dominion Dampener and security drone lock down the route to the pods."
       }
-    }
+    },
+    "environmental_effects": [
+      {
+        "id": "arch_scanner",
+        "preset": "light.scanner",
+        "intensity": 0.34,
+        "space": "viewport",
+        "in_combat": false
+      },
+      {
+        "id": "checkpoint_alarm_beacon",
+        "preset": "lighting.mine_beacon",
+        "intensity": 0.68,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.22,
+            "radius": 0.2
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "launch_bay",
@@ -4491,6 +5512,53 @@
         ],
         "description": "The Warden lies beside the cargo rails, short of the escape pod. [npc:Zeke] has the hatch controls open. The alarms have stopped, but the security lights are beginning to reset."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "bay_lockdown_beacons",
+        "preset": "lighting.mine_beacon",
+        "intensity": 0.78,
+        "space": "scene",
+        "in_combat": false,
+        "forbidden_milestones": [
+          "ms_w1_warden_defeated"
+        ],
+        "emitters": [
+          {
+            "x": 0.24,
+            "y": 0.24,
+            "radius": 0.2
+          },
+          {
+            "x": 0.76,
+            "y": 0.24,
+            "radius": 0.2
+          }
+        ]
+      },
+      {
+        "id": "bay_rail_sparks",
+        "preset": "machinery.sparks",
+        "intensity": 0.28,
+        "space": "scene",
+        "emitters": [
+          {
+            "x": 0.34,
+            "y": 0.58,
+            "radius": 0.04
+          }
+        ]
+      },
+      {
+        "id": "pod_hatch_reboot_glow",
+        "preset": "astra_core_light",
+        "intensity": 0.28,
+        "space": "viewport",
+        "in_combat": false,
+        "requires_milestones": [
+          "ms_w1_warden_defeated"
+        ]
+      }
     ]
   },
   {
@@ -4537,6 +5605,32 @@
         ],
         "forbidden_milestones": [
           "ms_w1_mq05_complete"
+        ]
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "pod_core_console",
+        "preset": "lighting.deep_harmonic",
+        "intensity": 0.64,
+        "space": "scene",
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.48,
+            "radius": 0.24
+          }
+        ]
+      },
+      {
+        "id": "pod_prelaunch_warning",
+        "preset": "astra_guidance_warning",
+        "intensity": 0.22,
+        "space": "viewport",
+        "in_combat": false,
+        "forbidden_milestones": [
+          "ms_w1_chime_spliced"
         ]
       }
     ]
@@ -16107,13 +17201,34 @@
             "radius": 0.13
           }
         ]
+      },
+      {
+        "id": "deep_core_bus",
+        "preset": "astra_core_light",
+        "intensity": 0.19,
+        "region": {
+          "x": 0.4,
+          "y": 0.32,
+          "width": 0.25,
+          "height": 0.08
+        },
+        "requires_milestones": [
+          "ms_w4_engine_stolen"
+        ],
+        "emitters": [
+          {
+            "x": 0.525,
+            "y": 0.36,
+            "radius": 0.09
+          }
+        ]
       }
     ],
     "env": "spaceship",
     "weather": "industrial",
     "title": "Astra Bridge",
     "background_image": "images/rooms/astra/bridge.webp",
-    "description": "A cramped cockpit of amber CRTs, exposed wiring, and four mismatched flight seats. The nav console waits beneath a web of handwritten route notes while the Chime hums in its shielded cradle.",
+    "description": "A cramped cockpit of amber CRTs, exposed wiring, and four mismatched flight seats. The nav console waits beneath a web of handwritten route notes while the Chime hums in its shielded cradle. [action:Chime|Listen to the Chime].",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -16188,7 +17303,7 @@
         "requires_milestones": [
           "ms_w4_engine_stolen"
         ],
-        "description": "A cramped cockpit of amber CRTs, exposed wiring, and four mismatched flight seats. The nav console waits beneath a web of handwritten route notes while the Chime hums in its shielded cradle. Blue engine readings hold steady beside the amber navigation display; the recovered Deep-Core unit is now part of the ship."
+        "description": "A cramped cockpit of amber CRTs, exposed wiring, and four mismatched flight seats. The nav console waits beneath a web of handwritten route notes while the Chime hums in its shielded cradle. [action:Chime|Listen to the Chime]. Blue engine readings hold steady beside the amber navigation display; the recovered Deep-Core unit is now part of the ship."
       }
     ]
   },
@@ -16218,8 +17333,15 @@
     "weather": "industrial",
     "title": "Astra Common Room",
     "background_image": "images/rooms/astra/common_room.webp",
-    "description": "Coffee rings stain the [action:central table|crew table]. A patched [action:galley kitchenette|kitchenette] faces a couch bolted to the deck. This is where the crew eats, argues, and finds a little quiet between missions.",
-    "description_variants": [],
+    "description": "Coffee rings stain the crew table. [action:central table|Join the table] when the crew sits down. A patched [action:galley kitchenette|kitchenette] faces a couch bolted to the deck. This is where the crew eats, argues, and finds a little quiet between missions.",
+    "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_w4_engine_stolen"
+        ],
+        "description": "A washer on the crew table walks a slow circle with the new engine’s hum. Zeke has wedged a folded rag under the kettle. [action:central table|Join the table] by the [action:galley kitchenette|kitchenette]."
+      }
+    ],
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -16277,7 +17399,7 @@
     "weather": "industrial",
     "title": "Astra Living Quarters",
     "background_image": "images/rooms/astra/quarters.webp",
-    "description": "A short bunk corridor gives each crew member privacy. Nova's bed is plain but clean, with a handmade paper guardian by the pillow and an astronaut slate on the desk. Oliver the supervisor observes from a soft cushion. The [action:crew downtime|bunk corridor] offers a quiet chance to check in with the crew.",
+    "description": "A short bunk corridor gives each crew member privacy. Nova's bed is plain but clean, with a handmade paper guardian by the pillow and an astronaut slate on the desk. Oliver the supervisor observes from a soft cushion. [action:crew downtime|Check on the crew] for a quiet word.",
     "npcs": [
       "oliver_supervisor"
     ],
@@ -16294,9 +17416,10 @@
     "actions": [
       {
         "name": "Nova's bed",
-        "type": "generic",
-        "action_event": "astra_rest_party",
-        "condition_unmet_message": "Rest aboard the Astra fully restores the active party."
+        "type": "rest_stop",
+        "activity_title": "Astra Living Quarters",
+        "rest_event": "astra_rest_party",
+        "message": "Rest aboard the Astra to restore the active party."
       },
       {
         "name": "crew downtime",
@@ -16309,7 +17432,7 @@
         "requires_milestones": [
           "ms_w3_mq15_complete"
         ],
-        "description": "A short bunk corridor gives each crew member privacy. Nova's bed is plain but clean, with a handmade paper guardian by the pillow and an astronaut slate on the desk. Oliver the supervisor observes from a soft cushion. The [action:crew downtime|bunk corridor] offers a quiet chance to check in with the crew. Patched panels and labeled lockers make the corridor feel settled rather than temporary."
+        "description": "A short bunk corridor gives each crew member privacy. Nova's bed is plain but clean, with a handmade paper guardian by the pillow and an astronaut slate on the desk. Oliver the supervisor observes from a soft cushion. [action:crew downtime|Check on the crew] for a quiet word. Patched panels and labeled lockers make the corridor feel settled rather than temporary."
       }
     ]
   },
@@ -16321,13 +17444,34 @@
         "preset": "legacy.industrial",
         "intensity": 0.12,
         "space": "scene"
+      },
+      {
+        "id": "deep_core_conduits",
+        "preset": "astra_core_light",
+        "intensity": 0.26,
+        "region": {
+          "x": 0.69,
+          "y": 0.25,
+          "width": 0.22,
+          "height": 0.26
+        },
+        "requires_milestones": [
+          "ms_w4_engine_stolen"
+        ],
+        "emitters": [
+          {
+            "x": 0.7999999999999999,
+            "y": 0.38,
+            "radius": 0.09
+          }
+        ]
       }
     ],
     "env": "spaceship",
     "weather": "industrial",
     "title": "Astra Cargo Bay",
     "background_image": "images/rooms/astra/cargo_bay.webp",
-    "description": "Cargo nets, sealed crates, and replacement conduits crowd the lower deck. The repair bench stands beside a [action:cargo records|records terminal] for shared supplies, the Catch Log, and the shielded relic archive, next to the [action:armory requisition|armory locker] for crew weapons, suits, and field gear. The [action:disembark|cargo ramp] leads back outside; the common room is through the east hatch.",
+    "description": "Cargo nets, sealed crates, and replacement conduits crowd the lower deck. Beside the repair bench, the [action:cargo records|records terminal] sits next to the [action:armory requisition|armory locker] for crew weapons, suits, and field gear. The [action:disembark|cargo ramp] leads back outside; the common room is through the east hatch.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -16361,7 +17505,7 @@
         "requires_milestones": [
           "ms_w4_engine_stolen"
         ],
-        "description": "Cargo nets, sealed crates, and replacement conduits crowd the lower deck. The repair bench stands beside a [action:cargo records|records terminal] for shared supplies, the Catch Log, and the shielded relic archive, next to the [action:armory requisition|armory locker] for crew weapons, suits, and field gear. The [action:disembark|cargo ramp] leads back outside; the common room is through the east hatch. Fresh conduits carry the Deep-Core engine's steady power through the lower deck."
+        "description": "Cargo nets, sealed crates, and replacement conduits crowd the lower deck. Beside the repair bench, the [action:cargo records|records terminal] sits next to the [action:armory requisition|armory locker] for crew weapons, suits, and field gear. The [action:disembark|cargo ramp] leads back outside; the common room is through the east hatch. Fresh conduits run along the starboard wall. Blue light spills across the decking as the Deep-Core engine takes the load."
       }
     ]
   },
@@ -16383,6 +17527,27 @@
             "x": 0.5,
             "y": 0.52,
             "angle_degrees": -90
+          }
+        ]
+      },
+      {
+        "id": "restored_cabinet_glow",
+        "preset": "astra_core_light",
+        "intensity": 0.16,
+        "region": {
+          "x": 0.72,
+          "y": 0.33,
+          "width": 0.23,
+          "height": 0.21
+        },
+        "requires_milestones": [
+          "ms_arcade_cabinet_01_repaired"
+        ],
+        "emitters": [
+          {
+            "x": 0.835,
+            "y": 0.435,
+            "radius": 0.09
           }
         ]
       }

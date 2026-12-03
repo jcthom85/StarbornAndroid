@@ -21,6 +21,7 @@ class CinematicCoordinator(
     private val lock = Any()
     private var activeScene: CinematicScene? = null
     private var activeCompletion: (() -> Unit)? = null
+    private var callbackSpawnedQueue: MutableList<Pair<CinematicScene, () -> Unit>>? = null
     private var stepIndex: Int = 0
     private var onSceneStart: (CinematicScene) -> Unit = {}
     private var onSceneEnd: () -> Unit = {}
@@ -48,8 +49,11 @@ class CinematicCoordinator(
             return false
         }
         synchronized(lock) {
+            val spawned = callbackSpawnedQueue
             if (activeScene == null) {
                 startScene(scene, onComplete)
+            } else if (spawned != null) {
+                spawned.add(scene to onComplete)
             } else {
                 queue.addLast(scene to onComplete)
             }
@@ -74,6 +78,7 @@ class CinematicCoordinator(
     fun cancelAll() {
         synchronized(lock) {
             queue.clear()
+            callbackSpawnedQueue?.clear()
             activeScene = null
             activeCompletion = null
             stepIndex = 0
@@ -104,12 +109,22 @@ class CinematicCoordinator(
         stepIndex = 0
         _state.value = null
         onSceneEnd()
-        completion?.invoke()
+        val previousSpawned = callbackSpawnedQueue
+        val spawned = mutableListOf<Pair<CinematicScene, () -> Unit>>()
+        callbackSpawnedQueue = spawned
+        try {
+            completion?.invoke()
+        } finally {
+            callbackSpawnedQueue = previousSpawned
+            for (i in spawned.indices.reversed()) {
+                queue.addFirst(spawned[i])
+            }
+        }
         promoteNextScene()
     }
 
     private fun promoteNextScene() {
-        if (queue.isEmpty()) return
+        if (activeScene != null || queue.isEmpty()) return
         val (scene, completion) = queue.removeFirst()
         startScene(scene, completion)
     }

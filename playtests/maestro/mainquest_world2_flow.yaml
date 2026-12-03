@@ -174,7 +174,8 @@ appId: ${APP_ID}
     visible: ".*(Stalker-Vine|Echo-Borer).*"
     timeout: 60000
 
-# 9. In non-combat quest test, use instant win playtest control to resolve combat
+# 9. Use the instant win playtest control in the pause menu.
+- tapOn: "Pause & Settings"
 - extendedWaitUntil:
     visible: "Instant Win"
     timeout: 10000

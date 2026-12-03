@@ -250,6 +250,69 @@ class World1RecentChangesTest {
         assertEquals(1, h.state.inventory["hydraulic_fluid"])
     }
 
+    @Test fun zekeHasCustomerServiceBridgeDialogueBeforeMineSync() {
+        val h = Harness(GameSessionState(
+            roomId = "admin_window",
+            activeQuests = setOf("w1_mq03"),
+            completedMilestones = setOf("ms_w1_mq02_complete")
+        ))
+        val first = requireNotNull(h.dialogue.startDialogue("Zeke"))
+        assertEquals("zeke_w1_admin_window_1", first.current()?.id)
+        h.finish(first)
+        assertTrue("ms_w1_zeke_window_talked" in h.state.completedMilestones)
+
+        val second = requireNotNull(h.dialogue.startDialogue("Zeke"))
+        assertEquals("zeke_w1_admin_window_idle", second.current()?.id)
+    }
+
+    @Test fun wardenDialogueReflectsWhetherJedHasAlreadyStayedBehind() {
+        val preJed = Harness(GameSessionState(
+            roomId = "launch_bay",
+            activeQuests = setOf("w1_mq04"),
+            completedMilestones = setOf("ms_w1_mq03_complete")
+        ))
+        val earlySession = requireNotNull(preJed.dialogue.startDialogue("The Warden"))
+        assertEquals("warden_w1_pre_handoff_1", earlySession.current()?.id)
+        earlySession.advance()
+        assertFalse(earlySession.current()?.text.orEmpty().contains("stayed behind"))
+
+        val postJed = Harness(GameSessionState(
+            roomId = "launch_bay",
+            activeQuests = setOf("w1_mq05"),
+            questStageById = mapOf("w1_mq05" to "defeat_warden"),
+            completedMilestones = setOf("ms_w1_mq03_complete", "ms_w1_mq04_complete")
+        ))
+        val normalSession = requireNotNull(postJed.dialogue.startDialogue("The Warden"))
+        assertEquals("warden_boss_intro_1", normalSession.current()?.id)
+    }
+
+    @Test fun protocolOverrideUnsealsSecurityCheckpointOrdnanceOnceWithoutConsumingBoard() {
+        val h = Harness(GameSessionState(
+            roomId = "launch_checkpoint",
+            completedQuests = setOf("w1_sq04"),
+            inventory = mapOf("circuit_board" to 1)
+        ))
+        h.action("w1_sq04_checkpoint_override")
+        assertTrue("ms_w1_sq04_checkpoint_spoofed" in h.state.completedMilestones)
+        assertEquals(2, h.state.inventory["pulse_grenade"])
+        assertEquals(1, h.state.inventory["medkit"])
+        assertEquals(1, h.state.inventory["circuit_board"])
+
+        h.action("w1_sq04_checkpoint_override")
+        assertEquals(2, h.state.inventory["pulse_grenade"])
+        assertEquals(1, h.state.inventory["medkit"])
+    }
+
+    @Test fun staffLoungeCoffeeDispenserCannotBeFarmedInfinitely() {
+        val h = Harness(GameSessionState(roomId = "admin_lounge"))
+        h.action("w1_dispense_admin_coffee")
+        assertEquals(1, h.state.inventory["black_coffee"])
+        assertTrue("ms_w1_admin_lounge_dispensed" in h.state.completedMilestones)
+
+        h.action("w1_dispense_admin_coffee")
+        assertEquals(1, h.state.inventory["black_coffee"])
+    }
+
     private class Harness(initial: GameSessionState = GameSessionState()) {
         val store = GameSessionStore().apply { restore(initial) }
         val state get() = store.state.value
@@ -314,6 +377,8 @@ private fun conditionMet(raw: String?, state: GameSessionState): Boolean = raw.i
         "milestone_not_set" -> value !in state.completedMilestones
         "quest_task_done" -> task in state.questTasksCompleted[quest].orEmpty()
         "quest_task_not_done" -> task !in state.questTasksCompleted[quest].orEmpty()
+        "quest_stage" -> state.questStageById[quest] == task
+        "room" -> state.roomId == value
         else -> false
     }
 }

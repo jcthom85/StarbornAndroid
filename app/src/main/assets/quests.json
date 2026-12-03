@@ -584,7 +584,7 @@
     "id": "w1_sq04",
     "title": "Protocol Override",
     "summary": "A scrubbed Server Room terminal still carries a rebel access spoof.",
-    "description": "Find the old rebel terminal, restore its protocol spoof, and leave with admin access that can shave time off future security work.",
+    "description": "Find the old rebel terminal, restore its protocol spoof, and copy an offline access key that can crack Dominion security hardware.",
     "flavor": "If you are reading this, we failed. But the code still works.",
     "giver": "Hacked Terminal",
     "hub_id": "hub_2_logistics",

@@ -75,6 +75,13 @@ class DesktopCinematicSnapshotTest {
             assertFalse(audio.commands.filterIsInstance<AudioCommand.Play>().any { it.cueId == "sfx_intro_beast_strike" })
             ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(screenshots, "intro-stasis-stillness.png"))
 
+            awaitIntroStep(8)
+            compose.waitUntil(5_000) {
+                audio.commands.filterIsInstance<AudioCommand.Stop>().any {
+                    it.type == AudioCueType.MUSIC && it.cueId == "music_intro_prologue_pressure" && it.fadeMs == 3_800L
+                }
+            }
+            assertFalse(audio.commands.filterIsInstance<AudioCommand.Play>().any { it.cueId == "music_intro_nova_wordmark" })
             awaitIntroStep(10)
             compose.mainClock.advanceTimeBy(6_400)
             ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(screenshots, "intro-starborn-title-card.png"))
@@ -100,6 +107,57 @@ class DesktopCinematicSnapshotTest {
             compose.waitForIdle()
             assertTrue(audio.commands.filterIsInstance<AudioCommand.Stop>().any { it.cueId == "amb_intro_containment_pressure" })
         } finally { services.close(); directory.deleteRecursively() }
+    }
+
+    @Test fun cargoLiftKeepsJedsThemeAcrossTheRadioWaitAndReply() {
+        val directory = Files.createTempDirectory("starborn-cargo-lift-").toFile()
+        val audio = RecordingAudio()
+        val services = DesktopAppServices(directory, audio)
+        try {
+            assertTrue(services.startDebugScenario("setpiece_lift_separation"))
+            val runtime = services.exploration
+            compose.setContent { DesktopStarbornTheme { DesktopExplorationScreen(services, {}, {}, {}, {}, {}, {}) } }
+            compose.waitUntil(10_000) { runtime.uiState.value.currentRoom?.id == "launch_lift" && !runtime.uiState.value.isLoading }
+            compose.runOnIdle { runtime.onNpcInteraction("Jed") }
+            assertEquals("jed_w1_mq04_sacrifice_1", runtime.uiState.value.activeDialogue?.line?.id)
+            fun heard(cue: String) = audio.commands.filterIsInstance<AudioCommand.Play>().any { it.cueId == cue }
+            compose.waitUntil(10_000) { heard("music_jed_theme") }
+            repeat(7) { compose.runOnIdle { runtime.advanceDialogue() } }
+            compose.waitUntil(8_000) { runtime.uiState.value.cinematic?.sceneId == "scene_w1_lift_separation" }
+            compose.runOnIdle { runtime.advanceCinematic() }
+            compose.mainClock.autoAdvance = false
+            compose.waitUntil(8_000) {
+                compose.mainClock.advanceTimeBy(100)
+                compose.onAllNodesWithContentDescription("TAP TO CALL JED").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.mainClock.advanceTimeBy(12_000)
+            assertEquals(1, runtime.uiState.value.cinematic?.stepIndex)
+            assertFalse(heard("sfx_w1_radio_carrier"))
+            compose.onNodeWithContentDescription("TAP TO CALL JED")
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            fun awaitSound(cue: String) = compose.waitUntil(8_000) {
+                compose.mainClock.advanceTimeBy(100)
+                heard(cue)
+            }
+            awaitSound("sfx_w1_radio_carrier")
+            assertEquals(2, runtime.uiState.value.cinematic?.stepIndex)
+            compose.onNodeWithContentDescription("Dialogue Popup").assertExists()
+            assertFalse(heard("sfx_cine_zeke_radio_squelch"))
+            awaitSound("sfx_cine_zeke_radio_squelch")
+            assertEquals(3, runtime.uiState.value.cinematic?.stepIndex)
+            val fromGoodbye = audio.commands.dropWhile { it !is AudioCommand.Play || it.cueId != "music_jed_theme" }
+            val music = fromGoodbye.filter { it.type == AudioCueType.MUSIC }
+            assertTrue(music.filterIsInstance<AudioCommand.Play>().single().loop)
+            assertFalse("Unexpected score stop during the farewell: $music", music.any { it is AudioCommand.Stop })
+            assertTrue(music.filterIsInstance<AudioCommand.Duck>().all { it.gain > 0f })
+            compose.runOnIdle { runtime.advanceCinematic() }
+            compose.mainClock.autoAdvance = true
+            compose.waitUntil(5_000) { runtime.uiState.value.cinematic == null }
+            assertTrue("w1_mq05" in services.sessionStore.state.value.activeQuests)
+        } finally {
+            services.close()
+            directory.deleteRecursively()
+        }
     }
 
     @Test fun illustratedVoiceAndRoomRevealAreHandled() {

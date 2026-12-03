@@ -1,5 +1,7 @@
 package com.example.starborn.desktop.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -266,7 +268,6 @@ internal fun DesktopRuntimeOverlays(
     }
 
     ui.astraFacility?.let { facility ->
-        val showCargoTabs = facility.title == "Cargo Manifest" || facility.title == "Relic Array"
         DesktopConsoleModal(
             eyebrow = "Astra Shipboard Terminal",
             title = facility.title,
@@ -280,57 +281,33 @@ internal fun DesktopRuntimeOverlays(
                 }
             }
         ) {
-            if (showCargoTabs) {
-                DesktopCargoRecordTabs(
-                    selected = if (facility.title == "Relic Array") "relics" else "cargo",
-                    onSelect = runtime::selectCargoRecord
-                )
+            if (facility.recordSection != null && facility.recordSection != "records") {
+                DesktopCargoRecordTabs(facility.recordSection.orEmpty(), runtime::selectCargoRecord)
             }
             DesktopConsoleLazyList(accent = FieldMenuDesign.cyan) {
                 if (facility.entries.isEmpty()) {
-                    item(key = "facility-empty") {
-                        Text("No entries recorded yet.", color = FieldMenuDesign.textMuted)
+                    item {
+                        Text(if (facility.recordSection == null) "The crew is out just now." else "No entries recorded.",
+                            color = FieldMenuDesign.textMuted)
                     }
                 }
-                items(facility.entries, key = { it.title }) { entry ->
-                    Surface(
-                        color = FieldMenuDesign.panel,
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, if (entry.isNew) FieldMenuDesign.gold.copy(alpha = 0.6f) else FieldMenuDesign.cyan.copy(alpha = 0.2f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                items(facility.entries) { entry ->
+                    val action = entry.action
+                    if (action != null) {
+                        OutlinedButton(
+                            onClick = { runtime.selectAstraFacilityEntry(action) },
+                            modifier = Modifier.fillMaxWidth().desktopPointerHover(),
+                            shape = RoundedCornerShape(10.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    entry.title + if (entry.isNew) " - New" else "",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = if (entry.isNew) FieldMenuDesign.gold else FieldMenuDesign.text,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (entry.isNew) {
-                                    Surface(
-                                        color = FieldMenuDesign.gold.copy(alpha = 0.18f),
-                                        shape = RoundedCornerShape(4.dp),
-                                        border = BorderStroke(1.dp, FieldMenuDesign.gold.copy(alpha = 0.6f))
-                                    ) {
-                                        Text(
-                                            "NEW",
-                                            color = FieldMenuDesign.gold,
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                        )
-                                    }
-                                }
+                            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                                Text(entry.title, style = MaterialTheme.typography.titleSmall, color = FieldMenuDesign.cyan)
+                                Text(entry.body, style = MaterialTheme.typography.bodySmall, color = FieldMenuDesign.textMuted)
                             }
-                            Text(entry.body, color = FieldMenuDesign.textMuted, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    } else {
+                        Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                            Text(entry.title, style = MaterialTheme.typography.titleSmall)
+                            if (entry.body.isNotBlank()) Text(entry.body, color = FieldMenuDesign.textMuted, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -649,11 +626,12 @@ internal fun DesktopRuntimeOverlays(
                         runtime.stopTapeTrack()
                     },
                     onToggleFullscreen = { crtFullscreen = !crtFullscreen },
-                    isFullscreen = crtFullscreen
+                    isFullscreen = crtFullscreen,
+                    disableFlashes = ui.settings.disableFlashes
                 )
                 if (!crtFullscreen) {
                     DesktopConsoleLazyList(accent = FieldMenuDesign.gold) {
-                items(AstraCatalog.films, key = { it.first }) { (tape, cue, metadata) ->
+                items(AstraCatalog.films, key = { it.first }) { (tape, cue, title) ->
                     val owned = ui.inventoryPreview.any { it.id == tape && it.quantity > 0 }
                     val isPlaying = ui.playingTapeId == tape
                     Surface(
@@ -680,13 +658,9 @@ internal fun DesktopRuntimeOverlays(
                                 )
                             ) {
                                 Text(
-                                    metadata.first + if (isPlaying) " \u00B7 playing" else "",
+                                    title + if (isPlaying) " \u00B7 playing" else "",
                                     fontWeight = FontWeight.SemiBold
                                 )
-                            }
-                            Text(metadata.second, style = MaterialTheme.typography.labelSmall, color = FieldMenuDesign.gold)
-                            services.itemRepository.findItem(tape)?.description?.takeIf { it.isNotBlank() }?.let { desc ->
-                                Text(desc, style = MaterialTheme.typography.bodySmall, color = FieldMenuDesign.textMuted)
                             }
                         }
                     }
@@ -849,8 +823,8 @@ internal fun DesktopRuntimeOverlays(
 
 @Composable
 private fun DesktopCargoRecordTabs(selected: String, onSelect: (String) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("cargo" to "Supplies", "catch" to "Catch Log", "relics" to "Relics").forEach { (id, label) ->
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("records" to "Overview", "cargo" to "Supplies", "catch" to "Catch Log", "relics" to "Relics").forEach { (id, label) ->
             FilterChip(
                 selected = selected == id,
                 onClick = { onSelect(id) },

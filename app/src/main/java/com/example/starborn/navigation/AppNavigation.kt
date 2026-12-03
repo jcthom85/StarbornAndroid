@@ -819,6 +819,7 @@ internal fun CampaignNavigationHost(
                     showCombatActionText = showCombatActionText,
                     cinematicState = services.cinematicState,
                     onAdvanceCinematic = services.cinematicCoordinator::advance,
+                    onSkipCinematic = services.cinematicCoordinator::skip,
                     musicVolume = userSettings.musicVolume,
                     sfxVolume = userSettings.sfxVolume,
                     voiceVolume = userSettings.voiceVolume,

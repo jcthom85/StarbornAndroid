@@ -53,7 +53,7 @@
     "id": "rest_recovery",
     "steps": [
       {
-        "message": "Beds aboard the Astra restore the party. Use Nova's bed when the crew needs to recover between missions.",
+        "message": "Beds aboard the Astra restore the party. Choose Rest in the Living Quarters when the crew needs to recover between missions.",
         "context": "Astra Quarters"
       }
     ]

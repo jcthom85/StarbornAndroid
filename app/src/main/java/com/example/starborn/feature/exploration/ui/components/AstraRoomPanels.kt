@@ -22,7 +22,7 @@ import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 @Composable
 internal fun CargoRecordTabs(selected: String, onSelect: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("cargo" to "Supplies", "catch" to "Catch Log", "relics" to "Relics").forEach { (id, label) ->
+        listOf("records" to "Overview", "cargo" to "Supplies", "catch" to "Catch Log", "relics" to "Relics").forEach { (id, label) ->
             FilterChip(selected = selected == id, onClick = { onSelect(id) }, label = { Text(label) })
         }
     }
@@ -91,6 +91,7 @@ internal fun AstraRecreationDialog(
                     games.forEachIndexed { index, game ->
                         if (game.installed) {
                             Surface(
+                                onClick = { onGame(game.id) },
                                 color = Color(0xFF102234),
                                 shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(1.dp, FieldMenuDesign.cyan.copy(alpha = 0.45f)),
@@ -125,12 +126,12 @@ internal fun AstraRecreationDialog(
                                             }
                                         }
                                     }
-                                    Button(
-                                        onClick = { onGame(game.id) },
-                                        modifier = Modifier.heightIn(min = 42.dp)
-                                    ) {
-                                        Text("Play", fontWeight = FontWeight.Bold)
-                                    }
+                                    Text(
+                                        "Play",
+                                        color = FieldMenuDesign.cyan,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)
+                                    )
                                 }
                             }
                         } else if (game.discovered) {

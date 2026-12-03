@@ -71,7 +71,8 @@ class IntroCinematicAssetIntegrityTest {
         assertEquals("none", beastStrikeStep.captionStyle)
         assertEquals("auto", beastStrikeStep.advanceMode)
         assertEquals("sfx_intro_beast_strike", beastStrikeStep.audioCue)
-        assertEquals(null, beastStrikeStep.musicCue)
+        assertEquals("stop", beastStrikeStep.musicCue)
+        assertEquals(3_800L, beastStrikeStep.musicFadeOutMs)
         val titleCard = steps.single { it.imagePath?.contains("intro_title_wordmark") == true }
         assertEquals("The prologue must land on the title card", "none", titleCard.captionStyle)
         assertEquals("The title card must close intro_prologue before waking in Nova's bunk", titleCard, steps.last())
@@ -103,7 +104,7 @@ class IntroCinematicAssetIntegrityTest {
         assertEquals(null, titleLeadIn.musicCue)
         assertTrue(File("../world_assets/src/main/assets/audio/music_intro_nova_wordmark.wav").isFile)
         assertEquals("music_intro_prologue_pressure", steps.first().musicCue)
-        assertTrue(steps.subList(1, steps.lastIndex).all { it.musicCue.isNullOrBlank() })
+        assertTrue(steps.subList(1, steps.lastIndex).filterNot { it == beastStrikeStep }.all { it.musicCue.isNullOrBlank() })
         assertTrue(File("../world_assets/src/main/assets/audio/music_intro_prologue_pressure.wav").isFile)
         val sunoLoopWav = File("../world_assets/src/main/assets/audio/music_intro_sector9_loop.wav")
         assertTrue(
@@ -210,6 +211,10 @@ class IntroCinematicAssetIntegrityTest {
             val steps = scene.steps.orEmpty().filterNotNull()
             assertTrue("${scene.id} must declare explicit advance_mode on every step",
                 steps.all { it.advanceMode in setOf("auto", "tap", "interact") })
+            steps.filter { !it.text.isNullOrBlank() }.forEach { step ->
+                assertTrue("Use the prologue's boxed captions for story text in ${scene.id}: ${step.text}",
+                    step.captionStyle != "subtitle")
+            }
             steps.filter { it.advanceMode == "interact" }.forEach { interactive ->
                 assertTrue("${scene.id} interact step must define non-blank prompt",
                     !interactive.interaction?.prompt.isNullOrBlank())

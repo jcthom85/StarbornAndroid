@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -46,7 +47,6 @@ import com.example.starborn.feature.combat.viewmodel.CombatTutorialState
 import com.example.starborn.feature.combat.viewmodel.CombatTutorialStep
 import com.example.starborn.ui.components.maestroTag
 import com.example.starborn.ui.theme.themeColor
-import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -87,7 +87,8 @@ fun CombatEncounterHeader(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = locationTitle?.uppercase(Locale.getDefault()) ?: "CURRENT AREA",
+                        text = locationTitle ?: "Current area",
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = CombatNameFont,
                             fontWeight = FontWeight.Bold,
@@ -95,37 +96,36 @@ fun CombatEncounterHeader(
                         ),
                         color = accent.copy(alpha = 0.88f),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        softWrap = false
                     )
                     Text(
-                        text = statusText.uppercase(Locale.getDefault()),
+                        text = statusText,
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = CombatNameFont,
                             fontWeight = FontWeight.Bold,
-                            fontSize = if (targetMode || statusText.length > 16) 13.sp else 14.sp,
+                            fontSize = 14.sp,
                             lineHeight = 17.sp
                         ),
                         color = if (targetMode) Color(0xFFFFC8B8) else Color.White,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
                 actions?.invoke(this)
-                if (targetMode && onCancelTarget != null) {
-                    TextButton(onClick = onCancelTarget) {
+                if (onCancelTarget != null) {
+                    IconButton(
+                        onClick = onCancelTarget,
+                        modifier = Modifier.size(44.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Filled.Close,
-                            contentDescription = null,
-                            tint = Color(0xFFFF7E78),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Cancel",
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                            contentDescription = "Cancel targeting",
+                            tint = Color(0xFFFFA29D)
                         )
                     }
+                } else {
+                    Spacer(Modifier.width(44.dp))
                 }
             }
             Box(
@@ -503,7 +503,8 @@ fun CombatPauseOverlay(
     retreatUnavailableHint: String?,
     onRetreat: () -> Unit,
     onResume: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    playtestControls: (@Composable () -> Unit)? = null
 ) {
     val accent = themeColor(theme?.accent, Color(0xFF7BE4FF))
     val border = themeColor(theme?.border, Color(0xFF5CCBE8))
@@ -603,6 +604,13 @@ fun CombatPauseOverlay(
                                 )
                             )
                     )
+
+                    if (playtestControls != null) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Playtest controls", style = MaterialTheme.typography.titleSmall, color = accent)
+                            playtestControls()
+                        }
+                    }
 
                     // Audio Mix Section
                     Surface(

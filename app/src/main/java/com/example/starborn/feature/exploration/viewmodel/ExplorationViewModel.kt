@@ -261,6 +261,7 @@ class ExplorationViewModel(
     fun openRecreationFilms() = runtime.openRecreationFilms()
     fun openRecreationPrizes() = runtime.openRecreationPrizes()
     fun selectCargoRecord(section: String) = runtime.selectCargoRecord(section)
+    fun selectAstraFacilityEntry(action: String) = runtime.selectAstraFacilityEntry(action)
     fun closeAstraFacility() = runtime.closeAstraFacility()
     fun closeCatchLog() = runtime.closeCatchLog()
     fun openMilestoneGallery() = runtime.openMilestoneGallery()

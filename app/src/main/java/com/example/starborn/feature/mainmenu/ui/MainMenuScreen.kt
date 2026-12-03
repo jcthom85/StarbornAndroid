@@ -890,7 +890,7 @@ fun MainMenuScreen(
             val scene = activeScreeningScene ?: return@LaunchedEffect
             val step = scene.steps.getOrNull(screeningStepIndex) ?: return@LaunchedEffect
             audioCuePlayer.execute(
-                audioRouter.commandsForCinematicMusic(step.musicCue, step.musicGain, fadeOutMs = 450L)
+                audioRouter.commandsForCinematicMusic(step, fadeOutMs = 450L)
             )
         }
 

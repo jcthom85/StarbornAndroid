@@ -41,7 +41,7 @@ class MobileFieldMenuReviewTest {
         bitmap.recycle()
     }
 
-    @Test fun menuPagesAtNormalAndLargeText() {
+    private fun reviewExploration(startRoom: String? = null, review: (AppServices, ExplorationViewModel, (Float) -> Unit) -> Unit) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = ApplicationProvider.getApplicationContext<Context>()
         lateinit var services: AppServices
@@ -52,6 +52,10 @@ class MobileFieldMenuReviewTest {
         SystemClock.sleep(1000)
         instrumentation.runOnMainSync {
             assertTrue(services.startDebugScenario("campaign_w1_mq02"))
+            if (startRoom != null) {
+                services.sessionStore.restore(services.sessionStore.state.value.copy(
+                    worldId = "world_astra", hubId = "hub_astra", roomId = startRoom))
+            }
             services.tutorialManager.cancelAllScheduled()
             services.promptManager.dismissCurrent()
             vm = ExplorationViewModelFactory(services).create(ExplorationViewModel::class.java)
@@ -64,70 +68,74 @@ class MobileFieldMenuReviewTest {
             }
         }
         try {
-            SystemClock.sleep(1500)
-            for (font in listOf(1f, 1.3f)) {
-                compose.runOnIdle { scale = font; vm.openMenuOverlay(MenuTab.STATS) }
-                for (tab in listOf(MenuTab.STATS, MenuTab.INVENTORY, MenuTab.FIELD_KIT, MenuTab.JOURNAL, MenuTab.MAP, MenuTab.SETTINGS)) {
-                    compose.runOnIdle { vm.selectMenuTab(tab) }
-                    SystemClock.sleep(250)
-                    capture("${font}-${tab.name}")
-                }
-            }
-            compose.runOnIdle {
-                services.sessionStore.setPartyMembers(BurgQuestDemo.party.take(2))
-                vm.selectMenuTab(MenuTab.STATS)
-            }
-            compose.onNodeWithText("Skills").performScrollTo().performClick()
-            compose.onNodeWithText("Zeke").performClick()
-            compose.waitUntil(5000) { vm.uiState.value.skillTreeOverlay?.characterId == "zeke" }
-            capture("1.3-skills-zeke")
-            compose.onNodeWithText("Back to Party").performClick()
-            compose.onNodeWithText("Attributes").performScrollTo().performClick()
-            compose.onNodeWithText("Nova").performClick()
-            compose.waitUntil(5000) { vm.uiState.value.partyMemberDetails?.id == "nova" }
-            assertEquals("nova", vm.uiState.value.partyMemberDetails?.id)
-            capture("1.3-attributes-nova")
-            compose.runOnIdle {
-                vm.closeMenuOverlay()
-                services.sessionStore.restore(services.sessionStore.state.value.copy(
-                    worldId = "world_astra", hubId = "hub_astra", roomId = "astra_cargo_bay"))
-            }
-            compose.waitUntil(10000) { vm.uiState.value.actions.any { it.name == "cargo records" } }
-            compose.runOnIdle { vm.runtime.onActionSelected(vm.uiState.value.actions.single { it.name == "cargo records" }) }
-            compose.onNodeWithText("Cargo Manifest").assertIsDisplayed()
-            compose.onNodeWithText("Catch Log").performClick()
-            compose.onNodeWithText("Astra Catch Log").assertIsDisplayed()
-            capture("1.3-astra-catch-log")
-            compose.onNodeWithText("Relics").performClick()
-            compose.onNodeWithText("Relic Array").assertIsDisplayed()
-            capture("1.3-astra-relic-array")
-            compose.onNodeWithText("Close").performClick()
-            compose.onNodeWithText("Astra Catch Log").assertDoesNotExist()
-            for ((room, action, title) in listOf(
-                Triple("astra_cargo_bay", "cargo records", "Cargo Manifest"),
-                Triple("astra_common_room", "central table", "Crew Check-in"),
-                Triple("astra_quarters", "crew downtime", "Crew Downtime"),
-                Triple("astra_bridge", "Chime", "Chime Archive"))) {
-                compose.runOnIdle { services.sessionStore.setRoom(room) }
-                compose.waitUntil(10000) { vm.uiState.value.currentRoom?.id == room && vm.uiState.value.actions.any { it.name == action } }
-                compose.runOnIdle { vm.runtime.onActionSelected(vm.uiState.value.actions.single { it.name == action }) }
-                compose.onNodeWithText(title).assertIsDisplayed()
-                capture("1.3-astra-${action.replace(' ', '-')}")
-                compose.onNodeWithText("Close").performClick()
-                compose.onNodeWithText(title).assertDoesNotExist()
-            }
-            compose.runOnIdle { services.sessionStore.setRoom("astra_simulation_deck") }
-            compose.waitUntil(10000) { vm.uiState.value.actions.any { it.name == "recreation console" } }
-            compose.runOnIdle { vm.runtime.onActionSelected(vm.uiState.value.actions.single { it.name == "recreation console" }) }
-            compose.onNodeWithText("Recreation").assertIsDisplayed()
-            compose.onNodeWithText("Great Frontier films").assertIsDisplayed()
-            capture("1.3-astra-recreation")
-            compose.onNodeWithText("Great Frontier films").performClick()
-            compose.waitUntil(5000) { vm.uiState.value.isTapeDeckVisible }
-            assertTrue(!vm.uiState.value.isAstraRecreationVisible)
+            review(services, vm) { scale = it }
         } finally {
             instrumentation.runOnMainSync { crafting.runtime.close(); crafting.viewModelScope.cancel(); vm.viewModelScope.cancel(); services.release() }
         }
+    }
+
+    @Test fun menuPagesAtNormalAndLargeText() = reviewExploration { services, vm, setScale ->
+        SystemClock.sleep(1500)
+        for (font in listOf(1f, 1.3f)) {
+            compose.runOnIdle { setScale(font); vm.openMenuOverlay(MenuTab.STATS) }
+            for (tab in listOf(MenuTab.STATS, MenuTab.INVENTORY, MenuTab.FIELD_KIT, MenuTab.JOURNAL, MenuTab.MAP, MenuTab.SETTINGS)) {
+                compose.runOnIdle { vm.selectMenuTab(tab) }
+                SystemClock.sleep(250)
+                capture("${font}-${tab.name}")
+            }
+        }
+        compose.runOnIdle {
+            services.sessionStore.setPartyMembers(BurgQuestDemo.party.take(2))
+            vm.selectMenuTab(MenuTab.STATS)
+        }
+        compose.onNodeWithText("Skills").performScrollTo().performClick()
+        compose.onNodeWithText("Zeke").performClick()
+        compose.waitUntil(5000) { vm.uiState.value.skillTreeOverlay?.characterId == "zeke" }
+        capture("1.3-skills-zeke")
+        compose.onNodeWithText("Back to Party").performClick()
+        compose.onNodeWithText("Attributes").performScrollTo().performClick()
+        compose.onNodeWithText("Nova").performClick()
+        compose.waitUntil(5000) { vm.uiState.value.partyMemberDetails?.id == "nova" }
+        assertEquals("nova", vm.uiState.value.partyMemberDetails?.id)
+        capture("1.3-attributes-nova")
+    }
+
+    @Test fun astraRecordsAndCrewPickerAtLargeText() = reviewExploration("astra_cargo_bay") { services, vm, setScale ->
+        compose.runOnIdle { setScale(1.3f) }
+        compose.waitUntil(10000) { vm.uiState.value.actions.any { it.name == "cargo records" } }
+        compose.runOnIdle { vm.runtime.onActionSelected(vm.uiState.value.actions.single { it.name == "cargo records" }) }
+        compose.onNodeWithText("Cargo Records").assertIsDisplayed()
+        compose.onNodeWithText("Catch Log").performClick()
+        compose.onNodeWithText("Astra Catch Log").assertIsDisplayed()
+        capture("1.3-astra-catch-log")
+        compose.onNodeWithText("Relics").performClick()
+        compose.onNodeWithText("Relic Array").assertIsDisplayed()
+        capture("1.3-astra-relic-array")
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithText("Astra Catch Log").assertDoesNotExist()
+        for ((room, action, title) in listOf(
+            Triple("astra_cargo_bay", "cargo records", "Cargo Records"),
+            Triple("astra_quarters", "crew downtime", "Check on the crew"))) {
+            compose.runOnIdle { services.sessionStore.setRoom(room) }
+            compose.waitUntil(10000) { vm.uiState.value.currentRoom?.id == room && vm.uiState.value.actions.any { it.name == action } }
+            compose.runOnIdle { vm.runtime.onActionSelected(vm.uiState.value.actions.single { it.name == action }) }
+            compose.onNodeWithText(title).assertIsDisplayed()
+            capture("1.3-astra-${action.replace(' ', '-')}")
+            compose.onNodeWithText("Close").performClick()
+            compose.onNodeWithText(title).assertDoesNotExist()
+        }
+
+    }
+
+    @Test fun astraRecreationOpensTheFilmDeck() = reviewExploration("astra_simulation_deck") { _, vm, _ ->
+        compose.waitUntil(10000) { vm.uiState.value.actions.any { it.name == "recreation console" } }
+        compose.runOnIdle { vm.runtime.onActionSelected(vm.uiState.value.actions.single { it.name == "recreation console" }) }
+        compose.onNodeWithText("Recreation").assertIsDisplayed()
+        compose.onNodeWithText("Great Frontier films").assertIsDisplayed()
+        capture("1.3-astra-recreation")
+        compose.onNodeWithText("Great Frontier films").performClick()
+        compose.waitUntil(5000) { vm.uiState.value.isTapeDeckVisible }
+        assertTrue(!vm.uiState.value.isAstraRecreationVisible)
     }
 
     @Test fun repairGuideAndResultRemainReachableWithLargeText() {

@@ -384,7 +384,13 @@
         "types_in": [],
         "subtypes_in": []
       },
-      "gates": {}
+      "gates": {
+        "mystery_lure": {
+          "milestones": [
+            "ms_w2_pod_examined"
+          ]
+        }
+      }
     },
     "buys": {
       "accept_types": [

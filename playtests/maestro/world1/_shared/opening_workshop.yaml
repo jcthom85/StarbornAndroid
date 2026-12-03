@@ -30,6 +30,10 @@ appId: ${APP_ID}
     file: action.yaml
     env:
       ACTION: live cutter test
+- runFlow:
+    file: action.yaml
+    env:
+      ACTION: Cut bench power
       STOP_ID: quest-continue-completed-w1_mq01|quest-summary-completed-w1_mq01
 - runFlow:
     file: complete.yaml

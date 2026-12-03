@@ -14,7 +14,7 @@
     "nova": 3
   },
   "partyMemberHp": {
-    "nova": 135
+    "nova": 121
   },
   "trackedQuestId": "w1_sq03",
   "activeQuests": [
@@ -57,11 +57,11 @@
     "ms_w1_sq03_hydraulic_kick_ready"
   ],
   "milestoneHistory": [
-    "ms_w1_mq01_loader_cleared",
     "ms_w1_mq01_workshop_briefed",
     "tut_tinker_open_menu_shown",
     "ms_w1_mq01_cryo_repaired",
     "ms_w1_mq01_test_briefed",
+    "ms_w1_mq01_cutter_under_load",
     "ms_w1_mq01_cutter_surge",
     "ms_w1_mq01_complete",
     "ms_w1_mq02_clearance_ordered",
@@ -116,11 +116,10 @@
     "mining_pistol": 1,
     "nova_flux_liner": 1,
     "scrap_metal": 2,
-    "ration_pack": 5,
+    "ration_pack": 6,
     "functional_cryo_inductor": 1,
-    "medkit_i": 3,
+    "medkit": 3,
     "pulse_grenade": 3,
-    "vial_of_venom": 1,
     "mod_corrosive_rounds": 1,
     "mine_access_badge": 1
   },
@@ -240,6 +239,7 @@
     "w1_mq01_patch_flux_liner",
     "w1_mq01_confirm_governor",
     "w1_mq01_cutter_surge",
+    "w1_mq01_cut_test_power",
     "w1_open_workshop_delivery_gate",
     "w1_sq01_find_stash",
     "w1_sq01_open_rebel_cache",

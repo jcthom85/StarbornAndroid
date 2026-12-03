@@ -39,14 +39,16 @@ class ExplorationCombatHandler(
             rewardParts += "$qty x $name"
             emitEvent(ExplorationEvent.ItemGranted(name, qty))
         }
-        eventManager.handleTrigger(
-            type = "encounter_victory",
-            payload = EventPayload.EncounterOutcome(
-                enemyIds = enemyIds,
-                outcome = EventPayload.EncounterOutcome.Outcome.VICTORY,
-                roomId = result.roomId
+        if (result.roomId != "astra_simulation_deck") {
+            eventManager.handleTrigger(
+                type = "encounter_victory",
+                payload = EventPayload.EncounterOutcome(
+                    enemyIds = enemyIds,
+                    outcome = EventPayload.EncounterOutcome.Outcome.VICTORY,
+                    roomId = result.roomId
+                )
             )
-        )
+        }
         onVictoryProcessed()
         val expiredMeal = sessionStore.consumeExpiredMealNotice()
         val mealSuffix = expiredMeal?.let { " ($it Well-Fed bonus wore off.)" }.orEmpty()
@@ -67,14 +69,16 @@ class ExplorationCombatHandler(
     }
 
     fun processDefeat(enemyIds: List<String>, onDefeatProcessed: () -> Unit) {
-        eventManager.handleTrigger(
-            type = "encounter_defeat",
-            payload = EventPayload.EncounterOutcome(
-                enemyIds = enemyIds,
-                outcome = EventPayload.EncounterOutcome.Outcome.DEFEAT,
-                roomId = sessionStore.state.value.roomId
+        if (sessionStore.state.value.roomId != "astra_simulation_deck") {
+            eventManager.handleTrigger(
+                type = "encounter_defeat",
+                payload = EventPayload.EncounterOutcome(
+                    enemyIds = enemyIds,
+                    outcome = EventPayload.EncounterOutcome.Outcome.DEFEAT,
+                    roomId = sessionStore.state.value.roomId
+                )
             )
-        )
+        }
         val message = "The party collapses in defeat. Regrouped and stabilized."
         postStatus(message)
         onDefeatProcessed()
@@ -88,14 +92,16 @@ class ExplorationCombatHandler(
     }
 
     fun processRetreat(enemyIds: List<String>, onRetreatProcessed: () -> Unit) {
-        eventManager.handleTrigger(
-            type = "encounter_retreat",
-            payload = EventPayload.EncounterOutcome(
-                enemyIds = enemyIds,
-                outcome = EventPayload.EncounterOutcome.Outcome.RETREAT,
-                roomId = sessionStore.state.value.roomId
+        if (sessionStore.state.value.roomId != "astra_simulation_deck") {
+            eventManager.handleTrigger(
+                type = "encounter_retreat",
+                payload = EventPayload.EncounterOutcome(
+                    enemyIds = enemyIds,
+                    outcome = EventPayload.EncounterOutcome.Outcome.RETREAT,
+                    roomId = sessionStore.state.value.roomId
+                )
             )
-        )
+        }
         val expiredMeal = sessionStore.consumeExpiredMealNotice()
         val mealSuffix = expiredMeal?.let { " ($it Well-Fed bonus wore off.)" }.orEmpty()
         val message = "Retreated from combat.$mealSuffix"

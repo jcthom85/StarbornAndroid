@@ -53,6 +53,7 @@
     "tut_tinker_open_menu_shown",
     "ms_w1_mq01_cryo_repaired",
     "ms_w1_mq01_test_briefed",
+    "ms_w1_mq01_cutter_under_load",
     "ms_w1_mq01_cutter_surge",
     "ms_w1_mq01_complete",
     "ms_w1_mq02_clearance_ordered",
@@ -96,7 +97,7 @@
     "scrap_metal": 2,
     "ration_pack": 3,
     "functional_cryo_inductor": 1,
-    "medkit_i": 1
+    "medkit": 1
   },
   "equippedItems": {},
   "equippedWeapons": {
@@ -163,6 +164,7 @@
     "w1_mq01_patch_flux_liner",
     "w1_mq01_confirm_governor",
     "w1_mq01_cutter_surge",
+    "w1_mq01_cut_test_power",
     "w1_open_workshop_delivery_gate"
   ],
   "pendingEventCinematics": [],

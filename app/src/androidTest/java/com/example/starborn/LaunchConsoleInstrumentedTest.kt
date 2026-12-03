@@ -49,15 +49,26 @@ class LaunchConsoleInstrumentedTest {
             compose.onAllNodesWithContentDescription("navigation console")[0].performClick()
             compose.runOnIdle {
                 assertFalse("w1_mq05_use_nav_console" in services.sessionStore.state.value.completedEvents)
-                // Exercise the same parser/runtime path as the authored dialogue's final trigger.
-                val trigger = ExplorationViewModel::class.java.getDeclaredMethod("handleDialogueTrigger", String::class.java)
-                    .apply { isAccessible = true }
-                trigger.invoke(vm, "player_action:w1_mq05_splice_chime")
+                vm.onNpcInteraction("Zeke")
+                assertEquals("zeke_w1_mq05_pod_core_1", vm.uiState.value.activeDialogue?.line?.id)
+                repeat(5) { vm.advanceDialogue() }
+                assertEquals("zeke_w1_mq05_pod_core_4", vm.uiState.value.activeDialogue?.line?.id)
+                vm.advanceDialogue()
                 assertTrue("ms_w1_chime_spliced" in services.sessionStore.state.value.completedMilestones)
                 assertEquals(0, services.inventoryService.snapshot()["ghost_signal_cell"] ?: 0)
             }
             compose.onAllNodesWithContentDescription("navigation console")[0].performClick()
             compose.waitUntil(5000) { "scene_launch_crash" in services.sessionStore.state.value.pendingEventCinematics }
+            compose.waitUntil(5000) { vm.uiState.value.cinematic?.sceneId == "scene_launch_crash" }
+            compose.runOnIdle {
+                val scene = requireNotNull(services.cinematicCoordinator.state.value).scene
+                repeat(scene.steps.size) { vm.advanceCinematic() }
+            }
+            compose.waitUntil(5000) {
+                val session = services.sessionStore.state.value
+                session.roomId == "sector9_crash_site" && session.trackedQuestId == "w2_mq01" &&
+                    "w1_mq05" in session.completedQuests && "scene_launch_crash" !in session.pendingEventCinematics
+            }
         } finally {
             compose.runOnIdle { models.clear(); services.tutorialManager.cancelAllScheduled() }
         }

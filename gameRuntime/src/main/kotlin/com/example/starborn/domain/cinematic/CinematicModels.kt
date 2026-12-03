@@ -62,6 +62,8 @@ data class CinematicStep(
     val musicCue: String? = null,
     /** Fades the music layer to this level, including when the current cue carries over. */
     val musicGain: Float? = null,
+    /** Fade duration for a music stop authored on this shot. */
+    val musicFadeOutMs: Long? = null,
     /**
      * Dims this step's frame to black over the final N seconds of its duration.
      * Steps otherwise only fade in, so without this the last step of a scene pops

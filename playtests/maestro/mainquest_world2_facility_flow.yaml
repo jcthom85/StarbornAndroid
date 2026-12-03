@@ -1058,17 +1058,40 @@ appId: ${APP_ID}
     timeout: 15000
 - tapOn: "Zeke bolts the Bridge into its cradle.*"
 
-# 22. Launch the Astra
+# 22. Launch the Astra and fly the service approach
 - assertVisible: "launch cradle"
 - tapOn: "launch cradle"
 - extendedWaitUntil:
-    visible: "Release the cradle and depart."
+    visible: "Astra Cargo Bay"
     timeout: 15000
-- tapOn: "Release the cradle and depart."
-- repeat:
-    times: 5
-    commands:
-      - tapOn: ".*Tap to continue.*"
+- tapOn:
+    text: ".*cargo ramp rings.*"
+    optional: true
+- tapOn:
+    id: travel-east
+- extendedWaitUntil:
+    visible: "Astra Common Room"
+    timeout: 15000
+- tapOn:
+    id: travel-north
+- extendedWaitUntil:
+    visible: "Astra Bridge"
+    timeout: 15000
+- tapOn:
+    id: room-action-nav console
+- tapOn: "Close the ramp, release the cradle and depart."
+- extendedWaitUntil:
+    visible:
+      id: room-action-Guidance display
+    timeout: 20000
+- tapOn:
+    id: room-action-Guidance display
+- extendedWaitUntil:
+    visible:
+      id: room-action-Take us down
+    timeout: 15000
+- tapOn:
+    id: room-action-Take us down
 - extendedWaitUntil:
     visible: "Quest Complete"
     timeout: 30000

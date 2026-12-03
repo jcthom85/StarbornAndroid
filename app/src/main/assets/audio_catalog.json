@@ -640,6 +640,30 @@
       "loop_end_ms": 26453
     },
     {
+      "id": "amb_astra_quarters",
+      "type": "ambient",
+      "loop": true,
+      "fade_in_ms": 720,
+      "fade_out_ms": 720,
+      "gain": 0.52
+    },
+    {
+      "id": "amb_astra_projectors",
+      "type": "ambient",
+      "loop": true,
+      "fade_in_ms": 720,
+      "fade_out_ms": 720,
+      "gain": 0.5
+    },
+    {
+      "id": "amb_astra_deep_core",
+      "type": "ambient",
+      "loop": true,
+      "fade_in_ms": 720,
+      "fade_out_ms": 720,
+      "gain": 0.83
+    },
+    {
       "id": "amb_astra_interior",
       "type": "ambient",
       "loop": true,
@@ -2030,6 +2054,12 @@
       ]
     },
     {
+      "id": "sfx_astra_chime_elara",
+      "category": "sfx",
+      "gain": 0.88,
+      "duration_ms": 5350
+    },
+    {
       "id": "sfx_intro_chime_charge",
       "category": "battle",
       "gain": 0.58,
@@ -3341,6 +3371,33 @@
       "fade_in_ms": 0,
       "fade_out_ms": 180,
       "duration_ms": 1000
+    },
+    {
+      "id": "sfx_w1_rain_on_hull",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.82,
+      "fade_in_ms": 0,
+      "fade_out_ms": 80,
+      "duration_ms": 2800
+    },
+    {
+      "id": "sfx_w1_resonance_pair",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.8,
+      "fade_in_ms": 0,
+      "fade_out_ms": 80,
+      "duration_ms": 850
+    },
+    {
+      "id": "sfx_w1_radio_carrier",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.88,
+      "fade_in_ms": 0,
+      "fade_out_ms": 80,
+      "duration_ms": 1480
     },
     {
       "id": "sfx_cine_zeke_radio_squelch",

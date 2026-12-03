@@ -368,6 +368,7 @@ class MainMenuViewModel(
             "World 1 — Mining Colony" to listOf(
                 "intro_prologue",
                 "new_game_fade_in",
+                "scene_cutter_sweep",
                 "scene_cutter_surge",
                 "scene_relic_sync",
                 "scene_w1_lift_separation",

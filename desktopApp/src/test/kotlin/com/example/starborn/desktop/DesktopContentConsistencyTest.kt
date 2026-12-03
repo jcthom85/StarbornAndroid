@@ -24,7 +24,7 @@ class DesktopContentConsistencyTest {
         }
         assertEquals(10, AstraCatalog.films.size)
         assertEquals(10, AstraCatalog.films.map { it.first }.distinct().size)
-        AstraCatalog.films.forEach { (item, cue, metadata) ->
+        AstraCatalog.films.forEach { (item, cue, title) ->
             assertNotNull("Unknown tape: $item", services.itemRepository.findItem(item))
             assertTrue(cue.startsWith("gf_"))
             assertNotNull("Missing film audio track: $cue", services.audioCatalog.track(cue))
@@ -32,8 +32,7 @@ class DesktopContentConsistencyTest {
                 "Missing film audio file: $cue",
                 services.assetProvider.exists("raw/$cue.mp3") || services.assetProvider.exists("audio/$cue.mp3")
             )
-            assertTrue(metadata.first.startsWith("Film "))
-            assertTrue(metadata.second.isNotBlank())
+            assertTrue(title.startsWith("Film "))
         }
     }
 

@@ -1,5 +1,6 @@
 package com.example.starborn.domain.audio
 
+import com.example.starborn.domain.cinematic.CinematicStep
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 import java.util.Locale
@@ -52,7 +53,8 @@ class AudioRouter(
         hubNodeId: String? = null,
         worldId: String? = null,
         musicOverride: String? = null,
-        fadeOverrideMs: Long? = null
+        fadeOverrideMs: Long? = null,
+        ambientOverride: String? = null
     ): List<AudioCommand> {
         val commands = mutableListOf<AudioCommand>()
 
@@ -69,7 +71,7 @@ class AudioRouter(
         val (resolvedSuiteId, desiredMusic) = resolveSuiteSelection(rawMusicBinding)
 
         val desiredAmbientLayers = parseCueLayers(
-            roomId?.let { bindings.ambience[it] } ?: hubId?.let { bindings.ambience[it] }
+            ambientOverride ?: roomId?.let { bindings.ambience[it] } ?: hubId?.let { bindings.ambience[it] }
         )
         val weatherLayers = parseCueLayers(weatherId?.let { bindings.weather[it] })
         val ambientFromTags = if (desiredAmbientLayers.isEmpty() && weatherLayers.isEmpty()) {
@@ -359,17 +361,16 @@ class AudioRouter(
     }
 
     fun commandsForCinematicMusic(
-        cueId: String?,
-        gain: Float?,
+        step: CinematicStep,
         fadeInMs: Long = defaultFadeMs,
         fadeOutMs: Long = defaultFadeMs
     ): List<AudioCommand> {
-        val cue = cueId.normalize()
+        val cue = step.musicCue.normalize()
         return when (cue) {
             "none", "stop", "silence" ->
-                commandsForLayerOverride(AudioCueType.MUSIC, stop = true, fadeMs = fadeOutMs)
+                commandsForLayerOverride(AudioCueType.MUSIC, stop = true, fadeMs = step.musicFadeOutMs ?: fadeOutMs)
             else ->
-                commandsForLayerOverride(AudioCueType.MUSIC, cueId = cue, gain = gain, fadeMs = fadeInMs)
+                commandsForLayerOverride(AudioCueType.MUSIC, cueId = cue, gain = step.musicGain, fadeMs = fadeInMs)
         }
     }
 

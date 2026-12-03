@@ -194,7 +194,7 @@
     "text": "There you are. Warden's closing the lift. I've got the bypass held, but the motor's fighting me.",
     "condition": "quest_active:w1_mq04,quest_stage:w1_mq04:cargo_lift_sacrifice",
     "next": "jed_w1_mq04_sacrifice_2",
-    "music": "music_theme_emotional"
+    "music": "music_jed_theme"
   },
   {
     "id": "jed_w1_mq04_sacrifice_2",
@@ -575,6 +575,35 @@
     "text": "Keep your voice down. This booth records everything—mostly me sighing at jammed printers, but still. Stand by the corner vent; the mic skips there."
   },
   {
+    "id": "zeke_w1_admin_window_1",
+    "speaker": "Zeke",
+    "emote": "worried",
+    "condition": "room:admin_window,milestone:ms_w1_mq02_complete,milestone_not_set:ms_w1_mq03_complete,milestone_not_set:ms_w1_zeke_window_talked",
+    "text": "Don't lean on the glass. I told my supervisor I needed Customer Service's Sector 4 maps to close your transfer.",
+    "next": "zeke_w1_admin_window_2"
+  },
+  {
+    "id": "zeke_w1_admin_window_2",
+    "speaker": "Nova",
+    "emote": "surprised",
+    "text": "You stayed on shift? The booth camera already logged your override.",
+    "next": "zeke_w1_admin_window_3"
+  },
+  {
+    "id": "zeke_w1_admin_window_3",
+    "speaker": "Zeke",
+    "emote": "confident",
+    "text": "Bolting flags us both before the audit even runs. Finish Boggs's job—I'm keeping a maintenance radio and the cargo lift routing open from this desk.",
+    "trigger": "set_milestone:ms_w1_zeke_window_talked"
+  },
+  {
+    "id": "zeke_w1_admin_window_idle",
+    "speaker": "Zeke",
+    "emote": "worried",
+    "condition": "room:admin_window,milestone:ms_w1_zeke_window_talked,milestone_not_set:ms_w1_mq03_complete",
+    "text": "Go on before the floor supervisor looks up. I've got the Sector 4 comm frequencies pinned on my secondary screen."
+  },
+  {
     "id": "zeke_w1_warden_wait",
     "speaker": "Zeke",
     "emote": "worried",
@@ -830,6 +859,27 @@
     "id": "bill_default_talk",
     "speaker": "Miner Bill",
     "text": "Bar's quiet if you ignore the vents. I recommend ignoring the vents."
+  },
+  {
+    "id": "warden_w1_pre_handoff_1",
+    "speaker": "The Warden",
+    "text": "Nova Vance. Your disposal order is under review. Step away from the pod before the sweep closes the cargo lift.",
+    "condition": "room:launch_bay,quest_active:w1_mq04,milestone_not_set:ms_w1_mq04_complete,milestone_not_set:ms_w1_warden_defeated",
+    "next": "warden_w1_pre_handoff_2",
+    "music": "music_w1_boss_warden"
+  },
+  {
+    "id": "warden_w1_pre_handoff_2",
+    "speaker": "Nova",
+    "emote": "angry",
+    "text": "Jed's holding that lift behind me, and you sent a sweep team down the shaft. Open the hatch.",
+    "next": "warden_w1_pre_handoff_3"
+  },
+  {
+    "id": "warden_w1_pre_handoff_3",
+    "speaker": "The Warden",
+    "text": "One departure becomes a hundred. Every worker watching this bay must see the same answer.",
+    "trigger": "sting:sfx_warden_entry"
   },
   {
     "id": "warden_boss_intro_1",
@@ -6241,5 +6291,331 @@
     "scripted_only": true,
     "text": "[Harsh overtones rattle the stair without waking an echo.] Force only imitates the storm above us. The chorus lives in the quiet breath you leave between each name.",
     "next": "w6_sq29_tune_grave_choice"
+  },
+  {
+    "id": "astra_table_2",
+    "speaker": "Zeke",
+    "text": "I fixed the kettle’s switch. That’s my entire contribution to dinner, and I expect it to be recognized.",
+    "scripted_only": true,
+    "next": "astra_table_2_2"
+  },
+  {
+    "id": "astra_table_2_2",
+    "speaker": "Gh0st",
+    "text": "Here. I saved you the cup with a handle.",
+    "scripted_only": true,
+    "next": "astra_table_2_3"
+  },
+  {
+    "id": "astra_table_2_3",
+    "speaker": "Orion",
+    "text": "You can sit down, Gh0st. I’ll watch the bridge.",
+    "scripted_only": true,
+    "next": "astra_table_2_4"
+  },
+  {
+    "id": "astra_table_2_4",
+    "speaker": "Nova",
+    "text": "Eat first. The bridge can wait until we’ve all had something hot.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_table_3",
+    "speaker": "Nova",
+    "text": "We can argue about the next route after everyone eats.",
+    "scripted_only": true,
+    "next": "astra_table_3_2"
+  },
+  {
+    "id": "astra_table_3_2",
+    "speaker": "Orion",
+    "text": "I left my coat on. Half the Spire still feels like it’s watching.",
+    "scripted_only": true,
+    "next": "astra_table_3_3"
+  },
+  {
+    "id": "astra_table_3_3",
+    "speaker": "Gh0st",
+    "text": "There’s a hook by the hatch. We’ll still be here when you go back for it.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_table_4",
+    "speaker": "Zeke",
+    "text": "Hear that? Three new rattles. Yesterday I only knew what two of them were.",
+    "scripted_only": true,
+    "next": "astra_table_4_2"
+  },
+  {
+    "id": "astra_table_4_2",
+    "speaker": "Nova",
+    "text": "Tell me which one means we have to put the cups down.",
+    "scripted_only": true,
+    "next": "astra_table_4_3"
+  },
+  {
+    "id": "astra_table_4_3",
+    "speaker": "Zeke",
+    "text": "I tightened that one before I came in. Slide the kettle over.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_table_5",
+    "speaker": "Gh0st",
+    "text": "I set an extra place. We can move it if she wants the end seat.",
+    "scripted_only": true,
+    "next": "astra_table_5_2"
+  },
+  {
+    "id": "astra_table_5_2",
+    "speaker": "Nova",
+    "text": "Leave it there. We can ask Elara when she’s ready.",
+    "scripted_only": true,
+    "next": "astra_table_5_3"
+  },
+  {
+    "id": "astra_table_5_3",
+    "speaker": "Orion",
+    "text": "I’ll keep the kettle on.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_private_2_zeke",
+    "speaker": "Nova",
+    "text": "You’ve been in the wiring all night.",
+    "scripted_only": true,
+    "next": "astra_private_2_zeke_2"
+  },
+  {
+    "id": "astra_private_2_zeke_2",
+    "speaker": "Zeke",
+    "text": "I was fixing the hall light. I thought you might want to see where you were when you woke up.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_private_2_orion",
+    "speaker": "Nova",
+    "text": "Does it help when the ship goes quiet?",
+    "scripted_only": true,
+    "next": "astra_private_2_orion_2"
+  },
+  {
+    "id": "astra_private_2_orion_2",
+    "speaker": "Orion",
+    "text": "A little. I can hear which thoughts are mine.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_private_2_gh0st",
+    "speaker": "Nova",
+    "text": "You can leave your boots outside the bunk.",
+    "scripted_only": true,
+    "next": "astra_private_2_gh0st_2"
+  },
+  {
+    "id": "astra_private_2_gh0st_2",
+    "speaker": "Gh0st",
+    "text": "I’ve never slept anywhere I could afford to do that. I’ll try it tonight.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_private_3_zeke",
+    "speaker": "Nova",
+    "text": "I can still hear the Spire when the engines stop. I think I’ll leave the corridor light on.",
+    "scripted_only": true,
+    "next": "astra_private_3_zeke_2"
+  },
+  {
+    "id": "astra_private_3_zeke_2",
+    "speaker": "Zeke",
+    "text": "All right. I’ll put a shade over it so it doesn’t shine straight into your bunk.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_private_3_orion",
+    "speaker": "Nova",
+    "text": "You had your hand on the latch for a while.",
+    "scripted_only": true,
+    "next": "astra_private_3_orion_2"
+  },
+  {
+    "id": "astra_private_3_orion_2",
+    "speaker": "Orion",
+    "text": "After the Spire, I needed a minute to remember that I could shut a door and open it again whenever I wanted.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_private_3_gh0st",
+    "speaker": "Nova",
+    "text": "Want me to knock before I come down here?",
+    "scripted_only": true,
+    "next": "astra_private_3_gh0st_2"
+  },
+  {
+    "id": "astra_private_3_gh0st_2",
+    "speaker": "Gh0st",
+    "text": "Please. I’d like the first sound I hear to be somebody asking.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_private_4_zeke",
+    "speaker": "Nova",
+    "text": "The new engine shakes the pillow.",
+    "scripted_only": true,
+    "next": "astra_private_4_zeke_2"
+  },
+  {
+    "id": "astra_private_4_zeke_2",
+    "speaker": "Zeke",
+    "text": "I’ll move the mount tomorrow. For tonight you can have the bunk over the water tank. It barely moves.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_private_4_orion",
+    "speaker": "Nova",
+    "text": "Did you get the grease out of your coat?",
+    "scripted_only": true,
+    "next": "astra_private_4_orion_2"
+  },
+  {
+    "id": "astra_private_4_orion_2",
+    "speaker": "Orion",
+    "text": "Most of it. I left the spot on the cuff. That’s where you pulled me back.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_private_4_gh0st",
+    "speaker": "Nova",
+    "text": "You’ve put a name on every locker.",
+    "scripted_only": true,
+    "next": "astra_private_4_gh0st_2"
+  },
+  {
+    "id": "astra_private_4_gh0st_2",
+    "speaker": "Gh0st",
+    "text": "I used to live out of one bag. I’m making room to unpack.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_private_5_zeke",
+    "speaker": "Nova",
+    "text": "Can you sit a minute? I’m tired of listening for footsteps.",
+    "scripted_only": true,
+    "next": "astra_private_5_zeke_2"
+  },
+  {
+    "id": "astra_private_5_zeke_2",
+    "speaker": "Zeke",
+    "text": "I’ll stay. Want me to talk about something ordinary?",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_private_5_orion",
+    "speaker": "Nova",
+    "text": "What should I say if Elara asks what she missed?",
+    "scripted_only": true,
+    "next": "astra_private_5_orion_2"
+  },
+  {
+    "id": "astra_private_5_orion_2",
+    "speaker": "Orion",
+    "text": "Start with something small. Tell her what we keep burning in the galley.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_private_5_gh0st",
+    "speaker": "Nova",
+    "text": "I keep thinking of things I should have asked her sooner.",
+    "scripted_only": true,
+    "next": "astra_private_5_gh0st_2"
+  },
+  {
+    "id": "astra_private_5_gh0st_2",
+    "speaker": "Gh0st",
+    "text": "Make a place for the next conversation. There’s time to have it.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_chime_listen",
+    "speaker": "Nova",
+    "text": "That’s the same rising note the Chime gave us at the launch rail.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_chime_elara",
+    "speaker": "Nova",
+    "text": "There. Under the hum. That’s Elara singing.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_table_early",
+    "speaker": "Nova",
+    "text": "Four cups. I’ll leave them out until everybody’s aboard.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_table_between",
+    "speaker": "Nova",
+    "text": "The cups are still warm. I’ll leave the kettle on.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_table_6",
+    "speaker": "Gh0st",
+    "text": "I counted five cups when I set the table.",
+    "scripted_only": true,
+    "next": "astra_table_6_2"
+  },
+  {
+    "id": "astra_table_6_2",
+    "speaker": "Zeke",
+    "text": "Good. Leave the chipped one for me.",
+    "scripted_only": true,
+    "next": "astra_table_6_3"
+  },
+  {
+    "id": "astra_table_6_3",
+    "speaker": "Nova",
+    "text": "I can hear the kettle from here. Leave that running a little longer.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_private_6_zeke",
+    "speaker": "Nova",
+    "text": "You can let go of the rail now.",
+    "scripted_only": true,
+    "next": "astra_private_6_zeke_2"
+  },
+  {
+    "id": "astra_private_6_zeke_2",
+    "speaker": "Zeke",
+    "text": "So can you. I’ll stay until we both manage it.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_private_6_orion",
+    "speaker": "Nova",
+    "text": "Did you turn off the bridge receiver?",
+    "scripted_only": true,
+    "next": "astra_private_6_orion_2"
+  },
+  {
+    "id": "astra_private_6_orion_2",
+    "speaker": "Orion",
+    "text": "I left it on low. It’s good to hear people talking without needing to answer.",
+    "scripted_only": true
+  },
+  {
+    "id": "astra_private_6_gh0st",
+    "speaker": "Nova",
+    "text": "You left a light on at the table.",
+    "scripted_only": true,
+    "next": "astra_private_6_gh0st_2"
+  },
+  {
+    "id": "astra_private_6_gh0st_2",
+    "speaker": "Gh0st",
+    "text": "For anyone who comes back late. I know where the switch is now.",
+    "scripted_only": true
   }
 ]

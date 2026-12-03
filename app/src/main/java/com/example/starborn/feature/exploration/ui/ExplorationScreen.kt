@@ -1697,6 +1697,7 @@ fun ExplorationScreen(
                 playingTapeId = uiState.playingTapeId,
                 onPlayTrack = { tapeId, cueId -> viewModel.playTapeTrack(tapeId, cueId) },
                 onStopTrack = { viewModel.stopTapeTrack() },
+                disableFlashes = effectiveDisableFlashes,
                 onDismiss = { viewModel.dismissTapeDeck() },
                 modifier = Modifier.align(Alignment.Center).zIndex(45f)
             )
@@ -2234,15 +2235,31 @@ fun ExplorationScreen(
                             Text(facility.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                             TextButton(onClick = viewModel::closeAstraFacility) { Text("Close") }
                         }
-                        if (facility.title == "Cargo Manifest" || facility.title == "Relic Array") {
+                        if (facility.recordSection != null && facility.recordSection != "records") {
                             com.example.starborn.feature.exploration.ui.components.CargoRecordTabs(
-                                if (facility.title == "Relic Array") "relics" else "cargo", viewModel::selectCargoRecord)
+                                facility.recordSection.orEmpty(), viewModel::selectCargoRecord
+                            )
+                        }
+                        if (facility.entries.isEmpty()) {
+                            Text(if (facility.recordSection == null) "The crew is out just now." else "No entries recorded.")
                         }
                         facility.entries.forEach { entry ->
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(entry.title + if (entry.isNew) " - New" else "", color = FieldMenuDesign.cyan,
-                                    style = MaterialTheme.typography.titleSmall)
-                                Text(entry.body, style = MaterialTheme.typography.bodyMedium)
+                            if (entry.action != null) {
+                                OutlinedButton(
+                                    onClick = { entry.action?.let(viewModel::selectAstraFacilityEntry) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                                        Text(entry.title, style = MaterialTheme.typography.titleSmall, color = FieldMenuDesign.cyan)
+                                        Text(entry.body, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(entry.title, color = FieldMenuDesign.cyan, style = MaterialTheme.typography.titleSmall)
+                                    if (entry.body.isNotBlank()) Text(entry.body, style = MaterialTheme.typography.bodyMedium)
+                                }
                             }
                         }
                     }
@@ -4520,6 +4537,7 @@ private fun TapeDeckDialog(
     onPlayTrack: (String, String) -> Unit,
     onStopTrack: () -> Unit,
     onDismiss: () -> Unit,
+    disableFlashes: Boolean,
     modifier: Modifier = Modifier
 ) {
     val ownedTapeIds = remember(inventory) { inventory.map { it.id }.toSet() }
@@ -4550,21 +4568,14 @@ private fun TapeDeckDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
-                        Text(
-                            text = "THE GREAT FRONTIER // FILM ARCHIVE",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp
-                            ),
-                            color = Color(0xFFFFD54F)
-                        )
-                        Text(
-                            text = "Recovered: ${tapes.count { it.first in ownedTapeIds }} / 10 Films",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.6f)
-                        )
-                    }
+                    Text(
+                        text = "THE GREAT FRONTIER // FILM ARCHIVE",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        ),
+                        color = Color(0xFFFFD54F)
+                    )
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier.size(28.dp)
@@ -4586,6 +4597,7 @@ private fun TapeDeckDialog(
                         onStopTrack()
                     },
                     onToggleFullscreen = { isCrtFullscreen = !isCrtFullscreen },
+                    disableFlashes = disableFlashes,
                     isFullscreen = isCrtFullscreen
                 )
 
@@ -4597,8 +4609,7 @@ private fun TapeDeckDialog(
                         .weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(tapes) { (tapeId, cueId, info) ->
-                        val (title, location) = info
+                    items(tapes) { (tapeId, cueId, title) ->
                         val isOwned = tapeId in ownedTapeIds
                         val isPlaying = playingTapeId == tapeId
 
@@ -4631,19 +4642,12 @@ private fun TapeDeckDialog(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = if (isOwned) title else "[Unindexed Film Cassette]",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = if (isOwned) Color(0xFFFFD54F) else Color.White.copy(alpha = 0.35f)
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = if (isOwned) location else "Hidden in: $location",
-                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                        color = if (isOwned) Color.White.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.3f)
-                                    )
-                                }
+                                Text(
+                                    text = if (isOwned) title else "[Unindexed Film Cassette]",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = if (isOwned) Color(0xFFFFD54F) else Color.White.copy(alpha = 0.35f),
+                                    modifier = Modifier.weight(1f)
+                                )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 if (isOwned) {
                                     Surface(
@@ -8684,6 +8688,7 @@ fun BlockedPromptCard(
 fun CinematicOverlayHost(
     state: CinematicUiState?,
     onAdvance: () -> Unit,
+    onSkip: () -> Unit = {},
     audioCuePlayer: AudioCuePlayer? = null,
     disableScreenshake: Boolean = false,
     disableFlashes: Boolean = false,
@@ -8706,6 +8711,7 @@ fun CinematicOverlayHost(
             CinematicOverlay(
                 state = cinematic,
                 onAdvance = onAdvance,
+                onSkip = onSkip,
                 audioCuePlayer = audioCuePlayer,
                 disableScreenshake = disableScreenshake,
                 disableFlashes = disableFlashes,
