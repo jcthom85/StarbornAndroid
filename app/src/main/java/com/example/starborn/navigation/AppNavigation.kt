@@ -178,15 +178,12 @@ internal fun CampaignNavigationHost(
     ) {
         composable(MainMenu.route) {
             val mainMenuViewModel: MainMenuViewModel = viewModel(factory = MainMenuViewModelFactory(services))
-            val reminderScheduled = reminderControls?.reminder?.campaignScheduled?.collectAsState()?.value == true
             MainMenuScreen(
                 onBurgQuestLaunch = onBurgQuestLaunch,
                 onPlaytestLaunch = onPlaytestLaunch,
                 onPlaytestExit = onPlaytestExit,
                 isTestSession = services.isTestSession,
                 enableDemoSampler = enableDemoSampler,
-                onReturnReminder = reminderControls?.let { controls -> { controls.request(ReminderKind.CAMPAIGN) } },
-                onCancelReturnReminder = reminderControls?.cancel?.takeIf { reminderScheduled },
                 onTestReturnReminder = reminderControls?.let { controls -> { controls.request(ReminderKind.TEST) } },
                 viewModel = mainMenuViewModel,
                 audioCuePlayer = services.audioCuePlayer,

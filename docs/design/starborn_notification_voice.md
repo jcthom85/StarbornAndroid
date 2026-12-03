@@ -12,11 +12,11 @@ A Starborn notification should read like a brief, considerate transmission. Use 
 
 | Moment | Wording |
 |---|---|
-| Field menu and title screen action | Remind me tomorrow |
+| Field menu action | Remind me tomorrow |
 | Confirmation | Reminder set for tomorrow. |
 | Android notification title | Your place is saved |
 | Android notification body | Pick up the story whenever you’re ready. |
 | Playtest shortcut | Test Return Reminder |
 | Playtest notification | Starborn Playtest. Return reminder test. Tap to open Starborn. |
 
-Ask once in the field menu after the first main quest is completed and a usable save exists. The action remains available on the title screen beside Continue. Android permission is requested when the player chooses a reminder. It sends silently the next day, within the local daytime window, and expires that evening. Returning to play first cancels it. The test button sends a separate, clearly labeled reminder in about 30 seconds, subject to Android scheduling.
+Ask once in the field menu after the first main quest is completed and a usable save exists. Android permission is requested when the player chooses a reminder. It sends silently the next day, within the local daytime window, and expires that evening. Returning to play first cancels it. The Playtest Tools button sends a separate, clearly labeled test reminder in about 30 seconds, subject to Android scheduling.

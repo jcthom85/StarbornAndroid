@@ -59,7 +59,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -145,8 +144,6 @@ fun MainMenuScreen(
     onDebugLaunchArcade: ((String) -> Unit)? = null,
     onDebugLaunchPrizeDispenser: (() -> Unit)? = null,
     showScenarioControls: Boolean = BuildConfig.ENABLE_SCENARIO_MENU,
-    onReturnReminder: (() -> Unit)? = null,
-    onCancelReturnReminder: (() -> Unit)? = null,
     onTestReturnReminder: (() -> Unit)? = null
 ) {
     var startingGame by remember { mutableStateOf(false) }
@@ -609,22 +606,6 @@ fun MainMenuScreen(
                     enabled = buttonsInteractable,
                     primary = true
                 )
-                val reminderAction = onCancelReturnReminder ?: onReturnReminder
-                if (reminderAction != null) {
-                    if (!compactHeight) {
-                        Text(
-                            stringResource(R.string.return_reminder_last_save, latestSaveSlot.title),
-                            color = TitleText,
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                        )
-                    }
-                    TextButton(onClick = reminderAction, enabled = buttonsInteractable) {
-                        Text(stringResource(if (onCancelReturnReminder != null) {
-                            R.string.return_reminder_cancel
-                        } else R.string.return_reminder_schedule), color = TitleText)
-                    }
-                }
             }
             StarbornTitleButton(
                 text = "New Game",

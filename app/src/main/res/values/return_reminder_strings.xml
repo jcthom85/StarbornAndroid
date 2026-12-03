@@ -5,7 +5,6 @@
     <string name="return_reminder_test_title">Starborn Playtest</string>
     <string name="return_reminder_test_body">Return reminder test. Tap to open Starborn.</string>
     <string name="return_reminder_schedule">Remind me tomorrow</string>
-    <string name="return_reminder_last_save">Last saved in %1$s</string>
     <string name="return_reminder_cancel">Cancel return reminder</string>
     <string name="return_reminder_test">Test Return Reminder</string>
     <string name="return_reminder_scheduled">Reminder set for tomorrow.</string>
