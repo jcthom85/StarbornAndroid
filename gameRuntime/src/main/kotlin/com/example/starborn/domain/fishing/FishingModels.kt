@@ -100,3 +100,9 @@ enum class FishPattern {
     @Json(name = "burst")
     BURST
 }
+
+// The accessory has the same requirements on existing and newly created saves.
+val anglerFieldMedallionSpecies = setOf(
+    "raw_glowfish", "resonance_carp", "chime_minnow", "stellarium_eel",
+    "frequency_tetra", "void_ray", "chronos_guppy"
+)

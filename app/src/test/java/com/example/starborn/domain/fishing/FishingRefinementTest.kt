@@ -3,10 +3,12 @@ package com.example.starborn.domain.fishing
 import com.example.starborn.core.MoshiProvider
 import com.example.starborn.data.assets.FishingAssetDataSource
 import com.example.starborn.data.assets.CraftingRecipeSource
+import com.example.starborn.domain.crafting.CraftingOutcome
 import com.example.starborn.domain.crafting.CraftingService
 import com.example.starborn.domain.inventory.InventoryService
 import com.example.starborn.domain.inventory.ItemCatalog
 import com.example.starborn.domain.model.Item
+import com.example.starborn.domain.model.CookingRecipe
 import com.example.starborn.domain.model.TinkeringRecipe
 import com.example.starborn.domain.session.GameSessionStore
 import com.example.starborn.feature.fishing.viewmodel.FishingState
@@ -193,6 +195,55 @@ class FishingRefinementTest {
     @Test fun invalidZoneCannotCreateJournalProgress() {
         service.secureCatch(FishingResult("raw_glowfish", 1, "Caught", zoneId = "missing", cleanCatch = true))
         assertTrue(service.getJournal().all { it.species.none { species -> species.caught } })
+    }
+
+    @Test fun fieldMedallionAndExpandedCatchLogHaveSeparateGoals() {
+        val nativeCatches = data.zones.flatMap { (zone, catches) ->
+            catches.filter { it.isNativeFish() }.map { it.itemId to zone }
+        }.distinctBy { it.first }
+        assertEquals(12, nativeCatches.size)
+        val (original, added) = nativeCatches.partition { (id, _) -> id in anglerFieldMedallionSpecies }
+        assertEquals(5, added.size)
+
+        fun secure(catch: Pair<String, String>) =
+            service.secureCatch(FishingResult(catch.first, 1, "Caught", zoneId = catch.second))
+
+        // Carry over a save that is one species away from the original award.
+        original.dropLast(1).forEach { (id, zone) ->
+            store.setRoomState("fishing_journal:$zone", "caught:$id", true)
+        }
+        secure(original.last())
+        assertEquals(1, inventory.snapshot()["angler_field_medallion"])
+        assertFalse("ms_fishing_complete_catch_log" in store.state.value.completedMilestones)
+
+        added.dropLast(1).forEach(::secure)
+        assertTrue(secure(added.last()).rewards.any { it.startsWith("Catch Log complete") })
+        assertTrue("ms_fishing_complete_catch_log" in store.state.value.completedMilestones)
+        assertTrue(secure(added.last()).rewards.none { it.startsWith("Catch Log complete") })
+        assertEquals(1, inventory.snapshot()["angler_field_medallion"])
+    }
+
+    @Test fun eachSignatureFishCanBeCookedAtItsRecipeStation() {
+        val recipes = MoshiProvider.instance
+            .adapter<List<CookingRecipe>>(Types.newParameterizedType(List::class.java, CookingRecipe::class.java))
+            .fromJson(File(assets, "recipes_cooking.json").readText()).orEmpty()
+        val crafting = CraftingService(object : CraftingRecipeSource {
+            override fun loadCookingRecipes() = recipes
+            override fun loadTinkeringRecipes() = emptyList<TinkeringRecipe>()
+        }, inventory, store)
+        val signatureFish = data.zones.values.flatten().filter { it.isNativeFish() }
+            .map { it.itemId }.toSet() - anglerFieldMedallionSpecies
+        assertTrue(signatureFish.all { crafting.usesFor(it, includeUndiscovered = false).isEmpty() })
+
+        for (fish in signatureFish) {
+            val recipe = recipes.single { fish in it.ingredients }
+            crafting.recordCookingStationVisit(requireNotNull(recipe.discoveryRoom))
+            recipe.ingredients.forEach { (ingredient, count) -> inventory.addItem(ingredient, count) }
+            assertTrue(crafting.usesFor(fish, includeUndiscovered = false).any { it.contains(recipe.name) })
+            assertTrue(crafting.cookMeal(recipe.id) is CraftingOutcome.Success)
+            assertFalse(inventory.hasItem(fish))
+            assertTrue(inventory.hasItem(recipe.result))
+        }
     }
 
     @Test fun everyFishingGearHasACampaignSourceOrReachableCraft() {

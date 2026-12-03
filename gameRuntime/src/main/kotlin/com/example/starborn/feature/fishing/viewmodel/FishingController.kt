@@ -312,7 +312,8 @@ class FishingController(
                     isReeling = isReeling,
                     fishName = fishName,
                     behavior = encounter.behavior,
-                    salvage = !encounter.catch.isNativeFish()
+                    salvage = !encounter.catch.isNativeFish(),
+                    fishItemId = encounter.catch.itemId.takeIf { encounter.catch.isNativeFish() }
                 )
             )
         }
@@ -356,6 +357,10 @@ class FishingController(
         if (current.successful) {
             finishReeling(success = true)
             return
+        }
+        if (current.phase == FishingFightPhase.SURGE && previousPhase != current.phase &&
+            currentEncounter?.behavior?.fightStyle == "surface") {
+            viewModelScope.launch { _events.emit(FishingEvent.SurfaceSplash) }
         }
         updateReelState()
     }
@@ -435,6 +440,7 @@ class FishingController(
         object Nibble : FishingEvent
         object Bite : FishingEvent
         object Warning : FishingEvent
+        object SurfaceSplash : FishingEvent
         object CatchSuccess : FishingEvent
         object LineSnap : FishingEvent
     }

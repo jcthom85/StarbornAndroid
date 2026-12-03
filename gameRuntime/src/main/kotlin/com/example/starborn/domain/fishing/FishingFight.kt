@@ -54,6 +54,12 @@ class FishingFight(private val behavior: FishBehaviorDefinition?, rod: FishingRo
                 r to 600L, w to 840L, s to 720L, r to 1200L)
             "ether" -> listOf(c to if (alternate) 960L else 1800L, p to 600L, w to 1080L,
                 s to 1200L, r to if (alternate) 1800L else 1080L)
+            "bottom" -> listOf(c to 1440L, p to 2520L, w to 960L, s to 960L, r to 1440L)
+            "surface" -> listOf(c to 1320L, p to 600L, w to 960L, s to 480L, r to 1680L)
+            "glass" -> listOf(c to if (alternate) 1920L else 1080L, p to 480L, w to 840L,
+                s to 720L, r to 1320L)
+            "heavy" -> listOf(c to 1200L, p to 2880L, w to 1200L, s to 960L, r to 1680L)
+            "sweep" -> listOf(c to 1080L, p to 1440L, w to 960L, s to 1200L, r to 1680L)
             else -> listOf(c to 2160L, p to 720L, w to 840L, s to 720L, r to 1440L)
         }
         return base.map { (phase, duration) ->

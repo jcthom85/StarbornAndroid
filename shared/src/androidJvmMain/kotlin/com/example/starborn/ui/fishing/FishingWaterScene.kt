@@ -16,11 +16,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -30,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.starborn.domain.fishing.FishingFightPhase
+import com.example.starborn.domain.fishing.motionDescription
+import com.example.starborn.domain.model.itemIconAssetPath
 import com.example.starborn.feature.fishing.viewmodel.*
 import kotlin.math.PI
 import kotlin.math.cos
@@ -166,7 +173,9 @@ fun FishingWaterScene(
     onHook: () -> Unit,
     modifier: Modifier = Modifier,
     showHeaderText: Boolean = true,
-    showTelemetryFooter: Boolean = true
+    showTelemetryFooter: Boolean = true,
+    fishPainter: Painter? = null,
+    waterBackdrop: Painter? = null
 ) {
     val cue = fishingCue(state)
     val currentHook by rememberUpdatedState(onHook)
@@ -198,16 +207,40 @@ fun FishingWaterScene(
     val warning = phase == FishingFightPhase.WARNING
     val pull = phase == FishingFightPhase.PULL
     val fightStyle = state.reelState?.behavior?.fightStyle ?: "gentle"
+    val fishId = state.reelState?.fishItemId
+    val motion = remember(fightStyle) { fishMotion(fightStyle) }
 
-    // Lateral weave target based on phase & fight style
-    val targetFishXFraction = when {
-        !fighting -> 0.48f
-        surge -> 0.28f + 0.08f * sin(timeSec * 4.2f)
-        warning -> 0.38f + 0.04f * sin(timeSec * 6.0f)
-        pull -> 0.56f + 0.06f * sin(timeSec * 2.6f)
-        else -> 0.48f + 0.05f * sin(timeSec * 1.8f)
+    val phaseCenter = when (phase) {
+        FishingFightPhase.SURGE -> 0.36f
+        FishingFightPhase.WARNING -> 0.43f
+        FishingFightPhase.PULL -> 0.52f
+        else -> 0.51f
     }
-    val fishXFraction by animateFloatAsState(targetFishXFraction, tween(120), label = "fishLateralX")
+    val fishXFraction by animateFloatAsState(
+        phaseCenter + sin(rawPhaseSeconds * motion.speed) * motion.weave * (if (surge) 1.6f else 1f),
+        tween(120),
+        label = "fishLateralX"
+    )
+    val kick by animateFloatAsState(if (surge) 1f else if (warning || pull) 0.5f else 0f, tween(120), label = "swimEffort")
+    val fishPosition by remember(motion) {
+        derivedStateOf {
+            val swim = sin(timeSec * (motion.speed * 2f + 1.5f))
+            Offset(
+                fishXFraction,
+                0.27f + progress * 0.46f + motion.depth * (1f - progress) + swim * motion.bob * (0.4f + kick)
+            )
+        }
+    }
+    var wakeSamples by remember(fishId, fighting) { mutableStateOf(emptyList<Offset>()) }
+    LaunchedEffect(fishId, fighting, motion) {
+        if (fighting && fishId != null) {
+            // Sample the rendered path in water time, so the trail stays put when the fight is paused.
+            snapshotFlow { (timeSec * 20f).toInt() }.collect {
+                wakeSamples = wakeSamples.takeLast(6) + fishPosition
+            }
+        }
+    }
+    val paintedPool = state.currentZone?.id == "sector9_stream"
 
     val lineColor = when {
         cue.urgent || tension >= 0.75f -> FishingCoral
@@ -236,7 +269,8 @@ fun FishingWaterScene(
                     Text(
                         text = cue.instruction,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = FishingMist
+                        color = FishingMist,
+                        minLines = if (fighting) 2 else 1
                     )
                 }
                 if (fighting && state.reelState?.salvage != true) {
@@ -316,6 +350,15 @@ fun FishingWaterScene(
                         1.00f to biome.deepWater
                     )
                 )
+                val backdropSize = waterBackdrop?.intrinsicSize
+                if (waterBackdrop != null && backdropSize != null && backdropSize.isSpecified) {
+                    val zoom = maxOf(w / backdropSize.width, h / backdropSize.height)
+                    val waterSize = Size(backdropSize.width * zoom, backdropSize.height * zoom)
+                    translate((w - waterSize.width) / 2f, (h - waterSize.height) / 2f) {
+                        with(waterBackdrop) { draw(waterSize) }
+                    }
+                    drawRect(Brush.verticalGradient(listOf(FishingInk.copy(alpha = 0.12f), FishingInk.copy(alpha = 0.42f))))
+                }
 
                 // 2. Top shoreline ledge & bank reflection rim
                 val bankPath = Path().apply {
@@ -326,10 +369,10 @@ fun FishingWaterScene(
                     quadraticTo(w * 0.14f, h * 0.09f, 0f, h * 0.14f)
                     close()
                 }
-                drawPath(bankPath, biome.bankColor.copy(alpha = 0.88f))
+                drawPath(bankPath, biome.bankColor.copy(alpha = if (waterBackdrop == null) 0.88f else 0.16f))
                 drawPath(
                     bankPath,
-                    biome.bankRimTint.copy(alpha = 0.35f),
+                    biome.bankRimTint.copy(alpha = if (waterBackdrop == null) 0.35f else 0.17f),
                     style = Stroke(width = 1.5.dp.toPx())
                 )
 
@@ -353,7 +396,8 @@ fun FishingWaterScene(
                     }
                     drawPath(
                         path = wavePath,
-                        color = biome.causticTint.copy(alpha = (0.08f + (1f - depthFrac) * 0.10f)),
+                        color = biome.causticTint.copy(alpha = (0.08f + (1f - depthFrac) * 0.10f) *
+                            (if (waterBackdrop == null) 1f else 0.56f)),
                         style = Stroke(width = (1f + depthFrac * 1.4f).dp.toPx(), cap = StrokeCap.Round)
                     )
                 }
@@ -372,7 +416,7 @@ fun FishingWaterScene(
 
                 // 5. Foreground shallows & landing net zone arc at bottom
                 drawOval(
-                    color = biome.bankColor.copy(alpha = 0.92f),
+                    color = biome.bankColor.copy(alpha = if (waterBackdrop == null) 0.92f else 0.20f),
                     topLeft = Offset(-w * 0.18f, h * 0.82f),
                     size = Size(w * 1.36f, h * 0.42f)
                 )
@@ -394,12 +438,16 @@ fun FishingWaterScene(
                 val isNibbleWindow = state.fishingState == FishingState.WAITING && waitRemainingMs in 1..1500
                 val nibblePulse = if (isNibbleWindow) sin(timeSec * 10.5f).coerceAtLeast(0f) else 0f
 
-                val fishPos = Offset(
-                    x = w * fishXFraction,
-                    y = h * (0.24f + progress * 0.50f)
-                )
+                val fishSize = (w * 0.34f).coerceIn(76.dp.toPx(), 156.dp.toPx()).coerceAtMost(h * 0.86f)
+                val swim = sin(timeSec * (motion.speed * 2f + 1.5f))
+                val fishPos = Offset(w * fishPosition.x, h * fishPosition.y)
+                val depth = ((1f - progress) * 0.56f + motion.depth * 1.5f - swim * motion.bob * 2f - kick * 0.08f)
+                    .coerceIn(0f, 1f)
+                val mouth = fishMouth(fishId)
+                // Source art faces left. Mirror it toward Nova and let the tail move around the hook.
+                val hookPos = fishPos + Offset((0.5f - mouth.x) * fishSize, (mouth.y - 0.5f) * fishSize)
                 val floatPos = when (state.fishingState) {
-                    FishingState.REELING, FishingState.READY -> fishPos
+                    FishingState.REELING, FishingState.READY -> if (fishPainter != null) hookPos else fishPos
                     FishingState.HOOKSET -> Offset(w * 0.48f, h * 0.42f + 8.dp.toPx())
                     FishingState.WAITING -> Offset(
                         x = w * 0.48f + sin(timeSec * 1.6f) * 3.dp.toPx(),
@@ -412,14 +460,15 @@ fun FishingWaterScene(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            (if (warning || surge) FishingCoral else biome.causticTint).copy(alpha = 0.20f),
+                            (if (warning || surge) FishingCoral else biome.causticTint)
+                                .copy(alpha = if (fighting && !warning && !surge) 0.08f else 0.20f),
                             Color.Transparent
                         ),
-                        center = floatPos,
+                        center = if (fighting) fishPos else floatPos,
                         radius = minDim * 0.28f
                     ),
                     radius = minDim * 0.28f,
-                    center = floatPos
+                    center = if (fighting) fishPos else floatPos
                 )
 
                 // 6. Subsurface circling shadow during WAITING nibble window
@@ -444,7 +493,11 @@ fun FishingWaterScene(
                 }
 
                 // 7. Ripple Rings around float / fish
-                val ringCount = if (surge || state.fishingState == FishingState.HOOKSET) 4 else 3
+                val ringCount = when {
+                    fighting && fishPainter != null -> 0
+                    surge || state.fishingState == FishingState.HOOKSET -> 4
+                    else -> 3
+                }
                 for (ring in 1..ringCount) {
                     val animExpand = ((timeSec * (if (surge) 2.4f else 1.1f) + ring * 0.33f) % 1f)
                     val baseR = when {
@@ -481,22 +534,9 @@ fun FishingWaterScene(
                         )
                     }
 
-                    // V-shaped hydrodynamic wake lines behind the fish
-                    val wakeDir = if (surge) 1f else -1f
-                    drawLine(
-                        color = FishingMist.copy(alpha = if (surge) 0.42f else 0.22f),
-                        start = fishPos + Offset(wakeDir * r * 0.8f, -r * 0.35f),
-                        end = fishPos + Offset(wakeDir * r * 2.6f, -r * 0.95f),
-                        strokeWidth = 1.4.dp.toPx(),
-                        cap = StrokeCap.Round
-                    )
-                    drawLine(
-                        color = FishingMist.copy(alpha = if (surge) 0.42f else 0.22f),
-                        start = fishPos + Offset(wakeDir * r * 0.8f, r * 0.35f),
-                        end = fishPos + Offset(wakeDir * r * 2.6f, r * 0.95f),
-                        strokeWidth = 1.4.dp.toPx(),
-                        cap = StrokeCap.Round
-                    )
+                    if (fishPainter != null) {
+                        drawFishWake(wakeSamples, fishPos, fishSize, biome.causticTint, depth, kick)
+                    }
 
                     if (state.reelState?.salvage == true) {
                         // Submerged metallic salvage canister with glint & air bubbles
@@ -520,27 +560,13 @@ fun FishingWaterScene(
                             strokeWidth = 2.dp.toPx(),
                             cap = StrokeCap.Round
                         )
-                    } else {
+                    } else if (fishPainter == null) {
                         val tailFreq = when {
                             surge -> 11f
                             warning || pull -> 7.5f
                             else -> 4.2f
                         }
                         val tailSwing = sin(timeSec * tailFreq)
-                        // Ether teleport afterimage for Void Ray / Singularity fish
-                        if (fightStyle == "ether" || surge) {
-                            drawSubsurfaceFishSilhouette(
-                                center = fishPos + Offset((if (surge) 14f else -10f).dp.toPx(), -6.dp.toPx()),
-                                scale = fishScale * 0.92f,
-                                minDim = minDim,
-                                fightStyle = fightStyle,
-                                tailSwing = -tailSwing,
-                                bodyColor = biome.causticTint.copy(alpha = 0.22f),
-                                finColor = biome.causticTint.copy(alpha = 0.15f),
-                                nodeColor = FishingCoral.copy(alpha = 0.30f),
-                                facingLeft = surge
-                            )
-                        }
                         drawSubsurfaceFishSilhouette(
                             center = fishPos,
                             scale = fishScale,
@@ -550,7 +576,7 @@ fun FishingWaterScene(
                             bodyColor = if (warning || surge) Color(0xFFFFD0C2) else biome.fishCoreTint,
                             finColor = if (warning || surge) FishingCoral else biome.fishFinTint,
                             nodeColor = if (warning || surge) FishingCoral else biome.causticTint,
-                            facingLeft = surge
+                            facingLeft = false
                         )
                     }
                 } else {
@@ -671,6 +697,27 @@ fun FishingWaterScene(
                     color = lineColor,
                     style = Stroke(width = (1.5f + tension * 1.1f).dp.toPx(), cap = StrokeCap.Round)
                 )
+                if (fighting && fishPainter != null) {
+                    val pitch = swim * (3f + kick * motion.pitch)
+                    val flank = 0.97f + swim * (0.035f + kick * 0.05f)
+                    if (fightStyle == "ether" && surge) {
+                        drawHookedFish(fishPainter, fishPos + Offset(-14.dp.toPx(), 6.dp.toPx()),
+                            fishSize, hookPos + Offset(-14.dp.toPx(), 6.dp.toPx()), -pitch, flank, alpha = 0.28f)
+                    }
+                    drawHookedFish(
+                        fishPainter, fishPos, fishSize, hookPos, pitch, flank,
+                        lighting = fishWaterLight(fishSize, timeSec, fishPosition, depth, biome, paintedPool)
+                    )
+                    drawCircle(lineColor, radius = 1.8.dp.toPx(), center = hookPos)
+                    if ((fightStyle == "surface" && (warning || surge)) || surge) {
+                        for (i in 0..3) {
+                            val drift = (timeSec * 2.1f + i * 0.24f) % 1f
+                            val splash = fishPos + Offset(-fishSize * (0.22f + drift * 0.27f), -fishSize * (.08f + drift * .22f))
+                            drawCircle(FishingMist.copy(alpha = (1f - drift) * .7f),
+                                radius = (2.3f - drift).dp.toPx(), center = splash)
+                        }
+                    }
+                }
 
                 // Rod shadow & tapered composite shaft
                 val rodPath = Path().apply {
@@ -711,15 +758,8 @@ fun FishingWaterScene(
         }
 
         if (showTelemetryFooter && state.fishingState == FishingState.REELING) {
-            val mysteryLabel = when {
-                state.reelState?.salvage == true -> "Submerged Salvage"
-                fightStyle == "dart" -> "Unidentified Catch · Darting"
-                fightStyle == "steady" -> "Unidentified Catch · Heavy Pull"
-                fightStyle == "drift" -> "Unidentified Catch · Deep Drift"
-                fightStyle == "wave" -> "Unidentified Catch · Standing Wave"
-                fightStyle == "ether" -> "Unidentified Catch · Phase Shift"
-                else -> "Unidentified Catch · Gentle Ripple"
-            }
+            val mysteryLabel = if (state.reelState?.salvage == true) "Submerged Salvage"
+            else "Unidentified Catch · ${state.reelState?.behavior.motionDescription()}"
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
                     text = mysteryLabel,
@@ -741,6 +781,136 @@ fun FishingWaterScene(
                 trackColor = Color(0xFF233B44)
             )
         }
+    }
+}
+
+fun fishingFishSpritePath(itemId: String?): String? =
+    if (itemId != null && itemId in dedicatedSwimMouths) "images/fishing/$itemId.webp"
+    else itemIconAssetPath(itemId)
+
+fun fishingWaterBackdropPath(zoneId: String?): String? =
+    "images/fishing/canopy_basin.webp".takeIf { zoneId == "sector9_stream" }
+
+private data class FishMotion(
+    val weave: Float = 0.045f,
+    val speed: Float = 2.1f,
+    val depth: Float = 0f,
+    val bob: Float = 0.017f,
+    val pitch: Float = 8f
+)
+
+private fun fishMotion(style: String): FishMotion = when (style) {
+    "bottom" -> FishMotion(0.035f, 1.5f, 0.16f, 0.012f, 5f)
+    "surface" -> FishMotion(0.045f, 4.4f, -0.08f, 0.055f, 15f)
+    "glass", "dart" -> FishMotion(0.066f, 5f, -0.02f, 0.025f, 10f)
+    "heavy" -> FishMotion(0.040f, 1.15f, 0.12f, 0.015f, 5f)
+    "sweep", "wave" -> FishMotion(0.115f, 1.9f, 0.025f, 0.025f, 9f)
+    "drift" -> FishMotion(0.070f, 1.55f, 0.06f, 0.028f, 8f)
+    "ether" -> FishMotion(0.080f, 2.6f, 0.03f, 0.035f, 12f)
+    else -> FishMotion()
+}
+
+private fun fishMouth(itemId: String?): Offset = when (itemId) {
+    "ironback_loach" -> Offset(.065f, .64f)
+    "canopy_fanfin" -> Offset(.05f, .56f)
+    "spire_glassfish" -> Offset(.054f, .52f)
+    "copperback" -> Offset(.05f, .61f)
+    "ring_sailfin" -> Offset(.052f, .62f)
+    else -> dedicatedSwimMouths[itemId] ?: Offset(.055f, .52f)
+}
+
+private val dedicatedSwimMouths = mapOf(
+    "raw_glowfish" to Offset(.058f, .58f),
+    "resonance_carp" to Offset(.052f, .62f),
+    "chime_minnow" to Offset(.05f, .55f),
+    "stellarium_eel" to Offset(.055f, .52f),
+    "frequency_tetra" to Offset(.05f, .51f),
+    "void_ray" to Offset(.09f, .50f),
+    "chronos_guppy" to Offset(.054f, .50f)
+)
+
+private fun DrawScope.drawHookedFish(
+    painter: Painter,
+    center: Offset,
+    length: Float,
+    hook: Offset,
+    pitch: Float,
+    flank: Float,
+    alpha: Float = 1f,
+    lighting: Brush? = null
+) {
+    rotate(pitch, pivot = hook) {
+        scale(flank, 1f, pivot = hook) {
+            scale(-1f, 1f, pivot = center) {
+                translate(center.x - length * .5f, center.y - length * .5f) {
+                    val spriteSize = Size(length, length)
+                    if (lighting == null) {
+                        with(painter) { draw(spriteSize, alpha = alpha) }
+                    } else {
+                        val canvas = drawContext.canvas
+                        canvas.saveLayer(Rect(Offset.Zero, spriteSize), Paint())
+                        try {
+                            with(painter) { draw(spriteSize, alpha = alpha) }
+                            drawRect(lighting, size = spriteSize, blendMode = BlendMode.SrcAtop)
+                        } finally {
+                            canvas.restore()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun fishWaterLight(
+    length: Float,
+    timeSec: Float,
+    position: Offset,
+    depth: Float,
+    biome: FishingWaterBiomeStyle,
+    paintedPool: Boolean
+): Brush {
+    val shade = biome.midWater.copy(alpha = if (paintedPool) 0.12f + depth * 0.42f else 0.08f + depth * 0.32f)
+    val glint = biome.causticTint.copy(alpha = (0.24f - depth * 0.16f) * if (paintedPool) 1f else 0.7f)
+    val lightCenter = 0.50f + sin(timeSec * 1.35f + position.x * 3f - position.y * 2f) * 0.24f
+    return Brush.linearGradient(
+        (lightCenter - 0.18f) to shade,
+        lightCenter to glint,
+        (lightCenter + 0.18f) to shade,
+        start = Offset(0f, length * 0.30f),
+        end = Offset(length, length * 0.70f)
+    )
+}
+
+private fun DrawScope.drawFishWake(
+    samples: List<Offset>,
+    fish: Offset,
+    length: Float,
+    color: Color,
+    depth: Float,
+    effort: Float
+) {
+    val viewport = size
+    for (age in listOf(2, 5)) {
+        val sample = samples.getOrNull(samples.lastIndex - age) ?: continue
+        val prior = Offset(sample.x * viewport.width, sample.y * viewport.height)
+        val travel = fish - prior
+        val distance = travel.getDistance()
+        if (distance < length * 0.045f) continue
+
+        val direction = travel / distance
+        val across = Offset(-direction.y, direction.x)
+        val ageFraction = age / 5f
+        val center = prior - direction * (length * (0.15f + ageFraction * 0.20f))
+        val span = across * (length * (0.10f + ageFraction * 0.13f))
+        val bend = center + direction * (length * 0.16f)
+        val wake = Path().apply {
+            moveTo(center.x - span.x, center.y - span.y)
+            quadraticTo(bend.x, bend.y, center.x + span.x, center.y + span.y)
+        }
+        val strength = (distance / (length * 0.16f)).coerceIn(0f, 1f)
+        val alpha = (0.37f + effort * 0.24f) * (1f - ageFraction * 0.52f) * (1f - depth * 0.65f) * strength
+        drawPath(wake, color.copy(alpha = alpha), style = Stroke(1.4.dp.toPx(), cap = StrokeCap.Round))
     }
 }
 

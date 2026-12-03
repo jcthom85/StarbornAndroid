@@ -2217,6 +2217,56 @@
     "resale_value": 142
   },
   {
+    "id": "ironback_loach",
+    "name": "Ironback Loach",
+    "description": "A plated loach from the mine drain. Beneath the armor is dense, mineral-rich flesh.",
+    "type": "ingredient",
+    "value": 20,
+    "resale_value": 20,
+    "buy_price": 40,
+    "rarity": "common"
+  },
+  {
+    "id": "canopy_fanfin",
+    "name": "Canopy Fanfin",
+    "description": "A tide-pool fish with peach fan fins and delicate, sweet flesh.",
+    "type": "ingredient",
+    "value": 12,
+    "resale_value": 12,
+    "buy_price": 24,
+    "rarity": "common"
+  },
+  {
+    "id": "spire_glassfish",
+    "name": "Spire Glassfish",
+    "description": "Translucent flesh and bright stripes help it vanish in the runoff’s neon reflections.",
+    "type": "ingredient",
+    "value": 22,
+    "resale_value": 22,
+    "buy_price": 44,
+    "rarity": "common"
+  },
+  {
+    "id": "copperback",
+    "name": "Copperback",
+    "description": "A thick fish with warm copper scales. Foundry cooks smoke it with hot peppers.",
+    "type": "ingredient",
+    "value": 26,
+    "resale_value": 26,
+    "buy_price": 52,
+    "rarity": "common"
+  },
+  {
+    "id": "ring_sailfin",
+    "name": "Ring Sailfin",
+    "description": "A long fish with a striped sail that opens as it rides the solarium’s artificial tide.",
+    "type": "ingredient",
+    "value": 32,
+    "resale_value": 32,
+    "buy_price": 64,
+    "rarity": "common"
+  },
+  {
     "id": "old_boot",
     "name": "Old Boot",
     "description": "Waterlogged, sturdy, and probably not edible.",

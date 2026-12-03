@@ -140,9 +140,15 @@ class FishingService(
             if ("ms_master_angler" in sessionStore.state.value.completedMilestones) {
                 reward("ms_master_angler_reward_v2", "six_water_lure", "Master Angler: Six-Water Lure unlocked. An exclusive lure for every fishing water.")
             }
-            val species = journal.flatMap { it.species }.groupBy { it.itemId }
-            if (species.isNotEmpty() && species.values.all { records -> records.any { it.caught } }) {
-                reward("ms_fishing_all_species", "angler_field_medallion", "Complete field collection: Angler's Field Medallion earned. Equip it as an accessory!")
+            val species = journal.flatMap { it.species }
+            val caughtSpecies = species.filter { it.caught }.map { it.itemId }.toSet()
+            if (caughtSpecies.containsAll(anglerFieldMedallionSpecies)) {
+                reward("ms_fishing_all_species", "angler_field_medallion", "Angler's Field Medallion earned. Equip it as an accessory!")
+            }
+            if (species.isNotEmpty() && species.all { it.itemId in caughtSpecies } &&
+                "ms_fishing_complete_catch_log" !in sessionStore.state.value.completedMilestones) {
+                sessionStore.setMilestone("ms_fishing_complete_catch_log")
+                rewards += "Catch Log complete! You recorded every species across all six waters."
             }
         }
         sessionStore?.setInventory(inventoryService.snapshot())
@@ -151,7 +157,7 @@ class FishingService(
             cleanCatchProgress = if (result.cleanCatch && catch?.isNativeFish() == true) sessionStore?.state?.value?.fishingCleanCatchProgress else null,
             cleanCatchThreshold = masteryThreshold,
             displayName = catchDisplayName(result.itemId),
-            uses = craftingService?.usesFor(result.itemId).orEmpty(), rewards = rewards,
+            uses = craftingService?.usesFor(result.itemId, includeUndiscovered = false).orEmpty(), rewards = rewards,
             cleanCatch = result.cleanCatch && catch?.isNativeFish() == true)
     }
 
@@ -258,6 +264,11 @@ class FishingService(
         "chime_minnow" -> "A tiny glass-clear note rings out as you lift it from the water."
         "stellarium_eel" -> "Blind eyes turn toward the vibration of your footsteps."
         "frequency_tetra" -> "Its scales pulse twice, as if answering a distant chord."
+        "ironback_loach" -> "Fine mine silt spills from between its overlapping plates."
+        "canopy_fanfin" -> "Its peach fins catch the canopy light before folding flat."
+        "spire_glassfish" -> "For a moment all you can see are three bright bars hanging in the air."
+        "copperback" -> "Warm droplets hiss off its copper scales."
+        "ring_sailfin" -> "Its tall sail folds as soon as it leaves the artificial tide."
         "void_ray" -> "For a heartbeat, its shadow arrives before the ray does."
         "chronos_guppy" -> "One last ripple follows it a moment too late."
         else -> null

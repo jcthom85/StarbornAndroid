@@ -209,11 +209,11 @@ class CraftingService(
         ).joinToString("\n")
     }
 
-    fun usesFor(itemId: String): List<String> = buildList {
+    fun usesFor(itemId: String, includeUndiscovered: Boolean = true): List<String> = buildList {
         val matchingMeals = cookingRecipes.filter { itemId in it.ingredients }
         val knownMeals = matchingMeals.filter { isRecipeDiscovered(it) }.map { it.name }
-        val hiddenMeals = matchingMeals.size - knownMeals.size
-        if (matchingMeals.isNotEmpty()) {
+        val hiddenMeals = if (includeUndiscovered) matchingMeals.size - knownMeals.size else 0
+        if (knownMeals.isNotEmpty() || hiddenMeals > 0) {
             val shown = knownMeals.take(3).joinToString()
             val overflow = (knownMeals.size - 3).coerceAtLeast(0)
             val moreSuffix = if (overflow > 0) " and more" else ""
@@ -225,8 +225,8 @@ class CraftingService(
         }
         val matchingGear = tinkeringRecipes.filter { itemId in ingredientsFor(it) || itemId in it.tools }
         val knownGear = matchingGear.filter { !it.requiresSchematic || isSchematicLearned(it.id) }.map { it.name }
-        val hiddenGear = matchingGear.size - knownGear.size
-        if (matchingGear.isNotEmpty()) {
+        val hiddenGear = if (includeUndiscovered) matchingGear.size - knownGear.size else 0
+        if (knownGear.isNotEmpty() || hiddenGear > 0) {
             val shown = knownGear.take(3).joinToString()
             val overflow = (knownGear.size - 3).coerceAtLeast(0)
             val moreSuffix = if (overflow > 0) " and more" else ""

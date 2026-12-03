@@ -13,7 +13,7 @@ fun fishingCue(state: FishingUiState): FishingCue = when (state.fishingState) {
     FishingState.REELING -> when {
         state.reelState?.salvage == true -> FishingCue("Bring it ashore", "Hold to retrieve. Release if the line gets tight.")
         (state.reelState?.tension ?: 0f) >= .75f -> FishingCue("The line is tight", "Release the reel and let the line relax.", true)
-        state.reelState?.phase == FishingFightPhase.WARNING -> FishingCue("A surge is coming", "Release now. Let the fish pull.", true)
+        state.reelState?.phase == FishingFightPhase.WARNING -> FishingCue("Surge ahead", "Release now. Let the fish pull.", true)
         state.reelState?.phase == FishingFightPhase.SURGE -> FishingCue("Give it slack", "Keep the reel released until the water settles.", true)
         state.reelState?.phase == FishingFightPhase.PULL -> FishingCue("A steady pull", "Reel gently. Release if the line gets tight.")
         (state.reelState?.staminaRemaining ?: 1f) < .25f -> FishingCue("It's tiring", "Keep a steady rhythm. You're bringing it home.")

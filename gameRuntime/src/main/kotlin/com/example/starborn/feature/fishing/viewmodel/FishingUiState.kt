@@ -65,5 +65,6 @@ data class FishingReelState(
     val phase: FishingFightPhase = FishingFightPhase.CALM,
     val staminaRemaining: Float = 1f,
     val salvage: Boolean = false,
-    val elapsedMs: Long = 0L
+    val elapsedMs: Long = 0L,
+    val fishItemId: String? = null
 )

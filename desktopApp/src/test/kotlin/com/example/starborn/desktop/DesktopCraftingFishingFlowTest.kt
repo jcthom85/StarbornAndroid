@@ -228,6 +228,8 @@ class DesktopCraftingFishingFlowTest {
             compose.onRoot().performKeyInput { keyDown(Key.Spacebar) }
             scope.advanceTimeBy(240); scope.runCurrent(); compose.waitForIdle()
             assertTrue(requireNotNull(runtime.uiState.value.reelState).isReeling)
+            compose.onNodeWithText("WATERS:").assertDoesNotExist()
+            capture("fishing-fight")
             compose.onRoot().performKeyInput { keyUp(Key.Spacebar) }
             scope.advanceTimeBy(FishingFight.TICK_MS); scope.runCurrent(); compose.waitForIdle()
             assertFalse(requireNotNull(runtime.uiState.value.reelState).isReeling)
@@ -251,10 +253,15 @@ class DesktopCraftingFishingFlowTest {
             val result = requireNotNull(runtime.uiState.value.lastCatchResult)
             assertTrue(result.secured)
             assertTrue(services.inventoryService.hasItem(result.itemId, result.quantity))
-            result.uses.forEach { compose.onNodeWithText(it).assertExists() }
+            result.uses.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+            compose.onNodeWithText("Details").assertIsDisplayed()
             capture("fishing-result")
+            compose.onNodeWithText("Details").performClick()
+            result.uses.forEach { compose.onNodeWithText(it).assertExists() }
+            compose.onNodeWithText("undiscovered", substring = true).assertDoesNotExist()
+            compose.onNodeWithText("Close").performClick()
             val before = services.inventoryService.snapshot()
-            compose.onNodeWithTag("fishing-continue-button").performScrollTo().performClick()
+            compose.onNodeWithTag("fishing-continue-button").assertIsDisplayed().performClick()
             scope.runCurrent()
             assertEquals(before, services.inventoryService.snapshot())
         } finally { runtime.close(); services.close(); directory.deleteRecursively() }

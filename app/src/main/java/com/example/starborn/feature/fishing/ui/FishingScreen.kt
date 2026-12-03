@@ -10,13 +10,13 @@ import android.hardware.SensorManager
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +35,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -79,9 +78,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.starborn.R
 import com.example.starborn.domain.fishing.FishingFightPhase
 import com.example.starborn.domain.fishing.FishingJournalEntry
-import com.example.starborn.domain.fishing.FishingRarity
+import com.example.starborn.domain.fishing.localSalvage
 import com.example.starborn.domain.fishing.MinigameResult
-import com.example.starborn.domain.fishing.isNativeFish
+import com.example.starborn.domain.fishing.anglerFieldMedallionSpecies
+import com.example.starborn.domain.model.itemIconAssetPath
 import com.example.starborn.feature.common.ui.StationBackground
 import com.example.starborn.feature.common.ui.StationHeader
 import com.example.starborn.feature.fishing.sensors.HookMotionDetector
@@ -90,6 +90,7 @@ import com.example.starborn.feature.fishing.viewmodel.FishingResultPayload
 import com.example.starborn.feature.fishing.viewmodel.FishingState
 import com.example.starborn.feature.fishing.viewmodel.FishingUiState
 import com.example.starborn.feature.fishing.viewmodel.FishingViewModel
+import com.example.starborn.ui.background.rememberCachedAssetPainterOrNull
 import com.example.starborn.ui.background.rememberRoomBackgroundPainter
 import com.example.starborn.ui.vfx.WeatherOverlay
 import kotlinx.coroutines.flow.collectLatest
@@ -161,7 +162,7 @@ fun FishingScreen(
         viewModel.events.collectLatest { event ->
             val cue = when (event) {
                 FishingEvent.Cast -> "fishing_cast"
-                FishingEvent.Nibble -> "fishing_splash"
+                FishingEvent.Nibble, FishingEvent.SurfaceSplash -> "fishing_splash"
                 FishingEvent.Bite -> "fishing_bite"
                 FishingEvent.Warning -> "fishing_warning"
                 FishingEvent.LineSnap -> "fishing_snap"
@@ -174,6 +175,7 @@ fun FishingScreen(
                 FishingEvent.Nibble -> haptics.nibble()
                 FishingEvent.Bite -> haptics.bite()
                 FishingEvent.Warning -> haptics.warning()
+                FishingEvent.SurfaceSplash -> Unit
                 FishingEvent.LineSnap -> haptics.lineSnap()
                 FishingEvent.CatchSuccess -> haptics.catchSuccess()
             }
@@ -255,14 +257,6 @@ fun FishingScreen(
                     largeTouchTargets = largeTouchTargets
                 )
 
-                // Compact 1-line "In these waters" species discovery strip (always fixed height)
-                CompactZoneSpeciesBar(
-                    zone = zone,
-                    journal = uiState.journal,
-                    itemDisplayName = viewModel::catchDisplayName,
-                    highContrastMode = highContrastMode
-                )
-
                 // Center Water Viewport: constant weight(1f) so the water never jumps or shifts size
                 Surface(
                     tonalElevation = 4.dp,
@@ -283,7 +277,11 @@ fun FishingScreen(
                             state = uiState,
                             onHook = viewModel::onHookButtonPressed,
                             showHeaderText = uiState.fishingState != FishingState.RESULT,
-                            showTelemetryFooter = uiState.fishingState == FishingState.REELING
+                            showTelemetryFooter = uiState.fishingState == FishingState.REELING,
+                            fishPainter = rememberCachedAssetPainterOrNull(
+                                fishingFishSpritePath(uiState.reelState?.fishItemId)
+                            ),
+                            waterBackdrop = rememberCachedAssetPainterOrNull(fishingWaterBackdropPath(zone?.id))
                         )
 
                         // Minimal Floating Catch / Miss Card over the lower water on RESULT
@@ -354,7 +352,7 @@ fun FishingScreen(
                     items = uiState.availableLures,
                     selectedId = uiState.selectedLure?.id,
                     itemTitle = { it.name },
-                    itemSubtitle = { it.catchSummary(uiState.currentZone, viewModel::catchDisplayName) },
+                    itemSubtitle = { it.catchSummary(uiState.currentZone, uiState.journal, viewModel::catchDisplayName) },
                     itemDescription = { it.description },
                     onSelect = {
                         viewModel.selectLure(it)
@@ -365,6 +363,8 @@ fun FishingScreen(
                 )
                 FishingModalSheet.LOG -> CatchLogModal(
                     entries = uiState.journal,
+                    localZoneId = zone?.id,
+                    localSalvage = zone?.localSalvage(viewModel::catchDisplayName),
                     onDismiss = { activeModal = FishingModalSheet.NONE }
                 )
                 FishingModalSheet.CATCH_DETAILS -> CatchDetailsModal(
@@ -398,80 +398,6 @@ fun FishingRoute(
         onFishingCue = onFishingCue,
         onCatchResult = onCatchResult
     )
-}
-
-@Composable
-private fun CompactZoneSpeciesBar(
-    zone: com.example.starborn.domain.fishing.FishingZone?,
-    journal: List<FishingJournalEntry>,
-    itemDisplayName: (String) -> String,
-    highContrastMode: Boolean
-) {
-    val zoneJournal = remember(zone?.id, journal) {
-        journal.firstOrNull { it.zoneId == zone?.id }?.species?.associateBy { it.itemId }.orEmpty()
-    }
-    val catches = zone?.catches.orEmpty()
-    if (catches.isEmpty()) return
-
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = if (highContrastMode) Color(0xFF0A1320) else FishingInk.copy(alpha = 0.76f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 7.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Waters:",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
-                color = FishingGold
-            )
-            catches.forEach { catchDef ->
-                val record = zoneJournal[catchDef.itemId]
-                val isNative = catchDef.isNativeFish()
-                val isDiscovered = !isNative || record?.caught == true
-                val fishName = if (isDiscovered) {
-                    itemDisplayName(catchDef.itemId).ifBlank {
-                        catchDef.itemId.replace('_', ' ').split(' ').joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
-                    }
-                } else {
-                    "???"
-                }
-                val statusGlyph = when {
-                    !isNative -> "◇"
-                    record?.clean == true -> "★"
-                    record?.caught == true -> "✓"
-                    else -> "•"
-                }
-                val rarityColor = when (catchDef.rarity) {
-                    FishingRarity.COMMON -> Color(0xFFB0BEC5)
-                    FishingRarity.UNCOMMON -> Color(0xFF81C784)
-                    FishingRarity.RARE -> Color(0xFF64B5F6)
-                    FishingRarity.EPIC -> Color(0xFFCE93D8)
-                    FishingRarity.EXOTIC -> Color(0xFFFFD54F)
-                    else -> Color(0xFF90A4AE)
-                }
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFF102730),
-                    border = BorderStroke(0.5.dp, rarityColor.copy(alpha = 0.35f))
-                ) {
-                    Text(
-                        text = "$statusGlyph $fishName",
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
-                        color = if (isDiscovered) FishingMist else FishingMist.copy(alpha = 0.6f),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
-                }
-            }
-        }
-    }
 }
 
 /**
@@ -746,6 +672,7 @@ private fun FixedBottomFishingDock(
                             ) {
                                 Text(
                                     text = when {
+                                        isUrgent -> "Give it slack"
                                         isReeling && reelState?.salvage == true -> "Retrieving..."
                                         isReeling -> "Reeling..."
                                         reelState?.salvage == true -> "Hold to Retrieve"
@@ -757,7 +684,7 @@ private fun FixedBottomFishingDock(
                                 )
                                 Text(
                                     text = when {
-                                        isUrgent -> "Release thumb to give slack!"
+                                        isUrgent -> "Let the fish pull"
                                         isReeling -> "Distance ${(progress * 100).toInt()}% · Keep tension safe"
                                         else -> "Hold anywhere on this drum"
                                     },
@@ -932,73 +859,19 @@ private fun CompactCatchOverlayCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "${catch.quantity} × ${catch.displayName.ifBlank { catch.itemId.replace('_', ' ') }}",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = FishingMist,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (catch.cleanCatch) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFF1F4742),
-                            border = BorderStroke(1.dp, FishingGold.copy(alpha = 0.65f))
-                        ) {
-                            Text(
-                                text = "★ Clean",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = FishingGold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                    catch.rarity?.let { rarity ->
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFF15313B),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f))
-                        ) {
-                            Text(
-                                text = rarity.name,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = FishingMist,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = catch.rewards.firstOrNull() ?: "Added to inventory",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = if (catch.rewards.isNotEmpty()) FishingGold else FishingMist.copy(alpha = 0.72f),
-                        modifier = Modifier.weight(1f)
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Info,
-                            contentDescription = null,
-                            tint = FishingGold,
-                            modifier = Modifier.size(14.dp)
-                        )
+                    CatchPortrait(catch.itemId, Modifier.size(58.dp))
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "Details ›",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = FishingGold
+                            text = "${catch.quantity} × ${catch.displayName.ifBlank { catch.itemId.replace('_', ' ') }}",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = FishingMist
                         )
+                        if (catch.cleanCatch) {
+                            Text("Clean catch", style = MaterialTheme.typography.labelMedium, color = FishingGold)
+                        }
                     }
+                    Text("Details ›", style = MaterialTheme.typography.labelMedium, color = FishingGold)
                 }
             } else {
                 Text(
@@ -1146,10 +1019,12 @@ private fun CatchDetailsModal(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    CatchPortrait(catch.itemId, Modifier.size(60.dp))
                     Text(
+                        modifier = Modifier.weight(1f),
                         text = catch.displayName.ifBlank { catch.itemId.replace('_', ' ') },
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
@@ -1196,6 +1071,8 @@ private fun CatchDetailsModal(
 @Composable
 private fun CatchLogModal(
     entries: List<FishingJournalEntry>,
+    localZoneId: String?,
+    localSalvage: String?,
     onDismiss: () -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -1227,20 +1104,31 @@ private fun CatchLogModal(
                         Text("Close", color = FishingMist)
                     }
                 }
-                FishingJournal(entries = entries, initiallyExpanded = true)
+                FishingJournal(
+                    entries = entries,
+                    initiallyExpanded = true,
+                    localZoneId = localZoneId,
+                    localSalvage = localSalvage
+                )
             }
         }
     }
 }
 
 @Composable
-fun FishingJournal(entries: List<FishingJournalEntry>, initiallyExpanded: Boolean = false) {
+fun FishingJournal(
+    entries: List<FishingJournalEntry>,
+    initiallyExpanded: Boolean = false,
+    localZoneId: String? = null,
+    localSalvage: String? = null
+) {
     var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initiallyExpanded) }
     val waters = entries.count { entry -> entry.species.any { it.caught } }
     val cleanWaters = entries.count { entry -> entry.species.any { it.clean } }
     val species = entries.flatMap { it.species }.groupBy { it.itemId }
     val caughtSpecies = species.values.count { records -> records.any { it.caught } }
     val cleanSpecies = species.values.count { records -> records.any { it.clean } }
+    val medallionSpecies = anglerFieldMedallionSpecies.count { id -> species[id]?.any { it.caught } == true }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(
@@ -1253,21 +1141,36 @@ fun FishingJournal(entries: List<FishingJournalEntry>, initiallyExpanded: Boolea
             Text("First clean species: Glimmer Lure · ${cleanSpecies.coerceAtMost(1)}/1", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
             Text("Three clean species: Ghost-Signal Lure · ${cleanSpecies.coerceAtMost(3)}/3", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
             Text("Master Angler: fish in every water for the exclusive Six-Water Lure · $waters/${entries.size}", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
-            Text("Every species: Angler's Field Medallion (Accessory) · $caughtSpecies/${species.size}", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
+            Text("Field collection: Angler's Field Medallion · $medallionSpecies/${anglerFieldMedallionSpecies.size}", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
+            Text("Complete Catch Log · $caughtSpecies/${species.size} species", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
             Text("Clean-Water Angler: a clean catch in every water (2-catch mastery) · $cleanWaters/${entries.size}", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
-            entries.forEach { entry ->
+            entries.sortedBy { it.zoneId != localZoneId }.forEach { entry ->
                 val caught = entry.species.count { it.caught }
                 Text("${entry.name} · $caught/${entry.species.size}", fontWeight = FontWeight.Bold, color = FishingGold)
                 entry.species.forEach { record ->
-                    Text(
-                        if (record.caught) "${record.name}${if (record.clean) " · Clean catch" else " · Caught"}"
-                        else "Undiscovered species",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = FishingMist
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (record.caught) CatchPortrait(record.itemId, Modifier.size(32.dp))
+                        Text(
+                            if (record.caught) "${record.name}${if (record.clean) " · Clean catch" else " · Caught"}"
+                            else "Undiscovered species",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = FishingMist
+                        )
+                    }
+                }
+                if (entry.zoneId == localZoneId && localSalvage != null) {
+                    Text("Salvage here · $localSalvage", style = MaterialTheme.typography.bodySmall, color = FishingMist)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CatchPortrait(itemId: String, modifier: Modifier) {
+    val painter = rememberCachedAssetPainterOrNull(itemIconAssetPath(itemId))
+    Box(modifier, contentAlignment = Alignment.Center) {
+        if (painter != null) Image(painter, contentDescription = null, modifier = Modifier.fillMaxSize())
     }
 }
 
