@@ -1277,6 +1277,30 @@ class OpeningCombatRuntimeTest {
         } finally { vm.viewModelScope.cancel(); dispatcher.scheduler.runCurrent() }
     }
 
+    @Test fun equippedGearModsReachTheCombatantFromARealLoadout() {
+        val weapon = "nova_shift_breaker"
+        val armor = "nova_flux_liner"
+        val inventory = listOf(weapon, armor, "cryo_bypass", "relic_mod_graviton_matrix", "astral_weave_mod", "catalytic_trigger")
+            .associateWith { 1 }
+        val store = GameSessionStore().apply {
+            restore(GameSessionState(
+                worldId = "world_1", roomId = "workshop_yard", playerId = "nova", partyMembers = listOf("nova"),
+                equippedWeapons = mapOf("nova" to weapon), equippedArmors = mapOf("nova" to armor),
+                equippedItems = mapOf("nova:weapon_mod1" to "cryo_bypass", "nova:weapon_mod2" to "catalytic_trigger",
+                    "nova:armor_mod1" to "relic_mod_graviton_matrix", "nova:armor_mod2" to "astral_weave_mod"),
+                completedMilestones = setOf("ms_w1_mq01_complete", "ms_w1_mq03_complete", "ms_w2_mq03_complete", "ms_w3_mq12_complete"),
+                inventory = inventory
+            ))
+        }
+        val combat = createCombat(store)
+        try {
+            val nova = requireNotNull(combat.combatState).combatants.getValue("nova").combatant
+            assertEquals("shock", nova.weapon?.attack?.element)
+            assertEquals(setOf(ModPassives.CRYO_BYPASS, ModPassives.CATALYTIC_TRIGGER, ModPassives.GRAVITON_MATRIX, ModPassives.ASTRAL_WEAVE),
+                nova.modPassives.keys)
+        } finally { combat.viewModelScope.cancel() }
+    }
+
     private fun createCombat(initialSession: GameSessionStore? = null,
                              enemyIds: List<String> = listOf("faulted_loader"),
                              random: CombatRandom = DefaultCombatRandom,

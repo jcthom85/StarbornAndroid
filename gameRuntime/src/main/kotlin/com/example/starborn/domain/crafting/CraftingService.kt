@@ -161,7 +161,13 @@ class CraftingService(
                 val afterEffects = ModEquipmentRules.weaponEffects(weapon, owner, projected.equippedItems, catalog)
                 val isWeaponSlot = blocked == null && slot in ModEquipmentRules.weaponSlots
                 val weaponChanged = beforeEffects != afterEffects
-                val effectLines = if (isWeaponSlot || weaponChanged) weaponEffectLines(beforeEffects, afterEffects) else emptyList()
+                val effectLines = buildList {
+                    if (isWeaponSlot || weaponChanged) addAll(weaponEffectLines(beforeEffects, afterEffects))
+                    if (blocked == null) {
+                        previous?.equipment?.passiveText?.takeIf { previousId != item.id }?.let { add("Loses ${previous.name} · $it") }
+                        equipment.passiveText?.let { add("${item.name} · $it") }
+                    }
+                }
                 val overrideNotes = if (isWeaponSlot) buildList {
                     val elementSource = afterEffects.element?.source
                     if (!equipment.attackElement.isNullOrBlank() && elementSource != null && elementSource.slot != slot) {

@@ -1977,6 +1977,34 @@
     }
   },
   {
+    "id": "cryo_bypass",
+    "name": "Cryo Bypass",
+    "description": "An insulated switch that cuts elemental infusion when it detects brittle armor.",
+    "type": "mod",
+    "value": 260,
+    "buy_price": 520,
+    "rarity": "rare",
+    "equipment": {
+      "slot": "mod",
+      "passive_id": "cryo_bypass",
+      "passive_text": "Against Brittle enemies, skills that would be Physical with a neutral weapon stay Physical."
+    }
+  },
+  {
+    "id": "catalytic_trigger",
+    "name": "Catalytic Trigger",
+    "description": "A trigger circuit tuned to detonate several ongoing damage effects at once.",
+    "type": "mod",
+    "value": 420,
+    "buy_price": 840,
+    "rarity": "exotic",
+    "equipment": {
+      "slot": "mod",
+      "passive_id": "catalytic_trigger",
+      "passive_text": "Once per battle, a damaging crit immediately triggers one extra HP damage tick from each damage-over-time effect already on the target."
+    }
+  },
+  {
     "id": "ergonomic_grip",
     "name": "Ergonomic Grip",
     "description": "A fitted grip that steadies aim and helps land critical hits.",
@@ -2888,6 +2916,8 @@
     "rarity": "exotic",
     "equipment": {
       "slot": "mod",
+      "passive_id": "graviton_matrix",
+      "passive_text": "Once per battle, store up to 50 damage prevented by your Guard. Your next damaging single-target Physical attack adds that much Stability damage.",
       "hp_bonus": 55,
       "stat_mods": {
         "vitality": 6,
@@ -3703,6 +3733,8 @@
     "rarity": "legendary",
     "equipment": {
       "slot": "mod",
+      "passive_id": "astral_weave",
+      "passive_text": "Once per battle, when a Shield you grant to another ally reduces a hit, that ally gains 1 Momentum.",
       "stat_mods": {
         "agility": 8,
         "focus": 8

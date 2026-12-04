@@ -17,9 +17,9 @@ object CombatElements {
 
     fun label(element: String): String = element.replaceFirstChar { it.uppercase() }
 
-    fun forSkill(skill: Skill?, weaponElement: String?): String {
+    fun forSkill(skill: Skill?, weaponElement: String?, preservePhysical: Boolean = false): String {
         val authored = skill?.combatTags?.firstNotNullOfOrNull(::normalize)
-        return authored?.takeUnless { it == PHYSICAL } ?: normalize(weaponElement) ?: PHYSICAL
+        return authored?.takeUnless { it == PHYSICAL } ?: normalize(weaponElement).takeUnless { preservePhysical } ?: PHYSICAL
     }
 
     fun isHealing(skill: Skill): Boolean {
@@ -38,9 +38,15 @@ object CombatElements {
         return label(element) + if (inheritsWeaponElement(skill, weaponElement)) " damage · Weapon element" else " damage"
     }
 
-    fun brittleHint(skill: Skill, weaponElement: String?, brittleEnemy: Boolean): String? = when {
+    fun brittleHint(
+        skill: Skill,
+        weaponElement: String?,
+        brittleEnemy: Boolean,
+        cryoBypass: Boolean = false
+    ): String? = when {
         skill.statusApplications.orEmpty().any { it.equals("brittle", true) } ->
             "Brittle · Target takes +50% Physical damage"
+        cryoBypass && inheritsWeaponElement(skill, weaponElement) -> "Cryo Bypass · Physical vs. Brittle (+50% damage)"
         !brittleEnemy || skillLabel(skill, weaponElement) == null -> null
         forSkill(skill, weaponElement) == PHYSICAL -> "+50% damage against Brittle targets"
         else -> "Brittle rewards Physical hits"

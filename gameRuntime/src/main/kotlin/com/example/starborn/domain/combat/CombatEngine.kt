@@ -78,7 +78,8 @@ class CombatEngine(
         brokenBonus: Boolean = false,
         momentumSpent: Int = 0,
         stabilityBaseAmount: Int? = null,
-        stabilityMultiplier: Double = 1.0
+        stabilityMultiplier: Double = 1.0,
+        bonusStabilityDamage: Int = 0
     ): CombatState {
         val targetState = state.combatants[targetId] ?: return state
         val tier = resolveAffinityTier(targetState, element)
@@ -110,7 +111,8 @@ class CombatEngine(
             isVantage -> (stabilityBase * 1.5 * stabilityMultiplier).roundToInt()
             else -> (stabilityBase * stabilityMultiplier).roundToInt()
         }
-        var newStability = targetState.stability - stabilityDamage
+        val bonus = if (stabilityProtected) 0 else bonusStabilityDamage
+        var newStability = targetState.stability - stabilityDamage - bonus
         var breakTurns = targetState.breakTurns
 
         if (newStability <= 0) {
@@ -254,13 +256,15 @@ class CombatEngine(
             val existing = updatedStatuses[index]
             existing.copy(
                 remainingTurns = max(existing.remainingTurns, resolvedDuration),
-                stacks = existing.stacks + stacks
+                stacks = existing.stacks + stacks,
+                sourceId = if (canonicalId == "shield") sourceId else existing.sourceId
             )
         } else {
             StatusEffect(
                 id = canonicalId,
                 remainingTurns = resolvedDuration,
-                stacks = stacks.coerceAtLeast(1)
+                stacks = stacks.coerceAtLeast(1),
+                sourceId = sourceId.takeIf { canonicalId == "shield" }
             )
         }
         if (index >= 0) {
@@ -377,10 +381,20 @@ class CombatEngine(
         return if (expiredLogs.isEmpty()) working else working.copy(log = working.log + expiredLogs)
     }
 
+    internal fun dealsDamageOnTick(status: StatusEffect): Boolean =
+        statusRegistry.definition(status.id)?.tick?.mode.equals("damage", ignoreCase = true)
+
+    internal fun applyBonusDamageTicks(state: CombatState, targetId: String, statuses: List<StatusEffect>): CombatState =
+        statuses.fold(state) { working, status ->
+            if (working.combatants[targetId]?.isAlive == true) applyStatusTick(working, targetId, status, bonus = true)
+            else working
+        }
+
     private fun applyStatusTick(
         state: CombatState,
         combatantId: String,
-        status: StatusEffect
+        status: StatusEffect,
+        bonus: Boolean = false
     ): CombatState {
         val current = state.combatants[combatantId] ?: return state
         if (status.id == com.example.starborn.domain.leveling.CrewBuildPrototype.AFTERCARE_STATUS) {
@@ -409,7 +423,8 @@ class CombatEngine(
                 attackerId = STATUS_SOURCE_PREFIX + status.id,
                 targetId = combatantId,
                 amount = amount,
-                element = tick.element
+                element = tick.element,
+                stabilityBaseAmount = if (bonus) 0 else null
             )
             "heal" -> applyHeal(
                 state = state,

@@ -4,7 +4,7 @@ import com.example.starborn.debug.DebugFixture
 import com.example.starborn.debug.DebugTestProcedure
 import com.example.starborn.domain.leveling.CrewBuildPrototype
 
-/** Full-party builds use recorded campaign progression, never maximum-level debug inventory. */
+/** Full-party builds start from recorded campaign progression. */
 object CrewBuildScenarios {
     val all = listOf(
         DebugScenario(CrewBuildPrototype.SCENARIO, "Crew Builds / Fresh opening",
@@ -19,12 +19,14 @@ object CrewBuildScenarios {
         Triple("middle", "Middle campaign / 36 AP", "World 5: The Void"),
         Triple("late", "Late campaign / 44 AP", "World 6: The Source")).map { (id, title, world) ->
         DebugScenario("crew_build_$id", "Crew Builds / $title",
-            "All four crew, recorded campaign gear/levels/resources, unspent AP, and free build resets.",
+            if (id == "late") "All four crew, 44 unspent AP, and four prototype gear mods in the pack."
+            else "All four crew, recorded campaign gear/levels/resources, unspent AP, and free build resets.",
             DebugScenarioCategory.SYSTEM, DebugScenarioDestination.EXPLORATION, world,
             DebugTestProcedure(DebugFixture.OPENING,
                 "Verified campaign save after World ${when (id) { "early" -> 3; "middle" -> 4; else -> 5 }}. Proposed quest/recruitment AP is reconstructed from completed sources; only logged test purchases are refunded.",
                 listOf("Open Party and allocate shared AP across the four crew.", "Test a focused or mixed build against the next encounters.",
-                    "Save before fighting. Reset a character build to refund its recorded AP and compare another approach."),
+                    "Save before fighting. Reset a character build to refund its recorded AP and compare another approach.") +
+                    if (id == "late") listOf("Try Cryo Bypass, Catalytic Trigger, Graviton Inertia Matrix, and Astral Weave from the pack.") else emptyList(),
                 listOf("Skills, receipts, free core abilities and unspent AP survive save/load.",
                     "Fourth nodes require Foundry completion; the early checkpoint keeps that gate locked."),
                 setOf("skill_trees:nova", "skill_trees:zeke", "skill_trees:orion", "skill_trees:gh0st"),

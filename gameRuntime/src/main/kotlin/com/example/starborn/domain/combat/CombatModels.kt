@@ -15,7 +15,8 @@ data class Combatant(
     val talents: Set<String> = emptySet(),
     val accessoryPassiveId: String? = null,
     val accessoryName: String? = null,
-    val ccRecoveryGrace: Boolean = false
+    val ccRecoveryGrace: Boolean = false,
+    val modPassives: Map<String, String> = emptyMap()
 )
 
 enum class CombatSide {

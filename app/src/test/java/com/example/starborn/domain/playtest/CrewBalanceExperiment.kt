@@ -121,6 +121,34 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
         assertTrue(chains.none { it["outcome"] == "timeout" || it["rejectedCommands"] != 0 })
         assertTrue("Unresolved bounded battles; inspect results before interpreting balance", rows.none { it["outcome"] == "timeout" })
         assertTrue("Rejected player commands invalidate a comparison", rows.all { it["rejectedCommands"] == 0 })
+        if (System.getenv("CREW_BALANCE_COMPARE_PROTOTYPE") == "1") {
+            comparePrototypeGear(prepared.getValue("late"), seeds)
+        }
+    }
+
+    private fun comparePrototypeGear(snapshot: GameSessionState, seeds: List<Int>) {
+        val mods = mapOf(
+            "nova:weapon_mod1" to "cryo_bypass",
+            "zeke:armor_mod1" to "relic_mod_graviton_matrix",
+            "orion:armor_mod1" to "astral_weave_mod",
+            "gh0st:weapon_mod1" to "catalytic_trigger"
+        )
+        val items = mods.values.toSet() + "nova_shift_breaker"
+        check(items.all { (snapshot.inventory[it] ?: 0) > 0 })
+        val equipped = snapshot.copy(
+            equippedItems = snapshot.equippedItems + mods,
+            equippedWeapons = snapshot.equippedWeapons + ("nova" to "nova_shift_breaker")
+        )
+        val rows = scenes.filter { it.checkpoint == "late" }.flatMap { scene ->
+            seeds.flatMap { seed ->
+                listOf(false, true).map { enabled ->
+                    fight(equipped, scene, "protection", seed, "tactical",
+                        if (enabled) "effects-on" else "effects-off", prototypeEffects = enabled)
+                }
+            }
+        }
+        assertTrue(rows.none { it["outcome"] == "timeout" || it["rejectedCommands"] != 0 })
+        File(output, "prototype-pairs.json").writeText(MoshiProvider.instance.adapter(List::class.java).indent("  ").toJson(rows))
     }
 
     private fun allocate(snapshot: GameSessionState, build: String): GameSessionState {
@@ -151,13 +179,19 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
 
     private fun fight(snapshot: GameSessionState, scene: Scene, build: String, seed: Int, policy: String,
                       start: String, writeTrace: Boolean = true, allocateBuild: Boolean = true,
+                      prototypeEffects: Boolean? = null,
                       onComplete: (GameSessionState) -> Unit = {}): Map<String, Any> {
         val initial = (if (allocateBuild) allocate(snapshot, build) else snapshot).copy(roomId = scene.room, pendingBattleJson = "", battleCheckpoint = null)
         val session = GameSessionStore().apply { restore(initial) }
-        val inventory = InventoryService(catalog).apply { loadItems(); restore(initial.inventory) }
+        val encounterCatalog = if (prototypeEffects == false) object : ItemCatalog by catalog {
+            override fun findItem(idOrAlias: String): Item? = catalog.findItem(idOrAlias)?.let { item ->
+                if (item.equipment?.slot == "mod") item.copy(equipment = item.equipment?.copy(passiveId = null)) else item
+            }
+        } else catalog
+        val inventory = InventoryService(encounterCatalog).apply { loadItems(); restore(initial.inventory) }
         val registry = StatusRegistry(assets.loadStatuses())
         val vm = CombatController(assets, CombatEngine(statusRegistry = registry, random = kotlin.random.Random(seed)), registry,
-            session, inventory, catalog, LevelingManager(requireNotNull(assets.loadLevelingData())),
+            session, inventory, encounterCatalog, LevelingManager(requireNotNull(assets.loadLevelingData())),
             requireNotNull(assets.loadProgressionData()), AudioRouter(AudioBindings()), themes,
             EnvironmentThemeManager(themes), EncounterCoordinator(), scene.enemies,
             tutorialsEnabled = false, elapsedRealtime = { dispatcher.scheduler.currentTime }, random = SeededCombatRandom(seed),
@@ -186,7 +220,7 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
                 initial.partyMembers.forEach(vm::selectReadyPlayer)
                 val actorId = vm.awaitingAction.value ?: continue
                 val logSize = current.log.size
-                command(vm, current, actorId, policy)
+                command(vm, current, actorId, policy, prototypeComparison = prototypeEffects != null)
                 dispatcher.scheduler.runCurrent()
                 commands++
                 // Basics can commit after the lunge callback; allow that before measuring rejection.
@@ -213,7 +247,8 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
                 "skillsUsed" to skills.filter { it.actorId in initial.partyMembers }.groupingBy { it.skillId }.eachCount(),
                 "purchases" to initial.purchasedSkillNodes, "startHp" to beginning.combatants.filterKeys { it in initial.partyMembers }.mapValues { it.value.hp },
                 "endHp" to end.combatants.filterKeys { it in initial.partyMembers }.mapValues { it.value.hp },
-                "observedBreaks" to broken, "commands" to commands, "rejectedCommands" to rejected)
+                "observedBreaks" to broken, "commands" to commands, "rejectedCommands" to rejected,
+                "passives" to end.log.filterIsInstance<CombatLogEntry.PassiveTriggered>().groupingBy { it.label }.eachCount())
             if (writeTrace) {
                 val name = "${scene.checkpoint}-$start-${scene.room}-$build-$seed-$policy"
                 File(output, "$name.txt").writeText("$row\n\nInitial combatants:\n${beginning.combatants}\n\n${end.log.joinToString("\n")}\n")
@@ -223,7 +258,7 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
         } finally { vm.close(); dispatcher.scheduler.runCurrent() }
     }
 
-    private fun command(vm: CombatController, state: CombatState, actorId: String, policy: String) {
+    private fun command(vm: CombatController, state: CombatState, actorId: String, policy: String, prototypeComparison: Boolean) {
         val allies = state.combatants.values.filter { it.combatant.side == CombatSide.PLAYER && it.isAlive }
         val enemies = state.combatants.values.filter { it.combatant.side == CombatSide.ENEMY && it.isAlive }
         val actor = state.combatants.getValue(actorId)
@@ -234,6 +269,16 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
             val skill = available.firstOrNull { it.id == id } ?: return false
             vm.useSkill(skill, targets)
             return true
+        }
+        if (prototypeComparison) {
+            if (actorId == "zeke" && state.log.none { it is CombatLogEntry.ActionQueued && it.action == CombatAction.Defend(actorId) }) {
+                vm.guard()
+                return
+            }
+            if (actorId == "orion" && state.log.none { it is CombatLogEntry.ActionQueued && (it.action as? CombatAction.SkillUse)?.skillId == Crew.PATCH_SKILL }) {
+                val recipient = allies.filter { it.combatant.id != actorId }.minByOrNull { it.hp }
+                if (recipient != null && cast(Crew.PATCH_SKILL, listOf(recipient.combatant.id))) return
+            }
         }
         val groupMissing = allies.sumOf { it.combatant.stats.maxHp - it.hp }
         if (actorId == "nova" && allies.count { it.hp < it.combatant.stats.maxHp * .75 } >= 2 &&

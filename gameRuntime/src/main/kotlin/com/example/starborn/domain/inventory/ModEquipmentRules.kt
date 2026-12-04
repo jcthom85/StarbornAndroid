@@ -78,6 +78,8 @@ object ModEquipmentRules {
     val slots = listOf("weapon_mod1", "weapon_mod2", "armor_mod1", "armor_mod2")
     private val explicitWeaponOnlyModIds = setOf(
         "ergonomic_grip",
+        "cryo_bypass",
+        "catalytic_trigger",
         "thermite_core_mod",
         "magma_induction_core_mod"
     )

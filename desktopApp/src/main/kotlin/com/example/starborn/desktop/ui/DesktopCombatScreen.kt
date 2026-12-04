@@ -901,7 +901,7 @@ private fun DesktopCombatContent(
                                                     style = MaterialTheme.typography.labelMedium)
                                                 onHit?.let { Text("Weapon on hit · $it", style = MaterialTheme.typography.labelSmall) }
                                             }
-                                            CombatElements.brittleHint(skill, weaponElement, runtime.hasBrittleEnemy())?.let {
+                                            CombatElements.brittleHint(skill, weaponElement, runtime.hasBrittleEnemy(), runtime.hasCryoBypass(requireNotNull(actorId)))?.let {
                                                 Text(it, color = Color(0xFFFFBB55), style = MaterialTheme.typography.labelSmall)
                                             }
                                             runtime.skillUnavailableReason(requireNotNull(actorId), skill)?.takeUnless { it == "On cooldown" }?.let { reason ->

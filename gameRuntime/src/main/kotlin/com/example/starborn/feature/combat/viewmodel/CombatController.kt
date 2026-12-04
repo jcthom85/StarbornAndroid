@@ -15,6 +15,7 @@ import com.example.starborn.domain.combat.TurnSlot
 import com.example.starborn.domain.combat.CombatActionProcessor
 import com.example.starborn.domain.combat.CombatAiWeights
 import com.example.starborn.domain.combat.CombatElements
+import com.example.starborn.domain.combat.ModPassives
 import com.example.starborn.domain.combat.PartyCombatStats
 import com.example.starborn.domain.inventory.ModEquipmentRules
 import com.example.starborn.domain.combat.CombatEngine
@@ -1258,6 +1259,9 @@ class CombatController(
         }
         return element to status
     }
+
+    fun hasCryoBypass(actorId: String): Boolean =
+        ModPassives.CRYO_BYPASS in _state.value?.combatants?.get(actorId)?.combatant?.modPassives.orEmpty()
 
     fun hasBrittleEnemy(): Boolean = _state.value?.combatants?.values.orEmpty().any { target ->
         target.combatant.side == CombatSide.ENEMY && target.hp > 0 && target.statusEffects.any { it.id == "brittle" }
@@ -3205,6 +3209,14 @@ class CombatController(
     ): Combatant {
         val session = sessionStore.state.value
         val loadout = session.copy(equippedItems = equippedItems, equippedWeapons = equippedWeapons, equippedArmors = equippedArmors)
+        val passives = ModEquipmentRules.slots.mapNotNull { slot ->
+            val weaponSlot = slot in ModEquipmentRules.weaponSlots
+            val baseGear = if (weaponSlot) equippedWeapons else equippedArmors
+            if (baseGear[id].isNullOrBlank()) return@mapNotNull null
+            val mod = equippedItemId(id, slot, equippedItems)?.let(itemCatalog::findItem) ?: return@mapNotNull null
+            if (ModEquipmentRules.slotCompatibilityError(slot, mod) != null) return@mapNotNull null
+            mod.equipment?.passiveId?.let { it to mod.name }
+        }.toMap()
         return Combatant(
             id = id,
             name = name,
@@ -3221,7 +3233,8 @@ class CombatController(
             talents = com.example.starborn.domain.leveling.CrewBuildPrototype.ownedTalents(session, id),
             accessoryPassiveId = equippedItemId(id, "accessory", equippedItems)?.let(itemCatalog::findItem)?.equipment?.passiveId,
             accessoryName = equippedItemId(id, "accessory", equippedItems)?.let(itemCatalog::findItem)?.name,
-            brokenTurns = 1
+            brokenTurns = 1,
+            modPassives = passives
         )
     }
 

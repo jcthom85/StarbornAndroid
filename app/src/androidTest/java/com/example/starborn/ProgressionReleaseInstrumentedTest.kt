@@ -20,7 +20,7 @@ class ProgressionReleaseInstrumentedTest {
         val context = IsolatedProgressionContext(ApplicationProvider.getApplicationContext<Context>())
         lateinit var services: AppServices
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.runOnMainSync { services = AppServices(context) }
+        instrumentation.runOnMainSync { services = AppServices(context, isTestSession = true) }
         val rooms = services.worldDataSource.loadRooms().map { it.id }.toSet()
         val hubs = services.worldDataSource.loadHubs().map { it.id }.toSet()
         val failures = mutableListOf<String>()
@@ -29,6 +29,11 @@ class ProgressionReleaseInstrumentedTest {
                 try {
                     check(services.startDebugScenario(scenario.id)) { "launcher returned false" }
                     val state = services.sessionStore.state.value
+                    if (scenario.id == "crew_build_late") {
+                        for (id in listOf("cryo_bypass", "catalytic_trigger", "relic_mod_graviton_matrix", "astral_weave_mod")) {
+                            check((state.inventory[id] ?: 0) > 0) { "missing prototype gear $id" }
+                        }
+                    }
                     check(state.roomId == null || state.roomId in rooms) { "bad room ${state.roomId}" }
                     check(state.hubId in hubs) { "bad hub ${state.hubId}" }
                     state.questStageById.forEach { (quest, stage) ->

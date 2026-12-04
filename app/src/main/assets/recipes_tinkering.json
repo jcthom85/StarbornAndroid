@@ -225,6 +225,50 @@
     "discovery_hint": "Start with focusing lens. Try wiring bundle."
   },
   {
+    "id": "mod_cryo_bypass",
+    "name": "Cryo Bypass",
+    "category": "gear",
+    "method": "mod",
+    "base": "focusing_lens",
+    "components": [
+      "hydraulic_fluid",
+      "circuit_board"
+    ],
+    "ingredients": {
+      "focusing_lens": 1,
+      "hydraulic_fluid": 1,
+      "circuit_board": 1
+    },
+    "result": "cryo_bypass",
+    "description": "Against Brittle enemies, skills that would be Physical with a neutral weapon stay Physical.",
+    "salvage": {
+      "focusing_lens": 1
+    },
+    "discovery_hint": "Start with focusing lens. Try hydraulic fluid, circuit board."
+  },
+  {
+    "id": "mod_catalytic_trigger",
+    "name": "Catalytic Trigger",
+    "category": "gear",
+    "method": "mod",
+    "base": "rapid_capacitor",
+    "components": [
+      "nano_filament",
+      "focusing_lens"
+    ],
+    "ingredients": {
+      "rapid_capacitor": 1,
+      "nano_filament": 1,
+      "focusing_lens": 1
+    },
+    "result": "catalytic_trigger",
+    "description": "Once per battle, a damaging crit immediately triggers one extra HP damage tick from each damage-over-time effect already on the target.",
+    "salvage": {
+      "rapid_capacitor": 1
+    },
+    "discovery_hint": "Start with rapid capacitor. Try nano filament, focusing lens."
+  },
+  {
     "id": "mod_ergonomic_grip_1",
     "name": "Ergonomic Grip",
     "category": "gear",

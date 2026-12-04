@@ -168,6 +168,26 @@ class AbilityRowInstrumentedTest {
         compose.onNodeWithText("Use").assertIsEnabled()
     }
 
+    @Test fun cryoBypassExplainsConditionalDamageOnAnElementalWeapon() {
+        val kick = Skill("nova_hydraulic_kick", "Hydraulic Kick", "nova", "active",
+            basePower = 30, cooldown = 2, description = "A powered kick.", scaling = "agility")
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.width(310.dp)) {
+                    AbilityRow(
+                        skill = kick, cooldownRemaining = 0, canUse = true, unavailableReason = null,
+                        highlighted = false, infusedElement = "shock", brittleEnemy = true, cryoBypass = true,
+                        accent = Color.Cyan, border = Color.Cyan, highContrastMode = false,
+                        onDetails = {}, onUse = {}
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("SHOCK").assertIsDisplayed()
+        compose.onNodeWithText("Cryo Bypass · Physical vs. Brittle (+50% damage)").assertIsDisplayed()
+        compose.onNodeWithText("Use").assertIsEnabled()
+    }
+
     @Test fun novaLinkCardRetainsHealsPartyAndRegenLabel() {
         val link = Skill(
             id = "nova_link",

@@ -5,6 +5,7 @@ import com.example.starborn.core.platform.DesktopAssetProvider
 import com.example.starborn.data.assets.AssetJsonReader
 import com.example.starborn.data.assets.CraftingAssetDataSource
 import com.example.starborn.data.assets.WorldAssetDataSource
+import com.example.starborn.domain.crafting.CraftingOutcome
 import com.example.starborn.domain.crafting.CraftingService
 import com.example.starborn.domain.inventory.InventoryService
 import com.example.starborn.domain.inventory.ItemCatalog
@@ -229,6 +230,21 @@ class ModLoadoutCombatTest {
         val later = crafting.equipmentComparison("ergonomic_grip").single { it.target.slotId == "weapon_mod1" }
         assertTrue(later.accuracyCapped)
         assertEquals(2.0, later.rateDeltas.getValue("Crit").delta, 0.001)
+    }
+
+    @Test
+    fun prototypeWeaponModsCraftAndPreviewTheirPassiveInTheCorrectSlot() {
+        store.restore(loadout)
+        for (id in listOf("cryo_bypass", "catalytic_trigger")) {
+            val recipe = crafting.tinkeringRecipes.single { it.result == id }
+            inventory.restore(store.state.value.inventory + crafting.ingredientsFor(recipe))
+            assertTrue(crafting.craftTinkering(recipe.id) is CraftingOutcome.Success)
+            assertTrue(inventory.hasItem(id))
+            val previews = crafting.equipmentComparison(id)
+            val passive = requireNotNull(items.getValue(id).equipment?.passiveText)
+            assertTrue(previews.single { it.target.slotId == "weapon_mod1" }.effectLines.any { it.endsWith(passive) })
+            assertNotNull(previews.single { it.target.slotId == "armor_mod1" }.blockedReason)
+        }
     }
 
     private fun effects(state: GameSessionState) = ModEquipmentRules.weaponEffects(

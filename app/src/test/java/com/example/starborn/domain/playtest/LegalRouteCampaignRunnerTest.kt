@@ -1208,7 +1208,7 @@ class LegalRouteCampaignRunnerTest {
             agent.playWorld6()
             assertTrue(assistance.isEmpty())
             val rows = publicCombats.filter { it.startsWith("GEAR ") }
-            assertEquals(24, rows.size)
+            assertEquals(36, rows.size)
             File("build/reports/player-choices/earned-gear.txt").apply {
                 parentFile!!.mkdirs()
                 writeText(rows.joinToString("\n", postfix = "\n"))
@@ -2242,6 +2242,7 @@ class LegalRouteCampaignRunnerTest {
             navigateLegalPath("launch_bay")
             if (!wardenBeforeJed) {
                 talkToNpc("The Warden")
+                if (compareEarnedGear) harness.compareBossGear("the_iron_warden")
                 harness.playPublicEncounter("the_iron_warden")
             }
             assertTrue("A real Warden victory must be credited even if it preceded Jed's handoff",
@@ -2577,6 +2578,7 @@ class LegalRouteCampaignRunnerTest {
             navigateLegalPath("spire_landing_pad_roof")
             if (exportReviewSaves && !completionist) harness.exportSpireReviewSave(16, "administrator_boss")
             if (exportProgressionSaves) harness.exportProgressionSave(2, "administrator_boss")
+            if (compareEarnedGear) harness.compareBossGear("administrator_boss")
             harness.playPublicEncounter("administrator_boss", seed = rooftopSeed)
             if (completionist) {
                 navigateLegalPath("spire_landing_pad_scale_01")
@@ -3802,6 +3804,11 @@ class LegalRouteCampaignRunnerTest {
                 assertEquals(checkpoint, loadSlot(10))
                 val before = sessionStore.state.value
                 if (useUpgrades) {
+                    if (enemyId == "the_iron_warden") {
+                        assertTrue((before.inventory["stability_gyro"] ?: 0) > 0)
+                        explorationVm.equipInventoryItem("accessory", "stability_gyro", "nova")
+                        assertEquals("stability_gyro", sessionStore.state.value.equippedItems["nova:accessory"])
+                    }
                     val weaponUpgrades = mapOf("nova" to "nova_laser_blaster", "zeke" to "zeke_quake_knuckles")
                     weaponUpgrades.filterValues { (before.inventory[it] ?: 0) > 0 }.forEach { (owner, item) ->
                         explorationVm.equipWeapon(owner, item)
@@ -3812,7 +3819,8 @@ class LegalRouteCampaignRunnerTest {
                         assertEquals("heat_liner", sessionStore.state.value.equippedArmors["orion"])
                     }
                     val equipped = sessionStore.state.value
-                    assertTrue(before.equippedWeapons != equipped.equippedWeapons)
+                    assertTrue(before.equippedWeapons != equipped.equippedWeapons ||
+                        before.equippedItems != equipped.equippedItems || before.equippedArmors != equipped.equippedArmors)
                     assertEquals(before.inventory, equipped.inventory)
                     assertEquals(before.partyMemberHp, equipped.partyMemberHp)
                     assertEquals(before.purchasedSkillNodes, equipped.purchasedSkillNodes)

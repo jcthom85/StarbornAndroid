@@ -347,7 +347,12 @@
     "medkit_plus": 13,
     "zeke_quake_knuckles": 1,
     "anchor_relic": 1,
-    "orbital_glimmer_tonic": 3
+    "orbital_glimmer_tonic": 3,
+    "cryo_bypass": 1,
+    "catalytic_trigger": 1,
+    "relic_mod_graviton_matrix": 1,
+    "astral_weave_mod": 1,
+    "nova_shift_breaker": 1
   },
   "equippedItems": {},
   "equippedWeapons": {

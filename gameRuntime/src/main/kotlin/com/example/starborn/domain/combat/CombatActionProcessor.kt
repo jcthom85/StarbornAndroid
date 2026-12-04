@@ -853,20 +853,17 @@ class CombatActionProcessor(
     private fun applyDirectHit(
         state: CombatState, attackerId: String, targetId: String, outgoing: Int, element: String?,
         critical: Boolean, brokenBonus: Boolean, momentumSpent: Int = 0,
-        skillId: String? = null, minimum: Int = 0
+        skillId: String? = null, minimum: Int = 0, itemDamage: Boolean = false
     ): CombatState {
         val attacker = state.combatants[attackerId] ?: return state
         val target = state.combatants[targetId] ?: return state
-        fun resolved(base: Int): Int {
+        fun resolved(base: Int, ignoreStatus: String? = null): Int {
             val raw = engine.calculateDamage(attacker, target, base, element)
             val critMult = CombatFormulas.CRIT_DAMAGE_MULT + AccessoryPassives.critDamageMultiplier(attacker)
             val crit = if (critical) (raw * critMult).roundToInt().coerceAtLeast(1) else raw
-            return adjustIncomingDamage(target, applyBrokenDamageBonus(crit, brokenBonus), element, attacker).coerceAtLeast(minimum)
+            return adjustIncomingDamage(target, applyBrokenDamageBonus(crit, brokenBonus), element, attacker, ignoreStatus)
+                .coerceAtLeast(minimum)
         }
-        val hpDamage = resolved((outgoing * TalentEffects.hpMultiplier(attacker, target, skillId, skillId != null && skillLookup(skillId)?.targeting?.contains("all") != true)).roundToInt())
-        val stabilityBase = resolved(outgoing)
-        var result = engine.applyDamage(state, attackerId, targetId, hpDamage, element, critical, brokenBonus,
-            momentumSpent, stabilityBase, TalentEffects.stabilityMultiplier(attacker, skillId, target, element == CombatElements.PHYSICAL))
         val skill = skillId?.let(skillLookup)
         val area = if (skill == null) {
             val attack = attacker.combatant.weapon?.attack
@@ -874,6 +871,26 @@ class CombatActionProcessor(
         } else {
             skill.targeting?.startsWith("all_", ignoreCase = true) == true ||
                 skill.combatTags.orEmpty().any { it.lowercase() in setOf("aoe", "burst", "multi") }
+        }
+        val physical = element == CombatElements.PHYSICAL
+        val hpBase = (outgoing * TalentEffects.hpMultiplier(attacker, target, skillId, skillId != null && skill?.targeting?.contains("all") != true)).roundToInt()
+        val hpDamage = resolved(hpBase)
+        val stabilityBase = resolved(outgoing)
+        val opposed = (target.combatant.side == CombatSide.ENEMY) != (attacker.combatant.side == CombatSide.ENEMY)
+        val bonus = if (hpDamage > 0 && physical && !area && opposed && !itemDamage) ModPassives.storedGuardDamage(attacker) else 0
+        var result = engine.applyDamage(state, attackerId, targetId, hpDamage, element, critical, brokenBonus,
+            momentumSpent, stabilityBase, TalentEffects.stabilityMultiplier(attacker, skillId, target, physical), bonus)
+        if (bonus > 0) result = ModPassives.spendGuardDamage(result, attackerId, bonus)
+        if (opposed && ModPassives.GRAVITON_MATRIX in target.combatant.modPassives &&
+            target.hasStatus(DEFEND_STATUS_ID) && ModPassives.GRAVITON_MATRIX !in target.talentTriggers) {
+            result = ModPassives.bankGuardDamage(result, target, resolved(hpBase, DEFEND_STATUS_ID) - hpDamage)
+        }
+        val shield = target.statusEffects.firstOrNull { it.id == "shield" && it.sourceId != null }
+        if (opposed && shield != null && resolved(hpBase, "shield") > hpDamage) {
+            result = ModPassives.shieldReducedHit(result, shield, targetId)
+        }
+        if (hpDamage > 0 && critical && opposed && !itemDamage) {
+            result = ModPassives.triggerDamageTicks(result, attackerId, targetId, engine)
         }
         val energy = element != null && element != CombatElements.PHYSICAL
         val ranged = if (skill != null) skill.scaling.equals("focus", true)
@@ -950,8 +967,12 @@ class CombatActionProcessor(
             val brokenBonus = qualifiesForBrokenDamageBonus(currentAttacker, targetState)
             val minimum = if (outgoing > 0 && !targetState.hasBlockingStatus()) 1 else 0
             val previousHp = targetState.hp
-            working = applyDirectHit(working, attackerId, targetId, outgoing, damageMode.element,
-                isCrit, brokenBonus, momentumSpent, skillId, minimum)
+            val element = if (skillId != null && ModPassives.CRYO_BYPASS in currentAttacker.combatant.modPassives &&
+                targetState.hasStatus("brittle")) {
+                CombatElements.forSkill(skillLookup(skillId), weaponElement = damageMode.element, preservePhysical = true)
+            } else damageMode.element
+            working = applyDirectHit(working, attackerId, targetId, outgoing, element,
+                isCrit, brokenBonus, momentumSpent, skillId, minimum, itemDamage = skillId == null)
             val finalDamage = previousHp - (working.combatants[targetId]?.hp ?: previousHp)
             if (finalDamage > 0) {
                 struckTargets?.add(targetId)
@@ -980,7 +1001,7 @@ class CombatActionProcessor(
             val baseDuration = if (skillId == crew.DISARM_SKILL && descriptor.id == "weak") 2 else descriptor.duration
             val duration = if (freshWeak && crew.STEADY_FIELD in source?.combatant?.talents.orEmpty()) (baseDuration + 1).coerceAtMost(3) else baseDuration
             working = engine.applyStatus(working, targetId, descriptor.id, duration, descriptor.stacks,
-                sourceId = if (prototypeMode || skillId in explicitStatusSkillIds) sourceId else null)
+                sourceId = if (descriptor.id == "shield" || prototypeMode || skillId in explicitStatusSkillIds) sourceId else null)
         }
         return working
     }
@@ -1429,13 +1450,21 @@ class CombatActionProcessor(
         target: CombatantState,
         rawDamage: Int,
         element: String? = null,
-        attacker: CombatantState? = null
+        attacker: CombatantState? = null,
+        ignoreStatus: String? = null
     ): Int {
         if (rawDamage <= 0) return 0
         var result = rawDamage.toDouble()
         val pierce = AccessoryPassives.defensePierceFraction(attacker)
         var flatReduction = target.combatant.stats.flatDamageReduction + target.totalBuffValue("flat_defense")
+        if (ignoreStatus == DEFEND_STATUS_ID) {
+            val guardBuff = target.buffs.firstOrNull {
+                it.effect.stat.equals("defense", true) && it.effect.value == DEFEND_BONUS && it.effect.duration == DEFEND_DURATION
+            }
+            flatReduction -= guardBuff?.effect?.value ?: 0
+        }
         target.statusEffects.forEach { status ->
+            if (status.id == ignoreStatus) return@forEach
             statusRegistry.definition(status.id)?.let { definition ->
                 definition.incomingMultiplier?.let { mult ->
                     val effectiveMult = if (pierce > 0.0 && mult in 0.01..0.999) {

@@ -119,6 +119,7 @@ fun SkillsDialog(
                 infusedElement = infusedElement,
                 infusedStatus = infusedStatus,
                 brittleEnemy = viewModel.hasBrittleEnemy(),
+                cryoBypass = viewModel.hasCryoBypass(player.id),
                 accent = accent,
                 border = border,
                 highContrastMode = highContrastMode,
@@ -289,6 +290,7 @@ fun SkillsDialog(
                             momentum = momentum,
                             infusedElement = infusedElement,
                             brittleEnemy = viewModel.hasBrittleEnemy(),
+                            cryoBypass = viewModel.hasCryoBypass(player.id),
                             accent = accent,
                             border = border,
                             highContrastMode = highContrastMode,
@@ -351,6 +353,7 @@ fun SkillsDialog(
                 infusedElement = infusedElement,
                 infusedStatus = infusedStatus,
                 brittleEnemy = viewModel.hasBrittleEnemy(),
+                cryoBypass = viewModel.hasCryoBypass(player.id),
                 accent = accent,
                 border = border,
                 panel = panel,
@@ -609,6 +612,7 @@ internal fun AbilityRow(
     momentum: Int = 0,
     infusedElement: String? = null,
     brittleEnemy: Boolean = false,
+    cryoBypass: Boolean = false,
     accent: Color,
     border: Color,
     highContrastMode: Boolean,
@@ -690,7 +694,7 @@ internal fun AbilityRow(
                     .filterNot { it.equals(visuals.primaryLabel, ignoreCase = true) || it.equals("Brittle", true) }
                     .take(2)
             }
-            val brittleHint = CombatElements.brittleHint(skill, infusedElement, brittleEnemy)
+            val brittleHint = CombatElements.brittleHint(skill, infusedElement, brittleEnemy, cryoBypass)
             val metaParts = buildList {
                 add(abilityCooldownLabel(skill.cooldown, cooldownRemaining, momentum))
                 if (CombatElements.inheritsWeaponElement(skill, infusedElement)) add("Weapon element")
@@ -985,6 +989,7 @@ private fun ColumnScope.InlineAbilityDetailsBody(
     infusedElement: String? = null,
     infusedStatus: String? = null,
     brittleEnemy: Boolean = false,
+    cryoBypass: Boolean = false,
     accent: Color,
     border: Color,
     highContrastMode: Boolean,
@@ -1083,7 +1088,7 @@ private fun ColumnScope.InlineAbilityDetailsBody(
                 val details = listOfNotNull(
                     damageLabel,
                     infusedStatus?.let { "Weapon on hit · $it" },
-                    CombatElements.brittleHint(skill, infusedElement, brittleEnemy)
+                    CombatElements.brittleHint(skill, infusedElement, brittleEnemy, cryoBypass)
                 )
                 AbilityDetailSection("Damage", details, visuals.tint)
             }
@@ -1169,6 +1174,7 @@ private fun AbilityDetailsDialog(
     infusedElement: String? = null,
     infusedStatus: String? = null,
     brittleEnemy: Boolean = false,
+    cryoBypass: Boolean = false,
     accent: Color,
     border: Color,
     panel: Color,
@@ -1276,7 +1282,7 @@ private fun AbilityDetailsDialog(
                     val details = listOfNotNull(
                         damageLabel,
                         infusedStatus?.let { "Weapon on hit · $it" },
-                        CombatElements.brittleHint(skill, infusedElement, brittleEnemy)
+                        CombatElements.brittleHint(skill, infusedElement, brittleEnemy, cryoBypass)
                     )
                     AbilityDetailSection("Damage", details, visuals.tint)
                 }
