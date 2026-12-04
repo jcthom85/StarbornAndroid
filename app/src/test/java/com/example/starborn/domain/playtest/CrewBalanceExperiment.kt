@@ -39,12 +39,13 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
 
     /** Explicit rule injection lets the same controller reproduce the original and candidate tempos. */
     private fun encounterTempo(): CrewEncounterTempo {
-        require(tempo in setOf("shipping", "baseline", "measured", "moderate", "strong"))
+        require(tempo in setOf("shipping", "prior-opening", "baseline", "measured", "moderate", "strong"))
         require(coverPolicy in setOf("reactive", "skip", "proactive"))
         return when (tempo) {
-            "baseline" -> CrewEncounterTempo(20, 18, 18, 24)
-            "measured" -> CrewEncounterTempo(12, 12, 12, 16)
-            "strong" -> CrewEncounterTempo(2, 0, 0, 0)
+            "prior-opening", "moderate" -> CrewEncounterTempo(lateEncounterPacingEnabled = false)
+            "baseline" -> CrewEncounterTempo(20, 18, 18, 24, lateEncounterPacingEnabled = false)
+            "measured" -> CrewEncounterTempo(12, 12, 12, 16, lateEncounterPacingEnabled = false)
+            "strong" -> CrewEncounterTempo(2, 0, 0, 0, lateEncounterPacingEnabled = false)
             else -> CrewEncounterTempo()
         }
     }
@@ -58,15 +59,23 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
         on { getStyle(any()) } doReturn null
     }
     private data class Scene(val checkpoint: String, val room: String, val enemies: List<String>)
+    private val rooms = assets.loadRooms().associateBy { it.id }
+
+    private fun authoredScene(checkpoint: String, roomId: String): Scene {
+        val formation = rooms.getValue(roomId).enemyParties?.singleOrNull()
+        return Scene(checkpoint, roomId, requireNotNull(formation) { "Expected one authored formation in $roomId" })
+    }
+
     private val scenes = listOf(
         Scene("early", "foundry_waste_intake", listOf("slag_golem", "magma_drone")),
         Scene("early", "foundry_conveyor_belt", listOf("welder_bot", "magma_drone")),
         Scene("early", "foundry_titan_dock", listOf("titan_walker_boss")),
-        Scene("middle", "orbital_executive_dock", listOf("orbital_fighter", "orbital_fighter")),
-        Scene("middle", "orbital_grand_concourse", listOf("compliance_officer")),
-        Scene("middle", "deep_tear", listOf("compliance_avatar")),
+        authoredScene("middle", "orbital_executive_dock"),
+        authoredScene("middle", "orbital_grand_concourse"),
+        authoredScene("middle", "orbital_security_hub"),
+        authoredScene("middle", "deep_tear"),
         Scene("late", "source_zeke_review_loop", listOf("manager_projection")),
-        Scene("late", "source_memory_fragments", listOf("source_shadow", "distorted_sentinel", "glitch_hound")),
+        authoredScene("late", "source_memory_fragments"),
         Scene("late", "source_center", listOf("ascended_vale"))
     )
     private val builds = linkedMapOf(
@@ -111,7 +120,7 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
         val chains = mutableListOf<Map<String, Any>>()
         if (!targeted) for (build in builds.keys) for (seed in seeds) for (policy in listOf("tactical", "aggressive")) {
             var carry = allocate(prepared.getValue("middle"), build)
-            for ((index, scene) in scenes.filter { it.checkpoint == "middle" }.withIndex()) {
+            for ((index, scene) in scenes.filter { it.checkpoint == "middle" && it.room != "orbital_grand_concourse" }.withIndex()) {
                 val row = fight(carry, scene, build, seed + index, policy, "attrition", allocateBuild = false) { carry = it }
                 chains += row
                 if (row["outcome"] != "victory") break
@@ -231,6 +240,11 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
             }
             val end = requireNotNull(vm.combatState)
             val actions = end.log.filterIsInstance<CombatLogEntry.ActionQueued>()
+            val enemySkips = end.log.filterIsInstance<CombatLogEntry.TurnSkipped>().filter { it.actorId !in initial.partyMembers }
+            val enemyPreparationCount = enemySkips.count { it.reason.startsWith("Preparing ") }
+            val enemyActionRows = actions.filter { it.actorId !in initial.partyMembers }
+            val enemyDamageEvents = end.log.filterIsInstance<CombatLogEntry.Damage>()
+                .count { it.targetId in initial.partyMembers && it.sourceId !in initial.partyMembers && it.amount > 0 }
             val skills = actions.mapNotNull { it.action as? CombatAction.SkillUse }
             val items = actions.mapNotNull { it.action as? CombatAction.ItemUse }
             val row = linkedMapOf<String, Any>(
@@ -238,7 +252,11 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
                 "policy" to policy, "seed" to seed,
                 "outcome" to when (end.outcome) { is CombatOutcome.Victory -> "victory"; is CombatOutcome.Defeat -> "defeat"; else -> "timeout" },
                 "playerActions" to actions.count { it.actorId in initial.partyMembers },
-                "enemyActions" to actions.count { it.actorId !in initial.partyMembers },
+                "enemyActions" to enemyActionRows.size,
+                "enemyPreparations" to enemyPreparationCount,
+                "enemyDamageEvents" to enemyDamageEvents,
+                "enemyOtherSkips" to enemySkips.size - enemyPreparationCount,
+                "enemySkills" to enemyActionRows.mapNotNull { (it.action as? CombatAction.SkillUse)?.skillId }.groupingBy { it }.eachCount(),
                 "knockouts" to knockouts.size, "knockedOutCrew" to knockouts.sorted(),
                 "itemsUsed" to items.size, "itemUses" to items.groupingBy { it.itemId }.eachCount(),
                 "incomingDamage" to end.log.filterIsInstance<CombatLogEntry.Damage>().filter { it.targetId in initial.partyMembers }.sumOf { it.amount },
@@ -339,10 +357,10 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
         val text = StringBuilder("# Crew build automated comparison\n\nSeeds: $seeds. ${rows.size} independent fights plus one exact deterministic replay.\n\n")
         text.append("All runs use actual controller ATB, cooldowns, status and AI rules; OP mode off. Each comparison restores the same earned save. Builds spend equal AP; unspent is a core-ability control. Scene placement is an explicit encounter fixture, not a traversal or full-campaign claim.\n\n")
         text.append("Prepared starts use public rest (early), shopping/equip/meal/rest (middle), or a carried meal and rest (late). See preparation.txt and prepared snapshots. Other starts preserve saved wounds/supplies. No gear/HP/AP grants. The separate attrition.json carries HP, inventory, earned rewards and meal duration across three middle encounters without rest or replenishment. Scene placement is still a fixture. No optimal-policy claim.\n\n")
-        text.append("| Checkpoint/start | Encounter | Policy | Build | Wins | Mean crew actions | Mean KOs | Mean items |\n|---|---|---|---|---:|---:|---:|---:|\n")
+        text.append("| Checkpoint/start | Encounter | Policy | Build | Wins | Mean crew actions | Mean enemy actions | No enemy action | Mean KOs | Mean items |\n|---|---|---|---|---:|---:|---:|---:|---:|---:|\n")
         rows.groupBy { listOf(it["checkpoint"], it["start"], it["room"], it["policy"], it["build"]) }.forEach { (key, group) ->
             fun mean(field: String) = "%.2f".format(java.util.Locale.US, group.map { (it[field] as Number).toDouble() }.average())
-            text.append("| ${key[0]}/${key[1]} | ${key[2]} | ${key[3]} | ${key[4]} | ${group.count { it["outcome"] == "victory" }}/${group.size} | ${mean("playerActions")} | ${mean("knockouts")} | ${mean("itemsUsed")} |\n")
+            text.append("| ${key[0]}/${key[1]} | ${key[2]} | ${key[3]} | ${key[4]} | ${group.count { it["outcome"] == "victory" }}/${group.size} | ${mean("playerActions")} | ${mean("enemyActions")} | ${group.count { it["enemyActions"] == 0 }} | ${mean("knockouts")} | ${mean("itemsUsed")} |\n")
         }
         text.append("\n## Purchased active usage\n\n")
         val activeIds = Crew.nodes.values.filter { it.effect?.type == "active" }.mapNotNull { it.effect?.subtype }

@@ -2371,6 +2371,7 @@ class CombatController(
 
 
     private fun initializeAtbMeters() {
+        val seededEnemyTypes = mutableSetOf<String>()
         val initial = (playerCombatants + enemyCombatants).associate { combatant ->
             val isFriendly = combatant.side == CombatSide.PLAYER || combatant.side == CombatSide.ALLY
             val seed = when {
@@ -2387,7 +2388,12 @@ class CombatController(
                 0f
             }
             val hasOwnTurn = AuthoredEncounterRules.linkedOwner(combatant.id, enemyDefinitions) == null
-            combatant.id to if (hasOwnTurn) (seed.toFloat() + atbBonus).coerceAtMost(0.98f) else 0f
+            val definition = enemyDefinitions[combatant.id]
+            val openingFloor = if (hasOwnTurn && definition != null && !encounterIsAmbush && !encounterIsPreemptive &&
+                seededEnemyTypes.add(definition.id)) {
+                crewEncounterTempo.openingAtbFloor(encounterRoomId, definition.id)
+            } else 0f
+            combatant.id to if (hasOwnTurn) maxOf(seed.toFloat() + atbBonus, openingFloor).coerceAtMost(0.98f) else 0f
         }
         _atbMeters.value = initial
     }
@@ -3053,7 +3059,7 @@ class CombatController(
     }
 
     /** A charged action consumes a real ATB opportunity, leaving the party free to respond. */
-    private fun waitAuthoredTurn(id: String, reason: String) {
+    private fun waitAuthoredTurn(id: String, reason: String, nextAtb: Float = 0f) {
         updateState { before ->
             val ticked = tickLinkedParts(combatEngine.tickEndOfTurn(before, id), id)
             combatEngine.resolveOutcome(ticked.copy(
@@ -3061,6 +3067,7 @@ class CombatController(
                 .applyOutcomeResults(before)
         }
         concludeActorTurn(id)
+        if (nextAtb > 0f) boostAtb(id, nextAtb)
     }
 
     private fun executeAuthoredWaitOrPreparation(id: String): Boolean {
@@ -3151,7 +3158,7 @@ class CombatController(
         val preparation = EnemyPreparation(id, actualSource, use.skillId, use.targetIds, label)
         updateState { it.copy(authored = it.authored.copy(preparations = it.authored.preparations + (id to preparation))) }
         combatFxEvents.tryEmit(CombatFxEvent.Telegraph(id, label, use.targetIds))
-        waitAuthoredTurn(id, "Preparing $label")
+        waitAuthoredTurn(id, "Preparing $label", crewEncounterTempo.preparationAtb(encounterRoomId, enemyDefinitions.getValue(id).id))
         enemyTurnJob = null
         return null
     }

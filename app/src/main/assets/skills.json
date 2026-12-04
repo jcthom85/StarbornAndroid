@@ -3130,6 +3130,18 @@
     ]
   },
   {
+    "id": "source_glitch_snap",
+    "name": "Glitch Snap",
+    "character": "enemy",
+    "type": "enemy",
+    "description": "Blinks forward to nip one target before lining up a full pounce.",
+    "base_power": 42,
+    "scaling": "focus",
+    "cooldown": 0,
+    "targeting": "single_enemy",
+    "combat_tags": ["dmg", "source"]
+  },
+  {
     "id": "source_pounce",
     "name": "Glitch Pounce",
     "character": "enemy",

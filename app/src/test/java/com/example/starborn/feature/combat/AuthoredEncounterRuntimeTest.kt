@@ -61,6 +61,49 @@ class AuthoredEncounterRuntimeTest {
         vm.playerAttack(target);step(vm)
     }
 
+    @Test fun normalDockOpeningAdvancesOneFighterAndFirstStrikeKeepsItsAdvantage() {
+        val room = prototypeFixture().copy(roomId = "orbital_executive_dock")
+        val ids = List(2) { "orbital_fighter" }
+        val (normal, _) = create(ids, room)
+        try {
+            val (lead, wing) = normal.enemyCombatantIds
+            assertEquals(0.78f, normal.atbMeters.value.getValue(lead))
+            assertTrue(normal.atbMeters.value.getValue(wing) <= 0.6f)
+        } finally { normal.close() }
+
+        val pending = EncounterDescriptor(ids.map(::EncounterEnemyInstance), isPreemptive = true)
+        val (firstStrike, _) = create(ids, room, encounter = pending)
+        try {
+            assertTrue(firstStrike.enemyCombatantIds.all { firstStrike.atbMeters.value.getValue(it) <= 0.30f })
+            assertTrue(firstStrike.atbMeters.value.getValue("nova") >= 0.75f)
+        } finally { firstStrike.close() }
+    }
+
+    @Test fun memoryFragmentsLeadLandsAQuickOpeningAndStillTelegraphsItsPounce() {
+        val room = prototypeFixture().copy(roomId = "source_memory_fragments")
+        val (vm, _) = create(listOf("source_shadow", "distorted_sentinel", "glitch_hound"), room, seed = 17)
+        try {
+            until(vm) { vm.combatState!!.log.any { it is CombatLogEntry.ActionQueued && it.actorId == "glitch_hound" } }
+            val first = vm.combatState!!.log.filterIsInstance<CombatLogEntry.ActionQueued>().first()
+            assertEquals("source_glitch_snap", (first.action as CombatAction.SkillUse).skillId)
+            until(vm) { vm.combatState!!.authored.preparations["glitch_hound"]?.skillId == "source_pounce" }
+            assertFalse(vm.combatState!!.log.filterIsInstance<CombatLogEntry.ActionQueued>()
+                .any { (it.action as? CombatAction.SkillUse)?.skillId == "source_pounce" })
+        } finally { vm.close() }
+    }
+
+    @Test fun screenerMarksBeforePreparingTheInterruptibleSweep() {
+        val room = prototypeFixture().copy(roomId = "orbital_grand_concourse")
+        val (vm, _) = create(listOf("customs_screener"), room, seed = 17)
+        try {
+            until(vm) { vm.combatState!!.authored.preparations["customs_screener"]?.skillId == "ring_detain" }
+            val opening = vm.combatState!!.log.filterIsInstance<CombatLogEntry.ActionQueued>().first().action
+            assertEquals("ring_designate", (opening as CombatAction.SkillUse).skillId)
+            assertTrue(vm.combatState!!.log.filterIsInstance<CombatLogEntry.StatusApplied>()
+                .any { it.statusId == "ring_detention_mark" })
+        } finally { vm.close() }
+    }
+
     @Test fun silenceKeepsAStageOneKnockoutAndLosesItsVoiceCommandWhenTheAnchorFalls() {
         val arrival = prototypeFixture().let { it.copy(roomId = "source_center",
             partyMemberHp = it.partyMemberHp + ("orion" to 0)) }
