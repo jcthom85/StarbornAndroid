@@ -769,6 +769,7 @@
         "painkillers",
         "nano_filament",
         "orion_stasis_core",
+        "orion_lifeline_focus",
         "gh0st_void_fang",
         "gh0st_nullguard_coat",
         "herb",
@@ -780,7 +781,13 @@
         "types_in": [],
         "subtypes_in": []
       },
-      "gates": {}
+      "gates": {
+        "orion_lifeline_focus": {
+          "milestones": [
+            "ms_w5_mq21_complete"
+          ]
+        }
+      }
     },
     "buys": {
       "accept_types": [
@@ -916,7 +923,11 @@
         "lucky_talisman",
         "vital_signet",
         "kinetic_bracelet",
-        "focus_conduit"
+        "focus_conduit",
+        "nova_flux_liner",
+        "zeke_surge_harness",
+        "orion_channeler_mantle",
+        "gh0st_phaseweave_jacket"
       ],
       "rules": {
         "types_in": [],
@@ -1016,6 +1027,26 @@
         "focus_conduit": {
           "milestones": [
             "ms_w2_mq05_complete"
+          ]
+        },
+        "nova_flux_liner": {
+          "milestones": [
+            "ms_w4_mq20_complete"
+          ]
+        },
+        "zeke_surge_harness": {
+          "milestones": [
+            "ms_w4_mq20_complete"
+          ]
+        },
+        "orion_channeler_mantle": {
+          "milestones": [
+            "ms_w4_mq20_complete"
+          ]
+        },
+        "gh0st_phaseweave_jacket": {
+          "milestones": [
+            "ms_w4_mq20_complete"
           ]
         }
       }

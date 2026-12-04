@@ -356,7 +356,7 @@ class DesktopAppServices(
         val checkpointId = com.example.starborn.domain.leveling.CrewBuildPrototype.checkpointScenarios[scenarioId]
         if (checkpointId != null) {
             if (!java.lang.Boolean.getBoolean("starborn.novaPrototype") && !com.example.starborn.domain.leveling.CrewBuildPrototype.isEnabled(sessionStore.state.value)) return false
-            val snapshot = worldDataSource.loadCrewCheckpoint(checkpointId) ?: return false
+            val snapshot = worldDataSource.loadCrewPlaytestCheckpoint(checkpointId) ?: return false
             resetExploration()
             cinematicCoordinator.cancelAll()
             tutorialManager.cancelAllScheduled()

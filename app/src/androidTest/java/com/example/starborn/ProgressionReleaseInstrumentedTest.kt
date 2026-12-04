@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.starborn.di.AppServices
+import com.example.starborn.domain.inventory.GearRules
 import com.example.starborn.domain.session.GameSessionState
 import com.example.starborn.feature.mainmenu.DebugScenarioCatalog
 import kotlinx.coroutines.Dispatchers
@@ -30,9 +31,7 @@ class ProgressionReleaseInstrumentedTest {
                     check(services.startDebugScenario(scenario.id)) { "launcher returned false" }
                     val state = services.sessionStore.state.value
                     if (scenario.id == "crew_build_late") {
-                        for (id in listOf("cryo_bypass", "catalytic_trigger", "relic_mod_graviton_matrix", "astral_weave_mod")) {
-                            check((state.inventory[id] ?: 0) > 0) { "missing prototype gear $id" }
-                        }
+                        checkLateCrewGear(services, state)
                     }
                     check(state.roomId == null || state.roomId in rooms) { "bad room ${state.roomId}" }
                     check(state.hubId in hubs) { "bad hub ${state.hubId}" }
@@ -75,6 +74,33 @@ class ProgressionReleaseInstrumentedTest {
             services.saveSlot(3)
             assertTrue(services.loadSlot(3))
             assertFalse("w1_mq05_use_nav_console" in services.sessionStore.state.value.completedEvents)
+        }
+    }
+    private fun checkLateCrewGear(services: AppServices, state: GameSessionState) {
+        val items = state.inventory.keys.map { id -> requireNotNull(services.itemRepository.findItem(id)) }
+        val earned = requireNotNull(services.worldDataSource.loadCrewCheckpoint("late"))
+        check("nova_helioguard_plate" !in earned.inventory && "comet_gummies" !in earned.inventory) { "earned checkpoint changed" }
+        check(state.playerAp == earned.playerAp && state.partyMemberLevels == earned.partyMemberLevels) { "progression changed" }
+        check(state.equippedArmors == earned.equippedArmors && state.equippedWeapons == earned.equippedWeapons) { "starter loadouts changed" }
+        check(items.count { it.equipment?.slot == "accessory" } == 21) { "expected 21 accessories" }
+        check(items.count { it.equipment?.slot == "snack" } == 15) { "expected 15 snacks" }
+        check(listOf("cryo_bypass", "catalytic_trigger", "relic_mod_graviton_matrix", "astral_weave_mod")
+            .all { (state.inventory[it] ?: 0) >= 2 }) { "missing prototype mod copies" }
+        val replacementArmor = mapOf("nova" to "nova_helioguard_plate", "zeke" to "zeke_brawler_rig",
+            "orion" to "orion_driftweave_cloak", "gh0st" to "gh0st_killer_harness")
+
+        val snacks = mapOf("nova" to "pulse_citrus", "zeke" to "iron_biscuit",
+            "orion" to "mindfruit_slice", "gh0st" to "comet_gummies")
+
+        state.partyMembers.forEach { member ->
+            check(items.count { GearRules.matchesSlot(it.equipment, "weapon", member, it.type) } >= 4) { "$member weapon options" }
+            check(items.count { it.type == GearRules.allowedArmorTypeFor(member) } >= 3) { "$member armor options" }
+            check(services.sessionStore.setEquippedArmor(member, replacementArmor.getValue(member))) { "$member armor equip" }
+            services.sessionStore.setEquippedItem("snack", snacks.getValue(member), member)
+        }
+        check(services.sessionStore.state.value.equippedArmors == replacementArmor) { "armor swaps failed" }
+        check(snacks.all { (owner, snack) -> services.sessionStore.state.value.equippedItems["$owner:snack"] == snack }) {
+            "snack assignments failed"
         }
     }
 }

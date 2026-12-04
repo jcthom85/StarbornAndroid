@@ -10525,7 +10525,7 @@
     "env": "void",
     "title": "Breached Avionics Lab",
     "background_image": "images/rooms/world_5/orbital_breached_avionics_lab.webp",
-    "description": "Cold stellar light floods through a [action:shattered canopy|shattered observation canopy]. Frozen liquid coolant beads drift above abandoned quantum mainframes, where an [action:experimental ai sub-vault|emergency AI sub-vault] remains sealed. Torn [action:hull breach ribs|hull breach ribs] yawn open to hard vacuum beside a trapped telemetry pod.",
+    "description": "Cold stellar light floods through a [action:shattered canopy|shattered observation canopy]. Frozen liquid coolant beads drift above abandoned quantum mainframes, where an [action:experimental ai sub-vault|emergency AI sub-vault] remains sealed. Torn [action:hull breach ribs|hull breach ribs] yawn open to hard vacuum beside a trapped telemetry pod. A separate [action:recoil test bench|recoil test bench] is still tethered to the wall.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -10550,6 +10550,18 @@
         "already_open_message": "The sub-vault lies open, its vacuum seals hissing faint vapor into the void.",
         "popup_title": "Experimental AI Sub-Vault",
         "discovery_message": "The sub-vault opens onto padded equipment bays. You recover the components that survived the breach."
+      },
+      {
+        "name": "recoil test bench",
+        "type": "container",
+        "state_key": "w5_caliper_bench_searched",
+        "items": [
+          "schematic_caliper_carbine",
+          "wiring_bundle"
+        ],
+        "popup_title": "Recoil Test Bench",
+        "discovery_message": "A recoil diagram is tucked under a spare Wiring Bundle. The notes call for a rail cut from Composite Plate.",
+        "already_open_message": "The recoil bench is empty. Its diagram showed a rail cut from Composite Plate."
       },
       {
         "name": "shattered canopy",
@@ -22613,7 +22625,7 @@
     "env": "source",
     "title": "Rifle Forest",
     "background_image": "images/rooms/world_6/source_gh0st_nightmare_node_scale_02.webp",
-    "description": "A rifle forest grows from the floor, cold barrels branching like dead trees. The cold barrels lower when Gh0st refuses to mistake obedience for purpose.",
+    "description": "A rifle forest grows from the floor, cold barrels branching like dead trees. The cold barrels lower when Gh0st refuses to mistake obedience for purpose. A [action:tool wrap|canvas tool wrap] hangs from a low branch.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -22636,6 +22648,15 @@
         "name": "cold barrels",
         "type": "generic",
         "condition_unmet_message": "The weapons are waiting for hands that no longer belong to them."
+      },
+      {
+        "name": "tool wrap",
+        "type": "generic",
+        "action_event": "w6_rifle_forest_claim_quiet_edge",
+        "condition_unmet_message": "The wrap tightens around its contents. Something in the kill-suite is still holding it shut.",
+        "inspect_after_completion": true,
+        "inspection_completion_milestone": "ms_w6_quiet_edge_claimed",
+        "completed_inspection_message": "The wrap hangs open. Gh0st has already taken the blade."
       }
     ]
   },

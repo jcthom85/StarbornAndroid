@@ -119,6 +119,15 @@ class DesktopCrewBuildTest {
             assertEquals(4, snapshot.partyMembers.size)
             assertTrue(snapshot.purchasedSkillNodes.isEmpty())
             assertTrue(Crew.PATCH_SKILL in snapshot.unlockedSkills)
+            if (id == "late") {
+                assertTrue(snapshot.inventory.keys.containsAll(setOf("zeke_brawler_rig", "focus_conduit", "comet_gummies", "orion_halo_array")))
+                s.exploration.equipArmor("zeke", "zeke_brawler_rig")
+                s.exploration.equipInventoryItem("accessory", "focus_conduit", "orion")
+                s.exploration.equipInventoryItem("snack", "comet_gummies", "gh0st")
+                assertEquals("zeke_brawler_rig", s.sessionStore.state.value.equippedArmors["zeke"])
+                assertEquals("focus_conduit", s.sessionStore.state.value.equippedItems["orion:accessory"])
+                assertEquals("comet_gummies", s.sessionStore.state.value.equippedItems["gh0st:snack"])
+            }
             s.sessionStore.completeQuest("w1_mq01")
             s.sessionStore.addPartyMember("orion")
             s.sessionStore.addPartyMember("gh0st")

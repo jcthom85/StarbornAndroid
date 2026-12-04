@@ -403,7 +403,7 @@
   {
     "id": "nova_plasma_shotgun",
     "name": "Plasma Shotgun",
-    "description": "A wide plasma burst that clips every foe in front of you.",
+    "description": "A wide plasma burst. Basic attacks hit all enemies.",
     "aliases": [
       "plasma shotgun"
     ],
@@ -414,15 +414,16 @@
     "equipment": {
       "slot": "weapon",
       "weapon_type": "gun",
-      "damage_min": 24,
-      "damage_max": 34,
-      "attack_style": "spread",
-      "attack_power_mult": 0.75,
+      "damage_min": 30,
+      "damage_max": 40,
+      "attack_style": "all",
+      "attack_power_mult": 0.8,
       "stat_mods": {
         "str": 3,
         "agi": 1,
         "foc": 2
-      }
+      },
+      "accuracy": 3
     }
   },
   {
@@ -480,7 +481,7 @@
   {
     "id": "zeke_quake_knuckles",
     "name": "Quake Knuckles",
-    "description": "A heavy sweep that rattles the whole line.",
+    "description": "A shockwave through the floor. Basic attacks hit all enemies.",
     "aliases": [
       "quake knuckles"
     ],
@@ -491,13 +492,14 @@
     "equipment": {
       "slot": "weapon",
       "weapon_type": "glove",
-      "damage_min": 25,
-      "damage_max": 35,
+      "damage_min": 29,
+      "damage_max": 39,
       "attack_style": "all",
-      "attack_power_mult": 0.75,
+      "attack_power_mult": 0.79,
       "stat_mods": {
         "str": 3
-      }
+      },
+      "accuracy": 2
     }
   },
   {
@@ -554,7 +556,7 @@
   {
     "id": "orion_halo_array",
     "name": "Halo Array",
-    "description": "Diffuse light that grazes every target at once.",
+    "description": "A ring of diffuse Source light. Basic attacks hit all enemies.",
     "aliases": [
       "halo array"
     ],
@@ -565,14 +567,15 @@
     "equipment": {
       "slot": "weapon",
       "weapon_type": "jewel",
-      "damage_min": 22,
-      "damage_max": 32,
+      "damage_min": 28,
+      "damage_max": 38,
       "attack_style": "all",
-      "attack_power_mult": 0.7,
+      "attack_power_mult": 0.76,
       "attack_element": "source",
       "stat_mods": {
         "foc": 4
-      }
+      },
+      "accuracy": 5
     }
   },
   {
@@ -629,7 +632,7 @@
   {
     "id": "gh0st_splitter_edge",
     "name": "Splitter Edge",
-    "description": "Gh0st's sweeping blade hits all enemies with each basic attack. The Whisperblade hits harder against a single target.",
+    "description": "A wide sweep of the blade. Basic attacks hit all enemies.",
     "aliases": [
       "splitter edge"
     ],
@@ -640,14 +643,15 @@
     "equipment": {
       "slot": "weapon",
       "weapon_type": "sword",
-      "damage_min": 26,
-      "damage_max": 38,
-      "attack_style": "all_enemies",
-      "attack_power_mult": 0.8,
+      "damage_min": 30,
+      "damage_max": 42,
+      "attack_style": "all",
+      "attack_power_mult": 0.81,
       "stat_mods": {
         "str": 3,
         "agi": 2
-      }
+      },
+      "accuracy": 4
     }
   },
   {
@@ -692,7 +696,10 @@
     "equipment": {
       "slot": "armor",
       "defense": 25,
-      "hp_bonus": 90
+      "hp_bonus": 105,
+      "stat_mods": {
+        "vit": 4
+      }
     }
   },
   {
@@ -710,7 +717,7 @@
       "slot": "armor",
       "defense": 9,
       "stat_mods": {
-        "spd": 4,
+        "spd": 7,
         "evasion": 6
       },
       "hp_bonus": 35
@@ -751,9 +758,10 @@
     "equipment": {
       "slot": "armor",
       "defense": 20,
-      "hp_bonus": 65,
+      "hp_bonus": 75,
       "stat_mods": {
-        "foc": 2
+        "foc": 2,
+        "vit": 3
       }
     }
   },
@@ -772,8 +780,8 @@
       "slot": "armor",
       "defense": 8,
       "stat_mods": {
-        "foc": 5,
-        "accuracy": 6
+        "foc": 8,
+        "accuracy": 8
       },
       "hp_bonus": 25
     }
@@ -793,7 +801,7 @@
       "slot": "armor",
       "defense": 7,
       "stat_mods": {
-        "spd": 4,
+        "spd": 7,
         "evasion": 6
       },
       "hp_bonus": 25
@@ -812,8 +820,11 @@
     "rarity": "rare",
     "equipment": {
       "slot": "armor",
-      "defense": 19,
-      "hp_bonus": 65
+      "defense": 21,
+      "hp_bonus": 65,
+      "stat_mods": {
+        "vit": 3
+      }
     }
   },
   {
@@ -831,8 +842,8 @@
       "slot": "armor",
       "defense": 7,
       "stat_mods": {
-        "spd": 4,
-        "evasion": 8
+        "spd": 8,
+        "evasion": 10
       },
       "hp_bonus": 25
     }
@@ -853,7 +864,7 @@
       "defense": 13,
       "stat_mods": {
         "str": 5,
-        "crit_rate": 6,
+        "crit_rate": 8,
         "accuracy": 4
       },
       "hp_bonus": 50
@@ -894,10 +905,11 @@
     "rarity": "rare",
     "equipment": {
       "slot": "armor",
-      "defense": 22,
+      "defense": 24,
       "hp_bonus": 75,
       "stat_mods": {
-        "foc": 3
+        "foc": 3,
+        "vit": 3
       }
     }
   },
@@ -916,7 +928,7 @@
       "slot": "armor",
       "defense": 5,
       "stat_mods": {
-        "spd": 5,
+        "spd": 7,
         "evasion": 4,
         "accuracy": 4
       },
@@ -4491,8 +4503,8 @@
       "defense": 12,
       "hp_bonus": 45,
       "stat_mods": {
-        "foc": 5,
-        "str": 3,
+        "foc": 6,
+        "str": 4,
         "crit_rate": 3
       }
     }
@@ -4543,5 +4555,92 @@
     "type": "key",
     "value": 0,
     "description": "Emergency pod EVA repair pouch stocked with polymer sealant and pressure tape."
+  },
+  {
+    "id": "nova_caliper_carbine",
+    "name": "Caliper Carbine",
+    "description": "A counterweighted Ring test carbine. Fires a tight cluster of solid rounds into one target.",
+    "type": "weapon",
+    "value": 550,
+    "rarity": "epic",
+    "equipment": {
+      "slot": "weapon",
+      "weapon_type": "gun",
+      "damage_min": 46,
+      "damage_max": 58,
+      "attack_style": "single",
+      "attack_power_mult": 1.1,
+      "stat_mods": {
+        "str": 7,
+        "foc": 3,
+        "agi": 2
+      },
+      "accuracy": 8,
+      "crit_rate": 4
+    },
+    "resale_value": 120
+  },
+  {
+    "id": "orion_lifeline_focus",
+    "name": "Lifeline Focus",
+    "description": "A Zenith triage prism that turns a brief opening into time for a wounded ally.",
+    "type": "weapon",
+    "value": 450,
+    "rarity": "epic",
+    "equipment": {
+      "slot": "weapon",
+      "weapon_type": "jewel",
+      "damage_min": 29,
+      "damage_max": 41,
+      "attack_style": "single",
+      "attack_power_mult": 1.05,
+      "stat_mods": {
+        "foc": 7,
+        "vit": 2,
+        "spd": 2
+      },
+      "attack_element": "source",
+      "hp_bonus": 20,
+      "passive_id": "lifeline_focus",
+      "passive_text": "Once per battle, Field Patch or Stasis Stitch on another ally below half HP fills 20% of their turn gauge."
+    },
+    "buy_price": 900
+  },
+  {
+    "id": "gh0st_quiet_edge",
+    "name": "Quiet Edge",
+    "description": "A bare steel blade with its Phantom receiver removed. Balanced for one decisive cut.",
+    "type": "weapon",
+    "value": 620,
+    "rarity": "epic",
+    "equipment": {
+      "slot": "weapon",
+      "weapon_type": "sword",
+      "damage_min": 48,
+      "damage_max": 60,
+      "attack_style": "single",
+      "attack_power_mult": 1.14,
+      "stat_mods": {
+        "str": 6,
+        "agi": 4,
+        "foc": 2
+      },
+      "accuracy": 10,
+      "crit_rate": 13
+    },
+    "unsellable": true
+  },
+  {
+    "id": "schematic_caliper_carbine",
+    "name": "Schematic: Caliper Carbine",
+    "description": "Avionics test notes on shaping hull plate into a recoil rail and wiring a counterweight to cycle with the bolt.",
+    "type": "schematic",
+    "value": 120,
+    "rarity": "rare",
+    "unsellable": true,
+    "icon": "images/items/schematic_shift_breaker.webp",
+    "effect": {
+      "learn_schematic": "craft_nova_caliper_carbine"
+    }
   }
 ]

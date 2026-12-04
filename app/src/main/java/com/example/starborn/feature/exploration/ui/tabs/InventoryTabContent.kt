@@ -1693,8 +1693,7 @@ private fun attackStyleLabel(raw: String?): String? {
     val normalized = raw?.trim()?.lowercase(Locale.getDefault()) ?: return null
     return when (normalized) {
         "single" -> "Single Target"
-        "all" -> "All Enemies"
-        "spread" -> "Spread Shot"
+        "all", "all_enemies", "aoe", "spread", "shotgun" -> "Hits all enemies"
         "rocket" -> "Rocket Salvo"
         "charged_splash" -> "Charged Splash"
         else -> null

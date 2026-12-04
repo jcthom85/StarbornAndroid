@@ -9,7 +9,7 @@ object DebugFixtureBuilder {
         if (!services.startNewGame()) return false
         if (procedure.systemMode?.startsWith("crew_checkpoint_") == true) {
             val id = procedure.systemMode.orEmpty().removePrefix("crew_checkpoint_")
-            val snapshot = services.worldDataSource.loadCrewCheckpoint(id) ?: return false
+            val snapshot = services.worldDataSource.loadCrewPlaytestCheckpoint(id) ?: return false
             services.clearDebugBootstrap()
             services.sessionStore.restore(snapshot)
             return true

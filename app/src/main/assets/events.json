@@ -19963,5 +19963,82 @@
       }
     ],
     "repeatable": true
+  },
+  {
+    "id": "w6_rifle_forest_claim_quiet_edge",
+    "description": "Recover Gh0st’s stripped-down blade after escaping the kill-suite.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w6_rifle_forest_claim_quiet_edge",
+      "room_id": "source_gh0st_nightmare_node_scale_02"
+    },
+    "conditions": [
+      {
+        "type": "in_room",
+        "room_id": "source_gh0st_nightmare_node_scale_02"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w6_quiet_edge_claimed"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w6_mq26",
+        "task_id": "rescue_gh0st"
+      }
+    ],
+    "actions": [
+      {
+        "type": "give_item",
+        "item_id": "gh0st_quiet_edge",
+        "quantity": 1
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w6_quiet_edge_claimed"
+      },
+      {
+        "type": "show_message",
+        "message": "Gh0st shakes a loose Phantom receiver out of the wrap. He keeps the steel. Quiet Edge acquired."
+      }
+    ]
+  },
+  {
+    "id": "w6_rifle_forest_claim_quiet_edge_after_reunion",
+    "description": "Recover Gh0st’s stripped-down blade after escaping the kill-suite.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w6_rifle_forest_claim_quiet_edge",
+      "room_id": "source_gh0st_nightmare_node_scale_02"
+    },
+    "conditions": [
+      {
+        "type": "in_room",
+        "room_id": "source_gh0st_nightmare_node_scale_02"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w6_quiet_edge_claimed"
+      },
+      {
+        "type": "quest_completed",
+        "quest_id": "w6_mq26"
+      }
+    ],
+    "actions": [
+      {
+        "type": "give_item",
+        "item_id": "gh0st_quiet_edge",
+        "quantity": 1
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w6_quiet_edge_claimed"
+      },
+      {
+        "type": "show_message",
+        "message": "Gh0st shakes a loose Phantom receiver out of the wrap. He keeps the steel. Quiet Edge acquired."
+      }
+    ]
   }
 ]

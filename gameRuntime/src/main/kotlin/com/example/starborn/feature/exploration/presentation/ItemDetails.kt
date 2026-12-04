@@ -17,12 +17,19 @@ object ItemDetails {
             gear.hpBonus?.let { add("HP bonus: $it") }
             gear.accuracy?.let { add("Accuracy: ${percent(it)}") }
             gear.critRate?.let { add("Critical chance: ${percent(it)}") }
-            gear.attackStyle?.let { add("Attack style: ${label(it)}") }
+            gear.attackStyle?.let {
+                val style = when (it.lowercase(Locale.ROOT)) {
+                    "all", "all_enemies", "aoe", "spread", "shotgun" -> "Hits all enemies"
+                    else -> label(it)
+                }
+                add("Attack style: $style")
+            }
             gear.attackPowerMultiplier?.let { add("Attack power: ${it}x") }
             gear.attackChargeTurns?.let { add("Charge: $it turns") }
             gear.attackSplashMultiplier?.let { add("Splash power: ${it}x") }
             gear.attackElement?.let { add("Element: ${label(it)}") }
             gear.statusOnHit?.let { add("On hit: ${resolveName(it)}${gear.statusChance?.let { chance -> " (${percent(chance)})" }.orEmpty()}") }
+            gear.passiveText?.takeIf { it.isNotBlank() }?.let { add(it) }
             gear.statMods.orEmpty().forEach { (stat, value) -> add("${label(stat)}: ${if (value > 0) "+" else ""}$value") }
         }
         item.effect?.let { effect ->

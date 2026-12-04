@@ -214,9 +214,12 @@ sealed interface CombatLogEntry {
         override val turn: Int,
         val actorId: String,
         val label: String,
-        val detail: String
+        val detail: String,
+        val turnGaugeGain: TurnGaugeGain? = null
     ) : CombatLogEntry
 }
+
+data class TurnGaugeGain(val targetId: String, val fraction: Float)
 
 data class CooldownReduction(
     val skillId: String,

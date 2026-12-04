@@ -188,6 +188,119 @@ class LegalRouteCampaignRunnerTest {
     }
 
     @Test
+    fun compareLateWeaponsAndArmorInWorldsFiveAndSix() {
+        val reader = AssetJsonReader(DesktopAssetProvider(listOf(assets)), moshi)
+        val source = WorldAssetDataSource(reader)
+        val ring = requireNotNull(source.loadCrewCheckpoint("middle"))
+        val late = requireNotNull(source.loadCrewCheckpoint("late"))
+        CrewBalanceExperiment(reader, testDispatcher).compareLateGear(ring, late)
+    }
+
+    @Test
+    fun ringAndSourceWeaponsAreEarnedThroughCampaignActions() {
+        useProductionCrewRules = true
+        val reader = AssetJsonReader(DesktopAssetProvider(listOf(assets)), moshi)
+        val source = WorldAssetDataSource(reader)
+        val ring = requireNotNull(source.loadCrewCheckpoint("middle"))
+        val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = ring)
+        try {
+            val agent = LegalCampaignAgent(h)
+            agent.prepareWorld5Supplies()
+            agent.performAction("w5_mq21_force_dock")
+            h.playPublicEncounter("orbital_fighter")
+            agent.performAction("w5_mq21_force_dock")
+            agent.performAction("w5_mq21_hack_airlock")
+            agent.navigateLegalPath("orbital_customs_lounge")
+            h.buyAtVisibleShop("orbital_dispensary", "orion_lifeline_focus", 1)
+            h.explorationVm.equipWeapon("orion", "orion_lifeline_focus")
+            h.settle()
+            assertEquals("orion_lifeline_focus", h.sessionStore.state.value.equippedWeapons["orion"])
+
+            agent.navigateLegalPath("orbital_solarium")
+            agent.performAction("w5_mq22_cross_solarium")
+            agent.navigateLegalPath("orbital_grand_concourse")
+            h.playPublicEncounter("customs_screener")
+            agent.navigateLegalPath("orbital_security_hub")
+            h.playPublicEncounter("compliance_officer")
+            agent.navigateLegalPath("orbital_service_shaft")
+            agent.performAction("w5_mq22_traverse_shaft")
+            agent.navigateLegalPath("orbital_zero_g_junction")
+            agent.performAction("magnetic clamp console")
+            agent.travelDirection("east")
+            assertEquals("orbital_breached_avionics_lab", h.sessionStore.state.value.roomId)
+
+            fun dismissLoot() {
+                repeat(6) {
+                    h.explorationVm.dismissNarration()
+                    h.explorationVm.dismissPrompt()
+                    h.settle()
+                }
+            }
+            val beforeVault = h.inventoryService.snapshot().getOrDefault("composite_plate", 0)
+            agent.performAction("experimental ai sub-vault")
+            dismissLoot()
+            assertEquals(beforeVault + 1, h.inventoryService.snapshot().getOrDefault("composite_plate", 0))
+            // A previous save can already have opened the main vault.
+            h.saveSlot(8)
+            h.loadSlot(8)
+            val beforeBench = h.inventoryService.snapshot().getOrDefault("wiring_bundle", 0)
+            agent.performAction("recoil test bench")
+            dismissLoot()
+            assertEquals(beforeBench + 1, h.inventoryService.snapshot().getOrDefault("wiring_bundle", 0))
+            assertTrue(h.inventoryService.hasItem("schematic_caliper_carbine"))
+            agent.craftItem("craft_nova_caliper_carbine", "nova_caliper_carbine")
+            assertEquals(beforeVault, h.inventoryService.snapshot().getOrDefault("composite_plate", 0))
+            assertEquals(beforeBench, h.inventoryService.snapshot().getOrDefault("wiring_bundle", 0))
+            h.explorationVm.equipWeapon("nova", "nova_caliper_carbine")
+            h.settle()
+            assertEquals("nova_caliper_carbine", h.saveSlot(8).equippedWeapons["nova"])
+            h.loadSlot(8)
+            assertTrue(h.sessionStore.state.value.roomStates["orbital_breached_avionics_lab"]
+                ?.get("w5_caliper_bench_searched") == true)
+            assertFalse(h.explorationVm.uiState.value.actions.any { it.name == "recoil test bench" })
+            assertFalse(h.inventoryService.hasItem("schematic_caliper_carbine"))
+            assertEquals(beforeBench, h.inventoryService.snapshot().getOrDefault("wiring_bundle", 0))
+        } finally { h.close() }
+
+        val late = requireNotNull(source.loadCrewCheckpoint("late"))
+        val forest = "source_gh0st_nightmare_node_scale_02"
+        val g = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = late)
+        try {
+            val agent = LegalCampaignAgent(g)
+            g.restAtVisibleStop()
+            agent.navigateLegalPath(forest)
+            agent.performAction("tool wrap")
+            assertFalse(g.inventoryService.hasItem("gh0st_quiet_edge"))
+            g.explorationVm.dismissNarration()
+            g.settle()
+            agent.navigateLegalPath("source_gh0st_kill_suite")
+            g.playPublicEncounter("endless_war_echo")
+            agent.navigateLegalPath(forest)
+            agent.performAction("tool wrap")
+            assertEquals(1, g.inventoryService.snapshot().getOrDefault("gh0st_quiet_edge", 0))
+            g.explorationVm.equipWeapon("gh0st", "gh0st_quiet_edge")
+            g.settle()
+            assertEquals("gh0st_quiet_edge", g.saveSlot(8).equippedWeapons["gh0st"])
+            g.loadSlot(8)
+            agent.performAction("tool wrap")
+            assertEquals(1, g.inventoryService.snapshot().getOrDefault("gh0st_quiet_edge", 0))
+            assertTrue(assistance.isEmpty())
+        } finally { g.close() }
+
+        val migrated = late.copy(
+            roomId = forest,
+            activeQuests = late.activeQuests - "w6_mq26",
+            completedQuests = late.completedQuests + "w6_mq26",
+            completedMilestones = late.completedMilestones + "ms_w6_mq26_complete"
+        )
+        val oldSave = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = migrated)
+        try {
+            LegalCampaignAgent(oldSave).performAction("tool wrap")
+            assertEquals(1, oldSave.inventoryService.snapshot().getOrDefault("gh0st_quiet_edge", 0))
+        } finally { oldSave.close() }
+    }
+
+    @Test
     fun crewPrototypeProducesEarnedCheckpoints() {
         val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, prototypeBranch = null)
         try {

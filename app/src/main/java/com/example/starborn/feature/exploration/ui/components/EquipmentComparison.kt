@@ -188,8 +188,7 @@ internal fun equipmentLabel(raw: String): String = when (raw.trim().lowercase(Lo
 }
 internal fun equipmentAttackStyle(raw: String): String = when (raw.lowercase(Locale.ROOT)) {
     "single" -> "Single target"
-    "all" -> "All enemies"
-    "spread" -> "Spread shot"
+    "all", "all_enemies", "aoe", "spread", "shotgun" -> "Hits all enemies"
     "rocket" -> "Rocket salvo"
     "charged_splash" -> "Charged splash"
     else -> equipmentLabel(raw)

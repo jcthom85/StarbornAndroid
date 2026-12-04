@@ -89,6 +89,30 @@ class ModPassivesCombatTest {
         assertTrue(use(refreshed, CombatAction.BasicAttack("a", "zeke")).passives().isEmpty())
     }
 
+    @Test fun lifelineAdvancesOneWoundedAllyOnceWithoutSpendingTheAstralShieldReward() {
+        val equipped = fighter("orion", passive = ModPassives.ASTRAL_WEAVE)
+        val orion = equipped.copy(weapon = equipped.weapon!!.copy(name = "Lifeline Focus", passiveId = "lifeline_focus"))
+        val start = encounter(orion, fighter("zeke")).update("zeke") { copy(hp = 1250) }
+        val patch = CombatAction.SkillUse("orion", Crew.PATCH_SKILL, listOf("zeke"))
+        assertTrue(use(start, patch).passives().isEmpty())
+        val wounded = start.update("zeke") { copy(hp = 1249) }
+        val shielded = use(wounded, patch)
+        assertEquals(TurnGaugeGain("zeke", .20f), shielded.passives().single().turnGaugeGain)
+        assertTrue(shielded.combatants.getValue("zeke").hp > 1250)
+        assertEquals(0, shielded.combatants.getValue("zeke").momentum)
+
+        val hit = use(shielded, CombatAction.BasicAttack("a", "zeke"))
+        assertEquals(1, hit.combatants.getValue("zeke").momentum)
+        val woundedAgain = hit.update("zeke") { copy(hp = 1000) }.update("orion") { copy(activeCooldowns = emptyMap()) }
+        assertEquals(1, use(woundedAgain, patch).passives().count { it.turnGaugeGain != null })
+
+        val injuredOrion = wounded.update("orion") { copy(hp = 1000) }
+        assertTrue(use(injuredOrion, patch.copy(targetIds = listOf("orion"))).passives().isEmpty())
+        assertTrue(use(wounded, patch.copy(targetIds = listOf("a"))).passives().isEmpty())
+        assertTrue(use(wounded.update("orion") { copy(statusEffects = listOf(StatusEffect("stun", 2))) }, patch)
+            .passives().isEmpty())
+    }
+
     @Test fun catalyticTriggerTicksExistingEffectsWithoutStabilityDurationOrRepeat() {
         val gh0st = fighter("gh0st", passive = ModPassives.CATALYTIC_TRIGGER)
         val dots = listOf("meltdown", "bleed", "erosion", "regen").map { StatusEffect(it, 3) }

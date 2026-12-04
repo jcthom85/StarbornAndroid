@@ -8,7 +8,8 @@ data class CombatWeapon(
     val minDamage: Int = 0,
     val maxDamage: Int = 0,
     val statusOnHit: String? = null,
-    val statusChance: Double = 0.0
+    val statusChance: Double = 0.0,
+    val passiveId: String? = null
 )
 
 sealed interface WeaponAttack {

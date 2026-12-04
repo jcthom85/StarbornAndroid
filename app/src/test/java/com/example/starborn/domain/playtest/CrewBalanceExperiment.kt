@@ -160,6 +160,77 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
         File(output, "prototype-pairs.json").writeText(MoshiProvider.instance.adapter(List::class.java).indent("  ").toJson(rows))
     }
 
+    fun compareLateGear(ring: GameSessionState, source: GameSessionState) {
+        val groupWeapons = mapOf(
+            "nova" to "nova_plasma_shotgun", "zeke" to "zeke_quake_knuckles",
+            "orion" to "orion_halo_array", "gh0st" to "gh0st_splitter_edge"
+        )
+        val ringFocus = mapOf(
+            "nova" to "nova_caliper_carbine", "zeke" to "zeke_maul_gauntlet",
+            "orion" to "orion_lifeline_focus", "gh0st" to "gh0st_void_fang"
+        )
+        val sourceFocus = ringFocus + ("gh0st" to "gh0st_quiet_edge")
+        val signature = mapOf(
+            "nova" to "nova_shift_breaker", "zeke" to "zeke_breaker_gauntlets",
+            "orion" to "orion_aethel_chorus", "gh0st" to "gh0st_elara_refrain"
+        )
+        val fast = mapOf(
+            "nova" to "nova_flux_liner", "zeke" to "zeke_surge_harness",
+            "orion" to "orion_driftweave_cloak", "gh0st" to "gh0st_phaseweave_jacket"
+        )
+        val durable = mapOf(
+            "nova" to "nova_helioguard_plate", "zeke" to "zeke_bulwark_plate",
+            "orion" to "orion_ward_coat", "gh0st" to "gh0st_nullguard_coat"
+        )
+        val encounters = listOf(
+            authoredScene("middle", "orbital_security_hub") to ring,
+            authoredScene("middle", "deep_tear") to ring,
+            authoredScene("late", "source_memory_fragments") to source,
+            Scene("late", "source_center", listOf("ascended_vale")) to source
+        )
+        val rows = buildList {
+            for ((scene, snapshot) in encounters) {
+                val focused = if (scene.checkpoint == "middle") ringFocus else sourceFocus
+                val loadouts = linkedMapOf("group-fast" to (groupWeapons to fast),
+                    "focus-fast" to (focused to fast), "focus-durable" to (focused to durable))
+                if (scene.checkpoint == "late") loadouts["signature-fast"] = signature to fast
+                for ((label, gear) in loadouts) {
+                    val (weapons, armors) = gear
+                    val selectedGear = (weapons.values + armors.values).associateWith {
+                        snapshot.inventory.getOrDefault(it, 0).coerceAtLeast(1)
+                    }
+                    val equipped = snapshot.copy(
+                        inventory = snapshot.inventory + selectedGear,
+                        equippedWeapons = weapons,
+                        equippedArmors = armors
+                    )
+                    for (seed in listOf(3, 17, 29, 41, 53, 67)) {
+                        add(fight(equipped, scene, "protection", seed, "tactical", label,
+                            openingGroupBasics = label == "group-fast"))
+                    }
+                }
+            }
+        }
+        File(output, "late-gear-pairs.json").writeText(MoshiProvider.instance.adapter(List::class.java).indent("  ").toJson(rows))
+        assertTrue("All paired fights must resolve using valid commands",
+            rows.all { it["outcome"] != "timeout" && it["rejectedCommands"] == 0 })
+        for (room in listOf("orbital_security_hub", "source_memory_fragments")) {
+            val group = rows.filter { it["room"] == room && it["start"] == "group-fast" }
+            assertTrue("$room group weapons must hit multiple enemies in one command",
+                group.all { (it.getValue("widestBasic") as Int) >= 2 })
+            assertTrue("$room enemies still get actions against group weapons",
+                group.all { (it.getValue("enemyActions") as Int) > 0 })
+        }
+        val wounded = source.copy(
+            partyMemberHp = source.partyMemberHp + ("zeke" to 120),
+            inventory = source.inventory + ("orion_lifeline_focus" to 1),
+            equippedWeapons = source.equippedWeapons + ("orion" to "orion_lifeline_focus")
+        )
+        val rescue = fight(wounded, authoredScene("late", "source_memory_fragments"), "protection",
+            17, "tactical", "lifeline-rescue", woundedSupportTarget = "zeke")
+        assertEquals(1, (rescue["passives"] as Map<*, *>)["Lifeline Focus"])
+    }
+
     private fun allocate(snapshot: GameSessionState, build: String): GameSessionState {
         val store = GameSessionStore().apply { restore(snapshot) }
         if (build == "unspent") return store.state.value
@@ -188,7 +259,8 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
 
     private fun fight(snapshot: GameSessionState, scene: Scene, build: String, seed: Int, policy: String,
                       start: String, writeTrace: Boolean = true, allocateBuild: Boolean = true,
-                      prototypeEffects: Boolean? = null,
+                      prototypeEffects: Boolean? = null, openingGroupBasics: Boolean = false,
+                      woundedSupportTarget: String? = null,
                       onComplete: (GameSessionState) -> Unit = {}): Map<String, Any> {
         val initial = (if (allocateBuild) allocate(snapshot, build) else snapshot).copy(roomId = scene.room, pendingBattleJson = "", battleCheckpoint = null)
         val session = GameSessionStore().apply { restore(initial) }
@@ -229,7 +301,23 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
                 initial.partyMembers.forEach(vm::selectReadyPlayer)
                 val actorId = vm.awaitingAction.value ?: continue
                 val logSize = current.log.size
-                command(vm, current, actorId, policy, prototypeComparison = prototypeEffects != null)
+                if (woundedSupportTarget != null &&
+                    current.log.none { it is CombatLogEntry.PassiveTriggered && it.turnGaugeGain != null }) {
+                    if (actorId == "orion") {
+                        val patch = vm.skillsForPlayer(actorId).single { it.id == Crew.PATCH_SKILL }
+                        val previousGauge = vm.atbMeters.value.getValue(woundedSupportTarget)
+                        vm.useSkill(patch, listOf(woundedSupportTarget))
+                        val gain = vm.combatState!!.log.drop(logSize).filterIsInstance<CombatLogEntry.PassiveTriggered>()
+                            .single { it.turnGaugeGain != null }.turnGaugeGain
+                        assertEquals(TurnGaugeGain(woundedSupportTarget, .20f), gain)
+                        assertEquals((previousGauge + .20f).coerceAtMost(1f),
+                            vm.atbMeters.value.getValue(woundedSupportTarget), .0001f)
+                    } else {
+                        vm.guard()
+                    }
+                } else {
+                    command(vm, current, actorId, policy, prototypeComparison = prototypeEffects != null, openingGroupBasics)
+                }
                 dispatcher.scheduler.runCurrent()
                 commands++
                 // Basics can commit after the lunge callback; allow that before measuring rejection.
@@ -247,6 +335,22 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
                 .count { it.targetId in initial.partyMembers && it.sourceId !in initial.partyMembers && it.amount > 0 }
             val skills = actions.mapNotNull { it.action as? CombatAction.SkillUse }
             val items = actions.mapNotNull { it.action as? CombatAction.ItemUse }
+            var currentBasic: String? = null
+            val basicTargets = mutableSetOf<String>()
+            var widestBasic = 0
+            end.log.forEach { entry ->
+                when (entry) {
+                    is CombatLogEntry.ActionQueued -> {
+                        basicTargets.clear()
+                        currentBasic = entry.actorId.takeIf { entry.action is CombatAction.BasicAttack && it in initial.partyMembers }
+                    }
+                    is CombatLogEntry.Damage -> if (entry.sourceId == currentBasic && entry.amount > 0) {
+                        basicTargets.add(entry.targetId)
+                        widestBasic = maxOf(widestBasic, basicTargets.size)
+                    }
+                    else -> Unit
+                }
+            }
             val row = linkedMapOf<String, Any>(
                 "checkpoint" to scene.checkpoint, "start" to start, "room" to scene.room, "build" to build,
                 "policy" to policy, "seed" to seed,
@@ -263,6 +367,7 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
                 "healing" to end.log.filterIsInstance<CombatLogEntry.Heal>().filter { it.targetId in initial.partyMembers }.sumOf { it.amount },
                 "combatMs" to dispatcher.scheduler.currentTime - started, "unusedAp" to initial.playerAp,
                 "skillsUsed" to skills.filter { it.actorId in initial.partyMembers }.groupingBy { it.skillId }.eachCount(),
+                "widestBasic" to widestBasic,
                 "purchases" to initial.purchasedSkillNodes, "startHp" to beginning.combatants.filterKeys { it in initial.partyMembers }.mapValues { it.value.hp },
                 "endHp" to end.combatants.filterKeys { it in initial.partyMembers }.mapValues { it.value.hp },
                 "observedBreaks" to broken, "commands" to commands, "rejectedCommands" to rejected,
@@ -276,13 +381,19 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
         } finally { vm.close(); dispatcher.scheduler.runCurrent() }
     }
 
-    private fun command(vm: CombatController, state: CombatState, actorId: String, policy: String, prototypeComparison: Boolean) {
+    private fun command(vm: CombatController, state: CombatState, actorId: String, policy: String,
+                        prototypeComparison: Boolean, openingGroupBasics: Boolean) {
         val allies = state.combatants.values.filter { it.combatant.side == CombatSide.PLAYER && it.isAlive }
         val enemies = state.combatants.values.filter { it.combatant.side == CombatSide.ENEMY && it.isAlive }
         val actor = state.combatants.getValue(actorId)
         val wounded = allies.minBy { it.hp.toDouble() / it.combatant.stats.maxHp }
         val ratio = wounded.hp.toDouble() / wounded.combatant.stats.maxHp
         val available = vm.skillsForPlayer(actorId).filter { vm.canUseSkill(actorId, it) }
+        if (openingGroupBasics && enemies.size >= 2 && vm.basicAttackTargetsAllEnemies(actorId) &&
+            state.log.none { it is CombatLogEntry.ActionQueued && it.actorId == actorId && it.action is CombatAction.BasicAttack }) {
+            vm.playerAttack()
+            return
+        }
         fun cast(id: String, targets: List<String>): Boolean {
             val skill = available.firstOrNull { it.id == id } ?: return false
             vm.useSkill(skill, targets)

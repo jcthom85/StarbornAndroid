@@ -362,7 +362,8 @@ private fun DesktopCombatContent(
     }
     fun attack() {
         if (actorId != null && timedPrompt == null && targetAction == null && runtime.onCombatTutorialCommand("attack")) {
-            chooseTarget(TargetRequirement.ENEMY, "Choose an enemy for Attack") { runtime.playerAttack(it) }
+            val requirement = if (runtime.basicAttackTargetsAllEnemies(actorId)) TargetRequirement.NONE else TargetRequirement.ENEMY
+            chooseTarget(requirement, "Choose an enemy for Attack") { runtime.playerAttack(it) }
         }
     }
     val battle = state ?: return
@@ -378,6 +379,8 @@ private fun DesktopCombatContent(
     val party = battle.combatants.values.filter { it.combatant.side != CombatSide.ENEMY }
     val enemies = battle.combatants.values.filter { it.combatant.side == CombatSide.ENEMY }
     val actor = battle.combatants[actorId]
+    val attackTargetsAll = runtime.basicAttackTargetsAllEnemies(actorId)
+    val attackLabel = if (attackTargetsAll) "Attack All" else "Attack"
 
     // PC Ergonomics: Auto-select ready player character when turn meter is full
     LaunchedEffect(actorId, meters, timedPrompt, targetAction, menu, battle.outcome) {
@@ -1001,22 +1004,23 @@ private fun DesktopCombatContent(
                     DesktopRichTooltip(
                         tooltip = {
                             DesktopCombatActionTooltipContent(
-                                title = "Attack",
+                                title = attackLabel,
                                 shortcut = attackGlyph,
                                 description = "Attack with the equipped weapon. Builds Momentum for Overcharge; spends one action.",
-                                details = "Consumes turn  |  Requires targeted enemy"
+                                details = if (attackTargetsAll) "Consumes turn  |  Hits all enemies"
+                                    else "Consumes turn  |  Requires targeted enemy"
                             )
                         }
                     ) {
                         DesktopCombatActionButton(modifier = Modifier.fillMaxWidth().testTag("combat-action-attack").heightIn(min = if (settings.largeTouchTargets) 56.dp else 48.dp), onClick = ::attack, icon = Icons.Rounded.FlashOn, enabled = actor != null && targetAction == null && timedPrompt == null && runtime.isCombatTutorialCommandEnabled("attack")) {
                             Row(
                                 Modifier.fillMaxWidth().clearAndSetSemantics {
-                                    set(SemanticsProperties.Text, listOf(AnnotatedString("Attack"), AnnotatedString("Attack $attackGlyph")))
+                                    set(SemanticsProperties.Text, listOf(AnnotatedString(attackLabel), AnnotatedString("$attackLabel $attackGlyph")))
                                 },
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Attack", fontWeight = FontWeight.SemiBold)
+                                Text(attackLabel, fontWeight = FontWeight.SemiBold)
                                 Surface(
                                     shape = RoundedCornerShape(4.dp),
                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),

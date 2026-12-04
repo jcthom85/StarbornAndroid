@@ -112,7 +112,8 @@ class CombatActionProcessor(
         }
         val afterTalents = TalentEffects.afterDirectAction(state,
             appendWeaknessRewardIfNeeded(state, action, resolved, beforeLogSize), action, engine)
-        return AccessoryPassives.afterAction(state, afterTalents, action, engine)
+        val afterAccessories = AccessoryPassives.afterAction(state, afterTalents, action, engine)
+        return WeaponPassives.afterAction(state, afterAccessories, action)
     }
 
     private fun processBasicAttack(

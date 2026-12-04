@@ -1050,5 +1050,24 @@
     "description": "Seal cooling carp minerals and crushed herbs into a metal tin to treat thermal Meltdown.",
     "success_message": "You seal a cooling tin of Burn Salve.",
     "discovery_hint": "Combine Resonance Carp with Herb and Scrap Metal at the workbench."
+  },
+  {
+    "id": "craft_nova_caliper_carbine",
+    "name": "Assemble Caliper Carbine",
+    "category": "gear",
+    "method": "assemble",
+    "base": "composite_plate",
+    "components": [
+      "wiring_bundle"
+    ],
+    "ingredients": {
+      "composite_plate": 1,
+      "wiring_bundle": 1
+    },
+    "result": "nova_caliper_carbine",
+    "requires_schematic": true,
+    "description": "Shape Composite Plate into a recoil rail and wire the counterweight to cycle with the bolt.",
+    "success_message": "Nova closes the bolt and checks the counterweight. The carbine barely moves.",
+    "discovery_hint": "Find the recoil test notes and Wiring Bundle in the Breached Avionics Lab. Recover Composite Plate from the sub-vault or buy it at the Customs Lounge commissary."
   }
 ]

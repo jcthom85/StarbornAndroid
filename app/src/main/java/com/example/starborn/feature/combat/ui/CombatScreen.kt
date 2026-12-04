@@ -776,6 +776,10 @@ fun CombatScreen(
         }
 
         fun requestTarget(request: PendingTargetRequest) {
+            if (request == PendingTargetRequest.Attack && viewModel.basicAttackTargetsAllEnemies(awaitingActionId)) {
+                viewModel.playerAttack()
+                return
+            }
             pendingTargetRequest = request
             pendingInstruction = request.instruction
         }
@@ -1353,6 +1357,7 @@ fun CombatScreen(
                 atbProgress = commandActor?.let { atbMeters[it.id] } ?: 0f,
                 momentum = commandActor?.let { viewModel.momentumFor(it.id) } ?: 0,
                 canAttack = hasTargets && viewModel.isCombatTutorialCommandEnabled("Attack"),
+                attackTargetsAll = viewModel.basicAttackTargetsAllEnemies(commandActor?.id),
                 hasSkills = menuActorSkills.isNotEmpty() && viewModel.isCombatTutorialCommandEnabled("Abilities"),
                 hasItems = battleUsableItems.isNotEmpty() && viewModel.isCombatTutorialCommandEnabled("Items"),
                 onGuard = viewModel::guard,

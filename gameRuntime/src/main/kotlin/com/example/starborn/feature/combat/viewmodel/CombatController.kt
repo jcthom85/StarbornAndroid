@@ -596,6 +596,9 @@ class CombatController(
         }
     }
 
+    fun basicAttackTargetsAllEnemies(actorId: String?): Boolean =
+        actorId?.let { _state.value?.combatants?.get(it)?.combatant?.weapon?.attack } is WeaponAttack.AllEnemies
+
     fun playerAttack(targetIdOverride: String? = null) {
         val attackerId = _awaitingAction.value ?: return
         clearCombatBanner()
@@ -730,10 +733,14 @@ class CombatController(
     private fun executePlayerAttack(attackerId: String, targetId: String) {
         var executed = false
         var attackMissed = false
+        var struckTargets = emptyList<String>()
         val action = CombatAction.BasicAttack(attackerId, targetId)
         updateState { current ->
             val attackerState = current.combatants[attackerId] ?: return@updateState current
-            val targetState = current.combatants[targetId] ?: return@updateState current
+            if (targetId !in current.combatants) return@updateState current
+            val targets = if (basicAttackTargetsAllEnemies(attackerId)) {
+                enemyIdList.filter { current.combatants[it]?.isAlive == true }
+            } else listOf(targetId)
             val previousLogSize = current.log.size
             val resolved = actionProcessor.execute(current, action, ::victoryReward)
             val newEntries = resolved.log.drop(previousLogSize)
@@ -742,13 +749,14 @@ class CombatController(
                 .filter { it.sourceId == attackerId }
             attackMissed = damageEntries.isNotEmpty() &&
                 damageEntries.all { it.amount == 0 && it.element == "miss" }
+            struckTargets = targets
             executed = true
             resolved.applyOutcomeResults(current)
         }
         if (executed) {
             telemetry.record(
                 "combat_action",
-                mapOf("actor_id" to attackerId, "action_type" to "basic_attack", "target_ids" to listOf(targetId))
+                mapOf("actor_id" to attackerId, "action_type" to "basic_attack", "target_ids" to struckTargets)
             )
             val currentMomentum = _state.value?.combatants?.get(attackerId)?.momentum ?: 0
             if (currentMomentum == CombatActionProcessor.MAX_MOMENTUM) {
@@ -2066,8 +2074,13 @@ class CombatController(
                     }
                 }
                 is CombatLogEntry.StatusExpired,
-                is CombatLogEntry.TurnSkipped,
-                is CombatLogEntry.PassiveTriggered -> setCombatBanner(entry, updated, previous = previous)
+                is CombatLogEntry.TurnSkipped -> setCombatBanner(entry, updated, previous = previous)
+                is CombatLogEntry.PassiveTriggered -> {
+                    if (updated.outcome == null) {
+                        entry.turnGaugeGain?.let { boostAtb(it.targetId, it.fraction) }
+                    }
+                    setCombatBanner(entry, updated, previous = previous)
+                }
             }
         }
         if (currentAction != null) {
@@ -2530,10 +2543,7 @@ class CombatController(
         _atbMeters.update { existing ->
             if (existing.isEmpty()) existing else existing + (targetId to next)
         }
-        if (next >= 0.999f && !readyQueue.contains(targetId)) {
-            readyQueue.add(targetId)
-            updateActiveActorFromQueue(stateOverride = state)
-        }
+        // The normal ATB tick owns readiness, break recovery and skipped turns.
     }
 
     private fun clearAwaitingAction(actorId: String) {
@@ -3325,7 +3335,8 @@ class CombatController(
             minDamage = minDamage,
             maxDamage = maxDamage,
             statusOnHit = effects.status?.id,
-            statusChance = effects.status?.chance ?: 0.0
+            statusChance = effects.status?.chance ?: 0.0,
+            passiveId = equipment.passiveId
         )
     }
 

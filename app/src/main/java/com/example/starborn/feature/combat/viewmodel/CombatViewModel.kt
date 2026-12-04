@@ -158,6 +158,7 @@ class CombatViewModel(
     fun dismissEnemyInspection() = runtime.dismissEnemyInspection()
     fun setBackgroundPaused(paused: Boolean) = runtime.setBackgroundPaused(paused)
     fun playerAttack(targetIdOverride: String? = null) = runtime.playerAttack(targetIdOverride)
+    fun basicAttackTargetsAllEnemies(actorId: String?) = runtime.basicAttackTargetsAllEnemies(actorId)
     fun useSkill(skill: Skill, explicitTargets: List<String>? = null) = runtime.useSkill(skill, explicitTargets)
     fun onLungeFinished(token: Long) = runtime.onLungeFinished(token)
     fun onMissLungeFinished(token: Long) = runtime.onMissLungeFinished(token)

@@ -101,6 +101,7 @@ fun CommandPalette(
     maxHp: Int,
     atbProgress: Float,
     canAttack: Boolean,
+    attackTargetsAll: Boolean,
     hasSkills: Boolean,
     hasItems: Boolean,
     onAttack: () -> Unit,
@@ -252,7 +253,7 @@ fun CommandPalette(
                             else -> null
                         }
                         val commands = listOf(
-                            CommandEntry("Attack", Icons.Rounded.Whatshot, canAttack, onAttack),
+                            CommandEntry(if (attackTargetsAll) "Attack All" else "Attack", Icons.Rounded.Whatshot, canAttack, onAttack),
                             CommandEntry(
                                 label = "Abilities",
                                 icon = Icons.Rounded.AutoAwesome,

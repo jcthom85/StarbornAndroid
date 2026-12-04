@@ -2007,5 +2007,10 @@
     "name": "Master Machinist",
     "description": "Learned twelve Tinkering schematics, unlocking a 25% Masterwork extra-gadget roll and +1 bonus Scrap Metal when salvaging mid/late-tier gear.",
     "toast": "Master Machinist: +25% Gadget Masterwork & +1 Scrap Unlocked!"
+  },
+  {
+    "id": "ms_w6_quiet_edge_claimed",
+    "name": "Quiet Edge Recovered",
+    "description": "Gh0st recovered the Quiet Edge from the Rifle Forest."
   }
 ]

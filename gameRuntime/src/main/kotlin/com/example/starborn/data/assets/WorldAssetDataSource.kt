@@ -82,6 +82,19 @@ class WorldAssetDataSource(
         }
     }
 
+    /** Interactive build testing supplies are separate from the earned balance checkpoints. */
+    fun loadCrewPlaytestCheckpoint(id: String): com.example.starborn.domain.session.GameSessionState? {
+        val checkpoint = loadCrewCheckpoint(id) ?: return null
+        if (id != "late") return checkpoint
+        val stock = assetReader.readMap<Int>("playtest/crew_late_gear.json")
+        if (stock.isEmpty()) return null
+        val inventory = checkpoint.inventory.toMutableMap()
+        stock.forEach { (itemId, quantity) ->
+            inventory[itemId] = maxOf(inventory[itemId] ?: 0, quantity)
+        }
+        return checkpoint.copy(inventory = inventory)
+    }
+
     fun loadSkills(prototypeVersion: Int = 0): List<Skill> = assetReader.readList<Skill>("skills.json") +
         if (prototypeVersion == com.example.starborn.domain.leveling.NovaBuildPrototype.VERSION)
             com.example.starborn.domain.leveling.CrewBuildPrototype.skills else emptyList()
