@@ -608,7 +608,7 @@ fun MainMenuScreen(
                 )
             }
             StarbornTitleButton(
-                text = "New Game",
+                text = if (newGamePlusUnlocked) "New Game / New Game+" else "New Game",
                 onClick = {
                     if (newGamePlusUnlocked) {
                         showNewGameConfirm = true

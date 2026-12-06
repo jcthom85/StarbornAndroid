@@ -137,11 +137,16 @@ class EconomyCatalogTest {
             assertTrue("Salvage room must exist", room in rooms)
             val inventory = InventoryService(items).apply { loadItems() }
             val store = GameSessionStore()
-            fun manager(target: GameSessionStore) = EventManager(listOf(event), target,
-                EventHooks(onGiveItem = { id, qty ->
+            fun manager(target: GameSessionStore): EventManager {
+                fun grant(id: String, qty: Int) {
                     inventory.addItem(id, qty)
                     target.setInventory(inventory.snapshot())
-                }))
+                }
+                return EventManager(listOf(event), target, EventHooks(
+                    onGiveItem = ::grant,
+                    onReward = { reward -> reward.items.forEach { grant(it.itemId, it.quantity ?: 1) } }
+                ))
+            }
             manager(store).handleTrigger("enter_room", EventPayload.EnterRoom(room))
             assertEquals(mapOf(material to 4), inventory.snapshot())
             val restored = GameSessionStore().apply { restore(store.state.value) }

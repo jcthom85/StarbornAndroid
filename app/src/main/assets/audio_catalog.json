@@ -1368,6 +1368,32 @@
       ]
     },
     {
+      "id": "music_credits_coda",
+      "type": "music",
+      "loop": false,
+      "fade_in_ms": 350,
+      "fade_out_ms": 1200,
+      "gain": 0.8,
+      "tags": [
+        "credits",
+        "ending",
+        "synthpop"
+      ]
+    },
+    {
+      "id": "music_credits_suite_coda",
+      "type": "music",
+      "loop": false,
+      "fade_in_ms": 400,
+      "fade_out_ms": 1100,
+      "gain": 0.88,
+      "tags": [
+        "credits",
+        "ending",
+        "synthpop"
+      ]
+    },
+    {
       "id": "music_epilogue",
       "type": "music",
       "loop": true,
@@ -2118,6 +2144,18 @@
       "duration_ms": 1480
     },
     {
+      "id": "sfx_w1_bench_power_cut",
+      "category": "sfx",
+      "gain": 0.78,
+      "duration_ms": 410
+    },
+    {
+      "id": "sfx_w1_datapad_battery_dead",
+      "category": "sfx",
+      "gain": 0.48,
+      "duration_ms": 300
+    },
+    {
       "id": "sfx_w1_cutter_pass",
       "category": "ui",
       "gain": 0.55,
@@ -2675,6 +2713,102 @@
       "fade_in_ms": 0,
       "fade_out_ms": 300,
       "duration_ms": 1595
+    },
+    {
+      "id": "sfx_w2_orion_first_breath",
+      "category": "sfx",
+      "gain": 0.76,
+      "duration_ms": 2930
+    },
+    {
+      "id": "sfx_w2_astra_descent",
+      "category": "sfx",
+      "gain": 0.64,
+      "duration_ms": 3720
+    },
+    {
+      "id": "sfx_w3_lens_recognition",
+      "category": "sfx",
+      "gain": 0.74,
+      "duration_ms": 2200
+    },
+    {
+      "id": "sfx_w3_curtain_graze",
+      "category": "sfx",
+      "gain": 0.66,
+      "duration_ms": 2480
+    },
+    {
+      "id": "sfx_w3_foundry_touchdown",
+      "category": "sfx",
+      "gain": 0.67,
+      "duration_ms": 2680
+    },
+    {
+      "id": "sfx_w4_construct_fracture",
+      "category": "sfx",
+      "gain": 0.68,
+      "duration_ms": 2760
+    },
+    {
+      "id": "sfx_w4_rylos_release",
+      "category": "sfx",
+      "gain": 0.74,
+      "duration_ms": 2400
+    },
+    {
+      "id": "sfx_w4_shield_crossing",
+      "category": "sfx",
+      "gain": 0.68,
+      "duration_ms": 3680
+    },
+    {
+      "id": "sfx_w4_orbital_dock_denied",
+      "category": "sfx",
+      "gain": 0.61,
+      "duration_ms": 2880
+    },
+    {
+      "id": "sfx_w5_tear_pull",
+      "category": "sfx",
+      "gain": 0.66,
+      "duration_ms": 2680
+    },
+    {
+      "id": "sfx_w6_source_falls_quiet",
+      "category": "sfx",
+      "gain": 0.43,
+      "duration_ms": 3480
+    },
+    {
+      "id": "sfx_w6_elara_grip",
+      "category": "sfx",
+      "gain": 0.74,
+      "duration_ms": 1880
+    },
+    {
+      "id": "sfx_w6_diner_saucer",
+      "category": "sfx",
+      "gain": 0.69,
+      "duration_ms": 2480
+    },
+    {
+      "id": "sfx_w6_silence_breaks",
+      "category": "sfx",
+      "gain": 0.73,
+      "duration_ms": 3560
+    },
+    {
+      "id": "vo_w6_source_traveler",
+      "category": "voice",
+      "gain": 0.88,
+      "duration_ms": 1997
+    },
+    {
+      "id": "vo_w6_traveler_home",
+      "category": "voice",
+      "gain": 0.92,
+      "duration_ms": 2833
     },
     {
       "id": "sfx_w2_stasis_release",

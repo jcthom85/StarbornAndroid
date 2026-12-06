@@ -48,7 +48,8 @@ data class TuningPuzzleAction(
     @Json(name = "puzzle_id")
     val puzzleId: String,
     @Json(name = "condition_unmet_message")
-    val conditionUnmetMessage: String? = null
+    val conditionUnmetMessage: String? = null,
+    val opensDirectly: Boolean = false
 ) : RoomAction
 
 data class ShopAction(

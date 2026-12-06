@@ -227,7 +227,7 @@ fun CarbonCinematicVfxLayer(
     modifier: Modifier = Modifier
 ) {
     val tags = remember(state.sceneId, state.stepIndex, state.step.vfx, state.step.imagePath, state.step.captionStyle) {
-        resolveEffectiveCinematicVfx(state)
+        resolveEffectiveCinematicVfx(state) - panelCinematicEffects
     }
     val interaction = state.step.interaction
     if (tags.isEmpty() && interaction == null) return

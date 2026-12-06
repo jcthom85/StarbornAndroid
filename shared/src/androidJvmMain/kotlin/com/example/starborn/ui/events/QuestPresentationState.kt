@@ -31,6 +31,7 @@ class QuestPresentationState {
                     finishedQuests.add(event.questId)
                     updates.removeAll { it.questId == event.questId }
                 }
+                if (!event.showPopup) return
                 if (important.none {
                     it is Important.Detail && it.event.questId == event.questId && it.event.type == event.type
                 }) important.add(Important.Detail(event))

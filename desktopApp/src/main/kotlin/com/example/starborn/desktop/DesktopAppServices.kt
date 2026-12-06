@@ -251,8 +251,12 @@ class DesktopAppServices(
             // One collector per controller, including controllers recreated by New Game / Load.
             explorationAudioJob = runtimeScope.launch(Dispatchers.Main.immediate, start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
                 controller.events.collect { event ->
-                    if (event is com.example.starborn.feature.exploration.viewmodel.ExplorationEvent.AudioCommands) {
-                        audioDriver.executeAll(event.commands)
+                    when (event) {
+                        is com.example.starborn.feature.exploration.viewmodel.ExplorationEvent.AudioCommands ->
+                            audioDriver.executeAll(event.commands)
+                        is com.example.starborn.feature.exploration.viewmodel.ExplorationEvent.ShowToast ->
+                            uiEventBus.tryEmit(com.example.starborn.ui.events.UiEvent.ShowToast(event.id, event.message))
+                        else -> Unit
                     }
                 }
             }

@@ -12,6 +12,8 @@ import com.example.starborn.desktop.ui.DesktopExplorationScreen
 import com.example.starborn.desktop.ui.DesktopStarbornTheme
 import com.example.starborn.desktop.ui.DesktopTuningPuzzleDialog
 import com.example.starborn.domain.audio.AudioCommand
+import com.example.starborn.domain.cinematic.CinematicAdvanceMode
+import com.example.starborn.domain.cinematic.CinematicInteractionKind
 import com.example.starborn.domain.model.GenericAction
 import com.example.starborn.domain.session.GameSessionState
 import kotlinx.coroutines.runBlocking
@@ -192,8 +194,15 @@ class Worlds456PublicInteractionTest {
             compose.waitForIdle()
             assertEquals(line, s.exploration.uiState.value.activeDialogue?.line?.id)
             finish(s)
-            assertTrue(if (quest == "w5_mq22") quest in s.sessionStore.state.value.completedQuests
-                else "witness_soloist" in s.sessionStore.state.value.questTasksCompleted[quest].orEmpty())
+            if (quest == "w5_mq22") {
+                assertTrue(quest in s.sessionStore.state.value.completedQuests)
+            } else {
+                assertEquals("scene_w5_soloist_breach", s.cinematicCoordinator.state.value?.scene?.id)
+                assertFalse("witness_soloist" in s.sessionStore.state.value.questTasksCompleted[quest].orEmpty())
+                compose.runOnIdle { s.exploration.skipCinematic() }
+                compose.waitForIdle()
+                assertTrue("witness_soloist" in s.sessionStore.state.value.questTasksCompleted[quest].orEmpty())
+            }
         }
     }
 
@@ -246,30 +255,55 @@ class Worlds456PublicInteractionTest {
             compose.runOnIdle { s.exploration.skipCinematic() }
         } else {
             val speakers = mutableListOf<String>()
+            val witnessedCues = mutableListOf<String>()
             repeat(initialStep.stepCount) { index ->
                 compose.waitUntil(5000) { ui.value.cinematic?.stepIndex == index }
                 assertEquals("foundry_escape_catwalk", s.sessionStore.state.value.roomId)
                 assertFalse("w4_mq20" in s.sessionStore.state.value.completedQuests)
-                requireNotNull(ui.value.cinematic).step.speaker?.let(speakers::add)
+                val step = requireNotNull(ui.value.cinematic).step
+                step.speaker?.let(speakers::add)
+                step.audioCue?.let(witnessedCues::add)
+                when (step.audioCue) {
+                    "sfx_cine_dominion_register_seal" -> {
+                        assertEquals(CinematicAdvanceMode.AUTO, step.resolvedAdvanceMode())
+                        assertTrue(step.imagePath.orEmpty().endsWith("w4_coup_register_owned_v1.webp"))
+                        assertTrue((step.durationSeconds ?: 0.0) >= 3.56)
+                    }
+                    "sfx_w4_orbital_dock_denied" ->
+                        assertTrue(step.imagePath.orEmpty().endsWith("w4_ring_collar_held_v1.webp"))
+                }
+                step.interaction?.let { assertEquals(CinematicInteractionKind.SLIDE_ALIGN, it.kind) }
                 compose.runOnIdle { s.exploration.advanceCinematic() }
             }
-            assertEquals(listOf("Zeke", "Vale", "Thorne", "Vale", "Gh0st"), speakers)
+            assertEquals(listOf("Zeke", "Vale", "Thorne", "Vale", "Gh0st", "Zeke"), speakers)
+            assertEquals(listOf("sfx_distant_gate_rumble", "sfx_w2_astra_launch", "sfx_w4_shield_crossing",
+                "sfx_cine_dominion_register_seal", "sfx_w4_orbital_dock_denied"), witnessedCues)
         }
         compose.waitUntil(5000) { ui.value.currentRoom?.id == "orbital_executive_dock" }
         assertTrue("w4_mq20" in s.sessionStore.state.value.completedQuests)
         assertTrue("w5_mq21" in s.sessionStore.state.value.activeQuests)
-        assertFalse(audio.commands.filterIsInstance<AudioCommand.Play>().any { it.cueId == "music_w5_orbital_intrigue" })
+        assertNull(ui.value.roomTransition)
+        assertNull(ui.value.narrationPrompt)
+        assertNull(ui.value.activeDialogue)
+        assertNull(ui.value.prompt)
+        assertEquals(4, s.inventoryService.snapshot()["composite_plate"])
+        assertTrue("mod_orbital_deflector" in s.sessionStore.state.value.learnedSchematics)
+        compose.waitUntil(5000) { s.questPresentations.updates.any { it.questId == "w5_mq21" } }
+        assertTrue(s.questPresentations.important.isEmpty())
+        assertTrue("orbital_fighter" in ui.value.enemies)
 
         compose.setContent {
             DesktopStarbornTheme(s) {
                 DesktopExplorationScreen(s, {}, {}, {}, {}, {}, {})
             }
         }
-        compose.waitUntil(10000) { ui.value.roomTransition == null }
-        assertNull(ui.value.activeDialogue)
+        compose.waitUntil(10000) {
+            audio.commands.filterIsInstance<AudioCommand.Play>().any { it.cueId == "music_w5_orbital_intrigue" }
+        }
         val played = audio.commands.filterIsInstance<AudioCommand.Play>().map { it.cueId }
-        assertTrue(played.contains("sfx_w2_astra_launch"))
-        assertTrue(played.indexOf("music_w5_orbital_intrigue") > played.indexOf("sfx_w2_astra_launch"))
+        assertFalse(played.contains("sfx_w2_astra_launch"))
+        assertEquals(1, played.count { it == "music_w5_orbital_intrigue" })
+        if (!skip) assertTrue(played.indexOf("music_w5_orbital_intrigue") > played.indexOf("music_vale_theme"))
     }
 
     @Test fun bulkheadMistakeLeaveAndReloadPreserveRetryWithoutAwardingProgress() = runWith { s ->
@@ -338,23 +372,74 @@ class Worlds456PublicInteractionTest {
             compose.runOnIdle { s.exploration.onActionSelected(action) }; compose.waitForIdle()
             requireNotNull(s.exploration.uiState.value.tuningPuzzle).sliders.forEach { compose.runOnIdle { s.exploration.updateTuningSlider(it.id, it.target) } }
             compose.runOnIdle { s.exploration.submitTuningPuzzle() }; compose.waitForIdle()
-            assertNotNull(s.cinematicCoordinator.state.value)
+            assertEquals("scene_w6_final_note", s.cinematicCoordinator.state.value?.scene?.id)
             assertFalse("ms_game_complete" in s.sessionStore.state.value.completedMilestones)
+            assertFalse("source_art_tune_world" in s.sessionStore.state.value.unlockedSkills)
+            assertTrue("scene_w6_final_note" in s.sessionStore.state.value.pendingEventCinematics)
             assertEquals(xp, s.sessionStore.state.value.playerXp)
             assertTrue(s.saveManager.saveGame(9, s.sessionStore.state.value))
             compose.runOnIdle { s.close() }
             s = DesktopAppServices(dir, RecordingAudioDriver())
             assertTrue(compose.runOnIdle { s.loadSlot(9) })
             compose.waitUntil(10000) { !s.exploration.uiState.value.isLoading && s.cinematicCoordinator.state.value != null }
-            repeat(8) {
-                if (s.cinematicCoordinator.state.value != null) { compose.runOnIdle { s.exploration.skipCinematic() }; compose.waitForIdle() }
-            }
+            assertEquals("scene_w6_final_note", s.cinematicCoordinator.state.value?.scene?.id)
+            var queuedCompletions = 0
+            assertTrue(compose.runOnIdle { s.cinematicCoordinator.play("scene_w6_jed_echo_lesson") { queuedCompletions++ } })
+            compose.runOnIdle { s.exploration.skipCinematic() }; compose.waitForIdle()
+            assertEquals("scene_w6_epilogue_credits", s.cinematicCoordinator.state.value?.scene?.id)
+            assertEquals(0, queuedCompletions)
             assertTrue("ms_game_complete" in s.sessionStore.state.value.completedMilestones)
+            assertTrue("source_art_tune_world" in s.sessionStore.state.value.unlockedSkills)
+            assertFalse("ms_credits_seen" in s.sessionStore.state.value.completedMilestones)
+            assertTrue("scene_w6_epilogue_credits" in s.sessionStore.state.value.pendingEventCinematics)
+            assertTrue(s.saveManager.saveGame(8, s.sessionStore.state.value))
+            compose.runOnIdle { s.exploration.skipCinematic() }; compose.waitForIdle()
             assertTrue("ms_credits_seen" in s.sessionStore.state.value.completedMilestones)
+            assertEquals("scene_w6_jed_echo_lesson", s.cinematicCoordinator.state.value?.scene?.id)
+            compose.runOnIdle { s.exploration.skipCinematic() }; compose.waitForIdle()
+            assertEquals(1, queuedCompletions)
+            compose.runOnIdle { s.close() }
+            s = DesktopAppServices(dir, RecordingAudioDriver())
+            assertTrue(compose.runOnIdle { s.loadSlot(8) })
+            compose.waitUntil(10000) { !s.exploration.uiState.value.isLoading && s.cinematicCoordinator.state.value != null }
+            assertEquals("scene_w6_epilogue_credits", s.cinematicCoordinator.state.value?.scene?.id)
+            compose.runOnIdle { s.exploration.skipCinematic() }; compose.waitForIdle()
+            assertTrue("ms_credits_seen" in s.sessionStore.state.value.completedMilestones)
+            assertFalse("scene_w6_epilogue_credits" in s.sessionStore.state.value.pendingEventCinematics)
             assertEquals("source_new_world", s.sessionStore.state.value.roomId)
             assertEquals(xp + 3000, s.sessionStore.state.value.playerXp)
-            assertTrue(s.saveManager.saveGame(9, s.sessionStore.state.value)); assertTrue(compose.runOnIdle { s.loadSlot(9) })
+            compose.waitUntil(10000) { s.saveManager.slotInfo(0)?.state?.completedMilestones?.contains("ms_credits_seen") == true }
+            compose.runOnIdle { s.close() }
+            s = DesktopAppServices(dir, RecordingAudioDriver())
+            assertNotNull(s.completedGameForNewGamePlus())
+            assertTrue(compose.runOnIdle { s.loadSlot(0) })
             compose.waitUntil(10000) { !s.exploration.uiState.value.isLoading }; dismissNarration(s)
+            assertNull(s.cinematicCoordinator.state.value)
+            assertEquals("source_new_world", s.sessionStore.state.value.roomId)
+            assertTrue(s.exploration.uiState.value.npcs.containsAll(listOf("zeke", "gh0st", "orion")))
+            for ((npc, line) in listOf("zeke" to "w6_diner_zeke", "gh0st" to "w6_diner_gh0st", "orion" to "w6_diner_orion")) {
+                compose.runOnIdle { s.exploration.onNpcInteraction(npc) }; compose.waitForIdle()
+                assertEquals(line, s.exploration.uiState.value.activeDialogue?.line?.id)
+                finish(s)
+            }
+            compose.runOnIdle { s.exploration.travel("south") }; compose.waitForIdle()
+            assertEquals("source_new_world_node_scale_final", s.sessionStore.state.value.roomId)
+            assertTrue("elara" in s.exploration.uiState.value.npcs)
+            compose.runOnIdle { s.exploration.onNpcInteraction("elara") }; compose.waitForIdle()
+            assertEquals("w6_street_elara_waiting", s.exploration.uiState.value.activeDialogue?.line?.id)
+            finish(s)
+            act(s, "w6_listen_homecoming")
+            val receiverScene = requireNotNull(s.cinematicCoordinator.state.value).scene
+            assertEquals("scene_w6_receiver_home", receiverScene.id)
+            assertTrue(receiverScene.steps.any { it.voiceCue == "vo_w6_traveler_home" })
+            repeat(receiverScene.steps.size) {
+                compose.runOnIdle { s.exploration.advanceCinematic() }; compose.waitForIdle()
+            }
+            assertTrue("ms_w6_homecoming_heard" in s.sessionStore.state.value.completedMilestones)
+            compose.runOnIdle { s.exploration.onNpcInteraction("elara") }; compose.waitForIdle()
+            assertEquals("w6_street_elara_home", s.exploration.uiState.value.activeDialogue?.line?.id)
+            finish(s)
+            act(s, "w6_listen_homecoming")
             compose.runOnIdle { s.exploration.skipCinematic() }; compose.waitForIdle()
             assertEquals(xp + 3000, s.sessionStore.state.value.playerXp)
             assertTrue("ms_credits_seen" in s.sessionStore.state.value.completedMilestones)

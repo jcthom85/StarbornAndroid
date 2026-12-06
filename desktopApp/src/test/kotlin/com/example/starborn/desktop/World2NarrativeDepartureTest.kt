@@ -6,6 +6,7 @@ import com.example.starborn.domain.audio.AudioCommand
 import com.example.starborn.domain.audio.AudioCueType
 import com.example.starborn.domain.model.GenericAction
 import com.example.starborn.domain.session.GameSessionState
+import com.example.starborn.feature.exploration.presentation.resolveRoomBackground
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
@@ -69,9 +70,12 @@ class World2NarrativeDepartureTest {
         runtime.advanceDialogue()
         repeat(3) { runtime.onDialogueChoiceSelected("correct") }
         compose.waitUntil(5_000) { runtime.uiState.value.cinematic?.sceneId == "scene_w2_orion_awakening" }
-        assertTrue("ms_w2_stasis_awake" in s.sessionStore.state.value.completedMilestones)
+        assertTrue("scene_w2_orion_awakening" in s.sessionStore.state.value.pendingEventCinematics)
+        assertFalse("ms_w2_stasis_awake" in s.sessionStore.state.value.completedMilestones)
         runtime.advanceCinematic()
         compose.waitUntil(5_000) { runtime.uiState.value.cinematic?.stepIndex == 1 }
+        runtime.advanceCinematic()
+        compose.waitUntil(5_000) { runtime.uiState.value.cinematic?.stepIndex == 2 }
         compose.waitUntil(5_000) {
             audio.commands.drop(scoreStart + 1).any {
                 it is AudioCommand.Duck && it.type == AudioCueType.MUSIC && it.gain == 0.56f
@@ -82,6 +86,8 @@ class World2NarrativeDepartureTest {
         })
         runtime.skipCinematic()
         compose.waitUntil(5_000) { runtime.uiState.value.cinematic == null }
+        assertTrue("ms_w2_stasis_awake" in s.sessionStore.state.value.completedMilestones)
+        assertFalse("scene_w2_orion_awakening" in s.sessionStore.state.value.pendingEventCinematics)
         compose.waitUntil(5_000) { audio.commands.drop(scoreStart + 1).any { it is AudioCommand.Stop && it.cueId == cue } }
         runtime.travel("west")
         compose.waitUntil(5_000) { runtime.uiState.value.currentRoom?.id == "sector9_stasis_chamber" }
@@ -203,6 +209,11 @@ class World2NarrativeDepartureTest {
         assertEquals("astra_bridge", s.sessionStore.state.value.roomId)
         assertFalse("w2_mq05" in s.sessionStore.state.value.completedQuests)
         compose.waitUntil(5000) {
+            val ui = s.exploration.uiState.value
+            resolveRoomBackground(ui.currentRoom, ui.roomState, ui.completedMilestones) ==
+                "images/cinematics/w2_astra_bridge_override_v1.webp"
+        }
+        compose.waitUntil(5000) {
             audio.commands.drop(scoreStart).any { it is AudioCommand.Play && it.cueId == "sfx_security_lockdown" }
         }
         act(s, "w2_mq05_ask_orion_route")
@@ -229,8 +240,12 @@ class World2NarrativeDepartureTest {
             s.exploration.uiState.value.currentRoom?.id == "spire_sewers_landing" &&
                 "w3_mq11" in s.sessionStore.state.value.activeQuests
         }
+        assertFalse("ms_w2_astra_departure_in_flight" in s.sessionStore.state.value.completedMilestones)
+        assertFalse("ms_w2_astra_departure_route_ready" in s.sessionStore.state.value.completedMilestones)
         assertTrue("w2_mq05" in s.sessionStore.state.value.completedQuests)
         assertTrue("w3_mq11" in s.sessionStore.state.value.activeQuests)
+        compose.waitUntil(5000) { s.questPresentations.updates.any { it.questId == "w3_mq11" } }
+        assertTrue(s.questPresentations.important.isEmpty())
         assertFalse(audio.commands.drop(revealStart).any { it is AudioCommand.Play && it.type == AudioCueType.MUSIC })
         compose.runOnIdle { s.exploration.revealMusicAfterCinematic(480) }
         compose.waitUntil(5000) {

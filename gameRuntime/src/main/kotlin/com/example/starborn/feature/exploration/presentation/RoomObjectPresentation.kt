@@ -11,7 +11,7 @@ fun roomActionLabel(action: RoomAction): String = when (action) {
     is RestStopAction -> if (action.cookSource != null) "Cook at ${action.name}" else "Rest at ${action.name}"
     is ShopAction -> "Visit ${action.name}"
     is TinkeringAction -> "Use ${action.name}"
-    is TuningPuzzleAction -> "Examine ${action.name}"
+    is TuningPuzzleAction -> if (action.opensDirectly) "Tune ${action.name}" else "Examine ${action.name}"
     is GenericAction -> when {
         action.type == "fishing" -> "Fish at ${action.name}"
         action.type.startsWith("arcade") -> "Examine ${action.name}"
@@ -27,7 +27,8 @@ fun roomObjectOffer(action: RoomAction): RoomObjectOffer? {
             else "A place to rest and recover the party's HP." to "Rest"
         is ShopAction -> "Browse the goods and choose what to buy or sell." to "Browse shop"
         is TinkeringAction -> "Inspect your recipes, tools and available materials." to "Open workbench"
-        is TuningPuzzleAction -> "Examine the mechanism and its controls." to "Examine"
+        is TuningPuzzleAction -> if (action.opensDirectly) return null
+            else "Examine the mechanism and its controls." to "Examine"
         is GenericAction -> when {
             action.actionEvent == "w3_mq15_launch_astra" ->
                 "Take the Astra out of the Spire and continue to World 4, the Foundry." to "Depart for the Foundry"

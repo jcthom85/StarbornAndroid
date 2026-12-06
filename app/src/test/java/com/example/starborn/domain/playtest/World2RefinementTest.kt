@@ -196,12 +196,17 @@ class World2RefinementTest {
         s.choose("wrong"); s.advance()
         assertFalse("align_stasis_rings" in h.state.questTasksCompleted["w2_mq03"].orEmpty())
         repeat(3) { s.choose("correct") }
-        assertTrue("ms_w2_stasis_awake" in h.state.completedMilestones)
+        assertFalse("ms_w2_stasis_awake" in h.state.completedMilestones)
+        assertEquals(setOf("scene_w2_orion_awakening"), h.state.pendingEventCinematics)
         assertFalse("orion" in h.state.partyMembers)
         assertFalse("w2_mq03" in h.state.completedQuests)
         h.action("w2_mq03_recover_bridge")
         assertFalse("bridge_relic" in h.state.inventory)
         val resumed = Harness(roundTrip(h.state).migrateOpeningNarrativeState())
+        resumed.events.resumePendingCinematics()
+        requireNotNull(resumed.scenes["scene_w2_orion_awakening"]).invoke()
+        assertTrue("ms_w2_stasis_awake" in resumed.state.completedMilestones)
+        assertTrue(resumed.state.pendingEventCinematics.isEmpty())
         val talk = requireNotNull(resumed.dialogue.startDialogue("Orion"))
         while (!talk.isFinished()) { talk.advance() }
         assertTrue("orion" in resumed.state.partyMembers)

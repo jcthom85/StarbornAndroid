@@ -168,6 +168,7 @@
   },
   {
     "id": "w1_mq03",
+    "show_completion_popup": false,
     "title": "The Echo",
     "summary": "Zeke's temporary override buys time, but it flags Nova for a mandatory Logistics review.",
     "description": "Report to Logistics to settle your clearance review and deal with whatever Foreman Boggs throws at you.",
@@ -271,6 +272,8 @@
   },
   {
     "id": "w1_mq04",
+    "show_completion_popup": false,
+    "show_start_popup": false,
     "title": "Red Alert",
     "summary": "The Fork handshake triggers containment lockdown across the colony.",
     "description": "The colony just went into containment lockdown. Escape the Deep Mine and find a way through the sealed sectors.",
@@ -341,6 +344,8 @@
   },
   {
     "id": "w1_mq05",
+    "show_completion_popup": false,
+    "show_start_popup": false,
     "title": "The Launch",
     "summary": "Nova and Zeke need a powered cargo pod, valid authorization, and a route through the launch rail.",
     "description": "Push through Launch Access to the Pod Bay and find a way to get an escape pod off this rock.",
@@ -668,6 +673,7 @@
   },
   {
     "id": "w2_mq01",
+    "show_start_popup": false,
     "title": "A Strange Coast",
     "summary": "The pod has crashed in Sector 9. Check on Zeke and find a way to leave the wreck safely.",
     "description": "Check on Zeke and recover the Chime, then get a view of Sector 9 from Stream Bank.",
@@ -808,6 +814,7 @@
   },
   {
     "id": "w2_mq04",
+    "show_completion_popup": false,
     "title": "The Hunter",
     "summary": "A hunter waits on Canopy Ridge. Follow the trail and find out what is driving the pursuit.",
     "description": "Reach the ridge and confront the hunter. Stay ready for whatever follows.",
@@ -848,6 +855,8 @@
   },
   {
     "id": "w2_mq05",
+    "show_completion_popup": false,
+    "show_start_popup": false,
     "title": "Liftoff",
     "summary": "The Astra is here, but its systems are dark. Find a way to make the ship ready for departure.",
     "description": "Resolve the gate, inspect the ship and use what you learn to restore its systems.",
@@ -1121,6 +1130,7 @@
   },
   {
     "id": "w3_mq11",
+    "show_start_popup": false,
     "title": "Under the Radar",
     "summary": "Land beneath the Spire and find shelter away from Dominion surveillance.",
     "description": "Slip past Dominion surveillance by setting down below the city, secure the landing zone, and find safe cover in the Lower City.",
@@ -1392,6 +1402,7 @@
   },
   {
     "id": "w3_mq14",
+    "show_completion_popup": false,
     "title": "The Lens",
     "summary": "Breach the Archive, navigate the Prism Gallery, and claim the Lens.",
     "description": "Enter the Archive, work through the vault's optical defenses with the crew, and recover the Lens before security closes in.",
@@ -1440,6 +1451,8 @@
   },
   {
     "id": "w3_mq15",
+    "show_completion_popup": false,
+    "show_start_popup": false,
     "title": "Burn Notice",
     "summary": "Escape the Upper City after Nova's signal turns the heist into a sector-wide hunt.",
     "description": "Break out of the Upper City under sector-wide lockdown and find a launch window through the Spire's security curtain.",
@@ -1569,6 +1582,7 @@
   },
   {
     "id": "w4_mq16",
+    "show_start_popup": false,
     "title": "Into the Fire",
     "summary": "Land in Sector 7 because the damaged Astra needs Foundry hardware to reach high orbit.",
     "description": "Secure the Obsidian Shelf, confirm the Astra cannot climb to the Orbital Ring as-is, cross the Slag River, and starve the cooling vents so the service airlock can open.",
@@ -1583,7 +1597,7 @@
         "tasks": [
           {
             "id": "land_shelf",
-            "text": "Secure the Astra on the Obsidian Shelf."
+            "text": "Check the Astra on the Obsidian Shelf."
           },
           {
             "id": "cross_slag_river",
@@ -1874,7 +1888,8 @@
         "item_id": "the_anvil",
         "quantity": 1
       }
-    ]
+    ],
+    "show_completion_popup": false
   },
   {
     "id": "w4_mq20",
@@ -1935,7 +1950,9 @@
         "item_id": "phase_cutter_arrays",
         "quantity": 1
       }
-    ]
+    ],
+    "show_start_popup": false,
+    "show_completion_popup": false
   },
   {
     "id": "w4_sq19",
@@ -2059,7 +2076,8 @@
         "type": "xp",
         "amount": 1000
       }
-    ]
+    ],
+    "show_start_popup": false
   },
   {
     "id": "w5_mq22",
@@ -2327,7 +2345,8 @@
         "item_id": "anchor_relic",
         "quantity": 1
       }
-    ]
+    ],
+    "show_completion_popup": false
   },
   {
     "id": "w5_mq25",
@@ -2374,7 +2393,9 @@
         "type": "xp",
         "amount": 1600
       }
-    ]
+    ],
+    "show_start_popup": false,
+    "show_completion_popup": false
   },
   {
     "id": "w5_sq24",
@@ -2506,7 +2527,9 @@
         "item_id": "key_relic",
         "quantity": 1
       }
-    ]
+    ],
+    "show_start_popup": false,
+    "show_completion_popup": false
   },
   {
     "id": "w6_mq27",
@@ -2542,7 +2565,8 @@
         "type": "xp",
         "amount": 1400
       }
-    ]
+    ],
+    "show_start_popup": false
   },
   {
     "id": "w6_mq28",
@@ -2777,7 +2801,7 @@
         "tasks": [
           {
             "id": "use_key",
-            "text": "At The Center, use the Key at the shared tuning focus."
+            "text": "At The Center, answer the Key at the shared tuning focus."
           },
           {
             "id": "tune_world",
@@ -2791,7 +2815,8 @@
         "type": "xp",
         "amount": 3000
       }
-    ]
+    ],
+    "show_completion_popup": false
   },
   {
     "id": "w6_sq29",

@@ -282,7 +282,7 @@ class HubController(
         const val ASTRA_BRIDGE_ROOM_ID = "astra_bridge"
         const val ASTRA_ACCESS_ID = "astra_access"
         const val ASTRA_DISEMBARK_ID = "astra_disembark"
-        const val ASTRA_UNLOCK_MILESTONE = "ms_w2_mq05_complete"
+        const val ASTRA_UNLOCK_MILESTONE = AstraTravel.BOARDING_MILESTONE
         const val SPECIAL_ASTRA = "astra"
         const val SPECIAL_DISEMBARK = "disembark"
     }

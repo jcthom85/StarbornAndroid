@@ -172,7 +172,7 @@ class World56ReadinessPublicTest {
                 questTasksCompleted = mapOf("w6_mq30" to tasks), completedEvents = receipts))
             assertTrue(prose(s).contains(if (second) "Key answers" else "remaining form rises"))
             val focus = s.exploration.uiState.value.actions.filterIsInstance<TuningPuzzleAction>().single()
-            compose.runOnIdle { s.exploration.onActionSelected(focus) }; compose.waitForIdle()
+            compose.runOnIdle { s.exploration.inspectRoomAction(focus) }; compose.waitForIdle()
             assertEquals(second, s.exploration.uiState.value.tuningPuzzle != null)
             assertFalse("ms_game_complete" in s.sessionStore.state.value.completedMilestones)
             if (second) compose.runOnIdle { s.exploration.dismissTuningPuzzle() }

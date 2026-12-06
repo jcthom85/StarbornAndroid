@@ -43,6 +43,7 @@ object DebugSetpieceScenarios {
     const val W6_SONG_FIRE_REUNION = "setpiece_w6_song_fire_reunion"
     const val W6_JED_ECHO_LESSON = "setpiece_w6_jed_echo_lesson"
     const val W6_SILENCE_RISES = "setpiece_w6_silence_rises"
+    const val W6_FINAL_VICTORY = "setpiece_w6_final_victory"
     const val W6_FINAL_NOTE = "setpiece_w6_final_note"
 
     const val GREAT_FRONTIER_TAPES = "setpiece_great_frontier_tapes"
@@ -79,7 +80,7 @@ object DebugSetpieceScenarios {
                 "Select Cut bench power to trigger scene_cutter_surge, then talk to Jed afterward."
             ),
             listOf(
-                "Both workshop cinematics play at tap pace and hand control back in the workshop.",
+                "The clean cut and fault play before Cut bench power appears. The cutoff leaves the blue conduit lit.",
                 "Wake Up Call completes and normal travel remains active."
             ),
             "w1_mq01"
@@ -118,7 +119,7 @@ object DebugSetpieceScenarios {
                 "Hold to brace for impact, watch the canopy crash blackout, and inspect the World 2 Crash Site afterward."
             ),
             listOf(
-                "scene_launch_crash plays all 7 bespoke panels into the canopy blackout.",
+                "Zeke grips the rail when the hold completes. The canopy impact plays once before blackout.",
                 "Exploration resumes cleanly at the Sector 9 Crash Site."
             ),
             "w1_mq05"
@@ -133,7 +134,7 @@ object DebugSetpieceScenarios {
                 "Swipe up to unseal stasis in scene_w2_orion_awakening, then go west to meet Orion."
             ),
             listOf(
-                "SWIPE UP TO UNSEAL STASIS cracks the cryo frost and plays the awakening reveal.",
+                "The opening pod shot returns. Swipe up to lift the frost and hear Orion take his first breath.",
                 "Normal exploration returns at the ring array to recruit Orion."
             ),
             "w2_mq03"
@@ -146,7 +147,7 @@ object DebugSetpieceScenarios {
                 "Slide to sync current and inspect Gh0st's recruitment and Link unlock afterward."
             ),
             listOf(
-                "scene_anchor_drill plays cleanly and recruits Gh0st into the party.",
+                "Gh0st offers his hand before the slide. The current steadies before the Link tutorial and recruitment.",
                 "Exploration continues normally at Canopy Ridge."
             ),
             "w2_mq04"
@@ -159,7 +160,7 @@ object DebugSetpieceScenarios {
                 "Ask Orion for a lower route and select Take us down to play scene_w2_astra_descent, then explore the Spire sewers."
             ),
             listOf(
-                "Liftoff hands control back on the bridge before descent.",
+                "Liftoff hands control back to the red guidance warning. Descent has a separate approach sound followed by touchdown.",
                 "Landing starts Under the Radar in the Spire sewers with exploration active."
             ),
             "w2_mq05"
@@ -168,10 +169,10 @@ object DebugSetpieceScenarios {
         // --- WORLD 3 ---
         scenario(
             W3_LENS_HEIST, "W3 / The Lens Heist", "World 3: The Spire",
-            "In the Prism Gallery with the light puzzle solved and the Harmonic Lens ready to take.",
+            "In the Archive Vault with the light puzzle solved and the Harmonic Lens ready to take.",
             listOf(
-                "Interact with the Lens display in the Prism Gallery to trigger scene_w3_lens_heist.",
-                "Slide to align the extraction and inspect the lockdown alarm aftermath."
+                "Inspect the lens relic and finish Zeke’s conversation to start Burn Notice.",
+                "Slide to take the Lens. Watch how it responds to Nova before the shutters close."
             ),
             listOf(
                 "scene_w3_lens_heist plays and transitions into the Spire lockdown escape.",
@@ -181,10 +182,10 @@ object DebugSetpieceScenarios {
         ),
         scenario(
             W3_FOUNDRY_FLIGHT, "W3 / Flight to the Foundry", "World 3: The Spire",
-            "On the Spire Landing Pad Roof after defeating the Administrator and scanning the shield gap.",
+            "On the Spire Landing Pad Roof after defeating the Administrator and scanning the local curtain.",
             listOf(
                 "Launch the Astra from the roof pad to trigger scene_w3_foundry_flight.",
-                "Swipe up through the shield gap and inspect the Foundry arrival afterward."
+                "Tap when Orion cues the crossing, then watch the Astra touch down on the Obsidian Shelf."
             ),
             listOf(
                 "scene_w3_foundry_flight plays and transitions cleanly to World 4.",
@@ -199,7 +200,7 @@ object DebugSetpieceScenarios {
             "At the Foundry Forge Anvil with the conveyor puzzle solved and the Anvil ready to claim.",
             listOf(
                 "Claim the Anvil at the forge to trigger scene_w4_anvil_forged.",
-                "Hold to forge-strike and inspect the forge aftermath."
+                "Hold to shape Source. Watch the lattice form and fracture before the Walker stirs."
             ),
             listOf(
                 "scene_w4_anvil_forged plays and keeps exploration active in the forge.",
@@ -212,7 +213,7 @@ object DebugSetpieceScenarios {
             "At Titan Dock right before the Titan Walker boss fight (use Insta-Win in combat to jump straight to the cinematic).",
             listOf(
                 "Start the Titan Walker encounter at Titan Dock (or use the combat playtest Insta-Win button).",
-                "Watch scene_w4_rylos_spared and inspect the dock aftermath afterward."
+                "Watch Gh0st lower his weapon, then inspect the dock and take the engine and arrays."
             ),
             listOf(
                 "Defeating Titan Walker triggers scene_w4_rylos_spared.",
@@ -225,11 +226,11 @@ object DebugSetpieceScenarios {
             "At Titan Dock after stealing the Deep-Core Engine and arrays, ready to break through the planetary Shield.",
             listOf(
                 "Trigger the escape launch at Titan Dock to play scene_w4_outer_shield.",
-                "Swipe up to breach the outer shield and inspect the Orbital Ring arrival afterward."
+                "Slide to engage the Phase-Cutters, then watch the register change and dock at the Ring."
             ),
             listOf(
-                "scene_w4_outer_shield plays with the bespoke Titan Dock opening panel.",
-                "Exploration continues cleanly at World 5's Executive Dock."
+                "The Astra crosses the planetary Shield, then Vale’s order locks down the Ring.",
+                "Control returns at Executive Dock with fighters outside and the collar sealed."
             ),
             "w4_mq20"
         ),
@@ -269,7 +270,7 @@ object DebugSetpieceScenarios {
                 "Hold to cross the Tear and inspect the World 6 Source Campfire afterward."
             ),
             listOf(
-                "scene_w5_cross_the_tear plays with the bespoke Elara cable-breach panel.",
+                "The crew catches hold before the Tear pulls Elara away.",
                 "Exploration resumes at the World 6 Source Campfire."
             ),
             "w5_mq25"
@@ -316,11 +317,24 @@ object DebugSetpieceScenarios {
             "w6_mq30"
         ),
         scenario(
+            W6_FINAL_VICTORY, "W6 / Final Boss & Homecoming", "World 6: The Source",
+            "At the Center before Ascended Silence. Play the final fight or use Insta-Win from the combat pause menu.",
+            listOf(
+                "Defeat Ascended Silence and watch After the Silence.",
+                "Solve the Choir Lock, watch the ending, then visit Elara’s receiver south of the diner."
+            ),
+            listOf(
+                "The victory leads to the tuning focus and the credits leave a completed autosave.",
+                "The crew has new conversations and the receiver plays the first arrival."
+            ),
+            "w6_mq30"
+        ),
+        scenario(
             W6_FINAL_NOTE, "W6 / The Final Note & Epilogue", "World 6: The Source",
             "At the Center of the Source after defeating the final form, ready for the Harmonic Choir Lock.",
             listOf(
                 "Open the Harmonic Choir Lock puzzle in Source Center and solve it to trigger scene_w6_final_note and scene_w6_epilogue_credits.",
-                "Inspect the New World epilogue room afterward."
+                "Talk to the crew in the diner, then go south to Elara’s receiver."
             ),
             listOf(
                 "The Final Note and Epilogue Credits play through to completion.",
@@ -467,12 +481,12 @@ object DebugSetpieceScenarios {
             )
 
             W3_LENS_HEIST -> GameSessionState(
-                worldId = "world_3", hubId = "hub_6_upper_city", roomId = "spire_prism_gallery",
+                worldId = "world_3", hubId = "hub_6_upper_city", roomId = "spire_archive_vault",
                 playerLevel = 10, partyMembers = fullCrew,
                 completedQuests = w1All + w2All + setOf("w3_mq11", "w3_mq12", "w3_mq13"),
                 activeQuests = setOf("w3_mq14"), trackedQuestId = "w3_mq14",
-                questTasksCompleted = mapOf("w3_mq14" to setOf("solve_light_puzzle")),
-                completedMilestones = setOf("ms_w2_mq05_complete", "ms_w3_mq13_complete"),
+                questTasksCompleted = mapOf("w3_mq14" to setOf("enter_archive", "solve_light_puzzle")),
+                completedMilestones = setOf("ms_w2_mq05_complete", "ms_w3_mq13_complete", "ms_w3_prism_solved"),
                 revealedNodes = setOf("spire_archive")
             )
 
@@ -481,7 +495,7 @@ object DebugSetpieceScenarios {
                 playerLevel = 11, partyMembers = fullCrew,
                 completedQuests = w1All + w2All + setOf("w3_mq11", "w3_mq12", "w3_mq13", "w3_mq14"),
                 activeQuests = setOf("w3_mq15"), trackedQuestId = "w3_mq15",
-                questTasksCompleted = mapOf("w3_mq15" to setOf("defeat_administrator", "scan_shield_gap")),
+                questTasksCompleted = mapOf("w3_mq15" to setOf("reach_landing_pad", "defeat_administrator", "scan_shield_gap")),
                 completedMilestones = setOf("ms_w2_mq05_complete", "ms_w3_mq14_complete"),
                 revealedNodes = setOf("spire_archive", "spire_landing_pad")
             )
@@ -491,8 +505,9 @@ object DebugSetpieceScenarios {
                 playerLevel = 13, partyMembers = fullCrew,
                 completedQuests = w1All + w2All + w3All + setOf("w4_mq16", "w4_mq17", "w4_mq18"),
                 activeQuests = setOf("w4_mq19"), trackedQuestId = "w4_mq19",
-                questTasksCompleted = mapOf("w4_mq19" to setOf("solve_conveyor_puzzle")),
-                completedMilestones = setOf("ms_w3_mq15_complete", "ms_w4_mq18_complete"),
+                questStageById = mapOf("w4_mq19" to "claim_anvil"),
+                questTasksCompleted = mapOf("w4_mq19" to setOf("reach_core_chamber", "solve_conveyor_puzzle")),
+                completedMilestones = setOf("ms_w3_mq15_complete", "ms_w4_mq18_complete", "ms_w4_conveyor_puzzle_solved"),
                 revealedNodes = setOf("foundry_forge")
             )
 
@@ -501,7 +516,7 @@ object DebugSetpieceScenarios {
                 playerLevel = 14, partyMembers = fullCrew,
                 completedQuests = w1All + w2All + w3All + setOf("w4_mq16", "w4_mq17", "w4_mq18", "w4_mq19"),
                 activeQuests = setOf("w4_mq20"), trackedQuestId = "w4_mq20",
-                completedMilestones = setOf("ms_w3_mq15_complete", "ms_w4_mq19_complete"),
+                completedMilestones = setOf("ms_w3_mq15_complete", "ms_w4_mq19_complete", "ms_w4_anvil_claimed"),
                 revealedNodes = setOf("foundry_forge", "foundry_titan_dock")
             )
 
@@ -510,8 +525,11 @@ object DebugSetpieceScenarios {
                 playerLevel = 14, partyMembers = fullCrew,
                 completedQuests = w1All + w2All + w3All + setOf("w4_mq16", "w4_mq17", "w4_mq18", "w4_mq19"),
                 activeQuests = setOf("w4_mq20"), trackedQuestId = "w4_mq20",
-                questTasksCompleted = mapOf("w4_mq20" to setOf("defeat_titan_walker", "steal_engine", "steal_arrays")),
-                completedMilestones = setOf("ms_w3_mq15_complete", "ms_w4_mq19_complete"),
+                questStageById = mapOf("w4_mq20" to "steal_and_escape"),
+                questTasksCompleted = mapOf("w4_mq20" to setOf("confront_rylos", "defeat_titan_walker", "steal_engine", "steal_arrays")),
+                completedMilestones = setOf("ms_w3_mq15_complete", "ms_w4_mq19_complete", "ms_w4_anvil_claimed",
+                    "ms_w4_rylos_confronted", "ms_w4_titan_defeated", "ms_w4_engine_stolen", "ms_w4_arrays_stolen"),
+                inventory = mapOf("the_anvil" to 1, "deep_core_engine" to 1, "phase_cutter_arrays" to 1),
                 roomStates = mapOf("foundry_titan_dock" to mapOf("encounter_cleared:titan_walker_boss" to true)),
                 revealedNodes = setOf("foundry_forge", "foundry_titan_dock")
             )
@@ -542,7 +560,9 @@ object DebugSetpieceScenarios {
                 completedQuests = w1All + w2All + w3All + w4All + setOf("w5_mq21", "w5_mq22", "w5_mq23", "w5_mq24"),
                 activeQuests = setOf("w5_mq25"), trackedQuestId = "w5_mq25",
                 questTasksCompleted = mapOf("w5_mq25" to setOf("reach_throne", "witness_soloist", "defeat_avatar")),
-                completedMilestones = setOf("ms_w4_mq20_complete", "ms_w5_mq24_complete"),
+                completedEvents = setOf("w5_mq25_defeat_avatar"),
+                completedMilestones = setOf("ms_w4_mq20_complete", "ms_w5_mq24_complete", "ms_w5_avatar_defeated"),
+                roomStates = mapOf("deep_tear" to mapOf("encounter_cleared:compliance_avatar" to true)),
                 revealedNodes = setOf("deep_anchor_chamber", "deep_throne_room", "deep_tear")
             )
 
@@ -575,16 +595,30 @@ object DebugSetpieceScenarios {
                 revealedNodes = setOf("source_center_node")
             )
 
-            W6_FINAL_NOTE -> GameSessionState(
-                worldId = "world_6", hubId = "hub_12_singularity", roomId = "source_center",
-                playerLevel = 20, partyMembers = fullCrew,
-                completedQuests = w1All + w2All + w3All + w4All + w5All + setOf("w6_mq26", "w6_mq27", "w6_mq28", "w6_mq29"),
-                activeQuests = setOf("w6_mq30"), trackedQuestId = "w6_mq30",
-                questTasksCompleted = mapOf("w6_mq30" to setOf("confront_vale", "defeat_vale", "defeat_god_form")),
-                completedMilestones = setOf("ms_w5_mq25_complete", "ms_w6_mq29_complete"),
-                roomStates = mapOf("source_center" to mapOf("encounter_cleared:ascended_vale" to true)),
-                revealedNodes = setOf("source_center_node")
-            )
+            W6_FINAL_VICTORY, W6_FINAL_NOTE -> {
+                val afterVictory = id == W6_FINAL_NOTE
+                GameSessionState(
+                    worldId = "world_6", hubId = "hub_12_singularity", roomId = "source_center",
+                    playerLevel = 20, partyMembers = fullCrew,
+                    completedQuests = w1All + w2All + w3All + w4All + w5All + setOf("w6_mq26", "w6_mq27", "w6_mq28", "w6_mq29"),
+                    activeQuests = setOf("w6_mq30"), trackedQuestId = "w6_mq30",
+                    questTasksCompleted = mapOf("w6_mq30" to buildSet {
+                        addAll(setOf("confront_vale", "defeat_vale"))
+                        if (afterVictory) add("defeat_god_form")
+                    }),
+                    questStageById = mapOf("w6_mq30" to if (afterVictory) "final_note" else "singularity"),
+                    completedEvents = buildSet {
+                        addAll(setOf("w6_mq30_confront_vale", "w6_mq30_defeat_vale"))
+                        if (afterVictory) add("w6_mq30_defeat_god")
+                    },
+                    completedMilestones = setOf("ms_w5_mq25_complete", "ms_w6_mq29_complete"),
+                    roomStates = mapOf("source_center" to mapOf(
+                        "encounter_cleared:ascended_vale" to true,
+                        "encounter_cleared:ascended_god" to afterVictory
+                    )),
+                    revealedNodes = setOf("source_center_node")
+                )
+            }
 
             GREAT_FRONTIER_TAPES -> GameSessionState(
                 worldId = AstraTravel.WORLD_ID, hubId = AstraTravel.HUB_ID, roomId = "astra_simulation_deck",

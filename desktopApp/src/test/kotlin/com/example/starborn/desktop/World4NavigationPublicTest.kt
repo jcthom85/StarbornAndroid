@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import com.example.starborn.domain.model.GenericAction
 import com.example.starborn.domain.session.GameSessionState
 import com.example.starborn.feature.exploration.viewmodel.ScriptedTravelStyle
+import com.example.starborn.navigation.CombatResultPayload
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
@@ -58,8 +59,14 @@ class World4NavigationPublicTest {
     private fun go(s: DesktopAppServices, direction: String, expected: String) {
         assertTrue(direction in setOf("north", "south", "east", "west"))
         dismissNarration(s)
+        val from = s.exploration.uiState.value.currentRoom?.id
         compose.runOnIdle { s.exploration.travel(direction) }
-        compose.waitUntil(5000) { !s.exploration.uiState.value.isLoading && s.exploration.uiState.value.currentRoom?.id == expected }
+        try {
+            compose.waitUntil(5000) { !s.exploration.uiState.value.isLoading && s.exploration.uiState.value.currentRoom?.id == expected }
+        } catch (timeout: androidx.compose.ui.test.ComposeTimeoutException) {
+            val ui = s.exploration.uiState.value
+            throw AssertionError("Travel $direction from $from to $expected stalled at ${ui.currentRoom?.id}: ${ui.blockedPrompt}", timeout)
+        }
         dismissNarration(s)
         assertEquals(expected, s.sessionStore.state.value.roomId)
     }
@@ -235,14 +242,31 @@ class World4NavigationPublicTest {
         finish(s, seen)
         assertEquals(listOf("nova_w4_mq19_anvil_intro", "gh0st_w4_mq19_catch_nova"), seen)
         compose.waitUntil(5000) {
-            s.exploration.uiState.value.narrationPrompt?.message?.contains("The Anvil is yours") == true
+            s.exploration.uiState.value.cinematic?.sceneId == "scene_w4_anvil_forged"
+        }
+        assertFalse(s.inventoryService.hasItem("the_anvil"))
+        assertNull(s.exploration.uiState.value.narrationPrompt)
+        assertTrue("scene_w4_anvil_forged" in s.sessionStore.state.value.pendingEventCinematics)
+        assertTrue(s.saveManager.saveGame(9, s.sessionStore.state.value))
+        assertTrue(compose.runOnIdle { s.loadSlot(9) })
+        compose.waitUntil(10000) {
+            !s.exploration.uiState.value.isLoading &&
+                s.exploration.uiState.value.cinematic?.sceneId == "scene_w4_anvil_forged"
+        }
+        compose.runOnIdle { s.exploration.skipCinematic() }
+        compose.waitUntil(5000) {
+            s.exploration.uiState.value.cinematic == null &&
+                s.questPresentations.updates.any { it.questId == "w4_mq20" }
         }
         val claimed = s.sessionStore.state.value
         assertEquals(1, claimed.inventory["the_anvil"])
         assertTrue("source_art_construct" in claimed.unlockedSkills)
         assertTrue("w4_mq19" in claimed.completedQuests)
         assertTrue("w4_mq20" in claimed.activeQuests)
+        assertEquals("w4_mq20", claimed.trackedQuestId)
         assertEquals(xp + 950, claimed.playerXp)
+        assertTrue(s.questPresentations.important.isEmpty())
+        assertNull(s.exploration.uiState.value.narrationPrompt)
 
         restore(s, claimed.copy(completedEvents = emptySet()))
         compose.waitUntil(5000) {
@@ -259,6 +283,40 @@ class World4NavigationPublicTest {
         assertEquals(claimed.playerXp, s.sessionStore.state.value.playerXp)
     }
 
+    @Test fun titanVictoryResumesTheMercySceneBeforeReturningToTheDock() = runWith { s ->
+        val initialRoom = "foundry_titan_dock"
+        restore(s, s.sessionStore.state.value.copy(
+            worldId = "world_4", hubId = "hub_8_assembly_line", roomId = initialRoom,
+            activeQuests = setOf("w4_mq20"), completedMilestones = setOf("ms_w4_anvil_claimed", "ms_w4_rylos_confronted"),
+            questTasksCompleted = mapOf("w4_mq20" to setOf("confront_rylos"))
+        ))
+        compose.runOnIdle {
+            s.exploration.onCombatVictory(CombatResultPayload(CombatResultPayload.Outcome.VICTORY,
+                enemyIds = listOf("titan_walker_boss"), roomId = initialRoom))
+        }
+        val sceneId = "scene_w4_rylos_spared"
+        compose.waitUntil(5000) { s.exploration.uiState.value.cinematic?.sceneId == sceneId }
+        assertTrue(sceneId in s.sessionStore.state.value.pendingEventCinematics)
+        assertFalse("ms_w4_titan_defeated" in s.sessionStore.state.value.completedMilestones)
+        assertTrue(s.saveManager.saveGame(9, s.sessionStore.state.value))
+        assertTrue(compose.runOnIdle { s.loadSlot(9) })
+        compose.waitUntil(10000) {
+            !s.exploration.uiState.value.isLoading && s.exploration.uiState.value.cinematic?.sceneId == sceneId
+        }
+        compose.runOnIdle { s.exploration.skipCinematic() }
+        compose.waitUntil(5000) {
+            s.exploration.uiState.value.cinematic == null &&
+                "ms_w4_titan_defeated" in s.sessionStore.state.value.completedMilestones
+        }
+        assertFalse(sceneId in s.sessionStore.state.value.pendingEventCinematics)
+        assertEquals("steal_and_escape", s.sessionStore.state.value.questStageById["w4_mq20"])
+        assertEquals(initialRoom, s.sessionStore.state.value.roomId)
+        assertFalse("titan_walker_boss" in s.exploration.uiState.value.enemies)
+        go(s, "west", "foundry_power_core")
+        act(s, "w4_mq20_steal_engine")
+        assertEquals(1, s.inventoryService.snapshot()["deep_core_engine"])
+    }
+
     @Test fun allSeventyFourFoundryRoomsHaveWorkingCardinalReturnTravel() = runWith { s ->
         val ids = s.worldDataSource.loadHubNodes().filter { it.hubId in setOf("hub_7_slag_pits", "hub_8_assembly_line") }.flatMap { it.rooms }.toSet()
         val rooms = s.worldDataSource.loadRooms().filter { it.id in ids }.associateBy { it.id }
@@ -269,6 +327,7 @@ class World4NavigationPublicTest {
                 "foundry_service_airlock" to mapOf("airlock_open" to true),
                 "foundry_slag_stepping_stones" to mapOf("slag_bridge_solidified" to true),
                 "foundry_slag_river" to mapOf("encounter_cleared:magma_drone" to true),
+                "foundry_conveyor_belt" to mapOf("encounter_cleared:magma_drone|welder_bot" to true),
                 "foundry_titan_dock" to mapOf("encounter_cleared:titan_walker_boss" to true))))
         val visited = mutableSetOf<String>(); val traversed = mutableSetOf<Pair<String, String>>()
         val reverse = mapOf("north" to "south", "south" to "north", "east" to "west", "west" to "east")

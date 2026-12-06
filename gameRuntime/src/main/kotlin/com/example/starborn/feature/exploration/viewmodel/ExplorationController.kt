@@ -531,6 +531,7 @@ class ExplorationController(
             },
             onMilestoneSet = { milestone ->
                 if (milestone == "ms_game_complete") sessionStore.setRoomState("source_center", "ending_complete", true)
+                if (milestone == "ms_credits_seen") saveCampaignCompletion()
                 if (milestone.equals("ms_lights_out_complete", ignoreCase = true) ||
                     milestone.equals("ms_w1_mq01_fault_visible", ignoreCase = true)) {
                     finishInitialFade()
@@ -1775,6 +1776,7 @@ class ExplorationController(
 
     private fun handleReward(reward: EventReward) {
         val parts = mutableListOf<String>()
+        val showToast = reward.presentation == "toast"
         reward.xp?.takeIf { it > 0 }?.let { amount ->
             explorationXpAwarder.award(amount)
             parts.add("$amount XP")
@@ -1787,7 +1789,7 @@ class ExplorationController(
         reward.credits?.takeIf { it > 0 }?.let { amount ->
             sessionStore.addCredits(amount)
             parts.add("$amount credits")
-            promptManager.enqueue(
+            if (!showToast) promptManager.enqueue(
                 ItemGrantedPrompt(
                     itemName = "+$amount Credits",
                     quantity = 1,
@@ -1802,30 +1804,33 @@ class ExplorationController(
             aggregatedItems[item.itemId] = aggregatedItems.getOrDefault(item.itemId, 0) +
                 (item.quantity ?: 1).coerceAtLeast(1)
         }
-        val grantedItems = aggregatedItems.map { (itemId, qty) ->
+        for ((itemId, qty) in aggregatedItems) {
             inventoryService.addItem(itemId, qty)
             val name = inventoryService.itemDisplayName(itemId)
             parts.add("$qty x $name")
             emitEvent(ExplorationEvent.ItemGranted(name, qty))
-            Triple(itemId, name, qty)
         }
-        if (grantedItems.isNotEmpty()) {
+        if (aggregatedItems.isNotEmpty()) {
             sessionStore.setInventory(inventoryService.snapshot())
+        }
+        if (!showToast && aggregatedItems.isNotEmpty()) {
             val sequenceId = "reward_${UUID.randomUUID()}"
-            grantedItems.forEachIndexed { index, (itemId, _, qty) ->
+            aggregatedItems.entries.forEachIndexed { index, (itemId, qty) ->
                 promptManager.enqueue(
                     itemGrantedPrompt(
                         itemId = itemId,
                         quantity = qty,
                         sequenceId = sequenceId,
                         sequenceIndex = index + 1,
-                        sequenceTotal = grantedItems.size
+                        sequenceTotal = aggregatedItems.size
                     )
                 )
             }
         }
         if (parts.isNotEmpty()) {
-            postStatus("Reward: ${parts.joinToString(", ")}")
+            val rewardText = "Reward: ${parts.joinToString(", ")}"
+            postStatus(rewardText)
+            if (showToast) emitEvent(ExplorationEvent.ShowToast("reward", rewardText))
         }
         refreshCurrentRoomBlockedDirections()
     }
@@ -2472,8 +2477,13 @@ class ExplorationController(
                 // kept playing straight through the wake-up fade and into Nova's dark bunk: room
                 // audio is applied once during load, before the cinematic runs, so the bunk's
                 // "stay silent until the light is on" rule was never re-evaluated afterwards.
-                playRoomAudio(sessionStore.state.value.hubId, _uiState.value.currentRoom?.id)
-                emitAudioCommands(audioRouter.restoreLayer(AudioCueType.MUSIC))
+                viewModelScope.launch(dispatchers.main) {
+                    // The coordinator clears playback before running the scene's arrival callback.
+                    kotlinx.coroutines.yield()
+                    if (cinematicCoordinator.state.value != null) return@launch
+                    playRoomAudio(sessionStore.state.value.hubId, _uiState.value.currentRoom?.id)
+                    emitAudioCommands(audioRouter.restoreLayer(AudioCueType.MUSIC))
+                }
             }
             return
         }
@@ -4291,6 +4301,17 @@ class ExplorationController(
             playUiCue(if (success) "confirm" else "error")
             val message = if (success) "Quicksave complete." else "Unable to quicksave."
             postStatus(message)
+        }
+    }
+
+    private fun saveCampaignCompletion() {
+        viewModelScope.launch(dispatchers.main) {
+            val saved = withContext(dispatchers.io) {
+                runCatching { saveRepository.save(SessionSaveRepository.AUTOSAVE_SLOT) }.isSuccess
+            }
+            val message = if (saved) "Campaign saved. Master Protocol unlocked."
+                else "The ending played. Save from the field menu to keep your progress."
+            emitEvent(ExplorationEvent.ShowToast("campaign_complete", message))
         }
     }
 
@@ -7156,7 +7177,8 @@ class ExplorationController(
                 "tuning_puzzle", "tuning" -> TuningPuzzleAction(
                     name = name,
                     puzzleId = action["puzzle_id"].asStringOrNull().orEmpty(),
-                    conditionUnmetMessage = action["condition_unmet_message"].asStringOrNull()
+                    conditionUnmetMessage = action["condition_unmet_message"].asStringOrNull(),
+                    opensDirectly = action["opens_directly"] == true
                 )
                 "shop" -> ShopAction(
                     name = name,

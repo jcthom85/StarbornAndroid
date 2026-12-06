@@ -122,7 +122,7 @@ The opening is the reference for [Starborn's cinematic art direction](story_pres
 | Containment warning | The doors buckle. **Continue** advances the lab alert. |
 | Load the Chime | Swipe or drag up. **Launch signal** also fires the Chime. The launch plays as a timed shot. |
 | The answer | The listening room shows the faint reply. **Continue** advances the subtitle. |
-| Enter stasis | Pull or drag down. **Seal pod** also closes the pod. The lock gets two seconds, followed by a five-second close-up in quiet. |
+| Enter stasis | Pull or drag down. **Seal pod** also closes the pod. The lock gets two seconds. The containment hum softens, then a shadow crosses the glass during a three-second close-up. |
 | Beast strike and title | The Beast hits the glass with a brief flash and impact cue. A short cut to black leads to the Starborn wordmark and title sting, then Nova's bunk fades in. |
 
 On desktop, **Enter** or **Space** activates the visible action and holding the indicated arrow key performs the directional gesture.

@@ -206,6 +206,12 @@ class Hub2CriticalFlowTest {
         harness.store.setRoom("astra_bridge")
         requireNotNull(harness.dialogue.startDialogue("Astra Navigation")).finishWithChoice("depart")
         state = harness.store.state.value
+        assertEquals("astra_bridge", state.roomId)
+        assertTrue("ms_w2_astra_departure_in_flight" in state.completedMilestones)
+        assertFalse("w2_mq05" in state.completedQuests)
+        harness.events.handleTrigger("player_action", EventPayload.Action("w2_mq05_read_guidance"))
+        harness.events.handleTrigger("player_action", EventPayload.Action("w2_mq05_commit_descent"))
+        state = harness.store.state.value
         assertTrue(state.questTasksCompleted["w2_mq05"].orEmpty().contains("launch_ship"))
         assertTrue(state.completedQuests.contains("w2_mq05"))
         assertTrue(state.completedMilestones.contains("ms_w2_mq05_complete"))

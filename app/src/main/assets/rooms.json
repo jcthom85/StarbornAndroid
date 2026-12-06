@@ -7639,7 +7639,7 @@
     "weather": "dust",
     "title": "Obsidian Shelf",
     "background_image": "images/rooms/world_4/foundry_slag_landing.webp",
-    "description": "The Astra cools on a shelf of black volcanic glass above a river of magma. Heat shields glow cherry-red while ash falls like dirty snow, and the Lens still shows the Shield window closing behind you. A compliance bulletin hisses from the factory PA.",
+    "description": "The Astra cools on a shelf of black volcanic glass above a river of magma. Heat shields glow cherry-red through the ash. The Lens picks up the last trace of the Spire’s security curtain behind you. A compliance bulletin hisses from the factory PA.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -9655,7 +9655,7 @@
         ]
       },
       {
-        "description": "The Titan Walker lies broken in its launch cradle. The dock trembles over the primary vent, but the path back to the Power Core is open. Commander Rylos's insignia marks the cradle. The escape launch route passes an open, empty gantry footlocker.",
+        "description": "The Titan Walker lies broken in its cradle. The hatch hangs open and Rylos is gone. The Power Core lies west, and the escape gantry runs north past an open, empty footlocker.",
         "requires_milestones": [
           "ms_w4_titan_defeated"
         ],
@@ -9686,7 +9686,7 @@
         ]
       },
       {
-        "description": "The Titan Walker lies broken in its launch cradle. The dock trembles over the primary vent, but the path back to the Power Core is open. Commander Rylos's insignia marks the cradle. The escape launch route passes a bolted gantry footlocker.",
+        "description": "The Titan Walker lies broken in its cradle. The hatch hangs open and Rylos is gone. The Power Core lies west, and the escape gantry runs north past a bolted footlocker.",
         "requires_milestones": [
           "ms_w4_titan_defeated"
         ]
@@ -9706,7 +9706,8 @@
         "inspection_completion_milestone": "ms_w4_rylos_confronted",
         "type": "generic",
         "action_event": "w4_mq20_confront_rylos_scene",
-        "condition_unmet_message": "Rylos waits on the Titan Walker, chrome face lit by the volcano."
+        "condition_unmet_message": "Rylos waits on the Titan Walker, chrome face lit by the volcano.",
+        "hide_when_event_completed": "w4_mq20_defeat_titan_walker"
       },
       {
         "name": "escape launch",
@@ -9795,15 +9796,21 @@
     "state": {},
     "description_variants": [
       {
-        "description": "The Astra's docking collar grips stolen Foundry hardware. The fighter screen is gone, but the sealed airlock rejects the crew like unwanted cargo. Docking controls glow beside the airlock console, where a pressure map sits beneath dock access priority.",
+        "description": "The Executive Dock is pressurized and ugly beneath the polish. The airlock console shows three sealed breaches on its pressure map beside dock access priority. The red carpet keeps drifting where gravity pockets fail.",
         "requires_milestones": [
-          "ms_w5_fighter_screen_broken"
+          "ms_w5_vacuum_seal_complete"
         ]
       },
       {
-        "description": "The Executive Dock is pressurized and ugly beneath the polish. The airlock console shows three sealed breaches on its pressure map beside dock access priority. Docking controls face the sealed airlock, and the red carpet keeps drifting where gravity pockets fail.",
+        "description": "The bent docking collar holds the Astra against the station. Beyond the sealed airlock, a pressure map glows beneath dock access priority on the airlock console.",
         "requires_milestones": [
-          "ms_w5_vacuum_seal_complete"
+          "ms_w5_forced_dock"
+        ]
+      },
+      {
+        "description": "The last fighter spins away. The Astra holds just outside the closed collar. The docking controls are clear. Beyond the glass, the airlock console shows a pressure map and dock access priority.",
+        "requires_milestones": [
+          "ms_w5_fighter_screen_broken"
         ]
       }
     ],
@@ -12703,6 +12710,7 @@
         "name": "shared tuning focus",
         "type": "tuning_puzzle",
         "puzzle_id": "source_harmonic_focus",
+        "opens_directly": true,
         "condition_unmet_message": "Vale's code still blocks the Source. The Key will only answer after both Ascended forms fall.",
         "inspect_after_completion": true,
         "inspection_completion_milestone": "ms_w6_mq30_complete",
@@ -12724,7 +12732,13 @@
         "requires_events": [
           "w6_mq30_defeat_god"
         ],
-        "description": "Vale's blinding geometry has broken apart. Separate voices stir across the white ocean, but his code still binds them. The Key answers at the shared tuning focus, waiting for the crew to bring their voices together. West leads back toward the shared span for rest; the remembered Silence Pulpit lies north through White Shore and Key Orbit."
+        "description": "The Key answers. Pale rings pulse outward from the shared tuning focus. West leads back toward the shared span for rest. The old Silence Pulpit lies north through White Shore and Key Orbit."
+      },
+      {
+        "requires_events": [
+          "w6_mq30_defeat_god_legacy"
+        ],
+        "description": "The Key answers. Pale rings pulse outward from the shared tuning focus. West leads back toward the shared span for rest. The old Silence Pulpit lies north through White Shore and Key Orbit."
       },
       {
         "requires_events": [
@@ -12768,6 +12782,11 @@
     "state": {},
     "actions": [
       {
+        "name": "booth",
+        "type": "rest_stop",
+        "message": "Zeke tops off your cup. The booth is yours for as long as you need it."
+      },
+      {
         "name": "beach photograph",
         "type": "generic",
         "action_event": "w6_replay_epilogue",
@@ -12779,7 +12798,28 @@
         "requires_milestones": [
           "ms_game_complete"
         ],
-        "description": "Sunlight spills across the counter at Zeke’s diner. A beach photograph from the crew’s return to Tideglass stands beside Nova’s cup. West reopens the remembered Center; north follows the street past the diner."
+        "background_image": "images/rooms/world_6/source_new_world_homecoming.webp",
+        "description": "Coffee’s on at Zeke’s diner. A beach photograph from Tideglass stands beside your cup. Elara’s receiver is outside, just south."
+      }
+    ],
+    "npc_presence": [
+      {
+        "npc": "zeke",
+        "requires_milestones": [
+          "ms_game_complete"
+        ]
+      },
+      {
+        "npc": "gh0st",
+        "requires_milestones": [
+          "ms_game_complete"
+        ]
+      },
+      {
+        "npc": "orion",
+        "requires_milestones": [
+          "ms_game_complete"
+        ]
       }
     ]
   },
@@ -17208,9 +17248,9 @@
         ],
         "emitters": [
           {
-            "x": 0.55,
-            "y": 0.63,
-            "radius": 0.13
+            "x": 0.46,
+            "y": 0.72,
+            "radius": 0.1
           }
         ]
       },
@@ -17308,8 +17348,8 @@
         "requires_milestones": [
           "ms_w2_astra_departure_in_flight"
         ],
-        "background_image": "images/cinematics/w2_astra_bridge_crew_v1.png",
-        "description": "A red guidance lamp cuts through the amber glow. The yoke twists toward a climb, straight into the Spire's scanners. Zeke fights the controls. [action:Guidance display|Check the guidance display] or [action:Ask Orion|ask Orion for a lower route]."
+        "background_image": "images/cinematics/w2_astra_bridge_override_v1.webp",
+        "description": "The heading turns red. The Astra climbs toward the Spire\u2019s scanners even as Zeke pulls back on the yoke. [action:Guidance display|Check the guidance display] or [action:Ask Orion|ask Orion for a lower route]."
       },
       {
         "requires_milestones": [
@@ -25118,7 +25158,7 @@
     "env": "source",
     "title": "Source Morning Street",
     "background_image": "images/rooms/world_6/source_new_world_node_scale_final.webp",
-    "description": "A morning street outside the diner carries repair crews, bad jokes, and real weather nobody scheduled. A terminal offers to call Astra shuttle. A morning provision basket sits packed for the journey ahead. The eastern street returns past Open Window, while a north corner lane loops straight back beside Zeke's diner. An ether well ripples beside the street.",
+    "description": "Outside the diner, Elara keeps the receiver tuned to the passage. A terminal can call Astra shuttle. A morning provision basket sits ready by the ramp. The corner lane leads north to the diner. An ether well ripples beside the street.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -25132,6 +25172,12 @@
     ],
     "state": {},
     "actions": [
+      {
+        "name": "receiver",
+        "type": "generic",
+        "action_event": "w6_listen_homecoming",
+        "show_when_event_available": true
+      },
       {
         "name": "repair crews",
         "type": "generic",
@@ -25167,7 +25213,23 @@
         "discovery_message": "You unfold the basket covering and gather the provisions waiting beneath it."
       }
     ],
-    "special_exits": {}
+    "special_exits": {},
+    "npc_presence": [
+      {
+        "npc": "elara",
+        "requires_milestones": [
+          "ms_game_complete"
+        ]
+      }
+    ],
+    "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_w6_homecoming_heard"
+        ],
+        "description": "Voices come through Elara’s receiver as people find their way home. A terminal can call Astra shuttle. A morning provision basket sits ready by the ramp. The corner lane leads north to the diner. An ether well ripples beside the street."
+      }
+    ]
   },
   {
     "id": "spire_rigging_deck",

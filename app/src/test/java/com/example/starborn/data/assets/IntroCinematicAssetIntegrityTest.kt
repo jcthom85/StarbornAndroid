@@ -64,8 +64,9 @@ class IntroCinematicAssetIntegrityTest {
         assertEquals("sfx_intro_stasis_lock", lock.audioCue)
         assertEquals(null, stillness.audioCue)
         assertTrue(stillness.imagePath.orEmpty().contains("stasis_stillness"))
-        assertTrue("Hold a distinct shot before impact", (stillness.durationSeconds ?: 0.0) in 4.5..5.5)
-        assertTrue("Allow the lock and stillness to play for at least 6.5s", sealedBeats.sumOf { it.durationSeconds ?: 0.0 } >= 6.5)
+        assertEquals(2.0, lock.durationSeconds ?: 0.0, 0.0)
+        assertEquals(3.0, stillness.durationSeconds ?: 0.0, 0.0)
+        assertEquals("stasis_corridor_shadow", stillness.vfx)
 
         val beastStrikeStep = steps.single { it.imagePath?.contains("beast_strike") == true }
         assertEquals("none", beastStrikeStep.captionStyle)
@@ -223,31 +224,72 @@ class IntroCinematicAssetIntegrityTest {
 
         val w2Awakening = illustrated.single { it.id == "scene_w2_orion_awakening" }
         val releaseShots = w2Awakening.steps.orEmpty().filterNotNull()
-        assertEquals(2, releaseShots.size)
-        assertEquals("interact", releaseShots.first().advanceMode)
-        assertEquals("swipe_up", releaseShots.first().interaction?.kind)
+        assertEquals(3, releaseShots.size)
+        assertEquals("auto", releaseShots.first().advanceMode)
+        assertTrue(releaseShots.first().imagePath.orEmpty().contains("stasis_reprise"))
+        assertEquals("interact", releaseShots[1].advanceMode)
+        assertEquals("swipe_up", releaseShots[1].interaction?.kind)
+        assertEquals(releaseShots.first().imagePath, releaseShots[1].imagePath)
+        assertEquals("sfx_w2_stasis_release", releaseShots[1].interaction?.completeAudioCue)
         assertEquals("auto", releaseShots.last().advanceMode)
         assertEquals(null, releaseShots.last().interaction)
-        assertTrue(releaseShots.sumOf { it.durationSeconds ?: 0.0 } in 10.5..12.0)
+        assertTrue(releaseShots.sumOf { it.durationSeconds ?: 0.0 } in 10.0..11.0)
         assertEquals("music_intro_sector9_loop", releaseShots.first().musicCue)
         assertEquals(null, releaseShots.last().musicCue)
         assertTrue(requireNotNull(releaseShots.last().musicGain) in 0.4f..0.7f)
         assertEquals("images/cinematics/w2_orion_awakening_brace_v3.png", releaseShots.last().imagePath)
-        assertTrue(File("../world_assets/src/main/assets/${releaseShots.last().imagePath}").isFile)
+        assertEquals("sfx_w2_orion_first_breath", releaseShots.last().audioCue)
+        assertTrue(releaseShots.all { File("../world_assets/src/main/assets/${it.imagePath}").isFile })
 
-        val cutterSweep = illustrated.single { it.id == "scene_cutter_sweep" }.steps.orEmpty().single()
-        assertEquals("sfx_w1_cutter_pass", cutterSweep?.audioCue)
+        val drill = illustrated.single { it.id == "scene_anchor_drill" }.steps.orEmpty().filterNotNull()
+        val offeredHand = drill.indexOfFirst { it.interaction?.kind == "slide_align" }
+        assertTrue(offeredHand >= 0)
+        assertTrue(drill[offeredHand].imagePath.orEmpty().contains("open_hand"))
+        assertTrue(drill[offeredHand + 1].imagePath.orEmpty().contains("drill_circuit"))
+        assertEquals("auto", drill[offeredHand + 1].advanceMode)
+        assertTrue(drill.all { File("../world_assets/src/main/assets/${it.imagePath}").isFile })
+
+        val cutterSweep = illustrated.single { it.id == "scene_cutter_sweep" }.steps.orEmpty().filterNotNull()
+        assertEquals(listOf("sfx_w1_cutter_pass", "sfx_combat_plasma_arc"), cutterSweep.map { it.audioCue })
+        assertTrue(cutterSweep.all { it.advanceMode == "auto" && it.captionStyle == "none" })
         assertTrue(File("src/main/res/raw/sfx_w1_cutter_pass.wav").isFile)
-        assertTrue(cutterSweep?.imagePath.orEmpty().startsWith("images/cinematics/"))
-        assertTrue(File("../world_assets/src/main/assets/${cutterSweep?.imagePath}").isFile)
+        assertTrue(cutterSweep.all { it.imagePath.orEmpty().startsWith("images/cinematics/") })
+        val cutoff = illustrated.single { it.id == "scene_cutter_surge" }.steps.orEmpty().filterNotNull()
+        assertEquals("sfx_w1_bench_power_cut", cutoff.first().audioCue)
+        assertTrue(cutoff.none { it.audioCue == "sfx_combat_plasma_arc" })
+
+        val crash = illustrated.single { it.id == "scene_launch_crash" }.steps.orEmpty().filterNotNull()
+        val brace = crash.indexOfFirst { it.interaction?.kind == "hold" }
+        assertTrue(brace >= 0)
+        assertTrue(crash[brace].imagePath.orEmpty().contains("pod_unbraced"))
+        assertTrue(crash[brace + 1].imagePath.orEmpty().contains("pod_brace_storm"))
+        assertEquals("auto", crash[brace + 1].advanceMode)
+
+        val reply = illustrated.single { it.id == "scene_relic_sync" }.steps.orEmpty().last()
+        assertEquals("harmony_receiver_reply", reply?.vfx)
+        assertEquals("sfx_w1_resonance_pair", reply?.audioCue)
+
+        val worldOne = illustrated.filter { it.id in setOf("scene_cutter_sweep", "scene_cutter_surge",
+            "scene_relic_sync", "scene_w1_lift_separation", "scene_launch_crash", "scene_sq04_hack", "scene_sq05_datapad") }
+        assertEquals(7, worldOne.size)
+        worldOne.flatMap { it.steps.orEmpty().filterNotNull() }.forEach { shot ->
+            assertTrue("Missing World 1 cinematic art: ${shot.imagePath}", File("../world_assets/src/main/assets/${shot.imagePath}").isFile)
+        }
+        listOf("sfx_w1_bench_power_cut", "sfx_w1_datapad_battery_dead").forEach { cue ->
+            assertTrue("Missing World 1 cinematic sound: $cue", File("src/main/res/raw/$cue.wav").isFile)
+        }
 
         val descent = illustrated.single { it.id == "scene_w2_astra_descent" }
+        assertEquals("sfx_w2_astra_descent", descent.steps.orEmpty().first()?.audioCue)
         val touchdown = descent.steps.orEmpty().filterNotNull().last()
         assertTrue(touchdown.imagePath.orEmpty().contains("touchdown"))
-        assertTrue(touchdown.text.orEmpty().contains("We're down."))
+        assertTrue(touchdown.text.orEmpty().contains("Keep the lights off."))
         assertEquals("sfx_w2_astra_touchdown", touchdown.audioCue)
         assertTrue(File("src/main/res/raw/sfx_w2_astra_touchdown.wav").isFile)
-        assertTrue(descent.steps.orEmpty().none { it?.audioCue == "sfx_crash_impact" })
+        assertTrue(descent.steps.orEmpty().none { it?.audioCue in setOf("sfx_crash_impact", "sfx_w2_astra_launch") })
+        listOf("sfx_w2_astra_descent", "sfx_w2_orion_first_breath").forEach { cue ->
+            assertTrue(File("src/main/res/raw/$cue.wav").isFile)
+        }
         assertTrue(File("../world_assets/src/main/assets/${touchdown.imagePath}").isFile)
         listOf("scene_cutter_sweep", "scene_cutter_surge", "scene_w2_orion_awakening",
             "scene_w2_astra_departure", "scene_w2_astra_descent").forEach { id ->

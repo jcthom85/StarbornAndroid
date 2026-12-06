@@ -14,7 +14,11 @@ data class Quest(
     @Json(name = "hub_id")
     val hubId: String? = null,
     val stages: List<QuestStage> = emptyList(),
-    val rewards: List<QuestReward> = emptyList()
+    val rewards: List<QuestReward> = emptyList(),
+    @Json(name = "show_start_popup")
+    val showStartPopup: Boolean = true,
+    @Json(name = "show_completion_popup")
+    val showCompletionPopup: Boolean = true
 )
 
 @JsonClass(generateAdapter = true)

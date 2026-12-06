@@ -59,6 +59,7 @@ fun DesktopPortraitBackdrop(
     showCenter: Boolean = true,
     showExtensions: Boolean = true,
     centerModifier: Modifier = Modifier,
+    centerPainter: Painter = painter,
     content: @Composable BoxWithConstraintsScope.(PortraitBackdropLayout) -> Unit = {}
 ) {
     BoxWithConstraints(modifier.fillMaxSize().clipToBounds().background(if (showExtensions) Color(0xFF04060A) else Color.Transparent)) {
@@ -134,7 +135,7 @@ fun DesktopPortraitBackdrop(
                 .clipToBounds()) {
                 // Keep this viewport fixed while its child moves. A translated image must
                 // never cover the blurred side atmosphere during horizontal travel.
-                Image(painter, contentDescription, Modifier.fillMaxSize()
+                Image(centerPainter, contentDescription, Modifier.fillMaxSize()
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; clip = true }
                     .drawWithContent {
                         drawContent()

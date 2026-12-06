@@ -27,7 +27,8 @@ sealed interface UiEvent {
         val type: QuestBannerType,
         val questTitle: String,
         val summary: String,
-        val objectives: List<String>
+        val objectives: List<String>,
+        val showPopup: Boolean = true
     ) : UiEvent
 }
 

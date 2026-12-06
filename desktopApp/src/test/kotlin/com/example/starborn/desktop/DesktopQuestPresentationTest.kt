@@ -81,6 +81,19 @@ class DesktopQuestQueueTest {
         assertEquals(1, state.important.size)
     }
 
+    @Test fun quietQuestHandoffClearsOldProgressAndLeavesTheNextObjective() {
+        val state = QuestPresentationState()
+        val nextObjective = QuestObjectiveStatus("check_ship", "Check the Astra.", false, QuestObjectiveRole.NEXT)
+        state.accept(UiEvent.ShowQuestBanner(QuestBannerType.PROGRESS, "flight", "Flight"))
+        state.accept(detail("flight", QuestBannerType.COMPLETED).copy(showPopup = false))
+        state.accept(detail("arrival").copy(showPopup = false))
+        state.accept(UiEvent.ShowQuestBanner(QuestBannerType.PROGRESS, "arrival", "Arrival", listOf(nextObjective)))
+        state.accept(UiEvent.ShowQuestBanner(QuestBannerType.PROGRESS, "flight", "Late flight progress"))
+        assertTrue(state.important.isEmpty())
+        assertEquals("arrival", state.updates.single().questId)
+        assertEquals(listOf(nextObjective), state.updates.single().objectives)
+    }
+
     @Test fun staleQuestDismissDoesNotSkipNextCard() {
         val state = QuestPresentationState()
         state.accept(detail("first")); state.accept(detail("second"))

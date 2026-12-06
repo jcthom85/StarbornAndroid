@@ -78,12 +78,15 @@ internal fun buildDesktopScreeningCatalog(services: DesktopAppServices): List<De
             "scene_cutter_surge",
             "scene_relic_sync",
             "scene_w1_lift_separation",
-            "scene_launch_crash"
+            "scene_launch_crash",
+            "scene_sq04_hack",
+            "scene_sq05_datapad"
         ),
         "World 2 — The Wilds" to listOf(
             "scene_w2_orion_awakening",
             "scene_anchor_drill",
-            "scene_w2_astra_departure"
+            "scene_w2_astra_departure",
+            "scene_w2_astra_descent"
         ),
         "World 3 — The Spire" to listOf(
             "scene_w3_lens_heist",
@@ -103,8 +106,10 @@ internal fun buildDesktopScreeningCatalog(services: DesktopAppServices): List<De
             "scene_w6_song_fire_reunion",
             "scene_w6_jed_echo_lesson",
             "scene_w6_silence_rises",
+            "scene_w6_after_silence",
             "scene_w6_final_note",
-            "scene_w6_epilogue_credits"
+            "scene_w6_epilogue_credits",
+            "scene_w6_receiver_home"
         )
     )
     fun CinematicScene.toEntry(worldLabel: String): DesktopScreeningEntry = DesktopScreeningEntry(

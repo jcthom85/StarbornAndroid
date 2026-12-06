@@ -344,6 +344,8 @@ fun DesktopIllustratedCinematicOverlay(
         }
     }
 
+    StasisSealAmbience(state, activeAmbientCue) { command -> services.audioDriver.execute(command) }
+
     fun calibratedDesktopCinematicCueGain(cue: String): Float = when (cue) {
         "sfx_intro_door_buckle" -> 0.34f
         "sfx_intro_door_collapse" -> 0.46f
@@ -355,7 +357,23 @@ fun DesktopIllustratedCinematicOverlay(
         "sfx_intro_beast_strike" -> 0.68f
         "sfx_intro_wake_hum" -> 0.82f
         "sfx_w1_cutter_pass" -> 0.72f
+        "sfx_w1_bench_power_cut" -> 0.78f
+        "sfx_w1_datapad_battery_dead" -> 0.48f
+        "sfx_w2_orion_first_breath" -> 0.76f
+        "sfx_w2_astra_descent" -> 0.64f
         "sfx_w2_astra_touchdown" -> 0.54f
+        "sfx_w3_lens_recognition" -> 0.74f
+        "sfx_w3_curtain_graze" -> 0.66f
+        "sfx_w3_foundry_touchdown" -> 0.67f
+        "sfx_w4_construct_fracture" -> 0.68f
+        "sfx_w4_rylos_release" -> 0.74f
+        "sfx_w4_shield_crossing" -> 0.68f
+        "sfx_w5_tear_pull" -> 0.66f
+        "sfx_w6_source_falls_quiet" -> 0.43f
+        "sfx_w6_elara_grip" -> 0.74f
+        "sfx_w6_diner_saucer" -> 0.69f
+        "sfx_w6_silence_breaks" -> 0.73f
+        "sfx_w4_orbital_dock_denied" -> 0.61f
         else -> 1.0f
     }
 
@@ -391,6 +409,11 @@ fun DesktopIllustratedCinematicOverlay(
                     "sfx_intro_chime_launch" -> services.gamepadService.rumbleConfirm()
 
                     "sfx_w1_cutter_pass" -> services.gamepadService.rumble(0.42f, 0.28f, 2400)
+                    "sfx_w3_curtain_graze" -> services.gamepadService.rumble(0.22f, 0.32f, 460)
+                    "sfx_w3_foundry_touchdown" -> services.gamepadService.rumbleLightHit(0.42f)
+                    "sfx_w4_construct_fracture" -> services.gamepadService.rumbleLightHit(0.36f)
+                    "sfx_w4_shield_crossing" -> services.gamepadService.rumble(0.38f, 0.24f, 680)
+                    "sfx_w4_orbital_dock_denied" -> services.gamepadService.rumbleClick(0.52f)
                     "sfx_pod_launch",
                     "sfx_w2_astra_launch" -> services.gamepadService.rumble(0.56f, 0.36f, 1900)
                     "sfx_distant_gate_rumble" -> launch {
@@ -1254,7 +1277,9 @@ fun DesktopIllustratedCinematicOverlay(
                 },
                 extensionScale = effectiveScale,
                 extensionTranslationX = effectiveTranslationX,
-                extensionTranslationY = effectiveTranslationY, animateCenter = true)
+                extensionTranslationY = effectiveTranslationY,
+                animateCenter = true,
+                centerPainter = rememberCinematicPanelPainter(painter, state, progress, disableFlashes))
             if (isImpactBlackoutStep) {
                 DesktopBeastStrikeBlackoutOverlay(
                     progress = progress,

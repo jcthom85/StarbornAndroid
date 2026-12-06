@@ -58,7 +58,12 @@ class Hub10CriticalFlowTest {
         assertTrue(state.completedMilestones.contains("ms_credits_seen"))
         assertTrue(state.unlockedSkills.contains("source_art_tune_world"))
         assertEquals("source_new_world", state.roomId)
-        assertEquals(listOf("scene_w6_silence_rises", "scene_w6_final_note", "scene_w6_epilogue_credits"), harness.playedCinematics)
+        assertEquals(listOf(
+            "scene_w6_silence_rises",
+            "scene_w6_after_silence",
+            "scene_w6_final_note",
+            "scene_w6_epilogue_credits"
+        ), harness.playedCinematics)
     }
 
     @Test

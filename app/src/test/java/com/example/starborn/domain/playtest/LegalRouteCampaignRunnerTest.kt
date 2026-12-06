@@ -2338,6 +2338,14 @@ class LegalRouteCampaignRunnerTest {
             }
             if (exportNarrativeReview) harness.exportNarrativeReviewSave(2)
             talkToNpc("Jed")
+            val separation = requireNotNull(harness.cinematicCoordinator.state.value)
+            assertEquals("scene_w1_lift_separation", separation.scene.id)
+            assertFalse("The next objective waits for Zeke's reply",
+                "w1_mq05" in harness.sessionStore.state.value.activeQuests)
+            repeat(separation.scene.steps.size) {
+                harness.explorationVm.advanceCinematic()
+                harness.settle()
+            }
             assertTrue("w1_mq04 completed", harness.sessionStore.state.value.completedQuests.contains("w1_mq04"))
             assertTrue("w1_mq05 active", harness.sessionStore.state.value.activeQuests.contains("w1_mq05"))
 
@@ -3146,10 +3154,12 @@ class LegalRouteCampaignRunnerTest {
             if (compareEarnedBossChoices) harness.compareBossChoices("titan_walker_boss")
             if (compareEarnedGear) harness.compareBossGear("titan_walker_boss")
             harness.playPublicEncounter("titan_walker_boss")
+            finishDialogue("correct")
             assertTrue("Real Titan victory must advance the quest", "ms_w4_titan_defeated" in harness.sessionStore.state.value.completedMilestones)
             if (exportReviewSaves) {
                 harness.loadCombatReviewSave("world_4", 20)
                 harness.playPublicEncounter("titan_walker_boss", seed = 41, preferChassis = true)
+                finishDialogue("correct")
                 harness.saveSlot(8); harness.loadSlot(8)
                 assertFalse("The Titan stays cleared after reload",
                     "titan_walker_boss" in harness.explorationVm.uiState.value.enemies)
@@ -3450,6 +3460,9 @@ class LegalRouteCampaignRunnerTest {
             if (completionist) harness.verifyStarbornRewardEquipment()
             if (exportProgressionSaves) harness.exportProgressionSave(9, "ascended_vale")
             harness.playPublicEncounter("ascended_vale")
+            assertEquals("scene_w6_silence_rises", harness.cinematicCoordinator.state.value?.scene?.id)
+            finishDialogue("correct")
+            assertFalse("scene_w6_silence_rises" in harness.sessionStore.state.value.pendingEventCinematics)
             harness.explorationVm.onActionSelected(lockedTuning)
             harness.settle()
             assertTrue("Vale victory alone must not unlock final tuning", harness.explorationVm.uiState.value.tuningPuzzle == null)
@@ -3470,6 +3483,23 @@ class LegalRouteCampaignRunnerTest {
             if (compareEarnedBossChoices) harness.compareBossChoices("ascended_god")
             if (compareEarnedGear) harness.compareBossGear("ascended_god")
             harness.playPublicEncounter("ascended_god", seed = if (alternate) 41 else 17, preferChassis = alternate)
+            val aftermath = requireNotNull(harness.cinematicCoordinator.state.value).scene
+            assertEquals("scene_w6_after_silence", aftermath.id)
+            assertTrue("scene_w6_after_silence" in harness.sessionStore.state.value.pendingEventCinematics)
+            if (alternate) {
+                harness.saveSlot(9)
+                harness.loadSlot(9)
+                assertEquals(aftermath.id, harness.cinematicCoordinator.state.value?.scene?.id)
+                harness.explorationVm.skipCinematic()
+                harness.settle()
+            } else {
+                repeat(aftermath.steps.size) {
+                    harness.explorationVm.advanceCinematic()
+                    harness.settle()
+                }
+            }
+            assertNull(harness.cinematicCoordinator.state.value)
+            assertEquals("final_note", harness.sessionStore.state.value.questStageById["w6_mq30"])
             if (exportNarrativeReview) harness.exportNarrativeReviewSave(10)
             if (exportStoryReview && !alternate) harness.exportStoryReviewSave(29)
             val finalTuning = harness.explorationVm.uiState.value.actions.single {

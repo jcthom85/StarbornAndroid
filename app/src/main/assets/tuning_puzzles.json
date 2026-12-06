@@ -45,7 +45,7 @@
     "id": "source_harmonic_focus",
     "presentation": "choir_lock",
     "title": "Harmonic Choir Lock",
-    "prompt": "Orion, Gh0st, and Zeke hold three measures of the phrase. Find the open measure, voice Nova in an open interval rather than Vale's unison, and leave a shared breath between every voice.",
+    "prompt": "Give Nova the empty measure, choose an open interval, and leave a shared breath between the four voices.",
     "success_event": "w6_mq30_tune_world",
     "success_message": "The Chorus keeps its separate voices and turns with Nova instead of against her.",
     "failure_hint": "Every voice needs its own measure, an open harmonic interval, and a shared breath.",

@@ -1,5 +1,68 @@
 [
   {
+    "id": "w6_diner_zeke",
+    "speaker": "Zeke",
+    "text": "The first thing I did was take the locks off the pantry. The second was put a lock back on the good jam.",
+    "emote": "happy",
+    "next": "w6_diner_nova_jam",
+    "condition": "quest:w6_mq30,room:source_new_world,milestone:ms_game_complete"
+  },
+  {
+    "id": "w6_diner_nova_jam",
+    "speaker": "Nova",
+    "text": "How long did that last?",
+    "next": "w6_diner_zeke_jam",
+    "scripted_only": true
+  },
+  {
+    "id": "w6_diner_zeke_jam",
+    "speaker": "Zeke",
+    "text": "Until Elara found a spoon. She’s at the receiver out front.",
+    "emote": "happy",
+    "scripted_only": true
+  },
+  {
+    "id": "w6_diner_gh0st",
+    "speaker": "Gh0st",
+    "text": "I always sat here to watch the door. Now I get to see my sister come through it.",
+    "emote": "cool",
+    "condition": "quest:w6_mq30,room:source_new_world,milestone:ms_game_complete"
+  },
+  {
+    "id": "w6_diner_orion",
+    "speaker": "Orion",
+    "text": "For years I woke up to somebody asking what I remembered. This morning Zeke asked how I take my coffee.",
+    "emote": "happy",
+    "next": "w6_diner_nova_coffee",
+    "condition": "quest:w6_mq30,room:source_new_world,milestone:ms_game_complete"
+  },
+  {
+    "id": "w6_diner_nova_coffee",
+    "speaker": "Nova",
+    "text": "Did you know the answer?",
+    "next": "w6_diner_orion_coffee",
+    "scripted_only": true
+  },
+  {
+    "id": "w6_diner_orion_coffee",
+    "speaker": "Orion",
+    "text": "I asked him to pour it first.",
+    "emote": "happy",
+    "scripted_only": true
+  },
+  {
+    "id": "w6_street_elara_home",
+    "speaker": "Elara",
+    "text": "I’m leaving the receiver on. There might be someone else looking for the lights.",
+    "condition": "quest:w6_mq30,room:source_new_world_node_scale_final,milestone:ms_game_complete,milestone:ms_w6_homecoming_heard"
+  },
+  {
+    "id": "w6_street_elara_waiting",
+    "speaker": "Elara",
+    "text": "The needle moved just before you came out. Give the receiver a listen with me.",
+    "condition": "quest:w6_mq30,room:source_new_world_node_scale_final,milestone:ms_game_complete"
+  },
+  {
     "id": "orion_w2_awakening_1",
     "speaker": "Orion",
     "condition": "quest_active:w2_mq03,quest_task_done:w2_mq03:align_stasis_rings,quest_task_not_done:w2_mq03:talk_to_orion",
@@ -191,7 +254,7 @@
   {
     "id": "jed_w1_mq04_sacrifice_1",
     "speaker": "Jed",
-    "text": "There you are. Warden's closing the lift. I've got the bypass held, but the motor's fighting me.",
+    "text": "There you are. Warden\u2019s dropping the lift brake. I can hold the bypass, but the motor\u2019s fighting me.",
     "condition": "quest_active:w1_mq04,quest_stage:w1_mq04:cargo_lift_sacrifice",
     "next": "jed_w1_mq04_sacrifice_2",
     "music": "music_jed_theme"
@@ -200,38 +263,38 @@
     "id": "jed_w1_mq04_sacrifice_2",
     "speaker": "Nova",
     "emote": "scared",
-    "text": "Zeke's opened a route to the pods. Give me your arm. We're all going.",
+    "text": "Zeke opened a route to the pods. Give me your arm. We\u2019re all going.",
     "next": "jed_w1_mq04_sacrifice_3"
   },
   {
     "id": "jed_w1_mq04_sacrifice_3",
     "speaker": "Jed",
-    "text": "Let go of this lever and the brake drops. You'd never reach the other side. I've tried the wrench already, Nova.",
+    "text": "If I let go, the brake slams shut. I tried wedging it. The wrench wouldn\u2019t hold.",
     "next": "jed_w1_mq04_sacrifice_4"
   },
   {
     "id": "jed_w1_mq04_sacrifice_4",
     "speaker": "Nova",
     "emote": "crying",
-    "text": "Then we find something else. You always have a spare. Tell me where it is.",
+    "text": "Then tell me where you keep the spare. You always have a spare.",
     "next": "jed_w1_mq04_sacrifice_5"
   },
   {
     "id": "jed_w1_mq04_sacrifice_5",
     "speaker": "Jed",
-    "text": "Look at me. Take the Chime. Zeke can use it at the pod.",
+    "text": "Nova. Take the Chime. Give it to Zeke at the pod.",
     "next": "jed_w1_mq04_sacrifice_6"
   },
   {
     "id": "jed_w1_mq04_sacrifice_6",
     "speaker": "Jed",
-    "text": "I kept fixing your cutter so you'd come home with it. This time, get somewhere they can't send you back.",
+    "text": "I kept fixing that cutter so you\u2019d come home. Now get somewhere they can\u2019t send you back.",
     "next": "jed_w1_mq04_sacrifice_7"
   },
   {
     "id": "jed_w1_mq04_sacrifice_7",
     "speaker": "Jed",
-    "text": "Go, Nova. Let me do this much.",
+    "text": "Go, Nova. Let me get you this far.",
     "trigger": "set_quest_task_done:w1_mq04:receive_chime,player_action:jed_sacrifice"
   },
   {
@@ -1473,14 +1536,14 @@
   {
     "id": "orion_w3_mq14_puzzle_end",
     "speaker": "Orion",
-    "text": "Listen when the shutters close. The hum will drop out for six seconds. That’s when you reach for it.",
+    "text": "Listen to the hum. When it drops, the Lens is free to lift.",
     "emote": "confident"
   },
   {
     "id": "zeke_w3_mq14_lens_warning",
     "speaker": "Zeke",
     "condition": "quest_active:w3_mq14,quest_task_done:w3_mq14:solve_light_puzzle,quest_task_not_done:w3_mq14:take_lens",
-    "text": "Wait. Energy density is spiking before you touch it. It's reading you back, Nova. Grab it, and the feedback lights us up.",
+    "text": "Wait. The readout jumped when you reached for it. Grab it now and you’ll light us up.",
     "next": "nova_w3_lens_urgency",
     "emote": "scared"
   },
@@ -1501,19 +1564,19 @@
     "id": "thorne_w3_mq14_trap_intro",
     "speaker": "Thorne",
     "condition": "quest_completed:w3_mq14,quest_active:w3_mq15",
-    "text": "You’ve taken the Lens. I’ve opened an audit and given Vale recovery access. Administrator, contain the crew. I want the Lens back intact.",
+    "text": "Audit’s open. Vale, you have recovery access. Administrator, contain the crew. I want the Lens back intact.",
     "next": "vale_w3_mq15_override"
   },
   {
     "id": "thorne_w3_mq14_trap_vale",
     "speaker": "Thorne",
-    "text": "[Thorne’s countermand flashes DENIED.] He’s taken the guns. Get the Lens off his roof. The launch route still answers to me."
+    "text": "My override’s locked out. He’s taken the guns. The launch controls still answer to me."
   },
   {
     "id": "vale_w3_mq15_override",
     "speaker": "Vale",
     "condition": "quest_active:w3_mq15,quest_task_not_done:w3_mq15:defeat_administrator",
-    "text": "Recovery access accepted. Seal the roof. Authorize lethal force. Route every voice on the Lens through my channel. Leave it that way when the vault reopens.",
+    "text": "Seal the roof. Authorize lethal force. Route every voice on the Lens through my channel. Leave it there when the vault reopens.",
     "next": "thorne_w3_mq14_trap_vale",
     "music": "music_vale_theme"
   },
@@ -1695,7 +1758,7 @@
     "id": "nova_w4_mq19_anvil_intro",
     "speaker": "Nova",
     "scripted_only": true,
-    "text": "My scar's burning. Stand back. I think I can hold it.",
+    "text": "It feels like the Lens. Only hotter. Let me try.",
     "next": "gh0st_w4_mq19_catch_nova",
     "emote": "confident"
   },
@@ -1703,7 +1766,7 @@
     "id": "gh0st_w4_mq19_catch_nova",
     "speaker": "Gh0st",
     "scripted_only": true,
-    "text": "[A lattice of light snaps into shape above the Anvil, then buckles. Nova slips toward the slag. Gh0st catches her arm.] Let it fall. I've got you.",
+    "text": "Easy. I’m right here.",
     "trigger": "player_action:w4_mq19_take_anvil",
     "emote": "scared"
   },
@@ -1726,6 +1789,14 @@
     "speaker": "Rylos",
     "condition": "quest_active:w4_mq20,quest_task_not_done:w4_mq20:confront_rylos",
     "text": "Unit 734. Thorne paid for every circuit in this Foundry, including yours. Put down the weapon. I can still log this as a maintenance fault.",
+    "next": "gh0st_w4_mq20_own_name"
+  },
+  {
+    "id": "gh0st_w4_mq20_own_name",
+    "speaker": "Gh0st",
+    "scripted_only": true,
+    "text": "Log this under Gh0st.",
+    "emote": "cool",
     "trigger": "player_action:w4_mq20_confront_rylos"
   },
   {
@@ -3867,35 +3938,35 @@
   {
     "id": "orion_w2_awakening_2",
     "speaker": "Orion",
-    "text": "Twenty years. Everyone on the night watch—the whole First Division... twenty years gone behind three inches of frost while I thought I’d wake to the evening tide.",
+    "text": "I thought I\u2019d wake by the evening tide. The whole night watch was still out there.",
     "next": "orion_w2_awakening_time_zeke",
     "emote": "sad"
   },
   {
     "id": "orion_w2_awakening_time_zeke",
     "speaker": "Zeke",
-    "text": "The Dominion scrubbed Sector 9 off the flight charts and sealed the canopy under the Planetary Shield almost two decades ago. Nobody’s walked down here since. What drove you into that pod?",
+    "text": "Dominion took Sector 9 off the charts and sealed it under the Shield. What happened down here?",
     "next": "orion_w2_awakening_breach",
     "emote": "worried"
   },
   {
     "id": "orion_w2_awakening_breach",
     "speaker": "Orion",
-    "text": "A containment breach. The Dominion outpost dragged a canopy predator out of the swamp after the dynamo leaks warped it—it hunted anything tuned to Source resonance. When their cage failed, it tore straight through our lower doors. I fired the brass Chime down the conduit to get it away from them... and muted the room so it couldn’t hear me breathing.",
+    "text": "They caged a canopy predator. It broke through the lower doors. I launched the brass Chime and muted the pod so it couldn\u2019t hear me breathe.",
     "next": "orion_w2_awakening_nova_chime",
     "emote": "worried"
   },
   {
     "id": "orion_w2_awakening_nova_chime",
     "speaker": "Nova",
-    "text": "The brass Chime? That’s what led us here from the Mining Colony. Your signal has been calling through the dark for twenty years.",
+    "text": "Jed gave us that Chime. It brought us here.",
     "next": "orion_w2_awakening_zeke",
     "emote": "surprised"
   },
   {
     "id": "orion_w2_awakening_3",
     "speaker": "Orion",
-    "text": "I can still hear each voice on its own—not blurred together. You kept the bands apart. Thank you, Nova. For answering.",
+    "text": "I can still hear each of you. You kept the bands apart. Thank you, Nova. For answering.",
     "next": "orion_w2_awakening_depart",
     "emote": "happy"
   },
@@ -4092,7 +4163,7 @@
     "id": "w2_departure_entry",
     "speaker": "Astra Navigation",
     "condition": "quest_active:w2_mq05,quest_task_not_done:w2_mq05:launch_ship",
-    "text": "Low service airlane to the Spire plotted beneath the Planetary Shield. Cargo ramp open. Confirm departure from the bridge when the crew is ready.",
+    "text": "Route to the Spire loaded. The cargo ramp is still open. Confirm when you\u2019re ready to leave.",
     "options": [
       {
         "id": "depart",
@@ -4111,26 +4182,26 @@
     "id": "orion_w2_astra_low_route",
     "speaker": "Orion",
     "portrait": "images/characters/emotes/orion_idle.png",
-    "text": "See the lamps beneath those towers? The service lane runs under them. Zeke, take the manual bus. I'll call the gap."
+    "text": "See the lights below the towers? There\u2019s a service lane under them. Zeke, switch to manual. I\u2019ll call the gap."
   },
   {
     "id": "orion_w2_awakening_nova",
     "speaker": "Nova",
-    "text": "We just got here. I’m Nova—that’s Zeke. The stasis clock on your pod says twenty years, four months. Is there someone we should look for?",
+    "text": "I\u2019m Nova. That\u2019s Zeke. Your pod clock says twenty years, four months.",
     "next": "orion_w2_identity",
     "emote": "worried"
   },
   {
     "id": "orion_w2_awakening_zeke",
     "speaker": "Zeke",
-    "text": "Easy, Orion. Sit a minute and catch your breath. Twenty years is a hell of a long time to wake up to all at once—we can check the records when you’re ready.",
+    "text": "Easy. Sit a minute. We can check the records when you\u2019re ready.",
     "next": "orion_w2_awakening_3",
     "emote": "worried"
   },
   {
     "id": "orion_w2_awakening_depart",
     "speaker": "Orion",
-    "text": "I’ve spent long enough in this room. There’s a Bridge in the sealed cradle. It links willing carriers, one voice to a band, but it needs a ground. I’ll show you. Then we should see who’s been watching us from the ridge.",
+    "text": "There\u2019s a Bridge in the sealed cradle. It can link us if we keep a ground and leave each voice its own band. I\u2019ll show you.",
     "trigger": "player_action:w2_mq03_talk_to_orion",
     "emote": "confident"
   },
@@ -4158,7 +4229,7 @@
   {
     "id": "orion_w2_identity",
     "speaker": "Orion",
-    "text": "Orion. My name is Orion. Twenty years... no, the calibration must be drifting. I only sealed the hatch after the far bulkhead gave way.",
+    "text": "Orion. My name\u2019s Orion. Twenty years? The clock must be wrong. I only just shut the hatch.",
     "next": "orion_w2_awakening_2",
     "trigger": "set_milestone:ms_w2_orion_identified",
     "emote": "puzzled"
@@ -4897,38 +4968,8 @@
     "speaker": "Nova",
     "text": "Gh0st, get to the field. I’ll hold him.",
     "scripted_only": true,
-    "next": "vale_w5_mq25_soloist_beat_5",
-    "emote": "angry"
-  },
-  {
-    "id": "vale_w5_mq25_soloist_beat_5",
-    "speaker": "Vale",
-    "text": "[Nova casts Stasis. The light stops at Vale’s feet. He lowers one finger. Thorne’s field contracts, then goes dark. She falls beside the glass.]",
-    "scripted_only": true,
-    "next": "vale_w5_mq25_soloist_beat_6"
-  },
-  {
-    "id": "vale_w5_mq25_soloist_beat_6",
-    "speaker": "Gh0st",
-    "text": "Thorne? [He waits for an answer. The note holds.]",
-    "scripted_only": true,
-    "next": "vale_w5_mq25_soloist_beat_7",
-    "emote": "scared"
-  },
-  {
-    "id": "vale_w5_mq25_soloist_beat_7",
-    "speaker": "Vale",
-    "text": "[The Ring’s lights go out in strips. The stolen current gathers in his hand.] A choir still leaves room for someone to cry out. One voice. A solo.",
-    "scripted_only": true,
-    "next": "vale_w5_mq25_soloist_beat_8"
-  },
-  {
-    "id": "vale_w5_mq25_soloist_beat_8",
-    "speaker": "Nova",
-    "text": "[The glass opens onto a blue fracture. The Compliance Avatar steps between the crew and the breach.] That cable runs back to Elara. Gh0st, with me.",
-    "scripted_only": true,
-    "trigger": "player_action:w5_mq25_soloist",
-    "emote": "confident"
+    "emote": "angry",
+    "trigger": "player_action:w5_mq25_soloist"
   },
   {
     "id": "gh0st_w5_answer_elara",

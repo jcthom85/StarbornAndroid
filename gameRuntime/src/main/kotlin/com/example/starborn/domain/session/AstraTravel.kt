@@ -20,6 +20,7 @@ object AstraTravel {
     // Retain the original ID so existing saves still recognize the ship's node.
     const val NODE_ID = "astra_bridge_node"
     const val ENTRY_ROOM_ID = "astra_cargo_bay"
+    const val BOARDING_MILESTONE = "ms_w2_mq05_complete"
 
     val destinations = listOf(
         AstraDestination("World 1: The Mines", "Mining colony perimeter, workshops, and scrap shafts.", "world_1", "hub_1_homestead", "pit_L1_landing", "pit"),

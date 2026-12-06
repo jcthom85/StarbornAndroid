@@ -31,9 +31,16 @@
     },
     "actions": [
       {
-        "type": "give_item",
-        "item_id": "composite_plate",
-        "quantity": 4
+        "type": "give_reward",
+        "reward": {
+          "presentation": "toast",
+          "items": [
+            {
+              "item_id": "composite_plate",
+              "quantity": 4
+            }
+          ]
+        }
       },
       {
         "type": "learn_schematic",
@@ -50,17 +57,20 @@
     },
     "actions": [
       {
-        "type": "give_item",
-        "item_id": "astral_thread",
-        "quantity": 4
+        "type": "give_reward",
+        "reward": {
+          "presentation": "toast",
+          "items": [
+            {
+              "item_id": "astral_thread",
+              "quantity": 4
+            }
+          ]
+        }
       },
       {
         "type": "learn_schematic",
         "item_id": "mod_astral_weave"
-      },
-      {
-        "type": "show_message",
-        "message": "Four strands of solid light hum between the mine supports. Recovered Astral Thread x4: enough for the Harmonic Pulse cabinet repair and an Astral Weave Mod. Keep these rare components for crafting."
       }
     ]
   },
@@ -1037,12 +1047,6 @@
           {
             "type": "set_milestone",
             "milestone": "ms_w1_mq01_cutter_under_load"
-          },
-          {
-            "type": "audio_layer",
-            "layer": "ui",
-            "cue_id": "sfx_combat_plasma_arc",
-            "fade_ms": 0
           }
         ]
       }
@@ -2820,66 +2824,73 @@
     ],
     "actions": [
       {
-        "type": "set_quest_task_done",
-        "quest_id": "w1_mq04",
-        "task_id": "receive_chime"
-      },
-      {
-        "type": "set_quest_task_done",
-        "quest_id": "w1_mq04",
-        "task_id": "escape_to_launch_bay"
-      },
-      {
-        "type": "give_item",
-        "item_id": "ghost_signal_cell",
-        "quantity": 1
-      },
-      {
-        "type": "give_item",
-        "item_id": "medkit",
-        "quantity": 1
-      },
-      {
-        "type": "give_item",
-        "item_id": "ration_pack",
-        "quantity": 2
-      },
-      {
-        "type": "give_xp",
-        "xp": 150
-      },
-      {
-        "type": "complete_quest",
-        "quest_id": "w1_mq04"
-      },
-      {
-        "type": "set_milestone",
-        "milestone": "ms_w1_mq04_complete"
-      },
-      {
-        "type": "reveal_node",
-        "node_id": "launch_bay"
-      },
-      {
-        "type": "unlock_node",
-        "node_id": "launch_bay"
-      },
-      {
-        "type": "start_quest",
-        "quest_id": "w1_mq05"
-      },
-      {
-        "type": "track_quest",
-        "quest_id": "w1_mq05"
-      },
-      {
-        "type": "advance_quest_stage",
-        "quest_id": "w1_mq05",
-        "to_stage_id": "reach_pod_bay"
-      },
-      {
         "type": "play_cinematic",
-        "scene_id": "scene_w1_lift_separation"
+        "scene_id": "scene_w1_lift_separation",
+        "on_complete": [
+          {
+            "type": "set_quest_task_done",
+            "quest_id": "w1_mq04",
+            "task_id": "receive_chime"
+          },
+          {
+            "type": "set_quest_task_done",
+            "quest_id": "w1_mq04",
+            "task_id": "escape_to_launch_bay"
+          },
+          {
+            "type": "give_reward",
+            "reward": {
+              "presentation": "toast",
+              "items": [
+                {
+                  "item_id": "ghost_signal_cell",
+                  "quantity": 1
+                },
+                {
+                  "item_id": "medkit",
+                  "quantity": 1
+                },
+                {
+                  "item_id": "ration_pack",
+                  "quantity": 2
+                }
+              ]
+            }
+          },
+          {
+            "type": "give_xp",
+            "xp": 150
+          },
+          {
+            "type": "complete_quest",
+            "quest_id": "w1_mq04"
+          },
+          {
+            "type": "set_milestone",
+            "milestone": "ms_w1_mq04_complete"
+          },
+          {
+            "type": "reveal_node",
+            "node_id": "launch_bay"
+          },
+          {
+            "type": "unlock_node",
+            "node_id": "launch_bay"
+          },
+          {
+            "type": "start_quest",
+            "quest_id": "w1_mq05"
+          },
+          {
+            "type": "track_quest",
+            "quest_id": "w1_mq05"
+          },
+          {
+            "type": "advance_quest_stage",
+            "quest_id": "w1_mq05",
+            "to_stage_id": "reach_pod_bay"
+          }
+        ]
       }
     ]
   },
@@ -3468,34 +3479,36 @@
       },
       {
         "type": "play_cinematic",
-        "scene_id": "scene_sq05_datapad"
-      },
-      {
-        "type": "set_quest_task_done",
-        "quest_id": "w1_sq05",
-        "task_id": "read_final_letter"
-      },
-      {
-        "type": "give_item",
-        "item_id": "recoil_dampener",
-        "quantity": 1
-      },
-      {
-        "type": "give_item",
-        "item_id": "crew_datapad",
-        "quantity": 1
-      },
-      {
-        "type": "set_milestone",
-        "milestone": "ms_w1_sq05_completed"
-      },
-      {
-        "type": "give_xp",
-        "xp": 120
-      },
-      {
-        "type": "complete_quest",
-        "quest_id": "w1_sq05"
+        "scene_id": "scene_sq05_datapad",
+        "on_complete": [
+          {
+            "type": "set_quest_task_done",
+            "quest_id": "w1_sq05",
+            "task_id": "read_final_letter"
+          },
+          {
+            "type": "give_item",
+            "item_id": "recoil_dampener",
+            "quantity": 1
+          },
+          {
+            "type": "give_item",
+            "item_id": "crew_datapad",
+            "quantity": 1
+          },
+          {
+            "type": "set_milestone",
+            "milestone": "ms_w1_sq05_completed"
+          },
+          {
+            "type": "give_xp",
+            "xp": 120
+          },
+          {
+            "type": "complete_quest",
+            "quest_id": "w1_sq05"
+          }
+        ]
       }
     ]
   },
@@ -6073,57 +6086,51 @@
     ],
     "actions": [
       {
-        "type": "audio_layer",
-        "layer": "stinger",
-        "cue_id": "sfx_door_unlock",
-        "fade_ms": 0
-      },
-      {
-        "type": "set_quest_task_done",
-        "quest_id": "w3_mq14",
-        "task_id": "take_lens"
-      },
-      {
-        "type": "give_item",
-        "item_id": "the_lens",
-        "quantity": 1
-      },
-      {
-        "type": "unlock_skill",
-        "skill_id": "source_art_scan"
-      },
-      {
-        "type": "give_xp",
-        "xp": 550
-      },
-      {
-        "type": "complete_quest",
-        "quest_id": "w3_mq14"
-      },
-      {
-        "type": "set_milestone",
-        "milestone": "ms_w3_mq14_complete"
-      },
-      {
-        "type": "start_quest",
-        "quest_id": "w3_mq15"
-      },
-      {
-        "type": "track_quest",
-        "quest_id": "w3_mq15"
-      },
-      {
-        "type": "reveal_node",
-        "node_id": "spire_landing_pad"
-      },
-      {
-        "type": "unlock_node",
-        "node_id": "spire_landing_pad"
-      },
-      {
         "type": "play_cinematic",
         "scene_id": "scene_w3_lens_heist",
         "on_complete": [
+          {
+            "type": "set_quest_task_done",
+            "quest_id": "w3_mq14",
+            "task_id": "take_lens"
+          },
+          {
+            "type": "give_item",
+            "item_id": "the_lens",
+            "quantity": 1
+          },
+          {
+            "type": "unlock_skill",
+            "skill_id": "source_art_scan"
+          },
+          {
+            "type": "give_xp",
+            "xp": 550
+          },
+          {
+            "type": "complete_quest",
+            "quest_id": "w3_mq14"
+          },
+          {
+            "type": "set_milestone",
+            "milestone": "ms_w3_mq14_complete"
+          },
+          {
+            "type": "start_quest",
+            "quest_id": "w3_mq15"
+          },
+          {
+            "type": "track_quest",
+            "quest_id": "w3_mq15"
+          },
+          {
+            "type": "reveal_node",
+            "node_id": "spire_landing_pad"
+          },
+          {
+            "type": "unlock_node",
+            "node_id": "spire_landing_pad"
+          },
           {
             "type": "start_dialogue",
             "npc": "line:thorne_w3_mq14_trap_intro"
@@ -6411,13 +6418,13 @@
     "actions": [
       {
         "type": "show_message",
-        "message": "The Astra is ready, but the local security curtain is still cycling. Use the shield window display to scan its launch timing before Orion calls the count."
+        "message": "The local security curtain is still cycling. Use the shield window display to find a gap before you launch."
       }
     ]
   },
   {
     "id": "w3_mq15_launch_astra",
-    "description": "Send the Astra through the Shield window toward World 4.",
+    "description": "Fly the Astra through the Spire security curtain and land at the Foundry.",
     "trigger": {
       "type": "player_action",
       "action": "w3_mq15_launch_astra"
@@ -6479,8 +6486,7 @@
           },
           {
             "type": "warp",
-            "room_id": "foundry_slag_landing",
-            "travel_transition": "launch"
+            "room_id": "foundry_slag_landing"
           }
         ]
       }
@@ -7652,60 +7658,55 @@
     ],
     "actions": [
       {
-        "type": "audio_layer",
-        "layer": "ui",
-        "cue_id": "sfx_workshop_success",
-        "fade_ms": 0
-      },
-      {
-        "type": "set_quest_task_done",
-        "quest_id": "w4_mq19",
-        "task_id": "take_anvil"
-      },
-      {
-        "type": "set_milestone",
-        "milestone": "ms_w4_anvil_claimed"
-      },
-      {
-        "type": "give_item",
-        "item_id": "the_anvil",
-        "quantity": 1
-      },
-      {
-        "type": "unlock_skill",
-        "skill_id": "source_art_construct"
-      },
-      {
-        "type": "give_xp",
-        "xp": 950
-      },
-      {
-        "type": "complete_quest",
-        "quest_id": "w4_mq19"
-      },
-      {
-        "type": "set_milestone",
-        "milestone": "ms_w4_mq19_complete"
-      },
-      {
-        "type": "start_quest",
-        "quest_id": "w4_mq20"
-      },
-      {
-        "type": "track_quest",
-        "quest_id": "w4_mq20"
-      },
-      {
         "type": "play_cinematic",
-        "scene_id": "scene_w4_anvil_forged"
-      },
-      {
-        "type": "show_message",
-        "message": "The broken Construct cools beside the empty cradle. The Anvil is yours. Rylos is moving the Titan Walker into position. If the crew wants the engine, they'll have to go through him."
-      },
-      {
-        "type": "give_reward",
-        "credits": 350
+        "scene_id": "scene_w4_anvil_forged",
+        "on_complete": [
+          {
+            "type": "set_quest_task_done",
+            "quest_id": "w4_mq19",
+            "task_id": "take_anvil"
+          },
+          {
+            "type": "set_milestone",
+            "milestone": "ms_w4_anvil_claimed"
+          },
+          {
+            "type": "give_item",
+            "item_id": "the_anvil",
+            "quantity": 1
+          },
+          {
+            "type": "unlock_skill",
+            "skill_id": "source_art_construct"
+          },
+          {
+            "type": "give_xp",
+            "xp": 950
+          },
+          {
+            "type": "complete_quest",
+            "quest_id": "w4_mq19"
+          },
+          {
+            "type": "set_milestone",
+            "milestone": "ms_w4_mq19_complete"
+          },
+          {
+            "type": "start_quest",
+            "quest_id": "w4_mq20"
+          },
+          {
+            "type": "track_quest",
+            "quest_id": "w4_mq20"
+          },
+          {
+            "type": "give_reward",
+            "reward": {
+              "credits": 350,
+              "presentation": "toast"
+            }
+          }
+        ]
       }
     ]
   },
@@ -7736,10 +7737,6 @@
       {
         "type": "set_milestone",
         "milestone": "ms_w4_rylos_confronted"
-      },
-      {
-        "type": "show_message",
-        "message": "Gh0st steps in front of the others. “Log this under Gh0st.”"
       }
     ]
   },
@@ -7770,17 +7767,19 @@
         "task_id": "defeat_titan_walker"
       },
       {
-        "type": "set_milestone",
-        "milestone": "ms_w4_titan_defeated"
-      },
-      {
-        "type": "advance_quest_stage",
-        "quest_id": "w4_mq20",
-        "to_stage_id": "steal_and_escape"
-      },
-      {
         "type": "play_cinematic",
-        "scene_id": "scene_w4_rylos_spared"
+        "scene_id": "scene_w4_rylos_spared",
+        "on_complete": [
+          {
+            "type": "set_milestone",
+            "milestone": "ms_w4_titan_defeated"
+          },
+          {
+            "type": "advance_quest_stage",
+            "quest_id": "w4_mq20",
+            "to_stage_id": "steal_and_escape"
+          }
+        ]
       }
     ],
     "recover_recorded_victory": true
@@ -7937,8 +7936,7 @@
           },
           {
             "type": "warp",
-            "room_id": "orbital_executive_dock",
-            "travel_transition": "launch"
+            "room_id": "orbital_executive_dock"
           }
         ]
       }
@@ -8057,10 +8055,6 @@
       {
         "type": "set_milestone",
         "milestone": "ms_w5_halo_approached"
-      },
-      {
-        "type": "show_message",
-        "message": "Compliance fighters sweep past the docking approach. The crew will have to clear the screen before forcing the collar."
       }
     ]
   },
@@ -9075,22 +9069,24 @@
     ],
     "actions": [
       {
-        "type": "set_quest_task_done",
-        "quest_id": "w5_mq25",
-        "task_id": "witness_soloist"
-      },
-      {
-        "type": "set_milestone",
-        "milestone": "ms_w5_soloist_witnessed"
-      },
-      {
-        "type": "advance_quest_stage",
-        "quest_id": "w5_mq25",
-        "to_stage_id": "critical_escape"
-      },
-      {
         "type": "play_cinematic",
-        "scene_id": "scene_w5_soloist_breach"
+        "scene_id": "scene_w5_soloist_breach",
+        "on_complete": [
+          {
+            "type": "set_quest_task_done",
+            "quest_id": "w5_mq25",
+            "task_id": "witness_soloist"
+          },
+          {
+            "type": "set_milestone",
+            "milestone": "ms_w5_soloist_witnessed"
+          },
+          {
+            "type": "advance_quest_stage",
+            "quest_id": "w5_mq25",
+            "to_stage_id": "critical_escape"
+          }
+        ]
       }
     ]
   },
@@ -9188,8 +9184,7 @@
           },
           {
             "type": "warp",
-            "room_id": "source_campfire",
-            "travel_transition": "source"
+            "room_id": "source_campfire"
           },
           {
             "type": "start_quest",
@@ -10597,13 +10592,15 @@
         "task_id": "defeat_vale"
       },
       {
-        "type": "advance_quest_stage",
-        "quest_id": "w6_mq30",
-        "to_stage_id": "singularity"
-      },
-      {
         "type": "play_cinematic",
-        "scene_id": "scene_w6_silence_rises"
+        "scene_id": "scene_w6_silence_rises",
+        "on_complete": [
+          {
+            "type": "advance_quest_stage",
+            "quest_id": "w6_mq30",
+            "to_stage_id": "singularity"
+          }
+        ]
       }
     ],
     "recover_recorded_victory": true
@@ -10641,13 +10638,15 @@
         "task_id": "defeat_god_form"
       },
       {
-        "type": "advance_quest_stage",
-        "quest_id": "w6_mq30",
-        "to_stage_id": "final_note"
-      },
-      {
-        "type": "show_message",
-        "message": "Vale’s geometry collapses. The Key answers at the shared tuning focus. Bring the crew’s voices together."
+        "type": "play_cinematic",
+        "scene_id": "scene_w6_after_silence",
+        "on_complete": [
+          {
+            "type": "advance_quest_stage",
+            "quest_id": "w6_mq30",
+            "to_stage_id": "final_note"
+          }
+        ]
       }
     ],
     "recover_recorded_victory": true
@@ -10677,23 +10676,23 @@
     ],
     "actions": [
       {
-        "type": "set_quest_task_done",
-        "quest_id": "w6_mq30",
-        "task_id": "use_key"
-      },
-      {
-        "type": "set_quest_task_done",
-        "quest_id": "w6_mq30",
-        "task_id": "tune_world"
-      },
-      {
-        "type": "unlock_skill",
-        "skill_id": "source_art_tune_world"
-      },
-      {
         "type": "play_cinematic",
         "scene_id": "scene_w6_final_note",
         "on_complete": [
+          {
+            "type": "set_quest_task_done",
+            "quest_id": "w6_mq30",
+            "task_id": "use_key"
+          },
+          {
+            "type": "set_quest_task_done",
+            "quest_id": "w6_mq30",
+            "task_id": "tune_world"
+          },
+          {
+            "type": "unlock_skill",
+            "skill_id": "source_art_tune_world"
+          },
           {
             "type": "give_xp",
             "xp": 3000
@@ -10719,11 +10718,11 @@
             "scene_id": "scene_w6_epilogue_credits",
             "on_complete": [
               {
-                "type": "set_milestone",
-                "milestone": "ms_credits_seen"
+                "type": "untrack_quest"
               },
               {
-                "type": "untrack_quest"
+                "type": "set_milestone",
+                "milestone": "ms_credits_seen"
               }
             ]
           }
@@ -11898,6 +11897,37 @@
       {
         "type": "play_cinematic",
         "scene_id": "scene_w6_epilogue_credits"
+      }
+    ]
+  },
+  {
+    "id": "w6_listen_homecoming",
+    "description": "Listen to the first arrival over Elara’s receiver.",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w6_listen_homecoming"
+    },
+    "conditions": [
+      {
+        "type": "in_room",
+        "room_id": "source_new_world_node_scale_final"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_game_complete"
+      }
+    ],
+    "actions": [
+      {
+        "type": "play_cinematic",
+        "scene_id": "scene_w6_receiver_home",
+        "on_complete": [
+          {
+            "type": "set_milestone",
+            "milestone": "ms_w6_homecoming_heard"
+          }
+        ]
       }
     ]
   },
@@ -16410,29 +16440,31 @@
       },
       {
         "type": "play_cinematic",
-        "scene_id": "scene_sq04_hack"
-      },
-      {
-        "type": "set_quest_task_done",
-        "quest_id": "w1_sq04",
-        "task_id": "apply_access_override"
-      },
-      {
-        "type": "give_item",
-        "item_id": "circuit_board",
-        "quantity": 1
-      },
-      {
-        "type": "give_xp",
-        "xp": 110
-      },
-      {
-        "type": "set_milestone",
-        "milestone": "ms_w1_sq04_complete"
-      },
-      {
-        "type": "complete_quest",
-        "quest_id": "w1_sq04"
+        "scene_id": "scene_sq04_hack",
+        "on_complete": [
+          {
+            "type": "set_quest_task_done",
+            "quest_id": "w1_sq04",
+            "task_id": "apply_access_override"
+          },
+          {
+            "type": "give_item",
+            "item_id": "circuit_board",
+            "quantity": 1
+          },
+          {
+            "type": "give_xp",
+            "xp": 110
+          },
+          {
+            "type": "set_milestone",
+            "milestone": "ms_w1_sq04_complete"
+          },
+          {
+            "type": "complete_quest",
+            "quest_id": "w1_sq04"
+          }
+        ]
       }
     ]
   },
@@ -16791,17 +16823,19 @@
     ],
     "actions": [
       {
-        "type": "set_quest_task_done",
-        "quest_id": "w2_mq03",
-        "task_id": "align_stasis_rings"
-      },
-      {
-        "type": "set_milestone",
-        "milestone": "ms_w2_stasis_awake"
-      },
-      {
         "type": "play_cinematic",
-        "scene_id": "scene_w2_orion_awakening"
+        "scene_id": "scene_w2_orion_awakening",
+        "on_complete": [
+          {
+            "type": "set_quest_task_done",
+            "quest_id": "w2_mq03",
+            "task_id": "align_stasis_rings"
+          },
+          {
+            "type": "set_milestone",
+            "milestone": "ms_w2_stasis_awake"
+          }
+        ]
       }
     ]
   },
@@ -18189,13 +18223,15 @@
         "task_id": "defeat_god_form"
       },
       {
-        "type": "advance_quest_stage",
-        "quest_id": "w6_mq30",
-        "to_stage_id": "final_note"
-      },
-      {
-        "type": "show_message",
-        "message": "Vale’s geometry collapses. Return to The Center to use the shared tuning focus."
+        "type": "play_cinematic",
+        "scene_id": "scene_w6_after_silence",
+        "on_complete": [
+          {
+            "type": "advance_quest_stage",
+            "quest_id": "w6_mq30",
+            "to_stage_id": "final_note"
+          }
+        ]
       }
     ],
     "recover_recorded_victory": true

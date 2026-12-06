@@ -308,6 +308,7 @@ class QuestRuntimeManager(
                 quest?.let {
                     val stage = resolveStage(it, completed = false)
                     emitQuestDetail(QuestBannerType.NEW, it, stage)
+                    if (!it.showStartPopup) emitQuestProgressBanner(questId, it)
                 }
             }
         }
@@ -553,7 +554,12 @@ class QuestRuntimeManager(
                 type = type,
                 questTitle = quest.title,
                 summary = summary,
-                objectives = objectives
+                objectives = objectives,
+                showPopup = when (type) {
+                    QuestBannerType.NEW -> quest.showStartPopup
+                    QuestBannerType.COMPLETED -> quest.showCompletionPopup
+                    else -> true
+                }
             )
         )
     }

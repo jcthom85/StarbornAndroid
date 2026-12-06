@@ -1,6 +1,8 @@
 package com.example.starborn.desktop
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.example.starborn.debug.DebugSetpieceScenarios
+import com.example.starborn.domain.cinematic.CinematicInteractionKind
 import com.example.starborn.domain.model.GenericAction
 import com.example.starborn.domain.session.GameSessionState
 import com.example.starborn.feature.exploration.viewmodel.ScriptedTravelStyle
@@ -112,10 +114,65 @@ class World3PublicInteractionTest {
         dismissNarration(s)
         act(s, "w3_mq15_launch_astra")
         compose.waitUntil(5000) { s.exploration.uiState.value.cinematic?.sceneId == "scene_w3_foundry_flight" }
+        assertTrue("scene_w3_foundry_flight" in s.sessionStore.state.value.pendingEventCinematics)
+        assertTrue(s.saveManager.saveGame(9, s.sessionStore.state.value))
+        assertTrue(compose.runOnIdle { s.loadSlot(9) })
+        compose.waitUntil(10000) {
+            !s.exploration.uiState.value.isLoading &&
+                s.exploration.uiState.value.cinematic?.sceneId == "scene_w3_foundry_flight"
+        }
         compose.runOnIdle { s.exploration.skipCinematic() }
         compose.waitUntil(5000) { s.exploration.uiState.value.currentRoom?.id == "foundry_slag_landing" }
-        assertEquals(ScriptedTravelStyle.LAUNCH, s.exploration.uiState.value.roomTransition?.scriptedStyle)
+        assertNull(s.exploration.uiState.value.roomTransition)
         assertTrue("w3_mq15" in s.sessionStore.state.value.completedQuests)
+        assertEquals("w4_mq16", s.sessionStore.state.value.trackedQuestId)
+        assertTrue(s.sessionStore.state.value.pendingEventCinematics.isEmpty())
+        compose.waitUntil(5000) {
+            s.questPresentations.updates.any { it.questId == "w4_mq16" && it.objectives.any { task -> task.id == "land_shelf" } }
+        }
+        assertTrue(s.questPresentations.important.isEmpty())
+        act(s, "w4_mq16_land_shelf")
+        compose.waitUntil(5000) { "land_shelf" in s.sessionStore.state.value.questTasksCompleted["w4_mq16"].orEmpty() }
+    }
+
+    @Test fun lensPayoutWaitsForPlaybackAndReloadResumesBeforeLockdown() = runWith { s ->
+        val checkpoint = requireNotNull(DebugSetpieceScenarios.checkpoint(DebugSetpieceScenarios.W3_LENS_HEIST, s.worldDataSource))
+        restore(s, checkpoint)
+        act(s, "w3_mq14_review_lens")
+        finish(s)
+        val sceneId = "scene_w3_lens_heist"
+        compose.waitUntil(5000) { s.exploration.uiState.value.cinematic?.sceneId == sceneId }
+        assertEquals(CinematicInteractionKind.SLIDE_ALIGN, s.exploration.uiState.value.cinematic?.step?.interaction?.kind)
+        assertTrue(sceneId in s.sessionStore.state.value.pendingEventCinematics)
+        assertEquals(0, s.inventoryService.snapshot()["the_lens"] ?: 0)
+        assertFalse("ms_w3_mq14_complete" in s.sessionStore.state.value.completedMilestones)
+        assertNull(s.exploration.uiState.value.activeDialogue)
+
+        assertTrue(s.saveManager.saveGame(9, s.sessionStore.state.value))
+        assertTrue(compose.runOnIdle { s.loadSlot(9) })
+        compose.waitUntil(10000) {
+            !s.exploration.uiState.value.isLoading && s.exploration.uiState.value.cinematic?.sceneId == sceneId
+        }
+        compose.runOnIdle { s.exploration.skipCinematic() }
+        compose.waitUntil(5000) {
+            s.exploration.uiState.value.activeDialogue?.line?.id == "thorne_w3_mq14_trap_intro"
+        }
+        assertEquals(1, s.inventoryService.snapshot()["the_lens"])
+        assertEquals("w3_mq15", s.sessionStore.state.value.trackedQuestId)
+        assertTrue("source_art_scan" in s.sessionStore.state.value.unlockedSkills)
+        assertFalse(sceneId in s.sessionStore.state.value.pendingEventCinematics)
+        val xp = s.sessionStore.state.value.playerXp
+        val seen = mutableListOf<String>()
+        finish(s, seen)
+        assertEquals(listOf("thorne_w3_mq14_trap_intro", "vale_w3_mq15_override", "thorne_w3_mq14_trap_vale"), seen)
+        compose.waitUntil(5000) { s.questPresentations.updates.any { it.questId == "w3_mq15" } }
+        assertTrue(s.questPresentations.important.isEmpty())
+        assertTrue(s.saveManager.saveGame(9, s.sessionStore.state.value))
+        assertTrue(compose.runOnIdle { s.loadSlot(9) })
+        compose.waitUntil(10000) { !s.exploration.uiState.value.isLoading }
+        assertEquals(xp, s.sessionStore.state.value.playerXp)
+        assertEquals(1, s.inventoryService.snapshot()["the_lens"])
+        assertNull(s.exploration.uiState.value.cinematic)
     }
 
     @Test fun coverStoryRecoversAfterWrongAnswerLeaveAndSaveReload() = runWith { s ->

@@ -70,10 +70,16 @@ class DesktopCinematicSnapshotTest {
                 .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
 
             awaitIntroStep(7)
-            compose.mainClock.advanceTimeBy(4_000)
+            compose.mainClock.advanceTimeBy(900)
+            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(screenshots, "intro-stasis-stillness.png"))
+            compose.mainClock.advanceTimeBy(1_500)
             assertEquals(7, services.exploration.uiState.value.cinematic?.stepIndex)
             assertFalse(audio.commands.filterIsInstance<AudioCommand.Play>().any { it.cueId == "sfx_intro_beast_strike" })
-            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(screenshots, "intro-stasis-stillness.png"))
+            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(screenshots, "intro-stasis-shadow.png"))
+            val ambientDuck = AudioCommand.Duck(AudioCueType.AMBIENT, gain = 0.52f, fadeMs = 650L)
+            val ambientRestore = AudioCommand.Restore(AudioCueType.AMBIENT, fadeMs = 180L)
+            assertEquals(1, audio.commands.count { it == ambientDuck })
+            assertFalse(audio.commands.contains(ambientRestore))
 
             awaitIntroStep(8)
             compose.waitUntil(5_000) {
@@ -83,6 +89,7 @@ class DesktopCinematicSnapshotTest {
             }
             assertFalse(audio.commands.filterIsInstance<AudioCommand.Play>().any { it.cueId == "music_intro_nova_wordmark" })
             awaitIntroStep(10)
+            assertEquals(1, audio.commands.count { it == ambientRestore })
             compose.mainClock.advanceTimeBy(6_400)
             ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(screenshots, "intro-starborn-title-card.png"))
             compose.mainClock.advanceTimeBy(13_400)
@@ -150,6 +157,8 @@ class DesktopCinematicSnapshotTest {
             assertTrue(music.filterIsInstance<AudioCommand.Play>().single().loop)
             assertFalse("Unexpected score stop during the farewell: $music", music.any { it is AudioCommand.Stop })
             assertTrue(music.filterIsInstance<AudioCommand.Duck>().all { it.gain > 0f })
+            assertTrue("Jed's theme dips for the radio carrier", music.filterIsInstance<AudioCommand.Duck>().any { it.gain == 0.52f })
+            assertEquals(0.88f, music.filterIsInstance<AudioCommand.Duck>().last().gain)
             compose.runOnIdle { runtime.advanceCinematic() }
             compose.mainClock.autoAdvance = true
             compose.waitUntil(5_000) { runtime.uiState.value.cinematic == null }

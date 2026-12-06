@@ -108,6 +108,46 @@ class WorldOneProgressionAuditTest {
         assertTrue(restored.state.value.pendingEventCinematics.isEmpty())
     }
 
+    @Test fun `lift and optional cinematic rewards wait for the ending and recover once`() {
+        data class Ending(val event: String, val quest: String, val scene: String, val reward: String)
+        val endings = listOf(
+            Ending("w1_mq04_complete", "w1_mq04", "scene_w1_lift_separation", "ghost_signal_cell"),
+            Ending("w1_sq04_compile_spoof", "w1_sq04", "scene_sq04_hack", "circuit_board"),
+            Ending("w1_sq05_read_datapad", "w1_sq05", "scene_sq05_datapad", "crew_datapad")
+        )
+        for ((eventId, questId, sceneId, rewardId) in endings) {
+            val event = events.single { it.id == eventId }
+            val store = GameSessionStore().apply {
+                startQuest(questId)
+                if (questId == "w1_sq04") setQuestTaskCompleted(questId, "restore_protocol_spoof", true)
+            }
+            var rewards = 0
+            EventManager(listOf(event), store, EventHooks(
+                onPlayCinematic = { requested, _ -> assertEquals(sceneId, requested) },
+                onGiveItem = { id, count -> if (id == rewardId) rewards += count }
+            )).handleTrigger("player_action", EventPayload.Action(requireNotNull(event.trigger.action)))
+            assertEquals(setOf(sceneId), store.state.value.pendingEventCinematics)
+            assertEquals(0, rewards)
+            assertFalse(questId in store.state.value.completedQuests)
+
+            val restored = GameSessionStore().apply { restore(store.state.value) }
+            val manager = EventManager(listOf(event), restored, EventHooks(
+                onGiveItem = { id, count -> if (id == rewardId) rewards += count },
+                onReward = { reward ->
+                    assertEquals("toast", reward.presentation)
+                    assertEquals(mapOf("ghost_signal_cell" to 1, "medkit" to 1, "ration_pack" to 2),
+                        reward.items.associate { it.itemId to it.quantity })
+                    rewards += reward.items.filter { it.itemId == rewardId }.sumOf { it.quantity ?: 1 }
+                }
+            ))
+            repeat(2) { manager.resumePendingCinematics() }
+            assertTrue(restored.state.value.pendingEventCinematics.isEmpty())
+            assertTrue(questId in restored.state.value.completedQuests)
+            assertEquals(1, rewards)
+            if (questId == "w1_mq04") assertEquals("w1_mq05", restored.state.value.trackedQuestId)
+        }
+    }
+
     @Test fun `missing chime and failed consumption cannot grant splice milestone`() {
         val dialogue = org.json.JSONArray(java.io.File(
             listOf(java.io.File("app/src/main/assets"), java.io.File("src/main/assets")).first { it.isDirectory },

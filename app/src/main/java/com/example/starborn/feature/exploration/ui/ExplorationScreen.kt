@@ -247,6 +247,8 @@ import com.example.starborn.ui.cinematic.CarbonHoldToSkipCapsule
 import com.example.starborn.ui.cinematic.CarbonLocationPlate
 import com.example.starborn.ui.cinematic.CarbonNarrationSlate
 import com.example.starborn.ui.cinematic.CarbonTactileInteractionPrompt
+import com.example.starborn.ui.cinematic.StasisSealAmbience
+import com.example.starborn.ui.cinematic.rememberCinematicPanelPainter
 import com.example.starborn.ui.haptics.HapticType
 import com.example.starborn.ui.haptics.Haptics
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -9145,6 +9147,8 @@ internal fun IllustratedCinematicOverlay(
         }
     }
 
+    StasisSealAmbience(state, activeAmbientCue) { command -> audioCuePlayer?.execute(listOf(command)) }
+
     fun calibratedCinematicCueGain(cue: String): Float = when (cue) {
         "sfx_intro_door_buckle" -> 0.34f
         "sfx_intro_door_collapse" -> 0.46f
@@ -9156,7 +9160,23 @@ internal fun IllustratedCinematicOverlay(
         "sfx_intro_beast_strike" -> 0.68f
         "sfx_intro_wake_hum" -> 0.82f
         "sfx_w1_cutter_pass" -> 0.72f
+        "sfx_w1_bench_power_cut" -> 0.78f
+        "sfx_w1_datapad_battery_dead" -> 0.48f
+        "sfx_w2_orion_first_breath" -> 0.76f
+        "sfx_w2_astra_descent" -> 0.64f
         "sfx_w2_astra_touchdown" -> 0.54f
+        "sfx_w3_lens_recognition" -> 0.74f
+        "sfx_w3_curtain_graze" -> 0.66f
+        "sfx_w3_foundry_touchdown" -> 0.67f
+        "sfx_w4_construct_fracture" -> 0.68f
+        "sfx_w4_rylos_release" -> 0.74f
+        "sfx_w4_shield_crossing" -> 0.68f
+        "sfx_w5_tear_pull" -> 0.66f
+        "sfx_w6_source_falls_quiet" -> 0.43f
+        "sfx_w6_elara_grip" -> 0.74f
+        "sfx_w6_diner_saucer" -> 0.69f
+        "sfx_w6_silence_breaks" -> 0.73f
+        "sfx_w4_orbital_dock_denied" -> 0.61f
         else -> 1.0f
     }
 
@@ -9189,6 +9209,11 @@ internal fun IllustratedCinematicOverlay(
                 "sfx_intro_chime_launch" -> Haptics.lockIn(appContext, enabledOverride = hapticsOk)
 
                 "sfx_w1_cutter_pass" -> Haptics.sustainedRumble(appContext, durationMs = 2600L, peakIntensity = 0.56f, enabledOverride = hapticsOk)
+                "sfx_w3_curtain_graze" -> Haptics.sustainedRumble(appContext, durationMs = 460L, peakIntensity = 0.32f, enabledOverride = hapticsOk)
+                "sfx_w3_foundry_touchdown" -> Haptics.heavyImpact(appContext, enabledOverride = hapticsOk, intensity = 0.42f)
+                "sfx_w4_construct_fracture" -> Haptics.heavyImpact(appContext, enabledOverride = hapticsOk, intensity = 0.36f)
+                "sfx_w4_shield_crossing" -> Haptics.sustainedRumble(appContext, durationMs = 680L, peakIntensity = 0.40f, enabledOverride = hapticsOk)
+                "sfx_w4_orbital_dock_denied" -> Haptics.mechanicalClick(appContext, scale = 0.52f, enabledOverride = hapticsOk)
                 "sfx_pod_launch",
                 "sfx_w2_astra_launch" -> Haptics.sustainedRumble(appContext, durationMs = 1950L, peakIntensity = 0.64f, enabledOverride = hapticsOk)
                 "sfx_distant_gate_rumble" -> {
@@ -10113,7 +10138,7 @@ internal fun IllustratedCinematicOverlay(
                 lerp(0f, -1.7f, FastOutSlowInEasing.transform(progress.coerceIn(0f, 1f)))
             } else 0f
             Image(
-                painter = painter,
+                painter = rememberCinematicPanelPainter(painter, state, progress, suppressFlashes),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
