@@ -525,12 +525,25 @@ fun DesktopMainMenuScreen(
             }
         }
 
-        Text(
-            DesktopBuildInfo.DISPLAY_LABEL,
-            modifier = Modifier.align(Alignment.BottomStart).padding(16.dp).testTag("desktop-build-label"),
-            color = TitleMutedText,
-            style = MaterialTheme.typography.labelSmall
-        )
+        Row(
+            modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Image(
+                painter = rememberDesktopAssetPainter("drawable-nodpi/title_logo_junewire.webp", services.assetProvider),
+                contentDescription = "June Wire Games",
+                modifier = Modifier.size(width = 88.dp, height = 18.dp),
+                contentScale = ContentScale.Fit,
+                alpha = 0.85f
+            )
+            Text(
+                DesktopBuildInfo.DISPLAY_LABEL,
+                modifier = Modifier.testTag("desktop-build-label"),
+                color = TitleMutedText,
+                style = MaterialTheme.typography.labelSmall
+            )
+        }
 
         if (showNewGameConfirm) {
             DesktopConsoleModal(

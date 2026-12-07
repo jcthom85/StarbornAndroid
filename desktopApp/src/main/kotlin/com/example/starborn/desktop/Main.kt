@@ -29,6 +29,10 @@ import com.example.starborn.desktop.ui.DesktopMainMenuScreen
 import com.example.starborn.desktop.ui.DesktopCombatTransitionOverlay
 import com.example.starborn.desktop.ui.DesktopHubTransitionOverlay
 import com.example.starborn.desktop.ui.TransitionMode
+import com.example.starborn.desktop.ui.rememberDesktopAssetPainter
+import com.example.starborn.ui.cinematic.STUDIO_CARD_ART
+import com.example.starborn.ui.cinematic.StudioLaunchCard
+import java.io.File
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
@@ -243,6 +247,19 @@ fun DesktopGameApp(
     onScreenStateChange: (DesktopScreenState) -> Unit,
     onExit: () -> Unit
 ) {
+    val studioMarker = remember(services) { File(services.saveDirectory, "studio-launch-seen") }
+    var showStudioCard by remember(studioMarker) { mutableStateOf(!studioMarker.exists()) }
+    if (screenState == DesktopScreenState.MAIN_MENU && showStudioCard) {
+        StudioLaunchCard(rememberDesktopAssetPainter(STUDIO_CARD_ART, services.assetProvider, Color.Black)) {
+            showStudioCard = false
+            runCatching {
+                studioMarker.parentFile.mkdirs()
+                studioMarker.createNewFile()
+            }.onFailure { System.err.println("Cannot record studio card completion: ${it.message}") }
+        }
+        return
+    }
+
     val travelScope = rememberCoroutineScope()
     val travel = remember { DesktopHubTravel(travelScope) }
 

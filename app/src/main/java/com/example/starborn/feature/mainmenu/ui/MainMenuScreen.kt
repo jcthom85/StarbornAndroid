@@ -77,6 +77,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.painter.ColorPainter
+import com.example.starborn.ui.background.rememberAssetPainter
+import com.example.starborn.ui.cinematic.STUDIO_CARD_ART
+import com.example.starborn.ui.cinematic.StudioLaunchCard
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -146,6 +151,19 @@ fun MainMenuScreen(
     showScenarioControls: Boolean = BuildConfig.ENABLE_SCENARIO_MENU,
     onTestReturnReminder: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
+    val launchPrefs = remember(context) {
+        context.getSharedPreferences("studio_launch", android.content.Context.MODE_PRIVATE)
+    }
+    var showStudioCard by remember(launchPrefs) { mutableStateOf(!launchPrefs.getBoolean("seen", false)) }
+    if (showStudioCard) {
+        StudioLaunchCard(rememberAssetPainter(STUDIO_CARD_ART, ColorPainter(Color.Black), async = false)) {
+            launchPrefs.edit().putBoolean("seen", true).apply()
+            showStudioCard = false
+        }
+        return
+    }
+
     var startingGame by remember { mutableStateOf(false) }
     var startingGamePlus by remember { mutableStateOf(false) }
     var showNewGameConfirm by remember { mutableStateOf(false) }
@@ -787,6 +805,17 @@ fun MainMenuScreen(
                 modifier = Modifier.border(1.dp, accentColor.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
             )
         }
+
+        Image(
+            painter = painterResource(R.drawable.title_logo_junewire),
+            contentDescription = "June Wire Games",
+            modifier = Modifier.align(Alignment.BottomStart)
+                .systemBarsPadding()
+                .padding(start = 24.dp, bottom = 10.dp)
+                .size(width = 76.dp, height = 16.dp)
+                .graphicsLayer { alpha = buttonsFadeAlpha.value * 0.85f },
+            contentScale = ContentScale.Fit
+        )
 
         Text(
             text = versionLabel,
