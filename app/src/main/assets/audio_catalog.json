@@ -13,9 +13,7 @@
         "acoustic",
         "orchestral",
         "nova"
-      ],
-      "loop_start_ms": 18267,
-      "loop_end_ms": 92182
+      ]
     },
     {
       "id": "music_theme_emotional",
@@ -42,9 +40,7 @@
         "zeke",
         "blues",
         "rhodes"
-      ],
-      "loop_start_ms": 30261,
-      "loop_end_ms": 65170
+      ]
     },
     {
       "id": "music_orion_theme",
@@ -58,9 +54,7 @@
         "orion",
         "ethereal",
         "ambient"
-      ],
-      "loop_start_ms": 16844,
-      "loop_end_ms": 63573
+      ]
     },
     {
       "id": "music_gh0st_theme",
@@ -74,9 +68,7 @@
         "gh0st",
         "noir",
         "stealth"
-      ],
-      "loop_start_ms": 9618,
-      "loop_end_ms": 71510
+      ]
     },
     {
       "id": "music_w1_homestead_explore",
@@ -90,9 +82,7 @@
         "explore",
         "blues",
         "acoustic"
-      ],
-      "loop_start_ms": 40902,
-      "loop_end_ms": 73878
+      ]
     },
     {
       "id": "music_w1_logistics_explore",
@@ -106,9 +96,7 @@
         "explore",
         "blues",
         "industrial"
-      ],
-      "loop_start_ms": 40238,
-      "loop_end_ms": 79856
+      ]
     },
     {
       "id": "music_w1_launch_escape",
@@ -123,9 +111,7 @@
         "escape",
         "tense",
         "somber"
-      ],
-      "loop_start_ms": 6917,
-      "loop_end_ms": 115415
+      ]
     },
     {
       "id": "music_cinematic_cutter_surge",
@@ -139,9 +125,7 @@
         "cinematic",
         "tense",
         "mystery"
-      ],
-      "loop_start_ms": 3764,
-      "loop_end_ms": 17670
+      ]
     },
     {
       "id": "music_w1_combat",
@@ -155,9 +139,7 @@
         "combat",
         "rock",
         "blues"
-      ],
-      "loop_start_ms": 13586,
-      "loop_end_ms": 79261
+      ]
     },
     {
       "id": "music_crash_flight",
@@ -170,9 +152,7 @@
         "interlude",
         "tension",
         "orchestral"
-      ],
-      "loop_start_ms": 15414,
-      "loop_end_ms": 35381
+      ]
     },
     {
       "id": "music_w2_sector9_explore",
@@ -186,9 +166,7 @@
         "explore",
         "swamp",
         "ambient"
-      ],
-      "loop_start_ms": 31921,
-      "loop_end_ms": 86824
+      ]
     },
     {
       "id": "music_w2_combat",
@@ -202,9 +180,7 @@
         "combat",
         "tribal",
         "orchestral"
-      ],
-      "loop_start_ms": 22111,
-      "loop_end_ms": 75664
+      ]
     },
     {
       "id": "music_w3_spire_explore",
@@ -218,9 +194,7 @@
         "explore",
         "cyberpunk",
         "jazz"
-      ],
-      "loop_start_ms": 10116,
-      "loop_end_ms": 62734
+      ]
     },
     {
       "id": "music_w3_combat",
@@ -234,9 +208,7 @@
         "combat",
         "synthwave",
         "funk"
-      ],
-      "loop_start_ms": 37930,
-      "loop_end_ms": 77974
+      ]
     },
     {
       "id": "music_w4_foundry_explore",
@@ -250,9 +222,7 @@
         "explore",
         "industrial",
         "foundry"
-      ],
-      "loop_start_ms": 20777,
-      "loop_end_ms": 87523
+      ]
     },
     {
       "id": "music_w4_combat",
@@ -266,9 +236,7 @@
         "combat",
         "metal",
         "industrial"
-      ],
-      "loop_start_ms": 22382,
-      "loop_end_ms": 83473
+      ]
     },
     {
       "id": "music_w5_orbital_intrigue",
@@ -283,9 +251,7 @@
         "stealth",
         "electronica",
         "orbital"
-      ],
-      "loop_start_ms": 21833,
-      "loop_end_ms": 87786
+      ]
     },
     {
       "id": "music_w5_void_explore",
@@ -299,9 +265,7 @@
         "explore",
         "void",
         "space"
-      ],
-      "loop_start_ms": 28044,
-      "loop_end_ms": 65232
+      ]
     },
     {
       "id": "music_w5_combat",
@@ -315,9 +279,7 @@
         "combat",
         "dnb",
         "orchestral"
-      ],
-      "loop_start_ms": 27014,
-      "loop_end_ms": 77089
+      ]
     },
     {
       "id": "music_w6_source_explore",
@@ -331,9 +293,7 @@
         "explore",
         "source",
         "transcendental"
-      ],
-      "loop_start_ms": 38718,
-      "loop_end_ms": 78737
+      ]
     },
     {
       "id": "music_w6_combat",
@@ -348,9 +308,7 @@
         "symphonic",
         "rock",
         "choir"
-      ],
-      "loop_start_ms": 8900,
-      "loop_end_ms": 80001
+      ]
     },
     {
       "id": "amb_vent",
@@ -516,9 +474,7 @@
         "victory",
         "fanfare",
         "celebrate"
-      ],
-      "loop_start_ms": 2906,
-      "loop_end_ms": 19309
+      ]
     },
     {
       "id": "amb_w2_crash_jungle",
@@ -823,9 +779,7 @@
       "gain": 0.62,
       "fade_in_ms": 1400,
       "fade_out_ms": 1450,
-      "duration_ms": 48799,
-      "loop_start_ms": 7070,
-      "loop_end_ms": 42383
+      "duration_ms": 48799
     },
     {
       "id": "music_intro_sector9_loop",
@@ -837,8 +791,6 @@
       "fade_in_ms": 80,
       "fade_out_ms": 180,
       "duration_ms": 74843,
-      "loop_start_ms": 38250,
-      "loop_end_ms": 70765,
       "tags": [
         "intro",
         "cinematic",
@@ -940,9 +892,7 @@
         "great_frontier",
         "vhs",
         "track_01"
-      ],
-      "loop_start_ms": 47710,
-      "loop_end_ms": 242733
+      ]
     },
     {
       "id": "gf_02_memories_of_another_life",
@@ -955,9 +905,7 @@
         "great_frontier",
         "vhs",
         "track_02"
-      ],
-      "loop_start_ms": 55303,
-      "loop_end_ms": 237298
+      ]
     },
     {
       "id": "gf_03_showdown_in_the_rain",
@@ -970,9 +918,7 @@
         "great_frontier",
         "vhs",
         "track_03"
-      ],
-      "loop_start_ms": 73738,
-      "loop_end_ms": 212218
+      ]
     },
     {
       "id": "gf_04_the_road_at_night",
@@ -985,9 +931,7 @@
         "great_frontier",
         "vhs",
         "track_04"
-      ],
-      "loop_start_ms": 12484,
-      "loop_end_ms": 182806
+      ]
     },
     {
       "id": "gf_05_the_black_city",
@@ -1000,9 +944,7 @@
         "great_frontier",
         "vhs",
         "track_05"
-      ],
-      "loop_start_ms": 55582,
-      "loop_end_ms": 136744
+      ]
     },
     {
       "id": "gf_06_refuge",
@@ -1015,9 +957,7 @@
         "great_frontier",
         "vhs",
         "track_06"
-      ],
-      "loop_start_ms": 85443,
-      "loop_end_ms": 342875
+      ]
     },
     {
       "id": "gf_07_reclamation",
@@ -1030,9 +970,7 @@
         "great_frontier",
         "vhs",
         "track_07"
-      ],
-      "loop_start_ms": 28698,
-      "loop_end_ms": 151295
+      ]
     },
     {
       "id": "gf_08_the_end_of_the_beginning",
@@ -1045,9 +983,7 @@
         "great_frontier",
         "vhs",
         "track_08"
-      ],
-      "loop_start_ms": 20229,
-      "loop_end_ms": 190712
+      ]
     },
     {
       "id": "gf_09_reconciliation",
@@ -1060,9 +996,7 @@
         "great_frontier",
         "vhs",
         "track_09"
-      ],
-      "loop_start_ms": 141676,
-      "loop_end_ms": 224825
+      ]
     },
     {
       "id": "gf_10_shackles",
@@ -1075,9 +1009,7 @@
         "great_frontier",
         "vhs",
         "track_10"
-      ],
-      "loop_start_ms": 35415,
-      "loop_end_ms": 151448
+      ]
     },
     {
       "id": "music_astra_common_room",
@@ -1091,9 +1023,7 @@
         "hub",
         "lofi",
         "chill"
-      ],
-      "loop_start_ms": 4583,
-      "loop_end_ms": 89251
+      ]
     },
     {
       "id": "music_astra_bridge",
@@ -1106,9 +1036,7 @@
         "astra",
         "bridge",
         "synthwave"
-      ],
-      "loop_start_ms": 23881,
-      "loop_end_ms": 86400
+      ]
     },
     {
       "id": "music_victory_standard",
@@ -1148,9 +1076,7 @@
         "explore",
         "mine",
         "industrial"
-      ],
-      "loop_start_ms": 38078,
-      "loop_end_ms": 81373
+      ]
     },
     {
       "id": "music_w2_ancient_gateway",
@@ -1164,9 +1090,7 @@
         "explore",
         "relic",
         "ancient"
-      ],
-      "loop_start_ms": 17132,
-      "loop_end_ms": 71520
+      ]
     },
     {
       "id": "music_w3_upper_city",
@@ -1180,9 +1104,7 @@
         "explore",
         "corporate",
         "luxury"
-      ],
-      "loop_start_ms": 18690,
-      "loop_end_ms": 64641
+      ]
     },
     {
       "id": "music_w4_power_core",
@@ -1196,9 +1118,7 @@
         "explore",
         "forge",
         "metal"
-      ],
-      "loop_start_ms": 41611,
-      "loop_end_ms": 77267
+      ]
     },
     {
       "id": "music_w5_security_hub",
@@ -1212,9 +1132,7 @@
         "explore",
         "stealth",
         "electronica"
-      ],
-      "loop_start_ms": 29175,
-      "loop_end_ms": 63590
+      ]
     },
     {
       "id": "music_w6_the_center",
@@ -1228,9 +1146,7 @@
         "explore",
         "center",
         "choral"
-      ],
-      "loop_start_ms": 9120,
-      "loop_end_ms": 86698
+      ]
     },
     {
       "id": "music_w1_boss_warden",
@@ -1244,9 +1160,7 @@
         "boss",
         "metal",
         "industrial"
-      ],
-      "loop_start_ms": 41329,
-      "loop_end_ms": 107168
+      ]
     },
     {
       "id": "music_w2_boss_guardian",
@@ -1259,9 +1173,7 @@
         "world_2",
         "boss",
         "orchestral"
-      ],
-      "loop_start_ms": 36884,
-      "loop_end_ms": 103024
+      ]
     },
     {
       "id": "music_w3_boss_phantom",
@@ -1275,9 +1187,7 @@
         "world_4",
         "boss",
         "darkwave"
-      ],
-      "loop_start_ms": 53577,
-      "loop_end_ms": 92850
+      ]
     },
     {
       "id": "music_w4_boss_titan",
@@ -1290,9 +1200,7 @@
         "world_4",
         "boss",
         "metal"
-      ],
-      "loop_start_ms": 29223,
-      "loop_end_ms": 124123
+      ]
     },
     {
       "id": "music_w6_boss_final",
@@ -1306,9 +1214,7 @@
         "boss",
         "symphonic",
         "vale"
-      ],
-      "loop_start_ms": 43472,
-      "loop_end_ms": 106504
+      ]
     },
     {
       "id": "music_cinematic_prologue",
@@ -1350,9 +1256,7 @@
         "vocal",
         "acoustic",
         "lofi"
-      ],
-      "loop_start_ms": 13865,
-      "loop_end_ms": 100830
+      ]
     },
     {
       "id": "music_credits_ending",
@@ -1404,9 +1308,7 @@
         "epilogue",
         "ambient",
         "peaceful"
-      ],
-      "loop_start_ms": 29021,
-      "loop_end_ms": 114746
+      ]
     },
     {
       "id": "music_fishing_ambient",
@@ -1420,9 +1322,7 @@
         "minigame",
         "chill",
         "acoustic"
-      ],
-      "loop_start_ms": 4325,
-      "loop_end_ms": 69013
+      ]
     },
     {
       "id": "music_arcade_cabinet",
@@ -1436,9 +1336,7 @@
         "chiptune",
         "retro",
         "8bit"
-      ],
-      "loop_start_ms": 22166,
-      "loop_end_ms": 67771
+      ]
     },
     {
       "id": "music_arcade_deep_mine",
@@ -1452,9 +1350,7 @@
         "chiptune",
         "retro",
         "deep_mine"
-      ],
-      "loop_start_ms": 16006,
-      "loop_end_ms": 56358
+      ]
     },
     {
       "id": "music_arcade_canopy_hopper",
@@ -1468,9 +1364,7 @@
         "chiptune",
         "retro",
         "canopy_hopper"
-      ],
-      "loop_start_ms": 11998,
-      "loop_end_ms": 52935
+      ]
     },
     {
       "id": "music_arcade_spire_infiltrator",
@@ -1484,9 +1378,7 @@
         "chiptune",
         "synthwave",
         "spire_infiltrator"
-      ],
-      "loop_start_ms": 21109,
-      "loop_end_ms": 59988
+      ]
     },
     {
       "id": "music_arcade_slag_catcher",
@@ -1500,9 +1392,7 @@
         "fm_synth",
         "retro",
         "slag_catcher"
-      ],
-      "loop_start_ms": 21583,
-      "loop_end_ms": 64376
+      ]
     },
     {
       "id": "music_arcade_harmonic_pulse",
@@ -1516,9 +1406,7 @@
         "rhythm",
         "chiptune",
         "harmonic_pulse"
-      ],
-      "loop_start_ms": 27582,
-      "loop_end_ms": 68287
+      ]
     },
     {
       "id": "music_tinkering_focus",
@@ -1532,9 +1420,7 @@
         "tinkering",
         "lofi",
         "study"
-      ],
-      "loop_start_ms": 23864,
-      "loop_end_ms": 66260
+      ]
     },
     {
       "id": "music_cooking_kitchen",
@@ -1548,9 +1434,7 @@
         "minigame",
         "jazz",
         "acoustic"
-      ],
-      "loop_start_ms": 15821,
-      "loop_end_ms": 62512
+      ]
     },
     {
       "id": "music_shop_cozy",
@@ -1564,9 +1448,7 @@
         "market",
         "world",
         "lofi"
-      ],
-      "loop_start_ms": 27511,
-      "loop_end_ms": 71202
+      ]
     },
     {
       "id": "music_nova_theme",
@@ -1580,9 +1462,7 @@
         "nova",
         "acoustic",
         "rock"
-      ],
-      "loop_start_ms": 5902,
-      "loop_end_ms": 84683
+      ]
     },
     {
       "id": "music_jed_theme",
@@ -1596,9 +1476,7 @@
         "jed",
         "acoustic",
         "harmonica"
-      ],
-      "loop_start_ms": 25382,
-      "loop_end_ms": 68228
+      ]
     },
     {
       "id": "music_thorne_theme",
@@ -1612,9 +1490,7 @@
         "thorne",
         "corporate",
         "noir"
-      ],
-      "loop_start_ms": 19966,
-      "loop_end_ms": 73272
+      ]
     },
     {
       "id": "music_vale_theme",
@@ -1628,9 +1504,7 @@
         "vale",
         "piano",
         "clinical"
-      ],
-      "loop_start_ms": 25189,
-      "loop_end_ms": 85561
+      ]
     },
     {
       "id": "music_victory_boss",
@@ -1658,9 +1532,7 @@
         "workshop",
         "jed",
         "acoustic"
-      ],
-      "loop_start_ms": 7586,
-      "loop_end_ms": 78034
+      ]
     },
     {
       "id": "music_w2_tideglass_beach",
@@ -1674,9 +1546,7 @@
         "beach",
         "explore",
         "ambient"
-      ],
-      "loop_start_ms": 10516,
-      "loop_end_ms": 113578
+      ]
     },
     {
       "id": "music_w2_stasis_sanctuary",
@@ -1690,9 +1560,7 @@
         "stasis",
         "orion",
         "ambient"
-      ],
-      "loop_start_ms": 33022,
-      "loop_end_ms": 115774
+      ]
     },
     {
       "id": "music_w3_the_static",
@@ -1706,9 +1574,7 @@
         "safehouse",
         "lofi",
         "noir"
-      ],
-      "loop_start_ms": 12212,
-      "loop_end_ms": 66872
+      ]
     },
     {
       "id": "music_w3_archive_stealth",
@@ -1722,9 +1588,7 @@
         "stealth",
         "heist",
         "archive"
-      ],
-      "loop_start_ms": 25185,
-      "loop_end_ms": 64225
+      ]
     },
     {
       "id": "music_w4_conditioning",
@@ -1738,9 +1602,7 @@
         "gh0st",
         "conditioning",
         "industrial"
-      ],
-      "loop_start_ms": 23797,
-      "loop_end_ms": 72132
+      ]
     },
     {
       "id": "music_w3_boss_administrator",
@@ -1754,9 +1616,7 @@
         "boss",
         "darksynth",
         "corporate"
-      ],
-      "loop_start_ms": 37703,
-      "loop_end_ms": 94603
+      ]
     },
     {
       "id": "music_w6_nightmare_zeke",
@@ -1769,9 +1629,7 @@
         "world_6",
         "nightmare",
         "zeke"
-      ],
-      "loop_start_ms": 7258,
-      "loop_end_ms": 69641
+      ]
     },
     {
       "id": "music_w5_solarium",
@@ -1785,9 +1643,7 @@
         "solarium",
         "chamber",
         "uncanny"
-      ],
-      "loop_start_ms": 7000,
-      "loop_end_ms": 64662
+      ]
     },
     {
       "id": "music_w5_anchor_cathedral",
@@ -1801,9 +1657,7 @@
         "anchor",
         "vale",
         "elara"
-      ],
-      "loop_start_ms": 27281,
-      "loop_end_ms": 77925
+      ]
     },
     {
       "id": "music_w5_boss_compliance",
@@ -1817,9 +1671,7 @@
         "boss",
         "orchestral",
         "synth"
-      ],
-      "loop_start_ms": 51655,
-      "loop_end_ms": 87619
+      ]
     },
     {
       "id": "music_w6_campfire",
@@ -1833,9 +1685,7 @@
         "campfire",
         "acoustic",
         "reunion"
-      ],
-      "loop_start_ms": 17773,
-      "loop_end_ms": 55587
+      ]
     },
     {
       "id": "music_w6_nightmare_gh0st",
@@ -1849,9 +1699,7 @@
         "nightmare",
         "gh0st",
         "elara"
-      ],
-      "loop_start_ms": 35067,
-      "loop_end_ms": 69990
+      ]
     },
     {
       "id": "music_w6_nightmare_orion",
@@ -1864,9 +1712,7 @@
         "world_6",
         "nightmare",
         "orion"
-      ],
-      "loop_start_ms": 21513,
-      "loop_end_ms": 117338
+      ]
     },
     {
       "id": "music_w6_new_world",
@@ -1880,9 +1726,7 @@
         "new_world",
         "peaceful",
         "resolution"
-      ],
-      "loop_start_ms": 32821,
-      "loop_end_ms": 74295
+      ]
     },
     {
       "id": "music_w6_boss_vale_p2",
@@ -1896,9 +1740,7 @@
         "boss",
         "symphonic",
         "finale"
-      ],
-      "loop_start_ms": 44508,
-      "loop_end_ms": 131783
+      ]
     },
     {
       "id": "stinger_rest_recovery",
@@ -2412,7 +2254,7 @@
       "id": "ui_title_start",
       "category": "ui",
       "priority": 5,
-      "gain": 0.50,
+      "gain": 0.5,
       "fade_in_ms": 0,
       "fade_out_ms": 400,
       "duration_ms": 2400
