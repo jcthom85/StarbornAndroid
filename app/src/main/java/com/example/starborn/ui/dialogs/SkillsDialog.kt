@@ -98,7 +98,6 @@ fun SkillsDialog(
     highContrastMode: Boolean = false,
     inlineDrawer: Boolean = false,
     maxDrawerHeight: Dp = 420.dp,
-    onSwitchToItems: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val accent = themeColor(theme?.accent, Color(0xFF7BE4FF))
@@ -176,24 +175,6 @@ fun SkillsDialog(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                }
-                if (inlineDrawer && onSwitchToItems != null && allowedSkillIds == null) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFF141E2B),
-                        border = BorderStroke(1.dp, border.copy(alpha = 0.42f)),
-                        modifier = Modifier.clickable(onClick = onSwitchToItems)
-                    ) {
-                        Text(
-                            text = "Bag ▸",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = CombatNameFont,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = accent,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                        )
-                    }
                 }
                 MomentumGaugePill(
                     momentum = momentum,

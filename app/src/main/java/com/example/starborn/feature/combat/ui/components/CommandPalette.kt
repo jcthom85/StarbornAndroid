@@ -479,7 +479,6 @@ fun CombatItemsDialog(
     inlineDrawer: Boolean = false,
     maxDrawerHeight: Dp = 400.dp,
     actorName: String? = null,
-    onSwitchToSkills: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val accent = themeColor(theme?.accent, Color(0xFF7BE4FF))
@@ -524,24 +523,6 @@ fun CombatItemsDialog(
                             color = Color.White
                         )
                     )
-                }
-                if (onSwitchToSkills != null) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFF141E2B),
-                        border = BorderStroke(1.dp, border.copy(alpha = 0.42f)),
-                        modifier = Modifier.clickable(onClick = onSwitchToSkills)
-                    ) {
-                        Text(
-                            text = "◂ Skills",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = CombatNameFont,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = accent,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                        )
-                    }
                 }
             }
 

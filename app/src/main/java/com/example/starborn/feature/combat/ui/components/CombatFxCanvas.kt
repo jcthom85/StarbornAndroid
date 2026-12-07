@@ -1213,12 +1213,14 @@ fun StatusPulse(
     }
     Surface(
         modifier = modifier.graphicsLayer { alpha = alphaAnim.value },
-        color = Color(0xFF4DD0E1).copy(alpha = 0.4f),
+        color = Color(0xFF0A1420).copy(alpha = 0.86f),
+        contentColor = Color(0xFF7BE4FF),
         shape = RoundedCornerShape(12.dp)
     ) {
         Text(
             text = fx.displayLabel?.substringBefore(" (") ?: fx.statusId.replace('_', ' '),
             style = MaterialTheme.typography.labelMedium,
+            color = Color(0xFF7BE4FF),
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             textAlign = TextAlign.Center
         )

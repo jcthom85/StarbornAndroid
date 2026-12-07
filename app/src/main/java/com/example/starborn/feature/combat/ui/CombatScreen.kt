@@ -1459,9 +1459,6 @@ fun CombatScreen(
                     val tutorialSkillId = tutorial
                         ?.takeIf { it.step == CombatTutorialStep.CHOOSE_HYDRAULIC_KICK }
                         ?.expectedSkillId
-                    val canSwitchToItems = battleUsableItems.isNotEmpty() &&
-                        tutorialSkillId == null &&
-                        viewModel.isCombatTutorialCommandEnabled("Items")
                     SkillsDialog(
                         player = menuActor,
                         skills = menuActorSkills,
@@ -1479,13 +1476,7 @@ fun CombatScreen(
                         theme = viewModel.theme,
                         highContrastMode = highContrastMode,
                         inlineDrawer = true,
-                        maxDrawerHeight = maxInlineDrawerHeight,
-                        onSwitchToItems = if (canSwitchToItems) {
-                            {
-                                showSkillsDialog.value = false
-                                showItemsDialog.value = true
-                            }
-                        } else null
+                        maxDrawerHeight = maxInlineDrawerHeight
                     )
                 }
             }
@@ -1500,8 +1491,6 @@ fun CombatScreen(
                     .zIndex(14f)
             ) {
                 if (menuActor != null) {
-                    val canSwitchToSkills = menuActorSkills.isNotEmpty() &&
-                        viewModel.isCombatTutorialCommandEnabled("Abilities")
                     CombatItemsDialog(
                         items = battleUsableItems,
                         theme = viewModel.theme,
@@ -1513,13 +1502,7 @@ fun CombatScreen(
                         onDismiss = { showItemsDialog.value = false },
                         inlineDrawer = true,
                         maxDrawerHeight = maxInlineDrawerHeight,
-                        actorName = menuActor.name,
-                        onSwitchToSkills = if (canSwitchToSkills) {
-                            {
-                                showItemsDialog.value = false
-                                showSkillsDialog.value = true
-                            }
-                        } else null
+                        actorName = menuActor.name
                     )
                 }
             }
