@@ -1432,8 +1432,9 @@
       },
       {
         "type": "narration",
-        "text": "June Wire Games // Created by the Starborn team",
-        "caption_style": "title_plate",
+        "text": "A game by June Wire Games",
+        "caption_style": "none",
+        "image": "images/cinematics/w6_junewire_credit.webp",
         "duration_seconds": 7.5,
         "transition": "fade",
         "advance_mode": "auto",
