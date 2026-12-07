@@ -37,6 +37,11 @@ import com.example.starborn.feature.combat.presentation.weaknessLabel
 import com.example.starborn.feature.combat.ui.CombatNameFont
 import com.example.starborn.feature.combat.ui.titleCaseName
 import com.example.starborn.ui.background.rememberAssetPainter
+import com.example.starborn.feature.enemy.EnemyPresentationTier
+import com.example.starborn.feature.enemy.enemyPresentationTier
+import com.example.starborn.ui.combat.BossGold
+import com.example.starborn.ui.combat.EliteAmber
+import com.example.starborn.ui.combat.EnemyTierBadge
 import com.example.starborn.ui.theme.themeColor
 import java.util.Locale
 
@@ -112,11 +117,11 @@ fun EnemyInspectionSheet(
     val maxStability = state.combatant.stats.stability.coerceAtLeast(1)
     val isBroken = state.breakTurns > 0
     val effects = statusChipsFor(state.statusEffects, state.buffs)
-    val tier = enemy.tier.lowercase(Locale.getDefault())
+    val tier = if (enemy.authored?.linkedTo == null) enemyPresentationTier(enemy.tier) else EnemyPresentationTier.STANDARD
     val (tierLabel, tierColor) = when (tier) {
-        "boss" -> "BOSS THREAT" to Color(0xFFFF8A80)
-        "elite", "miniboss" -> "ELITE HOSTILE" to Color(0xFFFFD54F)
-        else -> "HOSTILE" to accent
+        EnemyPresentationTier.BOSS -> "Boss" to BossGold
+        EnemyPresentationTier.ELITE -> "Elite" to EliteAmber
+        EnemyPresentationTier.STANDARD -> "" to accent
     }
     val spritePath = enemy.portrait?.takeIf { it.isNotBlank() }
         ?: enemy.sprite.firstOrNull()?.takeIf { it.isNotBlank() }
@@ -191,19 +196,22 @@ fun EnemyInspectionSheet(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            val eyebrow = if (enemyCount > 1) "$tierLabel · ${enemyIndex + 1}/$enemyCount" else tierLabel
-                            Text(
-                                text = eyebrow,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = CombatNameFont,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp,
-                                    letterSpacing = 0.7.sp
-                                ),
-                                color = tierColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            if (tierLabel.isNotEmpty() || enemyCount > 1) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    EnemyTierBadge(tier, announceTier = false)
+                                    val count = if (enemyCount > 1) "${enemyIndex + 1}/$enemyCount" else ""
+                                    Text(
+                                        text = listOf(tierLabel, count).filter { it.isNotEmpty() }.joinToString(" · "),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = tierColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                             Text(
                                 text = titleCaseName(enemy.name),
                                 style = MaterialTheme.typography.titleMedium.copy(

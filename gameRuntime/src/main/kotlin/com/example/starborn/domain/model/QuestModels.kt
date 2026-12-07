@@ -45,5 +45,7 @@ data class QuestReward(
     val amount: Int? = null,
     @Json(name = "item_id")
     val itemId: String? = null,
-    val quantity: Int? = null
+    val quantity: Int? = null,
+    @Json(name = "show_after_completion")
+    val showAfterCompletion: Boolean = false
 )

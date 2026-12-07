@@ -14,7 +14,7 @@
     "nova": 4
   },
   "partyMemberHp": {
-    "nova": 181
+    "nova": 183
   },
   "trackedQuestId": "w1_mq04",
   "activeQuests": [
@@ -139,7 +139,7 @@
     "mining_pistol": 1,
     "nova_flux_liner": 1,
     "scrap_metal": 2,
-    "ration_pack": 9,
+    "ration_pack": 10,
     "medkit": 4,
     "pulse_grenade": 3,
     "mod_corrosive_rounds": 1,

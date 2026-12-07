@@ -1,5 +1,7 @@
 package com.example.starborn.feature.exploration.ui.tabs
 
+import com.example.starborn.ui.crafting.TinkeringIngredientRows
+
 import com.example.starborn.ui.tinkering.TinkeringBuildReveal
 import com.example.starborn.ui.tinkering.TinkeringJobs
 import com.example.starborn.ui.components.maestroTag
@@ -665,7 +667,9 @@ private fun WorkbenchTerminalView(
                                     }
                                 }
                             }
-                            if (bench.requirements.isNotEmpty()) {
+                            if (bench.requirements.any { it.available < it.required && it.sources.isNotEmpty() }) {
+                                TinkeringIngredientRows(bench.requirements)
+                            } else if (bench.requirements.isNotEmpty()) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1242,10 +1246,7 @@ private fun BlueprintRecipeCard(
                 recipe.description?.takeIf { it.isNotBlank() }?.let {
                     Text(it, color = FieldMenuDesign.textMuted, style = MaterialTheme.typography.bodySmall)
                 }
-                recipe.ingredients.forEach { requirement ->
-                    Text("${requirement.label}: ${requirement.available}/${requirement.required}",
-                        color = if (requirement.available >= requirement.required) FieldMenuDesign.textMuted else Color(0xFFFFAA90))
-                }
+                TinkeringIngredientRows(recipe.ingredients)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onLoad, modifier = Modifier.weight(1f).heightIn(min = if (LocalFieldMenuLargeTargets.current) 56.dp else 48.dp)) { Text("Load recipe") }
                     Button(onClick = onCraftDirect, enabled = recipe.canCraft,
@@ -1282,7 +1283,9 @@ private fun BlueprintRecipeCard(
                     )
                 }
                 Spacer(modifier = Modifier.height(4.dp))
-                Row(
+                if (recipe.ingredients.any { it.available < it.required && it.sources.isNotEmpty() }) {
+                    TinkeringIngredientRows(recipe.ingredients)
+                } else Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {

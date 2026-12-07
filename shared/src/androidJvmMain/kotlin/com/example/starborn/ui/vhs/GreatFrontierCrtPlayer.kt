@@ -169,7 +169,7 @@ fun GreatFrontierCrtMonitor(
                                 color = Color(0xFF7BE4FF).copy(alpha = 0.72f)
                             )
                             Text(
-                                text = "Select a recovered reel below to begin screening",
+                                text = "Select a recovered reel",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.White.copy(alpha = 0.48f),
                                 textAlign = TextAlign.Center

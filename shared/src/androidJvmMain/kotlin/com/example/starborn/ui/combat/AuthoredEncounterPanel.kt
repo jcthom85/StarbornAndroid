@@ -28,7 +28,7 @@ import com.example.starborn.domain.combat.CombatSide
 import com.example.starborn.domain.combat.CombatState
 import com.example.starborn.domain.model.Enemy
 
-private val ThreatAmber = Color(0xFFFFC46B)
+val ThreatCoral = Color(0xFFFF9C88)
 
 fun hasAuthoredPreparation(state: CombatState?): Boolean = state?.outcome == null &&
     state?.authored?.preparations?.isNotEmpty() == true
@@ -78,7 +78,7 @@ fun AuthoredEncounterPanel(state: CombatState?, enemies: List<Enemy>, onTarget: 
                                 .testTag("combat-preparation-${intent.actorId}")
                                 .semantics { contentDescription = full },
                             color = Color(0xED101A23), shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(1.dp, ThreatAmber.copy(alpha = .38f))
+                            border = BorderStroke(1.dp, ThreatCoral.copy(alpha = .38f))
                         ) {
                             Column(
                                 Modifier.padding(horizontal = if (slim) 8.dp else 12.dp, vertical = if (showSource) 3.dp else 0.dp),
@@ -86,11 +86,11 @@ fun AuthoredEncounterPanel(state: CombatState?, enemies: List<Enemy>, onTarget: 
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    Icon(Icons.Rounded.GpsFixed, null, Modifier.size(if (slim) 12.dp else 15.dp), tint = ThreatAmber)
-                                    Text(label, Modifier.weight(1f, fill = false), color = ThreatAmber,
+                                    Icon(Icons.Rounded.GpsFixed, null, Modifier.size(if (slim) 12.dp else 15.dp), tint = ThreatCoral)
+                                    Text(label, Modifier.weight(1f, fill = false), color = ThreatCoral,
                                         style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     if (target.isNotEmpty()) {
-                                        Text("→", color = ThreatAmber, style = MaterialTheme.typography.labelMedium)
+                                        Text("→", color = ThreatCoral, style = MaterialTheme.typography.labelMedium)
                                         Text(target, Modifier.widthIn(max = 104.dp), color = Color.White,
                                             style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
@@ -115,7 +115,7 @@ fun AuthoredEncounterStatus(state: CombatState?, modifier: Modifier = Modifier) 
     val labels = state.authored.phases.values.map { it.substringBefore(" — ") }
     if (labels.isEmpty()) return
     Text(labels.joinToString(" · "), modifier.widthIn(max = 164.dp).testTag("combat-authored-status"),
-        color = ThreatAmber.copy(alpha = .85f), style = MaterialTheme.typography.labelSmall,
+        color = EliteAmber.copy(alpha = .85f), style = MaterialTheme.typography.labelSmall,
         maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
@@ -128,10 +128,10 @@ fun AuthoredTargetMarker(state: CombatState?, id: String, modifier: Modifier = M
         val inset = 2.dp.toPx(); val arm = size.minDimension * .20f; val stroke = 2.dp.toPx()
         for (right in listOf(false,true)) for (bottom in listOf(false,true)) {
             val x = if (right) size.width-inset else inset; val y = if (bottom) size.height-inset else inset
-            drawLine(ThreatAmber, Offset(x,y), Offset(x+if(right) -arm else arm,y),stroke)
-            drawLine(ThreatAmber, Offset(x,y), Offset(x,y+if(bottom) -arm else arm),stroke)
+            drawLine(ThreatCoral, Offset(x,y), Offset(x+if(right) -arm else arm,y),stroke)
+            drawLine(ThreatCoral, Offset(x,y), Offset(x,y+if(bottom) -arm else arm),stroke)
         }
-        drawCircle(ThreatAmber, 3.dp.toPx(), Offset(size.width/2,inset+2.dp.toPx()), style = Stroke(1.5.dp.toPx()))
+        drawCircle(ThreatCoral, 3.dp.toPx(), Offset(size.width/2,inset+2.dp.toPx()), style = Stroke(1.5.dp.toPx()))
     }
 }
 
@@ -151,7 +151,7 @@ fun LinkedEnemyTargets(state: CombatState, ids: List<String>, selected: Set<Stri
                 .semantics { if (preparing) stateDescription = "Preparing an action" },
                 color = if (actor.combatant.id in selected) Color(0xFF334938) else Color(0xDD0A1721),
                 shape = RoundedCornerShape(6.dp), border = BorderStroke(if (preparing) 2.dp else 1.dp, when {
-                    preparing -> ThreatAmber
+                preparing -> ThreatCoral
                     actor.isAlive -> Color(0xFF6C899C)
                     else -> Color(0xFF35424D)
                 })) {

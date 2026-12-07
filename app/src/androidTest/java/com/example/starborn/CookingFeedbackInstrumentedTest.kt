@@ -45,16 +45,24 @@ class CookingFeedbackInstrumentedTest {
         rule.setContent { StarbornTheme { CookingScreen(service, inventory, "Campfire", {}) } }
         val dish = "cooking-select-${recipe.result}"
         rule.onNodeWithTag("cooking-recipes").performScrollToNode(hasTestTag(dish))
+        capture("cooking-list-android.png")
         rule.onNodeWithTag(dish).performClick()
         rule.onNodeWithTag("cooking-option-${recipe.id}").performScrollTo().performClick()
-        rule.onNodeWithTag("cook-${recipe.id}").performClick()
+        val cook = rule.onNodeWithTag("cook-${recipe.id}").assertIsEnabled()
+        capture("cooking-ready-android.png")
+        cook.performClick()
         rule.onNodeWithTag("cooking-result").assertIsDisplayed()
         rule.onNodeWithText("Packed for later").assertIsDisplayed()
-        File(context.getExternalFilesDir(null), "cooking-result-android.png").outputStream().use {
-            rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
-        }
+        capture("cooking-result-android.png")
         rule.onNodeWithText("Done").assertIsDisplayed().performClick()
         rule.onNodeWithTag("cooking-result").assertDoesNotExist()
         assertTrue((inventory.snapshot()[recipe.result] ?: 0) > before)
+    }
+
+    private fun capture(name: String) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        File(context.getExternalFilesDir(null), name).outputStream().use {
+            rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
     }
 }

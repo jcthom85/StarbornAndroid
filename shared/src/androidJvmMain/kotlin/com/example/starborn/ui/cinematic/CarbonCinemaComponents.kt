@@ -613,7 +613,8 @@ fun CarbonTactileInteractionPrompt(
     largeTouchTargets: Boolean,
     showDesktopKeyHint: Boolean,
     onAccessibilityActivate: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    desktopKeyHint: String? = null
 ) {
     val accent = remember(interaction.accentHex, interaction.effectStyle) {
         CarbonCinemaDesign.parseAccent(interaction.accentHex, interaction.effectStyle)
@@ -1058,7 +1059,7 @@ fun CarbonTactileInteractionPrompt(
                             )
                         )
                         if (showDesktopKeyHint && onAccessibilityActivate != null) {
-                            val keyHint = when (interaction.kind) {
+                            val keyHint = desktopKeyHint ?: when (interaction.kind) {
                                 CinematicInteractionKind.SWIPE_UP -> "[DRAG UP / ↑ / SPACE]"
                                 CinematicInteractionKind.PULL_DOWN -> "[PULL DOWN / ↓ / SPACE]"
                                 CinematicInteractionKind.SLIDE_ALIGN -> "[SLIDE RIGHT / → / SPACE]"

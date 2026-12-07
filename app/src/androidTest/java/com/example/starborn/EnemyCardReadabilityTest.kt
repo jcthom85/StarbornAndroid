@@ -12,6 +12,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.starborn.feature.combat.ui.components.EnemyStatusLabel
+import com.example.starborn.feature.enemy.EnemyPresentationTier
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -21,14 +22,19 @@ class EnemyCardReadabilityTest {
 
     @Test fun enemyNameAndExactHpRemainLegibleAtNormalAndLargeTextSizes() {
         var scale by mutableStateOf(1f)
+        val examples = linkedMapOf(
+            "Acoustic Bulwark" to EnemyPresentationTier.ELITE,
+            "The Iron Warden" to EnemyPresentationTier.BOSS,
+            "Echo Borer" to EnemyPresentationTier.STANDARD
+        )
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
                 com.example.starborn.ui.theme.StarbornTheme {
                     Row(Modifier.width(350.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Siren Skimmer", "The Iron Warden", "Echo Borer").forEach { name ->
+                        examples.forEach { (name, tier) ->
                             EnemyStatusLabel(name, 425, 1200, 40, 100, 0, .5f, true, false, false,
-                                Color.Cyan, 90.dp)
+                                Color.Cyan, 90.dp, tier = tier)
                         }
                     }
                 }
@@ -36,7 +42,9 @@ class EnemyCardReadabilityTest {
         }
         for (fontScale in listOf(1f, 1.3f)) {
             compose.runOnIdle { scale = fontScale }
-            for (name in listOf("Siren Skimmer", "The Iron Warden", "Echo Borer")) {
+            compose.onNodeWithContentDescription("Elite enemy", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithContentDescription("Boss enemy", useUnmergedTree = true).assertIsDisplayed()
+            for (name in examples.keys) {
                 val title = mutableListOf<TextLayoutResult>()
                 compose.onNodeWithTag("enemy-label-name-$name", useUnmergedTree = true)
                     .assertIsDisplayed().performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(title) }

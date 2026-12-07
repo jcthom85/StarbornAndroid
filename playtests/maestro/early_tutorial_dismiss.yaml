@@ -15,7 +15,6 @@ appId: ${APP_ID}
     visible: "Nova's Bunk"
     timeout: 90000
 - tapOn: "bunk light"
-- tapOn: ".*The bunk light coughs on.*"
 - tapOn: "door control panel"
 - extendedWaitUntil:
     visible: ".*three repair requests.*closed automatically.*"

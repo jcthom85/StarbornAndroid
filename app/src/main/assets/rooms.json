@@ -3384,7 +3384,7 @@
         "condition_unmet_message": "Check the frozen console and return to the terminal.",
         "unavailable_message": "Check the frozen console and return to the terminal.",
         "inspect_after_completion": true,
-        "completed_inspection_message": "The override is recorded. The terminal no longer needs another upload.",
+        "completed_inspection_message": "The board is out. The network port is still dark.",
         "inspection_completion_event": "w1_sq04_compile_spoof",
         "inspection_completion_quest": "w1_sq04"
       },
@@ -5242,7 +5242,7 @@
         "requires_milestones": [
           "ms_w1_mq04_complete"
         ],
-        "description": "The car rests on the far side of the shaft. A bent wrench lies at the lip. The shutters on Jed’s side are closed, and his radio is quiet. A shielded service recess still holds emergency dressings."
+        "description": "The car settles on the far side of the shaft. Across the gap, the shutters on Jed’s side are closed. Zeke’s lantern lights the way north. A shielded service recess holds emergency dressings."
       },
       {
         "requires_milestones": [
@@ -5435,7 +5435,7 @@
     "env": "logistics",
     "title": "Pod Bay",
     "background_image": "images/rooms/world_1/launch_bay.webp",
-    "description": "Cargo rails climb toward the planetary shield under emergency red lights. One escape pod waits on the pad. [npc:The Warden] blocks the hatch while [npc:Zeke] works the controls.",
+    "description": "Cargo rails climb toward the planetary shield. Under the red lights, [npc:The Warden] stands across the hatch of the last escape pod.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -5461,7 +5461,7 @@
         "guarded_by": [
           "the_iron_warden"
         ],
-        "guarded_message": "The Warden is standing over the pod hatch. Zeke can get it open once you bring the Warden down.",
+        "guarded_message": "The Warden plants a boot on the bottom rung of the hatch ladder.",
         "type": "generic",
         "condition_unmet_message": "A cargo pod with life-support bolted in like an afterthought. It looks less like rescue than a chance."
       }
@@ -5471,7 +5471,7 @@
         "type": "lock",
         "consume": false,
         "message_locked": "The Warden stands in front of the escape pod, blocking the access hatch.",
-        "message_unlock": "The Warden is defeated. Zeke has opened the pod hatch.",
+        "message_unlock": "The hatch stands open.",
         "requires": [
           {
             "room_id": "launch_bay",
@@ -5508,9 +5508,22 @@
       },
       {
         "requires_milestones": [
-          "ms_w1_warden_defeated"
+          "ms_w1_warden_defeated",
+          "ms_w1_mq04_complete"
         ],
         "description": "The Warden lies beside the cargo rails, short of the escape pod. [npc:Zeke] has the hatch controls open. The alarms have stopped, but the security lights are beginning to reset."
+      },
+      {
+        "requires_milestones": [
+          "ms_w1_warden_defeated"
+        ],
+        "description": "The Warden lies beside the cargo rails. The hatch of the escape pod hangs open. Back down the shaft, the lift alarm is still sounding."
+      },
+      {
+        "requires_milestones": [
+          "ms_w1_mq04_complete"
+        ],
+        "description": "Cargo rails climb toward the planetary shield. [npc:The Warden] blocks the escape pod hatch. [npc:Zeke] crouches by the controls, one hand on his lantern."
       }
     ],
     "environmental_effects": [
@@ -5566,7 +5579,7 @@
     "env": "logistics",
     "title": "The Pod Core",
     "background_image": "images/rooms/world_1/launch_pod.webp",
-    "description": "The cramped pod smells of hot wiring and recycled oxygen. Zeke works the navigation console with shaking hands while the overhead speaker runs the countdown.",
+    "description": "Hot wire and recycled air fill the pod. The navigation console is dark. A loose grille rattles on the overhead speaker.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -5587,14 +5600,14 @@
       {
         "name": "navigation console",
         "type": "generic",
-        "condition_unmet_message": "Talk to Zeke and splice the Chime into the console before launching.",
+        "condition_unmet_message": "The launch light is dark.",
         "action_event": "use_nav_console",
-        "unavailable_message": "Talk to Zeke and splice the Chime into the console before launching."
+        "unavailable_message": "The launch light is dark."
       },
       {
         "name": "speaker",
         "type": "generic",
-        "condition_unmet_message": "The countdown is deafening in the small space."
+        "condition_unmet_message": "The little grille buzzes against its screws."
       }
     ],
     "npc_presence": [
@@ -5632,6 +5645,20 @@
         "forbidden_milestones": [
           "ms_w1_chime_spliced"
         ]
+      }
+    ],
+    "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_w1_chime_spliced"
+        ],
+        "description": "The launch light shines green on the navigation console. [npc:Zeke] pulls his belt tight. The pod speaker hums above the two narrow seats."
+      },
+      {
+        "requires_milestones": [
+          "ms_w1_zeke_directed_to_pod"
+        ],
+        "description": "[npc:Zeke] has the navigation console open across his knees. The overhead speaker crackles. There’s barely room in the pod to squeeze past him."
       }
     ]
   },
@@ -8902,6 +8929,20 @@
         "magma_drone"
       ]
     ],
+    "blocked_directions": {
+      "east": {
+        "type": "enemy",
+        "message_locked": "A Welder Bot and a Magma Drone hold the line to the Conditioning Chamber. The service walk and Reject Bay are clear."
+      },
+      "south": {
+        "type": "enemy",
+        "message_locked": "The assembly patrol covers the route to the Forge Anvil. Take it down to clear the line."
+      }
+    },
+    "enemy_flavor": {
+      "welder_bot": "The repair spool can weld both machines back together. A hit will interrupt the weld. The spool holds usable wiring.",
+      "magma_drone": "The drone vents after a warned Heat Burst. Shock or cold can break its charge."
+    },
     "connections": {
       "north": "foundry_belt_service_walk",
       "west": "foundry_reject_bay",
@@ -9001,11 +9042,8 @@
           },
           {
             "id": "wiring_bundle",
-            "chance": 0.45
-          },
-          {
-            "id": "wiring_bundle",
-            "chance": 0.45
+            "chance": 1.0,
+            "quantity": 1
           },
           {
             "id": "power_cell",
@@ -9539,7 +9577,7 @@
     "weather": "sparks",
     "title": "Engine Service Ring",
     "background_image": "images/rooms/world_4/foundry_engine_service_ring.webp",
-    "description": "A maintenance ring circles the Deep-Core Engine at arm's length from impossible heat. Every clamp is labeled with launch-grade tolerances the Astra does not currently meet. Thermal clamps surround the core beside an array rack. Service gantries branch west toward the reactor clamps and east toward the Titan gantry.",
+    "description": "A maintenance ring circles the Deep-Core Engine at arm's length from impossible heat. Thermal clamps surround the core beside an array rack. A case of refined iron and a Focus Matrix is listed on a manifest by the west gantry. The east gantry leads toward the Titan.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -9864,7 +9902,7 @@
       }
     ],
     "enemy_flavor": {
-      "orbital_fighter": "Marks its missile pass before committing, then reorients. Shock disrupts its guidance."
+      "orbital_fighter": "The lead fighter banks into a missile pass while its wingmate strafes. Break the lead or Guard its target."
     },
     "enemy_instances": [
       {
@@ -12628,8 +12666,8 @@
       }
     ],
     "enemy_flavor": {
-      "memory_leak": "The leak pulses with Jed, Thorne, and Elara in the same unfinished frame.",
-      "nightmare_guard": "The guard changes faces every time Nova recognizes someone she could not save."
+      "memory_leak": "Jed, Thorne, and Elara flicker in the same unfinished frame. Break the leak’s charge before the echo hits the whole crew.",
+      "nightmare_guard": "The guard wears the faces of people Nova couldn’t save and wards both echoes. Its armor buckles under physical strikes."
     },
     "enemy_instances": [
       {
@@ -12829,7 +12867,7 @@
     "weather": "fog",
     "title": "Crash Site",
     "background_image": "images/rooms/world_2/crash_site.webp",
-    "description": "The escape pod wreckage sits half-submerged in warm glow-water. A scorched navigation console ticks under an open panel. Zeke checks a split suit seam beside the hull while moss vibrates along the seams.",
+    "description": "Warm glow-water laps at the escape pod wreckage. [npc:Zeke] steadies himself against the hull. A light blinks on the scorched navigation console. Moss trembles along the seams.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -12854,8 +12892,11 @@
         "name": "navigation console",
         "type": "generic",
         "action_event": "w2_mq01_examine_pod",
-        "condition_unmet_message": "Objective completed.",
-        "requires_milestone_not_set": "ms_w2_pod_examined"
+        "condition_unmet_message": "Zeke is calling from the other side of the hull. Check on him first.",
+        "inspection_completion_milestone": "ms_w2_pod_examined",
+        "inspect_after_completion": true,
+        "completed_inspection_message": "The socket is empty. Water beads on the scorched contacts.",
+        "inspection_completion_event": "w2_mq01_examine_pod"
       },
       {
         "name": "glow-water",
@@ -12894,13 +12935,13 @@
         "requires_milestones": [
           "ms_w2_flora_moss_scanned"
         ],
-        "description": "The escape pod wreckage sits wedged into the swamp silt and glow-water, trailing steam into the humid air. The acoustic moss has been surveyed, and the navigation console remains active inside."
+        "description": "Glow-water laps at the escape pod wreckage. A survey mark picks out the patch of moss beside the scorched navigation console."
       },
       {
         "requires_milestones": [
           "ms_w2_pod_examined"
         ],
-        "description": "The escape pod wreckage sits wedged into the swamp silt and glow-water, trailing steam into the humid air. The impact telemetry has been extracted from the dark navigation console. Moss vibrates along the hull seams."
+        "description": "The navigation console hangs open over the glow-water. Its socket is empty. Moss trembles along the seams of the wreckage."
       }
     ]
   },
@@ -12909,7 +12950,7 @@
     "env": "swamp",
     "title": "Escape Pod Interior",
     "background_image": "images/rooms/world_2/pod_interior.webp",
-    "description": "The cramped interior of the escape pod is scorched and smells of melted plastic. Sparks shower from the waterlogged survival console, and a dented emergency storage locker hangs open beside an EVA suit repair kit.",
+    "description": "The waterlogged survival console spits sparks. Beside it, a dented locker has a fold-down tray marked “suit repair kit.” The seat above the waterline is still dry.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -12931,7 +12972,7 @@
         "name": "suit repair kit",
         "type": "generic",
         "action_event": "w2_mq01_stabilize_zeke",
-        "condition_unmet_message": "Inspect the wrecked navigation console outside first to recover the Chime and EVA patch supplies.",
+        "condition_unmet_message": "The tray is empty. Look for patch supplies beside the wrecked navigation console outside.",
         "requires_milestone_not_set": "ms_w2_zeke_stabilized"
       },
       {
@@ -14199,7 +14240,7 @@
           "stalker_vine",
           "spore_spitter"
         ],
-        "guarded_message": "The Stalker-Vine and Spore-Spitter cover the scout’s remains. Clear the pair before reaching for the distress beacon.",
+        "guarded_message": "The pair guard the scout’s distress beacon. A weapon stabilizer is caught under the Spore-Spitter’s bulb.",
         "type": "generic",
         "action_event": "w2_sq02_trace_alpha",
         "condition_unmet_message": "A fallen Dominion scout lies tangled in the vines.",
@@ -14215,6 +14256,10 @@
         "spore_spitter"
       ]
     ],
+    "enemy_flavor": {
+      "stalker_vine": "It shelters both plants, then channels a heal. Break the vine to stop the roots.",
+      "spore_spitter": "Its swelling bulb warns of an Acid burst. A Stability Gyro Mod is caught underneath."
+    },
     "description_variants": [
       {
         "requires_milestones": [
@@ -14257,7 +14302,7 @@
     "weather": "resonance",
     "title": "Spore Thickets",
     "background_image": "images/rooms/world_2/wilds_thickets.webp",
-    "description": "A dense tangle of glowing vines and thorned thickets. The air is thick with purple spores, and distress signature alpha repeats under the static hiss.",
+    "description": "Purple spores hang over the thickets. Distress signature alpha repeats under the static. Shard-Hound tracks lead east, past scraps from a supply pack.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -14307,7 +14352,7 @@
         "requires_milestones": [
           "ms_w2_beacon_alpha_traced"
         ],
-        "description": "A dense tangle of glowing vines and thorned thickets. Distress signature alpha has been logged and traced toward the hollow."
+        "description": "Distress signature alpha leads south toward the hollow. Shard-Hound tracks lead east, past scraps from a supply pack."
       }
     ]
   },
@@ -14380,6 +14425,9 @@
         "shard_hound"
       ]
     ],
+    "enemy_flavor": {
+      "shard_hound": "The pack has enough Beast Meat for a meal. An Ion Poppers pouch lies by the den."
+    },
     "enemy_instances": [
       {
         "enemy_id": "shard_hound",
@@ -18789,7 +18837,10 @@
       [
         "sentinel_mki"
       ]
-    ]
+    ],
+    "enemy_flavor": {
+      "sentinel_mki": "A neon power core hums through a seam in the Sentinel’s chest. Jax could use it to repair the sign at The Static."
+    }
   },
   {
     "id": "spire_exec_lounge_scale_03",
@@ -20321,7 +20372,7 @@
     "weather": "sparks",
     "title": "Coolant Manifold",
     "background_image": "images/rooms/world_4/foundry_power_core_scale_04.webp",
-    "description": "Blue pipes carry coolant under core pressure, knocking against their clamps along the coolant manifold. Flow drops sharply at a damaged valve. A pressure relief lever is clamped in the open position.",
+    "description": "Blue pipes knock against their clamps along the coolant manifold. A pressure relief lever is wired open. North, across the manifold, a Welder Bot tends a Slag Golem beside a shielded core case.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -24428,7 +24479,7 @@
     "weather": "sparks",
     "title": "Foundry Core Shadow",
     "background_image": "images/rooms/world_4/foundry_power_core_scale_final.webp",
-    "description": "A core shadow falls across the engine clamps in a shape too sharp for the room's lighting. The core shadow and clamp gauge foreshadow the theft that will make the Astra climb. A lead-lined shielded core case is clipped to the reactor frame. An east service gantry circles straight into the Engine Service Ring, and an auxiliary lift returns to the Power Core.",
+    "description": "A core shadow cuts across the engine clamps and clamp gauge. The label on a shielded core case lists Pure Iron and a Focus Matrix. The east gantry leads to the Engine Service Ring. An auxiliary lift returns to the Power Core.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -24457,6 +24508,11 @@
       },
       {
         "name": "shielded core case",
+        "guarded_by": [
+          "slag_golem",
+          "welder_bot"
+        ],
+        "guarded_message": "The Slag Golem and Welder Bot guard the case. Its label lists Pure Iron and a Focus Matrix.",
         "type": "container",
         "state_key": "foundry_power_core_scale_final_cache_opened",
         "items": [
@@ -24480,6 +24536,10 @@
         "welder_bot"
       ]
     ],
+    "enemy_flavor": {
+      "slag_golem": "The Golem raises its fist before a Molten Slam. Its shell opens while it cools.",
+      "welder_bot": "The Welder can repair both machines twice. A damaging hit stops the weld."
+    },
     "enemy_instances": [
       {
         "enemy_id": "slag_golem",

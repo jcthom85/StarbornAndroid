@@ -1585,7 +1585,7 @@
   {
     "id": "mining_pistol",
     "name": "Mining Pistol",
-    "description": "A Dominion phase-cutter sidearm with its factory governor deliberately bypassed. The wider sweep makes quota and destabilizes old phase hardware.",
+    "description": "A Dominion phase-cutter with a worn pistol grip. Nova knows the width of its sweep by the scorch marks on her work gloves.",
     "type": "weapon",
     "value": 45,
     "buy_price": 90,
@@ -1750,7 +1750,7 @@
       "mining keycard"
     ],
     "type": "quest",
-    "description": "A magnetic keychit stamped with Dominion safety chevrons and Zeke's unauthorized substation override. Grants access to the deep mine blast doors.",
+    "description": "A temporary badge from Zeke’s printer. The Dominion stamp looks just as official as the one on the badge Hank turned down.",
     "value": 0,
     "unsellable": true
   },
@@ -1763,21 +1763,23 @@
       "relic"
     ],
     "type": "key_item",
-    "description": "Architect Echo #1. A bifurcated spire of warm, seamless black alloy. It awoke when Nova bypassed the factory governor on her cutter, vibrating with a subsonic frequency that rattles bone.",
+    "description": "Two prongs of warm black alloy. Nova can feel the second beat through her glove.",
     "value": 0,
     "rarity": "mythic",
     "unsellable": true
   },
   {
     "id": "ghost_signal_cell",
-    "name": "Ghost Signal Cell",
+    "name": "Jed’s Chime",
     "aliases": [
       "chime",
       "cell",
-      "signal cell"
+      "signal cell",
+      "Ghost Signal Cell",
+      "Jed's Chime"
     ],
     "type": "key_item",
-    "description": "An antique brass Chime kept by Jed. Launched from Sector 9 twenty years ago, its etched acoustic pins authenticate compatible starship launch telemetry and navigation arrays.",
+    "description": "An old brass chime. Jed pressed it into Nova’s hand and told her to get it to Zeke.",
     "value": 0,
     "rarity": "mythic",
     "unsellable": true
@@ -1825,7 +1827,7 @@
       "nova rations"
     ],
     "type": "consumable",
-    "description": "Vacuum-sealed yeast paste, chewable glucose blocks, and electrolyte pouches. Eat before combat for a three-battle party meal bonus and your serving companion's perk.",
+    "description": "Yeast paste in a foil pouch. The glucose block is the part worth saving. Before combat, the serving companion gives the party a bonus for three battles.",
     "value": 35,
     "buy_price": 70,
     "effect": {

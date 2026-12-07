@@ -170,11 +170,11 @@ Detailed in Section 1 below:
   - **Strong foundation:** Nova's mechanical fluency, Jed's practical care (feeding her, holding the housing, tapping the bench twice with his wrench and passing the lamp in `jed_w1_mq01_workshop_brief_1`), and Zeke's nervous procedural defiance at the booth (`zeke_w1_mq02_override_1..7`) are crisp, distinct, and well-earned.
   - **Supporting cast:** Matriarch Pam, Scrapper (`w1_sq01`), Doc (`w1_sq02`), and Foreman Boggs (`bogs_w1_mq03_review_1..4`) each speak from concrete local stakes.
 - **Reveals & Spoilers:**
-  - **Confirmed Spoiler (`F-02`):** `ghost_signal_cell` in [items.json](../../app/src/main/assets/items.json) names `"Orion's antique brass Chime"` in World 1 (`W01-07`) before the player learns Orion's identity in `W02-02`.
+  - **Resolved (`F-02`).** The inventory calls it Jed’s Chime and describes the handoff. The pod journal and launch console also preserve the mystery of its destination.
   - **Optional Early "Chorus" Mention (`W01-SQ04`):** In `scene_sq04_hack[1]`, the scrubbed rebel terminal displays `"one name: Chorus"`. This works well as an intriguing mystery breadcrumb as long as it remains unexplained until World 2/3.
 - **Guidance & Discovery:**
   - World 1 action feedback and post-completion retirement (`inspect_after_completion: true`) are now clean across `pit_nova_bunk`, `pit_showers`, `workshop_yard`, `workshop_floor`, `workshop_dock`, `medbay_vents`, and `server_hub`.
-  - **Mid-Scene Exit Nuance (`zeke_w1_mq02_override_choice`):** At Zeke's liability spoof prompt, `DialogueSession.choices()` still appends `"Let's leave it there for now."` If tapped, re-talking to Zeke replays the 6-line intro (`zeke_w1_mq02_override_1..6`). Setting a checkpoint milestone on line 5 or marking the choice node non-exiting would avoid repeating the panic buildup.
+  - **Booth revisit.** Leaving the clearance form after Zeke explains the disposal order returns to the open form on the next visit. The badge is issued only when the correct category is submitted.
 - **Lore & Continuity:**
   - The frequency progression is consistent and specific: factory cutter governor at **61 kHz**, Nova's bypass at **84 kHz**, and the Tuning Fork counter-tune at **87 kHz** (`scene_relic_sync[0]`).
   - The sacrificial ground strip on `nova_flux_liner` is established in `w1_mq01_patch_flux_liner` and pays off physically when it burns open during `scene_relic_sync[2]`.

@@ -14,7 +14,7 @@
     "nova": 4
   },
   "partyMemberHp": {
-    "nova": 181
+    "nova": 183
   },
   "activeQuests": [
     "w1_mq03"
@@ -127,7 +127,7 @@
     "mining_pistol": 1,
     "nova_flux_liner": 1,
     "scrap_metal": 2,
-    "ration_pack": 7,
+    "ration_pack": 8,
     "functional_cryo_inductor": 1,
     "medkit": 2,
     "pulse_grenade": 3,

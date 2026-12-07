@@ -617,8 +617,9 @@ class LegalRouteCampaignRunnerTest {
                     beforeTap, testDispatcher.scheduler.currentTime)
                 assertNull(h.explorationVm.uiState.value.fadeOverlay)
                 assertFalse(h.explorationVm.uiState.value.forceBlackScreen)
-                assertTrue(h.explorationVm.uiState.value.narrationPrompt?.message
-                    ?.startsWith("The bunk light coughs on") == true)
+                assertNull("The lit room should be immediately inspectable", h.explorationVm.uiState.value.narrationPrompt)
+                assertTrue("The door panel is available after the light comes on",
+                    h.explorationVm.uiState.value.actions.any { it.name == "door control panel" })
                 assertTrue("West door lock appears with the lit room",
                     "west" in h.explorationVm.uiState.value.blockedDirections)
                 val lit = h.sessionStore.state.value
@@ -2340,7 +2341,7 @@ class LegalRouteCampaignRunnerTest {
             talkToNpc("Jed")
             val separation = requireNotNull(harness.cinematicCoordinator.state.value)
             assertEquals("scene_w1_lift_separation", separation.scene.id)
-            assertFalse("The next objective waits for Zeke's reply",
+            assertFalse("The next objective waits for Nova to answer Zeke",
                 "w1_mq05" in harness.sessionStore.state.value.activeQuests)
             repeat(separation.scene.steps.size) {
                 harness.explorationVm.advanceCinematic()
@@ -3092,10 +3093,27 @@ class LegalRouteCampaignRunnerTest {
             navigateLegalPath("foundry_conveyor_belt")
             if (exportReviewSaves) {
                 harness.exportCombatReviewSave("world_4", 19, "welder_bot")
-                harness.playPublicEncounter("welder_bot")
             }
             performAction("w4_mq18_navigate_conveyors_scene")
             finishDialogue("correct")
+            if (exportReviewSaves) {
+                harness.playPublicEncounter("welder_bot", retreat = true)
+                for (direction in listOf("east", "south")) {
+                    harness.explorationVm.travel(direction)
+                    harness.settle()
+                    assertEquals("The Assembly patrol holds $direction after retreat",
+                        "foundry_conveyor_belt", harness.sessionStore.state.value.roomId)
+                    assertNotNull(harness.explorationVm.uiState.value.blockedPrompt)
+                    harness.explorationVm.dismissBlockedPrompt()
+                    harness.settle()
+                }
+            }
+            harness.playPublicEncounter("welder_bot")
+            if (exportReviewSaves) {
+                val cleared = harness.saveSlot(6)
+                assertEquals(cleared, harness.loadSlot(6))
+                assertTrue(harness.explorationVm.uiState.value.enemies.isEmpty())
+            }
             navigateLegalPath("foundry_conditioning_chamber")
             performAction("w4_mq18_defeat_prototypes")
             navigateLegalPath("foundry_forge_anvil")
@@ -3137,6 +3155,22 @@ class LegalRouteCampaignRunnerTest {
             assertTrue("w4_mq20 active", harness.sessionStore.state.value.activeQuests.contains("w4_mq20"))
 
             // MQ20: Confront Rylos & Titan Walker Boss
+            if (exportReviewSaves) {
+                navigateLegalPath("foundry_power_core_scale_final")
+                val before = harness.inventoryService.snapshot()
+                performAction("shielded core case")
+                assertEquals(before, harness.inventoryService.snapshot())
+                harness.playPublicEncounter("slag_golem")
+                performAction("shielded core case")
+                val recovered = harness.inventoryService.snapshot()
+                for (item in listOf("pure_iron", "focus_matrix")) {
+                    assertEquals((before[item] ?: 0) + 1, recovered[item])
+                }
+                val looted = harness.saveSlot(6)
+                assertEquals(looted, harness.loadSlot(6))
+                assertTrue(harness.explorationVm.uiState.value.actions.none { it.name == "shielded core case" })
+                assertEquals(recovered, harness.inventoryService.snapshot())
+            }
             navigateLegalPath("foundry_forge_control_alcove")
             harness.restAtVisibleStop()
             navigateLegalPath("foundry_titan_dock")
@@ -4263,6 +4297,7 @@ class LegalRouteCampaignRunnerTest {
                     .map { it.combatant.id }
                 publicCombats += "room=$room enemies=$encounterIds seed=$seed damageEvents=${state.log.count { it is com.example.starborn.domain.combat.CombatLogEntry.Damage }} xp=${reward.xp} ap=${reward.ap} credits=${reward.credits} persistedHp=${sessionStore.state.value.partyMemberHp} knockedOut=$knockedOut usedItems=$usedItems"
                 val guaranteedDrop = when (room) {
+                    "foundry_conveyor_belt" -> "wiring_bundle" to 1
                     "sector9_wilds_nest" -> "ion_poppers" to 1
                     "spire_exec_lounge_scale_05" -> "circuit_board" to 1
                     "spire_landing_pad_scale_01" -> "wiring_bundle" to 1
@@ -4302,6 +4337,12 @@ class LegalRouteCampaignRunnerTest {
                 }
                 if (room.startsWith("sector9_")) File("build/reports/world2-authored/$enemyId-$seed-combat.txt").apply {
                     parentFile!!.mkdirs();writeText(state.log.joinToString("\n")+"\nOutcome: ${state.outcome}\n")
+                }
+                if (room == "source_memory_fragments" || room == "source_spire_arena") {
+                    File("build/reports/world6-authored/$enemyId-$seed-combat.txt").apply {
+                        parentFile!!.mkdirs()
+                        writeText(state.log.joinToString("\n") + "\nOutcome: ${state.outcome}\n")
+                    }
                 }
                 explorationVm.onCombatVictory(CombatResultPayload(
                     outcome = CombatResultPayload.Outcome.VICTORY,

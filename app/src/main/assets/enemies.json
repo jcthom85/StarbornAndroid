@@ -1722,8 +1722,8 @@
       "orbital"
     ],
     "abilities": [
-      "ring_designate",
       "ring_guided_pass",
+      "ring_strafe",
       "ring_recover"
     ],
     "flavor": "A remote interceptor slaved to Orbital Compliance.",
@@ -1735,19 +1735,17 @@
         "chance": 0.4
       }
     ],
-    "description": "Marks its missile pass before committing, then reorients. Shock disrupts its guidance.",
+    "description": "Banks into a warned missile pass while its wingmate strafes. Use Shock to break its guidance or Guard the targeted crew member.",
     "portrait": "images/enemies/orbital_fighter_combat.png",
     "authored": {
       "cycle": [
-        "ring_designate",
         "ring_guided_pass",
+        "ring_strafe",
         "ring_recover"
       ],
       "windups": {
-        "ring_guided_pass": "Guidance light fixing a missile pass"
+        "ring_guided_pass": "Fighter banking into a missile pass"
       },
-      "interrupt_on_damage": [],
-      "preferred_target_status": "ring_detention_mark",
       "windup_group": "ring_squad",
       "duplicate_cycle_offset": 1
     },

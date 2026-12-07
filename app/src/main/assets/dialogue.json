@@ -542,6 +542,14 @@
     "condition": "quest_active:w1_mq02,milestone_not_set:ms_w1_mq02_hank_denied,milestone_not_set:ms_w1_mq02_zeke_override,room:checkpoint_booth"
   },
   {
+    "id": "zeke_w1_mq02_resume_form",
+    "speaker": "Zeke",
+    "emote": "worried",
+    "text": "I’ve still got your form open. Come round where you can see the screen.",
+    "condition": "room:checkpoint_booth,quest_active:w1_mq02,milestone:ms_w1_mq02_hank_denied,quest_task_done:w1_mq02:meet_zeke,quest_task_not_done:w1_mq02:spoof_liability_form",
+    "next": "zeke_w1_mq02_override_choice"
+  },
+  {
     "id": "zeke_w1_mq02_override_1",
     "speaker": "Zeke",
     "emote": "surprised",
@@ -584,6 +592,7 @@
     "speaker": "Zeke",
     "emote": "sad",
     "text": "Everything they can reclaim. It's a disposal order. Usually all I see is the badge number.",
+    "trigger": "set_quest_task_done:w1_mq02:meet_zeke",
     "next": "zeke_w1_mq02_override_choice"
   },
   {
@@ -672,6 +681,12 @@
     "emote": "worried",
     "condition": "room:launch_bay,milestone_not_set:ms_w1_warden_defeated",
     "text": "I'm opening the pod controls. My hands keep slipping. Keep him away from this panel, Nova. I'll get us a way out."
+  },
+  {
+    "id": "zeke_w1_pod_ready",
+    "speaker": "Zeke",
+    "condition": "room:launch_pod,milestone:ms_w1_chime_spliced,milestone_not_set:ms_w1_mq05_complete",
+    "text": "I’m strapped in. Whenever you’re ready, Nova."
   },
   {
     "id": "zeke_default_talk",
@@ -767,13 +782,13 @@
   {
     "id": "doc_w1_sq02_turnin_2",
     "speaker": "Nova",
-    "text": "Fans were running backward. I rerouted them and cleared the blockage. You should get clean air now.",
+    "text": "The intake was packed solid. I had to turn the fans around to get at it.",
     "next": "doc_w1_sq02_turnin_3"
   },
   {
     "id": "doc_w1_sq02_turnin_3",
     "speaker": "Doc",
-    "text": "Reversed fans. Somebody signed off on that. I'll keep the patients breathing; you take these corrosive rounds. Make sure you get back here under your own power.",
+    "text": "I can take the masks off now. Here. This mod fits your sidearm. An enforcer left it in my tray.",
     "trigger": "set_quest_task_done:w1_sq02:return_to_doc,give_item:mod_corrosive_rounds,give_xp:90,complete_quest:w1_sq02,set_milestone:ms_w1_sq02_complete"
   },
   {
@@ -792,7 +807,7 @@
   {
     "id": "doc_w1_sq02_intro_3",
     "speaker": "Doc",
-    "text": "They returned it with the box for 'acceptable losses' checked. I have names in those beds. Patch the cracked vent and clear the airflow before I need more empty ones.",
+    "text": "They sent it back marked “acceptable losses.” Get the exhaust out of my ward. Start at the cracked vent.",
     "trigger": "start_quest:w1_sq02,track_quest:w1_sq02,set_milestone:ms_w1_sq02_started"
   },
   {
@@ -872,7 +887,7 @@
   {
     "id": "bogs_w1_mq03_intro_3",
     "speaker": "Foreman Boggs",
-    "text": "Sector 4’s relays are failing, and Thorne’s office froze the whole shift’s pay. Nobody else is going down there while the Warden’s sweep teams are patrolling the shafts. You need a clean work log before your override expires; I need that junction running.",
+    "text": "Thorne froze the whole shift’s pay when the Sector 4 relays went down. Get the junction running and I can put completed work beside your name.",
     "next": "bogs_w1_mq03_intro_4"
   },
   {
@@ -885,7 +900,7 @@
   {
     "id": "bogs_w1_mq03_intro_5",
     "speaker": "Foreman Boggs",
-    "text": "I'm giving you the only thing that buys you another shift: completed work beside your name. The lift west of the lobby is cleared for Sector 4. Restore the junction and trace the failed relays. Come back with something I can put in the report.",
+    "text": "The lift west of the lobby is yours. Trace those relays once the power’s back. Give me something I can put in the report.",
     "trigger": "set_quest_task_done:w1_mq03:talk_to_bogs,player_action:bogs_talked,set_milestone:ms_w1_mq03_bogs_talked,reveal_node:deep_mine,unlock_node:deep_mine"
   },
   {
@@ -935,7 +950,7 @@
     "id": "warden_w1_pre_handoff_2",
     "speaker": "Nova",
     "emote": "angry",
-    "text": "Jed's holding that lift behind me, and you sent a sweep team down the shaft. Open the hatch.",
+    "text": "Those are your people in the shaft. Call them off.",
     "next": "warden_w1_pre_handoff_3"
   },
   {
@@ -956,7 +971,7 @@
     "id": "warden_boss_intro_2",
     "speaker": "Nova",
     "emote": "angry",
-    "text": "Jed stayed behind to hold that lift. You sent guards after him. Open the hatch.",
+    "text": "Jed’s still at the lift. Get your guards out of that shaft.",
     "next": "warden_boss_intro_3"
   },
   {
@@ -969,7 +984,7 @@
     "id": "zeke_w1_mq05_defeat_warden_1",
     "speaker": "Zeke",
     "emote": "surprised",
-    "text": "He’s down. Nova, the security panel’s booting again. Help me with the hatch.",
+    "text": "Nova, a hand? This hatch keeps slipping.",
     "condition": "quest_active:w1_mq05,quest_stage:w1_mq05:launch_pod,quest_task_not_done:w1_mq05:splice_chime,milestone_not_set:ms_w1_zeke_directed_to_pod,room:launch_bay",
     "next": "zeke_w1_mq05_defeat_warden_2"
   },
@@ -977,27 +992,27 @@
     "id": "zeke_w1_mq05_defeat_warden_2",
     "speaker": "Nova",
     "emote": "worried",
-    "text": "Here. I’ve got the hatch. Where do you need the Chime?",
+    "text": "Got it. Watch your fingers.",
     "next": "zeke_w1_mq05_defeat_warden_3"
   },
   {
     "id": "zeke_w1_mq05_defeat_warden_3",
     "speaker": "Zeke",
     "emote": "worried",
-    "text": "Pass me the Chime once you’re in. I’ll seal the hatch behind us.",
+    "text": "Thanks. Climb in. I’ll meet you at the panel.",
     "trigger": "set_milestone:ms_w1_zeke_directed_to_pod"
   },
   {
     "id": "zeke_w1_mq05_chime_missing",
     "speaker": "Zeke",
-    "text": "Jed's Chime fits the console. Check your gear, Nova. I can keep the panel open, but we need it before we try the splice.",
+    "text": "Nova, have you got Jed’s Chime on you? I want to check something.",
     "condition": "quest_active:w1_mq05,quest_stage:w1_mq05:launch_pod,milestone:ms_w1_zeke_directed_to_pod,milestone_not_set:ms_w1_chime_spliced,item_not:ghost_signal_cell,room:launch_pod"
   },
   {
     "id": "zeke_w1_mq05_pod_core_1",
     "speaker": "Zeke",
     "emote": "worried",
-    "text": "There's a matching port under this cover. I can wire the Chime in. After that... I've never launched anything with people in it.",
+    "text": "See the pins on Jed’s Chime? There’s a socket here that might fit. Can I try it?",
     "condition": "quest_active:w1_mq05,quest_stage:w1_mq05:launch_pod,quest_task_not_done:w1_mq05:splice_chime,milestone:ms_w1_zeke_directed_to_pod,item:ghost_signal_cell,room:launch_pod",
     "next": "zeke_w1_mq05_pod_core_2"
   },
@@ -1005,35 +1020,35 @@
     "id": "zeke_w1_mq05_pod_core_2",
     "speaker": "Nova",
     "emote": "worried",
-    "text": "Neither have I. Tell me where it goes. We'll do the next bit together.",
+    "text": "He said to give it to you. Here.",
     "next": "zeke_w1_mq05_pod_core_2a"
   },
   {
     "id": "zeke_w1_mq05_pod_core_2a",
     "speaker": "Zeke",
     "emote": "sad",
-    "text": "[He takes the Chime gently from her palm.] Jed really stayed at that lever... didn't he?",
+    "text": "I’ve got it, Nova. You can let go.",
     "next": "zeke_w1_mq05_pod_core_2b"
   },
   {
     "id": "zeke_w1_mq05_pod_core_2b",
     "speaker": "Nova",
     "emote": "sad",
-    "text": "He told me to get somewhere they can't send us back. Let's make sure he didn't hold that shutter for nothing.",
+    "text": "Give me a second. Okay. Take it.",
     "next": "zeke_w1_mq05_pod_core_3"
   },
   {
     "id": "zeke_w1_mq05_pod_core_3",
     "speaker": "Zeke",
     "emote": "worried",
-    "text": "It took the Chime. Power’s holding. I can get us off the rail. After that, I can’t promise where we’ll land.",
+    "text": "Green light. I’ve sent ore up this rail a hundred times. Feels different from in here.",
     "next": "zeke_w1_mq05_pod_core_4"
   },
   {
     "id": "zeke_w1_mq05_pod_core_4",
     "speaker": "Nova",
     "emote": "confident",
-    "text": "You came with me when staying would've been safer. I'm not leaving you wherever we land. Start the launch sequence.",
+    "text": "Come sit by me. I’ll take the launch switch.",
     "trigger": "player_action:w1_mq05_splice_chime"
   },
   {
@@ -1048,21 +1063,21 @@
   {
     "id": "zeke_w2_crash_2",
     "speaker": "Nova",
-    "text": "Here. Your suit seal is split. Keep it clear of the water until I find a patch.",
+    "text": "Here. Give me your arm. Your suit’s split at the elbow.",
     "next": "zeke_w2_crash_3",
     "emote": "worried"
   },
   {
     "id": "zeke_w2_crash_3",
     "speaker": "Zeke",
-    "text": "Recycler’s running. One thing I can cross off. The pod core… no. We’re walking.",
+    "text": "I had the stick all the way over. You saw that, right?",
     "next": "zeke_w2_crash_4",
     "emote": "sad"
   },
   {
     "id": "zeke_w2_crash_4",
-    "speaker": "Zeke",
-    "text": "I put Jed's Chime on navigation without tracing the pair. That's on me. It's still glowing in the wrecked console—grab it before the water gets in.",
+    "speaker": "Nova",
+    "text": "I saw. Keep your arm up. I can reach Jed’s Chime from this side of the console.",
     "trigger": "set_quest_task_done:w2_mq01:check_on_zeke,recruit:zeke",
     "emote": "worried"
   },
@@ -1075,7 +1090,7 @@
   {
     "id": "zeke_w2_crash_repeat_2",
     "speaker": "Zeke",
-    "text": "Grab the suit repair kit inside the pod and seal that tear with polymer sealant and pressure tape before we follow the glow-water.",
+    "text": "You’ve got the patch. Let’s get inside the pod so it’ll go on dry.",
     "condition": "quest_active:w2_mq01,quest_task_done:w2_mq01:check_on_zeke,quest_task_done:w2_mq01:examine_pod,quest_task_not_done:w2_mq01:stabilize_zeke"
   },
   {
@@ -1361,7 +1376,7 @@
     "id": "w3_sq11_jax_intro",
     "speaker": "Jax",
     "condition": "quest_not_started:w3_sq11,quest_completed:w3_mq11",
-    "text": "The sign’s core is burnt out. An Upper City Sentinel carries the same power core; look in the private booths beyond the Exec Lounge when your route takes you upstairs. Bring one back and we can keep the bar looking open.",
+    "text": "The Static’s sign needs a new core. There’s a Sentinel in the Private Booth, east of Velvet Hall in the Exec Lounge. Its core will fit.",
     "options": [
       {
         "id": "jax_w3_sq11_accept",
@@ -4217,14 +4232,14 @@
     "scripted_only": true,
     "speaker": "Zeke",
     "portrait": "images/npcs/comms_radio.png",
-    "text": "Lift gate's open. Please tell me you're on this side of it. Jed's headed for the manual bypass; he's going to hold it while I bring the car across."
+    "text": "Lift gate’s open. Please tell me you’re on this side of it."
   },
   {
     "id": "w1_comms_lift",
     "scripted_only": true,
     "speaker": "Zeke",
     "portrait": "images/npcs/comms_radio.png",
-    "text": "The car’s here. Watch the gap. Jed’s holding the bypass for us."
+    "text": "The car’s here. Watch the gap."
   },
   {
     "id": "orion_w2_identity",

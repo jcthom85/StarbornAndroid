@@ -59,6 +59,9 @@ object CombatAbilityAudioResolver {
         "gh0st_target_lock" to "skill_target_scan",
         "gh0st_intercept" to "skill_shield_up",
         "gh0st_harden" to "skill_shield_up",
+        // Compliance Fighter
+        "ring_guided_pass" to "skill_plasma_blast",
+        "ring_strafe" to "enemy_attack_gunshot",
         // Ollie
         "slingshot" to "wpn_ollie_slingshot"
     )

@@ -1,5 +1,7 @@
 package com.example.starborn.feature.exploration.ui.tabs
 
+import com.example.starborn.ui.crafting.TinkeringIngredientRows
+
 import com.example.starborn.feature.crafting.tinkeringActionLabel
 import com.example.starborn.feature.crafting.scrapSummary
 import androidx.compose.foundation.BorderStroke
@@ -600,7 +602,9 @@ private fun TinkerRequirements(requirements: List<TinkeringRequirementStatus>) {
                 color = FieldMenuDesign.text,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
             )
-            FlowRow(
+            if (materials.any { it.available < it.required && it.sources.isNotEmpty() }) {
+                TinkeringIngredientRows(materials)
+            } else FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {

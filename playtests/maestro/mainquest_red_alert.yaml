@@ -43,15 +43,15 @@ appId: ${APP_ID}
     timeout: 1000
 - tapOn: "Jed"
 - extendedWaitUntil:
-    visible: ".*Warden.s closing the lift.*"
+    visible: ".*Warden.s dropping the lift brake.*"
     timeout: 10000
 - tapOn: "Dialogue Popup. Tap to continue"
 - extendedWaitUntil:
-    visible: ".*Zeke.s opened a route.*"
+    visible: ".*Zeke opened a route.*"
     timeout: 10000
 - tapOn: "Dialogue Popup. Tap to continue"
 - extendedWaitUntil:
-    visible: ".*Let go of this lever.*brake drops.*"
+    visible: ".*If I let go, the brake slams shut.*"
     timeout: 10000
 - tapOn: "Dialogue Popup. Tap to continue"
 - extendedWaitUntil:
@@ -63,35 +63,23 @@ appId: ${APP_ID}
     timeout: 10000
 - tapOn: "Dialogue Popup. Tap to continue"
 - extendedWaitUntil:
-    visible: ".*I kept fixing your cutter.*"
+    visible: ".*I kept fixing that cutter.*"
     timeout: 10000
 - tapOn: "Dialogue Popup. Tap to continue"
 - extendedWaitUntil:
-    visible: ".*Let me do this much.*"
+    visible: ".*Let me get you this far.*"
     timeout: 10000
 - tapOn: "Dialogue Popup. Tap to continue"
 - extendedWaitUntil:
-    notVisible: "Dialogue Popup"
-    timeout: 10000
-- extendedWaitUntil:
-    visible: "Item acquired: Ghost Signal Cell.*"
+    visible: "Nova. Can you see my light."
     timeout: 15000
-- tapOn: "Item acquired: Ghost Signal Cell.*"
+- tapOn: "Nova. Can you see my light."
 - extendedWaitUntil:
-    notVisible: "Item acquired: Ghost Signal Cell.*"
+    visible: "Yeah. I see it."
     timeout: 10000
+- tapOn: "Yeah. I see it."
 - extendedWaitUntil:
-    visible: "QUEST COMPLETED"
+    visible: "Cargo Lift"
     timeout: 15000
-- assertVisible: "Red Alert"
-- tapOn: "Continue"
-- extendedWaitUntil:
-    visible: "New Quest"
-    timeout: 15000
-- assertVisible: "The Launch"
-- tapOn: "Continue"
-- extendedWaitUntil:
-    notVisible: "New Quest"
-    timeout: 10000
-- assertVisible: "Cargo Lift"
+- assertVisible: "Travel north.*"
 - takeScreenshot: mainquest-red-alert

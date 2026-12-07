@@ -22,6 +22,24 @@ import org.junit.Test
 class WorldOneDiscoverabilityStateTest {
     private val reader = AssetJsonReader(DesktopAssetProvider(), MoshiProvider.instance)
 
+    @Test fun `pod descriptions place Zeke on the correct side of the hatch on either Warden route`() {
+        val rooms = reader.readList<Room>("rooms.json").associateBy { it.id }
+        val defeated = "ms_w1_warden_defeated"
+        val crossed = "ms_w1_mq04_complete"
+        val boarded = "ms_w1_zeke_directed_to_pod"
+        val ready = "ms_w1_chime_spliced"
+        for (milestones in listOf(emptySet(), setOf(defeated), setOf(crossed), setOf(crossed, defeated),
+            setOf(crossed, defeated, boarded), setOf(crossed, defeated, boarded, ready))) {
+            fun prose(room: String) = requireNotNull(resolveRoomDescription(rooms.getValue(room), emptyMap(), milestones, false))
+            val bay = prose("launch_bay")
+            val core = prose("launch_pod")
+            assertEquals(defeated !in milestones, "[npc:The Warden]" in bay)
+            assertEquals(crossed in milestones && boarded !in milestones, "[npc:Zeke]" in bay)
+            assertEquals(boarded in milestones, "[npc:Zeke]" in core)
+            assertEquals(ready in milestones, "green" in core)
+        }
+    }
+
     @Test fun `launch journal distinguishes Zeke handoff from console activation`() {
         val rooms = reader.readList<Room>("rooms.json").associateBy { it.id }
         val tasks = reader.readList<Quest>("quests.json").single { it.id == "w1_mq05" }

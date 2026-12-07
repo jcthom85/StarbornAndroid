@@ -13,23 +13,50 @@ data class CrewEncounterTempo(
 ) {
     init { require(listOf(orbitalFighter, sourceShadow, distortedSentinel, glitchHound).all { it >= 0 }) }
 
-    /** A single lead gets a head start in a normal opening. Follow-up turns use ordinary Speed. */
+    /** One combatant per configured enemy type gets a head start in a normal opening. */
     fun openingAtbFloor(roomId: String?, enemyId: String): Float = if (!lateEncounterPacingEnabled) 0f else when (roomId to enemyId) {
-        "orbital_executive_dock" to "orbital_fighter" -> 0.78f
+        "sector9_canopy" to "stalker_vine" -> 0.94f
+        "sector9_canopy" to "spore_spitter" -> 0.83f
+        "sector9_stream_cave_depths" to "moss_borer" -> 0.85f
+        "spire_landing_pad_roof" to "heavy_mech" -> 0.90f
+        "foundry_conveyor_belt" to "magma_drone" -> 0.90f
+        "foundry_conveyor_belt" to "welder_bot" -> 0.78f
+        "foundry_power_core_scale_final" to "slag_golem" -> 0.90f
+        "foundry_power_core_scale_final" to "welder_bot" -> 0.92f
+        "orbital_executive_dock" to "orbital_fighter" -> 0.90f
         "orbital_grand_concourse" to "customs_screener" -> 0.88f
         "orbital_security_hub" to "compliance_officer" -> 0.86f
         "deep_tear" to "compliance_avatar" -> 0.86f
         "source_zeke_review_loop" to "manager_projection" -> 0.82f
         "source_memory_fragments" to "glitch_hound" -> 0.88f
-        "source_center" to "ascended_vale" -> 0.86f
+        "source_spire_arena" to "nightmare_guard" -> 0.94f
+        "source_spire_arena" to "memory_leak" -> 0.87f
+        "source_center" to "ascended_vale" -> 0.96f
         else -> 0f
     }
 
     fun preparationAtb(roomId: String?, enemyId: String): Float = if (!lateEncounterPacingEnabled) 0f else when (roomId to enemyId) {
+        "sector9_canopy" to "spore_spitter",
+        "sector9_stream_cave_depths" to "moss_borer",
+        "spire_landing_pad_roof" to "heavy_mech" -> 0.42f
+        "foundry_conveyor_belt" to "magma_drone" -> 0.55f
+        "foundry_conveyor_belt" to "welder_bot" -> 0.45f
+        "foundry_power_core_scale_final" to "slag_golem" -> 0.62f
+        "foundry_power_core_scale_final" to "welder_bot" -> 0.35f
+        "orbital_executive_dock" to "orbital_fighter" -> 0.60f
+        "orbital_security_hub" to "compliance_officer" -> 0.58f
+        "source_spire_arena" to "memory_leak" -> 0.42f
         "deep_tear" to "compliance_avatar",
         "source_center" to "ascended_vale" -> 0.35f
         else -> 0f
     }
+
+    fun followUpAtb(roomId: String?, enemyId: String, skillId: String): Float =
+        if (!lateEncounterPacingEnabled) 0f else when (roomId) {
+            "sector9_canopy" -> if (enemyId == "stalker_vine" && skillId == "sector9_shelter") 0.55f else 0f
+            "orbital_security_hub" -> if (enemyId == "compliance_officer" && skillId == "ring_designate") 0.70f else 0f
+            else -> 0f
+        }
 
     fun apply(enemy: Enemy, roomId: String?, prototypeVersion: Int): Enemy {
         val paced = if (lateEncounterPacingEnabled) openingPattern(enemy, roomId) else enemy
@@ -50,6 +77,20 @@ data class CrewEncounterTempo(
     private fun openingPattern(enemy: Enemy, roomId: String?): Enemy {
         val pattern = enemy.authored ?: return enemy
         return when (roomId to enemy.id) {
+            "sector9_stream_cave_depths" to "moss_borer" -> enemy.copy(
+                speed = 13,
+                authored = pattern.copy(cycle = listOf("sector9_exhale", "sector9_exposed_recovery", "gnaw", "sector9_carapace"))
+            )
+            "spire_landing_pad_roof" to "heavy_mech" -> enemy.copy(
+                speed = 16,
+                authored = pattern.copy(cycle = listOf("spire_heat_sweep", "spire_open_vents", "guard_protocol", "spire_recover"))
+            )
+            "foundry_conveyor_belt" to "welder_bot" -> enemy.copy(
+                speed = 17,
+                authored = pattern.copy(cycle = listOf("field_weld", "torch_cut", "torch_cut"))
+            )
+            "foundry_power_core_scale_final" to "welder_bot" -> enemy.copy(speed = 19)
+            "foundry_power_core_scale_final" to "slag_golem" -> enemy.copy(speed = 14)
             "orbital_grand_concourse" to "customs_screener" -> enemy.copy(
                 abilities = enemy.abilities + "ring_detain",
                 authored = pattern.copy(
@@ -59,9 +100,14 @@ data class CrewEncounterTempo(
                     interruptOnDamage = setOf("ring_detain")
                 )
             )
+            "orbital_security_hub" to "compliance_officer" -> enemy.copy(speed = 26)
             "source_memory_fragments" to "glitch_hound" -> enemy.copy(
                 abilities = enemy.abilities + "source_glitch_snap",
                 authored = pattern.copy(cycle = listOf("source_glitch_snap") + pattern.cycle)
+            )
+            "source_center" to "ascended_vale" -> enemy.copy(
+                abilities = enemy.abilities + "source_accuse",
+                authored = pattern.copy(cycle = listOf("source_accuse") + pattern.cycle)
             )
             else -> enemy
         }

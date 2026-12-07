@@ -6,10 +6,6 @@ appId: ${APP_ID}
 - takeScreenshot: fun-opening-identified-nova
 - tapOn: "bunk light"
 - extendedWaitUntil:
-    visible: "The bunk light coughs on.*"
-    timeout: 10000
-- tapOn: ".*The bunk light coughs on.*"
-- extendedWaitUntil:
     visible: ".*door control panel.*"
     timeout: 10000
 - takeScreenshot: fun-opening-suppressed-fault

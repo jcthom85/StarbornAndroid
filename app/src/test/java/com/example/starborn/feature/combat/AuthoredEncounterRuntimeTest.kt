@@ -67,8 +67,21 @@ class AuthoredEncounterRuntimeTest {
         val (normal, _) = create(ids, room)
         try {
             val (lead, wing) = normal.enemyCombatantIds
-            assertEquals(0.78f, normal.atbMeters.value.getValue(lead))
+            assertEquals(0.90f, normal.atbMeters.value.getValue(lead))
             assertTrue(normal.atbMeters.value.getValue(wing) <= 0.6f)
+            until(normal) { normal.combatState!!.authored.preparations.containsKey(lead) }
+            assertEquals("ring_guided_pass", normal.combatState!!.authored.preparations.getValue(lead).skillId)
+            until(normal) {
+                normal.combatState!!.log.filterIsInstance<CombatLogEntry.ActionQueued>()
+                    .any { (it.action as? CombatAction.SkillUse)?.skillId == "ring_guided_pass" }
+            }
+            until(normal) {
+                normal.combatState!!.log.filterIsInstance<CombatLogEntry.ActionQueued>().any { it.actorId == wing }
+            }
+            val wingOpening = normal.combatState!!.log.filterIsInstance<CombatLogEntry.ActionQueued>().first { it.actorId == wing }
+            assertEquals("ring_strafe", (wingOpening.action as CombatAction.SkillUse).skillId)
+            assertFalse(normal.combatState!!.log.filterIsInstance<CombatLogEntry.StatusApplied>()
+                .any { it.statusId == "ring_detention_mark" })
         } finally { normal.close() }
 
         val pending = EncounterDescriptor(ids.map(::EncounterEnemyInstance), isPreemptive = true)
@@ -381,6 +394,10 @@ class AuthoredEncounterRuntimeTest {
                 val result = requireNotNull(vm.combatState)
                 File(evidence, "canopy-$seed-$first.txt").writeText(result.log.joinToString("\n"))
                 assertTrue("seed=$seed first=$first outcome=${result.outcome}", result.outcome is CombatOutcome.Victory)
+                assertTrue("The vine must shelter both plants early enough to affect either target order",
+                    result.log.filterIsInstance<CombatLogEntry.ActionQueued>()
+                        .mapNotNull { it.action as? CombatAction.SkillUse }
+                        .any { it.skillId == "sector9_shelter" && it.targetIds.toSet() == enemies.toSet() })
                 assertEquals((arrival.inventory["stability_gyro_mod"] ?: 0) + 1,
                     store.state.value.inventory["stability_gyro_mod"])
             } finally { vm.close() }

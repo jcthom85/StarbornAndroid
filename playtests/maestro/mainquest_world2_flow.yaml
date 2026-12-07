@@ -39,80 +39,35 @@ appId: ${APP_ID}
 - assertVisible: "Zeke"
 - tapOn: "Zeke"
 - extendedWaitUntil:
-    visible: "Nova? Say something. Anything. I cannot see you through this cracked visor."
+    visible: "Nova. Say something.*through this visor."
     timeout: 15000
 - tapOn: "Dialogue Popup. Tap to continue"
 - extendedWaitUntil:
-    visible: "Here. Keep still. You are bleeding through the suit."
+    visible: "Here. Give me your arm.*"
     timeout: 10000
 - tapOn: "Dialogue Popup. Tap to continue"
 - extendedWaitUntil:
-    visible: "Recycler is running.*"
+    visible: "I had the stick all the way over.*"
     timeout: 10000
 - tapOn: "Dialogue Popup. Tap to continue"
 - extendedWaitUntil:
-    visible: ".*Check the wrecked nav console.*"
+    visible: ".*this side of the console.*"
     timeout: 10000
 - tapOn: "Dialogue Popup. Tap to continue"
 - extendedWaitUntil:
     notVisible: "Dialogue Popup"
     timeout: 10000
-- extendedWaitUntil:
-    visible: "Zeke joined the party."
-    timeout: 10000
-- tapOn: "Event Announcement. Tap to continue"
-- extendedWaitUntil:
-    notVisible: "Zeke joined the party."
-    timeout: 10000
+- runFlow: world1/_shared/drain.yaml
 
-# 2. Examine the navigation console in the wreckage
-- assertVisible: "navigation console"
+# Search the outside console for the Chime and supplies, then seal the suit inside.
 - tapOn: "navigation console"
-- extendedWaitUntil:
-    visible: "ITEM ACQUIRED"
-    timeout: 15000
-- assertVisible: "Ghost Signal Cell"
-- tapOn: "Tap to continue"
-- extendedWaitUntil:
-    visible: "Medkit"
-    timeout: 5000
-- tapOn: "Tap to continue"
-- extendedWaitUntil:
-    visible: "Ration Pack"
-    timeout: 5000
-- tapOn: "Tap to continue"
-- extendedWaitUntil:
-    visible: "Field Rod"
-    timeout: 5000
-- tapOn: "Tap to continue"
-- extendedWaitUntil:
-    visible: "Plain Chime Lure"
-    timeout: 5000
-- tapOn: "Tap to continue"
-- extendedWaitUntil:
-    notVisible: "ITEM ACQUIRED"
-    timeout: 5000
-- extendedWaitUntil:
-    visible: "Continue"
-    timeout: 10000
-- tapOn: "Continue"
-
-# 3. Enter Escape Pod Interior to use emergency medkit on Zeke
-- assertVisible: "Travel north"
-- tapOn: "Travel north"
-- extendedWaitUntil:
-    visible: "Escape Pod Interior"
-    timeout: 15000
-- assertVisible: "(?i)emergency medkit"
-- tapOn: "(?i)emergency medkit"
-- tapOn:
-    text: ".*(Continue|Tap to continue).*"
-    optional: true
-- assertVisible: "Travel south"
-- tapOn: "Travel south"
-- extendedWaitUntil:
-    visible: "Crash Site"
-    timeout: 15000
+- runFlow: world1/_shared/drain.yaml
+- tapOn: "Travel north.*"
+- assertVisible: "Escape Pod Interior"
+- tapOn: "(?i)suit repair kit"
+- runFlow: world1/_shared/drain.yaml
+- tapOn: "Travel south.*"
+- assertVisible: "Crash Site"
 
 # 4. Travel east to Stream Bank (completes w2_mq01 and starts w2_mq02)
 - assertVisible: "Travel east"

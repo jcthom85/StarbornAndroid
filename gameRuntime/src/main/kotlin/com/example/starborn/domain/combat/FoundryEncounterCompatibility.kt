@@ -7,6 +7,7 @@ object FoundryEncounterCompatibility {
         return when (room) {
             // The old mixed patrol was separate from the remaining solo gatekeeper.
             "foundry_waste_intake" -> if (sorted == listOf("magma_drone", "slag_golem")) emptyList() else ids
+            "foundry_conveyor_belt" -> if (sorted == listOf("welder_bot", "welder_bot")) listOf("welder_bot", "magma_drone") else ids
             "foundry_service_airlock" -> if (sorted == listOf("slag_golem")) listOf("quench_mite") else ids
             "foundry_conditioning_chamber" -> if (sorted == listOf("flame_trooper")) listOf("flame_trooper", "magnet_sifter") else ids
             "foundry_power_core" -> if (sorted == listOf("flame_trooper") || sorted == listOf("phantom_prototype")) listOf("flame_trooper", "phantom_prototype") else ids

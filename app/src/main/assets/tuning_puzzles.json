@@ -6,7 +6,7 @@
     "prompt": "Match the repeating cutter pulse before the cold loop overheats.",
     "success_event": "w1_mq03_touch_relic",
     "success_message": "The cutter, suit ground, and operator loop lock into phase.",
-    "failure_hint": "The signals beat against each other and the cold loop climbs. Adjust the sweep, coolant, and ground phase.",
+    "failure_hint": "Match the pulse spacing first. Steady the cold loop, then turn the ground phase until the waves cancel.",
     "audio_cue": "sfx_chime_splice",
     "sliders": [
       {

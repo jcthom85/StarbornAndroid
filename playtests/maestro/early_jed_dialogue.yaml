@@ -20,10 +20,6 @@ appId: ${APP_ID}
     timeout: 90000
 - assertVisible: "bunk light"
 - tapOn: "bunk light"
-- extendedWaitUntil:
-    visible: ".*The bunk light coughs on.*"
-    timeout: 10000
-- tapOn: ".*The bunk light coughs on.*"
 - tapOn: "door control panel"
 - extendedWaitUntil:
     visible: ".*three repair requests.*closed automatically.*"

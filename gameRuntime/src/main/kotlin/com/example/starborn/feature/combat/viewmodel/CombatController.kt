@@ -3056,6 +3056,12 @@ class CombatController(
             if (acted) {
                 if (executed) recordEnemyActionUse(action)
                 concludeActorTurn(enemyId)
+                if (executed && skillUse != null) {
+                    val followUp = crewEncounterTempo.followUpAtb(
+                        encounterRoomId, enemyDefinitions.getValue(enemyId).id, skillUse.skillId
+                    )
+                    boostAtb(enemyId, followUp)
+                }
             } else {
                 removeFromReadyQueue(enemyId)
                 updateActiveActorFromQueue()

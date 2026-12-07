@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -37,7 +38,7 @@ import com.example.starborn.domain.inventory.InventoryService
 import com.example.starborn.domain.inventory.ItemUseController
 import com.example.starborn.domain.model.CookingRecipe
 import com.example.starborn.domain.session.ActiveMealBuff
-import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign as Palette
+import com.example.starborn.ui.crafting.IngredientRequirementRow
 import kotlinx.coroutines.launch
 import kotlin.math.sin
 
@@ -73,7 +74,7 @@ fun CookingStation(
     val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
     val actionHeight = if (largeTouchTargets) 54.dp else 48.dp
-    val panelBorder = if (highContrast) Palette.border else Palette.subtleBorder
+    val colors = if (highContrast) CookingColors.HighContrast else CookingColors.Warm
     var category by rememberSaveable { mutableStateOf("meal") }
     var query by rememberSaveable { mutableStateOf("") }
     var readyOnly by rememberSaveable { mutableStateOf(false) }
@@ -180,24 +181,25 @@ fun CookingStation(
 
     if (showChefs) {
         Dialog(onDismissRequest = { showChefs = false }) {
-            Surface(shape = RoundedCornerShape(16.dp), color = Palette.panel) {
+            Surface(shape = RoundedCornerShape(16.dp), color = colors.panel) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Who’s cooking?", style = MaterialTheme.typography.titleLarge, color = Palette.ember)
+                    Text("Who’s cooking?", style = MaterialTheme.typography.titleLarge, color = colors.ember)
                     chefs.forEach { id ->
                         OutlinedButton(
                             onClick = { crafting.selectChef(id); showChefs = false },
                             modifier = Modifier.fillMaxWidth().heightIn(min = actionHeight),
-                            border = BorderStroke(1.dp, if (id == chef) Palette.ember else panelBorder)
+                            border = BorderStroke(1.dp, if (id == chef) colors.ember else colors.controlBorder),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.text)
                         ) {
                             chefArt(id, Modifier.size(40.dp).testTag("cooking-chef-portrait-$id"))
                             Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                                Text(characterName(id), color = Palette.text)
-                                Text(MealRules.chefDescription(id), color = Palette.ember, style = MaterialTheme.typography.labelMedium)
+                                Text(characterName(id), color = colors.text)
+                                Text(MealRules.chefDescription(id), color = colors.ember, style = MaterialTheme.typography.labelMedium)
                             }
-                            if (id == chef) Text("Selected", color = Palette.ember)
+                            if (id == chef) Text("Selected", color = colors.ember)
                         }
                     }
-                    TextButton(onClick = { showChefs = false }) { Text("Close", color = Palette.ember) }
+                    TextButton(onClick = { showChefs = false }) { Text("Close", color = colors.ember) }
                 }
             }
         }
@@ -206,22 +208,21 @@ fun CookingStation(
     confirming?.let { confirm ->
         AlertDialog(
             onDismissRequest = { confirming = null },
-            containerColor = Palette.panel,
-            titleContentColor = Palette.text,
-            textContentColor = Palette.textMuted,
+            containerColor = colors.panel,
+            titleContentColor = colors.text,
+            textContentColor = colors.muted,
             title = { Text("Replace your active meal?") },
             text = { Text(comparison ?: "Eating now replaces your current Well-Fed bonus.") },
             confirmButton = {
-                TextButton(onClick = { confirming = null; confirm() }) { Text("Replace meal", color = Palette.ember) }
+                TextButton(onClick = { confirming = null; confirm() }) { Text("Replace meal", color = colors.ember) }
             },
-            dismissButton = { TextButton(onClick = { confirming = null }) { Text("Cancel", color = Palette.text) } }
+            dismissButton = { TextButton(onClick = { confirming = null }) { Text("Cancel", color = colors.text) } }
         )
     }
 
     BoxWithConstraints(
         modifier.fillMaxSize().background(
-            if (highContrast) Brush.verticalGradient(listOf(Color.Black, Color.Black))
-            else Brush.verticalGradient(listOf(Color(0xFF24170F), Palette.shell, Palette.shell))
+            Brush.verticalGradient(listOf(colors.backgroundTop, colors.background))
         )
     ) {
         val wide = desktop && maxWidth >= 900.dp
@@ -265,14 +266,19 @@ fun CookingStation(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { if (wide) onBack() else back() }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack,
-                        if (compactDetail && !wide) "Back to dishes" else "Back to exploration", tint = Palette.text)
+                        if (compactDetail && !wide) "Back to dishes" else "Back to exploration", tint = colors.text)
                 }
-                Text(source ?: "Cooking", color = Palette.ember, style = MaterialTheme.typography.headlineSmall,
+                Text(source ?: "Cooking", color = colors.ember, style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 if (category == "meal" && chef != null) {
-                    OutlinedButton(onClick = { showChefs = true }, modifier = Modifier.heightIn(min = actionHeight)) {
+                    OutlinedButton(
+                        onClick = { showChefs = true },
+                        modifier = Modifier.heightIn(min = actionHeight),
+                        border = BorderStroke(1.dp, colors.controlBorder),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.text)
+                    ) {
                         chefArt(chef, Modifier.size(28.dp).testTag("cooking-chef-portrait-$chef"))
-                        Text("Chef · ${characterName(chef)}", color = Palette.text)
+                        Text("Chef · ${characterName(chef)}", color = colors.text)
                     }
                 }
             }
@@ -282,7 +288,7 @@ fun CookingStation(
                     if (meal == null) "Eat before battle for a party bonus."
                     else "${meal.recipeName} · ${battleCount(meal.remainingEncounters)} left",
                     modifier = Modifier.padding(horizontal = 8.dp),
-                    color = Palette.textMuted, style = MaterialTheme.typography.bodyMedium
+                    color = colors.muted, style = MaterialTheme.typography.bodyMedium
                 )
             }
             Row(
@@ -295,24 +301,28 @@ fun CookingStation(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(category == "meal", { changeCategory("meal") }, { Text("Meals") },
-                                modifier = Modifier.heightIn(min = actionHeight), colors = cookingChipColors())
-                            FilterChip(category == "snack", { changeCategory("snack") }, { Text("Combat Snacks") },
-                                modifier = Modifier.heightIn(min = actionHeight), colors = cookingChipColors())
+                            CookingChip(category == "meal", { changeCategory("meal") }, { Text("Meals") },
+                                modifier = Modifier.heightIn(min = actionHeight), colors = colors)
+                            CookingChip(category == "snack", { changeCategory("snack") }, { Text("Combat Snacks") },
+                                modifier = Modifier.heightIn(min = actionHeight), colors = colors)
                         }
                         if (category == "snack") {
-                            Text("Equip once. Reuse the ability in combat.", color = Palette.textMuted, style = MaterialTheme.typography.bodySmall)
+                            Text("Equip once. Reuse the ability in combat.", color = colors.muted, style = MaterialTheme.typography.bodySmall)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(query, { query = it }, Modifier.weight(1f)
                                 .onFocusChanged { searchFocused = it.hasFocus },
                                 singleLine = true, label = { Text("Find a dish") },
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = Palette.text, unfocusedTextColor = Palette.text,
-                                    focusedLabelColor = Palette.ember, unfocusedLabelColor = Palette.textMuted
+                                    focusedTextColor = colors.text, unfocusedTextColor = colors.text,
+                                    focusedLabelColor = colors.ember, unfocusedLabelColor = colors.muted,
+                                    focusedBorderColor = colors.ember, unfocusedBorderColor = colors.controlBorder,
+                                    focusedContainerColor = colors.panel, unfocusedContainerColor = colors.panel,
+                                    cursorColor = colors.ember,
+                                    selectionColors = TextSelectionColors(colors.ember, colors.selected)
                                 ))
-                            FilterChip(readyOnly, { readyOnly = !readyOnly }, { Text("Ready") },
-                                modifier = Modifier.heightIn(min = actionHeight), colors = cookingChipColors())
+                            CookingChip(readyOnly, { readyOnly = !readyOnly }, { Text("Ready") },
+                                modifier = Modifier.heightIn(min = actionHeight), colors = colors)
                         }
                         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("cooking-recipes"),
                             verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -323,7 +333,7 @@ fun CookingStation(
                                         readyOnly -> "Nothing ready yet. Clear the Ready filter to browse your dishes."
                                         else -> "Discover combat snacks as you visit cookfires."
                                     },
-                                    color = Palette.textMuted, modifier = Modifier.padding(10.dp)
+                                    color = colors.muted, modifier = Modifier.padding(10.dp)
                                 )
                             }
                             items(dishes, key = { it.result }) { dish ->
@@ -333,21 +343,21 @@ fun CookingStation(
                                 Surface(
                                     onClick = { select(dish, !wide); if (desktop) focus.requestFocus() },
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (active) Palette.cookingActionFill else Palette.panel,
-                                    border = BorderStroke(1.dp, if (active) Palette.ember else panelBorder),
+                                    color = if (active) colors.selected else colors.panel,
+                                    border = BorderStroke(1.dp, if (active) colors.ember else colors.border),
                                     modifier = Modifier.fillMaxWidth().testTag("cooking-select-${dish.result}")
                                 ) {
                                     Row(Modifier.padding(8.dp).heightIn(min = actionHeight), verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                         itemArt(dish.result, Modifier.size(52.dp))
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                            Text(dish.title, color = Palette.text, fontWeight = FontWeight.Bold)
+                                            Text(dish.title, color = colors.text, fontWeight = FontWeight.Bold)
                                             Text(cookingDishBenefit(inventory.itemDetail(dish.result), dish.category),
-                                                color = Palette.textMuted, style = MaterialTheme.typography.bodySmall)
+                                                color = colors.muted, style = MaterialTheme.typography.bodySmall)
                                         }
                                         Text(
                                             if (owned) "Owned" else if (ready) "Ready" else "Missing",
-                                            color = if (ready) Palette.mint else Palette.textMuted,
+                                            color = if (ready) colors.ready else colors.muted,
                                             style = MaterialTheme.typography.labelMedium,
                                             modifier = Modifier.padding(end = 4.dp)
                                         )
@@ -363,7 +373,7 @@ fun CookingStation(
                             val recipe = recipeFor(dish)
                             val batch = batchFor(dish)
                             CookingDishPane(
-                                dish, recipe, batch, crafting, inventory, actionHeight, panelBorder,
+                                dish, recipe, batch, crafting, inventory, actionHeight, colors,
                                 preparing, plated?.takeIf { it.itemId == dish.result }, servingNumber, error, itemArt,
                                 modifier = Modifier.weight(1f).fillMaxHeight()
                                     .testTag(if (wide) "cooking-recipe-details" else "cooking-compact-detail"),
@@ -374,7 +384,7 @@ fun CookingStation(
                                 onDismissResult = { plated = null; error = null }
                             )
                         }
-                    } ?: Text("Choose a known dish.", color = Palette.textMuted, modifier = Modifier.weight(1f))
+                    } ?: Text("Choose a known dish.", color = colors.muted, modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -390,7 +400,7 @@ private fun CookingDishPane(
     crafting: CraftingService,
     inventory: InventoryService,
     actionHeight: androidx.compose.ui.unit.Dp,
-    border: Color,
+    colors: CookingColors,
     preparing: Boolean,
     plated: PlatedDish?,
     servingNumber: Int,
@@ -405,95 +415,115 @@ private fun CookingDishPane(
     onDismissResult: () -> Unit
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    var expandedIngredient by rememberSaveable(recipe.id) { mutableStateOf<String?>(null) }
     val snack = dish.category == "snack"
     val ready = crafting.canCook(recipe, batch)
+    val canCook = ready && !preparing
     val owned = snack && inventory.hasItem(dish.result)
     val portions = recipe.resultQuantity * batch
-    Surface(modifier, shape = RoundedCornerShape(16.dp), color = Palette.panel, border = BorderStroke(1.dp, border)) {
+    Surface(modifier, shape = RoundedCornerShape(16.dp), color = colors.panel, border = BorderStroke(1.dp, colors.border)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    itemArt(dish.result, Modifier.size(88.dp).testTag("cooking-detail-icon-${dish.result}"))
+                    Box(
+                        Modifier.size(88.dp).background(Brush.radialGradient(listOf(colors.glow, Color.Transparent))),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        itemArt(dish.result, Modifier.fillMaxSize().testTag("cooking-detail-icon-${dish.result}"))
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(dish.title, color = Palette.text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text(cookingDishBenefit(inventory.itemDetail(dish.result), dish.category), color = Palette.ember)
+                        Text(dish.title, color = colors.text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(cookingDishBenefit(inventory.itemDetail(dish.result), dish.category), color = colors.ember)
                         Text(if (snack) "Reusable combat ability" else "Eat for a ${MealRules.BATTLES}-battle party bonus",
-                            color = Palette.textMuted, style = MaterialTheme.typography.bodySmall)
+                            color = colors.muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 if (dish.recipes.size > 1) {
-                    Text("Choose ingredients", color = Palette.text, style = MaterialTheme.typography.titleSmall)
+                    Text("Choose ingredients", color = colors.text, style = MaterialTheme.typography.titleSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         dish.recipes.forEach { option ->
                             val label = dish.ingredientOptionLabel(option, inventory::itemDisplayName)
                             val optionReady = crafting.canCook(option, batch)
-                            FilterChip(
+                            CookingChip(
                                 selected = recipe.id == option.id,
                                 onClick = { onRecipe(option.id) },
                                 label = { Text(if (optionReady) "$label ✓" else label) },
                                 modifier = Modifier.heightIn(min = actionHeight).testTag("cooking-option-${option.id}"),
-                                colors = cookingChipColors()
+                                colors = colors
                             )
                         }
                     }
                 }
-                Text("Ingredients", color = Palette.text, style = MaterialTheme.typography.titleSmall)
+                Text("Ingredients", color = colors.text, style = MaterialTheme.typography.titleSmall)
                 recipe.ingredients.forEach { (id, quantity) ->
                     val have = crafting.availableForCraft(id)
                     val need = quantity * batch
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        itemArt(id, Modifier.size(30.dp).testTag("cooking-ingredient-icon-$id"))
-                        Text(inventory.itemDisplayName(id), Modifier.weight(1f), color = Palette.text)
-                        Text("$have / $need", color = if (have < need) Palette.coral else Palette.mint)
+                    key(id) {
+                        IngredientRequirementRow(
+                            label = inventory.itemDisplayName(id),
+                            available = have,
+                            required = need,
+                            sources = if (have < need) crafting.knownIngredientSources(id) else emptyList(),
+                            expanded = expandedIngredient == id,
+                            onToggle = { expandedIngredient = id.takeUnless { expandedIngredient == it } },
+                            accent = colors.ember,
+                            colors = colors.ingredients,
+                            art = { itemArt(id, Modifier.size(30.dp).testTag("cooking-ingredient-icon-$id")) }
+                        )
                     }
                 }
                 if (!snack) {
                     Text("Batches · $portions ${if (portions == 1) "portion" else "portions"}",
-                        color = Palette.text, style = MaterialTheme.typography.titleSmall)
+                        color = colors.text, style = MaterialTheme.typography.titleSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         (1..5).forEach { amount ->
-                            FilterChip(batch == amount, { onBatch(amount) }, { Text("×$amount") },
-                                modifier = Modifier.heightIn(min = actionHeight), colors = cookingChipColors())
+                            CookingChip(batch == amount, { onBatch(amount) }, { Text("×$amount") },
+                                modifier = Modifier.heightIn(min = actionHeight), colors = colors)
                         }
                     }
                 }
                 TextButton(onClick = { expanded = !expanded }) {
-                    Text(if (expanded) "Hide details" else "Recipe details", color = Palette.ember)
+                    Text(if (expanded) "Hide details" else "Recipe details", color = colors.ember)
                 }
                 if (expanded) {
-                    recipe.description?.let { Text(it, color = Palette.textMuted) }
-                    Text(crafting.mealEffects(recipe), color = Palette.text, style = MaterialTheme.typography.bodySmall)
+                    recipe.description?.let { Text(it, color = colors.muted) }
+                    Text(crafting.mealEffects(recipe), color = colors.text, style = MaterialTheme.typography.bodySmall)
                     if (!snack) {
-                        crafting.mealComparison(recipe)?.let { Text(it, color = Palette.textMuted, style = MaterialTheme.typography.bodySmall) }
+                        crafting.mealComparison(recipe)?.let { Text(it, color = colors.muted, style = MaterialTheme.typography.bodySmall) }
                         Text("Bonus portion chance · ${crafting.masterworkPercent()}% per batch",
-                            color = Palette.textMuted, style = MaterialTheme.typography.bodySmall)
+                            color = colors.muted, style = MaterialTheme.typography.bodySmall)
                         Text(
                             if (crafting.isSeasonedGalleyUnlocked()) "Seasoned Galley"
                             else "Seasoned Galley · ${crafting.discoveredHearthCount()}/${CraftingService.SEASONED_GALLEY_HEARTHS} hearths",
-                            color = Palette.textMuted, style = MaterialTheme.typography.bodySmall
+                            color = colors.muted, style = MaterialTheme.typography.bodySmall
                         )
                     }
                     crafting.sharedIngredientNotes(recipe).forEach {
-                        Text(it, color = Palette.textMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(it, color = colors.muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
             if (plated != null) {
-                key(servingNumber) { CookingPlate(plated, itemArt, onDismissResult) }
+                key(servingNumber) { CookingPlate(plated, colors, itemArt, onDismissResult) }
             }
-            if (error != null) Text(error, color = Palette.coral, style = MaterialTheme.typography.bodySmall)
+            if (error != null) Text(error, color = colors.missing, style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    onCook, enabled = ready && !preparing, modifier = Modifier.heightIn(min = actionHeight).testTag("cook-${recipe.id}"),
-                    colors = ButtonDefaults.buttonColors(containerColor = Palette.ember, contentColor = Palette.shell)
+                    onCook, enabled = canCook, modifier = Modifier.heightIn(min = actionHeight).testTag("cook-${recipe.id}"),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.action, contentColor = colors.actionText,
+                        disabledContainerColor = colors.disabled, disabledContentColor = colors.disabledText
+                    )
                 ) {
                     Text(if (owned) "Already owned" else if (snack) "Make snack" else "Cook ×$portions")
                 }
-                if (!snack && allowEating) OutlinedButton(onCookAndEat, enabled = ready && !preparing,
-                    modifier = Modifier.heightIn(min = actionHeight), border = BorderStroke(1.dp, if (ready) Palette.ember else border)) {
-                    Text("Cook & eat", color = if (ready) Palette.text else Palette.textMuted)
+                if (!snack && allowEating) OutlinedButton(
+                    onCookAndEat, enabled = canCook, modifier = Modifier.heightIn(min = actionHeight),
+                    border = BorderStroke(1.dp, if (canCook) colors.controlBorder else colors.border),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.text, disabledContentColor = colors.disabledText)
+                ) {
+                    Text("Cook & eat")
                 }
             }
         }
@@ -503,13 +533,14 @@ private fun CookingDishPane(
 @Composable
 private fun CookingPlate(
     dish: PlatedDish,
+    colors: CookingColors,
     itemArt: @Composable (String, Modifier) -> Unit,
     onDismiss: () -> Unit
 ) {
     val steam = remember { Animatable(0f) }
     LaunchedEffect(steam) { steam.animateTo(1f, tween(1100)) }
-    Surface(shape = RoundedCornerShape(12.dp), color = Palette.cookingActionFill,
-        border = BorderStroke(1.dp, Palette.ember), modifier = Modifier.fillMaxWidth().testTag("cooking-result")) {
+    Surface(shape = RoundedCornerShape(12.dp), color = colors.selected,
+        border = BorderStroke(1.dp, colors.ember), modifier = Modifier.fillMaxWidth().testTag("cooking-result")) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(72.dp), contentAlignment = Alignment.BottomCenter) {
@@ -524,36 +555,53 @@ private fun CookingPlate(
                             moveTo(x, y + size.height * 0.17f)
                             cubicTo(x + sway, y + size.height * 0.12f, x - sway, y + size.height * 0.04f, x, y)
                         }
-                        drawPath(path, Palette.ember.copy(alpha = (1f - elapsed) * 0.5f),
+                        drawPath(path, colors.ember.copy(alpha = (1f - elapsed) * 0.5f),
                             style = Stroke(width = 1.2.dp.toPx()))
                     }
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 val quantity = dish.packed + if (dish.served) 1 else 0
-                Text("${dish.title} ×$quantity", color = Palette.text, fontWeight = FontWeight.Bold)
+                Text("${dish.title} ×$quantity", color = colors.text, fontWeight = FontWeight.Bold)
                 val detail = when {
                     dish.snack -> "Equip in a Snack slot"
                     !dish.served -> "Packed for later"
                     dish.packed > 0 -> "1 served · ${dish.packed} packed"
                     else -> "Served to the party"
                 }
-                Text(detail, color = Palette.text, style = MaterialTheme.typography.bodySmall)
+                Text(detail, color = colors.text, style = MaterialTheme.typography.bodySmall)
                 dish.meal?.let {
                     Text("${MealRules.summary(it)} · ${battleCount(it.remainingEncounters)}",
-                        color = Palette.ember, style = MaterialTheme.typography.labelMedium)
+                        color = colors.ember, style = MaterialTheme.typography.labelMedium)
                 }
             }
-            TextButton(onClick = onDismiss) { Text("Done", color = Palette.ember) }
+            TextButton(onClick = onDismiss) { Text("Done", color = colors.ember) }
         }
     }
 }
 
 @Composable
-private fun cookingChipColors() = FilterChipDefaults.filterChipColors(
-    labelColor = Palette.textMuted,
-    selectedLabelColor = Palette.text,
-    selectedContainerColor = Palette.cookingActionFill
-)
+private fun CookingChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier,
+    colors: CookingColors
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = label,
+        modifier = modifier,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = colors.panel, labelColor = colors.muted,
+            selectedContainerColor = colors.selected, selectedLabelColor = colors.text
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true, selected = selected,
+            borderColor = colors.controlBorder, selectedBorderColor = colors.ember
+        )
+    )
+}
 
 private fun battleCount(count: Int): String = "$count ${if (count == 1) "battle" else "battles"}"

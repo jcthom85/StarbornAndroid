@@ -60,6 +60,7 @@ fun CombatTransitionOverlay(
     mainText: String = "HOSTILE CONTACT",
     subText: String = "",
     holdUntilReady: Boolean = false,
+    isAmbush: Boolean = false,
     onFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -357,6 +358,11 @@ fun CombatTransitionOverlay(
                         strokeWidth = edgeW
                     )
                 }
+            }
+            if (isAmbush && mode == TransitionMode.ENTER && !suppressFlashes) {
+                val rise = (t / 0.07f).coerceIn(0f, 1f)
+                val fade = (1f - (t - 0.07f) / 0.20f).coerceIn(0f, 1f)
+                drawRect(Color(0xFFDC2626).copy(alpha = 0.40f * rise * fade))
             }
         }
 

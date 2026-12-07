@@ -8,43 +8,43 @@
   "limitations": "Earned completionist route, fixed seed 17 and fixed combat policy; authored puzzle answers and accelerated presentation. Not UI or balance acceptance.",
   "sources": {
     "audio_bindings.json": "d60dfe6f3beb8bf037623498dcb835505d32810979c7856e2469c99d433b4d29",
-    "audio_catalog.json": "0b50538f344e5ef54b0b693f5c57f9cef4eb51373f8b450a6190626d87668a79",
+    "audio_catalog.json": "f9ad26997f47232cf17c3bcc25b8333e9b23be0ad38f17767b00b638b323551b",
     "autosave.json": "4ff62b24a5fcad6db4c8ca88f50caae5165141e926937d8db608e217a2c20959",
     "characters.json": "f0eb93eeb29b032bd141df33ab930156d4eecdf79ea4ce5cd75860cef25f00f7",
-    "cinematics.json": "e653c8986eaaa79faaa1fbd5cbc4971500d448a9640e1a608d5f3fb365300e06",
-    "dialogue.json": "06f8aecae9bea1b87bad71e38c8fbb0f583e80bcec96f6e60b8d3c5b8f0025cd",
+    "cinematics.json": "151fcca9b6b60f2aac5a0024ee7d7268b1cf7a2888c1d0e6f569fcceb0c17bbe",
+    "dialogue.json": "12f51b004f7e1fea08a7551328fb4f54f502dca2b6e767f914b2649004b47896",
     "dialogue_voice_profiles.json": "ea718ebb5bfb560dfb2c2e9a4b913934b214dbdc2a76a1b63eef1f650f50dff0",
-    "enemies.json": "2a991423ba9bcc9570ca5c7649c68466c3647e6297968b472c381c6ac1a718dd",
+    "enemies.json": "f6aa33e7816bd9aa41e6b01a89c230998636c9dfbd0cf558f8b58acce7bfd88a",
     "enemy_movement.json": "22a973f191fcccde4c32db38e26c7e27a9cc0e2a3722bdec62aaf9401acb4c11",
     "environmental_effects.json": "d98572e3c924ebe16565c852451658a3041a6077f7aacb3d1e15c985cc521209",
-    "events.json": "6e90b828b2fdb9c66b3af8fd97313cb2a1aa65c794587e21334cc18f84b17fe1",
+    "events.json": "fd4c89b136f34ff1ad925af02085c943601bb7500a1e9b457d023e18841d5323",
     "hub_node_descriptions.json": "6738faab04f4d41df8509f5d61c6ba4ca77cc3d6a4db94d6713fff2ed1102050",
     "hub_node_locked_previews.json": "215436cfd45066539a62ea9aab14774d3e4938afbf1e9c4c77890f7c2507c4e6",
     "hub_nodes.json": "be2f434be21278ba0a54e9f484e937ee37eb66857b1bbaa6af586f369ca9753a",
     "hubs.json": "334ceda4a513e903bf877f402c136ea7a1843754a00e6980d9b478cdd9f11569",
-    "items.json": "ecb08344451fbd14fe4555d4fa7ee2c9c7df4466c73f8cc3a0d91953ed261a6f",
+    "items.json": "6a7cde347bf55e81a4a1144bb77baffebb6b094a7c4cd23d196a5c023d910dad",
     "leveling_data.json": "e597e423c9ebb03c3a61f65e4d333cb01c8e9d7638833ac31837419e77f0cc43",
-    "milestones.json": "111bb26afaa4309bf296ecea7b42f9d9b64b914d9783cb2cad25fbe032735244",
+    "milestones.json": "71ce2e6a5139b6df8e6ab3ec3f70e47a648fd4a5b5e244610f76da331e3e0e67",
     "node_transitions.json": "4febeabcf8ee4663c2af903935d00e817c060bf948735382647e550182d4f6f6",
     "npcs.json": "648cfb991470d536ae0128676898dcf15b7de4d79d0efd3fc95d9ab288a5fa36",
     "progression.json": "3e28a9a09fb3f9d0788eceb6825dcb4f51187ed0f1fc3346b02d05c1b04cc59b",
-    "quests.json": "7e135f58a17557d665b5efb58f90b7cbf0df826e10fae6bdeb9b244827c96c0e",
+    "quests.json": "c2481b1521a304271b21731f565dc59c5e6f7f5228e2fdce54067101a4e49769",
     "quests_base.json": "c0ce82a40dbf9b4b2f209cdf59a7773877ea79a81ac63d342a87d673ee56eb81",
-    "recipes_cooking.json": "61e0c14c947975ac565de8ee6ee357759e371a5c5a34257a7979a905b3bcc871",
-    "recipes_fishing.json": "a79f520da1d74c73818f387bbd7e2c4433bb37ca7fe2b73b6d596e5c1bd8568d",
-    "recipes_tinkering.json": "7976ea4f344778a675c3219aebccf6aae6787a6aaeb76b8d5f87a263ca77b4b9",
-    "rooms.json": "053d121b5c5ac49b974f6ceaa0ac0f50b46f10ce0fed70a025fe9f87ae905911",
+    "recipes_cooking.json": "28eefc34571cbec157a6a63408cdf401f36c4d146c270f9783de4d45c606a2d9",
+    "recipes_fishing.json": "7a6bee2027c23e7ceea9abc1a7b44e13b427e6abb8a94d371711a7a18f866861",
+    "recipes_tinkering.json": "bcf21dd00a215a6ea24b6cf92b625987db5ea26afdb63892f55ede56fca4e81a",
+    "rooms.json": "a7598206d7ca12e01e8199e978bb05312166838d8543b43dbe91d2dc9d73fd10",
     "save1.json": "624357fa23165a92327567932acd397cf3c9ee7bad72699a95030564021cc3a3",
     "save2.json": "36b96e8740be355a8d3dc9429073863822de076637c98bc822c4bd5df5fa370c",
     "save3.json": "905eca9107f36c6ea9881d79c0fe62774adad927c428fcc5d23da6c627668e72",
     "sfx.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
     "sfx_meta.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
-    "shops.json": "5bf1b0b210be3c53055a10b1ee23d6802beb5b654e3182fff4e10106b93c585e",
-    "skills.json": "584a2f7e87d5d5afccc12ce3b7e60f9bac3efdcdd4167f3b25bfa8480512eb60",
-    "statuses.json": "4285f482ab493ded2a02ccccc153d4ca3d981535df1a5add67d8e10f1ffb58e0",
+    "shops.json": "0be6733123bb6b0a707cfa9692b0501b5e9225e1f8f026e60896ecbeed85a61b",
+    "skills.json": "3593489cc0e308e022e6e104ac1af7f009263a7e8185d99312708221889eaf8c",
+    "statuses.json": "3632bcd0680535c8c0b41df1114642060f9cebd5a723efde7685f2fc3b4d59f2",
     "theme_styles.json": "2c72dedc17096ecb69faeeae1898bc6b3d8a789589efe28665393d2a7e372e30",
     "themes.json": "a7d8c88b4589f9394253fe56ce21e0fb4eab3935cdc311075c2467648430d7a7",
-    "tuning_puzzles.json": "eeb9b084cd1c777bc2ae71e437a7fe992864c8463ee0771f750a84b41998e10d",
+    "tuning_puzzles.json": "3985ac6d1691c9aa614e854ad6683cb1390f5be3dca4eb7e82b210d878ac55ab",
     "tutorial_scripts.json": "1f696211d74f3019b7538bb53d0beee386d226f9ea8e9c0da38a662678b2b1b6",
     "worlds.json": "71bcfb0710f6f306fa131cb21998e82def11aa0e53fe11041775592fbea84af5"
   },
@@ -57,17 +57,17 @@
     "w1_mq03": {
       "file": "world1_w1_mq03.json",
       "roomId": "checkpoint_booth",
-      "sha256": "fd3a51c78ac5b996764a0d6522eb5013ddddc1c0601d87172be3f68ed35a21f2"
+      "sha256": "cf6d34265c0c3ac13d9c0001f3b721c7c8320d2b0dccb996298c130c202c26c0"
     },
     "w1_mq04": {
       "file": "world1_w1_mq04.json",
       "roomId": "echo_heart",
-      "sha256": "63c5788dcc4adbbebab747fa693db056e30a8f31e426cd2fbafc0ff847a2a1ae"
+      "sha256": "2a2a011e2c36e7ea21c87f49e359b089f5cdac5547edc7ea91882e7d8406c527"
     },
     "w1_mq05": {
       "file": "world1_w1_mq05.json",
       "roomId": "launch_lift",
-      "sha256": "1c716e07a0e6ed12f3efaba617a5aa0a5a04442ec88d85ef6b3f8f6b59ae7040"
+      "sha256": "076ded3beee7e7e17812fb906a1675102874b65d8ab0f1786a14bb9b44051302"
     },
     "w1_sq01": {
       "file": "world1_w1_sq01.json",
@@ -82,22 +82,22 @@
     "w1_sq03": {
       "file": "world1_w1_sq03.json",
       "roomId": "admin_lobby",
-      "sha256": "db2e164b8b32ab0cfa94140ec2e6d0b51fbbcb2075915bd93a1852b949570953"
+      "sha256": "ffe7747bb4545e89e06032582ae74005a40fa56ae9ad279f3a70451c20067e86"
     },
     "w1_sq04": {
       "file": "world1_w1_sq04.json",
       "roomId": "server_hub",
-      "sha256": "3a3f57882a2dc2ac3e2b300b7982b686a1783b52583b5336b933446fc748cbb3"
+      "sha256": "650cd7bc8727721432e5522ae0e7fd36184ac84a5f2cf890f9cd00ff853a67c8"
     },
     "w1_sq05": {
       "file": "world1_w1_sq05.json",
       "roomId": "mine_shunt",
-      "sha256": "672bf9c3467c89df221b68a619393125f0aeefcca81b9bdde537d8b521857caf"
+      "sha256": "25973e1ca4c5c505bc3d5141675b6a1e10eecf2ba416c2de2a374c2f3dbeb5ee"
     },
     "w1_minecart_puzzle": {
       "file": "world1_w1_minecart_puzzle.json",
       "roomId": "mine_junction",
-      "sha256": "e2f9f7a2e0ee42dad6f50735b4d7a7fa80a53ad507c9021c3fca02c1b806589d"
+      "sha256": "03082c75068b740291f74696a75e320130053661fef4fac3f40ee8b95ce6acff"
     }
   }
 }

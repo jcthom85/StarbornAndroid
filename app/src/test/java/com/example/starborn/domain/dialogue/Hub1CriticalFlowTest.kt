@@ -507,10 +507,14 @@ class Hub1CriticalFlowTest {
         val zeke = harness.dialogue.startDialogue("Zeke")
         assertEquals("zeke_w1_mq02_override_1", zeke?.current()?.id)
         assertNotNull(zeke)
-        val zekeSession = zeke!!
+        var zekeSession = zeke!!
         while (zekeSession.current()?.id != "zeke_w1_mq02_override_choice") {
             zekeSession.advance()
         }
+        zekeSession.choose("__response_leave")
+        zekeSession = requireNotNull(harness.dialogue.startDialogue("Zeke"))
+        assertEquals("zeke_w1_mq02_resume_form", zekeSession.current()?.id)
+        zekeSession.advance()
         assertTrue(zekeSession.choices().any { it.id == "zeke_w1_mq02_choose_grid_instability" })
         zekeSession.choose("zeke_w1_mq02_choose_operator_error")
         assertEquals("zeke_w1_mq02_override_wrong_operator", zekeSession.current()?.id)

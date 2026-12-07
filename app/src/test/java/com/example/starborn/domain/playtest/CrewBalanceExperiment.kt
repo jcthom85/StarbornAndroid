@@ -76,7 +76,9 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
         authoredScene("middle", "deep_tear"),
         Scene("late", "source_zeke_review_loop", listOf("manager_projection")),
         authoredScene("late", "source_memory_fragments"),
-        Scene("late", "source_center", listOf("ascended_vale"))
+        Scene("late", "source_center", listOf("ascended_vale")),
+        authoredScene("late", "source_spire_arena"),
+        authoredScene("early", "foundry_power_core_scale_final")
     )
     private val builds = linkedMapOf(
         "protection" to listOf("Saboteur", "Protector", "Field Medic", "Precision"),
@@ -221,6 +223,11 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
             assertTrue("$room enemies still get actions against group weapons",
                 group.all { (it.getValue("enemyActions") as Int) > 0 })
         }
+        val vale = rows.filter { it["room"] == "source_center" }
+        assertTrue("Vale must complete Accusation in every loadout and seed",
+            vale.all { it["firstEnemySkill"] == "source_accuse" })
+        assertTrue("Player interruptions still cancel Vale's windups",
+            vale.any { (it.getValue("enemyInterruptions") as Int) > 0 })
         val wounded = source.copy(
             partyMemberHp = source.partyMemberHp + ("zeke" to 120),
             inventory = source.inventory + ("orion_lifeline_focus" to 1),
@@ -360,6 +367,8 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
                 "enemyPreparations" to enemyPreparationCount,
                 "enemyDamageEvents" to enemyDamageEvents,
                 "enemyOtherSkips" to enemySkips.size - enemyPreparationCount,
+                "enemyInterruptions" to enemySkips.count { it.reason.endsWith(" interrupted") },
+                "firstEnemySkill" to (enemyActionRows.firstOrNull()?.action as? CombatAction.SkillUse)?.skillId.orEmpty(),
                 "enemySkills" to enemyActionRows.mapNotNull { (it.action as? CombatAction.SkillUse)?.skillId }.groupingBy { it }.eachCount(),
                 "knockouts" to knockouts.size, "knockedOutCrew" to knockouts.sorted(),
                 "itemsUsed" to items.size, "itemUses" to items.groupingBy { it.itemId }.eachCount(),

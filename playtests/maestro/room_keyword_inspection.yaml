@@ -22,10 +22,6 @@ appId: ${APP_ID}
     timeout: 10000
 - tapOn: "bunk light"
 - extendedWaitUntil:
-    visible: ".*The bunk light coughs on.*"
-    timeout: 10000
-- tapOn: ".*The bunk light coughs on.*"
-- extendedWaitUntil:
     visible: "Nova's Bunk"
     timeout: 10000
 - extendedWaitUntil:

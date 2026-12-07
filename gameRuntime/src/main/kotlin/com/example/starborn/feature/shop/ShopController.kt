@@ -1,6 +1,7 @@
 package com.example.starborn.feature.shop
 
 import com.example.starborn.domain.inventory.InventoryEntry
+import com.example.starborn.domain.crafting.ingredientShopVisitKey
 import com.example.starborn.domain.inventory.InventoryService
 import com.example.starborn.domain.inventory.ItemCatalog
 import com.example.starborn.domain.model.Item
@@ -10,6 +11,7 @@ import com.example.starborn.domain.model.ShopDialogueLine
 import com.example.starborn.domain.session.GameSessionState
 import com.example.starborn.domain.session.GameSessionStore
 import com.example.starborn.domain.shop.ShopCatalog
+import com.example.starborn.domain.shop.shopStockGate
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -119,6 +121,7 @@ class ShopController(
             return
         }
         definition = shop
+        sessionStore.state.value.roomId?.let { sessionStore.setRoomState(it, ingredientShopVisitKey(shop.id), true) }
         val prefaceLog = shop.dialogue?.preface.orEmpty().mapIndexed { index, line ->
             line.toUi("${shop.id}_preface_$index")
         }
@@ -206,7 +209,7 @@ class ShopController(
         if (orderedIds.isEmpty()) return emptyList()
         return orderedIds.mapNotNull { idOrAlias ->
             val item = itemCatalog.findItem(idOrAlias) ?: return@mapNotNull null
-            val gate = findGateForItem(shop, item)
+            val gate = shopStockGate(shop, item, itemCatalog)
             val locked = gate?.milestones?.any { it !in state.completedMilestones } == true
             val lockedMessage = if (locked) formatLockedMessage(gate, state) else null
             val price = priceFor(item, shop)
@@ -285,7 +288,7 @@ class ShopController(
             emitMessage("That item is no longer available.")
             return
         }
-        val gate = findGateForItem(shop, item)
+        val gate = shopStockGate(shop, item, itemCatalog)
         if (gate?.milestones?.any { it !in state.completedMilestones } == true) {
             emitMessage("${item.name} isn't available yet.")
             return
@@ -408,13 +411,6 @@ class ShopController(
         val base = (item.buyPrice ?: item.value).coerceAtLeast(1)
         val markup = shop.pricing?.sellMarkup ?: 1.0
         return max(1, (base * markup).roundToInt())
-    }
-
-    private fun findGateForItem(shop: ShopDefinition, item: Item): ShopGate? {
-        val gates = shop.sells.gates
-        if (gates.isEmpty()) return null
-        return gates[item.id] ?: gates[item.name]
-            ?: gates.entries.firstOrNull { itemCatalog.findItem(it.key)?.id == item.id }?.value
     }
 
     private fun formatLockedMessage(gate: ShopGate?, state: GameSessionState): String {

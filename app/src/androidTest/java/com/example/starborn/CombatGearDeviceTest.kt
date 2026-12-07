@@ -27,6 +27,51 @@ import org.junit.Test
 class CombatGearDeviceTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun valeCompletesHisOpeningAttackInTheFinale() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = IsolatedProgressionContext(ApplicationProvider.getApplicationContext<Context>())
+        lateinit var services: AppServices
+        lateinit var battle: CombatViewModel
+        val current = mutableStateOf<CombatViewModel?>(null)
+        instrumentation.runOnMainSync { services = AppServices(context, isTestSession = true) }
+        try {
+            compose.setContent {
+                StarbornTheme {
+                    current.value?.let {
+                        CombatScreen(rememberNavController(), it, services.audioCuePlayer,
+                            suppressFlashes = true, suppressScreenshake = true, highContrastMode = false,
+                            largeTouchTargets = false, showCombatActionText = true, demoMode = true)
+                    }
+                }
+            }
+            instrumentation.runOnMainSync {
+                assertTrue(services.startDebugScenario("crew_build_late"))
+                val save = services.sessionStore.state.value
+                services.sessionStore.restore(save.copy(roomId = "source_center", partyMemberHp = emptyMap()))
+                battle = CombatViewModelFactory(services, listOf("ascended_vale"), tutorialsEnabled = false)
+                    .create(CombatViewModel::class.java)
+                current.value = battle
+            }
+            compose.waitUntil(timeoutMillis = 8_000) {
+                battle.state.value?.log.orEmpty().any { it is CombatLogEntry.ActionQueued }
+            }
+            val log = battle.state.value!!.log
+            val opening = log.filterIsInstance<CombatLogEntry.ActionQueued>().first().action
+            assertEquals("ascended_vale", opening.actorId)
+            assertEquals("source_accuse", (opening as? CombatAction.SkillUse)?.skillId)
+            val party = battle.playerParty.map { it.id }.toSet()
+            assertTrue(log.filterIsInstance<CombatLogEntry.Damage>().any {
+                it.sourceId == "ascended_vale" && it.targetId in party
+            })
+        } finally {
+            instrumentation.runOnMainSync {
+                current.value?.viewModelScope?.cancel()
+                current.value = null
+                services.release()
+            }
+        }
+    }
+
     @Test fun fullScreenBasicsFireFromOneTapInBothLateWorlds() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = IsolatedProgressionContext(ApplicationProvider.getApplicationContext<Context>())

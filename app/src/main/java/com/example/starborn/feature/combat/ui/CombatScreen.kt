@@ -579,6 +579,8 @@ fun CombatScreen(
                 }
                 is CombatFxEvent.Telegraph -> {
                     Haptics.pulse(context, HapticType.ALERT)
+                    // Authored threats already show a persistent portrait marker and a warning.
+                    if (viewModel.combatState?.authored?.preparations?.containsKey(event.actorId) == true) return@collect
                     val fx = TelegraphFxUi(
                         id = UUID.randomUUID().toString(),
                         actorId = event.actorId,
@@ -1141,141 +1143,12 @@ fun CombatScreen(
             val battleScrollState = rememberScrollState()
             val contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
             val hitStopZoom = if (hitStopActive && !effectiveSuppressScreenshake) 1.012f else 1f
-            CompositionLocalProvider(
-                com.example.starborn.feature.combat.ui.components.LocalCombatFlashesDisabled provides effectiveSuppressFlashes,
-                com.example.starborn.feature.combat.ui.components.LocalCombatHitStop provides hitStopActive
-            ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        translationX = shakeOffset.value.x
-                        translationY = shakeOffset.value.y
-                        scaleX = hitStopZoom
-                        scaleY = hitStopZoom
-                    }
-                    .padding(contentPadding)
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .then(if (scrollBattle) Modifier.verticalScroll(battleScrollState) else Modifier)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (scrollBattle) Modifier else Modifier.weight(1f))
-                ) {
-                    Column(
-                        modifier = if (scrollBattle) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        CombatEncounterHeader(
-                            locationTitle = when (val request = pendingTargetRequest) {
-                                PendingTargetRequest.Attack -> "Attack"
-                                is PendingTargetRequest.SkillRequest -> request.skill.name
-                                is PendingTargetRequest.ItemRequest -> request.entry.item.name
-                                is PendingTargetRequest.SnackRequest -> request.snackName
-                                null -> viewModel.locationTitle
-                            },
-                            statusText = targetPromptText ?: "Hostile Contact",
-                            targetMode = targetMode,
-                            onCancelTarget = if (pendingTargetRequest != null) {
-                                { clearPendingRequest() }
-                            } else null,
-                            theme = viewModel.theme,
-                            highContrastMode = highContrastMode,
-                            modifier = Modifier.fillMaxWidth().padding(end = if (demoMode) 76.dp else 0.dp),
-                            actions = {
-                                if (!demoMode && !combatLocked && cinematicPlayback == null && !isExiting) {
-                                    CombatPauseButton(
-                                        onClick = { showCombatPause = true },
-                                        theme = viewModel.theme,
-                                        highContrastMode = highContrastMode,
-                                        largeTouchTargets = largeTouchTargets
-                                    )
-                                }
-                            }
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .then(if (scrollBattle) Modifier else Modifier.weight(1f))
-                        ) {
-                            Column(
-                                modifier = if (scrollBattle) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                if (multipart) {
-                                    com.example.starborn.feature.combat.ui.components.MultipartEnemyStatus(
-                                        state, orderedMultipartIds, activeId, selectedEnemyIds, atbMeters, accentColor,
-                                        modifier = Modifier.zIndex(2f),
-                                        onEnemyTap = ::handleEnemyTap,
-                                        onEnemyLongPress = { if (!combatLocked) viewModel.inspectEnemy(it) }
-                                    )
-                                }
-                                com.example.starborn.feature.combat.ui.components.EnemyFormationViewport(
-                                    Modifier.fillMaxWidth().zIndex(1f)
-                                        .then(if (scrollBattle) Modifier.height(280.dp) else Modifier.weight(1f))
-                                        .testTag("combat-enemies"),
-                                    topOverlap = if (titanFormation) 8.dp else if (silenceFormation) 6.dp else 0.dp
-                                ) {
-                                  EnemyRoster(
-                                    enemies = enemies,
-                                    combatantIds = enemyCombatantIds,
-                                    combatState = state,
-                                    activeId = activeId,
-                                    selectedEnemyIds = selectedEnemyIds,
-                                    labelBorderColor = accentColor,
-                                    damageFx = damageFx,
-                                    attackFx = attackHitFx,
-                                    healFx = healFx,
-                                    statusFx = statusFx,
-                                    shieldBreakFx = shieldBreakFx,
-
-                                    knockoutFx = knockoutFx,
-                                    telegraphFx = telegraphFx,
-                                    delayedDeathTargets = delayedDeathTargets,
-                                    onEnemyTap = { handleEnemyTap(it) },
-                                    onEnemyLongPress = {
-                                        if (!combatLocked) {
-                                            viewModel.inspectEnemy(it)
-                                        }
-                                    },
-                                    atbMeters = atbMeters,
-                                    lungeActorId = lungeActorId,
-                                    lungeToken = lungeToken,
-                                    missLungeActorId = missLungeActorId,
-                                    missLungeToken = missLungeToken,
-                                    onLungeFinished = viewModel::onLungeFinished,
-                                    onMissLungeFinished = viewModel::onMissLungeFinished,
-                                    showTargetPrompt = false,
-                                    lungeStyle = lungeStyle,
-                                    knownEnemyWeaknesses = environmentSession.knownEnemyWeaknesses
-                                )
-                                }
-                            }
-                            combatTutorial?.takeUnless { it.showsModal }?.let { tutorial ->
-                                CombatTutorialOverlay(
-                                    tutorial,
-                                    viewModel.theme,
-                                    highContrastMode,
-                                    viewModel::onCombatTutorialContinue,
-                                    viewModel::skipCombatTutorial,
-                                    Modifier
-                                        .align(Alignment.TopCenter)
-                                        .padding(top = 2.dp)
-                                        .zIndex(12f)
-                                        .testTag("combat-tutorial-guidance")
-                                )
-                            }
-                        }
-                    }
-                }
+            val messageSlot: @Composable () -> Unit = {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp)
+                        .testTag("combat-message-slot")
                 ) {
                     val hasPrep = com.example.starborn.ui.combat.hasAuthoredPreparation(state)
                     if (hasPrep) {
@@ -1316,36 +1189,166 @@ fun CombatScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                PartyRoster(
-                    party = playerParty,
-                    combatState = state,
-                    activeId = activeId,
-                    damageFx = damageFx,
-                    attackFx = attackHitFx,
-                    healFx = healFx,
-                    statusFx = statusFx,
-                    shieldBreakFx = shieldBreakFx,
-
-                    knockoutFx = knockoutFx,
-                    supportFx = supportFx,
-                    telegraphFx = telegraphFx,
-                    onMemberTap = { handlePartyMemberTap(it) },
-                    allowNonReadySelection = allowAllySelection,
-                    victoryEmotes = victoryEmotes,
-                    atbMeters = atbMeters,
-                    lungeActorId = lungeActorId,
-                    lungeToken = lungeToken,
-                    lungeStyle = lungeStyle,
-                    onLungeFinished = viewModel::onLungeFinished,
-                    portraitSize = crewPortraitSize,
-                    singleRow = crewSingleRow,
-                    compact = compactCrew,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onSizeChanged { partyRosterHeightPx = it.height }
-                        .testTag("combat-party")
+            }
+            CompositionLocalProvider(
+                com.example.starborn.feature.combat.ui.components.LocalCombatFlashesDisabled provides effectiveSuppressFlashes,
+                com.example.starborn.feature.combat.ui.components.LocalCombatHitStop provides hitStopActive
+            ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        translationX = shakeOffset.value.x
+                        translationY = shakeOffset.value.y
+                        scaleX = hitStopZoom
+                        scaleY = hitStopZoom
+                    }
+                    .padding(contentPadding)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+            ) {
+                CombatEncounterHeader(
+                    locationTitle = when (val request = pendingTargetRequest) {
+                        PendingTargetRequest.Attack -> "Attack"
+                        is PendingTargetRequest.SkillRequest -> request.skill.name
+                        is PendingTargetRequest.ItemRequest -> request.entry.item.name
+                        is PendingTargetRequest.SnackRequest -> request.snackName
+                        null -> viewModel.locationTitle
+                    },
+                    statusText = targetPromptText ?: "Hostile Contact",
+                    targetMode = targetMode,
+                    onCancelTarget = if (pendingTargetRequest != null) {
+                        { clearPendingRequest() }
+                    } else null,
+                    theme = viewModel.theme,
+                    highContrastMode = highContrastMode,
+                    modifier = Modifier.fillMaxWidth().padding(end = if (demoMode) 76.dp else 0.dp),
+                    actions = {
+                        if (!demoMode && !combatLocked && cinematicPlayback == null && !isExiting) {
+                            CombatPauseButton(
+                                onClick = { showCombatPause = true },
+                                theme = viewModel.theme,
+                                highContrastMode = highContrastMode,
+                                largeTouchTargets = largeTouchTargets
+                            )
+                        }
+                    }
                 )
+                Spacer(Modifier.height(4.dp))
+                if (scrollBattle) {
+                    messageSlot()
+                    Spacer(Modifier.height(4.dp))
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth().weight(1f)
+                        .then(if (scrollBattle) Modifier.verticalScroll(battleScrollState) else Modifier)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(if (scrollBattle) Modifier else Modifier.weight(1f))
+                    ) {
+                        Column(
+                            modifier = if (scrollBattle) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            if (multipart) {
+                                com.example.starborn.feature.combat.ui.components.MultipartEnemyStatus(
+                                    state, orderedMultipartIds, enemies, activeId, selectedEnemyIds, atbMeters, accentColor,
+                                    modifier = Modifier.zIndex(2f),
+                                    onEnemyTap = ::handleEnemyTap,
+                                    onEnemyLongPress = { if (!combatLocked) viewModel.inspectEnemy(it) }
+                                )
+                            }
+                            com.example.starborn.feature.combat.ui.components.EnemyFormationViewport(
+                                Modifier.fillMaxWidth().zIndex(1f)
+                                    .then(if (scrollBattle) Modifier.height(280.dp) else Modifier.weight(1f))
+                                    .testTag("combat-enemies"),
+                                topOverlap = if (titanFormation) 8.dp else if (silenceFormation) 6.dp else 0.dp
+                            ) {
+                              EnemyRoster(
+                                enemies = enemies,
+                                combatantIds = enemyCombatantIds,
+                                combatState = state,
+                                activeId = activeId,
+                                selectedEnemyIds = selectedEnemyIds,
+                                labelBorderColor = accentColor,
+                                damageFx = damageFx,
+                                attackFx = attackHitFx,
+                                healFx = healFx,
+                                statusFx = statusFx,
+                                shieldBreakFx = shieldBreakFx,
+
+                                knockoutFx = knockoutFx,
+                                telegraphFx = telegraphFx,
+                                delayedDeathTargets = delayedDeathTargets,
+                                onEnemyTap = { handleEnemyTap(it) },
+                                onEnemyLongPress = {
+                                    if (!combatLocked) {
+                                        viewModel.inspectEnemy(it)
+                                    }
+                                },
+                                atbMeters = atbMeters,
+                                lungeActorId = lungeActorId,
+                                lungeToken = lungeToken,
+                                missLungeActorId = missLungeActorId,
+                                missLungeToken = missLungeToken,
+                                onLungeFinished = viewModel::onLungeFinished,
+                                onMissLungeFinished = viewModel::onMissLungeFinished,
+                                showTargetPrompt = false,
+                                lungeStyle = lungeStyle,
+                                knownEnemyWeaknesses = environmentSession.knownEnemyWeaknesses
+                            )
+                            }
+                        }
+                        combatTutorial?.takeUnless { it.showsModal }?.let { tutorial ->
+                            CombatTutorialOverlay(
+                                tutorial,
+                                viewModel.theme,
+                                highContrastMode,
+                                viewModel::onCombatTutorialContinue,
+                                viewModel::skipCombatTutorial,
+                                Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = 2.dp)
+                                    .zIndex(12f)
+                                    .testTag("combat-tutorial-guidance")
+                            )
+                        }
+                    }
+                    if (!scrollBattle) messageSlot()
+                    Spacer(Modifier.height(8.dp))
+                    PartyRoster(
+                        party = playerParty,
+                        combatState = state,
+                        activeId = activeId,
+                        damageFx = damageFx,
+                        attackFx = attackHitFx,
+                        healFx = healFx,
+                        statusFx = statusFx,
+                        shieldBreakFx = shieldBreakFx,
+
+                        knockoutFx = knockoutFx,
+                        supportFx = supportFx,
+                        telegraphFx = telegraphFx,
+                        onMemberTap = { handlePartyMemberTap(it) },
+                        allowNonReadySelection = allowAllySelection,
+                        victoryEmotes = victoryEmotes,
+                        atbMeters = atbMeters,
+                        lungeActorId = lungeActorId,
+                        lungeToken = lungeToken,
+                        lungeStyle = lungeStyle,
+                        onLungeFinished = viewModel::onLungeFinished,
+                        portraitSize = crewPortraitSize,
+                        singleRow = crewSingleRow,
+                        compact = compactCrew,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { partyRosterHeightPx = it.height }
+                            .testTag("combat-party")
+                    )
+                }
             }
             }
 

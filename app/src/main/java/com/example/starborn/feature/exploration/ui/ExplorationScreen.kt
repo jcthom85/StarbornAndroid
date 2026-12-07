@@ -19,6 +19,10 @@ import com.example.starborn.feature.exploration.presentation.*
 import com.example.starborn.feature.enemy.EnemyPresentationTier
 import com.example.starborn.feature.enemy.enemyPresentationTier
 import com.example.starborn.feature.enemy.explorationEnemySpriteScale
+import com.example.starborn.feature.enemy.enemyGroupCountLabel
+import com.example.starborn.ui.combat.BossGold
+import com.example.starborn.ui.combat.EliteAmber
+import com.example.starborn.ui.combat.EnemyTierBadge
 import com.example.starborn.domain.movement.EnemyAggressionState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.lerp as lerpColor
@@ -387,7 +391,7 @@ fun ExplorationScreen(
     questPresentations: com.example.starborn.ui.events.QuestPresentationState,
     modifier: Modifier = Modifier,
     craftingViewModel: CraftingViewModel? = null,
-    onEnemySelected: (List<String>) -> Unit = {},
+    onEnemySelected: (List<String>, Boolean) -> Unit = { _, _ -> },
     onOpenTinkering: (String?) -> Unit = {},
     onOpenCooking: (String?) -> Unit = {},
     onOpenFieldKit: () -> Unit = {},
@@ -445,23 +449,13 @@ fun ExplorationScreen(
         listOf(null, "dust", "rain", "storm", "snow", "cave_drip", "starfall", "steam", "fog", "gas", "resonance", "sparks")
     }
     var approachingCombat by remember { mutableStateOf(false) }
-    var approachingAmbush by remember { mutableStateOf(false) }
     val systemReducedMotion by com.example.starborn.ui.accessibility.rememberSystemReducedMotion()
     val effectiveDisableScreenshake = uiState.settings.disableScreenshake || systemReducedMotion
     val effectiveDisableFlashes = uiState.settings.disableFlashes || systemReducedMotion
     val hostileApproachScale by animateFloatAsState(
-        targetValue = when {
-            !approachingCombat || effectiveDisableScreenshake -> 1f
-            approachingAmbush -> 1.24f
-            else -> 1.06f
-        },
-        animationSpec = tween(if (approachingAmbush) 280 else 300, easing = FastOutSlowInEasing),
+        targetValue = if (approachingCombat && !effectiveDisableScreenshake) 1.06f else 1f,
+        animationSpec = tween(300, easing = FastOutSlowInEasing),
         label = "hostileApproach"
-    )
-    val ambushFlashAlpha by animateFloatAsState(
-        targetValue = if (approachingCombat && approachingAmbush && !effectiveDisableFlashes) 0.42f else 0f,
-        animationSpec = tween(220, easing = FastOutSlowInEasing),
-        label = "ambushFlash"
     )
     val gateReveal = com.example.starborn.ui.exploration.rememberTempleGateReveal(
         uiState.currentRoom?.id, uiState.roomState["temple_open"] == true, effectiveDisableScreenshake)
@@ -541,15 +535,13 @@ fun ExplorationScreen(
         viewModel.events.collect { event ->
             when (event) {
                 is ExplorationEvent.EnterCombat -> {
-                    if (event.isAmbush || eventWorldId == "world_2") {
-                        approachingAmbush = event.isAmbush
+                    if (!event.isAmbush && eventWorldId == "world_2") {
                         approachingCombat = true
                         viewModel.setExplorationInteractionBlocked(true)
-                        delay(if (event.isAmbush) 240L else 200L)
+                        delay(200L)
                     }
-                    onEnemySelected(event.enemyIds)
+                    onEnemySelected(event.enemyIds, event.isAmbush)
                     approachingCombat = false
-                    approachingAmbush = false
                 }
                 is ExplorationEvent.PlayCinematic -> Unit
                 is ExplorationEvent.ShowMessage -> Unit
@@ -680,7 +672,8 @@ fun ExplorationScreen(
         derivedStateOf { roomTransitionProgress.value >= 0.999f }
     }
     val roomTransitionInProgress = roomTransitionActive || !roomTransitionSettled
-    val patrolInteractionBlocked = blockingOverlayActive || importantQuestPopupVisible || approachingCombat || roomTransitionInProgress
+    val patrolInteractionBlocked = blockingOverlayActive || importantQuestPopupVisible || approachingCombat ||
+        combatTransitionVisible || roomTransitionInProgress
     LaunchedEffect(viewModel, patrolInteractionBlocked) {
         viewModel.setExplorationInteractionBlocked(patrolInteractionBlocked)
     }
@@ -1392,30 +1385,11 @@ fun ExplorationScreen(
                         .graphicsLayer {
                             scaleX = hostileApproachScale
                             scaleY = hostileApproachScale
-                            if (approachingCombat && approachingAmbush && !uiState.settings.disableScreenshake) {
-                                translationY = 18f * density
-                            }
                         }
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .heightIn(min = 250.dp, max = 410.dp)
                         .padding(horizontal = 4.dp)
-                )
-            }
-
-            if (ambushFlashAlpha > 0.01f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .zIndex(3f)
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    Color(0xFFDC2626).copy(alpha = ambushFlashAlpha)
-                                )
-                            )
-                        )
                 )
             }
 
@@ -1470,20 +1444,17 @@ fun ExplorationScreen(
                         .align(Alignment.TopCenter)
                         .padding(top = 92.dp, start = 24.dp, end = 24.dp),
                     shape = RoundedCornerShape(14.dp),
-                    color = if (approachingAmbush) Color(0xF2330D12) else Color(0xEE24191D),
-                    border = BorderStroke(
-                        width = if (approachingAmbush) 1.5.dp else 1.dp,
-                        color = if (approachingAmbush) Color(0xFFEF4444) else Color(0xFFE5A36B)
-                    ),
+                    color = Color(0xEE24191D),
+                    border = BorderStroke(1.dp, Color(0xFFE5A36B)),
                     shadowElevation = 8.dp
                 ) {
                     Text(
-                        text = if (approachingAmbush) "⚠ AMBUSH!" else "Hostiles closing in",
+                        text = "Hostiles closing in",
                         modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
-                        color = if (approachingAmbush) Color(0xFFFFE4E6) else Color(0xFFFFD8B0),
+                        color = Color(0xFFFFD8B0),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = if (approachingAmbush) 1.2.sp else 0.3.sp
+                            letterSpacing = 0.3.sp
                         )
                     )
                 }
@@ -7379,24 +7350,14 @@ private fun EnemyPartyCluster(
             )
         }
 
-        val leaderId = party.enemies.firstOrNull()
+        val leaderId = party.enemies.maxByOrNull { enemyPresentationTier(enemyTiers[it]).ordinal }
         if (!transitionActive && leaderId != null) {
             val leaderName = enemyIcons[leaderId]?.displayName?.takeIf { it.isNotBlank() }
                 ?: enemyDisplayLabel(leaderId)
-            val highestTier = party.enemies
-                .map { enemyPresentationTier(enemyTiers[it]) }
-                .maxByOrNull {
-                    when (it) {
-                        EnemyPresentationTier.BOSS -> 2
-                        EnemyPresentationTier.ELITE -> 1
-                        EnemyPresentationTier.STANDARD -> 0
-                    }
-                } ?: EnemyPresentationTier.STANDARD
-
             EnemyClusterNameplate(
                 displayName = leaderName,
-                tier = highestTier,
-                squadSize = memberCount,
+                tier = enemyPresentationTier(enemyTiers[leaderId]),
+                groupCount = enemyGroupCountLabel(party.enemies),
                 isAggressive = party.isAggressive,
                 aggressionUrgency = aggressionUrgency,
                 aggressivePulse = clusterAggressivePulse,
@@ -7415,7 +7376,7 @@ private fun EnemyPartyCluster(
 private fun EnemyClusterNameplate(
     displayName: String,
     tier: EnemyPresentationTier,
-    squadSize: Int,
+    groupCount: String?,
     isAggressive: Boolean,
     aggressionUrgency: Float,
     aggressivePulse: Float,
@@ -7423,14 +7384,13 @@ private fun EnemyClusterNameplate(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val tierAccent = enemyTierAccent(tier, accentColor)
     val aggroColor = lerpColor(Color(0xFFF59E0B), Color(0xFFEF4444), aggressionUrgency)
     val lineAccent = when {
         aggressionUrgency > 0f -> aggroColor.copy(alpha = (0.55f + 0.45f * aggressivePulse).coerceIn(0f, 1f))
         isAggressive -> Color(0xFFFF6B6B).copy(alpha = (0.45f + 0.40f * aggressivePulse).coerceIn(0f, 1f))
-        tier == EnemyPresentationTier.BOSS -> Color(0xFFFFD54F).copy(alpha = 0.80f)
-        tier == EnemyPresentationTier.ELITE -> Color(0xFFFFB74D).copy(alpha = 0.72f)
-        else -> Color(0xFFE05252).copy(alpha = 0.42f)
+        tier == EnemyPresentationTier.BOSS -> BossGold.copy(alpha = 0.80f)
+        tier == EnemyPresentationTier.ELITE -> EliteAmber.copy(alpha = 0.72f)
+        else -> accentColor.copy(alpha = 0.42f)
     }
     val plateColor = when {
         aggressionUrgency > 0f -> Color(0xCC240B10)
@@ -7471,11 +7431,7 @@ private fun EnemyClusterNameplate(
         ) {
             when {
                 tier == EnemyPresentationTier.BOSS || tier == EnemyPresentationTier.ELITE -> {
-                    EnemyTierBadge(
-                        tier = tier,
-                        accentColor = tierAccent,
-                        modifier = Modifier.size(14.dp)
-                    )
+                    EnemyTierBadge(tier)
                 }
                 aggressionUrgency > 0f || isAggressive -> {
                     Box(
@@ -7483,14 +7439,6 @@ private fun EnemyClusterNameplate(
                             .size(6.dp)
                             .clip(CircleShape)
                             .background(aggroColor.copy(alpha = aggressivePulse))
-                    )
-                }
-                else -> {
-                    Box(
-                        modifier = Modifier
-                            .size(4.5.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFE05252).copy(alpha = 0.78f))
                     )
                 }
             }
@@ -7505,7 +7453,7 @@ private fun EnemyClusterNameplate(
                 ),
                 color = if (tier == EnemyPresentationTier.BOSS) Color(0xFFFFF3CC) else Color(0xFFF2F6FA)
             )
-            if (squadSize > 1) {
+            if (groupCount != null) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(4.dp))
@@ -7513,7 +7461,7 @@ private fun EnemyClusterNameplate(
                         .padding(horizontal = 4.dp, vertical = 1.dp)
                 ) {
                     Text(
-                        text = "×$squadSize",
+                        text = groupCount,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold
@@ -7666,75 +7614,6 @@ private fun EnemyPartyLeaderIcon(
 }
 
 @Composable
-private fun EnemyTierBadge(
-    tier: EnemyPresentationTier,
-    accentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Canvas(modifier = modifier) {
-        val stroke = Stroke(width = size.minDimension * 0.08f, cap = StrokeCap.Round)
-        val outer = Path().apply {
-            moveTo(size.width * 0.50f, size.height * 0.04f)
-            lineTo(size.width * 0.92f, size.height * 0.28f)
-            lineTo(size.width * 0.92f, size.height * 0.72f)
-            lineTo(size.width * 0.50f, size.height * 0.96f)
-            lineTo(size.width * 0.08f, size.height * 0.72f)
-            lineTo(size.width * 0.08f, size.height * 0.28f)
-            close()
-        }
-        drawPath(outer, Color(0xFF07131D).copy(alpha = 0.90f))
-        drawPath(outer, accentColor.copy(alpha = 0.96f), style = stroke)
-        drawCircle(
-            color = Color.White.copy(alpha = 0.16f),
-            radius = size.minDimension * 0.27f,
-            center = Offset(size.width * 0.50f, size.height * 0.50f)
-        )
-        when (tier) {
-            EnemyPresentationTier.ELITE -> {
-                val diamond = Path().apply {
-                    moveTo(size.width * 0.50f, size.height * 0.18f)
-                    lineTo(size.width * 0.74f, size.height * 0.50f)
-                    lineTo(size.width * 0.50f, size.height * 0.82f)
-                    lineTo(size.width * 0.26f, size.height * 0.50f)
-                    close()
-                }
-                drawPath(diamond, accentColor.copy(alpha = 0.34f))
-                drawPath(diamond, Color.White.copy(alpha = 0.94f), style = stroke)
-                drawLine(
-                    color = accentColor.copy(alpha = 0.96f),
-                    start = Offset(size.width * 0.35f, size.height * 0.50f),
-                    end = Offset(size.width * 0.65f, size.height * 0.50f),
-                    strokeWidth = size.minDimension * 0.08f,
-                    cap = StrokeCap.Round
-                )
-            }
-            EnemyPresentationTier.BOSS -> {
-                val crest = Path().apply {
-                    moveTo(size.width * 0.22f, size.height * 0.72f)
-                    lineTo(size.width * 0.30f, size.height * 0.32f)
-                    lineTo(size.width * 0.44f, size.height * 0.56f)
-                    lineTo(size.width * 0.50f, size.height * 0.20f)
-                    lineTo(size.width * 0.56f, size.height * 0.56f)
-                    lineTo(size.width * 0.70f, size.height * 0.32f)
-                    lineTo(size.width * 0.78f, size.height * 0.72f)
-                    close()
-                }
-                drawPath(crest, accentColor.copy(alpha = 0.34f))
-                drawPath(crest, Color.White.copy(alpha = 0.94f), style = stroke)
-                drawLine(
-                    color = accentColor.copy(alpha = 0.98f),
-                    start = Offset(size.width * 0.28f, size.height * 0.72f),
-                    end = Offset(size.width * 0.72f, size.height * 0.72f),
-                    strokeWidth = size.minDimension * 0.10f,
-                    cap = StrokeCap.Round
-                )
-            }
-            EnemyPresentationTier.STANDARD -> Unit
-        }
-    }
-}
-
-@Composable
 private fun EnemyPresenceShadow(
     isDark: Boolean,
     threatRingColor: Color? = null,
@@ -7760,12 +7639,6 @@ private fun EnemyPresenceShadow(
             )
         }
     }
-}
-
-private fun enemyTierAccent(tier: EnemyPresentationTier, accentColor: Color): Color = when (tier) {
-    EnemyPresentationTier.BOSS -> Color(0xFFFFD54F)
-    EnemyPresentationTier.ELITE -> Color(0xFFFFB74D)
-    EnemyPresentationTier.STANDARD -> accentColor
 }
 
 private fun enemyDisplayLabel(enemyId: String): String = enemyId

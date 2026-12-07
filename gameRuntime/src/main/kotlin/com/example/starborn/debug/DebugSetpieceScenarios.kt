@@ -102,8 +102,8 @@ object DebugSetpieceScenarios {
             LIFT_SEPARATION, "W1 / The Cargo Lift (Jed's Sacrifice)", "World 1: The Mines",
             "At the Cargo Lift after the gauntlet, with Jed holding the override.",
             listOf(
-                "Talk to Jed at the Cargo Lift, then use the radio to call him.",
-                "Wait at the radio prompt, listen through Zeke’s reply, then continue toward the pod."
+                "Talk to Jed at the lift controls and ride the lift across.",
+                "Watch for Zeke’s lantern, then continue toward the pod."
             ),
             listOf(
                 "Jed’s theme continues from his goodbye through all four beats. Control returns at the Cargo Lift.",

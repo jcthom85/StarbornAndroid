@@ -35,4 +35,12 @@ class EnemyPresentationSizingTest {
         assertTrue(elite > standard)
         assertTrue(boss > elite)
     }
+
+    @Test
+    fun `group suffix distinguishes identical enemies from mixed parties`() {
+        assertEquals(null, enemyGroupCountLabel(listOf("slag_golem")))
+        assertEquals("×2", enemyGroupCountLabel(listOf("orbital_fighter", "orbital_fighter")))
+        assertEquals("+1", enemyGroupCountLabel(listOf("slag_golem", "welder_bot")))
+        assertEquals("+2", enemyGroupCountLabel(listOf("slag_golem", "slag_golem", "welder_bot")))
+    }
 }

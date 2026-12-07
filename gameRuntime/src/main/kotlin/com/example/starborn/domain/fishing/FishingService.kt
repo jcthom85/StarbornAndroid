@@ -69,7 +69,7 @@ class FishingService(
         }
         return FishingZone(
             id = zoneId,
-            name = formatZoneName(zoneId),
+            name = fishingZoneName(zoneId),
             catches = catches,
             backgroundImage = water.first,
             description = water.second
@@ -84,14 +84,12 @@ class FishingService(
     fun markReelBriefing() { sessionStore?.setMilestone("ms_fishing_reel_briefed") }
 
     fun getJournal(): List<FishingJournalEntry> = fishingData.zones.map { (zoneId, catches) ->
-        val recorded = sessionStore?.state?.value?.roomStates?.get(journalKey(zoneId)).orEmpty()
-        FishingJournalEntry(zoneId, formatZoneName(zoneId), catches.filter { it.isNativeFish() }.map {
+        val recorded = sessionStore?.state?.value?.roomStates?.get(fishingJournalKey(zoneId)).orEmpty()
+        FishingJournalEntry(zoneId, fishingZoneName(zoneId), catches.filter { it.isNativeFish() }.map {
             FishingJournalSpecies(it.itemId, catchDisplayName(it.itemId),
                 recorded["caught:${it.itemId}"] == true, recorded["clean:${it.itemId}"] == true)
         })
     }
-
-    private fun journalKey(zoneId: String) = "fishing_journal:$zoneId"
 
     @Synchronized
     fun secureCatch(result: FishingResult): FishingResult {
@@ -102,9 +100,11 @@ class FishingService(
         val rewards = mutableListOf<String>()
         val zone = result.zoneId?.let { getFishingZone(it) }
         val catch = zone?.catches?.firstOrNull { it.itemId == result.itemId }
+        if (zone != null && catch != null) {
+            sessionStore?.setRoomState(fishingJournalKey(zone.id), "caught:${catch.itemId}", true)
+        }
         if (sessionStore != null && zone != null && catch?.isNativeFish() == true) {
-            sessionStore.setRoomState(journalKey(zone.id), "caught:${result.itemId}", true)
-            if (result.cleanCatch) sessionStore.setRoomState(journalKey(zone.id), "clean:${result.itemId}", true)
+            if (result.cleanCatch) sessionStore.setRoomState(fishingJournalKey(zone.id), "clean:${result.itemId}", true)
             val journal = getJournal()
             if (journal.isNotEmpty() && journal.all { entry -> entry.species.any { it.clean } } &&
                 "ms_fishing_clean_waters" !in sessionStore.state.value.completedMilestones) {
@@ -282,19 +282,21 @@ class FishingService(
         FishingRarity.EPIC -> "An incredible catch!"
         FishingRarity.EXOTIC -> "An impossible catch!"
     }
+}
 
-    private fun formatZoneName(zoneId: String): String = when (zoneId) {
-        "colony_pit_drain" -> "Colony Drain Pool"
-        "sector9_stream" -> "Canopy Tide Pools"
-        "spire_runoff" -> "Neon Runoff Pool"
-        "foundry_cooling_runoff" -> "Foundry Cooling Springs"
-        "orbital_false_tide" -> "Orbital False Tide"
-        "singularity_ether_well" -> "Source Ether Well"
-        else -> zoneId.split('_')
-            .filter { it.isNotBlank() }
-            .joinToString(" ") { part -> part.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() } }
-            .ifBlank { zoneId }
-    }
+internal fun fishingJournalKey(zoneId: String) = "fishing_journal:$zoneId"
+
+internal fun fishingZoneName(zoneId: String): String = when (zoneId) {
+    "colony_pit_drain" -> "Colony Drain Pool"
+    "sector9_stream" -> "Canopy Tide Pools"
+    "spire_runoff" -> "Neon Runoff Pool"
+    "foundry_cooling_runoff" -> "Foundry Cooling Springs"
+    "orbital_false_tide" -> "Orbital False Tide"
+    "singularity_ether_well" -> "Source Ether Well"
+    else -> zoneId.split('_')
+        .filter { it.isNotBlank() }
+        .joinToString(" ") { part -> part.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() } }
+        .ifBlank { zoneId }
 }
 
 enum class MinigameResult {

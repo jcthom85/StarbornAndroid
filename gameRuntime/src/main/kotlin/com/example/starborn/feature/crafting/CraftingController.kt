@@ -2,6 +2,7 @@ package com.example.starborn.feature.crafting
 
 import com.example.starborn.domain.crafting.CraftingOutcome
 import com.example.starborn.domain.crafting.CraftingService
+import com.example.starborn.domain.crafting.IngredientSource
 import com.example.starborn.domain.crafting.MealRules
 import com.example.starborn.domain.inventory.InventoryService
 import com.example.starborn.domain.inventory.ModSlotComparison
@@ -101,7 +102,8 @@ data class TinkeringBenchState(
 data class TinkeringRequirementStatus(
     val label: String,
     val required: Int,
-    val available: Int
+    val available: Int,
+    val sources: List<IngredientSource> = emptyList()
 )
 
 data class TinkeringItemChoice(
@@ -574,13 +576,17 @@ class CraftingController(
         raw.trim().lowercase().replace("[^a-z0-9]+".toRegex(), "")
 
 
-    private fun requirementStatuses(recipe: TinkeringRecipe): List<TinkeringRequirementStatus> {
+    private fun requirementStatuses(
+        recipe: TinkeringRecipe,
+        showSources: Boolean = craftingService.isSchematicLearned(recipe.id)
+    ): List<TinkeringRequirementStatus> {
         val ingredientStatuses = craftingService.ingredientsFor(recipe).map { (item, needed) ->
             val available = craftingService.availableForCraft(item)
             TinkeringRequirementStatus(
                 label = inventoryService.itemDetail(item)?.name ?: item,
                 required = needed,
-                available = available
+                available = available,
+                sources = if (showSources) craftingService.knownIngredientSources(item) else emptyList()
             )
         }
         val toolStatuses = recipe.tools.filter { it.isNotBlank() }.map { tool ->
@@ -612,7 +618,7 @@ class CraftingController(
             method = method,
             base = base,
             components = components,
-            ingredients = requirementStatuses(this),
+            ingredients = requirementStatuses(this, showSources = learned),
             resultId = result,
             canCraft = craftingService.canCraft(this),
             learned = learned,

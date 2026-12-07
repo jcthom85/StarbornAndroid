@@ -69,7 +69,7 @@ class ExplorationNavigationInstrumentedTest {
                     ExplorationScreen(
                         vm, services.audioCuePlayer, services.uiEventBus, services.questPresentations,
                         modifier = Modifier.testTag("administrator-exploration-room"),
-                        onEnemySelected = { opponents = it },
+                        onEnemySelected = { enemies, _ -> opponents = enemies },
                         onReturnToHub = { hubReturns++ },
                         isTestSession = true
                     )
@@ -137,7 +137,7 @@ class ExplorationNavigationInstrumentedTest {
                     ExplorationScreen(
                         vm, services.audioCuePlayer, services.uiEventBus, services.questPresentations,
                         modifier = Modifier.testTag("titan-exploration-room"),
-                        onEnemySelected = { opponents = it },
+                        onEnemySelected = { enemies, _ -> opponents = enemies },
                         isTestSession = true
                     )
                 }
@@ -245,7 +245,7 @@ class ExplorationNavigationInstrumentedTest {
                 StarbornTheme {
                     ExplorationScreen(
                         vm, services.audioCuePlayer, services.uiEventBus, services.questPresentations,
-                        onEnemySelected = { opponents = it },
+                        onEnemySelected = { enemies, _ -> opponents = enemies },
                         isTestSession = true
                     )
                 }

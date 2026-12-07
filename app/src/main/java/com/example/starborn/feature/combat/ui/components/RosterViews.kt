@@ -3,6 +3,8 @@ package com.example.starborn.feature.combat.ui.components
 import com.example.starborn.ui.combat.CombatActorCyan
 import com.example.starborn.ui.combat.CombatTargetCorners
 import com.example.starborn.ui.combat.CombatTargetGold
+import com.example.starborn.ui.combat.EnemyTierBadge
+import com.example.starborn.ui.combat.ThreatCoral
 import com.example.starborn.ui.components.maestroTag
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -622,8 +624,7 @@ fun EnemyRoster(
                         val isVisible = isAlive || delayedDeathTargets.containsKey(combatantId)
                         val visibilityAlpha by animateFloatAsState(if (isVisible) 1f else 0f, tween(360), label = "enemy visibility")
                         val visibilityScale by animateFloatAsState(if (isVisible) 1f else .65f, tween(420), label = "enemy collapse")
-                        val isElite = isEliteTier(enemy.tier)
-                        val isBoss = isBossTier(enemy.tier)
+                        val tier = enemyPresentationTier(enemy.tier)
                         val flash = rememberDamageFlash(combatantId, combatState.log)
                         val hitPulse = rememberHitPulse(combatantId, combatState.log)
                         val hitRecoilY = rememberHitRecoil(
@@ -659,7 +660,7 @@ fun EnemyRoster(
                         }
                         val rippleScale = 1f + (spriteScale - 1f) * 0.5f
                         val rippleSize = portraitSize * rippleScale
-                        val labelSpacer = if (isElite) 8.dp else 4.dp
+                        val labelSpacer = if (tier == EnemyPresentationTier.ELITE) 8.dp else 4.dp
                         val enemyLungeToken = if (combatantId == lungeActorId) lungeToken else null
                         val enemyMissToken = if (combatantId == missLungeActorId) missLungeToken else null
                         val enemyInteractionSource = remember(combatantId) { MutableInteractionSource() }
@@ -708,7 +709,8 @@ fun EnemyRoster(
                                     modifier = Modifier.zIndex(2f),
                                     accentColor = labelBorderColor,
                                     barWidth = barWidth,
-                                    weaknesses = knownEnemyWeaknesses[enemy.id].orEmpty().sorted()
+                                    weaknesses = knownEnemyWeaknesses[enemy.id].orEmpty().sorted(),
+                                    tier = tier
                                 )
                                 Spacer(modifier = Modifier.height(labelSpacer))
                                 Box(
@@ -1273,6 +1275,7 @@ fun CompositePartStatus(
             accentColor = labelBorderColor,
             barWidth = 90.dp,
             weaknesses = weaknesses,
+            tier = encounterLabelTier(entry.enemy),
             onClick = { if (isAlive) onEnemyTap(combatantId) },
             onLongClick = { if (isAlive) onEnemyLongPress(combatantId) }
         )
@@ -1292,6 +1295,7 @@ fun CompositePartStatus(
 fun MultipartEnemyStatus(
     state: CombatState,
     ids: List<String>,
+    enemies: List<Enemy>,
     activeId: String?,
     selectedIds: Set<String>,
     atbMeters: Map<String, Float>,
@@ -1319,6 +1323,7 @@ fun MultipartEnemyStatus(
                         isSelected = id in selectedIds,
                         accentColor = accentColor,
                         barWidth = Dp.Unspecified,
+                        tier = encounterLabelTier(enemies.firstOrNull { it.id == id.substringBefore('#') }),
                         modifier = Modifier.weight(1f).maestroTag("combat-linked-target-$id"),
                         compact = true,
                         preparing = preparing,
@@ -1346,6 +1351,7 @@ fun EnemyStatusLabel(
     accentColor: Color,
     barWidth: Dp,
     weaknesses: List<String> = emptyList(),
+    tier: EnemyPresentationTier = EnemyPresentationTier.STANDARD,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     preparing: Boolean = false,
@@ -1354,7 +1360,7 @@ fun EnemyStatusLabel(
 ) {
     val baseAccent = accentColor.copy(alpha = 1f)
     val borderColor = when {
-        preparing -> Color(0xFFFFC46B)
+        preparing -> ThreatCoral
         isActive -> baseAccent
         isSelected -> CombatTargetGold
         else -> baseAccent.copy(alpha = 0.4f)
@@ -1458,6 +1464,7 @@ fun EnemyStatusLabel(
                     height = if (compact) 3.dp else 5.dp,
                     modifier = Modifier.weight(1f)
                 )
+                EnemyTierBadge(tier, Modifier.size(if (compact) 10.dp else 13.dp))
             }
             if (hasWeaknesses) {
                 val weakText = weaknesses.take(3).joinToString("/") { it.take(3).uppercase(Locale.getDefault()) }
@@ -1479,13 +1486,8 @@ fun EnemyStatusLabel(
     }
 }
 
-fun isEliteTier(tier: String): Boolean {
-    return enemyPresentationTier(tier) == EnemyPresentationTier.ELITE
-}
-
-fun isBossTier(tier: String): Boolean {
-    return enemyPresentationTier(tier) == EnemyPresentationTier.BOSS
-}
+private fun encounterLabelTier(enemy: Enemy?): EnemyPresentationTier =
+    if (enemy?.authored?.linkedTo != null) EnemyPresentationTier.STANDARD else enemyPresentationTier(enemy?.tier)
 
 @Composable
 fun rememberDamageFlash(

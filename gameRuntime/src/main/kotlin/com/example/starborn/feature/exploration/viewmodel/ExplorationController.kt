@@ -7340,7 +7340,9 @@ private fun buildQuestDetail(
         )
     }
     val summary = quest.summary.takeIf { it.isNotBlank() } ?: quest.description.takeIf { it.isNotBlank() } ?: ""
-    val rewards = quest.rewards.map { formatQuestReward(it, inventoryService) }
+    val rewards = quest.rewards
+        .filter { isCompleted || !it.showAfterCompletion }
+        .map { formatQuestReward(it, inventoryService) }
     return QuestDetailUi(
         id = quest.id,
         title = quest.title,
@@ -7365,7 +7367,8 @@ private fun formatQuestReward(reward: QuestReward, inventoryService: InventorySe
         "credit", "credits" -> "+$amount credits"
         "item", "items" -> {
             val name = reward.itemId?.let { inventoryService.itemDisplayName(it) } ?: "Item"
-            if (amount > 1) "${amount} x $name" else name
+            val quantity = reward.quantity ?: amount
+            if (quantity > 1) "$quantity x $name" else name
         }
         else -> reward.itemId?.takeIf { it.isNotBlank() } ?: reward.type
     }

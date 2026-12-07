@@ -2,7 +2,7 @@
   {
     "id": "w1_mq01",
     "title": "Wake Up Call",
-    "summary": "Quota is due at first cage. Nova needs the cutter cold, grounded, and running outside factory limits before shift.",
+    "summary": "Quota is due at first cage. Nova needs her cutter running before shift.",
     "description": "Get out of the Pit, find Jed, and get Nova's cutter repaired and tested before shift.",
     "flavor": "Four hours of sleep. One ration. The quota still wants a full shift.",
     "giver": "Jed",
@@ -30,7 +30,7 @@
       {
         "id": "report_to_jed",
         "title": "Report to Jed",
-        "description": "Find Jed in his bunk, collect the starter gear, and clear the route to his workshop. Repair the Cryo-Inductor from the menu before preparing the cutter test.",
+        "description": "Find Jed and help him get the cutter ready for shift.",
         "tasks": [
           {
             "id": "find_jed",
@@ -42,7 +42,7 @@
           },
           {
             "id": "equip_starter_gear",
-            "text": "Receive your starter gear from Jed."
+            "text": "Collect your shift gear from Jed."
           },
           {
             "id": "reach_workshop",
@@ -66,11 +66,11 @@
           },
           {
             "id": "confirm_governor_bypass",
-            "text": "Deliberately confirm the cutter governor bypass."
+            "text": "Set the governor on the mining cutter."
           },
           {
             "id": "test_cutter",
-            "text": "Run the live cutter test. Use the bench cutoff if the cutter surges."
+            "text": "Run the live test at the bench. Keep the cutoff within reach."
           }
         ]
       }
@@ -101,7 +101,7 @@
     "title": "Shift Clearance",
     "summary": "Nova has to clear the Transit Checkpoint before Dominion's paperwork turns her into a liability.",
     "description": "Report to the Transit Checkpoint and get cleared for shift before Dominion flags your record.",
-    "flavor": "Nova's file marks her for bio-reclamation.",
+    "flavor": "Another shift starts at the badge reader.",
     "giver": "Zeke",
     "hub_id": "hub_1_homestead",
     "stages": [
@@ -116,14 +116,14 @@
           },
           {
             "id": "request_clearance",
-            "text": "Let the scanner reject Nova so Zeke can reach the file."
+            "text": "Show Hank your badge in the Search Bay."
           }
         ]
       },
       {
         "id": "override_retirement",
         "title": "Override the Flag",
-        "description": "Zeke finds Nova's mandatory retirement order and tries to bury it in the paperwork.",
+        "description": "Hank sent Nova to Zeke. Find out what the scanner flagged.",
         "tasks": [
           {
             "id": "meet_zeke",
@@ -131,11 +131,11 @@
           },
           {
             "id": "spoof_liability_form",
-            "text": "Choose the paperwork category Zeke can use to bury the liability flag."
+            "text": "Help Zeke with the clearance form."
           },
           {
             "id": "receive_mine_access_badge",
-            "text": "Take the temporary Mine Access Badge before the system notices the override."
+            "text": "Finish checking in with Zeke."
           }
         ]
       }
@@ -148,7 +148,8 @@
       {
         "type": "item",
         "item_id": "mine_access_badge",
-        "quantity": 1
+        "quantity": 1,
+        "show_after_completion": true
       },
       {
         "type": "item",
@@ -187,7 +188,7 @@
           },
           {
             "id": "talk_to_bogs",
-            "text": "Report to Foreman Boggs in the Concourse Lobby and survive the work assignment he finds in Nova's file."
+            "text": "Report to Foreman Boggs in the Concourse Lobby."
           },
           {
             "id": "use_deep_elevator",
@@ -215,14 +216,14 @@
           },
           {
             "id": "reach_architect_threshold",
-            "text": "Follow the hum to the Architect threshold below Sector 4."
+            "text": "Follow the hum below Sector 4."
           }
         ]
       },
       {
         "id": "relic_sync",
-        "title": "The Tuning Fork",
-        "description": "The damaged Fork repeats the prohibited cutter sweep. Use the cutter-suit-operator loop to answer it.",
+        "title": "Beyond the Threshold",
+        "description": "The hum sounds like the cutter on Jed’s bench. Find where it’s coming from.",
         "tasks": [
           {
             "id": "reach_echo_chamber",
@@ -230,11 +231,11 @@
           },
           {
             "id": "touch_tuning_fork",
-            "text": "Match the pulse spacing, balance the cold loop, then oppose the Fork's wave to quiet the combined signal."
+            "text": "Use the cutter to quiet the signal."
           },
           {
             "id": "survive_source_sync",
-            "text": "Survive the calibration handshake and recover the Fork."
+            "text": "See what happens when the signal settles."
           }
         ]
       }
@@ -247,7 +248,8 @@
       {
         "type": "item",
         "item_id": "tuning_fork",
-        "quantity": 1
+        "quantity": 1,
+        "show_after_completion": true
       },
       {
         "type": "item",
@@ -303,7 +305,7 @@
       {
         "id": "cargo_lift_sacrifice",
         "title": "Cargo Lift",
-        "description": "Reach Jed at the Cargo Lift, take the Chime, and get through before the override fails.",
+        "description": "The lift is here. Find Jed at the controls.",
         "tasks": [
           {
             "id": "reach_cargo_lift",
@@ -311,11 +313,11 @@
           },
           {
             "id": "receive_chime",
-            "text": "After clearing the Cargo Lift, talk to Jed to receive his Chime."
+            "text": "Speak to Jed at the lift controls."
           },
           {
             "id": "escape_to_launch_bay",
-            "text": "Run for the Launch Bay before Jed's opening closes."
+            "text": "Ride the lift across."
           }
         ]
       }
@@ -328,7 +330,8 @@
       {
         "type": "item",
         "item_id": "ghost_signal_cell",
-        "quantity": 1
+        "quantity": 1,
+        "show_after_completion": true
       },
       {
         "type": "item",
@@ -347,35 +350,35 @@
     "show_completion_popup": false,
     "show_start_popup": false,
     "title": "The Launch",
-    "summary": "Nova and Zeke need a powered cargo pod, valid authorization, and a route through the launch rail.",
-    "description": "Push through Launch Access to the Pod Bay and find a way to get an escape pod off this rock.",
-    "flavor": "Escaping the colony is not the same thing as escaping the planet.",
+    "summary": "Jed got Nova across the shaft. Zeke knows the way to the pods.",
+    "description": "From the Cargo Lift, head north through Security Checkpoint B to the Pod Bay.",
+    "flavor": "Across the shaft, the shutters stay closed.",
     "giver": "Zeke",
     "hub_id": "hub_2_logistics",
     "stages": [
       {
         "id": "reach_pod_bay",
         "title": "Reach the Pod Bay",
-        "description": "Fight through Launch Access and reach the Pod Bay before security reboots.",
+        "description": "The pods are on the far side of Security Checkpoint B.",
         "tasks": [
           {
             "id": "fight_through_launch_access",
-            "text": "Fight through Launch Bay access before security reboots the route."
+            "text": "Get past Security Checkpoint B, north of the Cargo Lift."
           },
           {
             "id": "reach_pod_bay",
-            "text": "Reach the Pod Bay while Zeke keeps the hatch controls confused."
+            "text": "Continue north to the Pod Bay."
           }
         ]
       },
       {
         "id": "defeat_warden",
         "title": "The Warden",
-        "description": "Defeat the Iron Warden at Pod Bay to open the escape pod hatch.",
+        "description": "The Warden stands between Nova and the pod hatch.",
         "tasks": [
           {
             "id": "survive_warden_intro",
-            "text": "Survive the Warden's arrival."
+            "text": "Confront the Warden at the hatch."
           },
           {
             "id": "break_warden_guard",
@@ -390,19 +393,19 @@
       {
         "id": "launch_pod",
         "title": "Launch",
-        "description": "Help Zeke wire Jed's Chime into the pod and get clear of the colony.",
+        "description": "Get the pod ready with Zeke.",
         "tasks": [
           {
             "id": "splice_chime",
-            "text": "Talk to Zeke in the Pod Bay, then follow him north into The Pod Core and talk again to splice the Chime into authorization/navigation."
+            "text": "Speak to Zeke in the Pod Bay. Follow him north into The Pod Core and talk again."
           },
           {
             "id": "launch_from_colony",
-            "text": "After splicing the Chime, use the navigation console in The Pod Core to launch."
+            "text": "Use the navigation console in The Pod Core when the launch light turns green."
           },
           {
             "id": "hit_planetary_shield",
-            "text": "Survive the launch."
+            "text": "Ride the pod clear of the colony."
           }
         ]
       }
@@ -417,9 +420,9 @@
   {
     "id": "w1_sq01",
     "title": "The Scavenger's Stash",
-    "summary": "Scrapper knows where a failed rebel cache is hidden, but paranoia keeps him from fetching it.",
-    "description": "Follow Scrapper's lead through Trade Row, find the old cache, and recover the explosives the last resistance cell never got to use.",
-    "flavor": "The cache still contains the names of the people who filled it.",
+    "summary": "Scrapper wants someone to check an old resistance cache behind Market Strip.",
+    "description": "Find the cache and check whether its alarm is still live. Bring word back to Scrapper.",
+    "flavor": "Scrapper gives good directions for a man who won’t go near the place.",
     "giver": "Scrapper",
     "hub_id": "hub_1_homestead",
     "stages": [
@@ -458,7 +461,8 @@
       {
         "type": "item",
         "item_id": "pulse_grenade",
-        "quantity": 2
+        "quantity": 2,
+        "show_after_completion": true
       }
     ]
   },
@@ -466,7 +470,7 @@
     "id": "w1_sq02",
     "title": "System Flush",
     "summary": "Doc's med-bay vents are backing up with toxic fumes because Dominion keeps denying repairs.",
-    "description": "Reverse the med-bay fans, clear the toxic blockage, and report the repair to Doc.",
+    "description": "Find where the exhaust is coming from and get clean air back into Doc’s ward.",
     "flavor": "The med-bay repair requests have all been denied.",
     "giver": "Doc",
     "hub_id": "hub_1_homestead",
@@ -474,7 +478,7 @@
       {
         "id": "clear_medbay_vents",
         "title": "Clear the Vents",
-        "description": "Doc needs the med-bay vents cleared before more patients start coughing blood.",
+        "description": "Trace the fumes to the Ventilation Hub.",
         "tasks": [
           {
             "id": "enter_ventilation_hub",
@@ -521,9 +525,9 @@
   {
     "id": "w1_sq03",
     "title": "Heavy Lifting: Required Training",
-    "summary": "Required Logistics certification: Boggs will not authorize Sector 4 until Nova proves she can break a shield in the Security Post.",
+    "summary": "Boggs wants a shield drill on Nova’s record before he’ll sign her into Sector 4.",
     "description": "Proceed to the Security Post east of Customer Service, engage the Shielded Trainer, and complete Boggs' Guard Break certification.",
-    "flavor": "Boggs calls it labor efficiency. Nova calls it bureaucratic obstructionism.",
+    "flavor": "Even with an alarm going, Boggs wants a signature.",
     "giver": "Foreman Boggs",
     "hub_id": "hub_2_logistics",
     "stages": [
@@ -541,7 +545,7 @@
       {
         "id": "guard_break_training",
         "title": "Mandatory Guard Break Drill",
-        "description": "Break the trainer's shield with Guard Break before attacking.",
+        "description": "At Security Post, use Hydraulic Kick to open the Shield Trainer’s guard.",
         "tasks": [
           {
             "id": "learn_hydraulic_kick",
@@ -589,8 +593,8 @@
     "id": "w1_sq04",
     "title": "Protocol Override",
     "summary": "A scrubbed Server Room terminal still carries a rebel access spoof.",
-    "description": "Find the old rebel terminal, restore its protocol spoof, and copy an offline access key that can crack Dominion security hardware.",
-    "flavor": "If you are reading this, we failed. But the code still works.",
+    "description": "Investigate the terminal in The Core Hub. See what survived the Dominion scrub.",
+    "flavor": "Someone scratched the Dominion seal off the terminal.",
     "giver": "Hacked Terminal",
     "hub_id": "hub_2_logistics",
     "stages": [
@@ -613,7 +617,7 @@
           },
           {
             "id": "apply_access_override",
-            "text": "After thawing the console, read the output-port warning and use the terminal to recover the key without leaving an audit record."
+            "text": "Check the output ports before choosing where to send the key."
           }
         ]
       }
@@ -633,16 +637,16 @@
   {
     "id": "w1_sq05",
     "title": "The Lost Shift",
-    "summary": "A missing shift left its final record in a collapsed Deep Mine route.",
-    "description": "Find the collapsed side route, recover the missing crew's datapad, and read its final log.",
-    "flavor": "They were not paying us anymore. They were just keeping us.",
-    "giver": "Dead Miner's Datapad",
+    "summary": "One shift is missing from the mine records.",
+    "description": "Search Side Shunt 4 for a trace of the missing crew.",
+    "flavor": "The shift has a number. Who was on it?",
+    "giver": "Crew Datapad",
     "hub_id": "hub_2_logistics",
     "stages": [
       {
         "id": "trace_missing_shift",
         "title": "Trace the Missing Shift",
-        "description": "A collapsed side route holds the last record of a crew nobody rescued.",
+        "description": "Look for a shift record in Side Shunt 4.",
         "tasks": [
           {
             "id": "find_collapsed_tunnel",
@@ -654,7 +658,7 @@
           },
           {
             "id": "read_final_letter",
-            "text": "Read the miner's final letter."
+            "text": "Read the shift log."
           }
         ]
       }
@@ -676,7 +680,7 @@
     "show_start_popup": false,
     "title": "A Strange Coast",
     "summary": "The pod has crashed in Sector 9. Check on Zeke and find a way to leave the wreck safely.",
-    "description": "Check on Zeke and recover the Chime, then get a view of Sector 9 from Stream Bank.",
+    "description": "Check on Zeke beside the wreckage. Find somewhere to get your bearings.",
     "flavor": "The air smells of ozone and crushed green ferns. The metal hull is cold.",
     "giver": "Zeke",
     "hub_id": "hub_3_sector9",
@@ -696,7 +700,7 @@
           },
           {
             "id": "stabilize_zeke",
-            "text": "Use the Suit Patch Kit inside the Escape Pod to seal Zeke's suit."
+            "text": "Check the emergency supplies in the Escape Pod Interior."
           },
           {
             "id": "follow_stream",

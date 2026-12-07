@@ -42,10 +42,6 @@ appId: ${APP_ID}
 # Lighting the room swaps to the lit description.
 - tapOn: "bunk light"
 - extendedWaitUntil:
-    visible: ".*The bunk light coughs on.*"
-    timeout: 15000
-- tapOn: ".*The bunk light coughs on.*"
-- extendedWaitUntil:
     visible: ".*door control panel spits blue-white sparks.*"
     timeout: 15000
 - assertNotVisible: ".*find the bunk edge, netting, and door switch without light.*"

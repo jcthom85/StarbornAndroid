@@ -52,4 +52,34 @@ class CrewEncounterTempoTest {
         assertEquals(0f, pacing.openingAtbFloor("another_room", hound.id))
         assertEquals(0f, pacing.preparationAtb("source_center", "ascended_god"))
     }
+
+    @Test fun valeGetsAnImmediateAttackAtTheCenterAndKeepsBothWindups() {
+        val pacing = CrewEncounterTempo()
+        val vale = enemies.getValue("ascended_vale")
+        val original = requireNotNull(vale.authored)
+        val pacedVale = pacing.apply(vale, "source_center", 1)
+        val pattern = requireNotNull(pacedVale.authored)
+        assertEquals("source_accuse", pattern.cycle.first())
+        assertTrue("source_accuse" in pacedVale.abilities)
+        assertFalse("source_accuse" in pattern.windups)
+        assertEquals(original.cycle, pattern.cycle.drop(1))
+        assertEquals(original, pattern.copy(cycle = original.cycle))
+        assertEquals(vale, pacedVale.copy(abilities = vale.abilities, authored = original))
+        assertEquals(.96f, pacing.openingAtbFloor("source_center", vale.id))
+        assertSame(vale, pacing.apply(vale, "another_room", 1))
+        val silence = enemies.getValue("ascended_god")
+        assertSame(silence, pacing.apply(silence, "source_center", 1))
+    }
+
+    @Test fun securityHubOnlyAcceleratesTheFollowUpToAnOfficerMark() {
+        val officer = enemies.getValue("compliance_officer")
+        val pacing = CrewEncounterTempo()
+        val room = "orbital_security_hub"
+        assertSame(officer, pacing.apply(officer, "another_room", 1))
+        assertEquals(officer.authored, pacing.apply(officer, room, 1).authored)
+        assertEquals(0.70f, pacing.followUpAtb(room, officer.id, "ring_designate"))
+        assertEquals(0f, pacing.followUpAtb(room, officer.id, "ring_detain"))
+        assertEquals(0f, pacing.followUpAtb("another_room", officer.id, "ring_designate"))
+        assertEquals(0f, pacing.followUpAtb(room, "customs_screener", "ring_designate"))
+    }
 }

@@ -246,7 +246,7 @@
   {
     "id": "sector9_root_shelter",
     "name": "Root Shelter",
-    "default_duration": 1,
+    "default_duration": 2,
     "incoming_multiplier": 0.75,
     "target": "ally"
   },

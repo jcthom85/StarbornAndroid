@@ -41,6 +41,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -109,26 +111,8 @@ fun CombatFxOverlay(
                     .clip(shape)
                     .background(baseColor.copy(alpha = 0.10f))
                     .border(BorderStroke(2.4.dp, baseColor.copy(alpha = alphaPulse)), shape)
+                    .semantics { contentDescription = "Targeted by ${activeTelegraph.skillName}" }
             )
-            Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = Color(0xFF1A0606).copy(alpha = 0.92f),
-                border = BorderStroke(1.dp, baseColor.copy(alpha = alphaPulse)),
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .offset(y = (-10).dp)
-                    .zIndex(70f)
-            ) {
-                Text(
-                    text = "⚡ TARGETED",
-                    color = baseColor,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 8.5.sp,
-                        fontWeight = FontWeight.Black
-                    ),
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                )
-            }
         }
         if (showKnockout) {
             Box(

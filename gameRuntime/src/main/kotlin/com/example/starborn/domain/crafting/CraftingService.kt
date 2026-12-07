@@ -22,7 +22,8 @@ class CraftingService(
     private val sessionStore: GameSessionStore,
     private val characters: () -> Map<String, Player> = { emptyMap() },
     private val skillNodes: (Int) -> Map<String, SkillTreeNode> = { emptyMap() },
-    private val statuses: StatusRegistry = StatusRegistry()
+    private val statuses: StatusRegistry = StatusRegistry(),
+    private val ingredientSources: IngredientSourceLookup? = null
 ) {
     companion object {
         const val FIRST_SPECIALTY_MILESTONE = "ms_cooking_first_specialty"
@@ -40,6 +41,9 @@ class CraftingService(
     private val cachedSkillNodes = ConcurrentHashMap<Int, Map<String, SkillTreeNode>>()
 
     val sessionState get() = sessionStore.state
+    fun knownIngredientSources(itemId: String): List<IngredientSource> =
+        ingredientSources?.knownSources(itemId, sessionStore.state.value).orEmpty()
+
     fun availableChefs(): List<String> = sessionStore.state.value.let { state ->
         state.partyMembers.ifEmpty { listOf(state.playerId ?: "nova") }
             .filter { it in setOf("nova", "zeke", "gh0st", "orion") }

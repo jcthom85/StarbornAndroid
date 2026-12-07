@@ -24,14 +24,15 @@ fun rememberCinematicPanelPainter(
     painter: Painter,
     state: CinematicUiState,
     progress: Float,
-    suppressFlashes: Boolean
+    suppressFlashes: Boolean,
+    stasisFramingWidth: Float = 1f
 ): Painter {
     val effect = state.step.vfx.firstOrNull { it in panelCinematicEffects } ?: return painter
     if (effect == HARMONY_RECEIVER_REPLY && suppressFlashes) return painter
     val duration = (state.step.durationSeconds ?: 3.5).toFloat()
     val currentProgress = rememberUpdatedState(progress)
-    return remember(painter, effect, duration) {
-        CinematicPanelPainter(painter, effect, duration) { currentProgress.value }
+    return remember(painter, effect, duration, stasisFramingWidth) {
+        CinematicPanelPainter(painter, effect, duration, stasisFramingWidth) { currentProgress.value }
     }
 }
 
@@ -39,6 +40,7 @@ private class CinematicPanelPainter(
     private val artwork: Painter,
     private val effect: String,
     private val duration: Float,
+    private val stasisFramingWidth: Float,
     private val progress: () -> Float
 ) : Painter() {
     override val intrinsicSize get() = artwork.intrinsicSize
@@ -84,8 +86,8 @@ private class CinematicPanelPainter(
                 0f to Color.Black,
                 0.30f to Color.Black,
                 1f to Color.Transparent,
-                center = Offset(size.width * x, size.height * y),
-                radius = size.width * radius
+                center = Offset(size.width * (0.5f + (x - 0.5f) * stasisFramingWidth), size.height * y),
+                radius = size.width * radius * stasisFramingWidth
             ),
             alpha = strength * opacity
         )

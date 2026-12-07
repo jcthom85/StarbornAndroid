@@ -138,7 +138,10 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
         craftingDataSource, inventoryService, sessionStore,
         characters = { modCharacters },
         skillNodes = worldDataSource::loadSkillNodes,
-        statuses = statusRegistry
+        statuses = statusRegistry,
+        ingredientSources = com.example.starborn.domain.crafting.IngredientSourceLookup(
+            worldDataSource, fishingDataSource, shopRepository, itemRepository
+        )
     )
     val combatEngine = CombatEngine(statusRegistry = statusRegistry)
     val encounterCoordinator = EncounterCoordinator()
@@ -2184,8 +2187,7 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
                 "ms_w1_guardbreak_trained",
                 "ms_w1_mq03_complete",
                 "ms_w1_mq04_complete",
-                "ms_w1_warden_defeated",
-                "ms_w1_zeke_directed_to_pod"
+                "ms_w1_warden_defeated"
             ).forEach(sessionStore::setMilestone)
             sessionStore.unlockSkill("nova_hydraulic_kick")
             sessionStore.unlockSkill("nova_blast_wave")

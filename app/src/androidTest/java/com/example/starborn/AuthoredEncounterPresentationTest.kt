@@ -2,10 +2,13 @@ package com.example.starborn
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -17,9 +20,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.starborn.di.AppServices
+import com.example.starborn.domain.combat.CombatAction
+import com.example.starborn.domain.combat.CombatLogEntry
 import com.example.starborn.domain.combat.EnemyPreparation
 import com.example.starborn.feature.combat.ui.CombatScreen
 import com.example.starborn.feature.combat.viewmodel.*
+import com.example.starborn.feature.exploration.ui.CombatTransitionOverlay
+import com.example.starborn.feature.exploration.ui.TransitionMode
 import com.example.starborn.ui.theme.StarbornTheme
 import kotlinx.coroutines.cancel
 import org.junit.Assert.*
@@ -30,6 +37,113 @@ import java.io.File
 /** Separate cache-backed Test Session; never loads or moves the player's campaign. */
 class AuthoredEncounterPresentationTest {
     @get:Rule val compose=createComposeRule()
+
+    @Test fun ambushTintReachesTheViewportEdgesAndRespectsNoFlashes() {
+        compose.mainClock.autoAdvance = false
+        var suppressFlashes by mutableStateOf(false)
+        var finished = 0
+        compose.setContent {
+            StarbornTheme {
+                Box(Modifier.fillMaxSize().background(Color(0xFF172338))) {
+                    CombatTransitionOverlay(
+                        visible = true, theme = null, suppressFlashes = suppressFlashes, highContrastMode = false,
+                        mode = TransitionMode.ENTER, mainText = "Ambush", isAmbush = true, onFinished = { finished++ }
+                    )
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(80)
+        val flash = compose.onRoot().captureToImage().asAndroidBitmap()
+        compose.runOnUiThread { suppressFlashes = true }
+        compose.mainClock.advanceTimeByFrame()
+        val steady = compose.onRoot().captureToImage().asAndroidBitmap()
+        for (x in listOf(2, flash.width / 2, flash.width - 3)) {
+            for (y in listOf(2, flash.height / 2, flash.height - 3)) {
+                val withRed = android.graphics.Color.red(flash.getPixel(x, y))
+                val withoutRed = android.graphics.Color.red(steady.getPixel(x, y))
+                assertTrue("Tint should cover ($x, $y), including the corners", withRed - withoutRed >= 24)
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val folder = File(context.getExternalFilesDir(null), "enemy-markings").apply { mkdirs() }
+        File(folder, "ambush-edge-to-edge.png").outputStream().use { flash.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        flash.recycle()
+        steady.recycle()
+        compose.mainClock.advanceTimeBy(620)
+        compose.runOnUiThread { assertEquals(1, finished) }
+    }
+
+    @Test fun regularEnemiesShowWarningsBeforeAnUnansweredAttack() {
+        data class Encounter(val checkpoint: String, val room: String, val enemies: List<String>, val skill: String)
+        val encounters = listOf(
+            Encounter("early", "foundry_power_core_scale_final", listOf("slag_golem", "welder_bot"), "molten_slam"),
+            Encounter("middle", "orbital_executive_dock", listOf("orbital_fighter", "orbital_fighter"), "ring_guided_pass"),
+            Encounter("late", "source_spire_arena", listOf("memory_leak", "nightmare_guard"), "source_memory_copy")
+        )
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        lateinit var services: AppServices
+        var battle by mutableStateOf<CombatViewModel?>(null)
+        var presentationPaused by mutableStateOf(false)
+        instrumentation.runOnMainSync { services = AppServices(IsolatedProgressionContext(base), true) }
+        compose.setContent {
+            StarbornTheme {
+                battle?.let { vm ->
+                    key(vm) {
+                        CombatScreen(rememberNavController(), vm, services.audioCuePlayer,
+                            suppressFlashes = true, suppressScreenshake = true, highContrastMode = false,
+                            largeTouchTargets = false, showCombatActionText = true, demoMode = true,
+                            overlayPaused = presentationPaused)
+                    }
+                }
+            }
+        }
+        try {
+            for ((checkpoint, room, enemies, skill) in encounters) {
+                instrumentation.runOnMainSync {
+                    battle?.runtime?.close()
+                    assertTrue(services.startDebugScenario("crew_build_$checkpoint"))
+                    services.sessionStore.restore(services.sessionStore.state.value.copy(roomId = room))
+                    battle = CombatViewModelFactory(services, enemies, false).create(CombatViewModel::class.java)
+                }
+                val vm = requireNotNull(battle)
+                val lead = vm.enemyCombatantIds.first()
+                compose.waitUntil(15_000) { vm.combatState?.authored?.preparations?.get(lead)?.skillId == skill }
+                instrumentation.runOnMainSync {
+                    vm.setBackgroundPaused(true)
+                    presentationPaused = true
+                }
+                compose.mainClock.autoAdvance = false
+                compose.mainClock.advanceTimeBy(120)
+                compose.onNodeWithTag("combat-preparation-$lead").assertIsDisplayed()
+                compose.onNodeWithText("TARGETED", substring = true).assertDoesNotExist()
+                val eliteBadges = compose.onAllNodesWithContentDescription("Elite enemy", useUnmergedTree = true)
+                eliteBadges.assertCountEquals(if (room == "foundry_power_core_scale_final") 1 else 2)
+                eliteBadges[0].assertIsDisplayed()
+                val folder = File(base.getExternalFilesDir(null), "elite-review").apply { mkdirs() }
+                val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+                File(folder, "$room.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                bitmap.recycle()
+                instrumentation.runOnMainSync {
+                    vm.setBackgroundPaused(false)
+                    presentationPaused = false
+                }
+                compose.mainClock.autoAdvance = true
+                compose.waitUntil(10_000) {
+                    vm.combatState?.log.orEmpty().filterIsInstance<CombatLogEntry.ActionQueued>()
+                        .any { (it.action as? CombatAction.SkillUse)?.let { use ->
+                            use.actorId == lead && use.skillId == skill
+                        } == true }
+                }
+                val log = requireNotNull(vm.combatState).log
+                assertTrue(log.filterIsInstance<CombatLogEntry.Damage>().any { it.sourceId == lead && it.amount > 0 })
+            }
+        } finally {
+            compose.mainClock.autoAdvance = true
+            instrumentation.runOnMainSync { battle?.runtime?.close(); battle = null; services.release() }
+        }
+    }
+
     @Test fun silenceFormationKeepsTargetsReadableWhenAnAnchorFalls() {
         val base = ApplicationProvider.getApplicationContext<Context>()
         lateinit var services: AppServices
@@ -283,12 +397,16 @@ class AuthoredEncounterPresentationTest {
             val folder=File(base.getExternalFilesDir(null),"authored-encounters").apply { mkdirs() }
             for((screenHeight,scale) in listOf(720 to 1f,560 to 1.3f)) {
                 compose.runOnIdle { height=screenHeight;fontScale=scale };compose.waitForIdle()
-                val warning = compose.onNodeWithTag("combat-preparation-titan_walker_boss")
-                if (screenHeight >= 640) warning.assertIsDisplayed() else warning.assertExists()
+                val warning = compose.onNodeWithTag("combat-preparation-titan_walker_boss").assertIsDisplayed()
+                val warningBounds = warning.fetchSemanticsNode().boundsInRoot
+                compose.onAllNodesWithContentDescription("Boss enemy", useUnmergedTree = true).assertCountEquals(1)
+                val hpLayout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                compose.onNodeWithTag("enemy-label-hp-Titan Walker", useUnmergedTree = true)
+                    .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(hpLayout) }
+                assertEquals("The boss badge leaves the HP value on one line", 1, hpLayout.single().lineCount)
                 val battery = requireNotNull(vm.combatState).combatants.getValue("titan_missile_battery").combatant.name
                 val sourceHint = compose.onNodeWithText("Stop the source: $battery", useUnmergedTree = true)
-                if (screenHeight >= 640) sourceHint.assertIsDisplayed() else sourceHint.assertExists()
-                if (screenHeight < 640) warning.performScrollTo()
+                sourceHint.assertIsDisplayed()
                 warning.performClick()
                 compose.runOnIdle { assertTrue("Warning selects the component", "titan_missile_battery" in vm.selectedEnemies.value) }
                 if (screenHeight < 640) compose.onNodeWithTag("combat-linked-target-titan_missile_battery").performScrollTo()
@@ -313,7 +431,8 @@ class AuthoredEncounterPresentationTest {
                 }
                 if (screenHeight < 640) {
                     compose.onNodeWithTag("combat-party").performScrollTo().assertIsDisplayed()
-                    compose.onNodeWithTag("combat-preparation-titan_walker_boss").performScrollTo().assertIsDisplayed()
+                    warning.assertIsDisplayed()
+                    assertEquals(warningBounds, warning.fetchSemanticsNode().boundsInRoot)
                     compose.onNodeWithTag("combat-linked-target-titan_shield_projector").performScrollTo().assertIsDisplayed()
                 }
             }

@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.starborn.domain.combat.ActiveBuff
+import com.example.starborn.domain.combat.CombatClarity
 import com.example.starborn.domain.combat.CombatClarity.ringStatusLabel
 import com.example.starborn.domain.combat.StatusEffect
 import java.util.Locale
@@ -59,9 +60,11 @@ fun EnemyStatusRail(
     modifier: Modifier = Modifier,
     maxVisible: Int = 3
 ) {
-    val ringStatus = statuses.firstNotNullOfOrNull { ringStatusLabel(it.id) }
-    val entries = statusChipsFor(statuses.filter { ringStatusLabel(it.id) == null }, buffs)
-    if (entries.isEmpty() && ringStatus == null) return
+    val namedStatus = statuses.firstOrNull { ringStatusLabel(it.id) != null }
+        ?: statuses.firstOrNull { namedEnemyStatus(it.id) != null }
+    val namedLabel = namedStatus?.let { namedEnemyStatus(it.id) }
+    val entries = statusChipsFor(statuses.filterNot { it == namedStatus }, buffs)
+    if (entries.isEmpty() && namedLabel == null) return
     val visible = entries.take(maxVisible.coerceAtLeast(1))
     val overflow = entries.size - visible.size
     Surface(
@@ -70,14 +73,14 @@ fun EnemyStatusRail(
         shape = RoundedCornerShape(999.dp),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
         modifier = modifier
-            .semantics { contentDescription = (listOfNotNull(ringStatus) + entries.map { it.description }).joinToString("; ") }
+            .semantics { contentDescription = (listOfNotNull(namedLabel) + entries.map { it.description }).joinToString("; ") }
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ringStatus?.let {
+            namedLabel?.let {
                 Text(it, Modifier.padding(horizontal = 4.dp), color = Color(0xFFFFC46B),
                     style = MaterialTheme.typography.labelSmall, maxLines = 1)
             }
@@ -112,9 +115,15 @@ fun EnemyStatusRail(
     }
 }
 
+private fun namedEnemyStatus(id: String): String? = when (id) {
+    "radiators_exposed" -> "Vents exposed"
+    "sector9_root_shelter" -> "Root Shelter"
+    else -> ringStatusLabel(id)
+}
+
 @Composable
 fun EnemyStatusPip(chip: StatusChip) {
-    Box(modifier = Modifier.size(width = 36.dp, height = 28.dp).semantics { contentDescription = chip.description }) {
+    Box(modifier = Modifier.size(width = 29.dp, height = 24.dp).semantics { contentDescription = chip.description }) {
         Surface(
             color = chip.tint.copy(alpha = 0.88f),
             contentColor = Color.White,
@@ -201,7 +210,8 @@ fun statusChipsFor(statuses: List<StatusEffect>, buffs: List<ActiveBuff>): List<
     buildList {
         statuses.forEach { statusEffect ->
             val summary = statusEffectSummary(statusEffect.id)
-            val baseLabel = "${statusEffect.id.replace('_', ' ')}: ${com.example.starborn.domain.combat.CombatClarity.turns(statusEffect.remainingTurns)} left"
+            val name = namedEnemyStatus(statusEffect.id) ?: CombatClarity.statusName(statusEffect.id)
+            val baseLabel = "$name: ${CombatClarity.turns(statusEffect.remainingTurns)} left"
             add(
                 StatusChip(
                     icon = iconForStatus(statusEffect.id),
@@ -237,7 +247,10 @@ private fun statusEffectSummary(statusId: String): String? =
         "stun", "stagger" -> "Skips the next turn"
         "blind", "dazzled" -> "Reduces attack accuracy"
         "shield", "guard", "invulnerable" -> "Reduces incoming damage"
-        "weak", "brittle", "exposed", "discord" -> "Increases damage taken from attacks"
+        "weak", "discord" -> "Reduces outgoing damage"
+        "brittle", "exposed", "radiators_exposed" -> "Increases damage taken from attacks"
+        "ring_guard" -> "Returns some damage from single-target energy attacks"
+        "sector9_root_shelter" -> "Reduces incoming damage"
         "regen", "heal" -> "Restores HP at the end of each turn"
         "jammed", "silence" -> "Prevents skill and tech ability usage"
         "overdrive", "charged" -> "Boosts attack power and speed"

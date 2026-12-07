@@ -1,17 +1,23 @@
 package com.example.starborn
 
 import android.content.Context
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.example.starborn.di.AppServices
 import com.example.starborn.domain.session.GameSessionState
 import com.example.starborn.feature.exploration.presentation.buildInlineActionPlan
+import com.example.starborn.feature.exploration.ui.CinematicOverlayHost
 import com.example.starborn.feature.exploration.ui.hud.RoomDescription
 import com.example.starborn.feature.exploration.viewmodel.ExplorationViewModel
 import com.example.starborn.feature.exploration.viewmodel.ExplorationViewModelFactory
@@ -21,6 +27,53 @@ import org.junit.Test
 
 class LaunchConsoleInstrumentedTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun cargoLiftZekeCallsAfterJedStaysAndChimeAppearsAfterTheRide() {
+        val services = AppServices(IsolatedProgressionContext(ApplicationProvider.getApplicationContext<Context>()))
+        val models = ViewModelStore()
+        lateinit var vm: ExplorationViewModel
+        try {
+            compose.runOnIdle {
+                assertTrue(services.startDebugScenario("setpiece_lift_separation", allowInGameLaunch = true))
+                vm = ViewModelProvider(models, ExplorationViewModelFactory(services))[ExplorationViewModel::class.java]
+            }
+            compose.waitUntil(30_000) { vm.uiState.value.currentRoom?.id == "launch_lift" }
+            compose.runOnIdle { vm.openQuestDetails("w1_mq04") }
+            compose.waitUntil(5_000) { vm.uiState.value.questDetail != null }
+            val preview = requireNotNull(vm.uiState.value.questDetail)
+            assertTrue("Medkit" in preview.rewards)
+            assertTrue("2 x Ration Pack" in preview.rewards)
+            assertFalse("Jed’s Chime" in preview.rewards)
+            compose.runOnIdle {
+                vm.closeQuestDetails()
+                vm.onNpcInteraction("Jed")
+                assertEquals("jed_w1_mq04_sacrifice_1", vm.uiState.value.activeDialogue?.line?.id)
+                repeat(7) { vm.advanceDialogue() }
+            }
+            compose.setContent {
+                MaterialTheme {
+                    CinematicOverlayHost(vm.uiState.collectAsState().value.cinematic, vm::advanceCinematic)
+                }
+            }
+            fun readAndContinue(line: String) {
+                compose.waitUntil(30_000) { compose.onAllNodes(hasText(line)).fetchSemanticsNodes().isNotEmpty() }
+                // Typewriter layout exposes the whole string while it is still appearing.
+                compose.mainClock.advanceTimeBy(3_000)
+                compose.onNodeWithContentDescription("Tap to continue cinematic").performClick()
+            }
+            readAndContinue("Nova? Can you see my light?")
+            assertFalse("w1_mq05" in services.sessionStore.state.value.activeQuests)
+            readAndContinue("Yeah. I see it.")
+            compose.mainClock.advanceTimeBy(1_500)
+            compose.waitUntil(15_000) { services.sessionStore.state.value.trackedQuestId == "w1_mq05" }
+            assertEquals(1, services.inventoryService.snapshot()["ghost_signal_cell"])
+            compose.runOnIdle { vm.openQuestDetails("w1_mq04") }
+            compose.waitUntil(5_000) { vm.uiState.value.questDetail?.completed == true }
+            assertTrue("Jed’s Chime" in requireNotNull(vm.uiState.value.questDetail).rewards)
+        } finally {
+            compose.runOnIdle { models.clear(); services.tutorialManager.cancelAllScheduled() }
+        }
+    }
 
     @Test fun earlyRenderedConsoleTapThenSpliceThenLaunch() {
         val services = AppServices(IsolatedProgressionContext(ApplicationProvider.getApplicationContext<Context>()))
@@ -43,8 +96,15 @@ class LaunchConsoleInstrumentedTest {
             val room = requireNotNull(state.currentRoom)
             val plan = requireNotNull(buildInlineActionPlan(room.description, state.actions, state.actionHints, room))
             compose.setContent {
-                MaterialTheme { RoomDescription(plan, plan.description, false, Color.White,
-                    vm::onActionSelected, {}, {}, Color.Cyan) }
+                MaterialTheme {
+                    val cinematic = vm.uiState.collectAsState().value.cinematic
+                    if (cinematic == null) {
+                        RoomDescription(plan, plan.description, false, Color.White,
+                            vm::onActionSelected, {}, {}, Color.Cyan)
+                    } else {
+                        CinematicOverlayHost(cinematic, vm::advanceCinematic)
+                    }
+                }
             }
             compose.onAllNodesWithContentDescription("navigation console")[0].performClick()
             compose.runOnIdle {
@@ -60,14 +120,36 @@ class LaunchConsoleInstrumentedTest {
             compose.onAllNodesWithContentDescription("navigation console")[0].performClick()
             compose.waitUntil(5000) { "scene_launch_crash" in services.sessionStore.state.value.pendingEventCinematics }
             compose.waitUntil(5000) { vm.uiState.value.cinematic?.sceneId == "scene_launch_crash" }
-            compose.runOnIdle {
-                val scene = requireNotNull(services.cinematicCoordinator.state.value).scene
-                repeat(scene.steps.size) { vm.advanceCinematic() }
+            for (opening in listOf("The capacitors fire.", "I’m pulling left.")) {
+                compose.waitUntil(30_000) {
+                    compose.onAllNodes(hasText(opening, substring = true)).fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.mainClock.advanceTimeBy(3_000)
+                compose.onNodeWithContentDescription("Tap to continue cinematic").performClick()
             }
-            compose.waitUntil(5000) {
+            val brace = "HOLD TO BRACE WITH ZEKE"
+            compose.waitUntil(30_000) { compose.onAllNodesWithContentDescription(brace).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription(brace).performSemanticsAction(SemanticsActions.OnClick)
+            for (i in 1..8) {
+                compose.waitForIdle()
+                compose.mainClock.advanceTimeBy(1_000)
+            }
+            assertNull("Launch stopped on step " + vm.uiState.value.cinematic?.stepIndex, vm.uiState.value.cinematic)
+            compose.waitUntil(30_000) {
                 val session = services.sessionStore.state.value
                 session.roomId == "sector9_crash_site" && session.trackedQuestId == "w2_mq01" &&
                     "w1_mq05" in session.completedQuests && "scene_launch_crash" !in session.pendingEventCinematics
+            }
+            compose.waitUntil(5_000) { vm.uiState.value.currentRoom?.id == "sector9_crash_site" }
+            compose.runOnIdle {
+                vm.onNpcInteraction("Zeke")
+                assertEquals("zeke_w2_crash_1", vm.uiState.value.activeDialogue?.line?.id)
+                repeat(3) { vm.advanceDialogue() }
+                assertEquals("Nova", vm.uiState.value.activeDialogue?.line?.speaker)
+                vm.advanceDialogue()
+            }
+            compose.waitUntil(5_000) {
+                "check_on_zeke" in services.sessionStore.state.value.questTasksCompleted["w2_mq01"].orEmpty()
             }
         } finally {
             compose.runOnIdle { models.clear(); services.tutorialManager.cancelAllScheduled() }

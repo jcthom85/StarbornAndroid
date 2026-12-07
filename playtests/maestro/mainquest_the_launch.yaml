@@ -28,98 +28,123 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     notVisible: "Engage The Iron Warden"
     timeout: 1000
-- assertVisible: "Zeke"
 - tapOn: "Zeke"
 - extendedWaitUntil:
-    visible: ".*He's down.*"
-    timeout: 10000
-- tapOn: "Dialogue Popup. Tap to continue"
-- extendedWaitUntil:
-    visible: ".*Jed gave me the Chime.*"
-    timeout: 10000
-- tapOn: "Dialogue Popup. Tap to continue"
-- extendedWaitUntil:
-    visible: ".*You first.*seal the hatch.*"
-    timeout: 10000
-- tapOn: "Dialogue Popup. Tap to continue"
-- extendedWaitUntil:
-    notVisible: "Dialogue Popup"
-    timeout: 10000
-- tapOn: "Travel north.*"
-- extendedWaitUntil:
-    visible: "The Pod Core"
+    visible: ".*This hatch keeps slipping.*"
     timeout: 15000
-- assertVisible: "Zeke"
+- repeat:
+    times: 3
+    while:
+      visible: ".*This hatch keeps slipping.*"
+    commands:
+      - tapOn: "Dialogue Popup. Tap to continue"
+- extendedWaitUntil:
+    visible: ".*Watch your fingers.*"
+    timeout: 15000
+- repeat:
+    times: 3
+    while:
+      visible: ".*Watch your fingers.*"
+    commands:
+      - tapOn: "Dialogue Popup. Tap to continue"
+- extendedWaitUntil:
+    visible: ".*meet you at the panel.*"
+    timeout: 15000
+- repeat:
+    times: 3
+    while:
+      visible: ".*meet you at the panel.*"
+    commands:
+      - tapOn: "Dialogue Popup. Tap to continue"
+- tapOn: "Travel north.*"
+- assertVisible: "The Pod Core"
 - tapOn: "Zeke"
 - extendedWaitUntil:
-    visible: ".*matching port.*"
-    timeout: 10000
-- tapOn: "Dialogue Popup. Tap to continue"
+    visible: ".*socket here that might fit.*"
+    timeout: 15000
+- repeat:
+    times: 3
+    while:
+      visible: ".*socket here that might fit.*"
+    commands:
+      - tapOn: "Dialogue Popup. Tap to continue"
 - extendedWaitUntil:
-    visible: ".*Neither have I.*"
-    timeout: 10000
-- tapOn: "Dialogue Popup. Tap to continue"
+    visible: ".*He said to give it to you.*"
+    timeout: 15000
+- repeat:
+    times: 3
+    while:
+      visible: ".*He said to give it to you.*"
+    commands:
+      - tapOn: "Dialogue Popup. Tap to continue"
 - extendedWaitUntil:
-    visible: ".*Authorization accepted.*"
-    timeout: 10000
-- tapOn: "Dialogue Popup. Tap to continue"
+    visible: ".*You can let go.*"
+    timeout: 15000
+- repeat:
+    times: 3
+    while:
+      visible: ".*You can let go.*"
+    commands:
+      - tapOn: "Dialogue Popup. Tap to continue"
 - extendedWaitUntil:
-    visible: ".*Start the launch sequence.*"
-    timeout: 10000
-- tapOn: "Dialogue Popup. Tap to continue"
+    visible: ".*Okay. Take it.*"
+    timeout: 15000
+- repeat:
+    times: 3
+    while:
+      visible: ".*Okay. Take it.*"
+    commands:
+      - tapOn: "Dialogue Popup. Tap to continue"
 - extendedWaitUntil:
-    notVisible: "Dialogue Popup"
-    timeout: 10000
+    visible: ".*Feels different from in here.*"
+    timeout: 15000
+- repeat:
+    times: 3
+    while:
+      visible: ".*Feels different from in here.*"
+    commands:
+      - tapOn: "Dialogue Popup. Tap to continue"
+- extendedWaitUntil:
+    visible: ".*launch switch.*"
+    timeout: 15000
+- repeat:
+    times: 3
+    while:
+      visible: ".*launch switch.*"
+    commands:
+      - tapOn: "Dialogue Popup. Tap to continue"
+- runFlow: world1/_shared/drain.yaml
 - tapOn: "navigation console"
 - extendedWaitUntil:
-    visible: ".*pod.s capacitors.*Chime opens the launch interlock.*"
+    visible: ".*as the pod clears the rail.*"
     timeout: 15000
-- takeScreenshot: planetary-impact-cinematic
-- tapOn: "Tap to continue.*"
+- repeat:
+    times: 3
+    while:
+      visible: ".*as the pod clears the rail.*"
+    commands:
+      - tapOn: "Tap to continue cinematic"
 - extendedWaitUntil:
-    visible: ".*permitted corridor slides out of reach.*planetary shield.*"
-    timeout: 10000
-- tapOn: "Tap to continue.*"
+    visible: ".*still on that heading.*"
+    timeout: 15000
+- repeat:
+    times: 3
+    while:
+      visible: ".*still on that heading.*"
+    commands:
+      - tapOn: "Tap to continue cinematic"
 - extendedWaitUntil:
-    visible: ".*shield rejects the pod.*stabilizer.*"
-    timeout: 10000
-- tapOn: "Tap to continue.*"
+    visible: "HOLD TO BRACE WITH ZEKE"
+    timeout: 15000
+- swipe:
+    start: "50%,40%"
+    end: "50%,41%"
+    duration: 2000
 - extendedWaitUntil:
-    visible: ".*It won.t let me turn.*"
-    timeout: 10000
-- tapOn: "Dialogue Popup. Tap to continue"
-- extendedWaitUntil:
-    visible: ".*Hook your arm through the frame.*"
-    timeout: 10000
-- tapOn: "Dialogue Popup. Tap to continue"
-- extendedWaitUntil:
-    visible: ".*navigation console arcs and goes dark.*storm.*"
-    timeout: 10000
-- tapOn: "Tap to continue.*"
-- extendedWaitUntil:
-    visible: ".*pod tears through the canopy and hits hard.*"
-    timeout: 10000
-- tapOn: "Tap to continue.*"
-- extendedWaitUntil:
-    visible: ".*pod is down in Sector 9.*Zeke is injured.*live circuits.*"
-    timeout: 10000
-- tapOn: "Continue"
-- extendedWaitUntil:
-    visible: "Crash Site"
-    timeout: 20000
-- extendedWaitUntil:
-    visible: "QUEST COMPLETED"
-    timeout: 10000
-- assertVisible: "The Launch"
-- tapOn: "Continue"
-- extendedWaitUntil:
-    visible: "New Quest"
-    timeout: 10000
-- assertVisible: "A Strange Coast"
-- tapOn: "Continue"
-- extendedWaitUntil:
-    notVisible: "New Quest"
-    timeout: 10000
+    visible:
+      id: room-sector9_crash_site
+    timeout: 30000
+- runFlow: world1/_shared/drain.yaml
 - assertVisible: "Crash Site"
 - assertVisible: "Zeke"
 - takeScreenshot: mainquest-the-launch

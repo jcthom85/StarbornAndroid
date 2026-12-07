@@ -52,4 +52,14 @@ class CombatClarityTest {
         assertTrue(chip.percent)
         assertEquals(CombatClarity.buffLabel(buff), chip.description)
     }
+
+    @Test fun inspectedEnemyEffectsUseTheirPlayerFacingNamesAndExplainTheEffect() {
+        val chips = com.example.starborn.feature.combat.ui.components.statusChipsFor(
+            listOf(StatusEffect("ring_guard", 1), StatusEffect("weak", 2)), emptyList()
+        )
+        assertTrue(chips[0].description.startsWith("Mirror Guard"))
+        assertTrue(chips[0].description.contains("single-target energy attacks"))
+        assertTrue(chips[1].description.startsWith("Discord"))
+        assertTrue(chips[1].description.endsWith("Reduces outgoing damage"))
+    }
 }

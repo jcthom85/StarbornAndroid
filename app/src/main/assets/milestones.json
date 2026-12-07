@@ -390,7 +390,7 @@
   {
     "id": "ms_w1_mq01_loader_cleared",
     "name": "Weakness Exploited",
-    "description": "Nova used the loader diagnostic to disable its exposed relay and reach Jed.",
+    "description": "Nova cleared the faulted loader blocking the route to Jed’s workshop.",
     "toast": "The route to Jed is clear."
   },
   {
@@ -415,19 +415,19 @@
     "id": "ms_w1_mq01_complete",
     "name": "Live Test Complete",
     "description": "Nova's cutter test woke a buried conduit and logged the fault to her operator ID.",
-    "toast": "Wake Up Call Complete! Next: Report to Transit Checkpoint (North through Market)."
+    "toast": "Cutter test logged. Report to the Transit Checkpoint."
   },
   {
     "id": "ms_w1_mq02_hank_denied",
     "name": "Checkpoint Denial",
-    "description": "Guard Hank blocked Nova at the Transit Checkpoint and sent her to the Admin window.",
+    "description": "Hank turned down Nova’s badge and sent her to Zeke’s booth.",
     "toast": "Checkpoint clearance denied."
   },
   {
     "id": "ms_w1_mq02_clearance_ordered",
     "name": "Shift Clearance Ordered",
     "description": "Jed sent Nova to the Transit Checkpoint for mandatory mine clearance.",
-    "toast": "Shift Clearance Assigned: Head North through Market to Transit Checkpoint."
+    "toast": "Cross the Scrap Yard to the west for shift clearance."
   },
   {
     "id": "ms_w1_mq02_zeke_override",
@@ -462,8 +462,8 @@
   {
     "id": "ms_w1_chime_spliced",
     "name": "Chime Authenticated",
-    "description": "Nova connected Orion's Chime to the pod's authorization and navigation bus. The pod supplies its own power.",
-    "toast": "Launch authorization accepted. Beacon route locked."
+    "description": "Nova and Zeke wired Jed’s Chime into the pod’s navigation port.",
+    "toast": "Launch light green."
   },
   {
     "id": "ms_w1_warden_defeated",
@@ -493,7 +493,7 @@
     "id": "ms_w1_mq05_complete",
     "name": "The Crash",
     "description": "The planetary shield rejected the cargo pod and threw Nova and Zeke into Sector 9.",
-    "toast": "Pod down in Sector 9. Zeke is injured."
+    "toast": "Pod down in Sector 9."
   },
   {
     "id": "ms_w1_sq01_started",
@@ -522,7 +522,7 @@
   {
     "id": "ms_w1_sq02_vent_patched",
     "name": "Vent Patched",
-    "description": "Nova patched the toxic vent blockage feeding fumes into the med-bay.",
+    "description": "Nova rerouted the fans and cleared the blocked med-bay intake.",
     "toast": "The med-bay vents clear."
   },
   {
@@ -534,13 +534,13 @@
   {
     "id": "ms_w1_sq03_started",
     "name": "Required Training",
-    "description": "Foreman Boggs assigned Nova to mandatory shield training through the blocked cargo route.",
+    "description": "Boggs sent Nova to the Security Post for her shield drill.",
     "toast": "Required training started."
   },
   {
     "id": "ms_w1_sq03_hydraulic_kick_ready",
     "name": "Hydraulic Kick Ready",
-    "description": "Nova brought the loader online and unlocked the guard-break training moment.",
+    "description": "Boggs showed Nova how to use Hydraulic Kick before the shield drill.",
     "toast": "Hydraulic Kick training is ready.",
     "effects": {
       "unlock_abilities": [
@@ -556,9 +556,9 @@
   },
   {
     "id": "ms_w1_sq05_completed",
-    "name": "Lost Voices Recovered",
+    "name": "Shift Log Recovered",
     "description": "Nova recovered the final datapad log from the collapsed mine shaft.",
-    "toast": "Lost Voices complete."
+    "toast": "The Lost Shift complete."
   },
   {
     "id": "ms_w2_chime_recovered",
@@ -568,8 +568,8 @@
   },
   {
     "id": "ms_w2_mq01_complete",
-    "name": "Ruins Discovered",
-    "description": "You followed the stream and completed the trek into Sector 9 Ruins.",
+    "name": "Stream Bank Reached",
+    "description": "With Zeke’s suit sealed, Nova and Zeke reached Stream Bank east of the wreck.",
     "toast": "A Strange Coast is complete."
   },
   {
@@ -1467,9 +1467,9 @@
   },
   {
     "id": "ms_w1_server_cooling_looted",
-    "name": "Cryo Inductor Salvaged",
-    "description": "Nova salvaged a cryo inductor from the thermal case.",
-    "toast": "Cryo-Inductor acquired."
+    "name": "Thermal Case Salvaged",
+    "description": "Nova recovered a focusing lens and circuit board from the thermal case.",
+    "toast": "Focusing lens and circuit board recovered."
   },
   {
     "id": "ms_w1_mine_shunt_mined",
@@ -1641,15 +1641,15 @@
   },
   {
     "id": "ms_w2_pod_examined",
-    "name": "Pod Telemetry Recovered",
-    "description": "Nova extracted the impact telemetry from the escape pod navigation console.",
-    "toast": "Impact telemetry recovered."
+    "name": "Wreckage Searched",
+    "description": "Nova recovered Jed’s Chime and the emergency supplies stowed beneath the console.",
+    "toast": "Pod supplies recovered."
   },
   {
     "id": "ms_w2_zeke_stabilized",
     "name": "Zeke Stabilized",
-    "description": "Nova applied emergency first aid to stabilize Zeke after the crash.",
-    "toast": "Zeke stabilized."
+    "description": "Nova sealed the tear in Zeke’s suit inside the wrecked pod.",
+    "toast": "Zeke’s suit is sealed."
   },
   {
     "id": "ms_w2_murals_inspected",

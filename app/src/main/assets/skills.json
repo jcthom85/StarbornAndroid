@@ -2195,7 +2195,7 @@
     "name": "Root Shelter",
     "character": "enemy",
     "type": "enemy",
-    "description": "Anchors once to shelter the plant formation for one personal turn.",
+    "description": "Anchors once to shelter the plant formation for two turns per plant.",
     "combat_tags": [
       "support"
     ],
@@ -2689,6 +2689,21 @@
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "enemy"
+  },
+  {
+    "id": "ring_strafe",
+    "name": "Covering Fire",
+    "character": "enemy",
+    "type": "enemy",
+    "description": "Fires a short cannon burst while its wingmate lines up a missile pass.",
+    "combat_tags": [
+      "dmg",
+      "physical"
+    ],
+    "base_power": 36,
+    "scaling": "atk",
+    "cooldown": 0,
+    "targeting": "single_enemy"
   },
   {
     "id": "ring_detain",

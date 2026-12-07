@@ -403,7 +403,9 @@ internal fun CampaignNavigationHost(
             var combatTransitionVisible by remember { mutableStateOf(false) }
             var combatReturnVeilVisible by remember { mutableStateOf(false) }
             var pendingCombatEnemyIds by remember { mutableStateOf<List<String>?>(null) }
+            var pendingAmbush by remember { mutableStateOf(false) }
             val pulseScale = remember { androidx.compose.animation.core.Animatable(1f) }
+            val reducedMotion by com.example.starborn.ui.accessibility.rememberSystemReducedMotion()
 
             DisposableEffect(Unit) {
                 onDispose {
@@ -411,8 +413,8 @@ internal fun CampaignNavigationHost(
                 }
             }
 
-            LaunchedEffect(combatTransitionVisible) {
-                if (combatTransitionVisible && !userSettings.disableScreenshake) {
+            LaunchedEffect(combatTransitionVisible, userSettings.disableScreenshake, reducedMotion) {
+                if (combatTransitionVisible && !userSettings.disableScreenshake && !reducedMotion) {
                     pulseScale.animateTo(
                         targetValue = 1.022f,
                         animationSpec = androidx.compose.animation.core.tween(90)
@@ -508,7 +510,7 @@ internal fun CampaignNavigationHost(
                         scaleX = s
                         scaleY = s
                     },
-                    onEnemySelected = { enemyIds ->
+                    onEnemySelected = { enemyIds, isAmbush ->
                         if (enemyIds.isEmpty() || combatTransitionVisible) return@ExplorationScreen
                         services.audioCuePlayer.execute(
                             listOf(
@@ -529,6 +531,7 @@ internal fun CampaignNavigationHost(
                             ).flatten()
                         )
                         pendingCombatEnemyIds = enemyIds
+                        pendingAmbush = isAmbush
                         combatTransitionVisible = true
                     },
                     onOpenTinkering = { source ->
@@ -572,9 +575,11 @@ internal fun CampaignNavigationHost(
                 CombatTransitionOverlay(
                     visible = combatTransitionVisible,
                     theme = environmentThemeState.theme,
-                    suppressFlashes = userSettings.disableFlashes,
+                    suppressFlashes = userSettings.disableFlashes || reducedMotion,
                     highContrastMode = userSettings.highContrastMode,
                     mode = TransitionMode.ENTER,
+                    mainText = if (pendingAmbush) "Ambush" else "Hostile Contact",
+                    isAmbush = pendingAmbush,
                     onFinished = {
                         val enemyIds = pendingCombatEnemyIds
                         pendingCombatEnemyIds = null
