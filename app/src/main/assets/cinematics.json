@@ -837,7 +837,7 @@
         "caption_style": "none",
         "advance_mode": "auto",
         "vfx": "cryo_frost",
-        "image": "images/cinematics/intro_v4_06_stasis_seal.png",
+        "image": "images/cinematics/intro_v5_06_stasis_locked.webp",
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.04,
         "transition": "cut",

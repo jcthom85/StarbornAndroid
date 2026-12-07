@@ -8,10 +8,10 @@
   "limitations": "Earned completionist route, fixed seed 17 and fixed combat policy; authored puzzle answers and accelerated presentation. Not UI or balance acceptance.",
   "sources": {
     "audio_bindings.json": "d60dfe6f3beb8bf037623498dcb835505d32810979c7856e2469c99d433b4d29",
-    "audio_catalog.json": "f9ad26997f47232cf17c3bcc25b8333e9b23be0ad38f17767b00b638b323551b",
+    "audio_catalog.json": "fea110af3d0ee6248d19c7cde77644569ecccbe3f043fe1c381e303bbb5b7144",
     "autosave.json": "4ff62b24a5fcad6db4c8ca88f50caae5165141e926937d8db608e217a2c20959",
     "characters.json": "f0eb93eeb29b032bd141df33ab930156d4eecdf79ea4ce5cd75860cef25f00f7",
-    "cinematics.json": "151fcca9b6b60f2aac5a0024ee7d7268b1cf7a2888c1d0e6f569fcceb0c17bbe",
+    "cinematics.json": "8eaa93bdf47e28402862a1b97b30c859c9d22720c9e0434bf553fad2799272f3",
     "dialogue.json": "12f51b004f7e1fea08a7551328fb4f54f502dca2b6e767f914b2649004b47896",
     "dialogue_voice_profiles.json": "ea718ebb5bfb560dfb2c2e9a4b913934b214dbdc2a76a1b63eef1f650f50dff0",
     "enemies.json": "f6aa33e7816bd9aa41e6b01a89c230998636c9dfbd0cf558f8b58acce7bfd88a",

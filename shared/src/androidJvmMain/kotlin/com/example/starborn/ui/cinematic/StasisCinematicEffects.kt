@@ -6,6 +6,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -25,14 +26,14 @@ fun rememberCinematicPanelPainter(
     state: CinematicUiState,
     progress: Float,
     suppressFlashes: Boolean,
-    stasisFramingWidth: Float = 1f
+    wideStasisArtwork: Boolean = false
 ): Painter {
     val effect = state.step.vfx.firstOrNull { it in panelCinematicEffects } ?: return painter
     if (effect == HARMONY_RECEIVER_REPLY && suppressFlashes) return painter
     val duration = (state.step.durationSeconds ?: 3.5).toFloat()
     val currentProgress = rememberUpdatedState(progress)
-    return remember(painter, effect, duration, stasisFramingWidth) {
-        CinematicPanelPainter(painter, effect, duration, stasisFramingWidth) { currentProgress.value }
+    return remember(painter, effect, duration, wideStasisArtwork) {
+        CinematicPanelPainter(painter, effect, duration, wideStasisArtwork) { currentProgress.value }
     }
 }
 
@@ -40,7 +41,7 @@ private class CinematicPanelPainter(
     private val artwork: Painter,
     private val effect: String,
     private val duration: Float,
-    private val stasisFramingWidth: Float,
+    private val wideStasisArtwork: Boolean,
     private val progress: () -> Float
 ) : Painter() {
     override val intrinsicSize get() = artwork.intrinsicSize
@@ -49,12 +50,7 @@ private class CinematicPanelPainter(
         with(artwork) { draw(size) }
         val time = progress()
         when (effect) {
-            STASIS_CORRIDOR_SHADOW -> {
-                // Follow the painted highlights even when a tall phone crops out the lamp.
-                shade(0.88f, 0.58f, 0.30f, 0.55f, time, startsAt = 0.40f)
-                shade(0.65f, 0.57f, 0.25f, 0.65f, time, startsAt = 0.48f)
-                shade(0.48f, 0.79f, 0.20f, 0.48f, time, startsAt = 0.54f)
-            }
+            STASIS_CORRIDOR_SHADOW -> passInFrontOfStasisLamp(time)
             HARMONY_RECEIVER_REPLY -> receiverReply(time * duration)
         }
     }
@@ -76,20 +72,26 @@ private class CinematicPanelPainter(
     private fun receiverPulse(elapsedSeconds: Float): Float =
         sin((elapsedSeconds / 0.24f).coerceIn(0f, 1f) * Math.PI).toFloat().coerceAtLeast(0f)
 
-    private fun DrawScope.shade(
-        x: Float, y: Float, radius: Float, opacity: Float, progress: Float, startsAt: Float
-    ) {
-        val strength = FastOutSlowInEasing.transform(((progress - startsAt) / 0.24f).coerceIn(0f, 1f))
+    private fun DrawScope.passInFrontOfStasisLamp(progress: Float) {
+        val blocked = FastOutSlowInEasing.transform(((progress - 0.42f) / 0.10f).coerceIn(0f, 1f))
+        val returned = FastOutSlowInEasing.transform(((progress - 0.70f) / 0.18f).coerceIn(0f, 1f))
+        val strength = blocked * (1f - returned)
         if (strength <= 0f) return
+        val lampX = if (wideStasisArtwork) 0.703f else 0.775f
+        val lampY = if (wideStasisArtwork) 0.54f else 0.535f
+        val radius = if (wideStasisArtwork) 0.08f else 0.15f
+        val unlitWall = Color(0xFF24212D)
         drawRect(
             brush = Brush.radialGradient(
-                0f to Color.Black,
-                0.30f to Color.Black,
-                1f to Color.Transparent,
-                center = Offset(size.width * (0.5f + (x - 0.5f) * stasisFramingWidth), size.height * y),
-                radius = size.width * radius * stasisFramingWidth
+                0f to unlitWall,
+                0.40f to unlitWall,
+                1f to unlitWall.copy(alpha = 0f),
+                // Shade the lamp and wall spill on the right. The glass stays in blue light.
+                center = Offset(size.width * lampX, size.height * lampY),
+                radius = size.width * radius
             ),
-            alpha = strength * opacity
+            alpha = strength,
+            blendMode = BlendMode.Darken
         )
     }
 }

@@ -69,10 +69,16 @@ class DesktopCinematicSnapshotTest {
             compose.onNodeWithContentDescription("PULL DOWN TO SEAL STASIS")
                 .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
 
+            awaitIntroStep(6)
+            val lock = requireNotNull(services.exploration.uiState.value.cinematic).step
+            assertEquals("images/cinematics/intro_v5_06_stasis_locked.webp", lock.imagePath)
+            assertEquals("sfx_intro_stasis_lock", lock.audioCue)
+            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(screenshots, "intro-stasis-locked.png"))
+
             awaitIntroStep(7)
             compose.mainClock.advanceTimeBy(900)
             ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(screenshots, "intro-stasis-stillness.png"))
-            compose.mainClock.advanceTimeBy(1_500)
+            compose.mainClock.advanceTimeBy(900)
             assertEquals(7, services.exploration.uiState.value.cinematic?.stepIndex)
             assertFalse(audio.commands.filterIsInstance<AudioCommand.Play>().any { it.cueId == "sfx_intro_beast_strike" })
             ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(screenshots, "intro-stasis-shadow.png"))
