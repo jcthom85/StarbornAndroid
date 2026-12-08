@@ -2865,6 +2865,10 @@
             "milestone": "ms_w1_mq04_complete"
           },
           {
+            "type": "add_party_member",
+            "item_id": "zeke"
+          },
+          {
             "type": "reveal_node",
             "node_id": "launch_bay"
           },
@@ -2942,12 +2946,6 @@
     ],
     "actions": [
       {
-        "type": "audio_layer",
-        "layer": "stinger",
-        "cue_id": "sfx_warden_entry",
-        "fade_ms": 0
-      },
-      {
         "type": "set_quest_task_done",
         "quest_id": "w1_mq05",
         "task_id": "fight_through_launch_access"
@@ -2961,6 +2959,45 @@
         "type": "advance_quest_stage",
         "quest_id": "w1_mq05",
         "to_stage_id": "defeat_warden"
+      }
+    ]
+  },
+  {
+    "id": "w1_mq05_warden_confronted",
+    "description": "Starts the Iron Warden fight after Nova and Zeke finish the confrontation.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_mq05_warden_confronted"
+    },
+    "conditions": [
+      {
+        "type": "in_room",
+        "room_id": "launch_bay"
+      },
+      {
+        "type": "quest_active",
+        "quest_id": "w1_mq05"
+      },
+      {
+        "type": "quest_stage",
+        "quest_id": "w1_mq05",
+        "stage_id": "defeat_warden"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w1_warden_defeated"
+      }
+    ],
+    "actions": [
+      {
+        "type": "set_quest_task_done",
+        "quest_id": "w1_mq05",
+        "task_id": "survive_warden_intro"
+      },
+      {
+        "type": "spawn_encounter",
+        "encounter_id": "the_iron_warden",
+        "room_id": "launch_bay"
       }
     ]
   },
@@ -3170,10 +3207,6 @@
       {
         "type": "set_milestone",
         "milestone": "ms_w1_chime_spliced"
-      },
-      {
-        "type": "add_party_member",
-        "item_id": "zeke"
       }
     ]
   },
@@ -3625,11 +3658,6 @@
       {
         "type": "set_milestone",
         "milestone": "ms_w2_zeke_stabilized"
-      },
-      {
-        "type": "system_tutorial",
-        "scene_id": "party_basics",
-        "context": "Combat"
       }
     ]
   },

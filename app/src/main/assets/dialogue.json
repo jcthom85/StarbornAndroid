@@ -269,7 +269,7 @@
   {
     "id": "jed_w1_mq04_sacrifice_3",
     "speaker": "Jed",
-    "text": "If I let go, the brake slams shut. I tried wedging it. The wrench wouldn\u2019t hold.",
+    "text": "If I let go, the brake locks the car in the shaft. I tried wedging it. The wrench wouldn\u2019t hold.",
     "next": "jed_w1_mq04_sacrifice_4"
   },
   {
@@ -680,7 +680,7 @@
     "speaker": "Zeke",
     "emote": "worried",
     "condition": "room:launch_bay,milestone_not_set:ms_w1_warden_defeated",
-    "text": "I'm opening the pod controls. My hands keep slipping. Keep him away from this panel, Nova. I'll get us a way out."
+    "text": "Hatch is behind him. I can get it open once we have a clear shot at it."
   },
   {
     "id": "zeke_w1_pod_ready",
@@ -962,7 +962,7 @@
   {
     "id": "warden_boss_intro_1",
     "speaker": "The Warden",
-    "text": "Nova Vance. Your disposal order is under review. Return to your assigned sector and you may still receive a favorable decision.",
+    "text": "Nova Vance. I can still send you back to your shift. Zeke, put your hands where I can see them.",
     "condition": "quest_active:w1_mq05,quest_stage:w1_mq05:defeat_warden,quest_task_not_done:w1_mq05:survive_warden_intro",
     "next": "warden_boss_intro_2",
     "music": "music_w1_boss_warden"
@@ -972,19 +972,26 @@
     "speaker": "Nova",
     "emote": "angry",
     "text": "Jed’s still at the lift. Get your guards out of that shaft.",
+    "next": "zeke_w1_warden_stand"
+  },
+  {
+    "id": "zeke_w1_warden_stand",
+    "speaker": "Zeke",
+    "emote": "confident",
+    "text": "I cleared her badge. I’m staying with her.",
     "next": "warden_boss_intro_3"
   },
   {
     "id": "warden_boss_intro_3",
     "speaker": "The Warden",
-    "text": "One departure becomes a hundred. Every worker watching this bay must see the same answer. Step away from the pod.",
-    "trigger": "sting:sfx_warden_entry,set_quest_task_done:w1_mq05:fight_through_launch_access,set_quest_task_done:w1_mq05:reach_pod_bay,advance_quest_stage:w1_mq05:defeat_warden,set_quest_task_done:w1_mq05:survive_warden_intro"
+    "text": "Every worker watching this bay needs to see what happens when somebody walks out. Neither of you is getting on that pod.",
+    "trigger": "sting:sfx_warden_entry,music_persist:music_w1_boss_warden,player_action:w1_mq05_warden_confronted"
   },
   {
     "id": "zeke_w1_mq05_defeat_warden_1",
     "speaker": "Zeke",
     "emote": "surprised",
-    "text": "Nova, a hand? This hatch keeps slipping.",
+    "text": "Now. Help me get this hatch up before the latch slips.",
     "condition": "quest_active:w1_mq05,quest_stage:w1_mq05:launch_pod,quest_task_not_done:w1_mq05:splice_chime,milestone_not_set:ms_w1_zeke_directed_to_pod,room:launch_bay",
     "next": "zeke_w1_mq05_defeat_warden_2"
   },
@@ -1048,7 +1055,7 @@
     "id": "zeke_w1_mq05_pod_core_4",
     "speaker": "Nova",
     "emote": "confident",
-    "text": "Come sit by me. I’ll take the launch switch.",
+    "text": "Sit with me. You steer. I’ll take the launch switch.",
     "trigger": "player_action:w1_mq05_splice_chime"
   },
   {

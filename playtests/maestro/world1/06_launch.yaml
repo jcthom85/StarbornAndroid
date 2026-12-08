@@ -24,7 +24,8 @@ appId: ${APP_ID}
     file: _shared/fight.yaml
     env:
       ENEMY: dominion_dampener
-      SKILL: Arc Tether
+      SKILL: Shatter Blow
+      ZEKE_OPENER: "true"
 - runFlow:
     file: _shared/use_recovery_item.yaml
     env:
@@ -38,14 +39,15 @@ appId: ${APP_ID}
     env:
       DIRECTION: north
       ROOM: launch_bay
+- tapOn:
+    id: engage-the_iron_warden
+- extendedWaitUntil:
+    visible: Nova Vance.*
+    timeout: 15000
+- runFlow: _shared/drain.yaml
 - runFlow:
-    file: _shared/talk.yaml
+    file: _shared/battle.yaml
     env:
-      NPC: the_warden
-- runFlow:
-    file: _shared/fight.yaml
-    env:
-      ENEMY: the_iron_warden
       SKILL: Arc Tether
 - runFlow:
     file: _shared/talk.yaml

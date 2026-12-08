@@ -60,6 +60,7 @@ import com.example.starborn.domain.session.GameSaveRepository
 import com.example.starborn.domain.session.GameSessionPersistence
 import com.example.starborn.domain.session.GameSessionState
 import com.example.starborn.domain.session.GameSessionStore
+import com.example.starborn.domain.session.migrateOpeningNarrativeState
 import com.example.starborn.domain.telemetry.NoOpPlaytestTelemetry
 import com.example.starborn.domain.theme.EnvironmentThemeManager
 import com.example.starborn.domain.tutorial.TutorialRuntimeManager
@@ -561,15 +562,28 @@ class LegalRouteCampaignRunnerTest {
     }
 
     @Test
-    fun productionWorld1CanRecoverIfTheWardenIsDefeatedBeforeReturningToJed() {
+    fun productionWorld1PreservesAnOldSoloWardenVictoryThroughTheCrash() {
         useProductionCrewRules = true
-        val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope)
+        val checkpoint = requireNotNull(moshi.adapter(GameSessionState::class.java).fromJson(
+            File(root, "app/src/debug/assets/playtest/world1/world1_w1_mq05.json").readText()))
+        val old = checkpoint.copy(
+            partyMembers = listOf("nova"),
+            completedMilestones = checkpoint.completedMilestones + "ms_w1_warden_defeated",
+            inventory = checkpoint.inventory + ("warden_keycard" to 1),
+            roomStates = checkpoint.roomStates + mapOf(
+                "launch_checkpoint" to mapOf("encounter_cleared:dominion_dampener|resonance_buoy" to true),
+                "launch_bay" to mapOf("warden_defeated" to true, "encounter_cleared:the_iron_warden" to true)
+            )
+        )
+        val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = old.migrateOpeningNarrativeState())
         try {
-            LegalCampaignAgent(h).playWorld1(wardenBeforeJed = true)
+            LegalCampaignAgent(h).finishWorld1Launch(wardenAlreadyDefeated = true)
             assertEquals("sector9_crash_site", h.sessionStore.state.value.roomId)
+            assertEquals(listOf("nova", "zeke"), h.sessionStore.state.value.partyMembers)
             assertTrue("w1_mq05" in h.sessionStore.state.value.completedQuests)
             assertTrue(assistance.isEmpty())
-            assertEquals(1, publicCombats.count { it.contains("enemies=[the_iron_warden]") })
+            assertEquals(1, h.inventoryService.snapshot()["warden_keycard"])
+            assertTrue(publicCombats.isEmpty())
         } finally { h.close() }
     }
 
@@ -1786,7 +1800,7 @@ class LegalRouteCampaignRunnerTest {
             h.settle()
             val arrival = h.saveSlot(8)
             assertEquals(arrival, h.loadSlot(8))
-            LegalCampaignAgent(h).finishWorld1Launch()
+            LegalCampaignAgent(h).finishWorld1Launch(checkWardenPressure = true)
             assertEquals("sector9_crash_site", h.sessionStore.state.value.roomId)
             assertTrue("w1_mq05" in h.sessionStore.state.value.completedQuests)
             assertTrue("w2_mq01" in h.sessionStore.state.value.activeQuests)
@@ -2140,7 +2154,7 @@ class LegalRouteCampaignRunnerTest {
                 ui.currentRoom, ui.roomState, state.completedMilestones, false, state.completedEvents)
         }
 
-        fun playWorld1(wardenBeforeJed: Boolean = false, completionist: Boolean = false) {
+        fun playWorld1(completionist: Boolean = false) {
             playOpening()
             captureWorld1Checkpoint("w1_mq02")
             if (completionist) {
@@ -2196,7 +2210,7 @@ class LegalRouteCampaignRunnerTest {
             assertTrue("Mine access badge acquired", (harness.sessionStore.state.value.inventory["mine_access_badge"] ?: 0) >= 1)
 
             captureWorld1Checkpoint("w1_mq03")
-            playWorld1AfterCheckpoint(wardenBeforeJed, completionist)
+            playWorld1AfterCheckpoint(completionist)
         }
 
         fun playOpening(inspectLoader: Boolean = true, collectSnack: Boolean = false) {
@@ -2256,7 +2270,7 @@ class LegalRouteCampaignRunnerTest {
 
         }
 
-        private fun playWorld1AfterCheckpoint(wardenBeforeJed: Boolean = false, completionist: Boolean = false) {
+        private fun playWorld1AfterCheckpoint(completionist: Boolean = false) {
             // Navigate through checkpoint gate to Admin Lobby
             navigateLegalPath("admin_lobby")
             captureWorld1Checkpoint("w1_sq03")
@@ -2328,44 +2342,48 @@ class LegalRouteCampaignRunnerTest {
             finishDialogue("correct")
             harness.restAtVisibleStop()
             harness.playPublicEncounter("acoustic_bulwark")
-            if (wardenBeforeJed) {
-                navigateLegalPath("launch_checkpoint")
-                harness.explorationVm.collectAllGroundItems()
-                harness.settle()
-                harness.playPublicEncounter("dominion_dampener")
-                navigateLegalPath("launch_bay")
-                harness.playPublicEncounter("the_iron_warden")
-                navigateLegalPath("launch_lift")
-            }
+            assertTrue("The north exit should still be marked locked", "north" in harness.explorationVm.uiState.value.blockedDirections)
+            harness.explorationVm.travel("north")
+            harness.settle()
+            assertEquals("launch_lift", harness.sessionStore.state.value.roomId)
+            assertTrue(harness.explorationVm.uiState.value.blockedPrompt?.message.orEmpty().contains("Talk to Jed"))
+            harness.explorationVm.dismissBlockedPrompt()
             if (exportNarrativeReview) harness.exportNarrativeReviewSave(2)
             talkToNpc("Jed")
             val separation = requireNotNull(harness.cinematicCoordinator.state.value)
             assertEquals("scene_w1_lift_separation", separation.scene.id)
             assertFalse("The next objective waits for Nova to answer Zeke",
                 "w1_mq05" in harness.sessionStore.state.value.activeQuests)
+            assertTrue("north" in harness.explorationVm.uiState.value.blockedDirections)
             repeat(separation.scene.steps.size) {
                 harness.explorationVm.advanceCinematic()
                 harness.settle()
             }
             assertTrue("w1_mq04 completed", harness.sessionStore.state.value.completedQuests.contains("w1_mq04"))
             assertTrue("w1_mq05 active", harness.sessionStore.state.value.activeQuests.contains("w1_mq05"))
+            assertEquals(listOf("nova", "zeke"), harness.sessionStore.state.value.partyMembers)
+            assertFalse("north" in harness.explorationVm.uiState.value.blockedDirections)
 
             captureWorld1Checkpoint("w1_mq05")
-            finishWorld1Launch(wardenBeforeJed)
+            finishWorld1Launch(talkToWarden = completionist)
         }
 
-        fun finishWorld1Launch(wardenBeforeJed: Boolean = false) {
+        fun finishWorld1Launch(wardenAlreadyDefeated: Boolean = false, checkWardenPressure: Boolean = false, talkToWarden: Boolean = false) {
             // Launch Bay confrontation
             harness.restAtVisibleStop()
             navigateLegalPath("launch_checkpoint")
             harness.explorationVm.collectAllGroundItems()
             harness.settle()
-            if (!wardenBeforeJed) harness.playPublicEncounter("dominion_dampener")
+            if (!wardenAlreadyDefeated) harness.playPublicEncounter("dominion_dampener")
             navigateLegalPath("launch_bay")
-            if (!wardenBeforeJed) {
-                talkToNpc("The Warden")
+            if (!wardenAlreadyDefeated) {
                 if (compareEarnedGear) harness.compareBossGear("the_iron_warden")
-                harness.playPublicEncounter("the_iron_warden")
+                if (checkWardenPressure) harness.checkWardenPressure()
+                if (talkToWarden) {
+                    talkToNpc("The Warden")
+                    assertTrue("Finishing the conversation should start combat", harness.sessionStore.state.value.pendingBattleJson.isNotBlank())
+                }
+                harness.playPublicEncounter("the_iron_warden", pending = talkToWarden)
             }
             assertTrue("A real Warden victory must be credited even if it preceded Jed's handoff",
                 "ms_w1_warden_defeated" in harness.sessionStore.state.value.completedMilestones)
@@ -3903,7 +3921,7 @@ class LegalRouteCampaignRunnerTest {
             world3RewardObservations += "Starborn earned accessory verified in actual combat setup: Strength+5, Focus+5, Luck+3, crit+15 percentage points; weapon element unchanged."
         }
 
-        private fun publicCombat(encounterIds: List<String>, seed: Int): CombatViewModel {
+        private fun publicCombat(encounterIds: List<String>, seed: Int, tutorialsEnabled: Boolean = false): CombatViewModel {
             val registry = StatusRegistry(worldDataSource.loadStatuses())
             return CombatViewModel(
                 worldAssets = worldDataSource,
@@ -3919,7 +3937,7 @@ class LegalRouteCampaignRunnerTest {
                 environmentThemeManager = environmentThemeManager,
                 encounterCoordinator = encounterCoordinator,
                 enemyIds = encounterIds,
-                tutorialsEnabled = false,
+                tutorialsEnabled = tutorialsEnabled,
                 elapsedRealtime = { dispatcher.scheduler.currentTime },
                 random = SeededCombatRandom(seed)
             )
@@ -4025,10 +4043,19 @@ class LegalRouteCampaignRunnerTest {
             assertEquals(restored, combatInputs(sessionStore.state.value))
         }
 
+        fun checkWardenPressure() {
+            val checkpoint = saveSlot(10)
+            for (seed in listOf(17, 41, 73)) {
+                assertEquals(checkpoint, loadSlot(10))
+                playPublicEncounter("the_iron_warden", seed = seed, basicAttacksOnly = true)
+            }
+            assertEquals(checkpoint, loadSlot(10))
+        }
+
         fun playPublicEncounter(
             enemyId: String, retreat: Boolean = false, pending: Boolean = false, seed: Int = 17,
             verifyIntercept: Boolean = false, preferChassis: Boolean = false, bossChoice: BossChoice? = null,
-            gearLabel: String? = null
+            gearLabel: String? = null, basicAttacksOnly: Boolean = false
         ) {
             val room = requireNotNull(sessionStore.state.value.roomId)
             if (!pending && enemyId in setOf("the_iron_warden", "stalker_vine", "shard_hound")) {
@@ -4042,6 +4069,20 @@ class LegalRouteCampaignRunnerTest {
                 assertTrue("Enemy must be present before engagement in $room", enemyId in explorationVm.uiState.value.enemies)
                 explorationVm.engageEnemy(enemyId)
                 settle()
+                if (enemyId == "the_iron_warden" &&
+                    "survive_warden_intro" !in sessionStore.state.value.questTasksCompleted["w1_mq05"].orEmpty()) {
+                    assertEquals("warden_boss_intro_1", explorationVm.uiState.value.activeDialogue?.line?.id)
+                    explorationVm.engageEnemy(enemyId)
+                    settle()
+                    for (lineId in listOf("warden_boss_intro_1", "warden_boss_intro_2", "zeke_w1_warden_stand", "warden_boss_intro_3")) {
+                        assertEquals(lineId, explorationVm.uiState.value.activeDialogue?.line?.id)
+                        assertTrue("Combat should wait until the last line closes", sessionStore.state.value.pendingBattleJson.isBlank())
+                        explorationVm.advanceDialogue()
+                        settle()
+                    }
+                    assertNull(explorationVm.uiState.value.activeDialogue)
+                    assertTrue("w1_mq05_warden_confronted" in sessionStore.state.value.completedEvents)
+                }
             }
             val descriptor = requireNotNull(moshi.adapter(com.example.starborn.domain.combat.EncounterDescriptor::class.java)
                 .fromJson(sessionStore.state.value.pendingBattleJson))
@@ -4052,9 +4093,27 @@ class LegalRouteCampaignRunnerTest {
                 com.example.starborn.domain.combat.CombatPlaytestBridge.isOpMode = true
                 assistance += "Temporary combat assistance: $room / $enemyId"
             }
-            val combat = publicCombat(encounterIds, seed)
+            val zekeAtCheckpoint = room == "launch_checkpoint" && "zeke" in sessionStore.state.value.partyMembers
+            val combat = publicCombat(encounterIds, seed, tutorialsEnabled = zekeAtCheckpoint)
             try {
                 combat.onScreenReady()
+                if (zekeAtCheckpoint) {
+                    dispatcher.scheduler.advanceTimeBy(60)
+                    dispatcher.scheduler.runCurrent()
+                    assertEquals("tut_zeke_first_turn", combat.buildHint.value?.key)
+                    assertEquals(1f, combat.atbMeters.value.getValue("zeke"), 0f)
+                    assertTrue(combat.atbMeters.value.filterKeys { it != "zeke" }.values.all { it < 1f })
+                    combat.dismissBuildHint()
+                    combat.selectReadyPlayer("zeke")
+                    assertEquals("zeke", combat.awaitingAction.value)
+                    assertTrue(combat.onCombatTutorialCommand("Abilities"))
+                    assertEquals("tut_zeke_shatter_blow", combat.buildHint.value?.key)
+                    combat.dismissBuildHint()
+                    val shatterBlow = combat.skillsForPlayer("zeke").single { it.id == "zeke_shatter_blow" }
+                    combat.useSkill(shatterBlow, listOf(enemyId))
+                    assertTrue(combat.onCombatTutorialCommand("Abilities"))
+                    assertNull(combat.buildHint.value)
+                }
                 progressionRoute?.let { route ->
                     val snapshot = sessionStore.state.value
                     progressionRows += linkedMapOf(
@@ -4094,6 +4153,7 @@ class LegalRouteCampaignRunnerTest {
                     if (combat.missLungeActorId.value != null) combat.onMissLungeFinished(combat.missLungeToken.value)
                     val state = requireNotNull(combat.combatState)
                     if (state.outcome != null) break
+                    if (combat.buildHint.value != null) combat.dismissBuildHint()
                     sessionStore.state.value.partyMembers.forEach(combat::selectReadyPlayer)
                     if (combat.awaitingAction.value != null) {
                         if (retreat) {
@@ -4103,6 +4163,10 @@ class LegalRouteCampaignRunnerTest {
                         val actor = requireNotNull(combat.awaitingAction.value)
                         val active = state.combatants.getValue(actor)
                         val livingEnemies = state.combatants.values.filter { it.combatant.side == com.example.starborn.domain.combat.CombatSide.ENEMY && it.isAlive }
+                        if (basicAttacksOnly) {
+                            combat.playerAttack(enemyId)
+                            continue
+                        }
                         if (bossChoice != null && bossChoice != BossChoice.BASELINE) {
                             val preparation = state.authored.preparations.values.firstOrNull()
                             val skillIds = when {
@@ -4283,6 +4347,33 @@ class LegalRouteCampaignRunnerTest {
                 val victory = state.outcome as? com.example.starborn.domain.combat.CombatOutcome.Victory
                     ?: error("Public combat failed in $room: ${state.outcome}; log=\n${state.log.joinToString("\n")}")
                 assertTrue("Victory must include real damage", state.log.any { it is com.example.starborn.domain.combat.CombatLogEntry.Damage && it.amount > 0 })
+                if (zekeAtCheckpoint) {
+                    val opening = state.log.filterIsInstance<CombatLogEntry.ActionQueued>().first()
+                    assertEquals("zeke", opening.actorId)
+                    assertEquals("zeke_shatter_blow", (opening.action as com.example.starborn.domain.combat.CombatAction.SkillUse).skillId)
+                    assertTrue(state.log.filterIsInstance<CombatLogEntry.StatusApplied>().any { it.statusId == "weak" })
+                }
+                if (enemyId == "the_iron_warden") {
+                    val actions = state.log.filterIsInstance<CombatLogEntry.ActionQueued>()
+                    val wardenActions = actions.filter { it.actorId == enemyId }
+                    val skills = wardenActions.mapNotNull { (it.action as? com.example.starborn.domain.combat.CombatAction.SkillUse)?.skillId }
+                    val duo = state.combatants.containsKey("zeke")
+                    val wardenDamage = state.log.filterIsInstance<CombatLogEntry.Damage>()
+                        .filter { it.sourceId == enemyId && it.targetId in listOf("nova", "zeke") }.sumOf { it.amount }
+                    if (duo) {
+                        assertTrue("Zeke should act against the Warden", actions.any { it.actorId == "zeke" })
+                        assertTrue("The Warden should use his shield against the duo: $skills", "iron_warden_riot_shield" in skills)
+                        val beats = state.log.filterIsInstance<CombatLogEntry.TurnSkipped>().filter { it.actorId == enemyId }
+                        assertTrue("The Warden should telegraph an attack: $skills, $beats", beats.any { it.reason.startsWith("Preparing ") })
+                        assertTrue("The Warden should enter his second phase: $skills, $beats", enemyId in state.authored.phases)
+                        if (basicAttacksOnly) {
+                            assertTrue("Basic attacks alone should leave the crew exposed: $skills, damage=$wardenDamage", wardenDamage >= 25)
+                            publicCombats += "Warden basic attacks seed=$seed: encountered $wardenDamage damage"
+                            return
+                        }
+                    }
+                    publicCombats += "Warden duo=$duo: crew actions=${actions.filter { it.actorId in listOf("nova", "zeke") }.groupingBy { it.actorId }.eachCount()}, Warden skills=$skills, damage to crew=$wardenDamage"
+                }
                 val reward = victory.rewards
                 val usedItems = state.log.filterIsInstance<com.example.starborn.domain.combat.CombatLogEntry.ActionQueued>()
                     .mapNotNull { (it.action as? com.example.starborn.domain.combat.CombatAction.ItemUse)?.itemId }

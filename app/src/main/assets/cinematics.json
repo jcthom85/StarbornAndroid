@@ -498,7 +498,7 @@
         "audio_cue": "sfx_pod_launch",
         "music_cue": "music_crash_flight",
         "duration_seconds": 3.8,
-        "image": "images/cinematics/w1_pod_launch_rail_v1.png",
+        "image": "images/cinematics/w1_pod_launch_rail_v2.png",
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.14,
         "camera_start_y": 18.0,
@@ -1635,7 +1635,7 @@
     "steps": [
       {
         "type": "narration",
-        "text": "The lift climbs. Jed drops out of sight.",
+        "text": "The lift climbs. The shutters close over Jed’s landing.",
         "duration_seconds": 4.0,
         "image": "images/cinematics/w1_lift_separation_gap_v1.png",
         "audio_cue": "sfx_w3_elevator_rise",
@@ -1675,7 +1675,7 @@
         "image": "images/cinematics/w1_lift_separation_zeke_light_v1.png",
         "caption_style": "none",
         "advance_mode": "auto",
-        "duration_seconds": 1.5,
+        "duration_seconds": 1.8,
         "transition": "fade",
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.05,

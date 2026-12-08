@@ -1411,9 +1411,9 @@ class ExplorationController(
         val statusText = "${displayName.ifBlank { "New party member" }} joined the party."
         val (roleBadge, accent, joinFlavor) = when (normalizedId) {
             "zeke" -> Triple(
-                "Guard Breaker · Logistics",
+                "Frontline · Logistics",
                 0xFFFFC857L,
-                "Zeke joined the party. Brings heavy guard-breaking strikes and steady field resilience."
+                "Zeke is with you. His Shatter Blow weakens enemy attacks."
             )
             "orion" -> Triple(
                 "Harmonic Support · Sanctuary",
@@ -3087,6 +3087,9 @@ class ExplorationController(
         return when {
             room.id == "echo_heart" && normalizedDirection == "south" ->
                 "Containment shutters have sealed the upper mine behind Nova. Push north through the emergency exit."
+            room.id == "launch_lift" && normalizedDirection == "north" &&
+                "ms_w1_mq04_complete" !in state.completedMilestones && !hasBlockingEnemies(room, normalizedDirection) ->
+                "The lift is still at Jed's landing. Talk to Jed at the bypass before crossing."
             room.id == "launch_lift" && normalizedDirection == "south" &&
                 "ms_w1_mq04_complete" in state.completedMilestones ->
                 "The blast shutters on Jed's side of the shaft are sealed. Follow Zeke's route north to the Pod Bay."
@@ -4961,6 +4964,21 @@ class ExplorationController(
             } ?: parties.firstOrNull().orEmpty()
         }
         if (encounterIds.isNotEmpty()) {
+            val state = sessionStore.state.value
+            if (room?.id in setOf("launch_checkpoint", "launch_bay") && "w1_mq04" in state.activeQuests &&
+                "ms_w1_mq04_complete" !in state.completedMilestones) {
+                postStatus("Go back to the Cargo Lift and talk to Jed at the bypass.")
+                return
+            }
+            if (room?.id == "launch_bay" && "the_iron_warden" in encounterIds) {
+                if ("ms_w1_warden_defeated" in state.completedMilestones ||
+                    parties.none { "the_iron_warden" in it }) return
+                if ("w1_mq05" in state.activeQuests &&
+                    "survive_warden_intro" !in state.questTasksCompleted["w1_mq05"].orEmpty()) {
+                    startImmediateDialogue("The Warden")
+                    return
+                }
+            }
             val matchedParty = room?.id?.let { roomId ->
                 enemyMovementManager
                     ?.partiesInRoom(roomId, sessionStore.state.value)

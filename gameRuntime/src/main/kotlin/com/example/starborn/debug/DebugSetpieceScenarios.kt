@@ -103,11 +103,11 @@ object DebugSetpieceScenarios {
             "At the Cargo Lift after the gauntlet, with Jed holding the override.",
             listOf(
                 "Talk to Jed at the lift controls and ride the lift across.",
-                "Watch for Zeke’s lantern, then continue toward the pod."
+                "Watch for Zeke’s lantern, then take him into Security Checkpoint B."
             ),
             listOf(
                 "Jed’s theme continues from his goodbye through all four beats. Control returns at the Cargo Lift.",
-                "Normal exploration continues toward the pod."
+                "Zeke joins after the ride and is ready first at the checkpoint."
             ),
             "w1_mq04"
         ),
@@ -412,7 +412,7 @@ object DebugSetpieceScenarios {
                     "encounter_cleared:acoustic_bulwark" to true,
                     "encounter_cleared:resonance_buoy" to true
                 )),
-                playerLevel = 5, partyMembers = listOf("nova", "zeke"),
+                playerLevel = 5, partyMembers = listOf("nova"),
                 completedQuests = setOf("w1_mq01", "w1_mq02", "w1_mq03"),
                 activeQuests = setOf("w1_mq04"), trackedQuestId = "w1_mq04",
                 completedMilestones = setOf("ms_w1_mq01_complete", "ms_w1_mq02_complete", "ms_w1_mq03_complete"),

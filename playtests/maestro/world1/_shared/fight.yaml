@@ -2,6 +2,7 @@ appId: ${APP_ID}
 env:
   SKILL: ${SKILL || "Arc Tether"}
   GUIDED: ${GUIDED || "false"}
+  ZEKE_OPENER: ${ZEKE_OPENER || "false"}
   STOP_ID: ${STOP_ID || "__no_stop__"}
 ---
 - extendedWaitUntil:
@@ -15,4 +16,5 @@ env:
     env:
       SKILL: ${SKILL}
       GUIDED: ${GUIDED}
+      ZEKE_OPENER: ${ZEKE_OPENER}
       STOP_ID: ${STOP_ID}

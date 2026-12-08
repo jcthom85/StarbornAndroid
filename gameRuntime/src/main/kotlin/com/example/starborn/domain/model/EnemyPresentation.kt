@@ -19,3 +19,22 @@ fun Enemy.forEncounterRoom(roomId: String?): Enemy =
         // The guard joins the existing drone encounter without increasing its payout.
         copy(xpReward = 0, creditReward = 0, drops = emptyList())
     } else this
+
+/** The extra party turn changes these two encounters without changing the earlier solo route. */
+fun Enemy.forLaunchCrew(roomId: String?, hasZeke: Boolean): Enemy =
+    if (!hasZeke) this else when (roomId to id) {
+        "launch_checkpoint" to "dominion_dampener" -> copy(hp = 145)
+        "launch_bay" to "the_iron_warden" -> copy(
+            hp = 625,
+            stability = 150,
+            strength = 24,
+            speed = 16,
+            authored = authored?.let { pattern ->
+                pattern.copy(
+                    cycle = listOf("iron_warden_riot_shield", "iron_warden_gas_grenade", "triple_burst", "warden_recovery"),
+                    phase = pattern.phase?.copy(cycle = listOf("triple_burst", "iron_warden_gas_grenade", "warden_recovery"))
+                )
+            }
+        )
+        else -> this
+    }

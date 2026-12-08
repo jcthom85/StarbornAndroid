@@ -8,10 +8,12 @@
   "playerAp": 6,
   "playerCredits": 489,
   "partyMemberXp": {
-    "nova": 1360
+    "nova": 1360,
+    "zeke": 1360
   },
   "partyMemberLevels": {
-    "nova": 4
+    "nova": 4,
+    "zeke": 4
   },
   "partyMemberHp": {
     "nova": 222
@@ -106,10 +108,12 @@
     "nova_blast_wave"
   ],
   "unlockedWeapons": [
-    "mining_pistol"
+    "mining_pistol",
+    "zeke_shock_fists"
   ],
   "unlockedArmors": [
-    "nova_flux_liner"
+    "nova_flux_liner",
+    "zeke_surge_harness"
   ],
   "unlockedAreas": [],
   "unlockedExits": [
@@ -137,7 +141,8 @@
     "launch_checkpoint::south"
   ],
   "partyMembers": [
-    "nova"
+    "nova",
+    "zeke"
   ],
   "inventory": {
     "mining_pistol": 1,
@@ -158,14 +163,18 @@
     "tuning_fork": 1,
     "stability_gyro": 1,
     "battery": 1,
-    "ghost_signal_cell": 1
+    "ghost_signal_cell": 1,
+    "zeke_shock_fists": 1,
+    "zeke_surge_harness": 1
   },
   "equippedItems": {},
   "equippedWeapons": {
-    "nova": "mining_pistol"
+    "nova": "mining_pistol",
+    "zeke": "zeke_shock_fists"
   },
   "equippedArmors": {
-    "nova": "nova_flux_liner"
+    "nova": "nova_flux_liner",
+    "zeke": "zeke_surge_harness"
   },
   "tutorialSeen": [
     "movement",

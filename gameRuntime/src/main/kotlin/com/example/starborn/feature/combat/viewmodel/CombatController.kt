@@ -1,6 +1,7 @@
 package com.example.starborn.feature.combat.viewmodel
 
 import com.example.starborn.domain.model.forEncounterRoom
+import com.example.starborn.domain.model.forLaunchCrew
 import com.example.starborn.feature.combat.viewmodel.helpers.*
 import com.example.starborn.data.assets.WorldAssetDataSource
 import com.example.starborn.data.local.Theme
@@ -197,6 +198,14 @@ class CombatController(
         _buildHint.value = null
         if (!isAtbPaused()) tryProcessEnemyTurns()
     }
+    private fun showZekeHint(key: String, title: String, message: String) {
+        val session = sessionStore.state.value
+        if (!tutorialsEnabled || session.worldId != "world_1" || _combatTutorial.value != null || _buildHint.value != null ||
+            "ms_w1_mq04_complete" !in session.completedMilestones || key in session.tutorialCompleted ||
+            "party_basics" in session.tutorialCompleted) return
+        _buildHint.value = com.example.starborn.domain.tutorial.TutorialEntry(key, title, message)
+    }
+
     val isOpMode: StateFlow<Boolean> = CombatPlaytestBridge.isOpModeFlow
 
     private val _state = MutableStateFlow<CombatState?>(null)
@@ -367,6 +376,7 @@ class CombatController(
         encounterSourcePartyId = pendingEncounter?.sourcePartyId
         encounterIsAmbush = pendingEncounter?.isAmbush == true
         encounterIsPreemptive = pendingEncounter?.isPreemptive == true && !encounterIsAmbush
+        val zekeAtLaunch = "zeke" in partyIds && "ms_w1_mq04_complete" in sessionSnapshot.completedMilestones
         val pendingSlots = pendingEncounter?.enemies.orEmpty()
         val requestedSlots = enemyIds
             .mapIndexedNotNull { index, id ->
@@ -378,7 +388,8 @@ class CombatController(
                     enemy = crewEncounterTempo.apply(enemy.copy(
                         xpReward = overrides?.xpReward ?: enemy.xpReward,
                         creditReward = overrides?.creditReward ?: enemy.creditReward,
-                        apReward = overrides?.apReward ?: enemy.apReward).forEncounterRoom(sessionSnapshot.roomId),
+                        apReward = overrides?.apReward ?: enemy.apReward).forEncounterRoom(sessionSnapshot.roomId)
+                            .forLaunchCrew(sessionSnapshot.roomId, zekeAtLaunch),
                         sessionSnapshot.roomId, sessionSnapshot.progressionPrototypeVersion),
                     hp = overrides?.hp,
                     vitality = overrides?.vitality,
@@ -1044,7 +1055,12 @@ class CombatController(
 
 
     fun onCombatTutorialCommand(command: String): Boolean {
-        return tutorialTracker.onCombatTutorialCommand(command)
+        if (!tutorialTracker.onCombatTutorialCommand(command)) return false
+        if (_awaitingAction.value == "zeke" &&
+            (command.equals("skills", ignoreCase = true) || command.equals("abilities", ignoreCase = true))) {
+            showZekeHint("tut_zeke_shatter_blow", "Shatter Blow", "Shatter Blow makes the target deal less damage for two turns.")
+        }
+        return true
     }
 
 
@@ -1828,13 +1844,9 @@ class CombatController(
         return enemyAI.diversityPenalty(enemyId, skillId)
     }
 
-    private var zekePodBayRailSurgeUsed = false
-    private var zekePodBayReserveChargeUsed = false
-
     private fun updateState(block: (CombatState) -> CombatState) {
         val current = _state.value ?: return
-        val reconciled = AuthoredEncounterRules.reconcile(block(current), enemyDefinitions, statusRegistry, current)
-        val updated = applyPodBayZekeSupport(current, reconciled)
+        val updated = AuthoredEncounterRules.reconcile(block(current), enemyDefinitions, statusRegistry, current)
         if (updated === current) return
         _state.value = updated
         processNewLogEntries(current, updated)
@@ -1848,89 +1860,6 @@ class CombatController(
         refreshSelection(updated)
         pruneReadyActors(updated)
         updateActiveActorFromQueue(updated)
-    }
-
-    private fun applyPodBayZekeSupport(previous: CombatState, state: CombatState): CombatState {
-        if (state.outcome != null || !encounterRoomId.equals("launch_bay", ignoreCase = true)) return state
-        if ("ms_w1_mq04_complete" !in sessionStore.state.value.completedMilestones) return state
-        val wardenEntry = enemyDefinitions.entries.firstOrNull { it.value.id == "the_iron_warden" } ?: return state
-        val wardenId = wardenEntry.key
-        val warden = state.combatants[wardenId] ?: return state
-        val nova = state.combatants["nova"] ?: return state
-        if (!warden.isAlive || !nova.isAlive) return state
-
-        val prevWarden = previous.combatants[wardenId]
-        val hadShieldBefore = prevWarden?.statusEffects?.any { it.id == "shield" || it.id == "guard" } == true
-        val hasShieldNow = warden.statusEffects.any { it.id == "shield" || it.id == "guard" }
-
-        // Beat 1: First time the Warden plants his Riot Shield, Zeke bridges the live hatch rail into it.
-        if (!zekePodBayRailSurgeUsed && !hadShieldBefore && hasShieldNow && warden.hp > 40) {
-            zekePodBayRailSurgeUsed = true
-            val arcDamage = 32.coerceAtMost(warden.hp - 1)
-            val newStability = (warden.stability - 28).coerceAtLeast(1)
-            val updatedWarden = warden.copy(
-                hp = warden.hp - arcDamage,
-                stability = newStability
-            )
-            playBattleCue("skill_electric")
-            return state.copy(
-                combatants = state.combatants + (wardenId to updatedWarden),
-                log = state.log + listOf(
-                    CombatLogEntry.Damage(
-                        turn = state.round,
-                        sourceId = "nova",
-                        targetId = wardenId,
-                        amount = arcDamage,
-                        element = "shock",
-                        isWeakness = true
-                    ),
-                    CombatLogEntry.PassiveTriggered(
-                        turn = state.round,
-                        actorId = "nova",
-                        label = "Zeke · Hatch Conduit Surge",
-                        detail = "Shorts the cargo rail into the Warden's shield!"
-                    )
-                )
-            )
-        }
-
-        // Beat 2: When the Warden enters Emergency Overclock (<40% HP), Zeke dumps reserve pod power to Nova.
-        val enteredOverclock = wardenId !in previous.authored.phases && wardenId in state.authored.phases
-        if (!zekePodBayReserveChargeUsed && enteredOverclock) {
-            zekePodBayReserveChargeUsed = true
-            val maxHp = nova.combatant.stats.maxHp
-            val healed = (maxHp - nova.hp).coerceIn(0, 45)
-            val updatedNova = nova.copy(
-                hp = nova.hp + healed,
-                momentum = (nova.momentum + 1).coerceAtMost(3)
-            )
-            val extraLogs = buildList {
-                if (healed > 0) {
-                    add(
-                        CombatLogEntry.Heal(
-                            turn = state.round,
-                            sourceId = "nova",
-                            targetId = "nova",
-                            amount = healed
-                        )
-                    )
-                }
-                add(
-                    CombatLogEntry.PassiveTriggered(
-                        turn = state.round,
-                        actorId = "nova",
-                        label = "Zeke · Pod Reserve Charge",
-                        detail = "Hatch almost clear! Vents auxiliary charge to Nova (+1 Momentum)"
-                    )
-                )
-            }
-            return state.copy(
-                combatants = state.combatants + ("nova" to updatedNova),
-                log = state.log + extraLogs
-            )
-        }
-
-        return state
     }
 
     private fun processNewLogEntries(previous: CombatState, updated: CombatState) {
@@ -2388,6 +2317,7 @@ class CombatController(
         val initial = (playerCombatants + enemyCombatants).associate { combatant ->
             val isFriendly = combatant.side == CombatSide.PLAYER || combatant.side == CombatSide.ALLY
             val seed = when {
+                encounterRoomId == "launch_checkpoint" && combatant.id == "zeke" -> 1.0
                 encounterIsAmbush && isFriendly -> random.nextDouble(0.10, 0.25)
                 encounterIsAmbush && !isFriendly -> random.nextDouble(0.78, 0.95)
                 encounterIsPreemptive && isFriendly -> random.nextDouble(0.75, 0.92)
@@ -2404,9 +2334,11 @@ class CombatController(
             val definition = enemyDefinitions[combatant.id]
             val openingFloor = if (hasOwnTurn && definition != null && !encounterIsAmbush && !encounterIsPreemptive &&
                 seededEnemyTypes.add(definition.id)) {
-                crewEncounterTempo.openingAtbFloor(encounterRoomId, definition.id)
+                if (wardenFacesCrew(definition.id)) 0.98f
+                else crewEncounterTempo.openingAtbFloor(encounterRoomId, definition.id)
             } else 0f
-            combatant.id to if (hasOwnTurn) maxOf(seed.toFloat() + atbBonus, openingFloor).coerceAtMost(0.98f) else 0f
+            combatant.id to if (hasOwnTurn) maxOf(seed.toFloat() + atbBonus, openingFloor)
+                .coerceAtMost(if (seed == 1.0) 1f else 0.98f) else 0f
         }
         _atbMeters.value = initial
     }
@@ -2477,7 +2409,10 @@ class CombatController(
             }
         }
         newlyReadyPlayers.forEach { id ->
-            resolveUnableToActPlayerTurnIfNeeded(id)
+            val skipped = resolveUnableToActPlayerTurnIfNeeded(id)
+            if (id == "zeke" && !skipped) {
+                showZekeHint("tut_zeke_first_turn", "Zeke is ready", "Select Zeke to choose his move.")
+            }
         }
         tryProcessEnemyTurns()
     }
@@ -3057,9 +2992,10 @@ class CombatController(
                 if (executed) recordEnemyActionUse(action)
                 concludeActorTurn(enemyId)
                 if (executed && skillUse != null) {
-                    val followUp = crewEncounterTempo.followUpAtb(
-                        encounterRoomId, enemyDefinitions.getValue(enemyId).id, skillUse.skillId
-                    )
+                    val enemyType = enemyDefinitions.getValue(enemyId).id
+                    val followUp = if (wardenFacesCrew(enemyType) &&
+                        skillUse.skillId in setOf("iron_warden_riot_shield", "iron_warden_overclock")) 0.72f
+                    else crewEncounterTempo.followUpAtb(encounterRoomId, enemyType, skillUse.skillId)
                     boostAtb(enemyId, followUp)
                 }
             } else {
@@ -3073,6 +3009,9 @@ class CombatController(
             resumeAtbForAnimation()
         }
     }
+
+    private fun wardenFacesCrew(enemyType: String): Boolean = encounterRoomId == "launch_bay" &&
+        enemyType == "the_iron_warden" && "zeke" in playerIdList
 
     /** A charged action consumes a real ATB opportunity, leaving the party free to respond. */
     private fun waitAuthoredTurn(id: String, reason: String, nextAtb: Float = 0f) {
@@ -3174,7 +3113,10 @@ class CombatController(
         val preparation = EnemyPreparation(id, actualSource, use.skillId, use.targetIds, label)
         updateState { it.copy(authored = it.authored.copy(preparations = it.authored.preparations + (id to preparation))) }
         combatFxEvents.tryEmit(CombatFxEvent.Telegraph(id, label, use.targetIds))
-        waitAuthoredTurn(id, "Preparing $label", crewEncounterTempo.preparationAtb(encounterRoomId, enemyDefinitions.getValue(id).id))
+        val enemyType = enemyDefinitions.getValue(id).id
+        val preparationAtb = if (wardenFacesCrew(enemyType)) 0.68f
+        else crewEncounterTempo.preparationAtb(encounterRoomId, enemyType)
+        waitAuthoredTurn(id, "Preparing $label", preparationAtb)
         enemyTurnJob = null
         return null
     }

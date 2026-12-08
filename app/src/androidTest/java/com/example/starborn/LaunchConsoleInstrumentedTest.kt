@@ -38,6 +38,7 @@ class LaunchConsoleInstrumentedTest {
                 vm = ViewModelProvider(models, ExplorationViewModelFactory(services))[ExplorationViewModel::class.java]
             }
             compose.waitUntil(30_000) { vm.uiState.value.currentRoom?.id == "launch_lift" }
+            assertTrue("north" in vm.uiState.value.blockedDirections)
             compose.runOnIdle { vm.openQuestDetails("w1_mq04") }
             compose.waitUntil(5_000) { vm.uiState.value.questDetail != null }
             val preview = requireNotNull(vm.uiState.value.questDetail)
@@ -63,9 +64,13 @@ class LaunchConsoleInstrumentedTest {
             }
             readAndContinue("Nova? Can you see my light?")
             assertFalse("w1_mq05" in services.sessionStore.state.value.activeQuests)
+            assertEquals(listOf("nova"), services.sessionStore.state.value.partyMembers)
+            assertTrue("north" in vm.uiState.value.blockedDirections)
             readAndContinue("Yeah. I see it.")
-            compose.mainClock.advanceTimeBy(1_500)
+            compose.mainClock.advanceTimeBy(1_800)
             compose.waitUntil(15_000) { services.sessionStore.state.value.trackedQuestId == "w1_mq05" }
+            assertEquals(listOf("nova", "zeke"), services.sessionStore.state.value.partyMembers)
+            compose.waitUntil(5_000) { "north" !in vm.uiState.value.blockedDirections }
             assertEquals(1, services.inventoryService.snapshot()["ghost_signal_cell"])
             compose.runOnIdle { vm.openQuestDetails("w1_mq04") }
             compose.waitUntil(5_000) { vm.uiState.value.questDetail?.completed == true }

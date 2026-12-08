@@ -1,10 +1,34 @@
 package com.example.starborn.domain.session
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OpeningNarrativeMigrationTest {
+    @Test fun crossedLiftSaveRecruitsZekeWithHisKitWithoutRepeatingJedsRewards() {
+        val before = GameSessionState(worldId = "world_1", roomId = "launch_lift", partyMembers = listOf("nova"),
+            activeQuests = setOf("w1_mq04"), playerXp = 77, playerLevel = 4, playerCredits = 123,
+            inventory = mapOf("medkit" to 2, "zeke_shock_fists" to 1))
+        assertEquals(listOf("nova"), before.migrateOpeningNarrativeState().partyMembers)
+
+        val old = before.copy(roomId = "launch_checkpoint", activeQuests = setOf("w1_mq05"),
+            completedQuests = setOf("w1_mq04"))
+        val restored = old.migrateOpeningNarrativeState()
+        assertEquals(listOf("nova", "zeke"), restored.partyMembers)
+        assertEquals(4, restored.partyMemberLevels["zeke"])
+        assertEquals("zeke_shock_fists", restored.equippedWeapons["zeke"])
+        assertEquals("zeke_surge_harness", restored.equippedArmors["zeke"])
+        assertEquals(old.inventory + ("zeke_surge_harness" to 1), restored.inventory)
+        assertEquals(old.playerXp, restored.playerXp)
+        assertEquals(old.playerCredits, restored.playerCredits)
+        assertEquals(old.roomId, restored.roomId)
+        assertEquals(old.completedQuests, restored.completedQuests)
+        assertEquals(old.activeQuests, restored.activeQuests)
+        assertTrue("ms_w1_mq04_complete" in restored.completedMilestones)
+        assertEquals(restored, restored.migrateOpeningNarrativeState())
+    }
+
     @Test fun finishedFoundryAirlockRestoresBothEntrancesWithoutPayingAgain() {
         val base = GameSessionState(roomId = "foundry_service_airlock", activeQuests = setOf("w4_mq16"))
         val stored = base.copy(completedMilestones = setOf("ms_w4_cooling_vents_hacked", "ms_w4_crate_gamma_destroyed"))

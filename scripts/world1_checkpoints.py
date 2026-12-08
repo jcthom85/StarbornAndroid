@@ -38,7 +38,8 @@ def main():
             filename = f'world1_{name}.json'
             source = SOURCE / filename
             state = json.loads(source.read_text())
-            if state['worldId'] != 'world_1' or state['partyMembers'] != ['nova'] or state.get('pendingBattleJson') or state.get('battleCheckpoint'):
+            expected_party = ['nova', 'zeke'] if name == 'w1_mq05' else ['nova']
+            if state['worldId'] != 'world_1' or state['partyMembers'] != expected_party or state.get('pendingBattleJson') or state.get('battleCheckpoint'):
                 raise SystemExit(f'Invalid checkpoint: {name}')
             captures.append((source, DEST / filename))
             records[name] = {'file': filename, 'roomId': state['roomId'], 'sha256': hashlib.sha256(source.read_bytes()).hexdigest()}

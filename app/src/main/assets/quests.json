@@ -350,7 +350,7 @@
     "show_completion_popup": false,
     "show_start_popup": false,
     "title": "The Launch",
-    "summary": "Jed got Nova across the shaft. Zeke knows the way to the pods.",
+    "summary": "Jed got Nova across the shaft. Zeke is with her for the run to the pods.",
     "description": "From the Cargo Lift, head north through Security Checkpoint B to the Pod Bay.",
     "flavor": "Across the shaft, the shutters stay closed.",
     "giver": "Zeke",
@@ -359,7 +359,7 @@
       {
         "id": "reach_pod_bay",
         "title": "Reach the Pod Bay",
-        "description": "The pods are on the far side of Security Checkpoint B.",
+        "description": "Get through Security Checkpoint B with Zeke.",
         "tasks": [
           {
             "id": "fight_through_launch_access",

@@ -2,6 +2,7 @@ appId: ${APP_ID}
 env:
   SKILL: ${SKILL || "Arc Tether"}
   GUIDED: ${GUIDED || "false"}
+  ZEKE_OPENER: ${ZEKE_OPENER || "false"}
   STOP_ID: ${STOP_ID || "__no_stop__"}
 ---
 # Opening a ready actor's menu pauses ATB before optional tutorial probes.
@@ -33,9 +34,32 @@ env:
     when:
       true: ${GUIDED === "true"}
     file: combat_tutorial.yaml
-- runFlow: open_command.yaml
+- runFlow:
+    when:
+      true: ${ZEKE_OPENER !== "true"}
+    file: open_command.yaml
+- runFlow:
+    when:
+      true: ${ZEKE_OPENER === "true"}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: combat-ready-zeke
+          timeout: 20000
+      - tapOn:
+          text: Got it
+          optional: true
+      - tapOn:
+          id: combat-ready-zeke
 - tapOn:
     id: combat-command-abilities
+- runFlow:
+    when:
+      true: ${ZEKE_OPENER === "true"}
+    commands:
+      - tapOn:
+          text: Got it
+          optional: true
 - scrollUntilVisible:
     element:
       id: combat-skill-${SKILL}
@@ -44,7 +68,16 @@ env:
     centerElement: false
 - tapOn:
     id: combat-skill-${SKILL}
-- runFlow: select_target.yaml
+- runFlow:
+    when:
+      true: ${ZEKE_OPENER !== "true"}
+    file: select_target.yaml
+- runFlow:
+    when:
+      true: ${ZEKE_OPENER === "true"}
+    commands:
+      - tapOn:
+          id: combat-target-Dominion Dampener
 - runFlow:
     when:
       true: ${GUIDED === "true"}

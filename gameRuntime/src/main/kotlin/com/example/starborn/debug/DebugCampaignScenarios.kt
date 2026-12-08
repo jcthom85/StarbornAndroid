@@ -43,8 +43,8 @@ object DebugCampaignScenarios {
             setOf("quests:w1_mq04")),
 
         entry("campaign_w1_mq05", "w1_mq05", "MQ05: The Launch", "World 1: The Mines", DebugScenarioCategory.STORY, "launch_lift",
-            "Cargo Lift after Jed’s handoff; Chime acquired and The Launch active, Warden alive.",
-            listOf("Clear Security Checkpoint B and reach Pod Bay.",
+            "Cargo Lift after Jed’s handoff. Zeke has joined Nova and The Launch is active.",
+            listOf("Open with Zeke at Security Checkpoint B, then reach Pod Bay.",
                 "Talk to the Warden and win the actual boss encounter; inspect rewards and Zeke’s post-victory dialogue.",
                 "Enter The Pod Core, speak with Zeke, and authorize the navigation console with the Chime.",
                 "Verify the World 2 crash site and A Strange Coast objective."),

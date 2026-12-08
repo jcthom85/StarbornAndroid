@@ -257,7 +257,13 @@ fun GameSessionState.migrateOpeningNarrativeState(): GameSessionState {
         backfillMilestone("ms_w2_mq04_complete")
     }
 
-    return copy(
+    val launchInProgress = worldId == "world_1" && "w1_mq05" in activeQuests
+    val jedHandoffComplete = "ms_w1_mq04_complete" in migratedMilestones || "w1_mq04" in completedQuests
+    val recruitZeke = "zeke" !in partyMembers && jedHandoffComplete &&
+        (launchInProgress || "w1_mq05" in completedQuests)
+    if (recruitZeke) backfillMilestone("ms_w1_mq04_complete")
+
+    val migrated = copy(
         // The old rail room described a flight that had never been launched. Keep its ID
         // readable for compatibility, but resume those saves at the actual pod controls.
         roomId = if (roomId == "launch_rail") "launch_pod" else roomId,
@@ -271,5 +277,31 @@ fun GameSessionState.migrateOpeningNarrativeState(): GameSessionState {
         roomStates = migratedRoomStates,
         inventory = migratedInventory,
         unlockedSkills = migratedSkills
+    )
+    if (!recruitZeke) return migrated
+
+    // Older escape saves predate the recruitment event, including checkpoints saved
+    // at the start of a fight. Restore the same starter kit as the live handoff.
+    val recruited = migrated.withPartyMember("zeke")
+    val weapon = GameBootstrap.defaultWeapons.getValue("zeke")
+    val armor = GameBootstrap.defaultArmors.getValue("zeke")
+    val needsWeapon = recruited.equippedWeapons["zeke"] == null && weapon !in recruited.unlockedWeapons
+    val needsArmor = recruited.equippedArmors["zeke"] == null && armor !in recruited.unlockedArmors
+    val gear = listOfNotNull(weapon.takeIf { needsWeapon }, armor.takeIf { needsArmor })
+    return recruited.copy(
+        inventory = recruited.inventory + gear.associateWith { recruited.inventory.getOrDefault(it, 0).coerceAtLeast(1) },
+        equippedWeapons = if (needsWeapon) recruited.equippedWeapons + ("zeke" to weapon) else recruited.equippedWeapons,
+        equippedArmors = if (needsArmor) recruited.equippedArmors + ("zeke" to armor) else recruited.equippedArmors
+    )
+}
+
+internal fun GameSessionState.withPartyMember(id: String): GameSessionState {
+    val updated = copy(
+        partyMembers = (partyMembers + id).distinct(),
+        partyMemberXp = partyMemberXp + (id to partyMemberXp.getOrElse(id) { playerXp }),
+        partyMemberLevels = partyMemberLevels + (id to partyMemberLevels.getOrElse(id) { playerLevel })
+    )
+    return com.example.starborn.domain.leveling.CrewBuildPrototype.grantCore(
+        com.example.starborn.domain.leveling.NovaBuildPrototype.awardRecruitment(updated, id)
     )
 }

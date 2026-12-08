@@ -5242,7 +5242,7 @@
         "requires_milestones": [
           "ms_w1_mq04_complete"
         ],
-        "description": "The car settles on the far side of the shaft. Across the gap, the shutters on Jed’s side are closed. Zeke’s lantern lights the way north. A shielded service recess holds emergency dressings."
+        "description": "The car settles on the far side of the shaft. Across the gap, the shutters on Jed’s side are closed. Zeke lowers his lantern, tightens his gauntlets, and falls in beside you. A shielded service recess holds emergency dressings."
       },
       {
         "requires_milestones": [
@@ -5511,7 +5511,7 @@
           "ms_w1_warden_defeated",
           "ms_w1_mq04_complete"
         ],
-        "description": "The Warden lies beside the cargo rails, short of the escape pod. [npc:Zeke] has the hatch controls open. The alarms have stopped, but the security lights are beginning to reset."
+        "description": "The Warden lies beside the cargo rails. [npc:Zeke] catches the pod hatch before it slips shut. The alarm falls quiet as the security lights begin to reset."
       },
       {
         "requires_milestones": [
@@ -5523,7 +5523,7 @@
         "requires_milestones": [
           "ms_w1_mq04_complete"
         ],
-        "description": "Cargo rails climb toward the planetary shield. [npc:The Warden] blocks the escape pod hatch. [npc:Zeke] crouches by the controls, one hand on his lantern."
+        "description": "Cargo rails climb toward the planetary shield. [npc:The Warden] blocks the escape pod hatch. [npc:Zeke] stops beside you and tightens his gauntlet straps."
       }
     ],
     "environmental_effects": [

@@ -645,17 +645,7 @@ class GameSessionStore {
 
     fun addPartyMember(id: String) {
         if (id.isBlank()) return
-        _state.update { state ->
-            val updatedMembers = (state.partyMembers + id).distinct()
-            val updatedXp = state.partyMemberXp + (id to state.partyMemberXp.getOrElse(id) { state.playerXp })
-            val updatedLevels = state.partyMemberLevels + (id to state.partyMemberLevels.getOrElse(id) { state.playerLevel })
-            com.example.starborn.domain.leveling.NovaBuildPrototype.awardRecruitment(state.copy(
-                partyMembers = updatedMembers,
-                partyMemberXp = updatedXp,
-                partyMemberLevels = updatedLevels,
-                partyMemberHp = state.partyMemberHp
-            ), id).let(com.example.starborn.domain.leveling.CrewBuildPrototype::grantCore)
-        }
+        _state.update { it.withPartyMember(id) }
     }
 
     fun removePartyMember(id: String) {
