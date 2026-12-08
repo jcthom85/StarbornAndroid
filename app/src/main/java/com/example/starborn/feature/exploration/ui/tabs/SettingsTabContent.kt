@@ -1,5 +1,6 @@
 package com.example.starborn.feature.exploration.ui.tabs
 
+import com.example.starborn.feature.feedback.SendFeedbackButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -41,6 +42,8 @@ fun SettingsTabContent(
     accentColor: Color,
     borderColor: Color,
     showSaveData: Boolean = true,
+    feedbackLocation: String? = null,
+    feedbackQuest: String? = null,
     onMusicVolumeChange: (Float) -> Unit,
     onSfxVolumeChange: (Float) -> Unit,
     onVoiceVolumeChange: (Float) -> Unit,
@@ -77,6 +80,10 @@ fun SettingsTabContent(
                     onReturnToTitle = onReturnToTitle
                 )
             }
+        }
+
+        if (showSaveData) {
+            SendFeedbackButton(source = "exploration", location = feedbackLocation, quest = feedbackQuest)
         }
 
         // 2. Audio & Visuals Card

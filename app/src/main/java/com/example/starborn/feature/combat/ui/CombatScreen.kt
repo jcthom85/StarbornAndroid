@@ -1518,6 +1518,8 @@ fun CombatScreen(
                     else -> null
                 }
                 CombatPauseOverlay(
+                    feedbackLocation = viewModel.environmentalRoom?.title ?: viewModel.encounterRoomId,
+                    feedbackQuest = environmentSession.trackedQuestId,
                     playtestControls = if (showPlaytestControls) {
                         {
                             CombatPlaytestControls(

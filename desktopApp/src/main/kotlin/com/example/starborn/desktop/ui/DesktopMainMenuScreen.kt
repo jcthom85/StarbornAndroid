@@ -31,7 +31,9 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -159,6 +161,7 @@ fun DesktopMainMenuScreen(
     onOpenSettings: () -> Unit = {},
     onQuit: () -> Unit
 ) {
+    val uriHandler = LocalUriHandler.current
     val coroutineScope = rememberCoroutineScope()
     var showDebugScenarios by remember { mutableStateOf(false) }
     var showScreeningRoom by remember { mutableStateOf(false) }
@@ -530,13 +533,23 @@ fun DesktopMainMenuScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Image(
-                painter = rememberDesktopAssetPainter("drawable-nodpi/title_logo_junewire.webp", services.assetProvider),
-                contentDescription = "June Wire Games",
-                modifier = Modifier.size(width = 88.dp, height = 18.dp),
-                contentScale = ContentScale.Fit,
-                alpha = 0.85f
-            )
+            Box(
+                modifier = Modifier.size(width = 112.dp, height = 44.dp).clickable(
+                    enabled = !loading && !transitioningOut,
+                    onClickLabel = "Open Junewire Games website",
+                    role = Role.Button
+                ) {
+                    runCatching { uriHandler.openUri("https://junewiregames.com/") }
+                },
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = rememberDesktopAssetPainter("drawable-nodpi/title_logo_junewire.webp", services.assetProvider),
+                    contentDescription = "Junewire Games",
+                    modifier = Modifier.size(width = 104.dp, height = 24.dp),
+                    contentScale = ContentScale.Fit
+                )
+            }
             Text(
                 DesktopBuildInfo.DISPLAY_LABEL,
                 modifier = Modifier.testTag("desktop-build-label"),

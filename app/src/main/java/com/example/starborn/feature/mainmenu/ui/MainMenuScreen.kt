@@ -1,5 +1,8 @@
 package com.example.starborn.feature.mainmenu.ui
 
+import androidx.compose.ui.semantics.Role
+import com.example.starborn.feature.feedback.SendFeedbackButton
+import com.example.starborn.feature.feedback.openStarbornWebLink
 import com.example.starborn.navigation.ReportScreenAwake
 import com.example.starborn.ui.components.maestroTag
 import androidx.compose.ui.res.stringResource
@@ -806,16 +809,33 @@ fun MainMenuScreen(
             )
         }
 
-        Image(
-            painter = painterResource(R.drawable.title_logo_junewire),
-            contentDescription = "June Wire Games",
+        Box(
             modifier = Modifier.align(Alignment.BottomStart)
                 .systemBarsPadding()
-                .padding(start = 24.dp, bottom = 10.dp)
-                .size(width = 76.dp, height = 16.dp)
-                .graphicsLayer { alpha = buttonsFadeAlpha.value * 0.85f },
-            contentScale = ContentScale.Fit
-        )
+                .padding(start = 12.dp)
+                .size(width = 112.dp, height = 48.dp)
+                .graphicsLayer { alpha = buttonsFadeAlpha.value }
+                .clickable(
+                    enabled = buttonsInteractable,
+                    onClickLabel = "Open Junewire Games website",
+                    role = Role.Button
+                ) { openStarbornWebLink(context, "https://junewiregames.com/") },
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(R.drawable.title_logo_junewire),
+                contentDescription = "Junewire Games",
+                modifier = Modifier.size(width = 102.dp, height = 24.dp),
+                contentScale = ContentScale.Fit
+            )
+        }
+
+        if (buttonsInteractable) {
+            SendFeedbackButton(
+                source = "title",
+                modifier = Modifier.align(Alignment.BottomEnd).systemBarsPadding().padding(end = 4.dp)
+            )
+        }
 
         Text(
             text = versionLabel,

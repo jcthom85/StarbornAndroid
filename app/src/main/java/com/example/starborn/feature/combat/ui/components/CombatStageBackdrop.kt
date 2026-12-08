@@ -1,5 +1,6 @@
 package com.example.starborn.feature.combat.ui.components
 
+import com.example.starborn.feature.feedback.SendFeedbackButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.animation.expandHorizontally
@@ -504,6 +505,8 @@ fun CombatPauseOverlay(
     onRetreat: () -> Unit,
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
+    feedbackLocation: String? = null,
+    feedbackQuest: String? = null,
     playtestControls: (@Composable () -> Unit)? = null
 ) {
     val accent = themeColor(theme?.accent, Color(0xFF7BE4FF))
@@ -704,6 +707,8 @@ fun CombatPauseOverlay(
                             }
                         }
                     }
+
+                    SendFeedbackButton(source = "combat", location = feedbackLocation, quest = feedbackQuest)
 
                     if (!canRetreat && !retreatUnavailableHint.isNullOrBlank()) {
                         Text(
