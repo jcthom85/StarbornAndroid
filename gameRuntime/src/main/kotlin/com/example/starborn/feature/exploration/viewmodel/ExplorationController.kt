@@ -1408,32 +1408,35 @@ class ExplorationController(
         val displayName = character?.name
             ?: memberId.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
         val normalizedId = memberId.trim().lowercase(Locale.ROOT)
-        val statusText = "${displayName.ifBlank { "New party member" }} joined the party."
+        val headline = "${displayName.ifBlank { "New party member" }} joins the party!"
         val (roleBadge, accent, joinFlavor) = when (normalizedId) {
             "zeke" -> Triple(
-                "Frontline · Logistics",
+                "Frontline",
                 0xFFFFC857L,
-                "Zeke is with you. His Shatter Blow weakens enemy attacks."
+                "Shatter Blow weakens the target’s attacks."
             )
             "orion" -> Triple(
-                "Harmonic Support · Sanctuary",
+                "Support",
                 0xFF63E6FFL,
-                "Orion joined the party. Channels Source harmonics to mend allies and steady the squad."
+                "Field Patch heals and shields an ally."
             )
             "gh0st" -> Triple(
-                "Recon · Tactical",
+                "Precision",
                 0xFFA78BFAL,
-                "Gh0st joined the party. Strikes fast from the shadows with precision debuffs and tactical utility."
+                "Headshot delivers a heavy hit to one enemy."
             )
-            else -> Triple(null, EVENT_ANNOUNCEMENT_ACCENT, statusText)
+            else -> Triple(null, EVENT_ANNOUNCEMENT_ACCENT, "Ready to fight alongside you.")
         }
-        postStatus(statusText)
+        val recruitmentPortrait = when (normalizedId) {
+            "zeke", "orion", "gh0st" -> resolveEmotePortrait(memberId, "confident")
+            else -> null
+        }
+        postStatus(headline)
         enqueueEventAnnouncement(
-            title = displayName.ifBlank { "New Party Member" },
+            title = headline,
             message = joinFlavor,
             accentColor = accent,
-            eyebrow = "New Party Member",
-            portraitPath = character?.miniIconPath,
+            portraitPath = recruitmentPortrait ?: character?.miniIconPath,
             badge = roleBadge
         )
     }
