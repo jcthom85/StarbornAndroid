@@ -36,6 +36,14 @@ appId: ${APP_ID}
     env:
       NPC: jed
       STOP_ID: quest-continue-completed-w1_mq04|quest-summary-completed-w1_mq04
+- extendedWaitUntil:
+    visible: HOLD TO CALL ZEKE
+    timeout: 15000
+- longPressOn: HOLD TO CALL ZEKE
+- runFlow:
+    file: _shared/drain.yaml
+    env:
+      STOP_ID: quest-continue-completed-w1_mq04|quest-summary-completed-w1_mq04
 - runFlow:
     file: _shared/complete.yaml
     env:

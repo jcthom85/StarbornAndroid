@@ -103,11 +103,11 @@ object DebugSetpieceScenarios {
             "At the Cargo Lift after the gauntlet, with Jed holding the override.",
             listOf(
                 "Talk to Jed at the lift controls and ride the lift across.",
-                "Watch for Zeke’s lantern, then take him into Security Checkpoint B."
+                "Hold to call Zeke on the communicator, meet him at the upper landing, then head into Security Checkpoint B."
             ),
             listOf(
-                "Jed’s theme continues from his goodbye through all four beats. Control returns at the Cargo Lift.",
-                "Zeke joins after the ride and is ready first at the checkpoint."
+                "Jed’s theme carries through the radio call and the reunion.",
+                "Control returns with Zeke beside Nova. He is ready first at the checkpoint."
             ),
             "w1_mq04"
         ),

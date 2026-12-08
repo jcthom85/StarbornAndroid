@@ -8,7 +8,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
@@ -28,7 +30,7 @@ import org.junit.Test
 class LaunchConsoleInstrumentedTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun cargoLiftZekeCallsAfterJedStaysAndChimeAppearsAfterTheRide() {
+    @Test fun cargoLiftRadioHoldReunitesNovaWithZekeBeforeUnlockingTheCheckpoint() {
         val services = AppServices(IsolatedProgressionContext(ApplicationProvider.getApplicationContext<Context>()))
         val models = ViewModelStore()
         lateinit var vm: ExplorationViewModel
@@ -62,12 +64,21 @@ class LaunchConsoleInstrumentedTest {
                 compose.mainClock.advanceTimeBy(3_000)
                 compose.onNodeWithContentDescription("Tap to continue cinematic").performClick()
             }
-            readAndContinue("Nova? Can you see my light?")
+            val callZeke = "HOLD TO CALL ZEKE"
+            compose.waitUntil(30_000) { compose.onAllNodesWithContentDescription(callZeke).fetchSemanticsNodes().isNotEmpty() }
             assertFalse("w1_mq05" in services.sessionStore.state.value.activeQuests)
             assertEquals(listOf("nova"), services.sessionStore.state.value.partyMembers)
             assertTrue("north" in vm.uiState.value.blockedDirections)
-            readAndContinue("Yeah. I see it.")
-            compose.mainClock.advanceTimeBy(1_800)
+            val radio = compose.onNodeWithContentDescription(callZeke)
+            radio.performTouchInput { down(center); up() }
+            compose.waitForIdle()
+            assertEquals(callZeke, vm.uiState.value.cinematic?.step?.interaction?.prompt)
+            radio.performTouchInput { down(center) }
+            compose.mainClock.advanceTimeBy(1_250)
+            compose.onRoot().performTouchInput { up() }
+            readAndContinue("I’m here. Look for my light.")
+            assertEquals(listOf("nova"), services.sessionStore.state.value.partyMembers)
+            readAndContinue("I heard the shutters. I’m sorry, Nova.")
             compose.waitUntil(15_000) { services.sessionStore.state.value.trackedQuestId == "w1_mq05" }
             assertEquals(listOf("nova", "zeke"), services.sessionStore.state.value.partyMembers)
             compose.waitUntil(5_000) { "north" !in vm.uiState.value.blockedDirections }

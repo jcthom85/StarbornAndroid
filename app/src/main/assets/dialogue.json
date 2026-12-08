@@ -263,7 +263,7 @@
     "id": "jed_w1_mq04_sacrifice_2",
     "speaker": "Nova",
     "emote": "scared",
-    "text": "Zeke opened a route to the pods. Give me your arm. We\u2019re all going.",
+    "text": "Zeke’s waiting at the top. Give me your arm. We’re all going.",
     "next": "jed_w1_mq04_sacrifice_3"
   },
   {
@@ -4239,14 +4239,14 @@
     "scripted_only": true,
     "speaker": "Zeke",
     "portrait": "images/npcs/comms_radio.png",
-    "text": "Lift gate’s open. Please tell me you’re on this side of it."
+    "text": "I’m at the upper landing. Jed’s got the bypass down by the lift. I’ll keep this gate open."
   },
   {
     "id": "w1_comms_lift",
     "scripted_only": true,
     "speaker": "Zeke",
     "portrait": "images/npcs/comms_radio.png",
-    "text": "The car’s here. Watch the gap."
+    "text": "Call me once you’re on the car. I’ll flag you in."
   },
   {
     "id": "orion_w2_identity",
