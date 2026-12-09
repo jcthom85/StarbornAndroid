@@ -264,6 +264,12 @@ class IntroCinematicAssetIntegrityTest {
         assertTrue(crash[brace].imagePath.orEmpty().contains("pod_unbraced"))
         assertTrue(crash[brace + 1].imagePath.orEmpty().contains("pod_brace_storm"))
         assertEquals("auto", crash[brace + 1].advanceMode)
+        assertEquals("sfx_crash_impact", crash[crash.lastIndex - 1].audioCue)
+        val skid = crash.last()
+        assertEquals("sfx_w1_pod_glow_water_skid", skid.audioCue)
+        assertEquals("auto", skid.advanceMode)
+        assertEquals(null, skid.fadeOutSeconds)
+        assertTrue(File("src/main/res/raw/sfx_w1_pod_glow_water_skid.wav").isFile)
 
         val reply = illustrated.single { it.id == "scene_relic_sync" }.steps.orEmpty().last()
         assertEquals("harmony_receiver_reply", reply?.vfx)

@@ -512,24 +512,16 @@ internal fun CampaignNavigationHost(
                     },
                     onEnemySelected = { enemyIds, isAmbush ->
                         if (enemyIds.isEmpty() || combatTransitionVisible) return@ExplorationScreen
-                        services.audioCuePlayer.execute(
-                            listOf(
-                                services.audioRouter.commandsForLayerOverride(
-                                    AudioCueType.MUSIC,
-                                    stop = true,
-                                    fadeMs = 150L
-                                ),
-                                services.audioRouter.commandsForLayerOverride(
-                                    AudioCueType.AMBIENT,
-                                    stop = true,
-                                    fadeMs = 150L
-                                ),
-                                services.audioRouter.commandsForLayerOverride(
-                                    AudioCueType.BATTLE,
-                                    cueId = "sfx_combat_transition_slam"
-                                )
-                            ).flatten()
+                        val carryMusic = services.audioRouter.carriesWardenMusic(
+                            services.sessionStore.state.value.roomId, enemyIds
                         )
+                        val transitionAudio = services.audioRouter.commandsForLayerOverride(
+                            AudioCueType.AMBIENT, stop = true, fadeMs = 150L
+                        ) + if (carryMusic) emptyList() else {
+                            services.audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, stop = true, fadeMs = 150L) +
+                                services.audioRouter.commandsForLayerOverride(AudioCueType.BATTLE, cueId = "sfx_combat_transition_slam")
+                        }
+                        services.audioCuePlayer.execute(transitionAudio)
                         pendingCombatEnemyIds = enemyIds
                         pendingAmbush = isAmbush
                         combatTransitionVisible = true

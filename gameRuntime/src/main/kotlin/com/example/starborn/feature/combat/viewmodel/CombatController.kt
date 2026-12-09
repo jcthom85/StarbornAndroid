@@ -3869,7 +3869,7 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
             cueId = trackId,
             fadeMs = 0L,
             loop = true,
-            restartFromBeginning = true
+            restartFromBeginning = !audioRouter.carriesWardenMusic(encounterRoomId, encounterEnemyIdList)
         )
         emitAudio(commands)
     }

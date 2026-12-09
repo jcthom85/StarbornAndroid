@@ -585,18 +585,32 @@
         "type": "narration",
         "text": "",
         "audio_cue": "sfx_crash_impact",
-        "duration_seconds": 3.8,
+        "duration_seconds": 1.6,
         "image": "images/cinematics/w1_pod_canopy_crash_v1.png",
         "transition": "cut",
         "camera_start_scale": 1.14,
         "camera_end_scale": 1.02,
         "camera_start_y": -14.0,
         "camera_end_y": 10.0,
-        "fade_out_seconds": 1.1,
         "advance_mode": "auto",
         "vfx": "none",
         "caption_style": "none",
         "music_gain": 0.6
+      },
+      {
+        "type": "narration",
+        "text": "",
+        "image": "images/cinematics/w1_pod_glow_water_skid_v1.png",
+        "transition": "cut",
+        "caption_style": "none",
+        "advance_mode": "auto",
+        "duration_seconds": 2.3,
+        "camera_start_scale": 1.08,
+        "camera_end_scale": 1.0,
+        "camera_start_x": -12.0,
+        "camera_end_x": 0.0,
+        "audio_cue": "sfx_w1_pod_glow_water_skid",
+        "music_gain": 0.36
       }
     ],
     "presentation": "illustrated",
@@ -1647,7 +1661,7 @@
         "camera_end_y": -10.0,
         "advance_mode": "auto",
         "vfx": "ash_snow",
-        "music_cue": "music_jed_theme",
+        "music_cue": "music_nova_farewell",
         "music_gain": 0.88,
         "caption_style": "narration"
       },
@@ -2765,7 +2779,7 @@
         "speaker": "Jed",
         "portrait": "images/npcs/jed_portrait_v2.webp",
         "audio_cue": "sfx_tinkering_wrench",
-        "music_cue": "music_jed_theme",
+        "music_cue": "music_nova_farewell",
         "music_gain": 0.72
       },
       {

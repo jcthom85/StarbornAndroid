@@ -302,9 +302,15 @@ fun DesktopGameApp(
                 services = services,
                 onEnterCombat = { enemies ->
                     if (enemies.isEmpty() || pendingCombatEnemies != null) return@DesktopExplorationScreen
-                    val stopAudio = services.audioRouter.commandsForLayerOverride(com.example.starborn.domain.audio.AudioCueType.MUSIC, stop = true, fadeMs = 150L) +
-                        services.audioRouter.commandsForLayerOverride(com.example.starborn.domain.audio.AudioCueType.AMBIENT, stop = true, fadeMs = 150L) +
-                        listOf(com.example.starborn.domain.audio.AudioCommand.Play(com.example.starborn.domain.audio.AudioCueType.UI, "sfx_combat_transition_slam", loop = false))
+                    val carryMusic = services.audioRouter.carriesWardenMusic(
+                        services.sessionStore.state.value.roomId, enemies
+                    )
+                    val stopAudio = services.audioRouter.commandsForLayerOverride(
+                        com.example.starborn.domain.audio.AudioCueType.AMBIENT, stop = true, fadeMs = 150L
+                    ) + if (carryMusic) emptyList() else {
+                        services.audioRouter.commandsForLayerOverride(com.example.starborn.domain.audio.AudioCueType.MUSIC, stop = true, fadeMs = 150L) +
+                            listOf(com.example.starborn.domain.audio.AudioCommand.Play(com.example.starborn.domain.audio.AudioCueType.UI, "sfx_combat_transition_slam", loop = false))
+                    }
                     services.audioDriver.executeAll(stopAudio)
                     pendingCombatEnemies = enemies
                 },

@@ -256,8 +256,7 @@
     "speaker": "Jed",
     "text": "There you are. Warden\u2019s dropping the lift brake. I can hold the bypass, but the motor\u2019s fighting me.",
     "condition": "quest_active:w1_mq04,quest_stage:w1_mq04:cargo_lift_sacrifice",
-    "next": "jed_w1_mq04_sacrifice_2",
-    "music": "music_jed_theme"
+    "next": "jed_w1_mq04_sacrifice_2"
   },
   {
     "id": "jed_w1_mq04_sacrifice_2",
@@ -283,7 +282,8 @@
     "id": "jed_w1_mq04_sacrifice_5",
     "speaker": "Jed",
     "text": "Nova. Take the Chime. Give it to Zeke at the pod.",
-    "next": "jed_w1_mq04_sacrifice_6"
+    "next": "jed_w1_mq04_sacrifice_6",
+    "music": "music_nova_farewell"
   },
   {
     "id": "jed_w1_mq04_sacrifice_6",
@@ -985,7 +985,7 @@
     "id": "warden_boss_intro_3",
     "speaker": "The Warden",
     "text": "Every worker watching this bay needs to see what happens when somebody walks out. Neither of you is getting on that pod.",
-    "trigger": "sting:sfx_warden_entry,music_persist:music_w1_boss_warden,player_action:w1_mq05_warden_confronted"
+    "trigger": "music_persist:music_w1_boss_warden,player_action:w1_mq05_warden_confronted"
   },
   {
     "id": "zeke_w1_mq05_defeat_warden_1",

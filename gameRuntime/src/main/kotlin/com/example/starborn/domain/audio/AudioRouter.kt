@@ -37,6 +37,9 @@ class AudioRouter(
 ) {
 
     private var currentMusic: String? = null
+
+    fun carriesWardenMusic(roomId: String?, enemyIds: List<String>): Boolean =
+        roomId == "launch_bay" && "the_iron_warden" in enemyIds && currentMusic == "music_w1_boss_warden"
     private var currentMusicSuite: String? = null
     private val lastSuiteTrack = mutableMapOf<String, String>()
     private var currentAmbient: String? = null
