@@ -96,6 +96,7 @@ data class ExplorationUiState(
     val isBurgQuestSession: Boolean = false,
     val astraDockedTitle: String = "",
     val astraDockedWorldId: String? = null,
+    val astraBerthRoomId: String? = null,
     val astraTransitTitle: String? = null,
     val astraArrivalTitle: String? = null,
     val astraRouteHint: String = "",

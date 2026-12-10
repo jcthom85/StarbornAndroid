@@ -331,7 +331,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
             else resolveRoomDescription(room, ui.roomState, ui.completedMilestones, isDark, ui.completedEvents)
         val inlinePlan = remember(description, ui.actions, ui.actionHints, room, ui.roomState) { buildInlineActionPlan(description, ui.actions, ui.actionHints, room, ui.roomState) }
         DesktopRoomTransitionBackdrop(services, ui, backdropProgress,
-            resolveRoomBackground(room, ui.roomState, ui.completedMilestones)) { layout ->
+            resolveRoomBackground(ui)) { layout ->
             if (isDark) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .85f)))
             val density = androidx.compose.ui.platform.LocalDensity.current
             val geometry = EnvironmentalGeometry(with(density) { maxWidth.toPx() }, with(density) { maxHeight.toPx() },
@@ -348,7 +348,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
             if (moving) {
                 val outgoingRoom = services.roomDefinitions[ui.roomTransition?.fromRoomId]
                 val outgoingState = outgoingRoom?.state.orEmpty().mapNotNull { (k, v) -> (v as? Boolean)?.let { k to it } }.toMap() + environmentSession.roomStates[outgoingRoom?.id].orEmpty()
-                val outgoingArtwork = rememberDesktopAssetPainter(ui.roomTransition?.fromBackgroundImage, services.assetProvider).intrinsicSize
+                val outgoingArtwork = rememberDesktopRoomPainter(ui.roomTransition?.fromBackgroundImage, services.assetProvider).intrinsicSize
                 val outgoingBase = EnvironmentalGeometry.fit(geometry.width, geometry.height, outgoingArtwork.width, outgoingArtwork.height)
                 val outgoingGeometry = if (settings.disableScreenshake) outgoingBase else sceneGeometry(1 - .02f * progress, -moveSignX * .28f * progress, -moveSignY * .28f * progress, outgoingBase)
                 DesktopEnvironmentalEffects(services, outgoingRoom, outgoingGeometry, outgoingState, ui.completedMilestones,

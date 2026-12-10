@@ -45,6 +45,20 @@ private fun cinematicLerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 @Composable
 private fun rememberAssetPainter(path: String?, fallback: ColorPainter, async: Boolean) =
     rememberDesktopAssetPainter(path, LocalCinematicServices.current.assetProvider)
+
+@Composable
+private fun rememberCinematicStillPainter(path: String?) = LocalCinematicServices.current.assetProvider.let { assets ->
+    val displayPath = remember(assets, path) {
+        if (path != null && path.startsWith("images/cinematics/")) {
+            val widescreen = "images/desktop/cinematics/${path.substringAfterLast('/')}"
+            widescreen.takeIf(assets::exists) ?: path
+        } else {
+            path
+        }
+    }
+    rememberDesktopAssetPainter(displayPath, assets)
+}
+
 val LocalDesktopForeground = staticCompositionLocalOf { true }
 private val LocalCinematicServices = staticCompositionLocalOf<DesktopAppServices> { error("Cinematic services missing") }
 
@@ -301,7 +315,7 @@ fun DesktopIllustratedCinematicOverlay(
     }
 
     state.preloadImages.forEach { imagePath ->
-        rememberAssetPainter(imagePath, fallback = ColorPainter(Color.Black), async = true)
+        rememberCinematicStillPainter(imagePath)
     }
 
     val sceneHasHoldDucking = remember(state.sceneId) { state.step.interaction?.duckMusicOnHold == true }
@@ -505,11 +519,7 @@ fun DesktopIllustratedCinematicOverlay(
         return
     }
 
-    val painter = rememberAssetPainter(
-        state.step.imagePath,
-        fallback = ColorPainter(Color.Black),
-        async = false
-    )
+    val painter = rememberCinematicStillPainter(state.step.imagePath)
     val motion = remember(stepKey) { CoreAnimatable(0f) }
     LaunchedEffect(stepKey, durationMs) {
         motion.animateTo(1f, animationSpec = tween(durationMillis = durationMs.toInt(), easing = LinearEasing))
@@ -1245,11 +1255,7 @@ fun DesktopIllustratedCinematicOverlay(
         // Outgoing frame, frozen where the previous step left it. Drawn only while the
         // dissolve is running, and skipped entirely on a cut.
         if (outgoing != null && outgoing.alpha > 0.001f && enter.value < 1f && !outgoing.imagePath.isNullOrBlank()) {
-            val outgoingPainter = rememberAssetPainter(
-                outgoing.imagePath,
-                fallback = ColorPainter(Color.Black),
-                async = false
-            )
+            val outgoingPainter = rememberCinematicStillPainter(outgoing.imagePath)
             DesktopPortraitBackdrop(outgoingPainter, null,
                 modifier = Modifier.graphicsLayer { alpha = outgoing.alpha * dimAlpha },
                 extensionScale = outgoing.scale,

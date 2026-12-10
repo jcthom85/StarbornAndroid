@@ -14,12 +14,40 @@ import com.example.starborn.domain.session.GameSessionStore
 import com.example.starborn.domain.session.AstraTravel
 import com.example.starborn.domain.session.migrateOpeningNarrativeState
 import com.example.starborn.feature.exploration.presentation.resolveRoomDescription
+import com.example.starborn.feature.exploration.presentation.resolveRoomBackground
+import com.example.starborn.feature.exploration.viewmodel.ExplorationUiState
 import com.example.starborn.feature.exploration.presentation.AstraCatalog
 import com.example.starborn.feature.exploration.viewmodel.narrativeActionVisible
 import org.junit.Assert.*
 import org.junit.Test
 
 class AstraDiscoverabilityStateTest {
+    @Test fun bridgeWindowsFollowBerthAndFlightWithoutCoveringScriptedArt() {
+        val assets = DesktopAssetProvider()
+        val rooms = AssetJsonReader(assets, MoshiProvider.instance).readList<Room>("rooms.json")
+        val bridge = rooms.single { it.id == "astra_bridge" }
+        val view = ExplorationUiState(currentRoom = bridge)
+        val cases = listOf(
+            view to "bridge_shutters",
+            view.copy(astraBerthRoomId = "sector9_crash_site") to "bridge_shutters",
+            view.copy(astraBerthRoomId = "sector9_hangar_bay") to "bridge_sector9",
+            view.copy(astraBerthRoomId = "orbital_executive_dock") to "bridge_orbital",
+            view.copy(astraBerthRoomId = "sector9_hangar_bay", astraTransitTitle = "The Spire") to "bridge_flight",
+            view.copy(currentRoom = rooms.single { it.id == "astra_common_room" }) to "common_room_privacy"
+        )
+        for ((state, file) in cases) {
+            val portrait = "images/rooms/astra/$file.webp"
+            assertEquals(portrait, resolveRoomBackground(state))
+            assertTrue(assets.exists(portrait))
+            assertTrue(assets.exists("images/desktop/rooms/astra/$file.webp"))
+        }
+        val departing = view.copy(completedMilestones = setOf("ms_w2_astra_departure_in_flight"))
+        assertEquals("images/cinematics/w2_astra_bridge_override_v1.webp", resolveRoomBackground(departing))
+        assertEquals("images/cinematics/w2_astra_bridge_crew_v1.png",
+            resolveRoomBackground(departing.copy(completedMilestones = departing.completedMilestones +
+                "ms_w2_astra_departure_route_ready")))
+    }
+
     @Test fun `Great Frontier playtest opens the equipped Simulation Deck and allows return from every world`() {
         val assets = WorldAssetDataSource(AssetJsonReader(DesktopAssetProvider(), MoshiProvider.instance))
         val state = requireNotNull(DebugSetpieceScenarios.checkpoint(DebugSetpieceScenarios.GREAT_FRONTIER_TAPES, assets))

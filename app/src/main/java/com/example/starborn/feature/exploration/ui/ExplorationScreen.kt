@@ -649,16 +649,18 @@ fun ExplorationScreen(
 
     val keyboardFocusRequester = remember { FocusRequester() }
 
-    val resolvedBackgroundPath = resolveRoomBackground(
-        room = uiState.currentRoom,
-        roomState = uiState.roomState,
-        completedMilestones = uiState.completedMilestones
-    )
+    val resolvedBackgroundPath = resolveRoomBackground(uiState)
     val backgroundPainter = rememberRoomBackgroundPainter(resolvedBackgroundPath)
     com.example.starborn.ui.background.PrefetchRoomBackgrounds(
-        remember(uiState.currentRoom?.id, uiState.completedMilestones) {
-            uiState.currentRoom?.connections?.values.orEmpty().mapNotNull { id ->
-                environmentRooms[id]?.let { next -> resolveRoomBackground(next, emptyMap(), uiState.completedMilestones) }
+        remember(uiState.currentRoom?.id, uiState.completedMilestones, uiState.astraBerthRoomId, uiState.astraTransitTitle) {
+            buildList {
+                uiState.currentRoom?.connections?.values.orEmpty().mapNotNullTo(this) { id ->
+                    environmentRooms[id]?.let { next -> resolveRoomBackground(uiState.copy(currentRoom = next, roomState = emptyMap())) }
+                }
+                if (uiState.currentRoom?.id == "astra_bridge") {
+                    add("images/rooms/astra/bridge_flight.webp")
+                    add("images/rooms/astra/bridge_shutters.webp")
+                }
             }
         }
     )
@@ -1278,9 +1280,9 @@ fun ExplorationScreen(
             Column(
                 modifier = Modifier
                     .maestroTag("room-${uiState.currentRoom?.id.orEmpty()}")
-                    // Room controls take priority over enemy art and its hit targets.
+                    // Keep the bridge windshield above the room controls.
                     .zIndex(2f)
-                    .align(Alignment.TopCenter)
+                    .align(if (uiState.currentRoom?.id == "astra_bridge") Alignment.BottomCenter else Alignment.TopCenter)
                     .fillMaxWidth(0.9f)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp)

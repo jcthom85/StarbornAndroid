@@ -4,6 +4,7 @@ import com.example.starborn.domain.model.isFishingSpot
 
 import com.example.starborn.domain.model.*
 import com.example.starborn.feature.exploration.viewmodel.ActionHintUi
+import com.example.starborn.feature.exploration.viewmodel.ExplorationUiState
 import java.util.Locale
 
 sealed interface InlineActionTarget {
@@ -209,6 +210,21 @@ fun resolveRoomBackground(
             variant.forbiddenMilestones.none { it in completedMilestones }
     }
     return variant?.backgroundImage ?: room.backgroundImage
+}
+
+/** Select the composed room plate after applying authored story overrides. */
+fun resolveRoomBackground(ui: ExplorationUiState): String? {
+    val background = resolveRoomBackground(ui.currentRoom, ui.roomState, ui.completedMilestones)
+    if (ui.currentRoom?.id != "astra_bridge" || background != "images/rooms/astra/bridge.webp") {
+        return background
+    }
+    val view = when {
+        ui.astraTransitTitle != null -> "flight"
+        ui.astraBerthRoomId == "sector9_hangar_bay" -> "sector9"
+        ui.astraBerthRoomId == "orbital_executive_dock" -> "orbital"
+        else -> "shutters"
+    }
+    return "images/rooms/astra/bridge_$view.webp"
 }
 
 // Rest/cooking are service controls, including explicit markers; never duplicate them in prose.

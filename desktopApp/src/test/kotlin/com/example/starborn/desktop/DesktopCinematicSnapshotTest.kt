@@ -1,9 +1,15 @@
 package com.example.starborn.desktop
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAwtImage
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import com.example.starborn.core.platform.AudioDriver
 import com.example.starborn.desktop.ui.*
 import com.example.starborn.domain.audio.*
@@ -24,6 +30,54 @@ class DesktopCinematicSnapshotTest {
         override fun execute(command: AudioCommand) { commands += command }
         override fun setUserGain(type: AudioCueType, gain: Float) {}
         override fun release() {}
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun approvedStoryStillsRenderInWidescreen() {
+        val directory = Files.createTempDirectory("starborn-approved-cinematics-").toFile()
+        val services = DesktopAppServices(directory, RecordingAudio())
+        try {
+            val frames = listOf(
+                Triple("scene_relic_sync", 1, "w1_relic_sync_lock_caption.webp"),
+                Triple("scene_w4_rylos_spared", 1, "w4_rylos_hatch_caption.webp"),
+                Triple("scene_w5_anchor_stasis", 2, "w5_stasis_elara_v3.webp"),
+                Triple("scene_w6_final_note", 9, "w6_ending_catch_v1_arm_fix.webp"),
+                Triple("scene_w6_final_note", 10, "w6_ending_crossing_wide_v2_revised.webp"),
+                Triple("scene_cutter_sweep", 0, "w1_cutter_clean_pass_v1_workshop.webp"),
+                Triple("scene_cutter_sweep", 1, "w1_cutter_overload_v1_workshop.webp"),
+                Triple("scene_cutter_surge", 1, "w1_cutter_surge_steady_v2_workshop.webp")
+            ).map { (id, index, filename) ->
+                val scene = requireNotNull(services.cinematicService.scene(id))
+                assertEquals("images/cinematics/$filename", scene.steps[index].imagePath)
+                assertTrue(services.assetProvider.exists("images/desktop/cinematics/$filename"))
+                buildDesktopScreeningUiState(scene, index)
+            }
+            val activeFrame = mutableStateOf(frames.first())
+            val snapshots = File("build/reports/desktop/screenshots").apply { mkdirs() }
+            compose.setContent {
+                DesktopStarbornTheme {
+                    Box(Modifier.requiredSize(896.dp, 504.dp).testTag("widescreen still")) {
+                        DesktopCinematicOverlay(activeFrame.value, services, onAdvance = {}, onSkip = {})
+                    }
+                }
+            }
+            val still = compose.onNodeWithTag("widescreen still")
+            for (frame in frames) {
+                compose.runOnIdle { activeFrame.value = frame }
+                lateinit var rendered: java.awt.image.BufferedImage
+                compose.waitUntil(15_000) {
+                    rendered = still.captureToImage().asAwtImage()
+                    // Wait for the asynchronous backdrop decode before saving the frame.
+                    val edgeRegion = rendered.getSubimage(rendered.width / 12, rendered.height / 8, 24, 24)
+                    val colors = edgeRegion.getRGB(0, 0, 24, 24, null, 0, 24).toSet()
+                    colors.size > 30
+                }
+                ImageIO.write(rendered, "png", File(snapshots, "${frame.sceneId}-${frame.stepIndex}-widescreen.png"))
+            }
+        } finally {
+            services.close()
+            directory.deleteRecursively()
+        }
     }
 
     @OptIn(ExperimentalTestApi::class)

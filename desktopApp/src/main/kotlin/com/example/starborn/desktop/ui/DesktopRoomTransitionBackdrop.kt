@@ -2,14 +2,25 @@ package com.example.starborn.desktop.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.example.starborn.core.platform.AssetProvider
 import com.example.starborn.desktop.DesktopAppServices
 import com.example.starborn.feature.exploration.viewmodel.ExplorationUiState
+
+private fun wideRoomPath(path: String?, assets: AssetProvider): String? {
+    if (path?.startsWith("images/rooms/") != true) return null
+    return path.replaceFirst("images/rooms/", "images/desktop/rooms/").takeIf(assets::exists)
+}
+
+@Composable
+internal fun rememberDesktopRoomPainter(path: String?, assets: AssetProvider) =
+    rememberDesktopAssetPainter(remember(path, assets) { wideRoomPath(path, assets) ?: path }, assets)
 
 /**
  * Center artwork travels with smooth, symmetrical parallax along the direction of travel;
@@ -23,8 +34,12 @@ internal fun DesktopRoomTransitionBackdrop(
     background: String?,
     content: @Composable BoxWithConstraintsScope.(PortraitBackdropLayout) -> Unit
 ) {
-    val painter = rememberDesktopAssetPainter(background, services.assetProvider)
-    val outgoing = rememberDesktopAssetPainter(ui.roomTransition?.fromBackgroundImage, services.assetProvider)
+    val painter = rememberDesktopRoomPainter(background, services.assetProvider)
+    if (ui.currentRoom?.id == "astra_bridge") {
+        rememberDesktopRoomPainter("images/rooms/astra/bridge_flight.webp", services.assetProvider)
+        rememberDesktopRoomPainter("images/rooms/astra/bridge_shutters.webp", services.assetProvider)
+    }
+    val outgoing = rememberDesktopRoomPainter(ui.roomTransition?.fromBackgroundImage, services.assetProvider)
     val reducedMotion = LocalExplorationSettings.current.disableScreenshake
     val direction = ui.roomTransition?.direction
 
@@ -36,9 +51,12 @@ internal fun DesktopRoomTransitionBackdrop(
 
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
         val density = LocalDensity.current
-        // Room artwork uses a portrait frame. Asset decoding must not resize the HUD
-        // or switch between compact/wide panels after the room has appeared.
-        val layout = portraitBackdropLayout(with(density) { Size(maxWidth.toPx(), maxHeight.toPx()) }, Size(1088f, 1920f))
+        // Reserve the authored aspect ratio before the bitmap decodes.
+        val hasWideArt = remember(background, services.assetProvider) {
+            wideRoomPath(background, services.assetProvider) != null
+        }
+        val imageSize = if (hasWideArt) Size(16f, 9f) else Size(1088f, 1920f)
+        val layout = portraitBackdropLayout(with(density) { Size(maxWidth.toPx(), maxHeight.toPx()) }, imageSize)
         val moving = ui.roomTransition?.fromBackgroundImage != null && progress < 1f
         val clampedProgress = progress.coerceIn(0f, 1f)
         // Smooth hermite curve for tactile, fluid deceleration

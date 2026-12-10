@@ -136,6 +136,7 @@ class DesktopJedPopupFlowTest {
                 runtime.uiState.value.cinematic == null &&
                     runtime.uiState.value.actions.filterIsInstance<GenericAction>().any { it.actionEvent == "w1_mq01_cut_test_power" }
             }
+            capture("cutter-breaker-hold")
             compose.mainClock.autoAdvance = false
             action("w1_mq01_cut_test_power")
             compose.waitUntil(5000) { runtime.uiState.value.cinematic != null }

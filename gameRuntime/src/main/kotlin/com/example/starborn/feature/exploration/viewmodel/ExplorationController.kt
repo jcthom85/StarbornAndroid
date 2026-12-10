@@ -2173,6 +2173,7 @@ class ExplorationController(
                     )
                     current.copy(
                         completedMilestones = newState.completedMilestones,
+                        astraBerthRoomId = newState.astraReturnRoomId,
                         completedEvents = newState.completedEvents,
                         activeMeal = newState.activeMealBuff,
                         activeQuests = newState.activeQuests,
@@ -2861,6 +2862,7 @@ class ExplorationController(
                     questLogActive = activeJournal,
                     questLogCompleted = completedJournal,
                     completedMilestones = sessionState.completedMilestones,
+                    astraBerthRoomId = sessionState.astraReturnRoomId,
                     completedEvents = sessionState.completedEvents,
                     theme = initialTheme,
                     themeStyle = initialThemeStyle,
@@ -3001,7 +3003,7 @@ class ExplorationController(
                     fromRoomId = currentRoom.id,
                     toRoomId = nextRoom.id,
                     direction = normalizedDirection,
-                    fromBackgroundImage = currentRoom.backgroundImage
+                    fromBackgroundImage = resolveRoomBackground(it)
                 ),
                 currentHub = nextHub ?: it.currentHub,
                 currentWorld = nextWorld ?: it.currentWorld,
@@ -3171,8 +3173,7 @@ class ExplorationController(
         val transition = if (previousRoom != null && previousRoom.id != nextRoom.id && style != null &&
             _uiState.value.cinematic == null) {
             RoomTransitionUi(System.nanoTime(), previousRoom.id, nextRoom.id, "passage",
-                resolveRoomBackground(previousRoom, getRoomStateSnapshot(previousRoom.id),
-                    sessionStore.state.value.completedMilestones),
+                resolveRoomBackground(_uiState.value.copy(roomState = getRoomStateSnapshot(previousRoom.id))),
                 scriptedStyle = style,
                 destinationTitle = if (style == ScriptedTravelStyle.LAUNCH && nextWorld != null)
                     "${nextWorld.title} · ${nextRoom.title}" else nextRoom.title)
@@ -5644,6 +5645,7 @@ class ExplorationController(
             roomObjectOffer = null, narrationPrompt = null, eventAnnouncement = null,
             tuningPuzzle = null, togglePrompt = null, blockedPrompt = null, shopGreeting = null,
             completedMilestones = state.completedMilestones,
+            astraBerthRoomId = state.astraReturnRoomId,
             completedEvents = state.completedEvents,
             actions = room?.let(::parseActions).orEmpty(),
             availableConnections = room?.let(::visibleConnections).orEmpty(),

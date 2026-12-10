@@ -83,7 +83,7 @@ def main() -> None:
                     assert (ART / path).is_file() or (DATA / path).is_file(), f'{scene["id"]}: {path}'
     for scene_id, expected in {
         'scene_w4_outer_shield': 'images/cinematics/w4_coup_display_v2.webp',
-        'scene_w5_anchor_stasis': 'images/cinematics/w5_stasis_elara_v2.webp',
+        'scene_w5_anchor_stasis': 'images/cinematics/w5_stasis_elara_v3.webp',
         'scene_w5_cross_the_tear': 'images/cinematics/w5_tear_hands_v2.webp',
     }.items():
         scene = next(s for s in scenes if s['id'] == scene_id)
