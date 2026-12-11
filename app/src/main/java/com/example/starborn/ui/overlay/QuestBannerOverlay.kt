@@ -85,6 +85,7 @@ fun QuestBannerOverlay(
     deferShowing: Boolean = false,
     reducedMotion: Boolean = false,
     showPulse: Boolean = true,
+    anchorBottom: Boolean = false,
     onObjectiveChecked: () -> Unit = {},
     onOpenJournal: ((String) -> Unit)? = null
 ) {
@@ -165,20 +166,19 @@ fun QuestBannerOverlay(
 
     if (visible && current != null) {
         val progress = enterExitProgress.value.coerceIn(0f, 1f)
-        val slideUpPx = with(density) { (-26.dp).toPx() }
+        val slideOffsetPx = with(density) { (if (anchorBottom) 22.dp else (-26).dp).toPx() }
         Box(
             modifier = modifier
-                .statusBarsPadding()
-                .padding(top = 12.dp, start = 16.dp, end = 16.dp)
+                .then(if (anchorBottom) Modifier.padding(bottom = 8.dp, start = 16.dp, end = 16.dp) else Modifier.statusBarsPadding().padding(top = 12.dp, start = 16.dp, end = 16.dp))
                 .graphicsLayer {
                     alpha = progress
-                    translationY = slideUpPx * (1f - progress)
+                    translationY = slideOffsetPx * (1f - progress)
                     translationX = swipeOffsetX.value
                     val scale = 0.96f + 0.04f * progress
                     scaleX = scale
                     scaleY = scale
                 },
-            contentAlignment = Alignment.TopCenter
+            contentAlignment = if (anchorBottom) Alignment.BottomCenter else Alignment.TopCenter
         ) {
             QuestBannerCard(
                 banner = Banner(

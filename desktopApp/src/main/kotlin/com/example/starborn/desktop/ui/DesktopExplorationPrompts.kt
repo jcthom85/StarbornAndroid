@@ -51,6 +51,44 @@ internal fun DesktopExplorationPromptBanner(services: com.example.starborn.deskt
         return
     }
     if (prompt is ItemBatchGrantedPrompt) {
+        val kit = prompt.starterKit
+        if (kit != null) {
+            Surface(
+                modifier.widthIn(max = 620.dp).fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFA07111A),
+                border = BorderStroke(1.dp, Color(0xFF7BE8FF).copy(alpha = .6f)),
+                shadowElevation = 12.dp
+            ) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(kit.title, color = Color(0xFF7BE8FF), style = MaterialTheme.typography.titleMedium)
+                    kit.gearItems.forEach { gear ->
+                        Text(
+                            text = buildString {
+                                append(gear.name)
+                                if (gear.statSummary.isNotBlank()) append(" · ${gear.statSummary}")
+                                if (gear.currentlyEquippedName != null) append(" (slot occupied by ${gear.currentlyEquippedName})")
+                            },
+                            color = Color.White,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
+                    if (kit.materials.isNotEmpty()) {
+                        Text(
+                            text = kit.materials.joinToString(" · ") { "${it.name} ×${it.quantity}" },
+                            color = Color.White.copy(alpha = 0.82f),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = kit.onLater, Modifier.desktopPointerHover()) { Text(kit.laterLabel, color = Color.White.copy(alpha = 0.75f)) }
+                        TextButton(onClick = kit.onReviewGear, Modifier.desktopPointerHover()) { Text(kit.reviewLabel, color = Color(0xFF7BE8FF)) }
+                        TextButton(onClick = kit.onWearKit, Modifier.desktopPointerHover()) { Text(kit.primaryLabel, color = Color(0xFF7BE8FF)) }
+                    }
+                }
+            }
+            return
+        }
         DesktopFieldMenuTheme(services) { DesktopItemBatchBanner(prompt.summary, onDismiss, modifier) }
         return
     }

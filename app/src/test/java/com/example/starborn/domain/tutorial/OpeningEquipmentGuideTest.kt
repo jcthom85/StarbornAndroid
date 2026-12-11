@@ -29,4 +29,56 @@ class OpeningEquipmentGuideTest {
         assertFalse(OpeningEquipmentGuide.needsGuidance(restored))
         assertFalse(OpeningEquipmentGuide.MANUAL_KIT in restored.completedMilestones)
     }
+
+    @Test fun starterKitBatchPromptUsesStableIdAndStructuredPreview() {
+        var wearCalls = 0
+        var reviewCalls = 0
+        var laterCalls = 0
+        val preview = com.example.starborn.domain.prompt.StarterKitPreview(
+            gearItems = listOf(
+                com.example.starborn.domain.prompt.StarterKitGearItem("mining_pistol", "Mining Pistol", "weapon", "8–12 DMG"),
+                com.example.starborn.domain.prompt.StarterKitGearItem("nova_flux_liner", "Flux Liner", "armor", "+4 DEF")
+            ),
+            materials = listOf(
+                com.example.starborn.domain.prompt.StarterKitMaterialItem("cryo_inductor", "Cryo-Inductor", 1),
+                com.example.starborn.domain.prompt.StarterKitMaterialItem("scrap_metal", "Scrap Metal", 2),
+                com.example.starborn.domain.prompt.StarterKitMaterialItem("ration_pack", "Ration Pack", 1)
+            ),
+            onWearKit = { wearCalls++ },
+            onReviewGear = { reviewCalls++ },
+            onLater = { laterCalls++ }
+        )
+        val prompt = com.example.starborn.domain.prompt.ItemBatchGrantedPrompt(
+            summary = "Mining Pistol, Flux Liner, Cryo-Inductor ×1, Scrap Metal ×2, Ration Pack",
+            starterKit = preview
+        )
+        assertEquals("item_batch_starter_kit", prompt.id)
+        assertEquals(2, prompt.starterKit?.gearItems?.size)
+        assertEquals(3, prompt.starterKit?.materials?.size)
+        prompt.starterKit?.onWearKit?.invoke()
+        prompt.starterKit?.onReviewGear?.invoke()
+        prompt.starterKit?.onLater?.invoke()
+        assertEquals(1, wearCalls)
+        assertEquals(1, reviewCalls)
+        assertEquals(1, laterCalls)
+    }
+
+    @Test fun questPresentationDiscardsStaleUpdatesForSetpiecesAndCompletesSupersedeProgress() {
+        val state = com.example.starborn.ui.events.QuestPresentationState()
+        state.accept(
+            com.example.starborn.ui.events.UiEvent.ShowQuestBanner(
+                type = com.example.starborn.ui.events.QuestBannerType.PROGRESS,
+                questId = "w1_mq01",
+                questTitle = "Wake Up Call",
+                objectives = listOf(
+                    com.example.starborn.ui.events.QuestObjectiveStatus("test_cutter", "Run live cutter test", false)
+                )
+            ),
+            now = 1000L
+        )
+        assertEquals(1, state.updates.size)
+        state.discardStaleUpdates()
+        assertTrue(state.updates.isEmpty())
+        assertTrue(state.toasts.isEmpty())
+    }
 }

@@ -58,11 +58,43 @@ data class ItemGrantedPrompt(
     }
 }
 
+data class StarterKitGearItem(
+    val itemId: String,
+    val name: String,
+    val slot: String,
+    val statSummary: String,
+    val currentlyEquippedName: String? = null
+)
+
+data class StarterKitMaterialItem(
+    val itemId: String,
+    val name: String,
+    val quantity: Int
+)
+
+data class StarterKitPreview(
+    val title: String = "Jed’s shift kit",
+    val gearItems: List<StarterKitGearItem>,
+    val materials: List<StarterKitMaterialItem>,
+    val primaryLabel: String = "Wear Jed’s kit",
+    val reviewLabel: String = "Review gear",
+    val laterLabel: String = "Later",
+    val hasEmptySlotToEquip: Boolean = true,
+    val onWearKit: () -> Unit,
+    val onReviewGear: () -> Unit,
+    val onLater: () -> Unit
+)
+
 data class ItemBatchGrantedPrompt(
     val summary: String,
+    val starterKit: StarterKitPreview? = null,
     private val onDismissCallback: (() -> Unit)? = null
 ) : UIPrompt {
-    override val id: String = "item_batch_granted_${summary.hashCode()}_${java.util.UUID.randomUUID()}"
+    override val id: String = if (starterKit != null) {
+        "item_batch_starter_kit"
+    } else {
+        "item_batch_granted_${summary.hashCode()}_${java.util.UUID.randomUUID()}"
+    }
 
     override fun onDismiss() {
         onDismissCallback?.invoke()

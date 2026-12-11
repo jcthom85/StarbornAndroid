@@ -2337,12 +2337,23 @@ fun ExplorationScreen(
             modifier = Modifier.zIndex(25f)
         )
 
+        LaunchedEffect(roomSetpiece != null) {
+            if (roomSetpiece != null) {
+                questPresentations.discardStaleUpdates()
+            }
+        }
+
+        val deferPassiveBanners = blockingOverlayActive || importantQuestPopupVisible ||
+            roomSetpiece != null || uiState.roomTransition != null ||
+            approachingCombat || combatTransitionVisible
+
         QuestBannerOverlay(
             state = questPresentations,
-            deferShowing = blockingOverlayActive || importantQuestPopupVisible,
+            deferShowing = deferPassiveBanners,
             accentColor = questAccentColor,
             reducedMotion = uiState.settings.disableScreenshake,
             showPulse = !uiState.settings.disableFlashes,
+            anchorBottom = true,
             onObjectiveChecked = { viewModel.playQuestPresentationCue("quest_update") },
             onOpenJournal = { questId ->
                 showQuestPeek = false
@@ -2353,14 +2364,16 @@ fun ExplorationScreen(
                 openFieldMenuImmediately(MenuTab.JOURNAL)
             },
             modifier = Modifier
-                .align(Alignment.TopCenter)
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(bottom = ExplorationControlSpacing.noticeBottomClearance)
                 .zIndex(30f)
         )
 
         ProgressToastOverlay(
             state = questPresentations,
-            deferShowing = blockingOverlayActive || importantQuestPopupVisible,
+            deferShowing = deferPassiveBanners,
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .navigationBarsPadding()
@@ -8229,6 +8242,136 @@ fun ItemGrantedBanner(
                             color = Color.White.copy(alpha = 0.74f),
                             maxLines = if (prompt.category == "arcade_schematic") Int.MAX_VALUE else 2,
                             overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StarterKitCardBanner(
+    kit: com.example.starborn.domain.prompt.StarterKitPreview,
+    modifier: Modifier = Modifier
+) {
+    BackHandler(onBack = kit.onLater)
+    val accentColor = Color(0xFF7BE8FF)
+    val shape = RoundedCornerShape(22.dp)
+    val materialsLine = remember(kit.materials) {
+        kit.materials.joinToString(" · ") { "${it.name} ×${it.quantity}" }
+    }
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .widthIn(min = 280.dp, max = 560.dp)
+            .maestroTag("starter-kit-card"),
+        color = Color(0xF507101A),
+        shape = shape,
+        border = BorderStroke(1.2.dp, accentColor.copy(alpha = 0.55f)),
+        shadowElevation = 14.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = kit.title,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = accentColor
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                kit.gearItems.forEach { gear ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = gear.name,
+                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                                color = Color.White
+                            )
+                            if (gear.currentlyEquippedName != null) {
+                                Text(
+                                    text = "Slot occupied by ${gear.currentlyEquippedName}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFFFFD27F)
+                                )
+                            }
+                        }
+                        if (gear.statSummary.isNotBlank()) {
+                            Text(
+                                text = gear.statSummary,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                                color = accentColor.copy(alpha = 0.9f)
+                            )
+                        }
+                    }
+                }
+            }
+            if (materialsLine.isNotBlank()) {
+                Text(
+                    text = materialsLine,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.82f)
+                )
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = kit.onWearKit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .maestroTag("starter-kit-wear"),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accentColor,
+                        contentColor = Color(0xFF04101A)
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        text = kit.primaryLabel,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = kit.onReviewGear,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 44.dp)
+                            .maestroTag("starter-kit-review"),
+                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            text = kit.reviewLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White
+                        )
+                    }
+                    TextButton(
+                        onClick = kit.onLater,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 44.dp)
+                            .maestroTag("starter-kit-later")
+                    ) {
+                        Text(
+                            text = kit.laterLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White.copy(alpha = 0.78f)
                         )
                     }
                 }

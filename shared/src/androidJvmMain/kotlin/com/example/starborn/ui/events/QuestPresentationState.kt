@@ -54,11 +54,11 @@ class QuestPresentationState {
                     )
                     recentUpdates[key] = now
                 } else if (checked.any { (event.questId to it.id) !in acknowledgedObjectives } ||
-                    recentUpdates[key]?.let { now - it <= 2000 } != true) {
+                    recentUpdates[key]?.let { now - it <= 400L } != true) {
                     recentUpdates[key] = now
                     updates.add(event)
                 }
-                recentUpdates.entries.removeAll { now - it.value > 2000 }
+                recentUpdates.entries.removeAll { now - it.value > 2000L }
             }
             is UiEvent.ShowToast -> if (toasts.none { it.id == event.id && it.text == event.text }) toasts.add(event)
             is UiEvent.JournalBadgeDelta -> journalBadge = (journalBadge + event.delta).coerceAtLeast(0)
@@ -79,6 +79,11 @@ class QuestPresentationState {
         started.remove(expected)
         important.removeAt(0)
     }
+    fun discardStaleUpdates() {
+        updates.clear()
+        toasts.clear()
+    }
+
     fun readJournal() { journalBadge = 0 }
     fun clear() {
         important.clear(); updates.clear(); toasts.clear(); recentUpdates.clear()
