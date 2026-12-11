@@ -111,4 +111,40 @@ class RestBanterTest {
         store.takeRestBanter(room, null)
         assertEquals("w5:names", store.state.value.lastRestBanterId)
     }
+
+    @Test fun zekeAndGhostSightlinePilotRequiresBothAboardRestoredCabinetAndLaterStoryWindow() {
+        val base = GameSessionState(playerId = "nova", partyMembers = crew)
+        // Missing cabinet or too early -> excluded
+        assertFalse(RestBanter.eligible(base, "astra_common_room", null).any { it.id == "astra:zeke_ghost_sightline" })
+        assertFalse(
+            RestBanter.eligible(
+                base.copy(completedMilestones = setOf("ms_arcade_cabinet_01_repaired")),
+                "astra_common_room",
+                null
+            ).any { it.id == "astra:zeke_ghost_sightline" }
+        )
+        assertFalse(
+            RestBanter.eligible(
+                base.copy(completedMilestones = setOf("ms_w4_mq17_complete")),
+                "astra_common_room",
+                null
+            ).any { it.id == "astra:zeke_ghost_sightline" }
+        )
+        // Absent companion -> excluded
+        assertFalse(
+            RestBanter.eligible(
+                base.copy(
+                    partyMembers = listOf("nova", "zeke"),
+                    completedMilestones = setOf("ms_all_arcade_cabinets_restored", "ms_w4_mq17_complete")
+                ),
+                "astra_common_room",
+                null
+            ).any { it.id == "astra:zeke_ghost_sightline" }
+        )
+        // Both aboard + cabinet + later window -> eligible alongside "One game"
+        val ready = base.copy(completedMilestones = setOf("ms_all_arcade_cabinets_restored", "ms_w4_mq17_complete"))
+        val ids = RestBanter.eligible(ready, "astra_common_room", null).map { it.id }
+        assertTrue("astra:arcade_all" in ids)
+        assertTrue("astra:zeke_ghost_sightline" in ids)
+    }
 }

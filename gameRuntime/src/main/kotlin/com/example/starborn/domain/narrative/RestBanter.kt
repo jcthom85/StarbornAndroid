@@ -37,6 +37,16 @@ object RestBanter {
                 } else if ("ms_arcade_cabinet_01_repaired" in milestones) {
                     addLine("astra:arcade_first", "Nova stretches out on the couch. A restored cabinet hums on the recreation deck; for once, she leaves a working machine alone.", "nova")
                 }
+                val hasRestoredCabinet = "ms_all_arcade_cabinets_restored" in milestones || "ms_arcade_cabinet_01_repaired" in milestones
+                val laterCampaignWindow = "ms_w4_mq17_complete" in milestones || "ms_w4_mq20_complete" in milestones || "ms_w5_thorne_found" in milestones
+                if (hasRestoredCabinet && laterCampaignWindow) {
+                    addLine(
+                        "astra:zeke_ghost_sightline",
+                        "Zeke nudges the second chair an inch to the left so it faces the hatch. Gh0st shifts it two inches farther, drops a coin in the slot, and starts the game.",
+                        "zeke",
+                        "gh0st"
+                    )
+                }
             }
             room.startsWith("sector9") || room.startsWith("swamp") -> {
                 addLine("w2:boots", "Zeke puts his boots on a dry root. “Keep the seals off the moss. Mine are already starting to peel.”", "zeke")
