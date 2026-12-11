@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -67,6 +69,7 @@ import com.example.starborn.domain.combat.CombatElements
 import com.example.starborn.domain.combat.CombatClarity
 import com.example.starborn.domain.model.Player
 import com.example.starborn.domain.model.Skill
+import com.example.starborn.feature.combat.presentation.IncomingThreatUi
 import com.example.starborn.feature.combat.presentation.abilityCompactPowerLabel
 import com.example.starborn.feature.combat.presentation.abilityPowerLabel
 import com.example.starborn.feature.combat.presentation.isHealingSkill
@@ -98,6 +101,9 @@ fun SkillsDialog(
     highContrastMode: Boolean = false,
     inlineDrawer: Boolean = false,
     maxDrawerHeight: Dp = 420.dp,
+    incomingThreat: IncomingThreatUi? = null,
+    onInspectThreat: ((String) -> Unit)? = null,
+    listState: LazyListState = rememberLazyListState(),
     modifier: Modifier = Modifier
 ) {
     val accent = themeColor(theme?.accent, Color(0xFF7BE4FF))
@@ -106,6 +112,7 @@ fun SkillsDialog(
     val momentum = viewModel.momentumFor(player.id)
     val (infusedElement, infusedStatus) = viewModel.weaponInfusionFor(player.id)
     var detailSkill by remember(player.id) { mutableStateOf<Skill?>(null) }
+    val useCompactRows = inlineDrawer && skills.size > 2
 
     val drawerBody: @Composable ColumnScope.() -> Unit = {
         val activeDetail = detailSkill
@@ -125,82 +132,145 @@ fun SkillsDialog(
                 onBack = { detailSkill = null }
             )
         } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                val portraitPainter = rememberAssetPainter(
-                    player.miniIconPath,
-                    painterResource(R.drawable.main_menu_background)
+            if (inlineDrawer && incomingThreat != null) {
+                IncomingThreatStrip(
+                    threat = incomingThreat,
+                    onInspect = onInspectThreat?.let { handler -> { handler(incomingThreat.sourceId) } }
                 )
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF151C28),
-                    border = BorderStroke(1.dp, border.copy(alpha = 0.45f)),
-                    modifier = Modifier.size(if (inlineDrawer) 40.dp else 44.dp)
+            }
+            if (useCompactRows) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Image(
-                        painter = portraitPainter,
-                        contentDescription = titleCaseName(player.name),
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(3.dp)
-                            .clip(RoundedCornerShape(9.dp))
+                    val portraitPainter = rememberAssetPainter(
+                        player.miniIconPath,
+                        painterResource(R.drawable.main_menu_background)
                     )
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(1.dp)
-                ) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0xFF151C28),
+                        border = BorderStroke(1.dp, border.copy(alpha = 0.45f)),
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Image(
+                            painter = portraitPainter,
+                            contentDescription = titleCaseName(player.name),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(2.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                        )
+                    }
                     Text(
-                        text = "${titleCaseName(player.name).uppercase(Locale.getDefault())} · READY",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = CombatNameFont,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.7.sp
-                        ),
-                        color = accent.copy(alpha = 0.90f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "Abilities",
-                        style = (if (inlineDrawer) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall).copy(
+                        text = titleCaseName(player.name),
+                        style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = CombatNameFont,
                             fontWeight = FontWeight.Bold
                         ),
                         color = Color.White,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    MomentumGaugePill(
+                        momentum = momentum,
+                        borderColor = border
+                    )
+                    TextButton(
+                        onClick = onDismiss,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier
+                            .heightIn(min = 36.dp)
+                            .maestroTag("combat-abilities-close")
+                    ) {
+                        Text(
+                            text = "Close",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = accent
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    val portraitPainter = rememberAssetPainter(
+                        player.miniIconPath,
+                        painterResource(R.drawable.main_menu_background)
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF151C28),
+                        border = BorderStroke(1.dp, border.copy(alpha = 0.45f)),
+                        modifier = Modifier.size(if (inlineDrawer) 40.dp else 44.dp)
+                    ) {
+                        Image(
+                            painter = portraitPainter,
+                            contentDescription = titleCaseName(player.name),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(3.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        Text(
+                            text = "${titleCaseName(player.name).uppercase(Locale.getDefault())} · READY",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = CombatNameFont,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.7.sp
+                            ),
+                            color = accent.copy(alpha = 0.90f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Abilities",
+                            style = (if (inlineDrawer) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall).copy(
+                                fontFamily = CombatNameFont,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    MomentumGaugePill(
+                        momentum = momentum,
+                        borderColor = border
                     )
                 }
-                MomentumGaugePill(
-                    momentum = momentum,
-                    borderColor = border
-                )
-            }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(
-                                accent.copy(alpha = 0.82f),
-                                border.copy(alpha = 0.28f),
-                                Color.Transparent
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    accent.copy(alpha = 0.82f),
+                                    border.copy(alpha = 0.28f),
+                                    Color.Transparent
+                                )
                             )
                         )
-                    )
-            )
+                )
 
-            OverchargeStrip(
-                momentum = momentum,
-                border = border
-            )
+                OverchargeStrip(
+                    momentum = momentum,
+                    border = border
+                )
+            }
 
             if (infusedElement != null || infusedStatus != null) {
                 FlowRow(
@@ -246,11 +316,12 @@ fun SkillsDialog(
                 }
             } else {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f, fill = false)
                         .heightIn(max = if (inlineDrawer) maxDrawerHeight else 430.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                    verticalArrangement = Arrangement.spacedBy(if (useCompactRows) 5.dp else 9.dp)
                 ) {
                     items(skills, key = { it.id }) { skill ->
                         val allowedByGuide = allowedSkillIds == null || skill.id in allowedSkillIds
@@ -262,45 +333,67 @@ fun SkillsDialog(
                         val canUse = unavailableReason == null
                         val cooldown = viewModel.skillCooldownRemaining(player.id, skill.id)
                         val highlighted = skill.id == highlightedSkillId
-                        AbilityRow(
-                            skill = skill,
-                            cooldownRemaining = cooldown,
-                            canUse = canUse,
-                            unavailableReason = unavailableReason,
-                            highlighted = highlighted,
-                            momentum = momentum,
-                            infusedElement = infusedElement,
-                            brittleEnemy = viewModel.hasBrittleEnemy(),
-                            cryoBypass = viewModel.hasCryoBypass(player.id),
-                            accent = accent,
-                            border = border,
-                            highContrastMode = highContrastMode,
-                            onDetails = { detailSkill = skill },
-                            onUse = { onSkillSelected(skill) },
-                            targetScopeLabel = viewModel.skillTargetScopeLabel(skill)
-                        )
+                        val scopeLabel = viewModel.skillTargetScopeLabel(skill)
+                        if (useCompactRows) {
+                            CompactAbilityRow(
+                                actorName = titleCaseName(player.name),
+                                skill = skill,
+                                cooldownRemaining = cooldown,
+                                canUse = canUse,
+                                unavailableReason = unavailableReason,
+                                highlighted = highlighted,
+                                momentum = momentum,
+                                infusedElement = infusedElement,
+                                accent = accent,
+                                border = border,
+                                highContrastMode = highContrastMode,
+                                targetScopeLabel = scopeLabel,
+                                onDetails = { detailSkill = skill },
+                                onUse = { onSkillSelected(skill) }
+                            )
+                        } else {
+                            AbilityRow(
+                                skill = skill,
+                                cooldownRemaining = cooldown,
+                                canUse = canUse,
+                                unavailableReason = unavailableReason,
+                                highlighted = highlighted,
+                                momentum = momentum,
+                                infusedElement = infusedElement,
+                                brittleEnemy = viewModel.hasBrittleEnemy(),
+                                cryoBypass = viewModel.hasCryoBypass(player.id),
+                                accent = accent,
+                                border = border,
+                                highContrastMode = highContrastMode,
+                                onDetails = { detailSkill = skill },
+                                onUse = { onSkillSelected(skill) },
+                                targetScopeLabel = scopeLabel
+                            )
+                        }
                     }
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (skills.isEmpty()) "" else "${skills.size} ${if (skills.size == 1) "ability" else "abilities"}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF93A7B6)
-                )
-                DialogTacticalButton(
-                    label = "Close",
-                    icon = Icons.Filled.Close,
-                    accent = accent,
-                    border = border,
-                    onClick = onDismiss,
-                    modifier = Modifier.maestroTag("combat-abilities-close")
-                )
+            if (!useCompactRows) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (skills.isEmpty()) "" else "${skills.size} ${if (skills.size == 1) "ability" else "abilities"}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF93A7B6)
+                    )
+                    DialogTacticalButton(
+                        label = "Close",
+                        icon = Icons.Filled.Close,
+                        accent = accent,
+                        border = border,
+                        onClick = onDismiss,
+                        modifier = Modifier.maestroTag("combat-abilities-close")
+                    )
+                }
             }
         }
     }
@@ -578,6 +671,272 @@ private fun OverchargeStrip(
                 color = Color(0xFFB5C7D4),
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
             )
+        }
+    }
+}
+
+@Composable
+private fun IncomingThreatStrip(
+    threat: IncomingThreatUi,
+    onInspect: (() -> Unit)?
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Incoming danger: ${threat.compactLine()}"
+            },
+        shape = RoundedCornerShape(10.dp),
+        color = Color(0x33FF6B5B),
+        border = BorderStroke(1.dp, Color(0x88FF6B5B))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = threat.compactLine(),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color(0xFFFFD6D1),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (onInspect != null) {
+                Text(
+                    text = "Inspect",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = Color(0xFF7BE4FF),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(onClick = onInspect)
+                        .padding(horizontal = 6.dp, vertical = 3.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactAbilityRow(
+    actorName: String,
+    skill: Skill,
+    cooldownRemaining: Int,
+    canUse: Boolean,
+    unavailableReason: String?,
+    highlighted: Boolean,
+    momentum: Int,
+    infusedElement: String?,
+    accent: Color,
+    border: Color,
+    highContrastMode: Boolean,
+    targetScopeLabel: String?,
+    onDetails: () -> Unit,
+    onUse: () -> Unit
+) {
+    val visuals = remember(skill, infusedElement) { abilityCardVisuals(skill, infusedElement) }
+    val scopeText = targetScopeLabel ?: inferTargetScopeFallback(skill, visuals)
+    val scalesWithOvercharge = momentum > 0 && (skill.basePower > 0 || skill.cooldown > 0)
+    val overchargeHighlight = if (momentum >= 3) Color(0xFFFFD700) else Color(0xFF00E5FF)
+    val stackForLargeText = LocalDensity.current.fontScale >= 1.5f
+    val statusText = when {
+        canUse -> "Use"
+        cooldownRemaining > 0 -> if (cooldownRemaining == 1) "1 turn" else "$cooldownRemaining turns"
+        else -> "Locked"
+    }
+    val rowAccessibility = buildString {
+        append("$actorName, ${skill.name}, ${visuals.primaryLabel}, $scopeText, ")
+        if (canUse) append("ready to use")
+        else append(unavailableReason ?: statusText)
+    }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .maestroTag("combat-ability-row-${skill.id}"),
+        shape = RoundedCornerShape(11.dp),
+        color = when {
+            highlighted -> accent.copy(alpha = 0.16f)
+            canUse -> Color(0xFF0D1622).copy(alpha = if (highContrastMode) 0.96f else 0.90f)
+            else -> Color(0xFF0A1018).copy(alpha = 0.80f)
+        },
+        border = BorderStroke(
+            width = if (highlighted) 1.5.dp else 1.dp,
+            color = when {
+                highlighted -> accent
+                !canUse -> Color.White.copy(alpha = 0.14f)
+                scalesWithOvercharge -> overchargeHighlight.copy(alpha = 0.50f)
+                else -> visuals.tint.copy(alpha = 0.34f)
+            }
+        )
+    ) {
+        if (stackForLargeText) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onDetails)
+                        .semantics(mergeDescendants = true) { contentDescription = "$rowAccessibility. Tap for details." },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(if (canUse) visuals.tint else visuals.tint.copy(alpha = 0.42f))
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = skill.name,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = CombatNameFont,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = if (canUse) Color.White else Color.White.copy(alpha = 0.64f)
+                        )
+                        Text(
+                            text = "${visuals.primaryLabel} · $scopeText",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = visuals.tint.copy(alpha = if (canUse) 0.9f else 0.55f)
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    CompactAbilityActionButton(
+                        skillName = skill.name,
+                        statusText = statusText,
+                        canUse = canUse,
+                        accent = accent,
+                        border = border,
+                        onUse = onUse,
+                        onDetails = onDetails
+                    )
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 50.dp)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(onClick = onDetails)
+                        .semantics(mergeDescendants = true) { contentDescription = "$rowAccessibility. Tap for details." },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(if (canUse) visuals.tint else visuals.tint.copy(alpha = 0.42f))
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        Text(
+                            text = skill.name,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = CombatNameFont,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = if (canUse) Color.White else Color.White.copy(alpha = 0.64f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${visuals.primaryLabel} · $scopeText",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = visuals.tint.copy(alpha = if (canUse) 0.9f else 0.55f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                CompactAbilityActionButton(
+                    skillName = skill.name,
+                    statusText = statusText,
+                    canUse = canUse,
+                    accent = accent,
+                    border = border,
+                    onUse = onUse,
+                    onDetails = onDetails
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactAbilityActionButton(
+    skillName: String,
+    statusText: String,
+    canUse: Boolean,
+    accent: Color,
+    border: Color,
+    onUse: () -> Unit,
+    onDetails: () -> Unit
+) {
+    if (canUse) {
+        Button(
+            onClick = onUse,
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+            modifier = Modifier
+                .heightIn(min = 38.dp)
+                .widthIn(min = 66.dp)
+                .semantics { contentDescription = "Use $skillName" },
+            shape = RoundedCornerShape(9.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = accent,
+                contentColor = Color(0xFF04101A)
+            )
+        ) {
+            Text(
+                text = statusText,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1
+            )
+        }
+    } else {
+        Surface(
+            onClick = onDetails,
+            shape = RoundedCornerShape(9.dp),
+            color = Color.White.copy(alpha = 0.06f),
+            border = BorderStroke(1.dp, border.copy(alpha = 0.22f)),
+            modifier = Modifier
+                .heightIn(min = 38.dp)
+                .widthIn(min = 66.dp)
+                .semantics { contentDescription = "$skillName unavailable: $statusText. Tap for details." }
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = Color.White.copy(alpha = 0.68f),
+                    maxLines = 1
+                )
+            }
         }
     }
 }

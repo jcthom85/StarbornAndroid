@@ -1490,6 +1490,10 @@ fun CombatScreen(
                 }
             }
             val maxInlineDrawerHeight = (maxHeight * 0.54f).coerceIn(280.dp, 440.dp)
+            val skillListStatesByActor = remember { mutableMapOf<String, androidx.compose.foundation.lazy.LazyListState>() }
+            val activeIncomingThreat = remember(combatState) {
+                com.example.starborn.feature.combat.presentation.resolveIncomingThreat(combatState)
+            }
             AnimatedVisibility(
                 visible = showSkillsDialog.value && menuActor != null && !combatLocked && !menuActorCannotAct,
                 enter = fadeIn(tween(180)) + slideInVertically(tween(220, easing = FastOutSlowInEasing)) { it / 2 },
@@ -1505,6 +1509,9 @@ fun CombatScreen(
                     val tutorialSkillId = tutorial
                         ?.takeIf { it.step == CombatTutorialStep.CHOOSE_HYDRAULIC_KICK }
                         ?.expectedSkillId
+                    val actorListState = skillListStatesByActor.getOrPut(menuActor.id) {
+                        androidx.compose.foundation.lazy.LazyListState()
+                    }
                     SkillsDialog(
                         player = menuActor,
                         skills = menuActorSkills,
@@ -1521,6 +1528,12 @@ fun CombatScreen(
                         highlightedSkillId = tutorialSkillId,
                         theme = viewModel.theme,
                         highContrastMode = highContrastMode,
+                        incomingThreat = activeIncomingThreat,
+                        onInspectThreat = { sourceId ->
+                            showSkillsDialog.value = false
+                            viewModel.inspectEnemy(sourceId)
+                        },
+                        listState = actorListState,
                         inlineDrawer = true,
                         maxDrawerHeight = maxInlineDrawerHeight
                     )
