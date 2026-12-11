@@ -1084,11 +1084,11 @@
       {
         "name": "mining cutter",
         "type": "generic",
-        "action_event": "w1_mq01_confirm_governor",
+        "action_event": "w1_mq01_cutter_governor_choice",
         "hide_when_milestone": "ms_w1_mq01_cutter_under_load",
         "show_when_milestone": "ms_w1_mq01_cryo_repaired",
-        "condition_unmet_message": "Repair the Cryo-Inductor in Tinkering before checking the governor.",
-        "unavailable_message": "Repair the Cryo-Inductor in Tinkering before checking the governor.",
+        "condition_unmet_message": "Ground the Flux Liner to the floor bus before adjusting the mining cutter governor.",
+        "unavailable_message": "Ground the Flux Liner to the floor bus before adjusting the mining cutter governor.",
         "inspect_after_completion": true,
         "completed_inspection_message": "The governor bypass is confirmed."
       },

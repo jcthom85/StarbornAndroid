@@ -955,6 +955,80 @@
     ]
   },
   {
+    "id": "w1_mq01_cutter_governor_choice",
+    "description": "Opens the workshop governor setting choice after Cryo-Inductor repair and Flux Liner grounding.",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_mq01_cutter_governor_choice"
+    },
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w1_mq01"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w1_mq01_cryo_repaired"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w1_mq01",
+        "task_id": "patch_flux_liner"
+      },
+      {
+        "type": "quest_task_not_done",
+        "quest_id": "w1_mq01",
+        "task_id": "confirm_governor_bypass"
+      }
+    ],
+    "actions": [
+      {
+        "type": "start_dialogue",
+        "npc": "line:w1_workshop_governor_choice"
+      }
+    ]
+  },
+  {
+    "id": "w1_mq01_cutter_surge_needs_governor",
+    "description": "Directs grounded players who tap live cutter test before confirming the bypass to the governor choice.",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_mq01_cutter_surge"
+    },
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w1_mq01"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w1_mq01_cryo_repaired"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w1_mq01",
+        "task_id": "patch_flux_liner"
+      },
+      {
+        "type": "quest_task_not_done",
+        "quest_id": "w1_mq01",
+        "task_id": "confirm_governor_bypass"
+      },
+      {
+        "type": "in_room",
+        "room_id": "workshop_floor"
+      }
+    ],
+    "actions": [
+      {
+        "type": "start_dialogue",
+        "npc": "line:w1_workshop_governor_choice"
+      }
+    ]
+  },
+  {
     "id": "w1_mq01_confirm_governor",
     "description": "Records Nova's deliberate confirmation of the cutter governor bypass.",
     "trigger": {
@@ -1075,13 +1149,13 @@
     ],
     "actions": [
       {
-        "type": "clear_milestone",
-        "milestone": "ms_w1_mq01_cutter_under_load"
-      },
-      {
         "type": "play_cinematic",
         "scene_id": "scene_cutter_surge",
         "on_complete": [
+          {
+            "type": "clear_milestone",
+            "milestone": "ms_w1_mq01_cutter_under_load"
+          },
           {
             "type": "set_quest_task_done",
             "quest_id": "w1_mq01",

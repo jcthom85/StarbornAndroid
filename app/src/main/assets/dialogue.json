@@ -6686,5 +6686,55 @@
     "speaker": "Gh0st",
     "text": "For anyone who comes back late. I know where the switch is now.",
     "scripted_only": true
+  },
+  {
+    "id": "w1_workshop_governor_choice",
+    "speaker": "Cutter Console",
+    "portrait": "images/npcs/lab_terminal.webp",
+    "choice_style": "puzzle",
+    "choice_heading": "Cutter governor",
+    "text": "The governor dial rests on the factory stop. Jed watches your hand. Run a factory sweep first, or push past the limit for full seam yield?",
+    "scripted_only": true,
+    "options": [
+      {
+        "id": "factory_sweep",
+        "text": "Run a factory sweep",
+        "condition": "milestone_not_set:ms_w1_factory_sweep_seen",
+        "next": "w1_workshop_factory_sweep_readout"
+      },
+      {
+        "id": "push_past_limit",
+        "text": "Let Nova push past the limit",
+        "trigger": "player_action:w1_mq01_confirm_governor"
+      },
+      {
+        "id": "leave",
+        "text": "Step back",
+        "exit": true
+      }
+    ]
+  },
+  {
+    "id": "w1_workshop_factory_sweep_readout",
+    "speaker": "Cutter Console",
+    "portrait": "images/npcs/lab_terminal.webp",
+    "text": "Factory limit reached. Twelve percent of the seam remains. Shortfall charged to operator.",
+    "trigger": "set_milestone:ms_w1_factory_sweep_seen",
+    "scripted_only": true,
+    "next": "w1_workshop_factory_sweep_nova"
+  },
+  {
+    "id": "w1_workshop_factory_sweep_nova",
+    "speaker": "Nova",
+    "text": "They took it out of my pay last time.",
+    "scripted_only": true,
+    "next": "w1_workshop_factory_sweep_jed"
+  },
+  {
+    "id": "w1_workshop_factory_sweep_jed",
+    "speaker": "Jed",
+    "text": "I know what Dominion docks, kid. If you push it past spec, keep your eyes on the red cutoff.",
+    "scripted_only": true,
+    "next": "w1_workshop_governor_choice"
   }
 ]
