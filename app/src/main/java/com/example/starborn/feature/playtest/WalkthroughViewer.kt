@@ -221,7 +221,7 @@ private fun ColumnScope.GuideReader(
         AlertDialog(onDismissRequest = { notesOpen = false }, title = { Text("World ${guide.world} notes (${array.length()})") }, text = {
             LazyColumn(Modifier.heightIn(max = 420.dp)) { item { SelectionContainer { Text(report.ifBlank { "No notes yet. Add one while the issue is fresh." }) } } }
         }, confirmButton = { TextButton(enabled = report.isNotBlank(), onClick = {
-            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "Starborn World ${guide.world} playtest notes\n\n$report") }, "Share playtest notes"))
+            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "Hold the Stars World ${guide.world} playtest notes\n\n$report") }, "Share playtest notes"))
         }) { Text("Share") } }, dismissButton = { TextButton(onClick = { notesOpen = false }) { Text("Close") } })
     }
 }

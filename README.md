@@ -1,4 +1,4 @@
-# Starborn
+# Hold the Stars
 
 A mobile-first, portrait science-fiction RPG for Android, with a Windows desktop port and shared Kotlin gameplay runtime.
 

@@ -3,6 +3,6 @@
     <item>
         <bitmap
             android:gravity="fill"
-            android:src="@drawable/starborn_launcher_art" />
+            android:src="@drawable/hold_the_stars_launcher_art" />
     </item>
 </layer-list>

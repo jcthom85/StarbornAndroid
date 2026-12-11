@@ -1264,7 +1264,11 @@ fun DesktopIllustratedCinematicOverlay(
         }
         if (isAnimatedTitleCard) {
             DesktopAnimatedStarbornTitleCard(
-                wordmarkPainter = painter,
+                wordmarkPainter = rememberAssetPainter(
+                    "drawable-nodpi/title_logo_hold_the_stars.webp",
+                    fallback = ColorPainter(Color.Transparent),
+                    async = false
+                ),
                 progress = progress,
                 contentAlpha = contentAlpha,
                 suppressFlashes = disableFlashes,
@@ -1763,6 +1767,9 @@ private fun DesktopAnimatedStarbornTitleCard(
         val logoWidthFrac = if (isPortrait) 0.93f else 0.72f
         val logoMaxWidthDp = 660.dp
         val logoOffsetYDp = -8f
+        val logoAspectRatio = 1536f / 243f
+        val starCenterX = 0.974f
+        val starCenterY = 0.354f
         val spaceBackdropPath = if (isPortrait) {
             "images/cinematics/intro_title_space_backdrop_portrait.webp"
         } else {
@@ -1795,9 +1802,9 @@ private fun DesktopAnimatedStarbornTitleCard(
             val maxDim = maxOf(size.width, size.height)
             val baseLogoW = minOf(size.width * logoWidthFrac, logoMaxWidthDp.toPx())
             val scaledLogoW = baseLogoW * logoScale
-            val scaledLogoH = (baseLogoW / 3.202f) * logoScale
-            val starX = cx + 0.1330f * scaledLogoW
-            val starY = size.height * 0.5f + logoOffsetYDp.dp.toPx() - 0.0029f * scaledLogoH
+            val scaledLogoH = (baseLogoW / logoAspectRatio) * logoScale
+            val starY = size.height * 0.5f + logoOffsetYDp.dp.toPx() +
+                (starCenterY - 0.5f) * scaledLogoH
 
             drawRect(
                 brush = Brush.radialGradient(
@@ -2018,9 +2025,9 @@ private fun DesktopAnimatedStarbornTitleCard(
 
         Box(
             modifier = Modifier
-                .fillMaxWidth(logoWidthFrac)
-                .widthIn(max = logoMaxWidthDp)
-                .aspectRatio(650f / 203f)
+                .widthIn(max = minOf(maxWidth * logoWidthFrac, logoMaxWidthDp))
+                .fillMaxWidth()
+                .aspectRatio(logoAspectRatio)
                 .graphicsLayer {
                     scaleX = logoScale
                     scaleY = logoScale
@@ -2029,7 +2036,7 @@ private fun DesktopAnimatedStarbornTitleCard(
         ) {
             Image(
                 painter = wordmarkPainter,
-                contentDescription = "Starborn",
+                contentDescription = "Hold the Stars",
                 contentScale = ContentScale.FillBounds,
                 modifier = Modifier
                     .fillMaxSize()
@@ -2038,8 +2045,8 @@ private fun DesktopAnimatedStarbornTitleCard(
 
             if (!suppressFlashes && p >= 0.595f) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val starX = size.width * 0.6326f
-                    val starY = size.height * 0.4976f
+                    val starX = size.width * starCenterX
+                    val starY = size.height * starCenterY
 
                     val igniteIn = FastOutSlowInEasing.transform(((p - 0.595f) / 0.085f).coerceIn(0f, 1f))
                     val climaxPeak = if (p in 0.595f..0.770f) {

@@ -899,7 +899,7 @@
       },
       {
         "type": "narration",
-        "text": "STARBORN",
+        "text": "Hold the Stars",
         "caption_style": "none",
         "advance_mode": "auto",
         "image": "images/cinematics/intro_title_wordmark.webp",
@@ -1436,7 +1436,7 @@
       },
       {
         "type": "narration",
-        "text": "STARBORN",
+        "text": "Hold the Stars",
         "caption_style": "title_plate",
         "duration_seconds": 7.5,
         "transition": "fade",

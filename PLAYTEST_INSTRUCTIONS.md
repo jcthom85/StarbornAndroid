@@ -1,4 +1,4 @@
-# Starborn playtest execution
+# Hold the Stars playtest execution
 
 Start with [the maintained World 1 testing guide](docs/testing/WORLD1_PLAYTEST.md). It provides Mac/Windows setup, named Maestro suites, checkpoint maintenance, evidence requirements and a phone checklist.
 

@@ -88,8 +88,9 @@ if (integrated) {
     .replace('Progress is separate from your game save and other devices.', 'This edition has its own checklist. Your original guide progress is preserved.');
 }
 const css = await readFile(path.join(home, 'src/style.css'), 'utf8');
-const logo = await readFile(path.join(root, 'app/src/main/res/drawable-nodpi/title_logo_starborn.webp'));
-const html = template.replace('/* GUIDE_STYLES */', css).replace('/* GUIDE_LOGO */', `data:image/webp;base64,${logo.toString('base64')}`).replace('/* GUIDE_DATA */', `const GUIDES = ${data};`).replace('/* GUIDE_APP */', app);
+const logo = await readFile(path.join(root, 'app/src/main/res/drawable-nodpi/title_logo_hold_the_stars.webp'));
+const icon = await readFile(path.join(root, 'app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp'));
+const html = template.replace('/* GUIDE_STYLES */', css).replace('/* GUIDE_LOGO */', `data:image/webp;base64,${logo.toString('base64')}`).replace('/* GUIDE_ICON */', `data:image/webp;base64,${icon.toString('base64')}`).replace('/* GUIDE_DATA */', `const GUIDES = ${data};`).replace('/* GUIDE_APP */', app);
 const version = createHash('sha256').update(html).digest('hex').slice(0, 12);
 await mkdir(outputDirectory, { recursive: true });
 await writeFile(path.join(outputDirectory, 'index.html'), html);

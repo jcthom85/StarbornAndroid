@@ -91,7 +91,7 @@ compose.desktop {
         javaHome = providers.gradleProperty("starborn.packagingJavaHome").orNull ?: System.getenv("JAVA_HOME")
         jvmArgs += listOf("-Dstarborn.packagedAssets=true", "--enable-native-access=ALL-UNNAMED")
         if (System.getProperty("os.name").orEmpty().lowercase().contains("mac")) {
-            jvmArgs += listOf("-Xdock:name=Starborn")
+            jvmArgs += listOf("-Xdock:name=Hold the Stars")
         }
         if (providers.gradleProperty("starborn.novaPrototype").orNull == "true" || providers.gradleProperty("starborn.crewPrototype").orNull == "true") {
             jvmArgs += listOf("-Dstarborn.novaPrototype=true", "-Dstarborn.debug=true")
@@ -116,21 +116,22 @@ compose.desktop {
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Exe,
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Deb
             )
-            packageName = "Starborn"
+            packageName = "Hold the Stars"
             packageVersion = providers.gradleProperty("starborn.versionName").get()
-            description = "Starborn - Sci-Fi Turn-Based RPG"
+            description = "Hold the Stars - Sci-Fi Turn-Based RPG"
             vendor = "June Wire Games"
             macOS {
                 bundleID = "com.junewiregames.starborn.desktop"
-                dockName = "Starborn"
+                dockName = "Hold the Stars"
                 iconFile.set(project.file("src/main/resources/icon.icns"))
             }
             windows {
-                menuGroup = "Starborn"
+                menuGroup = "Hold the Stars"
                 upgradeUuid = "a4c28bb0-7988-466d-8b01-f1190db981b2"
                 iconFile.set(project.file("src/main/resources/icon.ico"))
             }
             linux {
+                packageName = "hold-the-stars"
                 iconFile.set(project.file("src/main/resources/icon.png"))
             }
         }
@@ -203,6 +204,6 @@ tasks.named("check") { dependsOn(verifyGameAssetParity) }
 tasks.register<Sync>("packagePortableWindows") {
     dependsOn("createDistributable", verifyGameAssetParity)
     from(layout.buildDirectory.dir("compose/binaries/main/app"))
-    from(rootProject.file("docs/desktop/WINDOWS_BUILD.md")) { into("Starborn") }
-    into(layout.buildDirectory.dir("distributions/Starborn-Windows-portable"))
+    from(rootProject.file("docs/desktop/WINDOWS_BUILD.md")) { into("Hold the Stars") }
+    into(layout.buildDirectory.dir("distributions/Hold-the-Stars-Windows-portable"))
 }

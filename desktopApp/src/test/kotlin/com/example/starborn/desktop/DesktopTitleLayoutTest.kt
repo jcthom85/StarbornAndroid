@@ -60,11 +60,13 @@ class DesktopTitleLayoutTest {
             compose.waitForIdle()
             compose.onNodeWithText("DEEP-SPACE TACTICAL RPG").assertDoesNotExist()
             compose.onNodeWithText("New Game").assertIsDisplayed()
-            assertTrue(compose.onNodeWithContentDescription("Starborn").fetchSemanticsNode().boundsInRoot.height > 250)
+            val logoBounds = compose.onNodeWithContentDescription("Hold the Stars").fetchSemanticsNode().boundsInRoot
+            assertTrue(logoBounds.width > 360)
+            assertTrue(logoBounds.width / logoBounds.height in 6.2f..6.5f)
             capture("title-large-logo")
             compose.runOnIdle { viewport.value = 900.dp to 600.dp }
             compose.onNodeWithText("New Game").assertIsDisplayed()
-            compose.onNodeWithContentDescription("Starborn").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Hold the Stars").assertIsDisplayed()
             capture("title-large-logo-narrow")
             compose.runOnIdle { viewport.value = 960.dp to 540.dp }
             compose.onNodeWithText("Exit to Desktop").assertIsDisplayed()

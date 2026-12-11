@@ -9212,11 +9212,12 @@ internal fun IllustratedCinematicOverlay(
         return
     }
 
-    val painter = rememberAssetPainter(
-        state.step.imagePath,
-        fallback = ColorPainter(Color.Black),
-        async = false
-    )
+    val isAnimatedTitleCard = state.step.imagePath?.contains("intro_title_wordmark") == true
+    val painter = if (isAnimatedTitleCard) {
+        painterResource(R.drawable.title_logo_hold_the_stars)
+    } else {
+        rememberAssetPainter(state.step.imagePath, fallback = ColorPainter(Color.Black), async = false)
+    }
     val motion = remember(stepKey) { CoreAnimatable(0f) }
     LaunchedEffect(stepKey, durationMs) {
         motion.animateTo(1f, animationSpec = tween(durationMillis = durationMs.toInt(), easing = LinearEasing))
@@ -9249,7 +9250,6 @@ internal fun IllustratedCinematicOverlay(
     val continuousShot = outgoing?.takeIf {
         it.imagePath != null && it.imagePath == state.step.imagePath
     }
-    val isAnimatedTitleCard = state.step.imagePath?.contains("intro_title_wordmark") == true
     val safeBleed = if (state.step.imagePath?.contains("title_card") == true || isAnimatedTitleCard) 1.0f else 1.06f
     val startScale = continuousShot?.let { it.scale / safeBleed }
         ?: state.step.cameraStartScale?.toFloat()
@@ -10554,7 +10554,7 @@ private fun AnimatedStarbornTitleCard(
     val backdropDriftYDp = lerp(12f, -9f, p)
 
     // Dramatic slow wordmark emergence (3.2s -> 10.2s) after the cosmos has begun waking,
-    // and slow dissolve back into the starfield (21.5s -> 26.8s) so the solitary O-star lingers after.
+    // and slow dissolve back into the starfield (21.5s -> 26.8s) so the gold star lingers after.
     val rawEnter = ((p - 0.110f) / 0.240f).coerceIn(0f, 1f)
     val smoothEnter = rawEnter * rawEnter * (3f - 2f * rawEnter)
     val wordmarkEnter = Math.pow(smoothEnter.toDouble(), 1.35).toFloat()
@@ -10576,6 +10576,9 @@ private fun AnimatedStarbornTitleCard(
         val logoWidthFrac = if (isPortrait) 0.93f else 0.72f
         val logoMaxWidthDp = 660.dp
         val logoOffsetYDp = -10f
+        val logoAspectRatio = wordmarkPainter.intrinsicSize.width / wordmarkPainter.intrinsicSize.height
+        val starCenterX = 0.974f
+        val starCenterY = 0.354f
         val spaceBackdropPath = if (isPortrait) {
             "images/cinematics/intro_title_space_backdrop_portrait.webp"
         } else {
@@ -10608,9 +10611,9 @@ private fun AnimatedStarbornTitleCard(
             val maxDim = maxOf(size.width, size.height)
             val baseLogoW = minOf(size.width * logoWidthFrac, logoMaxWidthDp.toPx())
             val scaledLogoW = baseLogoW * logoScale
-            val scaledLogoH = (baseLogoW / 3.202f) * logoScale
-            val starX = cx + 0.1330f * scaledLogoW
-            val starY = size.height * 0.5f + logoOffsetYDp.dp.toPx() - 0.0029f * scaledLogoH
+            val scaledLogoH = (baseLogoW / logoAspectRatio) * logoScale
+            val starY = size.height * 0.5f + logoOffsetYDp.dp.toPx() +
+                (starCenterY - 0.5f) * scaledLogoH
 
             // Subtle outer edge vignette while keeping the center obsidian completely unbanded.
             drawRect(
@@ -10810,7 +10813,7 @@ private fun AnimatedStarbornTitleCard(
             }
 
             // Beat 6 (17.6s..22.8s): Symmetric expanding climax light sweep centered on screen width
-            // so left and right wings extend equally through both sides of STARBORN.
+            // so left and right wings extend equally through both sides of the wordmark.
             if (!suppressFlashes && p in 0.602f..0.785f && wordmarkAlpha > 0.02f) {
                 val expandT = FastOutSlowInEasing.transform(((p - 0.602f) / 0.125f).coerceIn(0f, 1f))
                 val fadeEnv = kotlin.math.sin((((p - 0.602f) / 0.183f).coerceIn(0f, 1f) * Math.PI)).toFloat()
@@ -10839,9 +10842,9 @@ private fun AnimatedStarbornTitleCard(
 
         Box(
             modifier = Modifier
-                .fillMaxWidth(logoWidthFrac)
-                .widthIn(max = logoMaxWidthDp)
-                .aspectRatio(650f / 203f)
+                .widthIn(max = minOf(maxWidth * logoWidthFrac, logoMaxWidthDp))
+                .fillMaxWidth()
+                .aspectRatio(logoAspectRatio)
                 .graphicsLayer {
                     scaleX = logoScale
                     scaleY = logoScale
@@ -10850,20 +10853,19 @@ private fun AnimatedStarbornTitleCard(
         ) {
             Image(
                 painter = wordmarkPainter,
-                contentDescription = "Starborn",
+                contentDescription = "Hold the Stars",
                 contentScale = ContentScale.FillBounds,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { alpha = wordmarkAlpha * contentAlpha }
             )
 
-            // Foreground '+' glint locked 1:1 to the exact measured 4-point star inside the "O"
-            // (norm 0.6326, 0.4976). Ignites at the 20s climax, pulses on the 24.4s grace chime,
-            // and lingers alone in the dark after the STARBORN letters fade out before winking out.
+            // The glint tracks the gold star beside the final letter. It ignites at the
+            // 20s climax, pulses at the grace chime, and lingers as the lettering fades.
             if (!suppressFlashes && p >= 0.595f) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val starX = size.width * 0.6326f
-                    val starY = size.height * 0.4976f
+                    val starX = size.width * starCenterX
+                    val starY = size.height * starCenterY
 
                     val igniteIn = FastOutSlowInEasing.transform(((p - 0.595f) / 0.085f).coerceIn(0f, 1f))
                     val climaxPeak = if (p in 0.595f..0.770f) {

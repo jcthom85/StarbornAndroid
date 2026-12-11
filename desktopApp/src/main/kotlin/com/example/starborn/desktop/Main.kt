@@ -142,7 +142,7 @@ private fun launchDesktop() = application {
                 exitApplication()
             }
         },
-        title = "Starborn",
+        title = "Hold the Stars",
         icon = icon,
         state = windowState,
         undecorated = displayMode != DesktopDisplayMode.WINDOWED,

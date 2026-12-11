@@ -1,4 +1,4 @@
-# Starborn playtest companion
+# Hold the Stars playtest companion
 
 A dependency-free static reader for the Worlds 1–6 completionist guides.
 Edit the source guides in `docs/playtest/walkthroughs/`, then rebuild:

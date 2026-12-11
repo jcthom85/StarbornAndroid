@@ -1,4 +1,4 @@
-# Starborn Windows private builds
+# Hold the Stars Windows private builds
 
 ## Build
 
@@ -19,19 +19,25 @@ $env:JAVA_HOME='C:\path\to\jdk-21'
 .\gradlew.bat :desktopApp:packagePortableWindows :desktopApp:packageMsi :desktopApp:packageExe
 ```
 
-The portable app folder is `desktopApp/build/distributions/Starborn-Windows-portable/Starborn`.
-Launch `Starborn.exe` inside that folder; keep its companion files together. Installers are in
+The portable app folder is `desktopApp/build/distributions/Hold-the-Stars-Windows-portable/Hold the Stars`.
+Launch `Hold the Stars.exe` inside that folder; keep its companion files together. Installers are in
 `desktopApp/build/compose/binaries/main`. Extract the entire portable archive
-before launching `Starborn/Starborn.exe`. The launcher includes its Java runtime.
+before launching `Hold the Stars/Hold the Stars.exe`. The launcher includes its Java runtime.
 The game assets are packaged with the application; the repository is not needed.
 
 ## Saves
 
-Desktop saves and settings live in `%USERPROFILE%\.starborn`.
+Desktop saves and settings live in `%APPDATA%\Starborn`. If AppData is unavailable,
+the fallback is `%USERPROFILE%\.starborn`. An empty new save directory receives a
+copy of any legacy files at the old location.
 Manual slots, quick save and autosave use the shared protocol format.
 Existing JSON slots are imported on first access. Original JSON files and a
 `.pre-migration.bak` copy are retained. Once a protocol save exists, it takes
 precedence. Explicit deletion removes the playable protocol and legacy slot.
+
+Use **Load Game → Import backup** at the title to restore a `.starborn` file
+and review the slots it will replace. **Export backup** in the save archive
+creates a portable file with the same format as Android.
 
 ## Controls
 

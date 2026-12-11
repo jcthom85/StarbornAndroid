@@ -31,6 +31,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -49,7 +50,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -455,7 +455,7 @@ fun MainMenuScreen(
 
         if (bgAlpha > 0.001f) {
             Image(
-                painter = painterResource(id = R.drawable.title_background_starborn),
+                painter = painterResource(id = R.drawable.title_background_takeoff),
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxSize()
@@ -501,18 +501,18 @@ fun MainMenuScreen(
             )
         }
 
-        // Stage 1: Starborn logo fades in first over 2 bars
+        // Stage 1: The wordmark fades in first over 2 bars
+        val logoTop = maxHeight * 0.087f
         StarbornTitleLogo(
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .systemBarsPadding()
+                .align(Alignment.TopStart)
                 .padding(
-                    start = 14.dp,
-                    top = if (compactHeight) 10.dp else 18.dp,
-                    end = 14.dp
+                    start = maxWidth * 0.055f,
+                    top = if (isTestSession) maxOf(logoTop, 104.dp) else logoTop
                 )
+                .widthIn(max = minOf(maxWidth * 0.78f, 540.dp))
                 .fillMaxWidth()
-                .heightIn(max = if (compactHeight) 180.dp else 240.dp)
+                .aspectRatio(1536f / 243f)
                 .graphicsLayer {
                     alpha = logoFadeAlpha.value
                 }
@@ -551,51 +551,26 @@ fun MainMenuScreen(
             }
         }
 
-        // Top-right compact utility icons (Dev/Playtest Tools + Settings Gear)
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .systemBarsPadding()
-                .padding(top = 12.dp, end = 16.dp)
-                .graphicsLayer { alpha = buttonsFadeAlpha.value },
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (hasPlaytestTools) {
-                Surface(
-                    onClick = { if (buttonsInteractable) showPlaytestTools = true },
-                    shape = RoundedCornerShape(12.dp),
-                    color = TitlePanel.copy(alpha = 0.78f),
-                    border = BorderStroke(1.dp, TitleCyan.copy(alpha = 0.42f)),
-                    modifier = Modifier
-                        .size(44.dp)
-                        .maestroTag("title-playtest-tools")
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Filled.Build,
-                            contentDescription = "Playtest Tools",
-                            tint = TitleCyan,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
+        if (hasPlaytestTools) {
             Surface(
-                onClick = { if (buttonsInteractable) showSettings = true },
+                onClick = { if (buttonsInteractable) showPlaytestTools = true },
                 shape = RoundedCornerShape(12.dp),
                 color = TitlePanel.copy(alpha = 0.78f),
-                border = BorderStroke(1.dp, TitleGold.copy(alpha = 0.42f)),
+                border = BorderStroke(1.dp, TitleCyan.copy(alpha = 0.42f)),
                 modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .systemBarsPadding()
+                    .padding(top = 12.dp, end = 16.dp)
                     .size(44.dp)
-                    .maestroTag("title-settings")
+                    .graphicsLayer { alpha = buttonsFadeAlpha.value }
+                    .maestroTag("title-playtest-tools")
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Filled.Settings,
-                        contentDescription = "Settings",
-                        tint = TitleText.copy(alpha = 0.9f),
-                        modifier = Modifier.size(21.dp)
+                        imageVector = Icons.Filled.Build,
+                        contentDescription = "Playtest Tools",
+                        tint = TitleCyan,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -640,14 +615,16 @@ fun MainMenuScreen(
                 enabled = buttonsInteractable,
                 primary = latestSaveSlot == null
             )
-            if (latestSaveSlot != null) {
-                StarbornTitleButton(
-                    text = "Load Game",
-                    onClick = { saveLoadMode = "load" },
-                    enabled = buttonsInteractable,
-                    primary = false
-                )
-            }
+            StarbornTitleButton(
+                text = "Load Game",
+                onClick = { saveLoadMode = "load" },
+                enabled = buttonsInteractable
+            )
+            StarbornTitleButton(
+                text = "Settings",
+                onClick = { showSettings = true },
+                enabled = buttonsInteractable
+            )
         }
 
         if (showPlaytestTools && hasPlaytestTools) {
@@ -733,7 +710,7 @@ fun MainMenuScreen(
                         }
                         if (enableDemoSampler) {
                             StarbornTitleButton(
-                                text = "Starborn Sampler",
+                                text = "Hold the Stars Sampler",
                                 onClick = {
                                     showPlaytestTools = false
                                     showBurgfestDialog = true
@@ -1290,7 +1267,7 @@ internal fun BurgfestDemoDialog(
         onDismissRequest = onDismiss,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Starborn Sampler Showcase", fontWeight = FontWeight.Black, color = TitleGold, fontSize = 20.sp)
+                Text("Hold the Stars Sampler Showcase", fontWeight = FontWeight.Black, color = TitleGold, fontSize = 20.sp)
                 Text(
                     "Fight alongside the crew, then unwind aboard their ship.",
                     color = TitleCyan,
@@ -1327,7 +1304,7 @@ internal fun BurgfestDemoDialog(
                             )
                         }
                         Text(
-                            "Starborn Sampler",
+                            "Hold the Stars Sampler",
                             fontWeight = FontWeight.Black,
                             color = TitleGold,
                             fontSize = 18.sp
@@ -1358,7 +1335,7 @@ internal fun BurgfestDemoDialog(
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)
                         ) {
                             Text(
-                                "Start the Starborn sampler",
+                                "Start the Hold the Stars sampler",
                                 fontWeight = FontWeight.Black,
                                 fontSize = 14.sp
                             )
@@ -1478,8 +1455,8 @@ private fun StarbornTitleLogo(modifier: Modifier = Modifier) {
     )
 
     Image(
-        painter = painterResource(id = R.drawable.title_logo_starborn),
-        contentDescription = "Starborn",
+        painter = painterResource(id = R.drawable.title_logo_hold_the_stars),
+        contentDescription = "Hold the Stars",
         contentScale = ContentScale.Fit,
         modifier = modifier
             .graphicsLayer {

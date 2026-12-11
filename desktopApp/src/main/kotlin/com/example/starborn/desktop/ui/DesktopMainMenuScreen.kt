@@ -807,7 +807,7 @@ internal fun DesktopTitleCosmicStarfield(
 
 @Composable
 private fun AuthenticTitleLogo(services: DesktopAppServices) {
-    val logoPainter = rememberDesktopAssetPainter("title_logo_starborn", services.assetProvider)
+    val logoPainter = rememberDesktopAssetPainter("title_logo_hold_the_stars", services.assetProvider)
     val transition = rememberInfiniteTransition(label = "starborn_title_logo")
     val bobOffset by transition.animateFloat(
         initialValue = -5f,
@@ -845,11 +845,11 @@ private fun AuthenticTitleLogo(services: DesktopAppServices) {
 
     Image(
         painter = logoPainter,
-        contentDescription = "Starborn",
+        contentDescription = "Hold the Stars",
         contentScale = ContentScale.Fit,
         modifier = Modifier
             .fillMaxWidth(.84f)
-            .aspectRatio(1.5f)
+            .aspectRatio(1536f / 243f)
             .graphicsLayer {
                 translationY = bobOffset
                 scaleX = logoScale

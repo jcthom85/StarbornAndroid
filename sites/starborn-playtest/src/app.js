@@ -72,7 +72,7 @@ function showSection(index, { scroll = 0, block = null, focus = false } = {}) {
   $('#previous').disabled = sectionIndex === 0;
   $('#next').disabled = sectionIndex === g.sections.length - 1;
   document.querySelectorAll('[data-world]').forEach(button => button.setAttribute('aria-pressed', Number(button.dataset.world) === world));
-  document.title = `World ${world} · ${section.title} · Starborn`;
+  document.title = `World ${world} · ${section.title} · Hold the Stars`;
   updateProgress();
   setHash(block);
   save();
