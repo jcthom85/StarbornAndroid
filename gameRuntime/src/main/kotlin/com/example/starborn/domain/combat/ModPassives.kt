@@ -8,6 +8,17 @@ object ModPassives {
     const val CATALYTIC_TRIGGER = "catalytic_trigger"
     private const val GRAVITON_LIMIT = 50
     private const val SPENT = -1
+    private const val RECHARGE_TURN_ENDS = -3
+    private val rechargingPassives = listOf(ASTRAL_WEAVE, CATALYTIC_TRIGGER)
+
+    internal fun tickCooldowns(triggers: Map<String, Int>): Map<String, Int> {
+        var updated = triggers
+        for (passive in rechargingPassives) {
+            val remaining = triggers[passive] ?: continue
+            updated = if (remaining >= -1) updated - passive else updated + (passive to remaining + 1)
+        }
+        return updated
+    }
 
     fun bankGuardDamage(state: CombatState, target: CombatantState, prevented: Int): CombatState {
         if (prevented <= 0 || GRAVITON_MATRIX !in target.combatant.modPassives ||
@@ -32,7 +43,7 @@ object ModPassives {
         val target = state.combatants[targetId]?.takeIf { it.isAlive } ?: return state
         if (source.combatant.side != target.combatant.side || ASTRAL_WEAVE !in source.combatant.modPassives ||
             ASTRAL_WEAVE in source.talentTriggers || target.momentum >= CombatActionProcessor.MAX_MOMENTUM) return state
-        val marked = state.record(source, ASTRAL_WEAVE, SPENT, "+1 Momentum for ${target.combatant.name}")
+        val marked = state.record(source, ASTRAL_WEAVE, RECHARGE_TURN_ENDS, "+1 Momentum for ${target.combatant.name}")
         return marked.copy(combatants = marked.combatants + (targetId to target.copy(momentum = target.momentum + 1)))
     }
 
@@ -42,7 +53,7 @@ object ModPassives {
         val marks = state.combatants[targetId]?.takeIf { it.isAlive }?.statusEffects ?: return state
         val ticks = marks.filter(engine::dealsDamageOnTick).distinctBy { it.id }
         if (ticks.isEmpty()) return state
-        val marked = state.record(attacker, CATALYTIC_TRIGGER, SPENT, "Triggered ${ticks.size} damage-over-time effect${if (ticks.size == 1) "" else "s"}")
+        val marked = state.record(attacker, CATALYTIC_TRIGGER, RECHARGE_TURN_ENDS, "Triggered ${ticks.size} damage-over-time effect${if (ticks.size == 1) "" else "s"}")
         return engine.applyBonusDamageTicks(marked, targetId, ticks)
     }
 

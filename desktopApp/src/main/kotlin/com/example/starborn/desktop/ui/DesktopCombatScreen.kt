@@ -115,6 +115,7 @@ private fun DesktopCombatContent(
             services.themeRepository, services.environmentThemeManager, services.encounterCoordinator,
             enemyIds, tutorialsEnabled = loadedSettings.tutorialsEnabled, parentScope = scope, telemetry = services.playtestTelemetry)
     }
+    androidx.compose.runtime.SideEffect { runtime.autoBrace = settings.autoBrace }
     DisposableEffect(runtime) { onDispose { runtime.close() } }
     val foreground = LocalDesktopForeground.current
     val state by runtime.state.collectAsState()

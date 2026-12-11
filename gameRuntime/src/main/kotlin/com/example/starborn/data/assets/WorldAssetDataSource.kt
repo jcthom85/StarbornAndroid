@@ -46,15 +46,20 @@ class WorldAssetDataSource(
 
     fun loadWorlds(): List<World> = assetReader.readList("worlds.json")
 
-    fun loadHubs(): List<Hub> = assetReader.readList("hubs.json")
-    fun loadHubNodes(): List<HubNode> = assetReader.readList("hub_nodes.json")
+    private val hubs by lazy { assetReader.readList<Hub>("hubs.json") }
+    fun loadHubs(): List<Hub> = hubs
+    private val hubNodes by lazy { assetReader.readList<HubNode>("hub_nodes.json") }
+    fun loadHubNodes(): List<HubNode> = hubNodes
     fun loadNodeTransitions(): List<NodeTransition> = assetReader.readList("node_transitions.json")
 
-    fun loadRooms(): List<Room> = assetReader.readList("rooms.json")
+    private val rooms by lazy { assetReader.readList<Room>("rooms.json") }
+    fun loadRooms(): List<Room> = rooms
 
-    fun loadCharacters(): List<Player> = assetReader.readList("characters.json")
+    private val characters by lazy { assetReader.readList<Player>("characters.json") }
+    fun loadCharacters(): List<Player> = characters
 
-    fun loadEnemies(): List<Enemy> = assetReader.readList("enemies.json")
+    private val enemies by lazy { assetReader.readList<Enemy>("enemies.json") }
+    fun loadEnemies(): List<Enemy> = enemies
 
     fun loadCombatPrototypeEnemies(): List<Enemy> = assetReader.readList("combat_prototypes/enemies.json")
     fun loadCombatPrototypeSkills(): List<Skill> = assetReader.readList("combat_prototypes/skills.json")

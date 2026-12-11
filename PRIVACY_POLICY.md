@@ -33,8 +33,8 @@ No camera, microphone, location, storage, or network permissions are requested o
 
 All game progress, inventory, character statistics, dialogue choices, and settings are stored **locally on your device** within the application's private sandboxed data directory. 
 
-- This data never leaves your device.
-- You can permanently delete this data at any time by clearing the app's storage via your device's Settings or by uninstalling the application.
+- Android can back up your saves and settings or transfer them to another device according to your device settings. Junewire Games does not receive these backups.
+- Clearing the app’s storage or uninstalling it removes the local copy. You can manage any retained backup through your Android settings.
 
 ---
 

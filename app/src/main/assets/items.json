@@ -2015,7 +2015,7 @@
     "equipment": {
       "slot": "mod",
       "passive_id": "catalytic_trigger",
-      "passive_text": "Once per battle, a damaging crit immediately triggers one extra HP damage tick from each damage-over-time effect already on the target."
+      "passive_text": "Once every three of your turns, a damaging crit immediately triggers one extra HP damage tick from each damage-over-time effect already on the target."
     }
   },
   {
@@ -3748,7 +3748,7 @@
     "equipment": {
       "slot": "mod",
       "passive_id": "astral_weave",
-      "passive_text": "Once per battle, when a Shield you grant to another ally reduces a hit, that ally gains 1 Momentum.",
+      "passive_text": "Once every three of your turns, when a Shield you grant to another ally reduces a hit, that ally gains 1 Momentum.",
       "stat_mods": {
         "agility": 8,
         "focus": 8

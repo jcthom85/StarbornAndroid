@@ -127,7 +127,8 @@ sealed interface CombatAction {
     data class SkillUse(
         override val actorId: String,
         val skillId: String,
-        val targetIds: List<String>
+        val targetIds: List<String>,
+        val braced: Boolean = false
     ) : CombatAction
 
     data class ItemUse(

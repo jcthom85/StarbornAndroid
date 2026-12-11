@@ -116,6 +116,8 @@ class CombatController(
 ) : AutoCloseable {
     val viewModelScope = kotlinx.coroutines.CoroutineScope(parentScope.coroutineContext + kotlinx.coroutines.SupervisorJob(parentScope.coroutineContext[kotlinx.coroutines.Job]))
 
+    var autoBrace = false
+
     val player: Player?
     val playerParty: List<Player>
     private val activeEnemyDefinitions = mutableListOf<Enemy>()
@@ -2966,8 +2968,15 @@ class CombatController(
             }
             // A telegraph may have started just before the activity paused.
             while (backgroundPaused) delay(50)
-            maybeTriggerAttackLunge(action)
-            // Guard minigame disabled: enemy attacks always resolve immediately.
+            val braceSkills = enemyDefinitions[enemyId]?.authored?.braceSkills.orEmpty()
+            val resolvedAction = if (skillUse != null && skillUse.targetIds.isNotEmpty() && skillUse.skillId in braceSkills) {
+                val braced = autoBrace || awaitTimedWindow(
+                    TimedWindowType.Defense(skillUse.targetIds), "Brace!", 1_300L
+                )
+                skillUse.copy(braced = braced)
+            } else action
+            while (backgroundPaused) delay(50)
+            maybeTriggerAttackLunge(resolvedAction)
             suppressMissLungeTargets = emptySet()
             var acted = false
             var executed = false
@@ -2978,7 +2987,7 @@ class CombatController(
                     val source = AuthoredEncounterRules.sourceFor(enemyId, skillUse.skillId, enemyDefinitions)
                     if (source == null || !AuthoredEncounterRules.canPrepare(source, current, statusRegistry)) return@updateState current
                 }
-                var resolved = actionProcessor.execute(current, action, ::victoryReward)
+                var resolved = actionProcessor.execute(current, resolvedAction, ::victoryReward)
                 executed = resolved.log.drop(current.log.size).any { it is CombatLogEntry.ActionQueued && it.actorId == enemyId }
                 if (executed) {
                     val reinforcement = enemyDefinitions[enemyId]?.authored?.reinforcements
@@ -3694,7 +3703,7 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
 
     private fun refreshSelection(state: CombatState?) {
         if (state == null) {
-            enemyIdList.firstOrNull()?.let { setSelection(setOf(it)) } ?: setSelection(emptySet())
+            setSelection(emptySet())
             return
         }
         val alive = enemyIdList.filter { state.combatants[it]?.isAlive == true }
@@ -3705,7 +3714,8 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
         val filtered = _selectedEnemies.value.filter { state.combatants[it]?.isAlive == true }.toSet()
         val target = when {
             filtered.isNotEmpty() -> filtered
-            else -> setOf(alive.first())
+            alive.size > 1 -> setOf(alive.first())
+            else -> emptySet()
         }
         setSelection(target)
     }
@@ -3743,16 +3753,16 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
             timedPromptDeferred = deferred
             _timedPrompt.value = prompt
         }
-        val result = withTimeoutOrNull(durationMs) { deferred.await() } ?: false
-        synchronized(timedPromptLock) {
-            if (timedPromptDeferred === deferred) {
-                timedPromptDeferred = null
-                if (_timedPrompt.value?.id == prompt.id) {
+        return try {
+            withTimeoutOrNull(durationMs) { deferred.await() } ?: false
+        } finally {
+            synchronized(timedPromptLock) {
+                if (timedPromptDeferred === deferred) {
+                    timedPromptDeferred = null
                     _timedPrompt.value = null
                 }
             }
         }
-        return result
     }
 
     private fun cancelTimedPrompt() {

@@ -16,6 +16,7 @@ interface GameSettingsStore {
     suspend fun setVignetteEnabled(enabled: Boolean)
     suspend fun setTutorialsEnabled(enabled: Boolean)
     suspend fun setScreenshakeDisabled(disabled: Boolean)
+    suspend fun setAutoBrace(enabled: Boolean) {}
     suspend fun setFlashesDisabled(disabled: Boolean)
     suspend fun setHapticsDisabled(disabled: Boolean)
     suspend fun setHighContrastMode(enabled: Boolean)

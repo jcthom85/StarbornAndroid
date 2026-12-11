@@ -1,6 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <exclude domain="file" path="." />
-    <exclude domain="sharedpref" path="." />
-    <exclude domain="database" path="." />
+    <include domain="file" path="datastore/game_session.pb" />
+    <include domain="file" path="datastore/game_session_autosave.pb" />
+    <include domain="file" path="datastore/game_session_quicksave.pb" />
+    <include domain="file" path="datastore/game_session_slot1.pb" />
+    <include domain="file" path="datastore/game_session_slot2.pb" />
+    <include domain="file" path="datastore/game_session_slot3.pb" />
+    <include domain="file" path="datastore/game_session_slot4.pb" />
+    <include domain="file" path="datastore/game_session_slot5.pb" />
+    <include domain="file" path="datastore/game_session_slot6.pb" />
+    <include domain="file" path="datastore/game_session_slot7.pb" />
+    <include domain="file" path="datastore/game_session_slot8.pb" />
+    <include domain="file" path="datastore/game_session_slot9.pb" />
+    <include domain="file" path="datastore/game_session_slot10.pb" />
+    <include domain="file" path="datastore/game_session_slot11.pb" />
+    <include domain="file" path="datastore/game_session_slot12.pb" />
+    <include domain="file" path="datastore/game_session_slot13.pb" />
+    <include domain="file" path="datastore/game_session_slot14.pb" />
+    <include domain="file" path="datastore/game_session_slot15.pb" />
+    <include domain="file" path="datastore/game_session_slot16.pb" />
+    <include domain="file" path="datastore/game_session_slot17.pb" />
+    <include domain="file" path="datastore/game_session_slot18.pb" />
+    <include domain="file" path="datastore/game_session_slot19.pb" />
+    <include domain="file" path="datastore/game_session_slot20.pb" />
+    <include domain="file" path="datastore/game_session_slot21.pb" />
+    <include domain="file" path="datastore/game_session_slot22.pb" />
+    <include domain="file" path="datastore/game_session_slot23.pb" />
+    <include domain="file" path="datastore/game_session_slot24.pb" />
+    <include domain="file" path="datastore/game_session_slot25.pb" />
+    <include domain="file" path="datastore/game_session_slot26.pb" />
+    <include domain="file" path="datastore/game_session_slot27.pb" />
+    <include domain="file" path="datastore/game_session_slot28.pb" />
+    <include domain="file" path="datastore/game_session_slot29.pb" />
+    <include domain="file" path="datastore/game_session_slot30.pb" />
+    <include domain="file" path="datastore/user_settings.preferences_pb" />
 </full-backup-content>

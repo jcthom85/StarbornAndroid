@@ -79,6 +79,28 @@ class ModPassivesCombatTest {
         assertTrue(use(capped, enemyAttack).passives().isEmpty())
     }
 
+    @Test fun astralWeaveRechargesOnTheShieldCastersTurns() {
+        val orion = fighter("orion", passive = ModPassives.ASTRAL_WEAVE)
+        val zeke = fighter("zeke")
+        val shielded = engine.applyStatus(encounter(orion, zeke), "zeke", "shield", 2, sourceId = "orion")
+        val attack = CombatAction.BasicAttack("a", "zeke")
+        val triggered = use(shielded, attack)
+        val stillCooling = engine.tickEndOfTurn(engine.tickEndOfTurn(triggered, "orion"), "orion")
+        assertEquals(1, use(stillCooling, attack).passives().count { it.label == ModPassives.ASTRAL_WEAVE })
+        val ready = engine.tickEndOfTurn(stillCooling, "orion")
+        assertEquals(2, use(ready, attack).passives().count { it.label == ModPassives.ASTRAL_WEAVE })
+    }
+
+    @Test fun bracingHalvesDirectHpDamageWithoutChangingStabilityDamage() {
+        val start = encounter(fighter("nova"))
+        val slam = CombatAction.SkillUse("a", "molten_slam", listOf("nova"))
+        val normal = use(start, slam)
+        val braced = use(start, slam.copy(braced = true))
+        assertTrue(normal.lastHit().amount > 1)
+        assertEquals(normal.lastHit().amount / 2, braced.lastHit().amount)
+        assertEquals(normal.combatants.getValue("nova").stability, braced.combatants.getValue("nova").stability)
+    }
+
     @Test fun ordinaryShieldRefreshRecordsItsActualCaster() {
         val orion = fighter("orion", passive = ModPassives.ASTRAL_WEAVE)
         val zeke = fighter("zeke")
@@ -127,6 +149,9 @@ class ModPassivesCombatTest {
         val nextShot = use(shot.update("gh0st") { copy(momentum = 3, activeCooldowns = emptyMap()) }, headshot)
         assertEquals(1, nextShot.passives().count { it.label == ModPassives.CATALYTIC_TRIGGER })
         assertEquals(5, nextShot.log.filterIsInstance<CombatLogEntry.Damage>().size)
+        val ready = engine.tickEndOfTurn(nextShot, "gh0st")
+            .update("gh0st") { copy(momentum = 3, activeCooldowns = emptyMap()) }
+        assertEquals(2, use(ready, headshot).passives().count { it.label == ModPassives.CATALYTIC_TRIGGER })
         assertTrue(use(start, headshot, hitRoll = 99.9).passives().isEmpty())
     }
 

@@ -385,6 +385,7 @@
         "iron_warden_gas_grenade",
         "warden_recovery"
       ],
+      "brace_skills": ["triple_burst"],
       "windups": {
         "triple_burst": "Burst lock-on",
         "iron_warden_gas_grenade": "Gas canister primed"
@@ -771,6 +772,7 @@
         "beast_hunt_claw",
         "sector9_exposed_recovery"
       ],
+      "brace_skills": ["beast_frenzy_pounce"],
       "windups": {
         "beast_hunt_claw": "Prey marked — hunting lunge",
         "beast_frenzy_claw": "Frenzy 1/2 — raking claw",
@@ -1072,6 +1074,7 @@
         "spire_open_vents",
         "spire_recover"
       ],
+      "brace_skills": ["critical_lunge"],
       "windups": {
         "critical_lunge": "Assassin marks a target"
       }
@@ -1338,6 +1341,7 @@
         "molten_slam",
         "slag_cooldown"
       ],
+      "brace_skills": ["molten_slam"],
       "windups": {
         "molten_slam": "Molten fist rising"
       },
@@ -1656,6 +1660,7 @@
         "foundry_titan_shield",
         "foundry_titan_cooling"
       ],
+      "brace_skills": ["foundry_titan_stomp"],
       "windups": {
         "foundry_titan_salvo": "Missile doors opening",
         "foundry_titan_cut": "Cutting arm extending",
@@ -2706,6 +2711,7 @@
         "source_vale_verdict",
         "source_recover"
       ],
+      "brace_skills": ["source_vale_verdict"],
       "windups": {
         "source_vale_command": "Vale preparing a silence command",
         "source_vale_verdict": "Vale preparing his verdict"

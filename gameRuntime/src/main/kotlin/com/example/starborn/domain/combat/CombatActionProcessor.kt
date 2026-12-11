@@ -651,7 +651,8 @@ class CombatActionProcessor(
                             forceCrit = forceCrit,
                             momentumSpent = momentumSpent,
                             skillId = skill?.id,
-                            struckTargets = struckTargets
+                            struckTargets = struckTargets,
+                            braced = action.braced
                         )
                     }
                 }
@@ -854,7 +855,7 @@ class CombatActionProcessor(
     private fun applyDirectHit(
         state: CombatState, attackerId: String, targetId: String, outgoing: Int, element: String?,
         critical: Boolean, brokenBonus: Boolean, momentumSpent: Int = 0,
-        skillId: String? = null, minimum: Int = 0, itemDamage: Boolean = false
+        skillId: String? = null, minimum: Int = 0, itemDamage: Boolean = false, braced: Boolean = false
     ): CombatState {
         val attacker = state.combatants[attackerId] ?: return state
         val target = state.combatants[targetId] ?: return state
@@ -875,7 +876,8 @@ class CombatActionProcessor(
         }
         val physical = element == CombatElements.PHYSICAL
         val hpBase = (outgoing * TalentEffects.hpMultiplier(attacker, target, skillId, skillId != null && skill?.targeting?.contains("all") != true)).roundToInt()
-        val hpDamage = resolved(hpBase)
+        val unbracedDamage = resolved(hpBase)
+        val hpDamage = if (braced) (unbracedDamage / 2).coerceAtLeast(minimum) else unbracedDamage
         val stabilityBase = resolved(outgoing)
         val opposed = (target.combatant.side == CombatSide.ENEMY) != (attacker.combatant.side == CombatSide.ENEMY)
         val bonus = if (hpDamage > 0 && physical && !area && opposed && !itemDamage) ModPassives.storedGuardDamage(attacker) else 0
@@ -884,10 +886,10 @@ class CombatActionProcessor(
         if (bonus > 0) result = ModPassives.spendGuardDamage(result, attackerId, bonus)
         if (opposed && ModPassives.GRAVITON_MATRIX in target.combatant.modPassives &&
             target.hasStatus(DEFEND_STATUS_ID) && ModPassives.GRAVITON_MATRIX !in target.talentTriggers) {
-            result = ModPassives.bankGuardDamage(result, target, resolved(hpBase, DEFEND_STATUS_ID) - hpDamage)
+            result = ModPassives.bankGuardDamage(result, target, resolved(hpBase, DEFEND_STATUS_ID) - unbracedDamage)
         }
         val shield = target.statusEffects.firstOrNull { it.id == "shield" && it.sourceId != null }
-        if (opposed && shield != null && resolved(hpBase, "shield") > hpDamage) {
+        if (opposed && shield != null && resolved(hpBase, "shield") > unbracedDamage) {
             result = ModPassives.shieldReducedHit(result, shield, targetId)
         }
         if (hpDamage > 0 && critical && opposed && !itemDamage) {
@@ -913,7 +915,8 @@ class CombatActionProcessor(
         forceCrit: Boolean = false,
         momentumSpent: Int = 0,
         skillId: String? = null,
-        struckTargets: MutableList<String>? = null
+        struckTargets: MutableList<String>? = null,
+        braced: Boolean = false
     ): CombatState {
         var working = state
         val attacker = working.combatants[attackerId]
@@ -973,7 +976,8 @@ class CombatActionProcessor(
                 CombatElements.forSkill(skillLookup(skillId), weaponElement = damageMode.element, preservePhysical = true)
             } else damageMode.element
             working = applyDirectHit(working, attackerId, targetId, outgoing, element,
-                isCrit, brokenBonus, momentumSpent, skillId, minimum, itemDamage = skillId == null)
+                isCrit, brokenBonus, momentumSpent, skillId, minimum, itemDamage = skillId == null,
+                braced = braced && targetState.combatant.side != CombatSide.ENEMY)
             val finalDamage = previousHp - (working.combatants[targetId]?.hp ?: previousHp)
             if (finalDamage > 0) {
                 struckTargets?.add(targetId)

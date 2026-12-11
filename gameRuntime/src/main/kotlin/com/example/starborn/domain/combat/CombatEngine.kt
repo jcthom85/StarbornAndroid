@@ -369,6 +369,7 @@ class CombatEngine(
                 buffs = updatedBuffs,
                 breakTurns = current.breakTurns,
                 activeCooldowns = updatedActiveCooldowns,
+                talentTriggers = ModPassives.tickCooldowns(current.talentTriggers),
                 snackCooldown = updatedSnackCooldown,
                 ccGraceTurns = updatedCcGraceTurns
             )

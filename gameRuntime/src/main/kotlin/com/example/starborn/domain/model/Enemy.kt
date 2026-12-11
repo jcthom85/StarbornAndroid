@@ -59,6 +59,7 @@ data class AuthoredEnemyPattern(
     @Json(name = "preferred_target_status") val preferredTargetStatus: String? = null,
     val cycle: List<String> = emptyList(),
     val windups: Map<String, String> = emptyMap(),
+    @Json(name = "brace_skills") val braceSkills: Set<String> = emptySet(),
     @Json(name = "duplicate_cycle_offset") val duplicateCycleOffset: Int = 0,
     @Json(name = "interrupt_on_damage") val interruptOnDamage: Set<String> = emptySet(),
     @Json(name = "wait_when_unavailable") val waitWhenUnavailable: Boolean = false,

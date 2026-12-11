@@ -64,6 +64,7 @@ class DesktopUserSettingsStore(
             vignetteEnabled = prefs[VIGNETTE_ENABLED] ?: true,
             tutorialsEnabled = prefs[TUTORIALS_ENABLED] ?: true,
             disableScreenshake = prefs[DISABLE_SCREENSHAKE] ?: false,
+            autoBrace = prefs[AUTO_BRACE] ?: false,
             disableFlashes = prefs[DISABLE_FLASHES] ?: false,
             disableHaptics = prefs[DISABLE_HAPTICS] ?: false,
             highContrastMode = prefs[HIGH_CONTRAST_MODE] ?: false,
@@ -124,6 +125,10 @@ class DesktopUserSettingsStore(
 
     override suspend fun setScreenshakeDisabled(disabled: Boolean) {
         dataStore.edit { it[DISABLE_SCREENSHAKE] = disabled }
+    }
+
+    override suspend fun setAutoBrace(enabled: Boolean) {
+        dataStore.edit { it[AUTO_BRACE] = enabled }
     }
 
     override suspend fun setFlashesDisabled(disabled: Boolean) {
@@ -237,6 +242,7 @@ class DesktopUserSettingsStore(
         private val VIGNETTE_ENABLED = booleanPreferencesKey("vignette_enabled")
         private val TUTORIALS_ENABLED = booleanPreferencesKey("tutorials_enabled")
         private val DISABLE_SCREENSHAKE = booleanPreferencesKey("disable_screenshake")
+        private val AUTO_BRACE = booleanPreferencesKey("auto_brace")
         private val DISABLE_FLASHES = booleanPreferencesKey("disable_flashes")
         private val DISABLE_HAPTICS = booleanPreferencesKey("disable_haptics")
         private val HIGH_CONTRAST_MODE = booleanPreferencesKey("high_contrast_mode")

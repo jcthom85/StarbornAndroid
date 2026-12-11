@@ -25,6 +25,7 @@ class UserSettingsStore(context: Context) : GameSettingsStore {
             vignetteEnabled = prefs[VIGNETTE_ENABLED] ?: true,
             tutorialsEnabled = prefs[TUTORIALS_ENABLED] ?: true,
             disableScreenshake = prefs[DISABLE_SCREENSHAKE] ?: false,
+            autoBrace = prefs[AUTO_BRACE] ?: false,
             disableFlashes = prefs[DISABLE_FLASHES] ?: false,
             disableHaptics = prefs[DISABLE_HAPTICS] ?: false,
             highContrastMode = prefs[HIGH_CONTRAST_MODE] ?: false,
@@ -71,6 +72,10 @@ class UserSettingsStore(context: Context) : GameSettingsStore {
         dataStore.edit { it[DISABLE_SCREENSHAKE] = disabled }
     }
 
+    override suspend fun setAutoBrace(enabled: Boolean) {
+        dataStore.edit { it[AUTO_BRACE] = enabled }
+    }
+
     override suspend fun setFlashesDisabled(disabled: Boolean) {
         dataStore.edit { it[DISABLE_FLASHES] = disabled }
     }
@@ -101,6 +106,7 @@ class UserSettingsStore(context: Context) : GameSettingsStore {
         private val VIGNETTE_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("vignette_enabled")
         private val TUTORIALS_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("tutorials_enabled")
         private val DISABLE_SCREENSHAKE: Preferences.Key<Boolean> = booleanPreferencesKey("disable_screenshake")
+        private val AUTO_BRACE = booleanPreferencesKey("auto_brace")
         private val DISABLE_FLASHES: Preferences.Key<Boolean> = booleanPreferencesKey("disable_flashes")
         private val DISABLE_HAPTICS: Preferences.Key<Boolean> = booleanPreferencesKey("disable_haptics")
         private val HIGH_CONTRAST_MODE: Preferences.Key<Boolean> = booleanPreferencesKey("high_contrast_mode")

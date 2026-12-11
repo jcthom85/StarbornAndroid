@@ -343,6 +343,9 @@ internal fun DesktopSettingsContent(
                 DesktopSettingToggle("Tutorials & Field Guidance", userSettings.tutorialsEnabled) {
                     scope.launch { services.userSettingsStore.setTutorialsEnabled(it) }
                 }
+                DesktopSettingToggle("Auto-Brace", userSettings.autoBrace) {
+                    scope.launch { services.userSettingsStore.setAutoBrace(it) }
+                }
                 DesktopSettingToggle("Reduce intense screen flashes", userSettings.disableFlashes) {
                     scope.launch { services.userSettingsStore.setFlashesDisabled(it) }
                 }

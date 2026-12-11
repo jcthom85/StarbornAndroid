@@ -16,7 +16,6 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
 import org.junit.*
 import org.junit.Assert.*
-import org.mockito.kotlin.*
 import java.io.File
 
 /** Synthetic prototype fixtures prove mechanics. The Warden case separately uses an earned arrival. */
@@ -38,7 +37,7 @@ class AuthoredEncounterRuntimeTest {
         val items=reader.readList<Item>("items.json").associateBy { it.id }
         val catalog=object:ItemCatalog { override fun load()=Unit;override fun findItem(idOrAlias:String)=items[idOrAlias] }
         val registry=StatusRegistry(assets.loadStatuses())
-        val themes=mock<ThemeRepository> { on { getTheme(any()) } doReturn null;on { getStyle(any()) } doReturn null }
+        val themes=ThemeRepository(ThemeAssetDataSource(reader), ThemeStyleAssetDataSource(reader))
         return CombatController(assets,CombatEngine(statusRegistry=registry),registry,store,
             InventoryService(catalog).apply { loadItems();restore(state.inventory) },catalog,
             LevelingManager(requireNotNull(assets.loadLevelingData())),requireNotNull(assets.loadProgressionData()),
@@ -59,6 +58,23 @@ class AuthoredEncounterRuntimeTest {
         until(vm) { vm.selectReadyPlayer("nova");vm.awaitingAction.value=="nova" || vm.combatState?.outcome!=null }
         assertNull(vm.combatState!!.outcome)
         vm.playerAttack(target);step(vm)
+    }
+
+    @Test fun slagGolemSlamWaitsForBraceAndResolvesWithThePlayersInput() {
+        val (vm, _) = create(listOf("slag_golem"))
+        try {
+            assertTrue(vm.selectedEnemies.value.isEmpty())
+            until(vm) { vm.timedPrompt.value != null }
+            assertEquals("Brace!", vm.timedPrompt.value!!.message)
+            assertFalse(vm.combatState!!.log.filterIsInstance<CombatLogEntry.ActionQueued>()
+                .any { (it.action as? CombatAction.SkillUse)?.skillId == "molten_slam" })
+            vm.registerTimedPromptTap()
+            until(vm) {
+                vm.combatState!!.log.filterIsInstance<CombatLogEntry.ActionQueued>()
+                    .any { (it.action as? CombatAction.SkillUse)?.let { use -> use.skillId == "molten_slam" && use.braced } == true }
+            }
+            assertNull(vm.timedPrompt.value)
+        } finally { vm.close() }
     }
 
     @Test fun normalDockOpeningAdvancesOneFighterAndFirstStrikeKeepsItsAdvantage() {
@@ -276,8 +292,12 @@ class AuthoredEncounterRuntimeTest {
             .fromJson(File(root,"src/debug/assets/playtest/world1/world1_w1_mq05.json").readText())!!
         val evidence=File("build/reports/authored-encounters").apply { mkdirs() }
         for(seed in listOf(17,41,73)) for(policy in listOf("direct","react")) {
-            val arrival=checkpoint.copy(roomId="launch_bay",completedEvents=checkpoint.completedEvents-
-                setOf("w1_mq05_warden_victory","w1_record_warden_victory"))
+            val arrival = checkpoint.copy(
+                roomId = "launch_bay",
+                partyMembers = listOf("nova"),
+                completedEvents = checkpoint.completedEvents -
+                    setOf("w1_mq05_warden_victory", "w1_record_warden_victory")
+            )
             val (vm,store)=create(listOf("the_iron_warden"),arrival,seed)
             try {
                 val initialCredits=store.state.value.playerCredits

@@ -202,6 +202,9 @@ fun SettingsTabContent(
             val largeFont = LocalDensity.current.fontScale >= 1.3f
             val toggles = buildList<Triple<String, Boolean, (Boolean) -> Unit>> {
                 add(Triple("Screen Shake", !settings.disableScreenshake) { onToggleScreenshakeDisabled(!it) })
+                add(Triple("Auto-Brace", effectSettings.autoBrace) { enabled ->
+                    scope.launch { effectSettingsStore.setAutoBrace(enabled) }
+                })
                 add(Triple("Combat Flashes", !settings.disableFlashes) { onToggleFlashesDisabled(!it) })
                 add(Triple("Haptic Rumble", !settings.disableHaptics) { onToggleHapticsDisabled(!it) })
                 add(Triple("Auto-Advance", effectSettings.autoAdvanceDialogue) { enabled ->
