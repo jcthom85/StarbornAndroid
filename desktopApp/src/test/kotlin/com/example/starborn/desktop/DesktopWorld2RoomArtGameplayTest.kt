@@ -51,37 +51,37 @@ class DesktopWorld2RoomArtGameplayTest {
                 }
                 ImageIO.write(frame, "png", File(output, "$name.png"))
             }
-            fun awaitArt(room: String, file: String) = compose.waitUntil(15_000) {
+            fun awaitArt(room: String, path: String) = compose.waitUntil(15_000) {
                 val ui = runtime.uiState.value
-                ui.currentRoom?.id == room && resolveRoomBackground(ui)?.endsWith("/$file") == true
+                ui.currentRoom?.id == room && resolveRoomBackground(ui) == path
             }
 
-            awaitArt("sector9_crash_site", "crash_site.webp")
+            awaitArt("sector9_crash_site", "images/rooms/world_2/upgraded/crash_site.webp")
             capture("01-crash-site")
             compose.runOnIdle { runtime.travel("north") }
-            awaitArt("sector9_pod_interior", "pod_interior_revised.webp")
+            awaitArt("sector9_pod_interior", "images/rooms/world_2/upgraded/pod_interior.webp")
             capture("02-pod-interior")
             compose.runOnIdle { runtime.travel("south") }
-            awaitArt("sector9_crash_site", "crash_site.webp")
+            awaitArt("sector9_crash_site", "images/rooms/world_2/upgraded/crash_site.webp")
             compose.runOnIdle { services.sessionStore.setRoom("sector9_landing_drop") }
-            awaitArt("sector9_landing_drop", "landing_drop_revised.webp")
+            awaitArt("sector9_landing_drop", "images/rooms/world_2/landing_drop_revised.webp")
             capture("03-landing-drop")
             compose.runOnIdle { services.sessionStore.setRoom("sector9_beach_cave") }
-            awaitArt("sector9_beach_cave", "beach_cave_revised.webp")
+            awaitArt("sector9_beach_cave", "images/rooms/world_2/upgraded/beach_cave.webp")
             capture("04-beach-cave")
 
             val remainingRooms = mapOf(
-                "sector9_landing_perimeter" to "landing_perimeter_revised.webp",
-                "sector9_stream_wetlands" to "stream_wetlands_revised.webp",
-                "sector9_stream_falls" to "stream_falls_revised.webp",
-                "sector9_beach_grotto" to "beach_grotto_revised.webp",
-                "sector9_canopy" to "resonant_canopy_revised.webp",
-                "sector9_wilds_nest" to "wilds_nest_revised.webp",
-                "sector9_ridge_plateau" to "ridge_plateau_revised.webp",
-                "sector9_archive_secret_stash" to "archive_secret_stash_revised.webp",
-                "sector9_vents_gantry" to "vents_gantry_revised.webp",
-                "sector9_gate_emitter_left" to "gate_emitter_left_revised.webp",
-                "sector9_gate_emitter_right" to "gate_emitter_right_revised.webp",
+                "sector9_landing_perimeter" to "images/rooms/world_2/landing_perimeter_revised.webp",
+                "sector9_stream_wetlands" to "images/rooms/world_2/upgraded/stream_wetlands.webp",
+                "sector9_stream_falls" to "images/rooms/world_2/upgraded/stream_falls.webp",
+                "sector9_beach_grotto" to "images/rooms/world_2/upgraded/beach_grotto.webp",
+                "sector9_canopy" to "images/rooms/world_2/upgraded/resonant_canopy.webp",
+                "sector9_wilds_nest" to "images/rooms/world_2/upgraded/wilds_nest.webp",
+                "sector9_ridge_plateau" to "images/rooms/world_2/upgraded/ridge_plateau.webp",
+                "sector9_archive_secret_stash" to "images/rooms/world_2/upgraded/archive_secret_stash.webp",
+                "sector9_vents_gantry" to "images/rooms/world_2/upgraded/vents_gantry.webp",
+                "sector9_gate_emitter_left" to "images/rooms/world_2/upgraded/gate_emitter_left.webp",
+                "sector9_gate_emitter_right" to "images/rooms/world_2/upgraded/gate_emitter_right.webp",
             )
             for ((room, art) in remainingRooms) {
                 compose.runOnIdle { services.sessionStore.setRoom(room) }
