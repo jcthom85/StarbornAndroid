@@ -147,4 +147,46 @@ class CrewOpeningInteractionTest {
         assertEquals(1, marks.size)
         assertEquals(2, marks.single().remainingTurns)
     }
+
+    @Test
+    fun openingPresentationSurfacesLogInspectAndAllyOnlyTargetCue() {
+        val engine = newEngine()
+        val proc = newProcessor(engine)
+        val start = twoTargetEncounter(engine, zekeTalents = setOf(Crew.OPENING))
+        val marked = proc.execute(start, CombatAction.SkillUse("zeke", "zeke_shatter_blow", listOf("target_a"))) { CombatReward() }
+
+        // Creation log entry present
+        assertTrue(
+            marked.log.filterIsInstance<CombatLogEntry.PassiveTriggered>()
+                .any { it.label == "Opening" && it.detail.contains("Zeke made an opening") }
+        )
+
+        // Target cue visible only for eligible ally (Nova) on marked target (target_a)
+        assertEquals(
+            "Zeke’s opening",
+            com.example.starborn.feature.combat.presentation.openingCueForTarget(marked, "nova", "target_a")
+        )
+        assertNull(
+            "Creator (Zeke) must not see an ally-only opening cue",
+            com.example.starborn.feature.combat.presentation.openingCueForTarget(marked, "zeke", "target_a")
+        )
+        assertNull(
+            "Unmarked target_b must not show opening cue",
+            com.example.starborn.feature.combat.presentation.openingCueForTarget(marked, "nova", "target_b")
+        )
+
+        // Inspect summary explains the opening without color or sound
+        val inspect = com.example.starborn.feature.combat.presentation.inspectOpeningSummary(marked, "target_a")
+        assertNotNull(inspect)
+        assertTrue(inspect!!.contains("Zeke made an opening"))
+
+        // Consuming emits plain-language confirmation and clears cues
+        val consumed = proc.execute(marked, CombatAction.BasicAttack("nova", "target_a")) { CombatReward() }
+        assertTrue(
+            consumed.log.filterIsInstance<CombatLogEntry.PassiveTriggered>()
+                .any { it.label == "Opening" && it.detail == "Nova used Zeke’s opening." }
+        )
+        assertNull(com.example.starborn.feature.combat.presentation.openingCueForTarget(consumed, "nova", "target_a"))
+        assertNull(com.example.starborn.feature.combat.presentation.inspectOpeningSummary(consumed, "target_a"))
+    }
 }

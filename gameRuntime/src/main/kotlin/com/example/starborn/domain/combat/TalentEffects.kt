@@ -6,6 +6,14 @@ import kotlin.math.roundToInt
 
 /** Executable talent contracts. HP bonuses never leak into independently resolved stability. */
 object TalentEffects {
+    /** Returns the sourceId of an active crew_opening mark if [attacker] is an eligible ally of the creator. */
+    fun activeOpeningSourceId(attacker: CombatantState, target: CombatantState): String? {
+        if (attacker.combatant.side != CombatSide.PLAYER) return null
+        return target.statusEffects.firstOrNull {
+            it.id == Crew.OPENING_STATUS && it.sourceId != null && it.sourceId != attacker.combatant.id
+        }?.sourceId
+    }
+
     fun hpMultiplier(attacker: CombatantState, target: CombatantState, skillId: String? = null, singleTargetSkill: Boolean = false): Double {
         val owned = attacker.combatant.talents
         val maxHp = target.combatant.stats.maxHp.toLong()
@@ -18,8 +26,7 @@ object TalentEffects {
         if (Crew.SCOPE in owned && skillId == "gh0st_headshot" && target.hp.toLong() * 4 >= maxHp * 3) bonus += .10
         if (Crew.EXECUTE in owned && singleTargetSkill && target.hp.toLong() * 10 <= maxHp * 3) bonus += .15
         if (Crew.COOL_HEAD in owned && skillId == "gh0st_headshot" && attacker.talentTriggers.getOrDefault(Crew.COOL_HEAD, 0) > 0) bonus += .15
-        if (attacker.combatant.side == CombatSide.PLAYER && target.statusEffects.any {
-                it.id == Crew.OPENING_STATUS && it.sourceId != null && it.sourceId != attacker.combatant.id }) bonus += .10
+        if (activeOpeningSourceId(attacker, target) != null) bonus += .10
         val accessoryBonus = AccessoryPassives.hpBonus(attacker, target)
         return 1.0 + (bonus.coerceAtMost(.25) + accessoryBonus).coerceAtMost(.35)
     }
@@ -124,6 +131,16 @@ object TalentEffects {
             if (action.skillId == "zeke_shatter_blow" && Crew.OPENING in owned && after.log.drop(before.log.size).any {
                     it is CombatLogEntry.StatusApplied && it.targetId == targetId && it.statusId == "weak" }) {
                 working = putStatus(working, targetId, Crew.OPENING_STATUS, 2, action.actorId)
+                val sourceName = actor.combatant.name
+                val targetName = target.combatant.name
+                working = working.copy(
+                    log = working.log + CombatLogEntry.PassiveTriggered(
+                        turn = working.round,
+                        actorId = action.actorId,
+                        label = "Opening",
+                        detail = "$sourceName made an opening on $targetName."
+                    )
+                )
             }
             if (action.skillId == "orion_prism_lance" && Crew.SAFE_EXPOSURE in owned && target.statusEffects.none { it.id == "weak" }) {
                 working = engine.applyStatus(working, targetId, "weak", if (Crew.STEADY_FIELD in owned) 2 else 1, sourceId = action.actorId)
@@ -142,8 +159,19 @@ object TalentEffects {
         damaged.map { it.targetId }.distinct().forEach { targetId ->
             val target = working.combatants[targetId] ?: return@forEach
             val mark = target.statusEffects.firstOrNull { it.id == Crew.OPENING_STATUS && it.sourceId != action.actorId }
-            if (mark != null && before.combatants[action.actorId]?.combatant?.side == CombatSide.PLAYER) {
-                working = working.copy(combatants = working.combatants + (targetId to target.copy(statusEffects = target.statusEffects - mark)))
+            val actingBefore = before.combatants[action.actorId]
+            if (mark != null && actingBefore?.combatant?.side == CombatSide.PLAYER) {
+                val sourceName = mark.sourceId?.let { working.combatants[it]?.combatant?.name } ?: "Ally"
+                val actorName = actingBefore.combatant.name
+                working = working.copy(
+                    combatants = working.combatants + (targetId to target.copy(statusEffects = target.statusEffects - mark)),
+                    log = working.log + CombatLogEntry.PassiveTriggered(
+                        turn = working.round,
+                        actorId = action.actorId,
+                        label = "Opening",
+                        detail = "$actorName used ${sourceName}’s opening."
+                    )
+                )
             }
         }
         var actor = working.combatants[action.actorId] ?: return working

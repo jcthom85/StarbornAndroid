@@ -54,3 +54,28 @@ fun resolveIncomingThreat(state: CombatState?): IncomingThreatUi? {
         extraThreatCount = (active.size - 1).coerceAtLeast(0)
     )
 }
+
+/**
+ * R02: Returns a plain-language target cue when [actorId] is an eligible ally who can cash in
+ * a crew_opening mark on [targetId], using the exact same eligibility rule as [TalentEffects].
+ */
+fun openingCueForTarget(state: CombatState?, actorId: String?, targetId: String?): String? {
+    if (state == null || actorId.isNullOrBlank() || targetId.isNullOrBlank()) return null
+    val actor = state.combatants[actorId] ?: return null
+    val target = state.combatants[targetId]?.takeIf { it.isAlive } ?: return null
+    val sourceId = com.example.starborn.domain.combat.TalentEffects.activeOpeningSourceId(actor, target) ?: return null
+    val sourceName = state.combatants[sourceId]?.combatant?.name ?: return null
+    return "${sourceName}’s opening"
+}
+
+/** R02: Plain-language Inspect summary for an active crew_opening mark on [targetId]. */
+fun inspectOpeningSummary(state: CombatState?, targetId: String?): String? {
+    if (state == null || targetId.isNullOrBlank()) return null
+    val target = state.combatants[targetId]?.takeIf { it.isAlive } ?: return null
+    val mark = target.statusEffects.firstOrNull {
+        it.id == com.example.starborn.domain.leveling.CrewBuildPrototype.OPENING_STATUS
+    } ?: return null
+    val sourceName = mark.sourceId?.let { state.combatants[it]?.combatant?.name } ?: "An ally"
+    val turns = if (mark.remainingTurns == 1) "1 turn" else "${mark.remainingTurns} turns"
+    return "$sourceName made an opening ($turns) — next ally hit deals bonus damage."
+}

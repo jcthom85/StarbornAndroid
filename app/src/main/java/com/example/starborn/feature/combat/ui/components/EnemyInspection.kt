@@ -108,6 +108,7 @@ fun EnemyInspectionSheet(
     enemyCount: Int = 1,
     onPreviousEnemy: (() -> Unit)? = null,
     onNextEnemy: (() -> Unit)? = null,
+    openingSummary: String? = null,
     modifier: Modifier = Modifier
 ) {
     val accent = themeColor(theme?.accent, Color(0xFF7BE4FF))
@@ -404,6 +405,22 @@ fun EnemyInspectionSheet(
                             }
 
                             HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
+
+                            if (!openingSummary.isNullOrBlank()) {
+                                Surface(
+                                    color = Color(0x287BE4FF),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, Color(0x777BE4FF)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = openingSummary,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = Color(0xFFD9F7FF),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                    )
+                                }
+                            }
 
                             if (effects.isEmpty()) {
                                 Text(

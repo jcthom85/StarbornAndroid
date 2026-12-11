@@ -1657,6 +1657,7 @@ fun CombatScreen(
                     highContrastMode = highContrastMode,
                     enemyIndex = currentEnemyIdx,
                     enemyCount = livingEnemies.size,
+                    openingSummary = com.example.starborn.feature.combat.presentation.inspectOpeningSummary(state, focusEnemyCombatantId),
                     onPreviousEnemy = if (livingEnemies.size > 1) {
                         {
                             val prevIdx = if (currentEnemyIdx <= 0) livingEnemies.lastIndex else currentEnemyIdx - 1
