@@ -339,6 +339,7 @@
   {
     "id": "jed_w1_mq01_workshop_brief_1",
     "speaker": "Jed",
+    "voice": "sfx_tinkering_wrench",
     "text": "[Jed taps the bench twice with his wrench. Nova cuts the power; he passes her the lamp.]",
     "condition": "quest_active:w1_mq01,milestone:ms_w1_mq01_jed_talked,milestone_not_set:ms_w1_mq01_workshop_briefed",
     "next": "jed_w1_mq01_workshop_lamp"
@@ -4758,6 +4759,7 @@
   {
     "id": "w6_mq29_refuse_jed_revision_line_1",
     "speaker": "Jed",
+    "voice": "sfx_tinkering_wrench",
     "text": "[A wrench taps twice against the bench.] Hold the light a little higher, kid. There. Knew you’d get it.",
     "next": "w6_mq29_refuse_jed_revision_line_2",
     "scripted_only": true
