@@ -3859,6 +3859,8 @@
     "id": "w2_stasis_1",
     "speaker": "Stasis Console",
     "portrait": "images/npcs/lab_terminal.webp",
+    "choice_style": "puzzle",
+    "choice_heading": "Pressure ring",
     "text": "Pressure ring: the load is bearing down on the inner shell. Where do you send it?",
     "options": [
       {
@@ -3893,6 +3895,8 @@
     "id": "w2_stasis_2",
     "speaker": "Stasis Console",
     "portrait": "images/npcs/lab_terminal.webp",
+    "choice_style": "puzzle",
+    "choice_heading": "Memory ring",
     "text": "Memory ring: the separate carrier bands are holding. How should they connect?",
     "options": [
       {
@@ -3927,6 +3931,8 @@
     "id": "w2_stasis_3",
     "speaker": "Stasis Console",
     "portrait": "images/npcs/lab_terminal.webp",
+    "choice_style": "puzzle",
+    "choice_heading": "Return ring",
     "text": "Return ring: coolant is stable and the load is coming down. Once the bypass settles, open the return path.",
     "options": [
       {

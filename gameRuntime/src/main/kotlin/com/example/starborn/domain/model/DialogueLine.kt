@@ -17,7 +17,11 @@ data class DialogueLine(
     @Json(name = "voice")
     val voiceCue: String? = null,
     @Json(name = "music")
-    val musicCue: String? = null
+    val musicCue: String? = null,
+    @Json(name = "choice_style")
+    val choiceStyle: String? = null,
+    @Json(name = "choice_heading")
+    val choiceHeading: String? = null
 )
 
 data class DialogueOption(

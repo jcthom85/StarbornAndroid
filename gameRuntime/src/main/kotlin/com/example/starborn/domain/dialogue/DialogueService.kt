@@ -62,18 +62,44 @@ class DialogueSession(
         const val RESPONSE_EXIT_ID = "__response_leave"
         private val REWARD_TRIGGER_TOKENS = listOf("give_item:", "start_quest:", "complete_quest:", "advance_quest_stage:")
         private val PET_SPEAKERS = setOf("oliver", "penny", "meeko", "charlie")
+        private val PUZZLE_HEADINGS_BY_LINE_ID = mapOf(
+            "w2_stasis_1" to "Pressure ring",
+            "w2_stasis_2" to "Memory ring",
+            "w2_stasis_3" to "Return ring"
+        )
     }
     private var currentId: String? = start.id
     private val visitedLineIds = mutableSetOf<String>()
-    private val chosenOptionIds = mutableSetOf<String>()
+    private val chosenOptions = mutableSetOf<Pair<String, String>>()
     private var currentLineRevisited: Boolean = false
 
     fun current(): DialogueLine? = currentId?.let { dialogueById[it] }
 
     fun isCurrentLineRevisited(): Boolean = currentLineRevisited
 
+    fun isPuzzleChoice(): Boolean {
+        val line = current() ?: return false
+        if (line.choiceStyle.equals("puzzle", ignoreCase = true)) return true
+        if (line.id in PUZZLE_HEADINGS_BY_LINE_ID) return true
+        val opts = line.options ?: return false
+        return opts.any { opt ->
+            val targetId = opt.next
+            opt.id.equals("wrong", ignoreCase = true) ||
+                opt.id.equals("correct", ignoreCase = true) ||
+                (targetId != null && targetId.endsWith("_retry") && dialogueById[targetId]?.next == line.id)
+        }
+    }
+
+    fun choiceHeading(): String? {
+        val line = current() ?: return null
+        line.choiceHeading?.takeIf { it.isNotBlank() }?.let { return it }
+        PUZZLE_HEADINGS_BY_LINE_ID[line.id]?.let { return it }
+        return if (isPuzzleChoice()) "Choose a setting" else null
+    }
+
     fun isTopicHub(): Boolean {
         val line = current() ?: return false
+        if (isPuzzleChoice()) return false
         if (line.id.endsWith("_default_talk")) return true
         val opts = line.options ?: return false
         return opts.any { opt ->
@@ -89,7 +115,11 @@ class DialogueSession(
                     option.text.contains("step away", true) || option.text.contains("never mind", true) ||
                     option.text.contains("busy", true) || option.text.contains("back to it", true)))
 
-    fun isOptionVisited(optionId: String): Boolean = optionId in chosenOptionIds
+    fun isOptionVisited(optionId: String): Boolean {
+        val lineId = currentId ?: return false
+        if (isPuzzleChoice()) return false
+        return (lineId to optionId) in chosenOptions
+    }
 
     fun hasFavorOrReward(option: DialogueOption): Boolean {
         val line = current() ?: return false
@@ -142,8 +172,11 @@ class DialogueSession(
             currentLineRevisited = false
             return null
         }
-        currentLine?.id?.let { visitedLineIds.add(it) }
-        chosenOptionIds.add(choice.id)
+        val originatingLineId = currentLine?.id
+        if (originatingLineId != null) {
+            visitedLineIds.add(originatingLineId)
+            chosenOptions.add(originatingLineId to choice.id)
+        }
         currentLine?.trigger?.let { triggerHandler.handleTrigger(it) }
         choice.trigger?.let { triggerHandler.handleTrigger(it) }
         val nextLine = resolveNext(choice.next)

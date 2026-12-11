@@ -1749,6 +1749,8 @@ class ExplorationController(
             voiceCue = line.voiceCue,
             canDismiss = session?.choices()?.isNotEmpty() == true,
             isTopicHub = session?.isTopicHub() == true,
+            isPuzzleChoice = session?.isPuzzleChoice() == true,
+            choiceHeading = session?.choiceHeading(),
             skipTypewriter = session?.isCurrentLineRevisited() == true,
             displaySpeaker = if (line.speaker.equals("Orion", true) &&
                 !orionIdentityKnown(sessionStore.state.value)) "???" else null

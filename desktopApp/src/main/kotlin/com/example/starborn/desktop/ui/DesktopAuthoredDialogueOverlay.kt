@@ -286,7 +286,10 @@ fun DesktopAuthoredDialogueOverlay(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "Responses",
+                            text = dialogue.choiceHeading
+                                ?: if (dialogue.isTopicHub) "Conversation topics"
+                                else if (dialogue.isPuzzleChoice) "Choose a setting"
+                                else "Responses",
                             style = MaterialTheme.typography.labelSmall,
                             color = accentColor.copy(alpha = 0.8f)
                         )

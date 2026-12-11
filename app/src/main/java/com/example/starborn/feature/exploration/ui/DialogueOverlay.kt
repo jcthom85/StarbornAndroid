@@ -348,8 +348,15 @@ fun DialogueOverlay(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            val choiceSectionHeading = remember(dialogue.choiceHeading, dialogue.isTopicHub, dialogue.isPuzzleChoice) {
+                                val raw = dialogue.choiceHeading
+                                    ?: if (dialogue.isTopicHub) "Conversation topics"
+                                    else if (dialogue.isPuzzleChoice) "Choose a setting"
+                                    else "Choose a response"
+                                raw.uppercase(Locale.getDefault())
+                            }
                             Text(
-                                text = if (dialogue.isTopicHub) "CONVERSATION TOPICS" else "CHOOSE A RESPONSE",
+                                text = choiceSectionHeading,
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.0.sp

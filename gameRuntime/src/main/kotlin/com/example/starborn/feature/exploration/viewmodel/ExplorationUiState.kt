@@ -329,6 +329,8 @@ data class DialogueUi(
     val displaySpeaker: String? = null,
     val canDismiss: Boolean = false,
     val isTopicHub: Boolean = false,
+    val isPuzzleChoice: Boolean = false,
+    val choiceHeading: String? = null,
     val skipTypewriter: Boolean = false
 )
 
