@@ -1081,11 +1081,88 @@ fun ExplorationScreen(
                     contentScale = ContentScale.Crop
                 )
             }
+            var backdropSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+            var lastTappedHotspotId by remember { mutableStateOf<String?>(null) }
+            var lastHotspotActivationMs by remember { mutableStateOf(0L) }
+            val minHotspotTouchPx = with(LocalDensity.current) { 48.dp.toPx() }
+            val resolvedHotspots = remember(
+                uiState.currentRoom?.id,
+                resolvedBackgroundPath,
+                roomSetpiece != null,
+                uiState.actions,
+                backdropSize,
+                minHotspotTouchPx
+            ) {
+                if (backdropSize.width <= 0 || backdropSize.height <= 0) emptyList()
+                else com.example.starborn.feature.exploration.presentation.RoomTouchHotspots
+                    .forRoom(uiState.currentRoom?.id, resolvedBackgroundPath, roomSetpiece != null)
+                    .mapNotNull { hotspot ->
+                        val rect = com.example.starborn.feature.exploration.presentation.RoomTouchHotspots.projectToView(
+                            bounds = hotspot.bounds,
+                            artWidth = hotspot.artWidth,
+                            artHeight = hotspot.artHeight,
+                            viewWidth = backdropSize.width.toFloat(),
+                            viewHeight = backdropSize.height.toFloat(),
+                            minTouchSizePx = minHotspotTouchPx
+                        ) ?: return@mapNotNull null
+                        ResolvedRoomHotspot(
+                            hotspot = hotspot,
+                            rect = rect,
+                            action = com.example.starborn.feature.exploration.presentation.RoomTouchHotspots.resolveAction(hotspot, uiState.actions)
+                        )
+                    }
+            }
+            val hotspotTapModifier = Modifier.pointerInput(
+                resolvedHotspots,
+                blockingOverlayActive,
+                roomTransitionInProgress,
+                roomSetpiece != null
+            ) {
+                if (blockingOverlayActive || roomTransitionInProgress || roomSetpiece != null) return@pointerInput
+                detectTapGestures(
+                    onTap = { offset ->
+                        val hit = resolvedHotspots.firstOrNull { entry ->
+                            entry.hotspot.interactionKind == com.example.starborn.feature.exploration.presentation.HotspotInteractionKind.TAP &&
+                                entry.action != null &&
+                                entry.rect.contains(offset.x, offset.y)
+                        } ?: return@detectTapGestures
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        if (now - lastHotspotActivationMs < 350L) return@detectTapGestures
+                        lastHotspotActivationMs = now
+                        lastTappedHotspotId = hit.hotspot.id
+                        Haptics.lockIn(context, enabledOverride = !uiState.settings.disableHaptics)
+                        viewModel.inspectRoomAction(hit.action!!)
+                    }
+                )
+            }
             Box(
                 modifier = Modifier
                     .matchParentSize()
+                    .onSizeChanged { backdropSize = it }
                     .then(swipeGestureModifier)
+                    .then(hotspotTapModifier)
             )
+            if (resolvedHotspots.isNotEmpty() && !blockingOverlayActive && !roomTransitionInProgress) {
+                RoomTouchHotspotOverlay(
+                    hotspots = resolvedHotspots,
+                    lastTappedHotspotId = lastTappedHotspotId,
+                    onPullLeverActivated = { action ->
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        if (now - lastHotspotActivationMs >= 350L) {
+                            lastHotspotActivationMs = now
+                            Haptics.lockIn(context, enabledOverride = !uiState.settings.disableHaptics)
+                            viewModel.inspectRoomAction(action)
+                        }
+                    },
+                    disableFlashes = effectiveDisableFlashes,
+                    reducedMotion = effectiveDisableScreenshake,
+                    showDebugOverlay = false,
+                    resolvedArtPath = resolvedBackgroundPath,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .zIndex(if (roomSetpiece != null) 4f else 1.5f)
+                )
+            }
 
         val currentRoom = uiState.currentRoom
         val isWeatherLab = currentRoom?.id == "weather_lab"
