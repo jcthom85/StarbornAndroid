@@ -12031,6 +12031,14 @@
     "title": "Jed's Echo Bench",
     "background_image": "images/rooms/world_6/source_echo_workbench.webp",
     "description": "Jed's old workbench sits under shelter plastic and mine dust. A Jed echo waits beside it. The tools are wrong for this place, but the care in their arrangement is exact. A crystalline arcade console glows beside the bench.",
+    "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_w1_mq01_netting_checked"
+        ],
+        "description": "Jed's old workbench sits under shelter plastic and mine dust. A Jed echo waits beside it. A metal bird rests by the lamp, both wings filed to mirror symmetry—missing the uneven notch where his hand slipped. A crystalline arcade console glows beside the bench."
+      }
+    ],
     "npcs": [],
     "items": [],
     "enemies": [],
