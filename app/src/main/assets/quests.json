@@ -2732,7 +2732,7 @@
         "tasks": [
           {
             "id": "climb_stair",
-            "text": "At Memory Stair, reject Jed's door, cargo pod wreckage and Foundry catwalk, then climb the memory stair."
+            "text": "At Memory Stair, face Jed's door, cargo pod wreckage and Foundry catwalk, then climb the memory stair."
           },
           {
             "id": "defeat_shadow_wave",
