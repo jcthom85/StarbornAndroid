@@ -11,6 +11,8 @@ class DesktopPackagedAssetsTest {
             assertTrue("Packaged asset missing: $path", assets.exists(path))
             assets.open(path).use { assertTrue(it != null && it.read() >= 0) }
         }
+        val upgradedDesktopRoom = "images/desktop/rooms/world_2/upgraded/crash_site.webp"
+        assets.open(upgradedDesktopRoom).use { assertTrue(it != null && it.read() >= 0) }
         assertTrue(assets.list("images/rooms/world_1").isNotEmpty())
         assertNull(assets.open("../rooms.json"))
     }

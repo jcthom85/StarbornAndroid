@@ -142,6 +142,7 @@ compose.desktop {
 val stageGameAssets = tasks.register<Sync>("stageGameAssets") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(rootProject.file("app/src/main/assets")) { into("assets") }
+    from(layout.projectDirectory.dir("src/main/gameAssets")) { into("assets") }
     from(rootProject.file("world_assets/src/main/assets")) { into("assets") }
     from(rootProject.file("app/src/main/res")) { into("assets") }
     into(layout.buildDirectory.dir("game-assets"))
