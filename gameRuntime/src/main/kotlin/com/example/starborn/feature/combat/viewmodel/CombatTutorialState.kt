@@ -29,7 +29,8 @@ data class CombatTutorialState(
     val step: CombatTutorialStep,
     val targetId: String,
     val paused: Boolean = true,
-    val tutorialType: CombatTutorialType = CombatTutorialType.LOADER_WEAKNESS
+    val tutorialType: CombatTutorialType = CombatTutorialType.LOADER_WEAKNESS,
+    val loaderInspected: Boolean = false
 ) {
     val showsModal: Boolean
         get() = step == CombatTutorialStep.BRIEF ||

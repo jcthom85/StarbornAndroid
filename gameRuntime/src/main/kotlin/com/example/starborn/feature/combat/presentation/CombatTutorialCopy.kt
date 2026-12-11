@@ -17,8 +17,10 @@ object CombatTutorialCopy {
         val isLoader = tutorial.tutorialType == CombatTutorialType.LOADER_WEAKNESS
         return when (tutorial.step) {
             CombatTutorialStep.BRIEF ->
-            if (isLoader)
-                "Start with a basic Attack to build Momentum, then use Arc Tether to exploit the Faulted Loader's Shock weakness and break its Stability."
+            if (isLoader && tutorial.loaderInspected)
+                "Diagnostic strip logged: the loader’s exposed relay is vulnerable to Shock. Attack builds Momentum; spend it on an ability to hit harder. All commands are open."
+            else if (isLoader)
+                "Attack builds Momentum. Spend it on an ability to hit harder. Try Attack first, then Arc Tether against the loader’s exposed Shock relay."
             else
                 "That trainer eats direct hits. First, test the shield, then break its guard with Hydraulic Kick."
             CombatTutorialStep.SELECT_NOVA_ATTACK -> "Tap Nova when her action is ready."

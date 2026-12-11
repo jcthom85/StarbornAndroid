@@ -1930,7 +1930,11 @@ class CombatController(
                         entry.sourceId == COMBAT_TUTORIAL_PLAYER_ID &&
                         entry.targetId == tutorial.targetId
                     ) {
-                        scheduleTutorialExplanation(tutorial, CombatTutorialStep.SUCCESS, effectDelayMs)
+                        if (targetDefeated && tutorial.tutorialType == CombatTutorialType.LOADER_WEAKNESS) {
+                            tutorialTracker.completeCombatTutorial()
+                        } else {
+                            scheduleTutorialExplanation(tutorial, CombatTutorialStep.SUCCESS, effectDelayMs)
+                        }
                     }
                     emitImpact(
                         entry = entry,

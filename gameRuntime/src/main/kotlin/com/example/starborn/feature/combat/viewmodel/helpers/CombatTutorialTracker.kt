@@ -33,8 +33,12 @@ class CombatTutorialTracker(
         val current = getCombatTutorial() ?: return
         when (current.step) {
             CombatTutorialStep.BRIEF -> {
-                primeTutorialTurn()
-                setCombatTutorialStep(CombatTutorialStep.SELECT_NOVA_ATTACK)
+                if (current.tutorialType == CombatTutorialType.LOADER_WEAKNESS && current.loaderInspected) {
+                    completeCombatTutorial()
+                } else {
+                    primeTutorialTurn()
+                    setCombatTutorialStep(CombatTutorialStep.SELECT_NOVA_ATTACK)
+                }
             }
             CombatTutorialStep.BLOCKED_EXPLANATION -> {
                 primeTutorialTurn()
@@ -73,11 +77,13 @@ class CombatTutorialTracker(
         val isLoader = currentRoomId.equals("workshop_yard", ignoreCase = true)
 
         if (isLoader) {
+            val inspected = "ms_w1_mq01_loader_inspected" in sessionStore.state.value.completedMilestones
             setCombatTutorial(
                 CombatTutorialState(
                     step = CombatTutorialStep.BRIEF,
                     targetId = targetId,
-                    tutorialType = CombatTutorialType.LOADER_WEAKNESS
+                    tutorialType = CombatTutorialType.LOADER_WEAKNESS,
+                    loaderInspected = inspected
                 )
             )
             sessionStore.markTutorialSeen(COMBAT_LOADER_TUTORIAL_ID)
