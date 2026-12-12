@@ -19,11 +19,11 @@
           },
           {
             "id": "inspect_safety_fault",
-            "text": "Inspect the door control panel and open the door."
+            "text": "Inspect the door control panel."
           },
           {
             "id": "leave_sleeping_level",
-            "text": "Find your way out of the Pit sleeping level."
+            "text": "Reach the Lift Shaft."
           }
         ]
       },
@@ -2719,8 +2719,8 @@
   {
     "id": "w6_mq29",
     "title": "The Spire of Thought",
-    "summary": "Refuse Vale’s altered memories and reach the Center with the crew.",
-    "description": "Ascend the Memory Stair, reject Vale's altered memories, and break the defenses guarding the Center.",
+    "summary": "Find a way through Vale’s altered memories and reach the Center with the crew.",
+    "description": "Explore the memories on the stair and break through the defenses guarding the Center.",
     "flavor": "The universe keeps every version you almost became.",
     "giver": "Nova",
     "hub_id": "hub_12_singularity",

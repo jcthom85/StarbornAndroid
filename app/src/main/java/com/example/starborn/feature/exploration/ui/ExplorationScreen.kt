@@ -8336,7 +8336,7 @@ fun StarterKitCardBanner(
     val accentColor = Color(0xFF7BE8FF)
     val shape = RoundedCornerShape(22.dp)
     val materialsLine = remember(kit.materials) {
-        kit.materials.joinToString(" · ") { "${it.name} ×${it.quantity}" }
+        kit.materials.joinToString(" · ") { "${it.name}\u00A0×${it.quantity}" }
     }
     Surface(
         modifier = modifier
@@ -8352,6 +8352,7 @@ fun StarterKitCardBanner(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 18.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {

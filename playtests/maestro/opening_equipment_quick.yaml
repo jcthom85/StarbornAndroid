@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+---
+- runFlow: _shared/receive_starter_kit.yaml
+- tapOn:
+    id: starter-kit-wear
+- assertNotVisible:
+    id: starter-kit-card
+- assertNotVisible:
+    id: item-granted-continue
+- assertVisible: "Jed's Bunk"
+- tapOn: "MENU"
+- assertVisible: "Mining Pistol"
+- assertVisible: "Flux Liner"
+- takeScreenshot: opening-equipment-quick

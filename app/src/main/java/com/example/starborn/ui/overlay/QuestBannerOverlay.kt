@@ -345,10 +345,12 @@ private fun QuestBannerCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 if ((banner.type == QuestBannerType.PROGRESS || banner.type == QuestBannerType.NEW) && banner.objectives.isNotEmpty()) {
-                    banner.objectives.forEach { objective ->
+                    val next = banner.objectives.firstOrNull { it.role == QuestObjectiveRole.NEXT }
+                    val visibleObjectives = next?.let { listOf(it) } ?: banner.objectives
+                    visibleObjectives.forEach { objective ->
                         BannerObjectiveRow(objective, accent, checkProgress, showPulse)
                     }
-                    if (banner.remainingObjectiveCount > 0) {
+                    if (next == null && banner.remainingObjectiveCount > 0) {
                         Text(
                             text = "+${banner.remainingObjectiveCount} more objectives",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -405,7 +407,7 @@ private fun BannerObjectiveRow(
                 color = Color.White.copy(alpha = if (objective.completed) 0.74f else 0.96f),
                 fontWeight = if (objective.completed) FontWeight.Medium else FontWeight.SemiBold,
             ),
-            maxLines = 1,
+            maxLines = if (objective.role == QuestObjectiveRole.NEXT) 3 else 1,
             overflow = TextOverflow.Ellipsis
         )
     }

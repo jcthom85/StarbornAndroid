@@ -1,12 +1,15 @@
 appId: ${APP_ID}
 ---
 - runFlow: _shared/receive_starter_kit.yaml
-- tapOn: "Later"
-- assertNotVisible: "Show me how to equip"
+- tapOn:
+    id: starter-kit-later
+- assertNotVisible:
+    id: starter-kit-card
 - assertVisible: "Jed's Bunk"
 - tapOn: "Travel east"
 - assertVisible: "Lift Shaft"
 - assertVisible:
     id: travel-south
-- assertNotVisible: "Show me how to equip"
+- assertNotVisible:
+    id: starter-kit-card
 - takeScreenshot: opening-equipment-deferred

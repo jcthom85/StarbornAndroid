@@ -116,6 +116,12 @@ fun SkillsDialog(
 
     val drawerBody: @Composable ColumnScope.() -> Unit = {
         val activeDetail = detailSkill
+        if (inlineDrawer && incomingThreat != null) {
+            IncomingThreatStrip(
+                threat = incomingThreat,
+                onInspect = onInspectThreat?.let { handler -> { handler(incomingThreat.sourceId) } }
+            )
+        }
         if (inlineDrawer && activeDetail != null) {
             InlineAbilityDetailsBody(
                 skill = activeDetail,
@@ -132,12 +138,6 @@ fun SkillsDialog(
                 onBack = { detailSkill = null }
             )
         } else {
-            if (inlineDrawer && incomingThreat != null) {
-                IncomingThreatStrip(
-                    threat = incomingThreat,
-                    onInspect = onInspectThreat?.let { handler -> { handler(incomingThreat.sourceId) } }
-                )
-            }
             if (useCompactRows) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -676,15 +676,20 @@ private fun OverchargeStrip(
 }
 
 @Composable
-private fun IncomingThreatStrip(
+internal fun IncomingThreatStrip(
     threat: IncomingThreatUi,
-    onInspect: (() -> Unit)?
+    onInspect: (() -> Unit)? = null,
+    showAction: Boolean = false
 ) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {
-                contentDescription = "Incoming danger: ${threat.compactLine()}"
+                contentDescription = if (threat.targetSummary.isNullOrBlank()) {
+                    "Incoming danger: ${threat.compactLine()}"
+                } else {
+                    "Incoming danger: ${threat.compactLine()}. ${threat.actionLabel}"
+                }
             },
         shape = RoundedCornerShape(10.dp),
         color = Color(0x33FF6B5B),
@@ -698,11 +703,13 @@ private fun IncomingThreatStrip(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = threat.compactLine(),
+                text = if (showAction && !threat.targetSummary.isNullOrBlank()) {
+                    "${threat.compactLine()}\n${threat.actionLabel}"
+                } else {
+                    threat.compactLine()
+                },
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 color = Color(0xFFFFD6D1),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
             if (onInspect != null) {

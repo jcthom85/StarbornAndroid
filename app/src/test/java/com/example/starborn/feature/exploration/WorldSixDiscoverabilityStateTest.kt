@@ -97,12 +97,14 @@ class WorldSixDiscoverabilityStateTest {
                     for (completed in listOf(false, true)) {
                         cases++
                         val seed = GameSessionStore().apply {
+                            setRoom(room.id)
                             milestones.forEach(::setMilestone)
                             if (completed) event.conditions.orEmpty().filter { it.type == "quest_not_completed" }
                                 .forEach { completeQuest(requireNotNull(it.questId)) }
                         }.state.value
                         val store = GameSessionStore().apply { restore(seed.migrateOpeningNarrativeState()) }
                         val expected = event.conditions.orEmpty().all { c -> when (c.type) {
+                            "in_room" -> c.roomId == room.id
                             "milestone_set" -> c.milestone in milestones
                             "milestone_not_set" -> c.milestone !in milestones
                             "quest_not_completed" -> !completed
@@ -117,14 +119,14 @@ class WorldSixDiscoverabilityStateTest {
                             assertTrue(prose.contains(action["name"] as String, true))
                             store.restore(store.state.value.migrateOpeningNarrativeState())
                             manager.handleTrigger("player_action", EventPayload.Action(name))
-                            val repeatable = name in setOf("w6_replay_epilogue", "source_board_astra")
+                            val repeatable = name in setOf("w6_replay_epilogue", "w6_listen_homecoming", "source_board_astra")
                             assertEquals("Replay $name", if (repeatable) 2 else 1, executions)
                         }
                     }
                 }
             }
         }
-        assertEquals(58, cases)
+        assertEquals(72, cases)
         val inspectIds = setOf("source_zeke_nightmare_node_scale_01", "source_orion_nightmare_node_scale_01",
             "source_spire_thought_node_scale_01", "source_new_world_node_scale_01", "source_new_world_node_scale_03")
         rooms.filter { it.id in inspectIds }.forEach { room ->

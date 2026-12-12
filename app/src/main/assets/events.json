@@ -13282,7 +13282,9 @@
       },
       {
         "type": "give_reward",
-        "presentation": "starter_kit",
+        "reward": {
+          "presentation": "starter_kit"
+        },
         "items": [
           {
             "item_id": "mining_pistol",

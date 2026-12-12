@@ -1,5 +1,8 @@
 package com.example.starborn.domain.event
 
+import com.example.starborn.core.MoshiProvider
+import com.example.starborn.core.platform.DesktopAssetProvider
+import com.example.starborn.data.assets.AssetJsonReader
 import com.example.starborn.domain.model.EventAction
 import com.example.starborn.domain.model.EventCondition
 import com.example.starborn.domain.model.EventReward
@@ -11,6 +14,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EventManagerTest {
+
+    @Test
+    fun authoredStarterKitDeliversOneStructuredRewardEvenOnRepeatedDispatch() {
+        val reader = AssetJsonReader(DesktopAssetProvider(), MoshiProvider.instance)
+        val events = reader.readList<GameEvent>("events.json")
+        val received = mutableListOf<EventReward>()
+        val manager = EventManager(events, GameSessionStore(), EventHooks(onReward = { received.add(it) }))
+        repeat(2) {
+            manager.handleTrigger("player_action", EventPayload.Action("w1_mq01_receive_starter_kit"))
+        }
+        val kit = received.single()
+        assertEquals("starter_kit", kit.presentation)
+        assertEquals(5, kit.items.size)
+        assertEquals(
+            mapOf("mining_pistol" to 1, "nova_flux_liner" to 1, "cryo_inductor" to 1,
+                "scrap_metal" to 2, "ration_pack" to 1),
+            kit.items.associate { it.itemId to it.quantity }
+        )
+    }
 
     @Test
     fun repeatedRecruitmentDoesNotAnnounceOrModifyAnExistingPartyMember() {

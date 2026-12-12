@@ -61,6 +61,15 @@ object RoomTouchHotspots {
             label = "Toggle bunk light",
             hint = "Tap to toggle bunk light"
         ),
+        RoomTouchHotspot(
+            id = "pit_nova_bunk_netting",
+            roomId = "pit_nova_bunk",
+            artPathSuffix = "world_1/upgraded/pit_nova_bunk.webp",
+            actionName = "cargo netting",
+            actionEvent = "w1_mq01_check_netting",
+            bounds = NormalizedRect(left = 0.065f, top = 0.60f, right = 0.20f, bottom = 0.77f),
+            label = "Inspect cargo netting"
+        ),
         // T01: Pod Row sleeping pods (left and right stacks resolve to one action)
         RoomTouchHotspot(
             id = "pit_L2_corridor_pods_left",

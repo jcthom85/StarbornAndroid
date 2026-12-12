@@ -5,6 +5,7 @@ import com.example.starborn.core.platform.DesktopAssetProvider
 import com.example.starborn.data.assets.AssetJsonReader
 import com.example.starborn.domain.model.GameEvent
 import com.example.starborn.domain.model.Room
+import com.example.starborn.feature.exploration.presentation.resolveRoomDescription
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -38,5 +39,8 @@ class JedCarvingDiscoveryTest {
         assertTrue(callback.description.orEmpty().contains("Jed echo"))
         assertTrue(callback.description.orEmpty().contains("crystalline arcade console"))
         assertEquals(2, workbench.actions.size)
+        assertEquals(workbench.description, resolveRoomDescription(workbench, emptyMap(), emptySet(), false))
+        val seen = setOf("ms_w1_mq01_netting_checked")
+        assertEquals(callback.description, resolveRoomDescription(workbench, emptyMap(), seen, false))
     }
 }

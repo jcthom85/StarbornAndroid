@@ -25,11 +25,13 @@ appId: ${APP_ID}
     visible: "Nova's Bunk"
     timeout: 10000
 - extendedWaitUntil:
-    visible: "netting"
+    visible:
+      id: "room-action-cargo netting"
     timeout: 10000
-- tapOn: "netting"
+- tapOn:
+    id: "room-action-cargo netting"
 - extendedWaitUntil:
-    visible: "The cargo netting holds.*"
+    visible: "The cargo netting holds.*uneven notch.*"
     timeout: 10000
 - tapOn: ".*The cargo netting holds.*"
 - tapOn: "door control panel"

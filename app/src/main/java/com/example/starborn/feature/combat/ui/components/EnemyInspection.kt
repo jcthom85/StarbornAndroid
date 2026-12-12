@@ -1,5 +1,8 @@
 package com.example.starborn.feature.combat.ui.components
 
+import com.example.starborn.feature.combat.presentation.IncomingThreatUi
+import com.example.starborn.ui.dialogs.IncomingThreatStrip
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -109,6 +112,7 @@ fun EnemyInspectionSheet(
     onPreviousEnemy: (() -> Unit)? = null,
     onNextEnemy: (() -> Unit)? = null,
     openingSummary: String? = null,
+    incomingThreat: IncomingThreatUi? = null,
     modifier: Modifier = Modifier
 ) {
     val accent = themeColor(theme?.accent, Color(0xFF7BE4FF))
@@ -171,6 +175,9 @@ fun EnemyInspectionSheet(
                         .padding(start = 14.dp, top = 16.dp, end = 14.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    if (incomingThreat != null) {
+                        IncomingThreatStrip(incomingThreat, showAction = true)
+                    }
                     // Header: unit thumbnail, classification eyebrow + name, and target cycling.
                     Row(
                         modifier = Modifier.fillMaxWidth(),

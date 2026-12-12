@@ -199,12 +199,17 @@ fun PartyRoster(
                                 animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
                                 label = "party_active_scale_${member.id}"
                             )
+                            val statuses = memberState?.statusEffects.orEmpty()
+                            val buffs = memberState?.buffs.orEmpty()
+                            val hasEffects = statuses.isNotEmpty() || buffs.isNotEmpty()
                             Box(
                                 modifier = interactiveModifier
                             ) {
                                 CrewMemberContent(
                                     compact = compact,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+                                    modifier = Modifier
+                                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                                        .padding(bottom = if (compact && hasEffects) 22.dp else 0.dp)
                                 ) {
                                     Box(
                                         modifier = Modifier.size(portraitFrameSize),
@@ -367,22 +372,14 @@ fun PartyRoster(
                                             .padding(top = 2.dp)
                                     )
                                 }
-                                val statuses = memberState?.statusEffects.orEmpty()
-                                val buffs = memberState?.buffs.orEmpty()
-                                if (statuses.isNotEmpty() || buffs.isNotEmpty()) {
+                                if (hasEffects) {
                                     Box(
                                         modifier = Modifier
-                                            .matchParentSize()
-                                            .zIndex(0.5f),
-                                        contentAlignment = Alignment.TopCenter
+                                            .align(if (compact) Alignment.BottomCenter else Alignment.TopCenter)
+                                            .padding(top = if (compact) 0.dp else 6.dp)
+                                            .zIndex(0.5f)
                                     ) {
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                                            modifier = Modifier.padding(top = 6.dp)
-                                        ) {
-                                            StatusBadges(statuses = statuses, buffs = buffs)
-                                        }
+                                        StatusBadges(statuses = statuses, buffs = buffs)
                                     }
                                 }
                                 CombatFxOverlay(
@@ -424,11 +421,12 @@ fun PartyRoster(
 @Composable
 private fun CrewMemberContent(compact: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
     Layout(content = content, modifier = modifier) { children, constraints ->
-        val items = children.map { it.measure(Constraints(maxWidth = constraints.maxWidth)) }
         val gap = 4.dp.roundToPx()
+        val fullWidth = Constraints(maxWidth = constraints.maxWidth)
         if (compact) {
-            val portrait = items.first()
-            val vitals = items.drop(1)
+            val portrait = children.first().measure(fullWidth)
+            val vitalsWidth = (constraints.maxWidth - portrait.width - gap * 2).coerceAtLeast(0)
+            val vitals = children.drop(1).map { it.measure(Constraints(maxWidth = vitalsWidth)) }
             val vitalsHeight = vitals.sumOf { it.height } + gap * (vitals.size - 1)
             val height = maxOf(portrait.height, vitalsHeight)
             layout(constraints.maxWidth, height) {
@@ -440,6 +438,7 @@ private fun CrewMemberContent(compact: Boolean, modifier: Modifier, content: @Co
                 }
             }
         } else {
+            val items = children.map { it.measure(fullWidth) }
             layout(constraints.maxWidth, items.sumOf { it.height } + gap * (items.size - 1)) {
                 var y = 0
                 items.forEach { item ->

@@ -1,5 +1,6 @@
 package com.example.starborn.data.assets
 
+import com.example.starborn.domain.audio.AudioCatalog
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -112,13 +113,12 @@ class IntroCinematicAssetIntegrityTest {
             "Suno Sector 9 looping WAV must exist in world_assets",
             sunoLoopWav.isFile && sunoLoopWav.length() > 1_000_000L
         )
-        val catalogJson = File("src/main/assets/audio_catalog.json").readText()
-        assertTrue(
-            "Primary Sector 9 score must be registered as looping in audio_catalog.json",
-            catalogJson.contains("\"id\": \"music_intro_sector9_loop\"") &&
-                catalogJson.contains("\"loop_start_ms\": 38250") &&
-                catalogJson.contains("\"loop_end_ms\": 70765")
-        )
+        val catalog = requireNotNull(moshi.adapter(AudioCatalog::class.java)
+            .fromJson(File("src/main/assets/audio_catalog.json").readText()))
+        val score = requireNotNull(catalog.track("music_intro_sector9_loop"))
+        assertTrue("Sector 9 should loop the full track", score.loop)
+        assertEquals(null, score.loopStartMs)
+        assertEquals(null, score.loopEndMs)
         val closingFadeOut = titleCard.fadeOutSeconds ?: 0.0
         assertTrue(
             "The closing title card must dim cleanly into the bunk wake-up fade",

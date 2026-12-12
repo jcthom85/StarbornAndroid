@@ -74,7 +74,8 @@ class RoomTouchHotspotsTest {
             resolvedArtPath = "images/rooms/world_1/upgraded/pit_nova_bunk.webp",
             hasActiveSetpiece = false
         )
-        assertEquals(1, bunkHotspots.size)
+        val light = bunkHotspots.single { it.actionName == "bunk light" }
+        val netting = bunkHotspots.single { it.actionName == "cargo netting" }
         val toggle = ToggleAction(
             name = "bunk light",
             stateKey = "light_on",
@@ -84,8 +85,11 @@ class RoomTouchHotspotsTest {
             actionEventOn = "w1_mq01_turn_on_bunk_light",
             actionEventOff = "w1_mq01_turn_off_bunk_light"
         )
-        assertEquals(toggle, RoomTouchHotspots.resolveAction(bunkHotspots.single(), listOf(toggle)))
-        assertNull("Unavailable action must not be resurrected by hotspot", RoomTouchHotspots.resolveAction(bunkHotspots.single(), emptyList()))
+        assertEquals(toggle, RoomTouchHotspots.resolveAction(light, listOf(toggle)))
+        assertNull(RoomTouchHotspots.resolveAction(netting, listOf(toggle)))
+        val inspect = GenericAction(type = "generic", name = "cargo netting", actionEvent = "w1_mq01_check_netting")
+        assertEquals(inspect, RoomTouchHotspots.resolveAction(netting, listOf(toggle, inspect)))
+        assertNull("Unavailable action must not be resurrected by hotspot", RoomTouchHotspots.resolveAction(light, emptyList()))
 
         val ringHotspots = RoomTouchHotspots.forRoom(
             roomId = "sector9_stasis_ring_array",

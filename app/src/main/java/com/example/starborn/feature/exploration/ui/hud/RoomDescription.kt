@@ -325,7 +325,6 @@ fun RoomDescriptionPanel(
     if (currentRoom == null && description.isNullOrBlank()) return
     val scrollState = rememberScrollState()
     val scrollScope = rememberCoroutineScope()
-    val cueClearancePx = with(LocalDensity.current) { 28.dp.roundToPx() }
     LaunchedEffect(currentRoom?.id) {
         scrollState.scrollTo(0)
     }
@@ -393,7 +392,7 @@ fun RoomDescriptionPanel(
                     .fillMaxWidth()
                     .weight(1f, fill = false)
             ) {
-                Box(Modifier.fillMaxWidth().verticalScroll(scrollState).padding(bottom = 28.dp).maestroTag("room-description-scroll")) {
+                Box(Modifier.fillMaxWidth().padding(bottom = 28.dp).verticalScroll(scrollState).maestroTag("room-description-scroll")) {
                 RoomDescription(
                     plan = plan,
                     animateHighlights = animateHighlights,
@@ -407,7 +406,7 @@ fun RoomDescriptionPanel(
                     modifier = Modifier.fillMaxWidth()
                 )
                 }
-                ScrollContinuationCue(scrollState.maxValue != Int.MAX_VALUE && scrollState.viewportSize > 0 && scrollState.value < scrollState.maxValue - cueClearancePx - 1, accentColor,
+                ScrollContinuationCue(scrollState.maxValue != Int.MAX_VALUE && scrollState.viewportSize > 0 && scrollState.canScrollForward, accentColor,
                     "Scroll for more room description", "room-description-more",
                     onClick = { scrollScope.launch {
                         scrollState.animateScrollTo((scrollState.value + scrollState.viewportSize * .7f).toInt().coerceAtMost(scrollState.maxValue))

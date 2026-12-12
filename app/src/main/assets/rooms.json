@@ -554,13 +554,13 @@
           "light_on": true,
           "conduit_isolated": true
         },
-        "description": "The bunk light has settled back to a cheap yellow buzz over the narrow sleeping shelf. Cargo netting and a rusty locker crowd the wall. The door control panel is cold now. The door stands open to the west. The closed maintenance ticket remains where Dominion left it."
+        "description": "The bunk light flickers over cargo netting and a rusty locker. The door stands open to the west. The closed maintenance ticket remains where Dominion left it."
       },
       {
         "requires_state": {
           "light_on": true
         },
-        "description": "The bunk light coughs awake over the narrow sleeping shelf, cargo netting, and rusty locker. Beside the exit, a door control panel spits blue-white sparks from scorched wiring. A manual release sits beneath its isolation switch. The maintenance ticket is stamped CLOSED: WITHIN QUOTA."
+        "description": "The bunk light buzzes above cargo netting and a rusty locker. The door control panel spits sparks. Beneath it, a maintenance ticket reads CLOSED: WITHIN QUOTA."
       }
     ],
     "npcs": [],
@@ -627,7 +627,6 @@
         "type": "generic",
         "action_event": "w1_mq01_check_netting",
         "show_when_state": "light_on",
-        "hide_inline": true,
         "condition_unmet_message": "Jed's metal bird is tucked into the cargo netting with Nova's tools and spare ration."
       },
       {
@@ -2954,7 +2953,7 @@
     "env": "market",
     "title": "Staff Lounge",
     "background_image": "images/rooms/world_1/upgraded/admin_lounge.webp",
-    "description": "Leather chairs and synthetic mahogany make the lounge feel like another world. An executive dispenser hums quietly beside a Dominion datapad on the table.",
+    "description": "Leather chairs and synthetic mahogany make the lounge feel like another world. An executive dispenser hums beside a Dominion datapad. A pot of broth simmers on the break galley plate.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -12380,7 +12379,7 @@
     "weather": "resonance",
     "title": "Memory Stair",
     "background_image": "images/rooms/world_6/source_memory_stair.webp",
-    "description": "Jed's door, [action:Astra wreckage|cargo pod wreckage], and a Foundry catwalk surround the memory stair. An Aethel grave stands among them. Refuse all three revisions before climbing east; west returns to the shared span. A scarred landing steps south toward the unpolished edge.",
+    "description": "Jed's door, [action:Astra wreckage|cargo pod wreckage], and a Foundry catwalk surround the memory stair. An Aethel grave stands among them. East is shut. West leads to the shared span. A scarred landing lies south.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -12436,7 +12435,7 @@
           "ms_w6_refused_astra_revision",
           "ms_w6_refused_foundry_revision"
         ],
-        "condition_unmet_message": "Three revisions still hold the stair apart. Return to Jed’s door, the cargo pod wreckage and the Foundry catwalk."
+        "condition_unmet_message": "The stair is still shifting. Check Jed’s door, the cargo pod wreckage and the Foundry catwalk."
       },
       {
         "name": "aethel grave",
@@ -12462,7 +12461,7 @@
             "value": true
           }
         ],
-        "message_locked": "Refuse Jed’s door, the cargo pod wreckage and the Foundry catwalk, then climb the memory stair before heading east."
+        "message_locked": "Visit Jed’s door, the cargo pod wreckage and the Foundry catwalk, then climb the memory stair to open the way east."
       }
     },
     "description_variants": [

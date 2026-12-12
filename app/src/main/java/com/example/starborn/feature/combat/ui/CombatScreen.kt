@@ -1552,6 +1552,7 @@ fun CombatScreen(
                 if (menuActor != null) {
                     CombatItemsDialog(
                         items = battleUsableItems,
+                        incomingThreat = activeIncomingThreat,
                         theme = viewModel.theme,
                         highContrastMode = highContrastMode,
                         onItemSelected = { entry ->
@@ -1657,6 +1658,7 @@ fun CombatScreen(
                     highContrastMode = highContrastMode,
                     enemyIndex = currentEnemyIdx,
                     enemyCount = livingEnemies.size,
+                    incomingThreat = activeIncomingThreat,
                     openingSummary = com.example.starborn.feature.combat.presentation.inspectOpeningSummary(state, focusEnemyCombatantId),
                     onPreviousEnemy = if (livingEnemies.size > 1) {
                         {

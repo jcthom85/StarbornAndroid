@@ -13,8 +13,10 @@ data class IncomingThreatUi(
 ) {
     fun compactLine(): String = buildString {
         append(sourceName)
-        append(" · ")
-        append(actionLabel)
+        if (targetSummary.isNullOrBlank() && actionLabel.isNotBlank()) {
+            append(" · ")
+            append(actionLabel)
+        }
         if (!targetSummary.isNullOrBlank()) {
             append(" → ")
             append(targetSummary)

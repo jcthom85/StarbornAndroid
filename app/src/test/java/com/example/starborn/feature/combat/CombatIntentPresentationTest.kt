@@ -41,7 +41,11 @@ class CombatIntentPresentationTest {
         val threat = resolveIncomingThreat(state)!!
         assertEquals("titan_arm", threat.sourceId)
         assertEquals(1, threat.extraThreatCount)
-        assertEquals("Cutting Arm · Cutting Strike → Gh0st (+1)", threat.compactLine())
+        assertEquals("Cutting Arm → Gh0st (+1)", threat.compactLine())
+
+        assertEquals("Cutting Arm · Cutting Strike (+1)", threat.copy(targetSummary = null).compactLine())
+        val cannon = threat.copy(sourceName = "Anchor Cannon", actionLabel = "Anchor cannon locking on", extraThreatCount = 0)
+        assertEquals("Anchor Cannon → Gh0st", cannon.compactLine())
 
         // Defeating the preparing arm removes its warning immediately
         val armDefeated = state.copy(
@@ -50,7 +54,7 @@ class CombatIntentPresentationTest {
         val nextThreat = resolveIncomingThreat(armDefeated)!!
         assertEquals("titan_core", nextThreat.sourceId)
         assertEquals(0, nextThreat.extraThreatCount)
-        assertEquals("Titan Core · Core Beam → Nova", nextThreat.compactLine())
+        assertEquals("Titan Core → Nova", nextThreat.compactLine())
 
         // No preparations -> null
         assertNull(resolveIncomingThreat(state.copy(authored = AuthoredEncounterState())))
