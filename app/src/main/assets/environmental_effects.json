@@ -543,6 +543,18 @@
       ],
       "angle": -60
     },
+    "market.cooking_steam": {
+      "primitive": "haze",
+      "style": "steam",
+      "category": "atmosphere",
+      "intensity": 0.55,
+      "space": "scene",
+      "color": [0.94, 0.88, 0.79, 0.42],
+      "size": [0.014, 0.025],
+      "speed": [0.02, 0.034],
+      "rate": 3,
+      "lifetime": [2.4, 3.4]
+    },
     "machinery.vent_mist": {
       "primitive": "jet",
       "style": "steam",

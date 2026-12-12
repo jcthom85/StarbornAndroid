@@ -34,8 +34,9 @@ internal fun DesktopEnvironmentalEffects(services:DesktopAppServices,room:Room?,
     paused:Boolean=false,suppressAccents:Boolean=false,opacity:Float=1f,transition:Boolean=false,
     modifier:Modifier=Modifier,previewTimeSeconds:Float?=null,sceneMemory:EnvironmentalSceneMemory?=null) {
     if(room==null || settings.environmentalEffectsQuality==EnvironmentalEffectsQuality.OFF) return
-    val effects=remember(room,roomState,milestones,settings,dark,combat,suppressAccents) {
-        services.worldDataSource.environmentalEffectResolver.resolve(room,roomState,milestones,settings,dark,combat,suppressAccents)
+    val widescreen = geometry.imageWidth > geometry.imageHeight
+    val effects=remember(room,roomState,milestones,settings,dark,combat,suppressAccents,widescreen) {
+        services.worldDataSource.environmentalEffectResolver.resolve(room,roomState,milestones,settings,dark,combat,suppressAccents,widescreen)
     }
     val frames=rememberDesktopEnvironmentSteam(services,effects.any { it.preset.primitive=="jet" })
     val cap=(if(settings.environmentalEffectsQuality==EnvironmentalEffectsQuality.REDUCED) 180 else 360)/(if(transition) 2 else 1)

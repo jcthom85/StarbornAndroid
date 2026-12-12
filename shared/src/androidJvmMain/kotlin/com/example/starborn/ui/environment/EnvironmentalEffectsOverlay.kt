@@ -104,7 +104,13 @@ fun EnvironmentalEffectsOverlay(roomId: String, effects: List<ResolvedEnvironmen
                             drawLine(color.copy(alpha=color.alpha*a),at-trail,at,strokeWidth=precipStrokeWidth,cap=StrokeCap.Butt)
                             if(preset.style=="drip" && p.y>.85f) drawOval(color.copy(alpha=.15f*a),Offset(at.x-radius,at.y),androidx.compose.ui.geometry.Size(radius*2,radius*.4f),style=Stroke(.6f))
                         }
-                        "haze" -> veil(at,radius*2.5f,radius,.12f*p.alpha*(.3f+effect.intensity))
+                        "haze" -> if (preset.style == "steam") {
+                            val age = (1f - p.life / p.lifetime).coerceIn(0f, 1f)
+                            val spread = radius * (.45f + age * 1.2f)
+                            veil(at, spread * 1.45f, spread, color.alpha * p.alpha * effect.intensity)
+                        } else {
+                            veil(at,radius*2.5f,radius,.12f*p.alpha*(.3f+effect.intensity))
+                        }
                         "sparks" -> if(preset.style!="arc") {
                             drawLine(color.copy(alpha=color.alpha*a),at-Offset(p.vx,p.vy)*height*.025f,at,(height*.001f).coerceAtLeast(.6f),cap=StrokeCap.Round)
                             drawCircle(color.copy(alpha=.15f*a),radius*2,at)

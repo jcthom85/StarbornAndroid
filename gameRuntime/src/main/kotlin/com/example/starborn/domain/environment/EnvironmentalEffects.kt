@@ -20,6 +20,7 @@ data class RoomEffectBinding(val id: String = "", val preset: String = "", val i
     @Json(name = "forbidden_milestones") val forbiddenMilestones: List<String> = emptyList(),
     @Json(name = "in_combat") val inCombat: Boolean = true,
     @Json(name = "dark_visibility") val darkVisibility: String = "dim",
+    @Json(name = "widescreen_emitters") val widescreenEmitters: List<EffectEmitter>? = null,
     @Json(name = "light_surfaces") val lightSurfaces: List<EffectLightSurface> = emptyList())
 data class EnvironmentalPreset(val primitive: String = "", val style: String = "", val category: String = "atmosphere",
     val intensity: Float = .25f, val space: String = "viewport", val color: List<Float> = listOf(.8f,.9f,1f,.5f),
@@ -39,7 +40,7 @@ data class EnvironmentalEffectCatalog(@Json(name = "schema_version") val schemaV
     companion object {
         val primitives = setOf("precipitation", "motes", "haze", "jet", "sparks", "light", "field")
         private val styles=mapOf("precipitation" to setOf("drip","rain","snow","storm"),"motes" to setOf("ash","dust","embers","gravity","spores","starfall"),
-            "haze" to setOf("fog","gas","smoke"),"sparks" to setOf("arc","sparks"),"jet" to setOf("steam"),
+            "haze" to setOf("fog","gas","smoke","steam"),"sparks" to setOf("arc","sparks"),"jet" to setOf("steam"),
             "light" to setOf("flicker","pulse","scanner","shaft","lamplight","bioluminescence","firelight","torchlight","canopy"),"field" to setOf("resonance"))
         private fun rangeValid(v: List<Float>, positive: Boolean = false) = v.size == 2 && v.all { it.isFinite() } && v[0] >= 0f && v[1] >= v[0] && (!positive || v[0] > 0f)
         fun presetErrors(p: EnvironmentalPreset): List<String> = buildList {
@@ -83,6 +84,8 @@ class EnvironmentalEffectResolver(private val catalog: EnvironmentalEffectCatalo
         if(b.intensity != null && (!b.intensity.isFinite() || b.intensity !in 0f..1f)) add("invalid intensity")
         if(b.space != null && b.space !in setOf("scene","viewport")) add("invalid space")
         if(b.region != null && !EnvironmentalEffectCatalog.regionValid(b.region)) add("invalid region")
+        if(b.widescreenEmitters?.any { !EnvironmentalEffectCatalog.emitterValid(it) } == true) add("invalid widescreen emitters")
+        if(p?.style=="steam" && p.primitive=="haze" && (b.emitters ?: p.emitters).isEmpty()) add("cooking steam needs emitters")
         if(b.emitters?.any { !EnvironmentalEffectCatalog.emitterValid(it) } == true) add("invalid emitters")
         if(p?.primitive in setOf("jet","sparks") && (b.emitters ?: p?.emitters).isNullOrEmpty()) add("source-bound effect needs emitters")
         if(b.lightSurfaces.size > 8) add("maximum eight light surfaces")
@@ -96,7 +99,7 @@ class EnvironmentalEffectResolver(private val catalog: EnvironmentalEffectCatalo
         if(b.darkVisibility !in setOf("dim","emissive","hidden")) add("invalid dark visibility")
     }
     fun resolve(room: Room?, roomState: Map<String,Boolean>, milestones: Set<String>, settings: UserSettings,
-        dark: Boolean = false, combat: Boolean = false, suppressAccents: Boolean = false): List<ResolvedEnvironmentalEffect> {
+        dark: Boolean = false, combat: Boolean = false, suppressAccents: Boolean = false, widescreen: Boolean = false): List<ResolvedEnvironmentalEffect> {
         if(room==null || settings.environmentalEffectsQuality==EnvironmentalEffectsQuality.OFF) return emptyList()
         if(catalog.schemaVersion!=1) { warn("Unsupported environmental catalog version ${catalog.schemaVersion}");return emptyList() }
         val authoredBindings=room.environmentalEffects ?: room.weather?.let { listOf(RoomEffectBinding("legacy","legacy.${it.lowercase(java.util.Locale.ROOT).trim()}")) }.orEmpty()
@@ -115,7 +118,7 @@ class EnvironmentalEffectResolver(private val catalog: EnvironmentalEffectCatalo
             val flashes=!settings.disableFlashes && !reduced && !suppressAccents
             if((b.intensity ?: p.intensity)==0f || alpha==0f || (p.style=="arc" && !flashes)) return@mapNotNull null
             ResolvedEnvironmentalEffect(b.id,b.preset,p,b.intensity ?: p.intensity,b.space ?: p.space,b.region ?: EffectRegion(),
-                b.emitters ?: p.emitters,alpha,if(reduced) .35f else 1f,(room.id+":"+b.id+":"+catalog.schemaVersion).hashCode(),
+                (if(widescreen) b.widescreenEmitters else null) ?: b.emitters ?: p.emitters,alpha,if(reduced) .35f else 1f,(room.id+":"+b.id+":"+catalog.schemaVersion).hashCode(),
                 flashes,!settings.disableScreenshake && !reduced && !suppressAccents,b.lightSurfaces)
         }
     }
