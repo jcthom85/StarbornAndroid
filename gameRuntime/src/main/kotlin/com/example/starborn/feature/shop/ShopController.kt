@@ -446,7 +446,10 @@ class ShopController(
             "ms_w2_pod_examined" to "Recover Salvage Fishing Kit",
             "ms_w2_mq05_complete" to "Complete Sector 9",
             "ms_w3_prototype_tested" to "Complete Spire Prototype Trial",
-            "ms_w3_mq15_complete" to "Launch from the Spire"
+            "ms_w3_mq15_complete" to "Launch from the Spire",
+            "ms_w4_mq20_complete" to "Escape the Foundry",
+            "ms_w5_mq21_complete" to "Board Zenith Orbital Ring",
+            "ms_w5_mq22_complete" to "Reveal the Great Silence"
         )
     }
 }

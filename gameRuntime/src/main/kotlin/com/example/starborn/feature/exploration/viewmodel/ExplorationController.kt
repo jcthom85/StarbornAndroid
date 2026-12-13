@@ -762,6 +762,7 @@ class ExplorationController(
     private var dialogueMusicActive: Boolean = false
     private var dialogueMusicPersistent: Boolean = false
     private var dialogueMusicTransitionJob: Job? = null
+    private var lastObservedInventory: Map<String, Int>? = null
     private var restMusicRestoreJob: Job? = null
     private var initialFadePrimed: Boolean = startWithBlackScreen
     private val pendingFadeCallbacks: MutableMap<Long, () -> Unit> = mutableMapOf()
@@ -2233,7 +2234,12 @@ class ExplorationController(
                 }
                 eventManager.reconcileRecordedVictories()
                 viewModelScope.launch(dispatchers.main) { kotlinx.coroutines.yield(); recoverNeonCore() }
-                maybeOfferOpeningEquipment(newState)
+                val prevInventory = lastObservedInventory
+                lastObservedInventory = newState.inventory
+                val gainedNewItem = prevInventory != null && newState.inventory.any { (id, qty) -> qty > (prevInventory[id] ?: 0) }
+                if (gainedNewItem) {
+                    maybeOfferOpeningEquipment(newState)
+                }
                 val isTinkeringTutActive = tutorialsEnabled &&
                     "ms_w1_mq01_workshop_briefed" in newState.completedMilestones &&
                     "ms_w1_mq01_cryo_repaired" !in newState.completedMilestones

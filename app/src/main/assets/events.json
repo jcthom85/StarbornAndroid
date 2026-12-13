@@ -20225,7 +20225,7 @@
   {
     "id": "w5_wonder_jed_feed",
     "description": "Unannounced World 5 observation: archived panopticon clip of Jed wiping Nova's lamp before flipping the breaker.",
-    "repeatable": true,
+    "repeatable": false,
     "trigger": {
       "type": "player_action",
       "action": "w5_wonder_jed_feed"

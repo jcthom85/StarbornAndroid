@@ -37,9 +37,11 @@ class DesktopJedPopupFlowTest {
                 completedMilestones = setOf("ms_w1_mq01_safety_fault_inspected"), completedEvents = emptySet(),
                 questStageById = mapOf("w1_mq01" to "report_to_jed"),
                 questTasksCompleted = mapOf("w1_mq01" to setOf("turn_on_bunk_light", "inspect_safety_fault", "leave_sleeping_level", "find_jed")),
-                inventory = emptyMap(), unlockedWeapons = emptySet(), unlockedArmors = emptySet(),
-                equippedWeapons = emptyMap(), equippedArmors = emptyMap(), tutorialCompleted = emptySet(), tutorialSeen = emptySet()))
-            s.inventoryService.restore(emptyMap())
+                inventory = mapOf("mining_pistol" to 1, "nova_flux_liner" to 1),
+                unlockedWeapons = setOf("mining_pistol"), unlockedArmors = setOf("nova_flux_liner"),
+                equippedWeapons = mapOf("nova" to "mining_pistol"), equippedArmors = mapOf("nova" to "nova_flux_liner"),
+                tutorialCompleted = emptySet(), tutorialSeen = emptySet()))
+            s.inventoryService.restore(mapOf("mining_pistol" to 1, "nova_flux_liner" to 1))
             val runtime = s.exploration
             compose.waitUntil(10000) { runtime.uiState.value.currentRoom?.id == "pit_jed_bunk" && !runtime.uiState.value.isLoading }
             s.questPresentations.clear()

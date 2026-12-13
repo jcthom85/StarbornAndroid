@@ -25,11 +25,10 @@ class EventManagerTest {
             manager.handleTrigger("player_action", EventPayload.Action("w1_mq01_receive_starter_kit"))
         }
         val kit = received.single()
-        assertEquals("starter_kit", kit.presentation)
-        assertEquals(5, kit.items.size)
+        assertEquals(null, kit.presentation)
+        assertEquals(3, kit.items.size)
         assertEquals(
-            mapOf("mining_pistol" to 1, "nova_flux_liner" to 1, "cryo_inductor" to 1,
-                "scrap_metal" to 2, "ration_pack" to 1),
+            mapOf("cryo_inductor" to 1, "scrap_metal" to 2, "ration_pack" to 1),
             kit.items.associate { it.itemId to it.quantity }
         )
     }

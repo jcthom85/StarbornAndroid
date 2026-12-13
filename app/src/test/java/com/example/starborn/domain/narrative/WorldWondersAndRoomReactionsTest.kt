@@ -33,9 +33,14 @@ class WorldWondersAndRoomReactionsTest {
                 "Room $roomId should expose an action triggering $eventId",
                 room!!.actions.any { it["action_event"] == eventId }
             )
-            val event = events[eventId]
-            assertNotNull("Expected event $eventId", event)
-            assertTrue("Event $eventId should be repeatable", event!!.repeatable)
+            val event = requireNotNull(events[eventId]) { "Expected event $eventId" }
+            if (eventId == "w5_wonder_jed_feed") {
+                val action = room.actions.single { it["action_event"] == eventId }
+                assertEquals(true, action["inspect_after_completion"])
+                assertEquals(milestone, action["inspection_completion_milestone"])
+            } else {
+                assertTrue("Event $eventId should be repeatable", event.repeatable)
+            }
             assertTrue(
                 "Event $eventId should set milestone $milestone",
                 event.actions.any { it.type == "set_milestone" && it.milestone == milestone }

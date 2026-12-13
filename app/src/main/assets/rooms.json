@@ -9697,7 +9697,7 @@
         ]
       },
       {
-        "description": "The Titan Walker lies broken in its cradle. The hatch hangs open and Rylos is gone. The Power Core lies west, and the escape gantry runs north past an open, empty footlocker.",
+        "description": "The Titan Walker lies broken in its cradle. The hatch hangs open and Rylos is gone. The Power Core lies west, and the escape launch route runs north past an open, empty gantry footlocker.",
         "requires_milestones": [
           "ms_w4_titan_defeated"
         ],
@@ -9728,7 +9728,7 @@
         ]
       },
       {
-        "description": "The Titan Walker lies broken in its cradle. The hatch hangs open and Rylos is gone. The Power Core lies west, and the escape gantry runs north past a bolted footlocker.",
+        "description": "The Titan Walker lies broken in its cradle. The hatch hangs open and Rylos is gone. The Power Core lies west, and the escape launch route runs north past a bolted gantry footlocker.",
         "requires_milestones": [
           "ms_w4_titan_defeated"
         ]
@@ -9749,7 +9749,8 @@
         "type": "generic",
         "action_event": "w4_mq20_confront_rylos_scene",
         "condition_unmet_message": "Rylos waits on the Titan Walker, chrome face lit by the volcano.",
-        "hide_when_event_completed": "w4_mq20_defeat_titan_walker"
+        "hide_when_event_completed": "w4_mq20_defeat_titan_walker",
+        "requires_milestone_not_set": "ms_w4_titan_defeated"
       },
       {
         "name": "escape launch",
@@ -9838,19 +9839,19 @@
     "state": {},
     "description_variants": [
       {
-        "description": "The Executive Dock is pressurized and ugly beneath the polish. The airlock console shows three sealed breaches on its pressure map beside dock access priority. The red carpet keeps drifting where gravity pockets fail.",
+        "description": "The Executive Dock is pressurized and ugly beneath the polish. Quiet docking controls sit beside the unlatched sealed airlock, and the airlock console shows three sealed breaches on its pressure map beside dock access priority. The red carpet keeps drifting where gravity pockets fail.",
         "requires_milestones": [
           "ms_w5_vacuum_seal_complete"
         ]
       },
       {
-        "description": "The bent docking collar holds the Astra against the station. Beyond the sealed airlock, a pressure map glows beneath dock access priority on the airlock console.",
+        "description": "The bent docking controls and collar hold the Astra against the station. Beyond the sealed airlock, a pressure map glows beneath dock access priority on the airlock console.",
         "requires_milestones": [
           "ms_w5_forced_dock"
         ]
       },
       {
-        "description": "The last fighter spins away. The Astra holds just outside the closed collar. The docking controls are clear. Beyond the glass, the airlock console shows a pressure map and dock access priority.",
+        "description": "The last fighter spins away. The Astra holds just outside the closed collar. The docking controls are clear. Beyond the sealed airlock, the airlock console shows a pressure map and dock access priority.",
         "requires_milestones": [
           "ms_w5_fighter_screen_broken"
         ]
@@ -10415,8 +10416,10 @@
       {
         "name": "red lenses",
         "type": "generic",
-        "condition_unmet_message": "The lenses measure behavior, not guilt. Dominion has always preferred predictions to people.",
-        "action_event": "w5_wonder_jed_feed"
+        "condition_unmet_message": "Feed 04-B still loops quietly inside the buffer: Jed wiping oil off Nova's bedside lamp in the Pit, then giving the ceiling lens one slow, unafraid nod before flipping the breaker.",
+        "action_event": "w5_wonder_jed_feed",
+        "inspect_after_completion": true,
+        "inspection_completion_milestone": "ms_w5_jed_feed_seen"
       },
       {
         "id": "inspect_panopticon_feed",
@@ -13456,7 +13459,7 @@
     "weather": "fog",
     "title": "Hollow Sedge",
     "background_image": "images/rooms/world_2/upgraded/stream_wetlands.webp",
-    "description": "Dense sedge grasses with hollow, fluted stalks rise from the swamp. Hollow reeds whistle in the breeze near a submerged emergency locker.",
+    "description": "Dense sedge grasses with hollow, fluted stalks rise from the swamp. Hollow reeds whistle in the breeze near a submerged emergency locker. A faded spore warning stake tilts beside the sedge.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -25250,7 +25253,7 @@
     "env": "source",
     "title": "Source Morning Street",
     "background_image": "images/rooms/world_6/source_new_world_node_scale_final.webp",
-    "description": "Outside the diner, Elara keeps the receiver tuned to the passage. A terminal can call Astra shuttle. A morning provision basket sits ready by the ramp. The corner lane leads north to the diner. An ether well ripples beside the street.",
+    "description": "Outside the diner, Elara keeps the receiver tuned to the passage while repair crews trade tools beneath real weather down the lane. A terminal can call Astra shuttle. A morning provision basket sits ready by the ramp. The corner lane leads north to the diner. An ether well ripples beside the street.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -25319,7 +25322,7 @@
         "requires_milestones": [
           "ms_w6_homecoming_heard"
         ],
-        "description": "Voices come through Elara’s receiver as people find their way home. A terminal can call Astra shuttle. A morning provision basket sits ready by the ramp. The corner lane leads north to the diner. An ether well ripples beside the street."
+        "description": "Voices come through Elara’s receiver as people find their way home while repair crews trade tools beneath real weather down the lane. A terminal can call Astra shuttle. A morning provision basket sits ready by the ramp. The corner lane leads north to the diner. An ether well ripples beside the street."
       }
     ]
   },

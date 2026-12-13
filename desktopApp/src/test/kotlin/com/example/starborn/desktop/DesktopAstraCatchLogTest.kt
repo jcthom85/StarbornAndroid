@@ -124,6 +124,10 @@ class DesktopAstraCatchLogTest {
             compose.runOnIdle { repeat(3) { runtime.advanceDialogue() } }
             assertEquals(true, services.sessionStore.state.value.roomStates["astra_common_room"]?.get("astra_table_2"))
             compose.runOnIdle { runtime.onActionSelected(common.actions.single { it.name == "central table" }) }
+            assertEquals("astra_pair_zeke_orion_w2", runtime.uiState.value.activeDialogue?.line?.id)
+            compose.runOnIdle { repeat(5) { runtime.advanceDialogue() } }
+            assertEquals(true, services.sessionStore.state.value.roomStates["astra_common_room"]?.get("astra_pair_zeke_orion_w2"))
+            compose.runOnIdle { runtime.onActionSelected(common.actions.single { it.name == "central table" }) }
             assertEquals("astra_table_between", runtime.uiState.value.activeDialogue?.line?.id)
             compose.runOnIdle {
                 runtime.advanceDialogue()

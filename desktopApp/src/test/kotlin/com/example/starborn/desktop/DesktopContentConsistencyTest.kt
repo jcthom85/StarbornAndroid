@@ -44,8 +44,8 @@ class DesktopContentConsistencyTest {
         assertEquals(expected.roomId, actual.roomId)
         assertEquals(expected.equippedWeapons, actual.equippedWeapons)
         assertEquals(expected.equippedArmors, actual.equippedArmors)
-        assertFalse(actual.equippedWeapons.containsKey("nova"))
-        assertFalse(actual.equippedArmors.containsKey("nova"))
+        assertEquals("mining_pistol", actual.equippedWeapons["nova"])
+        assertEquals("nova_flux_liner", actual.equippedArmors["nova"])
         assertTrue(actual.activeQuests.contains(GameBootstrap.startingQuest))
     }
 

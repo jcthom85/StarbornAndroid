@@ -4,14 +4,14 @@
   "roomId": "source_campfire",
   "playerId": "nova",
   "playerLevel": 10,
-  "playerXp": 21160,
+  "playerXp": 21640,
   "playerAp": 44,
-  "playerCredits": 4158,
+  "playerCredits": 4393,
   "partyMemberXp": {
-    "nova": 21160,
-    "zeke": 21160,
-    "orion": 21160,
-    "gh0st": 21160
+    "nova": 21640,
+    "zeke": 21640,
+    "orion": 21640,
+    "gh0st": 21640
   },
   "partyMemberLevels": {
     "nova": 10,
@@ -20,10 +20,10 @@
     "gh0st": 10
   },
   "partyMemberHp": {
-    "nova": 364,
-    "zeke": 449,
-    "orion": 385,
-    "gh0st": 283
+    "nova": 354,
+    "zeke": 527,
+    "orion": 381,
+    "gh0st": 243
   },
   "trackedQuestId": "w6_mq26",
   "activeQuests": [
@@ -62,7 +62,6 @@
     "ms_w1_mq01_fault_visible",
     "ms_w1_mq01_bunk_light_on",
     "ms_w1_mq01_safety_fault_inspected",
-    "ms_w1_manual_starter_equipment",
     "ms_w1_mq01_jed_talked",
     "ms_w1_mq01_loader_inspected",
     "ms_w1_mq01_loader_cleared",
@@ -293,6 +292,10 @@
     "foundry_decon_chamber::north",
     "foundry_pipe_gallery::east",
     "foundry_reject_bay::west",
+    "foundry_conveyor_belt::east",
+    "foundry_conditioning_chamber::west",
+    "foundry_conveyor_belt::south",
+    "foundry_forge_anvil::north",
     "foundry_titan_dock::north",
     "foundry_escape_catwalk::south",
     "deep_anchor_chamber::west",
@@ -307,28 +310,27 @@
     "gh0st"
   ],
   "inventory": {
-    "cryo_inductor": 1,
-    "scrap_metal": 6,
     "mining_pistol": 1,
     "nova_flux_liner": 1,
-    "ration_pack": 14,
-    "medkit_i": 7,
+    "cryo_inductor": 1,
+    "scrap_metal": 5,
+    "ration_pack": 15,
+    "medkit": 6,
     "mine_access_badge": 1,
-    "wiring_bundle": 3,
+    "wiring_bundle": 5,
     "hydraulic_fluid": 1,
     "heavy_gear": 1,
-    "beast_meat": 3,
     "tuning_fork": 1,
     "stability_gyro": 1,
-    "battery": 1,
-    "medkit": 1,
-    "warden_keycard": 1,
-    "nova_laser_blaster": 1,
+    "armor_plate": 1,
     "zeke_shock_fists": 1,
     "zeke_surge_harness": 1,
+    "warden_keycard": 1,
+    "nova_laser_blaster": 1,
     "ghost_signal_cell": 1,
     "wooden_rod": 1,
     "basic_lure": 1,
+    "beast_meat": 2,
     "lucky_talisman": 1,
     "orion_prism_focus": 1,
     "orion_channeler_mantle": 1,
@@ -344,15 +346,10 @@
     "the_anvil": 1,
     "deep_core_engine": 1,
     "phase_cutter_arrays": 1,
-    "medkit_plus": 13,
+    "medkit_plus": 12,
     "zeke_quake_knuckles": 1,
     "anchor_relic": 1,
-    "orbital_glimmer_tonic": 3,
-    "cryo_bypass": 1,
-    "catalytic_trigger": 1,
-    "relic_mod_graviton_matrix": 1,
-    "astral_weave_mod": 1,
-    "nova_shift_breaker": 1
+    "orbital_glimmer_tonic": 3
   },
   "equippedItems": {},
   "equippedWeapons": {
@@ -375,13 +372,16 @@
     "mod_slots_basics",
     "dark_rooms_basics",
     "source_art_unlock",
-    "party_basics",
+    "tut_zeke_first_turn",
+    "tut_zeke_shatter_blow",
     "world2_debuffs",
     "link_unlock"
   ],
   "tutorialCompleted": [
     "swipe_move",
-    "gear_equip_basics"
+    "gear_equip_basics",
+    "tut_zeke_first_turn",
+    "tut_zeke_shatter_blow"
   ],
   "tutorialRoomsSeen": [
     "pit_nova_bunk",
@@ -745,6 +745,7 @@
     "w1_mq01_patch_flux_liner",
     "w1_mq01_confirm_governor",
     "w1_mq01_cutter_surge",
+    "w1_mq01_cut_test_power",
     "w1_mq02_save_prompt_after_workshop",
     "w1_mq02_approach_checkpoint",
     "w1_mq02_mod_slots_tutorial",
@@ -771,6 +772,7 @@
     "w1_mq04_complete",
     "w1_mq05_checkpoint_victory",
     "w1_mq05_enter_launch_bay",
+    "w1_mq05_warden_confronted",
     "w1_mq05_warden_victory",
     "w1_record_warden_victory",
     "w1_mq05_splice_chime",
@@ -805,6 +807,8 @@
     "w2_mq05_collect_conduits",
     "w2_mq05_reboot",
     "w2_mq05_confirm_departure",
+    "w2_mq05_read_guidance",
+    "w2_mq05_commit_descent",
     "w3_mq11_clear_landing",
     "w3_mq11_reach_vent",
     "w3_mq11_jax_shelter",
@@ -1303,7 +1307,8 @@
     },
     "spire_safehouse_roof": {
       "visited": true,
-      "discovered": true
+      "discovered": true,
+      "crew_reaction:w3_safehouse_roof_orion": true
     },
     "spire_laundry_service": {
       "visited": true,
@@ -1359,7 +1364,8 @@
     },
     "spire_drone_test_alcove": {
       "visited": true,
-      "discovered": true
+      "discovered": true,
+      "crew_reaction:w3_drone_alcove_gh0st": true
     },
     "spire_landing_pad_roof": {
       "visited": true,
@@ -1390,7 +1396,8 @@
     },
     "foundry_cooling_springs": {
       "visited": true,
-      "discovered": true
+      "discovered": true,
+      "crew_reaction:w4_cooling_springs_orion": true
     },
     "foundry_pipe_gallery": {
       "assembly_route_open": true
@@ -1401,15 +1408,16 @@
     },
     "foundry_conveyor_belt": {
       "visited": true,
-      "discovered": true
+      "discovered": true,
+      "encounter_cleared:magma_drone|welder_bot": true
     },
     "foundry_conditioning_chamber": {
-      "visited": true,
-      "discovered": true
+      "discovered": true,
+      "visited": true
     },
     "foundry_forge_anvil": {
-      "visited": true,
       "discovered": true,
+      "visited": true,
       "anvil_cradle_open": true
     },
     "foundry_belt_service_walk": {
@@ -1463,6 +1471,7 @@
     "orbital_executive_dock": {
       "visited": true,
       "discovered": true,
+      "crew_reaction:w5_exec_dock_rylos_gh0st": true,
       "encounter_cleared:orbital_fighter|orbital_fighter": true
     },
     "orbital_grand_concourse": {
@@ -1472,11 +1481,13 @@
     },
     "orbital_customs_lounge": {
       "visited": true,
-      "discovered": true
+      "discovered": true,
+      "ingredient_shop:orbital_dispensary": true
     },
     "orbital_solarium": {
       "visited": true,
-      "discovered": true
+      "discovered": true,
+      "crew_reaction:w5_solarium_orion": true
     },
     "orbital_security_hub": {
       "visited": true,
@@ -1970,10 +1981,11 @@
     "administrator_boss": [
       "shock"
     ],
-    "titan_anchor_cannon": [
+    "welder_bot": [
+      "physical",
       "shock"
     ],
-    "titan_cutting_arm": [
+    "titan_anchor_cannon": [
       "shock"
     ],
     "titan_missile_battery": [
@@ -1987,9 +1999,6 @@
       "shock"
     ],
     "customs_screener": [
-      "shock"
-    ],
-    "null_g_drone": [
       "shock"
     ],
     "compliance_officer": [

@@ -407,13 +407,14 @@ class LegalRouteCampaignRunnerTest {
     fun `public gear controls reject unowned gear and incompatible character weapons`() {
         val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope)
         try {
-            h.explorationVm.equipWeapon("nova", "mining_pistol")
-            h.explorationVm.equipArmor("nova", "nova_flux_liner")
+            h.explorationVm.equipWeapon("nova", "nova_arc_carbine")
+            h.explorationVm.equipArmor("nova", "titan_exo_plate")
             h.explorationVm.equipWeapon("nova", "zeke_shock_fists")
             h.settle()
-            assertEquals(null, h.sessionStore.state.value.equippedWeapons["nova"])
-            assertEquals(null, h.sessionStore.state.value.equippedArmors["nova"])
-            assertFalse("Rejected gear must not be unlocked", "mining_pistol" in h.sessionStore.state.value.unlockedWeapons)
+            assertEquals("mining_pistol", h.sessionStore.state.value.equippedWeapons["nova"])
+            assertEquals("nova_flux_liner", h.sessionStore.state.value.equippedArmors["nova"])
+            assertFalse("Rejected gear must not be unlocked", "nova_arc_carbine" in h.sessionStore.state.value.unlockedWeapons)
+            assertFalse("Incompatible weapon must not be unlocked", "zeke_shock_fists" in h.sessionStore.state.value.unlockedWeapons)
         } finally { h.close() }
     }
 
@@ -448,7 +449,7 @@ class LegalRouteCampaignRunnerTest {
         useProductionCrewRules = true
         val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope)
         try {
-            assertTrue(h.sessionStore.state.value.inventory.isEmpty())
+            assertEquals(mapOf("mining_pistol" to 1, "nova_flux_liner" to 1), h.sessionStore.state.value.inventory)
             assertEquals(0, h.sessionStore.state.value.playerAp)
             LegalCampaignAgent(h).playOpening(inspectLoader, collectSnack = true)
             val state = h.sessionStore.state.value
@@ -488,52 +489,33 @@ class LegalRouteCampaignRunnerTest {
             }
             agent.navigateLegalPath("pit_jed_bunk")
             agent.talkToNpc("Jed")
-            assertEquals(5, first.promptManager.state.value.queue.count { it is com.example.starborn.domain.prompt.ItemGrantedPrompt })
+            val grantedPrompts = listOfNotNull(first.promptManager.state.value.current) + first.promptManager.state.value.queue
+            assertEquals(3, grantedPrompts.count { it is com.example.starborn.domain.prompt.ItemGrantedPrompt })
             val expectedKit = mapOf("mining_pistol" to 1, "nova_flux_liner" to 1, "cryo_inductor" to 1,
                 "scrap_metal" to 2, "ration_pack" to 1)
             assertEquals(expectedKit, first.inventoryService.snapshot())
+            assertEquals("mining_pistol", first.sessionStore.state.value.equippedWeapons["nova"])
+            assertEquals("nova_flux_liner", first.sessionStore.state.value.equippedArmors["nova"])
             first.saveSlot(6)
         } finally { first.close() }
-        for (equip in listOf(false, true)) {
-            val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = atHandoff)
-            try {
-                val agent = LegalCampaignAgent(h)
-                val kit = h.promptManager.state.value.current as com.example.starborn.domain.prompt.TutorialPrompt
-                assertEquals("opening_gear_offer", kit.id)
-                if (equip) {
-                    requireNotNull(kit.primaryAction).invoke()
-                    h.settle()
-                    assertTrue(h.explorationVm.uiState.value.isMenuOverlayVisible)
-                    h.explorationVm.equipWeapon("nova", "mining_pistol")
-                    h.explorationVm.equipArmor("nova", "nova_flux_liner")
-                    h.explorationVm.closeMenuOverlay()
-                } else {
-                    h.explorationVm.dismissPrompt(kit.id)
-                }
-                h.settle()
-                val chosen = h.saveSlot(6)
-                assertEquals(atHandoff.inventory, chosen.inventory)
-                assertEquals(if (equip) "mining_pistol" else null, chosen.equippedWeapons["nova"])
-                assertEquals(if (equip) "nova_flux_liner" else null, chosen.equippedArmors["nova"])
-                assertTrue(kit.id in chosen.tutorialSeen)
-                val resumed = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = chosen)
-                try {
-                    assertEquals(chosen.inventory, resumed.inventoryService.snapshot())
-                    assertFalse(resumed.promptManager.state.value.current?.id == kit.id)
-                    assertFalse(resumed.promptManager.state.value.queue.any { it.id == kit.id })
-                } finally { resumed.close() }
-                agent.navigateLegalPath("workshop_yard")
-                assertTrue("No early shift clearance", "west" in h.explorationVm.uiState.value.blockedDirections)
-                assertTrue("Loader guards the bench", "north" in h.explorationVm.uiState.value.blockedDirections)
-                agent.navigateLegalPath("trade_entrance")
-                assertTrue("Delivery gate is bolted from inside", "west" in h.explorationVm.uiState.value.blockedDirections)
-                agent.navigateLegalPath("workshop_yard")
-                agent.performAction("w1_mq01_inspect_loader_relay")
-                h.playPublicEncounter("faulted_loader")
-                assertTrue("ms_w1_mq01_loader_cleared" in h.sessionStore.state.value.completedMilestones)
-                assertTrue(assistance.isEmpty())
-            } finally { h.close() }
-        }
+        val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = atHandoff)
+        try {
+            val agent = LegalCampaignAgent(h)
+            assertEquals(atHandoff.inventory, h.inventoryService.snapshot())
+            assertEquals("mining_pistol", h.sessionStore.state.value.equippedWeapons["nova"])
+            assertEquals("nova_flux_liner", h.sessionStore.state.value.equippedArmors["nova"])
+            assertNull("Starting gear should not trigger the first-new-gear tutorial", h.promptManager.state.value.current)
+            agent.navigateLegalPath("workshop_yard")
+            assertTrue("No early shift clearance", "west" in h.explorationVm.uiState.value.blockedDirections)
+            assertTrue("Loader guards the bench", "north" in h.explorationVm.uiState.value.blockedDirections)
+            agent.navigateLegalPath("trade_entrance")
+            assertTrue("Delivery gate is bolted from inside", "west" in h.explorationVm.uiState.value.blockedDirections)
+            agent.navigateLegalPath("workshop_yard")
+            agent.performAction("w1_mq01_inspect_loader_relay")
+            h.playPublicEncounter("faulted_loader")
+            assertTrue("ms_w1_mq01_loader_cleared" in h.sessionStore.state.value.completedMilestones)
+            assertTrue(assistance.isEmpty())
+        } finally { h.close() }
     }
 
     @Test
@@ -541,7 +523,7 @@ class LegalRouteCampaignRunnerTest {
         useProductionCrewRules = true
         val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope)
         try {
-            assertTrue(h.sessionStore.state.value.inventory.isEmpty())
+            assertEquals(mapOf("mining_pistol" to 1, "nova_flux_liner" to 1), h.sessionStore.state.value.inventory)
             LegalCampaignAgent(h).playWorld1()
             val state = h.sessionStore.state.value
             assertTrue(assistance.isEmpty())
@@ -3617,20 +3599,23 @@ class LegalRouteCampaignRunnerTest {
         val hubNodes = worldDataSource.loadHubNodes()
 
         val sessionStore = GameSessionStore().apply {
-            restore(initialState ?: com.example.starborn.domain.session.GameBootstrap.newGame(
-                worldDataSource.loadCharacters(), itemRepository.allItems().toList()).copy(
-                worldId = "world_1",
-                hubId = "hub_1_homestead",
-                roomId = "pit_nova_bunk",
-                progressionPrototypeVersion = if (prototypeBranch != null || useProductionCrewRules) 1 else 0,
-                playerId = "nova",
-                partyMembers = listOf("nova"),
-                unlockedSkills = setOf("nova_arc_tether"),
-                activeQuests = setOf("w1_mq01"),
-                trackedQuestId = "w1_mq01",
-                questStageById = mapOf("w1_mq01" to "wake_in_the_pit"),
-                inventory = if (useProductionCrewRules) emptyMap() else mapOf("cryo_inductor" to 1, "scrap_metal" to 2)
-            ))
+            val base = initialState ?: com.example.starborn.domain.session.GameBootstrap.newGame(
+                worldDataSource.loadCharacters(), itemRepository.allItems().toList()).let { bootstrapped ->
+                bootstrapped.copy(
+                    worldId = "world_1",
+                    hubId = "hub_1_homestead",
+                    roomId = "pit_nova_bunk",
+                    progressionPrototypeVersion = if (prototypeBranch != null || useProductionCrewRules) 1 else 0,
+                    playerId = "nova",
+                    partyMembers = listOf("nova"),
+                    unlockedSkills = setOf("nova_arc_tether"),
+                    activeQuests = setOf("w1_mq01"),
+                    trackedQuestId = "w1_mq01",
+                    questStageById = mapOf("w1_mq01" to "wake_in_the_pit"),
+                    inventory = if (useProductionCrewRules) bootstrapped.inventory else bootstrapped.inventory + mapOf("cryo_inductor" to 1, "scrap_metal" to 2)
+                )
+            }
+            restore(base)
         }
 
         val inventoryService = InventoryService(itemRepository).apply {
