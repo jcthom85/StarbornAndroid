@@ -369,12 +369,12 @@ class AudioClickPopAuditTest {
         val soundCacheField = AudioCuePlayer::class.java.getDeclaredField("soundCache").apply { isAccessible = true }
 
         try {
-            // 1. Long motif stinger (> 5.9s / > 1MB PCM) must stream via stingerPlayer, never SoundPool
+            // 1. Long stinger (> 5s / streamed asset) must stream via stingerPlayer, never SoundPool
             main {
                 driver.execute(
                     AudioCommand.Play(
                         type = AudioCueType.UI,
-                        cueId = "stinger_motif_jed",
+                        cueId = "stinger_rest_recovery",
                         loop = false,
                         fadeMs = 0L,
                         gain = 0.9f
@@ -383,16 +383,16 @@ class AudioClickPopAuditTest {
             }
             val stingerReady = await(3000L) {
                 val sp = stingerPlayerField.get(driver) as? ExoPlayer
-                sp != null && sp.playbackState == Player.STATE_READY && sp.duration > 8000L
+                sp != null && sp.playbackState == Player.STATE_READY && sp.duration > 4800L
             }
-            assertTrue("stinger_motif_jed should stream via ExoPlayer with full >8s duration", stingerReady)
+            assertTrue("stinger_rest_recovery should stream via ExoPlayer with full ~5.1s duration", stingerReady)
             var inSoundCache = true
             main {
                 @Suppress("UNCHECKED_CAST")
                 val cache = soundCacheField.get(driver) as Map<String, Int>
-                inSoundCache = cache.containsKey("stinger_motif_jed")
+                inSoundCache = cache.containsKey("stinger_rest_recovery")
             }
-            assertTrue("stinger_motif_jed must not be loaded into SoundPool", !inSoundCache)
+            assertTrue("stinger_rest_recovery must not be loaded into SoundPool", !inSoundCache)
 
             // 2. Perceptual volume curve: 0.5 slider -> 0.25 effective gain (not 0.5 linear)
             main {

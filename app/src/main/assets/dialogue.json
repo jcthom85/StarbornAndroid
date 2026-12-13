@@ -68,7 +68,8 @@
     "condition": "quest_active:w2_mq03,quest_task_done:w2_mq03:align_stasis_rings,quest_task_not_done:w2_mq03:talk_to_orion",
     "text": "The ceiling used to be blue. I painted it myself. How long have those roots been here?",
     "next": "orion_w2_awakening_nova",
-    "emote": "puzzled"
+    "emote": "puzzled",
+    "music": "music_orion_theme"
   },
   {
     "id": "dlg_bran_intro",
@@ -6880,7 +6881,8 @@
     "speaker": "Orion",
     "text": "When I loaded the Chime in Sector 9, I didn\u2019t think about who would find it. Just that someone might.",
     "scripted_only": true,
-    "next": "astra_pair_orion_nova_w5_2"
+    "next": "astra_pair_orion_nova_w5_2",
+    "music": "music_orion_theme"
   },
   {
     "id": "astra_pair_orion_nova_w5_2",

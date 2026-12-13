@@ -280,7 +280,7 @@ class AudioRouterTest {
             "music_w5_combat",
             router.resolveCombatMusicTrack(listOf("orbital_fighter"), "world_5", isBoss = false)
         )
-        val stinger = router.commandsForStinger("stinger_motif_jed").single() as AudioCommand.Play
+        val stinger = router.commandsForStinger("stinger_rest_recovery").single() as AudioCommand.Play
         assertEquals(AudioCueType.BATTLE, stinger.type)
         assertEquals(false, stinger.loop)
         assertEquals(false, stinger.triggerHaptic)
