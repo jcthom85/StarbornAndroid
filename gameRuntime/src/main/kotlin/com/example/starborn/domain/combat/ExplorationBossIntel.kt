@@ -79,7 +79,7 @@ object ExplorationBossIntel {
                     put(ally.combatant.id, ally.copy(momentum = (ally.momentum + 1).coerceAtMost(3)))
                 }
             }
-            val detail = "Drone Test Alcove telemetry applied — Administrator starts Exposed & crew gains +1 Momentum!"
+            val detail = "Administrator gains ${CombatClarity.statusName("weak")} and loses 25% Stability. Crew +1 Momentum."
             val next = state.copy(
                 combatants = updatedCombatants,
                 log = state.log + CombatLogEntry.PassiveTriggered(
@@ -92,7 +92,7 @@ object ExplorationBossIntel {
             return Result(
                 state = next,
                 bannerPrimary = "INTEL: DRONE GEOMETRY",
-                bannerSecondary = "Test Alcove telemetry applied — Administrator Exposed & crew +1 Momentum.",
+                bannerSecondary = detail,
                 accentKey = "GHOST"
             )
         }
@@ -102,22 +102,20 @@ object ExplorationBossIntel {
         if (hasTitan && ("ms_w4_hazards_mapped" in completedMilestones || "ms_w4_overclocked_complete" in completedMilestones)) {
             val lead = players.firstOrNull { it.combatant.id == "zeke" } ?: players.first()
             val updatedCombatants = state.combatants.toMutableMap()
+            val projectors = mutableSetOf<String>()
             enemies.forEach { enemy ->
                 val eid = enemy.combatant.id
                 val isPart = TITAN_SUBSYSTEM_PREFIXES.any { eid.startsWith(it) }
                 if (isPart) {
                     val trimmedStab = (enemy.stability * 0.75).roundToInt().coerceAtLeast(1)
-                    val statuses = if (eid.startsWith("titan_shield_projector")) {
-                        putStatus(enemy.statusEffects, "short", 2, lead.combatant.id)
-                    } else {
-                        enemy.statusEffects
-                    }
-                    updatedCombatants[eid] = enemy.copy(stability = trimmedStab, statusEffects = statuses)
+                    if (eid.startsWith("titan_shield_projector")) projectors.add(eid)
+                    updatedCombatants[eid] = enemy.copy(stability = trimmedStab)
                 }
             }
-            val detail = "Forge hazard cadence applied — Shield Projector shorted & Titan subsystems destabilized!"
+            val detail = "First Shield Pulse blocked. Titan parts lose 25% Stability."
             val next = state.copy(
                 combatants = updatedCombatants,
+                authored = state.authored.copy(shortOnFirstUse = state.authored.shortOnFirstUse + projectors),
                 log = state.log + CombatLogEntry.PassiveTriggered(
                     turn = state.round,
                     actorId = lead.combatant.id,
@@ -128,7 +126,7 @@ object ExplorationBossIntel {
             return Result(
                 state = next,
                 bannerPrimary = "INTEL: THERMAL CADENCE",
-                bannerSecondary = "Forge hazard map applied — Shield Projector shorted & parts -25% Stability.",
+                bannerSecondary = detail,
                 accentKey = "ZEKE"
             )
         }

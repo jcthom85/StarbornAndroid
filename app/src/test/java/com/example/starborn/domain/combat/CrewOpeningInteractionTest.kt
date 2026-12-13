@@ -220,6 +220,38 @@ class CrewOpeningInteractionTest {
     }
 
     @Test
+    fun eachHeroCanAnswerAnAllyAndLeaveTheirOwnOpening() {
+        val moves = mapOf(
+            "nova" to (Nova.VENT to "nova_cryo_vent"),
+            "zeke" to (Crew.OPENING to "zeke_shatter_blow"),
+            "orion" to (Crew.SAFE_EXPOSURE to "orion_prism_lance"),
+            "gh0st" to (Crew.DISARM to Crew.DISARM_SKILL)
+        )
+        val stats = StatBlock(500, 40, 10, 20, 40, 5, 12, stability = 100)
+        val party = moves.map { (id, move) ->
+            Combatant(id, id, CombatSide.PLAYER, stats, talents = setOf(move.first))
+        }
+        val enemy = Combatant("target", "Target", CombatSide.ENEMY, stats.copy(maxHp = 5000))
+        for ((actor, move) in moves) {
+            val engine = newEngine()
+            val processor = newProcessor(engine)
+            val base = engine.beginEncounter(CombatSetup(party, listOf(enemy)))
+            for (source in moves.keys - actor) {
+                val mark = StatusEffect(Crew.OPENING_STATUS, 1, sourceId = source)
+                val marked = base.copy(combatants = base.combatants + (enemy.id to
+                    base.combatants.getValue(enemy.id).copy(statusEffects = listOf(mark))))
+                val result = processor.execute(marked, CombatAction.SkillUse(actor, move.second, listOf(enemy.id))) { CombatReward() }
+                val followUps = result.log.filterIsInstance<CombatLogEntry.PassiveTriggered>()
+                    .filter { it.openingFollowUpTargetId == enemy.id }
+                assertEquals("$source → $actor", listOf(actor), followUps.map { it.actorId })
+                val nextMark = result.combatants.getValue(enemy.id).statusEffects.single { it.id == Crew.OPENING_STATUS }
+                assertEquals(actor, nextMark.sourceId)
+                assertEquals(2, nextMark.remainingTurns)
+            }
+        }
+    }
+
+    @Test
     fun openingMasteryAccessoriesAndSilenceFinalBossRewardCrewOpeningChains() {
         val engine = newEngine()
         val proc = newProcessor(engine)
@@ -260,6 +292,16 @@ class CrewOpeningInteractionTest {
         val zekeAfter = afterZeke.combatants.getValue("zeke")
         assertTrue("Shadow Coil should grant Shield on creating Opening", zekeAfter.statusEffects.any { it.id == "shield" })
         assertTrue("Shadow Coil should grant +4 Speed buff", zekeAfter.buffs.any { it.effect.stat == "speed" && it.effect.value == 4 })
+
+        // Cryo Vent must receive both follow-up rewards even though it replaces Zeke's mark.
+        val chained = proc.execute(afterZeke, CombatAction.SkillUse("nova", "nova_cryo_vent", listOf("ascended_god"))) { CombatReward() }
+        assertEquals(2, chained.combatants.getValue("nova").momentum)
+        assertEquals(75, chained.combatants.getValue("nova").stability)
+        assertEquals("nova", openingOn(chained, "ascended_god")?.sourceId)
+        val answered = proc.execute(chained, CombatAction.BasicAttack("gh0st", "ascended_god")) { CombatReward() }
+        assertNull(openingOn(answered, "ascended_god"))
+        assertEquals(listOf("nova", "gh0st"), answered.log.filterIsInstance<CombatLogEntry.PassiveTriggered>()
+            .filter { it.openingFollowUpTargetId == "ascended_god" }.map { it.actorId })
 
         // Nova consumes Zeke's Opening against The Silence -> +1 Momentum (Silence boss) +1 Momentum (Codex) +15 Stability (Codex)
         val afterNova = proc.execute(afterZeke, CombatAction.BasicAttack("nova", "ascended_god")) { CombatReward() }

@@ -177,13 +177,15 @@ object TalentEffects {
             entries.any { it is CombatLogEntry.TurnSkipped && it.actorId == action.actorId }) return after
         var working = after
         val damaged = entries.filterIsInstance<CombatLogEntry.Damage>().filter { it.sourceId == action.actorId && it.amount > 0 }
-        // An opening belongs to one whole action, including any multi-hit basic attack.
+        // afterSkill may already have replaced the ally's mark. Pay out the pre-hit
+        // mark once per target and remove only that mark, leaving the new one intact.
         damaged.map { it.targetId }.distinct().forEach { targetId ->
             val target = working.combatants[targetId] ?: return@forEach
-            val mark = target.statusEffects.firstOrNull { it.id == Crew.OPENING_STATUS && it.sourceId != action.actorId }
-            val actingBefore = before.combatants[action.actorId]
-            if (mark != null && actingBefore?.combatant?.side == CombatSide.PLAYER) {
-                val sourceName = mark.sourceId?.let { working.combatants[it]?.combatant?.name } ?: "Ally"
+            val originalTarget = before.combatants[targetId] ?: return@forEach
+            val actingBefore = before.combatants[action.actorId] ?: return@forEach
+            val sourceId = activeOpeningSourceId(actingBefore, originalTarget)
+            if (sourceId != null) {
+                val sourceName = before.combatants[sourceId]?.combatant?.name ?: "Ally"
                 val actorName = actingBefore.combatant.name
                 val isSilenceEncounter = targetId.startsWith("ascended_god") ||
                     targetId.startsWith("silence_")
@@ -194,7 +196,9 @@ object TalentEffects {
                 } else null
                 val nextCombatants = buildMap {
                     putAll(working.combatants)
-                    put(targetId, target.copy(statusEffects = target.statusEffects - mark))
+                    put(targetId, target.copy(statusEffects = target.statusEffects.filterNot {
+                        it.id == Crew.OPENING_STATUS && it.sourceId == sourceId
+                    }))
                     if (updatedActor != null) put(action.actorId, updatedActor)
                 }
                 val detail = if (isSilenceEncounter) {

@@ -3208,6 +3208,14 @@ class CombatController(
             phaseOpenings = if (phaseOpening && (action as? CombatAction.SkillUse)?.skillId != openingSkill)
                 it.authored.phaseOpenings else it.authored.phaseOpenings - id)) }
         val use = action as? CombatAction.SkillUse ?: return action
+        // Only spend intel on a usable linked action, after advancing the cycle
+        // and before showing a windup the player would otherwise try to interrupt.
+        if (skill != null && source != null && source in current.authored.shortOnFirstUse) {
+            updateState { it.copy(authored = it.authored.copy(shortOnFirstUse = it.authored.shortOnFirstUse - source)) }
+            waitAuthoredTurn(id, "${skill.name} interrupted")
+            enemyTurnJob = null
+            return null
+        }
         val label = pattern.windups[use.skillId] ?: return action
         current = _state.value ?: return null
         if (pattern.windupGroup != null && current.authored.preparations.keys.any {

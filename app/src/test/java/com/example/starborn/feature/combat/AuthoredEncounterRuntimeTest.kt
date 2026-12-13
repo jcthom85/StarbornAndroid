@@ -203,6 +203,32 @@ class AuthoredEncounterRuntimeTest {
         } finally { vm.close() }
     }
 
+    @Test fun forgeIntelStopsOnlyTheFirstShieldPulseAfterTheOtherTitanPartsAct() {
+        val boss = "titan_walker_boss"
+        val shield = "foundry_titan_shield"
+        val base = prototypeFixture().copy(roomId = "foundry_titan_dock", progressionPrototypeVersion = 1)
+        for (intel in listOf(false, true)) {
+            val arrival = if (intel) base.copy(completedMilestones = base.completedMilestones + "ms_w4_hazards_mapped") else base
+            val (vm, _) = create(listOf(boss), arrival)
+            try {
+                fun pulses() = vm.combatState!!.log.filterIsInstance<CombatLogEntry.ActionQueued>()
+                    .count { (it.action as? CombatAction.SkillUse)?.skillId == shield }
+                fun shorts() = vm.combatState!!.log.filterIsInstance<CombatLogEntry.TurnSkipped>()
+                    .count { it.actorId == boss && it.reason == "Shield Pulse interrupted" }
+                until(vm) { pulses() + shorts() > 0 }
+                assertEquals(if (intel) 1 else 0, shorts())
+                if (intel) {
+                    assertEquals(0, pulses())
+                    assertEquals("Attack Interrupted", vm.combatBanner.value?.primary)
+                    assertTrue(vm.combatState!!.combatants.getValue(boss).statusEffects.none { it.id == "foundry_titan_barrier" })
+                    until(vm) { pulses() == 1 }
+                    assertEquals(1, shorts())
+                }
+                assertTrue(vm.combatState!!.combatants.getValue(boss).statusEffects.any { it.id == "foundry_titan_barrier" })
+            } finally { vm.close() }
+        }
+    }
+
     @Test fun titanPartsCanBeDisabledIndependentlyAndDisarmedChassisKeepsItsWarnedStomp() {
         val boss = "titan_walker_boss"
         val missile = "titan_missile_battery"

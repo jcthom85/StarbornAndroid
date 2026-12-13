@@ -22,7 +22,9 @@ data class AuthoredEncounterState(
     val recovery: Set<String> = emptySet(),
     val reservesUsed: Map<String, Int> = emptyMap(),
     val remainingUses: Map<String, Map<String, Int>> = emptyMap(),
-    val reserveOwners: Map<String, String> = emptyMap()
+    val reserveOwners: Map<String, String> = emptyMap(),
+    // Linked parts tick with the chassis. Field intel waits for the part's own activation.
+    val shortOnFirstUse: Set<String> = emptySet()
 )
 
 object AuthoredEncounterRules {

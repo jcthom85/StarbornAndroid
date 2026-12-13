@@ -41,7 +41,7 @@ class ExplorationBossIntelTest {
     }
 
     @Test
-    fun world3AdministratorIntelAppliesExposedAndCrewMomentum() {
+    fun world3AdministratorIntelReportsDiscordAndGrantsCrewMomentum() {
         val state = initialState(
             listOf(hero("nova", "Nova"), hero("gh0st", "Gh0st")),
             listOf(enemy("administrator_boss", "Administrator", stability = 240))
@@ -51,6 +51,9 @@ class ExplorationBossIntelTest {
         val admin = result!!.state.combatants.getValue("administrator_boss")
         assertEquals(180, admin.stability)
         assertTrue(admin.statusEffects.any { it.id == "weak" && it.remainingTurns == 2 })
+        val status = CombatClarity.statusName("weak")
+        assertTrue(result.bannerSecondary.contains(status))
+        assertTrue(result.state.log.filterIsInstance<CombatLogEntry.PassiveTriggered>().single().detail.contains(status))
         assertEquals(1, result.state.combatants.getValue("nova").momentum)
         assertEquals(1, result.state.combatants.getValue("gh0st").momentum)
         assertEquals("INTEL: DRONE GEOMETRY", result.bannerPrimary)
@@ -70,7 +73,7 @@ class ExplorationBossIntelTest {
         assertNotNull(result)
         val shield = result!!.state.combatants.getValue("titan_shield_projector")
         val cannon = result.state.combatants.getValue("titan_anchor_cannon")
-        assertTrue(shield.statusEffects.any { it.id == "short" && it.remainingTurns == 2 })
+        assertEquals(setOf(shield.combatant.id), result.state.authored.shortOnFirstUse)
         assertEquals(150, shield.stability)
         assertEquals(150, cannon.stability)
         assertEquals("INTEL: THERMAL CADENCE", result.bannerPrimary)
