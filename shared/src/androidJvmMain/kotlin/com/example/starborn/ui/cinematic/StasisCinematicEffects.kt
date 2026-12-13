@@ -73,26 +73,44 @@ private class CinematicPanelPainter(
         sin((elapsedSeconds / 0.24f).coerceIn(0f, 1f) * Math.PI).toFloat().coerceAtLeast(0f)
 
     private fun DrawScope.passInFrontOfStasisLamp(progress: Float) {
-        val blocked = FastOutSlowInEasing.transform(((progress - 0.42f) / 0.10f).coerceIn(0f, 1f))
-        val returned = FastOutSlowInEasing.transform(((progress - 0.70f) / 0.18f).coerceIn(0f, 1f))
-        val strength = blocked * (1f - returned)
-        if (strength <= 0f) return
+        // A broad looming silhouette sweeps in from the right corridor, eclipsing the amber
+        // floor lamp and staying dark right into the cut when the beast slams the pod glass.
+        val sweep = FastOutSlowInEasing.transform(((progress - 0.46f) / 0.40f).coerceIn(0f, 1f))
+        if (sweep <= 0f) return
         val lampX = if (wideStasisArtwork) 0.703f else 0.775f
         val lampY = if (wideStasisArtwork) 0.54f else 0.535f
-        val radius = if (wideStasisArtwork) 0.08f else 0.15f
-        val unlitWall = Color(0xFF24212D)
+        val lampRadius = if (wideStasisArtwork) 0.10f else 0.18f
+        val unlitWall = Color(0xFF171520)
+
+        // 1. Broad dark shadow sweeping from right edge inward across the corridor wall.
+        val shadowCenterX = size.width * (1.12f - 0.44f * sweep)
         drawRect(
             brush = Brush.radialGradient(
                 0f to unlitWall,
-                0.40f to unlitWall,
-                1f to unlitWall.copy(alpha = 0f),
-                // Shade the lamp and wall spill on the right. The glass stays in blue light.
-                center = Offset(size.width * lampX, size.height * lampY),
-                radius = size.width * radius
+                0.52f to unlitWall.copy(alpha = 0.92f),
+                1f to Color.Transparent,
+                center = Offset(shadowCenterX, size.height * 0.54f),
+                radius = size.width * (if (wideStasisArtwork) 0.34f else 0.54f)
             ),
-            alpha = strength,
+            alpha = (sweep * 1.15f).coerceIn(0f, 0.95f),
             blendMode = BlendMode.Darken
         )
+
+        // 2. Eclipse the amber lamp glow as the shadow reaches it, staying extinguished into the cut.
+        val lampEclipse = FastOutSlowInEasing.transform(((progress - 0.54f) / 0.20f).coerceIn(0f, 1f))
+        if (lampEclipse > 0f) {
+            drawRect(
+                brush = Brush.radialGradient(
+                    0f to unlitWall,
+                    0.45f to unlitWall,
+                    1f to unlitWall.copy(alpha = 0f),
+                    center = Offset(size.width * lampX, size.height * lampY),
+                    radius = size.width * lampRadius
+                ),
+                alpha = lampEclipse * 0.96f,
+                blendMode = BlendMode.Darken
+            )
+        }
     }
 }
 

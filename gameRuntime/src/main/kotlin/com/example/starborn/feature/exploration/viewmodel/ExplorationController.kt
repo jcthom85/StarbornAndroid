@@ -1186,13 +1186,20 @@ class ExplorationController(
         sessionStore.updatePartyVitals(restoredHp)
         restMusicRestoreJob?.cancel()
         emitAudioCommands(
-            listOf(AudioCommand.Duck(AudioCueType.MUSIC, gain = 0.15f, fadeMs = 350L)) +
-                audioRouter.commandsForUi("sfx_rest_chime")
+            listOf(
+                AudioCommand.Duck(AudioCueType.MUSIC, gain = 0f, fadeMs = 240L),
+                AudioCommand.Duck(AudioCueType.AMBIENT, gain = 0.35f, fadeMs = 350L)
+            ) + audioRouter.commandsForUi("sfx_rest_chime")
         )
         restMusicRestoreJob = viewModelScope.launch(dispatchers.main) {
-            delay(4_700L)
+            delay(5_000L)
             restMusicRestoreJob = null
-            emitAudioCommands(listOf(AudioCommand.Restore(AudioCueType.MUSIC, fadeMs = 1_200L)))
+            emitAudioCommands(
+                listOf(
+                    AudioCommand.Restore(AudioCueType.MUSIC, fadeMs = 1_100L),
+                    AudioCommand.Restore(AudioCueType.AMBIENT, fadeMs = 900L)
+                )
+            )
         }
         val resolvedMessage = sessionStore.takeRestBanter(
             _uiState.value.currentRoom?.id ?: state.roomId.orEmpty(), message

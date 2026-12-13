@@ -8913,15 +8913,15 @@ fun CinematicOverlay(
                 cue == "sfx_intro_stasis_lock" ||
                 cue == "sfx_combat_enemy_void_blast"
             val cueGain = when (cue) {
-                "sfx_intro_door_buckle" -> 0.34f
-                "sfx_intro_door_collapse" -> 0.46f
-                "sfx_intro_chime_launch" -> 0.56f
-                "sfx_intro_chorus_answer" -> 0.54f
+                "sfx_intro_door_buckle" -> 0.80f
+                "sfx_intro_door_collapse" -> 0.58f
+                "sfx_intro_chime_launch" -> 0.84f
+                "sfx_intro_chorus_answer" -> 0.58f
                 "sfx_intro_stasis_seal" -> 0.58f
-                "sfx_intro_stasis_lock" -> 0.38f
-                "sfx_intro_beast_strike" -> 0.68f
-                "sfx_intro_wake_hum" -> 0.82f
-                else -> 1.0f
+                "sfx_intro_stasis_lock" -> 0.44f
+                "sfx_intro_beast_strike" -> 0.86f
+                "sfx_intro_wake_hum" -> 0.84f
+                else -> 0.90f
             }
             audioCuePlayer?.execute(
                 listOf(

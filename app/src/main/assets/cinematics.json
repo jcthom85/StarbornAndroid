@@ -878,7 +878,7 @@
         "caption_style": "none",
         "advance_mode": "auto",
         "vfx": "none",
-        "image": "images/cinematics/intro_v3_08_beast_strike_revised.webp",
+        "image": "images/cinematics/intro_v3_08_beast_strike.webp",
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.08,
         "camera_start_y": 0.0,
