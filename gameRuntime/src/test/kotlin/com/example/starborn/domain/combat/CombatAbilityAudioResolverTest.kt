@@ -143,8 +143,22 @@ class CombatAbilityAudioResolverTest {
 
         assertTrue(CombatAbilityAudioResolver.shouldVaryPitch("skill_shock_arc"))
         assertTrue(CombatAbilityAudioResolver.shouldVaryPitch("wpn_nova_laser"))
+        assertTrue(CombatAbilityAudioResolver.shouldVaryPitch("miss_whoosh"))
+        assertTrue(CombatAbilityAudioResolver.shouldVaryPitch("resisted_hit"))
+        assertTrue(CombatAbilityAudioResolver.shouldVaryPitch("brace_parry"))
+        assertTrue(CombatAbilityAudioResolver.shouldVaryPitch("mirror_reflect"))
+        assertTrue(CombatAbilityAudioResolver.shouldVaryPitch("dot_tick"))
+        assertTrue(CombatAbilityAudioResolver.shouldVaryPitch("hot_tick"))
         assertFalse(CombatAbilityAudioResolver.shouldVaryPitch("skill_heal"))
         assertFalse(CombatAbilityAudioResolver.shouldVaryPitch("skill_source_harmonic"))
         assertFalse(CombatAbilityAudioResolver.shouldVaryPitch("skill_target_scan"))
+        assertFalse(CombatAbilityAudioResolver.shouldVaryPitch("level_up"))
+        assertFalse(CombatAbilityAudioResolver.shouldVaryPitch("momentum_ready"))
+        assertFalse(CombatAbilityAudioResolver.shouldVaryPitch("opening_mark"))
+        assertFalse(CombatAbilityAudioResolver.shouldVaryPitch("opening_payoff"))
+        assertFalse(CombatAbilityAudioResolver.shouldVaryPitch("telegraph_warn"))
+        assertFalse(CombatAbilityAudioResolver.shouldVaryPitch("brace_prompt"))
+        assertFalse(CombatAbilityAudioResolver.shouldVaryPitch("enemy_ko"))
+        assertFalse(CombatAbilityAudioResolver.shouldVaryPitch("ally_down"))
     }
 }

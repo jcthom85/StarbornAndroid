@@ -354,6 +354,9 @@ fun CombatScreen(
         }
     }
     CombatLifecyclePause(overlayPaused || showCombatPause || inspectedCrewEffects != null || conditionPreview != null, viewModel::setBackgroundPaused)
+    LaunchedEffect(showCombatPause) {
+        viewModel.setPauseMuffle(showCombatPause)
+    }
     val systemReducedMotion by com.example.starborn.ui.accessibility.rememberSystemReducedMotion()
     val effectiveSuppressFlashes = suppressFlashes || systemReducedMotion
     val effectiveSuppressScreenshake = suppressScreenshake || systemReducedMotion
@@ -723,6 +726,7 @@ fun CombatScreen(
         val payload = pendingVictoryPayload ?: return
         if (victoryDialogStage == VictoryDialogStage.SPOILS && payload.levelUps.isNotEmpty()) {
             victoryDialogStage = VictoryDialogStage.LEVEL_UPS
+            viewModel.playLevelUpCue()
         } else {
             completeVictory(payload)
         }
@@ -1387,13 +1391,13 @@ fun CombatScreen(
                 onGuard = viewModel::guard,
                 canGuard = combatTutorial == null,
                 onAttack = {
-                    audioCuePlayer?.play("sfx_ui_button_click")
+                    viewModel.playUiClick()
                     if (viewModel.onCombatTutorialCommand("Attack")) {
                         requestTarget(PendingTargetRequest.Attack)
                     }
                 },
                 onSkills = {
-                    audioCuePlayer?.play("sfx_ui_button_click")
+                    viewModel.playUiClick()
                     if (viewModel.onCombatTutorialCommand("Abilities")) {
                         showItemsDialog.value = false
                         showSkillsDialog.value = true
@@ -1402,7 +1406,7 @@ fun CombatScreen(
                     }
                 },
                 onItems = {
-                    audioCuePlayer?.play("sfx_ui_button_click")
+                    viewModel.playUiClick()
                     showSkillsDialog.value = false
                     showItemsDialog.value = true
                     pendingTargetRequest = null

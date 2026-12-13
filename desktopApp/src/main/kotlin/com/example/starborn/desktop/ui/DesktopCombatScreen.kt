@@ -138,6 +138,7 @@ private fun DesktopCombatContent(
     var menu by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(runtime, foreground, showLog, showPauseSettings) {
         runtime.setBackgroundPaused(!foreground || showLog || showPauseSettings)
+        runtime.setPauseMuffle(showPauseSettings)
     }
     var targetRequirement by remember { mutableStateOf(TargetRequirement.NONE) }
     var targetAction by remember { mutableStateOf<((String) -> Unit)?>(null) }
@@ -400,6 +401,9 @@ private fun DesktopCombatContent(
         // Let the victory pose settle before presenting rewards and victory stinger.
         delay(2000)
         runtime.playVictoryMusic()
+        if (summaries.isNotEmpty()) {
+            runtime.playLevelUpCue()
+        }
         victoryPayload = com.example.starborn.navigation.CombatResultPayload(
             outcome = com.example.starborn.navigation.CombatResultPayload.Outcome.VICTORY,
             enemyIds = runtime.encounterEnemyIds, roomId = runtime.encounterRoomId,

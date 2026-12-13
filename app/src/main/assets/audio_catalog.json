@@ -1467,7 +1467,7 @@
     {
       "id": "music_nova_farewell",
       "type": "music",
-      "title": "Nova’s Theme (Farewell)",
+      "title": "Nova\u2019s Theme (Farewell)",
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 1500,
@@ -2248,7 +2248,7 @@
       "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 300,
-      "duration_ms": 1347
+      "duration_ms": 840
     },
     {
       "id": "victory_fanfare",
@@ -2536,7 +2536,7 @@
       "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 110,
-      "duration_ms": 720
+      "duration_ms": 640
     },
     {
       "id": "wpn_zeke_body_impact",
@@ -2563,7 +2563,7 @@
       "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 100,
-      "duration_ms": 640
+      "duration_ms": 594
     },
     {
       "id": "sfx_w2_chime_gate",
@@ -2991,7 +2991,7 @@
       "gain": 0.96,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 1760
+      "duration_ms": 720
     },
     {
       "id": "sfx_fishing_cast",
@@ -3382,7 +3382,7 @@
       "gain": 0.75,
       "fade_in_ms": 0,
       "fade_out_ms": 180,
-      "duration_ms": 1000
+      "duration_ms": 840
     },
     {
       "id": "sfx_w1_rain_on_hull",
@@ -3572,6 +3572,209 @@
       "fade_in_ms": 0,
       "fade_out_ms": 120,
       "duration_ms": 480
+    },
+    {
+      "id": "sfx_combat_miss_whoosh",
+      "title": "Attack Miss / Dodge Whoosh",
+      "category": "battle",
+      "gain": 0.9,
+      "duration_ms": 371,
+      "tags": [
+        "combat",
+        "miss",
+        "dodge"
+      ]
+    },
+    {
+      "id": "sfx_combat_resisted_hit",
+      "title": "Resisted Armored Impact",
+      "category": "battle",
+      "gain": 0.92,
+      "duration_ms": 262,
+      "tags": [
+        "combat",
+        "resist",
+        "armor"
+      ]
+    },
+    {
+      "id": "sfx_combat_enemy_ko",
+      "title": "Enemy Defeated Power-Down",
+      "category": "battle",
+      "gain": 0.95,
+      "duration_ms": 920,
+      "tags": [
+        "combat",
+        "knockout",
+        "enemy"
+      ]
+    },
+    {
+      "id": "sfx_combat_ally_down",
+      "title": "Crew Member Down Warning",
+      "category": "battle",
+      "gain": 0.95,
+      "duration_ms": 1040,
+      "tags": [
+        "combat",
+        "knockout",
+        "ally"
+      ]
+    },
+    {
+      "id": "sfx_combat_momentum_ready",
+      "title": "Momentum Surge Ready",
+      "category": "battle",
+      "gain": 0.92,
+      "duration_ms": 720,
+      "tags": [
+        "combat",
+        "momentum",
+        "charge"
+      ]
+    },
+    {
+      "id": "sfx_combat_telegraph_warn",
+      "title": "Enemy Heavy Telegraph Lock-On",
+      "category": "battle",
+      "gain": 0.94,
+      "duration_ms": 840,
+      "tags": [
+        "combat",
+        "telegraph",
+        "warning"
+      ]
+    },
+    {
+      "id": "sfx_combat_brace_prompt",
+      "title": "Timed Brace Window Pip",
+      "category": "battle",
+      "gain": 0.95,
+      "duration_ms": 480,
+      "tags": [
+        "combat",
+        "brace",
+        "prompt"
+      ]
+    },
+    {
+      "id": "sfx_combat_brace_parry",
+      "title": "Timed Brace Parry Deflect",
+      "category": "battle",
+      "gain": 0.96,
+      "duration_ms": 720,
+      "tags": [
+        "combat",
+        "brace",
+        "parry"
+      ]
+    },
+    {
+      "id": "sfx_combat_opening_mark",
+      "title": "Crew Opening Target Mark",
+      "category": "battle",
+      "gain": 0.93,
+      "duration_ms": 343,
+      "tags": [
+        "combat",
+        "opening",
+        "mark"
+      ]
+    },
+    {
+      "id": "sfx_combat_opening_payoff",
+      "title": "Crew Opening Combo Payoff",
+      "category": "battle",
+      "gain": 0.96,
+      "duration_ms": 840,
+      "tags": [
+        "combat",
+        "opening",
+        "payoff"
+      ]
+    },
+    {
+      "id": "sfx_combat_mirror_reflect",
+      "title": "Mirror Guard Energy Ricochet",
+      "category": "battle",
+      "gain": 0.94,
+      "duration_ms": 720,
+      "tags": [
+        "combat",
+        "mirror",
+        "reflect"
+      ]
+    },
+    {
+      "id": "sfx_combat_dot_tick",
+      "title": "Damage Over Time Tick",
+      "category": "battle",
+      "gain": 0.88,
+      "duration_ms": 480,
+      "tags": [
+        "combat",
+        "status",
+        "dot"
+      ]
+    },
+    {
+      "id": "sfx_combat_hot_tick",
+      "title": "Healing Over Time Tick",
+      "category": "battle",
+      "gain": 0.86,
+      "duration_ms": 520,
+      "tags": [
+        "combat",
+        "status",
+        "hot"
+      ]
+    },
+    {
+      "id": "sfx_combat_level_up",
+      "title": "Crew Level Up Fanfare",
+      "category": "battle",
+      "gain": 0.95,
+      "duration_ms": 1440,
+      "tags": [
+        "combat",
+        "victory",
+        "level_up"
+      ]
+    },
+    {
+      "id": "sfx_combat_orion_disruption",
+      "title": "Orion Disruption Pulse",
+      "category": "battle",
+      "gain": 0.96,
+      "duration_ms": 840,
+      "tags": [
+        "combat",
+        "orion",
+        "resonance"
+      ]
+    },
+    {
+      "id": "sfx_combat_orion_pulse",
+      "title": "Orion Harmonic Pulse",
+      "category": "battle",
+      "gain": 0.96,
+      "duration_ms": 680,
+      "tags": [
+        "combat",
+        "orion",
+        "weapon"
+      ]
+    },
+    {
+      "id": "sfx_combat_retreat",
+      "title": "Tactical Combat Retreat",
+      "category": "battle",
+      "gain": 0.9,
+      "duration_ms": 720,
+      "tags": [
+        "combat",
+        "retreat"
+      ]
     }
   ]
 }

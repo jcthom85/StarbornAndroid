@@ -79,7 +79,8 @@ class CombatEngine(
         momentumSpent: Int = 0,
         stabilityBaseAmount: Int? = null,
         stabilityMultiplier: Double = 1.0,
-        bonusStabilityDamage: Int = 0
+        bonusStabilityDamage: Int = 0,
+        isReflected: Boolean = false
     ): CombatState {
         val targetState = state.combatants[targetId] ?: return state
         val tier = resolveAffinityTier(targetState, element)
@@ -98,6 +99,7 @@ class CombatEngine(
         val clamped = if (effectiveAmount < 0) 0 else effectiveAmount
         val isWeakness = clamped > 0 && tier == AffinityTier.WEAKNESS
         val isVantage = clamped > 0 && tier == AffinityTier.VANTAGE
+        val isResisted = !isReflected && element != "miss" && (tier == AffinityTier.RESIST || tier == AffinityTier.IMMUNE)
         val newHp = (targetState.hp - clamped).coerceAtLeast(0)
 
         val stabilityBase = (stabilityBaseAmount ?: clamped).coerceAtLeast(0)
@@ -135,7 +137,9 @@ class CombatEngine(
             isWeakness = isWeakness,
             isBrokenBonus = brokenBonus,
             momentumSpent = momentumSpent,
-            isVantage = isVantage
+            isVantage = isVantage,
+            isResisted = isResisted,
+            isReflected = isReflected
         )
         var working = state.copy(
             combatants = state.combatants + (targetId to updated),

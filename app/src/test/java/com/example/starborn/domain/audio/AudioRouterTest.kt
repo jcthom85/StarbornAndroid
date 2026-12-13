@@ -340,4 +340,35 @@ class AudioRouterTest {
         assertTrue(router.commandsForUi("undefined-event").isEmpty())
         assertTrue(router.commandsForBattle("undefined-battle-event").isEmpty())
     }
+
+    @Test
+    fun battleImpactLayersDistinguishNormalResistedOpeningPayoffAndCrit() {
+        val router = AudioRouter(
+            AudioBindings(
+                battle = mapOf(
+                    "impact_sub" to "sfx_combat_impact_sub",
+                    "impact_crit_sweetener" to "sfx_combat_impact_crit_sweetener",
+                    "resisted_hit" to "sfx_combat_resisted_hit",
+                    "opening_payoff" to "sfx_combat_opening_payoff",
+                    "shield_break" to "shield_break"
+                )
+            )
+        )
+
+        val normal = router.commandsForBattleImpact(isCrit = false, isNormalHit = true)
+        val normalPlay = normal.filterIsInstance<AudioCommand.Play>().single()
+        assertEquals("sfx_combat_impact_sub", normalPlay.cueId)
+        assertTrue("Normal hit should use lighter contact gain", normalPlay.gain <= 0.4f)
+        assertTrue("Normal hit should not duck BGM", normal.none { it is AudioCommand.TransientDuck })
+
+        val resisted = router.commandsForBattleImpact(isCrit = false, isResisted = true)
+        val resistedPlay = resisted.filterIsInstance<AudioCommand.Play>().single()
+        assertEquals("sfx_combat_resisted_hit", resistedPlay.cueId)
+
+        val opening = router.commandsForBattleImpact(isCrit = false, isOpeningPayoff = true)
+        val openingCues = opening.filterIsInstance<AudioCommand.Play>().map { it.cueId }.toSet()
+        assertTrue("sfx_combat_opening_payoff" in openingCues)
+        assertTrue("sfx_combat_impact_sub" in openingCues)
+        assertTrue(opening.any { it is AudioCommand.TransientDuck })
+    }
 }

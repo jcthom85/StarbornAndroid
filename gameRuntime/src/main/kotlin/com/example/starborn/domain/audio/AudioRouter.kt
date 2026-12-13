@@ -209,20 +209,43 @@ class AudioRouter(
         isCrit: Boolean,
         isHeavy: Boolean = false,
         isShieldBreak: Boolean = false,
+        isNormalHit: Boolean = false,
+        isResisted: Boolean = false,
+        isOpeningPayoff: Boolean = false,
         pan: Float = 0f
     ): List<AudioCommand> {
         val clampedPan = pan.coerceIn(-1f, 1f)
         val commands = mutableListOf<AudioCommand>()
-        if (isCrit || isHeavy) {
+        if (isOpeningPayoff) {
+            commands += commandsForBattle("opening_payoff", pan = clampedPan * 0.65f)
+        }
+        if (isCrit || isHeavy || isOpeningPayoff) {
             val subCmds = commandsForBattle("impact_sub", pan = clampedPan * 0.5f).map { cmd ->
                 if (cmd is AudioCommand.Play) {
                     cmd.copy(
-                        gain = (cmd.gain * if (isCrit) 0.86f else 0.64f).coerceIn(0f, 1f),
+                        gain = (cmd.gain * if (isCrit || isOpeningPayoff) 0.86f else 0.64f).coerceIn(0f, 1f),
                         pitch = 0.95f + kotlin.random.Random.nextFloat() * 0.10f
                     )
                 } else cmd
             }
             commands += subCmds
+        } else if (isResisted) {
+            val resistCmds = commandsForBattle("resisted_hit", pan = clampedPan * 0.7f).map { cmd ->
+                if (cmd is AudioCommand.Play) {
+                    cmd.copy(pitch = 0.94f + kotlin.random.Random.nextFloat() * 0.12f)
+                } else cmd
+            }
+            commands += resistCmds
+        } else if (isNormalHit) {
+            val lightSub = commandsForBattle("impact_sub", pan = clampedPan * 0.5f).map { cmd ->
+                if (cmd is AudioCommand.Play) {
+                    cmd.copy(
+                        gain = (cmd.gain * 0.36f).coerceIn(0f, 1f),
+                        pitch = 0.95f + kotlin.random.Random.nextFloat() * 0.12f
+                    )
+                } else cmd
+            }
+            commands += lightSub
         }
         if (isCrit) {
             val critCmds = commandsForBattle("impact_crit_sweetener", pan = clampedPan * 0.7f).map { cmd ->
@@ -238,13 +261,14 @@ class AudioRouter(
         if (isShieldBreak) {
             commands += commandsForBattle("shield_break", pan = clampedPan * 0.75f)
         }
-        if (isCrit || isShieldBreak || isHeavy) {
+        if (isCrit || isShieldBreak || isHeavy || isOpeningPayoff) {
             val duckDepth = when {
                 isShieldBreak -> 0.56f
+                isOpeningPayoff -> 0.58f
                 isCrit -> 0.62f
                 else -> 0.72f
             }
-            val release = if (isShieldBreak || isCrit) 220L else 155L
+            val release = if (isShieldBreak || isCrit || isOpeningPayoff) 220L else 155L
             commands += AudioCommand.TransientDuck(
                 type = AudioCueType.MUSIC,
                 duckGain = duckDepth,

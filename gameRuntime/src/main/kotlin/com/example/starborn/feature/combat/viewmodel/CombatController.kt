@@ -268,6 +268,13 @@ class CombatController(
     private var lastShieldBreakCueAtMs: Long = 0L
     private var lastStabilityBreakCueAtMs: Long = 0L
     private var lastErosionWarningCueAtMs: Long = 0L
+    private var lastImpactAudioAtMs: Long = 0L
+    private var lastDotTickCueAtMs: Long = 0L
+    private var lastHotTickCueAtMs: Long = 0L
+    private var lastKnockoutCueAtMs: Long = 0L
+    private var lastTelegraphCueAtMs: Long = 0L
+    private var combatPauseMuffled: Boolean = false
+    private var currentCombatMuffleAmount: Float = 0f
 
     private fun isAtbPaused(): Boolean =
         _inspectedEnemyId.value != null || backgroundPaused || atbMenuPaused || atbAnimationPauses > 0 || _combatTutorial.value?.paused == true || _buildHint.value != null
@@ -628,7 +635,6 @@ class CombatController(
             return
         }
         val targetId = targetIdOverride ?: resolveEnemyTargets(snapshot).firstOrNull() ?: return
-        playUiCue("confirm")
         executePlayerAttack(attackerId, targetId)
     }
 
@@ -641,7 +647,6 @@ class CombatController(
             if (current.combatants[id]?.isAlive != true) return@updateState current
             actionProcessor.execute(current, CombatAction.Defend(id), ::victoryReward).applyOutcomeResults(current)
         }
-        playUiCue("confirm")
         clearAwaitingAction(id)
         concludeActorTurn(id)
     }
@@ -682,7 +687,6 @@ class CombatController(
                 ?: resolveSkillTargets(skill, current, attackerId).ifEmpty { resolveEnemyTargets(current) }
             if (targets.isEmpty()) return@updateState current
             momentumSpent = attackerState.momentum
-            playUiCue("confirm")
             val action = CombatAction.SkillUse(attackerId, skill.id, targets)
             val supportTargets = if (isSupportSkill(skill)) {
                 targets.filter { it in playerIdList || it == attackerId }.ifEmpty { listOf(attackerId) }.distinct()
@@ -708,7 +712,7 @@ class CombatController(
                 skillUsageCounts[key] = skillUsageCounts.getOrDefault(key, 0) + 1
             }
             if (momentumSpent > 0) {
-                playBattleCue("weakness_resolve")
+                playBattleCue("momentum_ready")
             }
             val animStyle = resolveSkillAnimationStyle(skill)
             triggerAttackLunge(attackerId, animStyle, ACTION_INTRO_PAUSE_MS)
@@ -773,7 +777,7 @@ class CombatController(
             )
             val currentMomentum = _state.value?.combatants?.get(attackerId)?.momentum ?: 0
             if (currentMomentum == CombatActionProcessor.MAX_MOMENTUM) {
-                playBattleCue("weakness_resolve")
+                playBattleCue("momentum_ready")
             }
             val style = if (attackMissed) AttackLungeStyle.MISS else AttackLungeStyle.MELEE
             triggerAttackLunge(attackerId, style)
@@ -954,7 +958,6 @@ class CombatController(
                 TargetRequirement.NONE -> null
             }
 
-            playUiCue("confirm")
             val action = CombatAction.SnackUse(
                 actorId = attackerId,
                 snackItemId = snackId,
@@ -1876,10 +1879,12 @@ class CombatController(
             .mapNotNull { entry -> entry.openingFollowUpTargetId?.let { entry.actorId to it } }
             .toMutableSet()
         var currentAction: CombatAction? = null
+        var actionDamageIndex = 0
         newEntries.forEach { entry ->
             when (entry) {
                 is CombatLogEntry.ActionQueued -> {
                     currentAction = entry.action
+                    actionDamageIndex = 0
                     resetAtbMeter(entry.actorId)
                     combatFxEvents.tryEmit(CombatFxEvent.TurnQueued(entry.actorId))
                     if (shouldPauseForAttackAnimation(entry.action)) {
@@ -1892,11 +1897,16 @@ class CombatController(
                 }
                 is CombatLogEntry.Damage -> {
                     val isStatusTick = entry.sourceId.startsWith(STATUS_SOURCE_PREFIX)
-                    val isReactiveHit = !isStatusTick && entry.sourceId != currentAction?.actorId
+                    val targetPan = combatantStereoPan(entry.targetId, updated)
+                    val isReactiveHit = !isStatusTick && !entry.isReflected && entry.sourceId != currentAction?.actorId
                     if (isReactiveHit) {
                         playCharacterAttackSound(entry.sourceId, null)
                     }
-                    val effectDelayMs = actionEffectDelayMs(currentAction)
+                    val baseDelayMs = actionEffectDelayMs(currentAction)
+                    val staggerMs = if (!isStatusTick && !entry.isReflected) {
+                        (actionDamageIndex++ * AOE_IMPACT_STAGGER_MS).coerceAtMost(MAX_AOE_IMPACT_STAGGER_MS)
+                    } else 0L
+                    val effectDelayMs = baseDelayMs + staggerMs
                     if (entry.amount == 0 && entry.element == "miss") {
                         val targetIsPlayer = entry.targetId in playerIdList
                         if (!targetIsPlayer && entry.targetId !in suppressMissLungeTargets) {
@@ -1913,8 +1923,14 @@ class CombatController(
                         }
                     }
                     val fxElement = resolveImpactElement(entry, updated)
-                    if (fxElement == "blocked" && entry.sourceId in playerIdList) {
-                        maybePlayShieldBlockCue()
+                    if (fxElement == "blocked") {
+                        maybePlayShieldBlockCue(targetPan)
+                    }
+                    if (isStatusTick && entry.amount > 0) {
+                        maybePlayDotTickCue(targetPan)
+                    }
+                    if (entry.isReflected && entry.amount > 0) {
+                        playBattleCue("mirror_reflect", pan = targetPan)
                     }
                     val tutorialAfterBasic = _combatTutorial.value
                     if (tutorialAfterBasic?.step == CombatTutorialStep.AWAIT_BASIC_RESULT &&
@@ -1927,7 +1943,6 @@ class CombatController(
                     val isGuardBroken = shouldEmitShieldBreak(entry, currentAction, previous, updated)
                     if (isGuardBroken) {
                         emitShieldBreak(entry.targetId, effectDelayMs)
-                        maybePlayShieldBreakCue()
                     }
                     val tutorial = _combatTutorial.value
                     if (tutorial?.step == CombatTutorialStep.AWAIT_SHIELD_BREAK &&
@@ -1947,8 +1962,9 @@ class CombatController(
                         targetDefeated = targetDefeated,
                         delayMs = effectDelayMs,
                         isGuardBreak = isGuardBroken,
-                        targetPan = combatantStereoPan(entry.targetId, updated),
-                        usedCrewOpening = entry.amount > 0 && openingFollowUps.remove(entry.sourceId to entry.targetId)
+                        targetPan = targetPan,
+                        usedCrewOpening = entry.amount > 0 && openingFollowUps.remove(entry.sourceId to entry.targetId),
+                        isStatusTick = isStatusTick
                     )
                     setCombatBanner(entry, updated, previous = previous)
                 }
@@ -1966,6 +1982,9 @@ class CombatController(
                     setCombatBanner(entry, updated, previous = previous)
                 }
                 is CombatLogEntry.Heal -> {
+                    if (entry.sourceId.startsWith(STATUS_SOURCE_PREFIX) && entry.amount > 0) {
+                        maybePlayHotTickCue(combatantStereoPan(entry.targetId, updated))
+                    }
                     emitHeal(entry, actionEffectDelayMs(currentAction))
                     setCombatBanner(entry, updated, previous = previous)
                 }
@@ -1983,6 +2002,18 @@ class CombatController(
                         }
                     }
                     maybePlayErosionWarningCue(entry, updated)
+                    if (entry.statusId.equals("crew_opening", ignoreCase = true)) {
+                        val openingDelay = actionEffectDelayMs(currentAction)
+                        val openingPan = combatantStereoPan(entry.targetId, updated)
+                        if (openingDelay <= 0L) {
+                            playBattleCue("opening_mark", pan = openingPan)
+                        } else {
+                            viewModelScope.launch {
+                                delay(openingDelay)
+                                playBattleCue("opening_mark", pan = openingPan)
+                            }
+                        }
+                    }
                     emitStatusApplied(entry, actionEffectDelayMs(currentAction))
                     setCombatBanner(entry, updated, currentAction, previous = previous)
                 }
@@ -1996,7 +2027,7 @@ class CombatController(
                         // Victory stinger is triggered by the UI right when the "Spoils Recovered"
                         // dialog appears (after hit/knockout animations settle), not on the killing blow.
                         CombatFxEvent.CombatOutcomeFx.OutcomeType.VICTORY -> Unit
-                        CombatFxEvent.CombatOutcomeFx.OutcomeType.DEFEAT -> playBattleCue("defeat")
+                        CombatFxEvent.CombatOutcomeFx.OutcomeType.DEFEAT -> playDefeatMusic()
                         CombatFxEvent.CombatOutcomeFx.OutcomeType.RETREAT -> playBattleCue("retreat")
                     }
                     combatFxEvents.tryEmit(
@@ -2026,6 +2057,7 @@ class CombatController(
         if (currentAction != null) {
             bannerSession = null
         }
+        syncCombatMuffle(updated)
         val newlyBroken = updated.combatants.mapNotNull { (id, updatedState) ->
             val before = previous.combatants[id]?.breakTurns ?: 0
             if (before <= 0 && updatedState.breakTurns > 0) id else null
@@ -2126,18 +2158,29 @@ class CombatController(
         delayMs: Long,
         isGuardBreak: Boolean = false,
         targetPan: Float = 0f,
-        usedCrewOpening: Boolean = false
+        usedCrewOpening: Boolean = false,
+        isStatusTick: Boolean = false
     ) {
         val fireImpact: () -> Unit = {
-            if (entry.amount > 0 && entry.element != "miss") {
-                val isHeavy = entry.critical || isGuardBreak || entry.isWeakness || entry.isBrokenBonus || targetDefeated
-                val impactAudio = audioRouter.commandsForBattleImpact(
-                    isCrit = entry.critical,
-                    isHeavy = isHeavy,
-                    isShieldBreak = isGuardBreak,
-                    pan = targetPan
-                )
-                emitAudio(impactAudio)
+            if (entry.element == "miss" && entry.amount == 0) {
+                playBattleCue("miss_whoosh", pan = targetPan)
+            } else if (entry.amount > 0 && !isStatusTick && !entry.isReflected) {
+                val now = elapsedRealtime()
+                val allowImpactAudio = (now - lastImpactAudioAtMs) >= IMPACT_AUDIO_COOLDOWN_MS || isGuardBreak || usedCrewOpening
+                if (allowImpactAudio) {
+                    lastImpactAudioAtMs = now
+                    val isHeavy = entry.critical || isGuardBreak || entry.isWeakness || entry.isBrokenBonus || targetDefeated
+                    val impactAudio = audioRouter.commandsForBattleImpact(
+                        isCrit = entry.critical,
+                        isHeavy = isHeavy,
+                        isShieldBreak = isGuardBreak,
+                        isNormalHit = !isHeavy && !entry.isResisted && !usedCrewOpening,
+                        isResisted = entry.isResisted,
+                        isOpeningPayoff = usedCrewOpening,
+                        pan = targetPan
+                    )
+                    emitAudio(impactAudio)
+                }
             }
             combatFxEvents.tryEmit(
                 CombatFxEvent.Impact(
@@ -2155,6 +2198,7 @@ class CombatController(
                 )
             )
             if (targetDefeated) {
+                maybePlayKnockoutCue(isAlly = entry.targetId in playerIdList, pan = targetPan)
                 combatFxEvents.tryEmit(CombatFxEvent.Knockout(entry.targetId))
             }
         }
@@ -2175,7 +2219,7 @@ class CombatController(
         val target = state.combatants[entry.targetId] ?: return entry.element
         val blocked = target.statusEffects.any { effect ->
             when (effect.id.trim().lowercase(Locale.getDefault())) {
-                "invulnerable", "shield", "guard" -> effect.stacks > 0
+                "invulnerable", "shield", "guard", "braced", "ring_guard" -> effect.stacks > 0
                 else -> false
             }
         }
@@ -2244,11 +2288,39 @@ class CombatController(
         }
     }
 
-    private fun maybePlayShieldBlockCue() {
+    private fun maybePlayShieldBlockCue(pan: Float = 0f) {
         val now = elapsedRealtime()
         if (now - lastShieldBlockCueAtMs < 280L) return
         lastShieldBlockCueAtMs = now
-        playBattleCue("shield_block")
+        playBattleCue("shield_block", pan = pan)
+    }
+
+    private fun maybePlayDotTickCue(pan: Float = 0f) {
+        val now = elapsedRealtime()
+        if (now - lastDotTickCueAtMs < 180L) return
+        lastDotTickCueAtMs = now
+        playBattleCue("dot_tick", pan = pan)
+    }
+
+    private fun maybePlayHotTickCue(pan: Float = 0f) {
+        val now = elapsedRealtime()
+        if (now - lastHotTickCueAtMs < 180L) return
+        lastHotTickCueAtMs = now
+        playBattleCue("hot_tick", pan = pan)
+    }
+
+    private fun maybePlayKnockoutCue(isAlly: Boolean, pan: Float = 0f) {
+        val now = elapsedRealtime()
+        if (now - lastKnockoutCueAtMs < 180L) return
+        lastKnockoutCueAtMs = now
+        playBattleCue(if (isAlly) "ally_down" else "enemy_ko", pan = pan)
+    }
+
+    private fun maybePlayTelegraphCue(pan: Float = 0f) {
+        val now = elapsedRealtime()
+        if (now - lastTelegraphCueAtMs < 350L) return
+        lastTelegraphCueAtMs = now
+        playBattleCue("telegraph_warn", pan = pan)
     }
 
     private fun maybePlayShieldBreakCue() {
@@ -2968,6 +3040,7 @@ class CombatController(
             val telegraphSkill = skillUse?.let { skillById[it.skillId] }
             if (telegraphSkill != null && shouldTelegraph(telegraphSkill) &&
                 telegraphSkill.id !in enemyDefinitions[enemyId]?.authored?.windups.orEmpty()) {
+                maybePlayTelegraphCue(combatantStereoPan(enemyId))
                 combatFxEvents.tryEmit(
                     CombatFxEvent.Telegraph(
                         actorId = enemyId,
@@ -3132,6 +3205,7 @@ class CombatController(
         }
         val preparation = EnemyPreparation(id, actualSource, use.skillId, use.targetIds, label)
         updateState { it.copy(authored = it.authored.copy(preparations = it.authored.preparations + (id to preparation))) }
+        maybePlayTelegraphCue(combatantStereoPan(id))
         combatFxEvents.tryEmit(CombatFxEvent.Telegraph(id, label, use.targetIds))
         val enemyType = enemyDefinitions.getValue(id).id
         val preparationAtb = if (wardenFacesCrew(enemyType)) 0.68f
@@ -3742,7 +3816,9 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
 
     fun registerTimedPromptTap() {
         val deferred = synchronized(timedPromptLock) { timedPromptDeferred }
-        deferred?.complete(true)
+        if (deferred?.complete(true) == true) {
+            playBattleCue("brace_parry")
+        }
     }
 
     private suspend fun awaitTimedWindow(
@@ -3764,6 +3840,7 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
             timedPromptDeferred = deferred
             _timedPrompt.value = prompt
         }
+        playBattleCue("brace_prompt")
         return try {
             withTimeoutOrNull(durationMs) { deferred.await() } ?: false
         } finally {
@@ -3787,6 +3864,10 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
     }
 
     override fun close() {
+        if (currentCombatMuffleAmount > 0.005f) {
+            currentCombatMuffleAmount = 0f
+            emitAudio(listOf(AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 0f, fadeMs = 120L)))
+        }
         cancelTimedPrompt()
         viewModelScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
     }
@@ -3891,6 +3972,53 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
             fadeMs = 0L,
             loop = true,
             restartFromBeginning = !audioRouter.carriesWardenMusic(encounterRoomId, encounterEnemyIdList)
+        )
+        emitAudio(commands)
+    }
+
+    fun playUiClick() {
+        playUiCue("click")
+    }
+
+    fun playLevelUpCue() {
+        playBattleCue("level_up")
+    }
+
+    fun setPauseMuffle(paused: Boolean) {
+        if (combatPauseMuffled == paused) return
+        combatPauseMuffled = paused
+        syncCombatMuffle(_state.value)
+    }
+
+    private fun syncCombatMuffle(state: CombatState? = _state.value) {
+        val target = when {
+            state?.outcome != null -> 0f
+            combatPauseMuffled -> COMBAT_PAUSE_MUFFLE_AMOUNT
+            isPartyInLowHpDanger(state) -> COMBAT_LOW_HP_MUFFLE_AMOUNT
+            else -> 0f
+        }
+        if (kotlin.math.abs(target - currentCombatMuffleAmount) < 0.01f) return
+        currentCombatMuffleAmount = target
+        val fadeMs = if (combatPauseMuffled || target == 0f) 140L else 320L
+        emitAudio(listOf(AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = target, fadeMs = fadeMs)))
+    }
+
+    private fun isPartyInLowHpDanger(state: CombatState?): Boolean {
+        if (state == null || state.outcome != null) return false
+        val livingAllies = playerIdList.mapNotNull { state.combatants[it] }.filter { it.isAlive }
+        if (livingAllies.isEmpty()) return false
+        return livingAllies.all { ally ->
+            val maxHp = ally.combatant.stats.maxHp.coerceAtLeast(1)
+            ally.hp.toFloat() / maxHp.toFloat() <= LOW_HP_MUFFLE_THRESHOLD
+        }
+    }
+
+    fun playDefeatMusic() {
+        val commands = audioRouter.commandsForLayerOverride(
+            layer = AudioCueType.MUSIC,
+            cueId = "music_game_over",
+            fadeMs = 240L,
+            loop = false
         )
         emitAudio(commands)
     }
@@ -4111,6 +4239,12 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
         private const val ACTION_INTRO_PAUSE_MS = 360L
         private const val MENU_DISMISS_ENEMY_GRACE_MS = 260L
         private const val EROSION_WARNING_AUDIO_COOLDOWN_MS = 8_000L
+        private const val IMPACT_AUDIO_COOLDOWN_MS = 40L
+        private const val AOE_IMPACT_STAGGER_MS = 55L
+        private const val MAX_AOE_IMPACT_STAGGER_MS = 220L
+        private const val COMBAT_PAUSE_MUFFLE_AMOUNT = 0.72f
+        private const val COMBAT_LOW_HP_MUFFLE_AMOUNT = 0.36f
+        private const val LOW_HP_MUFFLE_THRESHOLD = 0.25f
         private const val ENEMY_ACTION_MEMORY = 3
         private const val ENEMY_BASIC_ACTION_MARKER = "__basic_attack__"
         private const val ENEMY_DEFEND_ACTION_MARKER = "__defend__"
@@ -4120,19 +4254,18 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
         private const val ZEKE_SUPPORT_ATB_BONUS = 0.25f
         private const val SNACK_COOLDOWN_TURNS = 3
 
-        private val BLOCKING_STATUS_IDS = setOf("invulnerable", "shield", "guard", "defend")
+        private val BLOCKING_STATUS_IDS = setOf("invulnerable", "shield", "guard", "braced", "ring_guard")
         private val ELEMENT_TAGS = setOf("burn", "freeze", "shock", "acid", "source", "physical")
         private val HIGH_IMPACT_STATUS_IDS = setOf(
             "stun",
-            "stagger",
             "blind",
-            "jammed",
+            "silence",
             "meltdown",
             "erosion",
             "short",
             "overdrive"
         )
-        private val EROSION_AUDIO_STATUS_IDS = setOf("erosion", "burnout", "meltdown")
+        private val EROSION_AUDIO_STATUS_IDS = setOf("erosion", "meltdown")
     }
 }
 

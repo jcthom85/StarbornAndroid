@@ -134,14 +134,38 @@ object CombatAbilityAudioResolver {
     fun resolveDefendCue(): String = "skill_shield_up"
 
     fun shouldVaryPitch(battleKey: String): Boolean {
-        if (battleKey in setOf("skill_heal", "skill_source_harmonic", "skill_target_scan")) {
+        if (battleKey in setOf(
+                "skill_heal",
+                "skill_source_harmonic",
+                "skill_target_scan",
+                "level_up",
+                "momentum_ready",
+                "opening_mark",
+                "opening_payoff",
+                "telegraph_warn",
+                "brace_prompt",
+                "enemy_ko",
+                "ally_down",
+                "weakness_resolve",
+                "stability_break",
+                "erosion_warning"
+            )
+        ) {
             return false
         }
         return battleKey.startsWith("wpn_") ||
             battleKey.startsWith("enemy_attack_") ||
             battleKey.startsWith("skill_") ||
-            battleKey == "shield_block" ||
-            battleKey == "shield_break"
+            battleKey in setOf(
+                "shield_block",
+                "shield_break",
+                "miss_whoosh",
+                "resisted_hit",
+                "brace_parry",
+                "mirror_reflect",
+                "dot_tick",
+                "hot_tick"
+            )
     }
 
     internal fun classifySkillCue(sid: String, skill: Skill?): String? {

@@ -903,7 +903,7 @@ class CombatActionProcessor(
         if (hpDamage > 0 && energy && ranged && !area && reflect > 0 && attacker.combatant.side != target.combatant.side) {
             val rebound = (hpDamage * reflect.coerceIn(0.0, 1.0)).roundToInt()
                 .coerceIn(1, (attacker.combatant.stats.maxHp / 4).coerceAtLeast(1))
-            result = engine.applyDamage(result, targetId, attackerId, rebound, element)
+            result = engine.applyDamage(result, targetId, attackerId, rebound, element, isReflected = true)
         }
         return result
     }

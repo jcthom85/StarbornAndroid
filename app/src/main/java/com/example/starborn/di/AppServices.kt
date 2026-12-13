@@ -158,59 +158,73 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
     private val audioCatalog: AudioCatalog = assetReader.readObject<AudioCatalog>("audio_catalog.json") ?: AudioCatalog()
     val audioCuePlayer = AudioCuePlayer(
         context,
-        preloadCueIds = audioCatalog.cues
-            .map { it.id }
-            .filter { id ->
-                id.startsWith("sfx_ui_") ||
-                    id.startsWith("sfx_intro_") ||
-                    id.startsWith("ui_") ||
-                    id.startsWith("voice_murmur_") ||
-                    id.startsWith("battle_") ||
-                    id.startsWith("wpn_") ||
-                    id in setOf(
-                        "sfx_combat_plasma_arc",
-                        "sfx_distant_gate_rumble",
-                        "sfx_chime_splice",
-                        "sfx_w1_cutter_pass",
-                        "sfx_w1_bench_power_cut",
-                        "sfx_w1_resonance_pair",
-                        "sfx_w1_radio_carrier",
-                        "sfx_cine_zeke_radio_squelch",
-                        "sfx_w1_rain_on_hull",
-                        "sfx_w1_datapad_battery_dead",
-                        "sfx_pod_launch",
-                        "sfx_crash_impact",
-                        "sfx_security_lockdown",
-                        "sfx_door_unlock",
-                        "sfx_w3_elevator_rise",
-                        "sfx_door_airlock_close",
-                        "sfx_combat_shield_deflect",
-                        "sfx_combat_transition_slam",
-                        "sfx_w2_astra_launch",
-                        "sfx_w2_astra_descent",
-                        "sfx_w2_astra_touchdown",
-                        "sfx_w2_stasis_release",
-                        "sfx_w2_orion_first_breath",
-                        "sfx_w3_lens_recognition",
-                        "sfx_w3_curtain_graze",
-                        "sfx_w3_foundry_touchdown",
-                        "sfx_w4_construct_fracture",
-                        "sfx_w4_rylos_release",
-                        "sfx_w4_shield_crossing",
-                        "sfx_w5_tear_pull",
-                        "sfx_w6_source_falls_quiet",
-                        "sfx_w6_elara_grip",
-                        "sfx_w6_diner_saucer",
-                        "sfx_w6_silence_breaks",
-                        "vo_w6_source_traveler",
-                        "vo_w6_traveler_home",
-                        "sfx_w4_orbital_dock_denied",
-                        "sfx_security_lockdown",
-                        "sfx_w3_shield_anchor",
-                        "sfx_intro_stasis_lock",
-                        "sfx_combat_enemy_void_blast"
-                    )
-            }
+        preloadCueIds = buildSet {
+            val unusedLegacyBattleCues = setOf(
+                "sfx_combat_crit_hit",
+                "shield_block",
+                "wpn_nova_laser",
+                "wpn_zeke_punch",
+                "wpn_gh0st_slash"
+            )
+            audioBindings.battle.values
+                .filterNot { it.startsWith("music_") || it in unusedLegacyBattleCues }
+                .forEach { add(it) }
+            audioCatalog.cues
+                .map { it.id }
+                .filter { id ->
+                    id !in unusedLegacyBattleCues && (
+                        id.startsWith("sfx_ui_") ||
+                            id.startsWith("sfx_intro_") ||
+                            id.startsWith("sfx_skill_") ||
+                            id.startsWith("sfx_combat_") ||
+                            id.startsWith("ui_") ||
+                            id.startsWith("voice_murmur_") ||
+                            id.startsWith("battle_") ||
+                            id.startsWith("wpn_") ||
+                            id in setOf(
+                                "shield_break",
+                                "sfx_warden_entry",
+                                "sfx_distant_gate_rumble",
+                                "sfx_chime_splice",
+                                "sfx_w1_cutter_pass",
+                                "sfx_w1_bench_power_cut",
+                                "sfx_w1_resonance_pair",
+                                "sfx_w1_radio_carrier",
+                                "sfx_cine_zeke_radio_squelch",
+                                "sfx_w1_rain_on_hull",
+                                "sfx_w1_datapad_battery_dead",
+                                "sfx_pod_launch",
+                                "sfx_crash_impact",
+                                "sfx_security_lockdown",
+                                "sfx_door_unlock",
+                                "sfx_w3_elevator_rise",
+                                "sfx_door_airlock_close",
+                                "sfx_w2_astra_launch",
+                                "sfx_w2_astra_descent",
+                                "sfx_w2_astra_touchdown",
+                                "sfx_w2_stasis_release",
+                                "sfx_w2_orion_first_breath",
+                                "sfx_w3_lens_recognition",
+                                "sfx_w3_curtain_graze",
+                                "sfx_w3_foundry_touchdown",
+                                "sfx_w4_construct_fracture",
+                                "sfx_w4_rylos_release",
+                                "sfx_w4_shield_crossing",
+                                "sfx_w5_tear_pull",
+                                "sfx_w6_source_falls_quiet",
+                                "sfx_w6_elara_grip",
+                                "sfx_w6_diner_saucer",
+                                "sfx_w6_silence_breaks",
+                                "vo_w6_source_traveler",
+                                "vo_w6_traveler_home",
+                                "sfx_w4_orbital_dock_denied",
+                                "sfx_w3_shield_anchor",
+                                "sfx_intro_stasis_lock"
+                            )
+                        )
+                }
+                .forEach { add(it) }
+        }
     )
     val audioRouter = AudioRouter(audioBindings, audioCatalog)
     val uiFxBus = UiFxBus()

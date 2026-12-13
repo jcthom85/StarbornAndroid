@@ -574,7 +574,7 @@
   },
   "battle": {
     "start": "battle_start",
-    "retreat": "ui_room_move",
+    "retreat": "sfx_combat_retreat",
     "warden_entry": "sfx_warden_entry",
     "shield_block": "sfx_combat_shield_deflect",
     "shield_break": "shield_break",
@@ -590,8 +590,8 @@
     "wpn_nova_resonance_shot": "wpn_nova_resonance_shot",
     "wpn_zeke_punch": "sfx_combat_heavy_wrench",
     "wpn_zeke_body_impact": "wpn_zeke_body_impact",
-    "wpn_orion_resonance": "sfx_combat_plasma_arc",
-    "wpn_orion_bowl_resonance": "wpn_orion_bowl_resonance",
+    "wpn_orion_resonance": "sfx_combat_orion_pulse",
+    "wpn_orion_bowl_resonance": "sfx_combat_orion_disruption",
     "wpn_orion_chime": "wpn_orion_resonance",
     "wpn_gh0st_slash": "sfx_combat_phase_blade",
     "wpn_gh0st_wire_slash": "wpn_gh0st_wire_slash",
@@ -620,6 +620,20 @@
     "wpn_ollie_slingshot": "wpn_ollie_slingshot",
     "skill_prism_lance": "sfx_skill_prism_lance",
     "impact_sub": "sfx_combat_impact_sub",
-    "impact_crit_sweetener": "sfx_combat_impact_crit_sweetener"
+    "impact_crit_sweetener": "sfx_combat_impact_crit_sweetener",
+    "miss_whoosh": "sfx_combat_miss_whoosh",
+    "resisted_hit": "sfx_combat_resisted_hit",
+    "enemy_ko": "sfx_combat_enemy_ko",
+    "ally_down": "sfx_combat_ally_down",
+    "momentum_ready": "sfx_combat_momentum_ready",
+    "telegraph_warn": "sfx_combat_telegraph_warn",
+    "brace_prompt": "sfx_combat_brace_prompt",
+    "brace_parry": "sfx_combat_brace_parry",
+    "opening_mark": "sfx_combat_opening_mark",
+    "opening_payoff": "sfx_combat_opening_payoff",
+    "mirror_reflect": "sfx_combat_mirror_reflect",
+    "dot_tick": "sfx_combat_dot_tick",
+    "hot_tick": "sfx_combat_hot_tick",
+    "level_up": "sfx_combat_level_up"
   }
 }
