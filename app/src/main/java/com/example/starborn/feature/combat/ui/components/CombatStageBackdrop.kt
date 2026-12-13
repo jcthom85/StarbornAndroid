@@ -499,6 +499,8 @@ fun CombatPauseOverlay(
     onToggleFlashesDisabled: (Boolean) -> Unit,
     onToggleHapticsDisabled: (Boolean) -> Unit,
     onToggleLargeTouchTargets: (Boolean) -> Unit,
+    oneHandedTargeting: Boolean = false,
+    onToggleOneHandedTargeting: (Boolean) -> Unit = {},
     onToggleHighContrast: (Boolean) -> Unit,
     canRetreat: Boolean,
     retreatUnavailableHint: String?,
@@ -705,6 +707,15 @@ fun CombatPauseOverlay(
                                     }
                                 }
                             }
+                            CombatPauseToggleChip(
+                                label = "One-handed targeting",
+                                checked = oneHandedTargeting,
+                                accent = accent,
+                                border = border,
+                                largeTouchTargets = largeTouchTargets,
+                                onCheckedChange = onToggleOneHandedTargeting,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
 

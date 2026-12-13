@@ -4,6 +4,9 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -11,8 +14,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -30,6 +31,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -39,6 +44,7 @@ import com.example.starborn.domain.combat.ActiveBuff
 import com.example.starborn.domain.combat.CombatClarity
 import com.example.starborn.domain.combat.CombatClarity.ringStatusLabel
 import com.example.starborn.domain.combat.StatusEffect
+import com.example.starborn.domain.leveling.CrewBuildPrototype
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.sin
@@ -50,7 +56,8 @@ data class StatusChip(
     val turns: Int,
     val value: Int? = null,
     val description: String = "",
-    val percent: Boolean = false
+    val percent: Boolean = false,
+    val statusId: String? = null
 )
 
 @Composable
@@ -58,12 +65,13 @@ fun EnemyStatusRail(
     statuses: List<StatusEffect>,
     buffs: List<ActiveBuff>,
     modifier: Modifier = Modifier,
-    maxVisible: Int = 3
+    maxVisible: Int = 3,
+    coveredStatusIds: Set<String> = emptySet()
 ) {
     val namedStatus = statuses.firstOrNull { ringStatusLabel(it.id) != null }
         ?: statuses.firstOrNull { namedEnemyStatus(it.id) != null }
     val namedLabel = namedStatus?.let { namedEnemyStatus(it.id) }
-    val entries = statusChipsFor(statuses.filterNot { it == namedStatus }, buffs)
+    val entries = statusChipsFor(statuses.filterNot { it == namedStatus || it.id in coveredStatusIds }, buffs)
     if (entries.isEmpty() && namedLabel == null) return
     val visible = entries.take(maxVisible.coerceAtLeast(1))
     val overflow = entries.size - visible.size
@@ -81,8 +89,26 @@ fun EnemyStatusRail(
             verticalAlignment = Alignment.CenterVertically
         ) {
             namedLabel?.let {
-                Text(it, Modifier.padding(horizontal = 4.dp), color = Color(0xFFFFC46B),
-                    style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                val frequencyColor = namedStatus?.id?.let(::frequencyShiftColor)
+                if (frequencyColor != null && namedStatus != null) {
+                    FrequencyWaveformGlyph(
+                        statusId = namedStatus.id,
+                        color = frequencyColor,
+                        modifier = Modifier
+                            .padding(start = 2.dp)
+                            .size(width = 12.dp, height = 10.dp)
+                            .testTag("frequency-wave-${namedStatus.id}")
+                    )
+                }
+                Text(
+                    it,
+                    Modifier.padding(horizontal = if (frequencyColor != null) 2.dp else 4.dp),
+                    color = frequencyColor ?: Color(0xFFFFC46B),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = if (frequencyColor != null) 10.sp else 11.sp
+                    ),
+                    maxLines = 1
+                )
             }
             visible.forEach { chip ->
                 EnemyStatusPip(chip)
@@ -166,39 +192,92 @@ fun EnemyStatusPip(chip: StatusChip) {
     }
 }
 
+/** Show complete icons in the roster and leave names, strength and duration to inspection. */
 @Composable
-fun StatusBadges(statuses: List<StatusEffect>, buffs: List<ActiveBuff>) {
-    val entries = statusChipsFor(statuses, buffs)
-    if (entries.isEmpty()) return
-    LazyRow(
-        modifier = Modifier.widthIn(max = 1200.dp)
-            .semantics { contentDescription = entries.joinToString("; ") { it.description } },
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        contentPadding = PaddingValues(horizontal = 2.dp)
+internal fun CrewStatusIndicators(
+    statuses: List<StatusEffect>,
+    buffs: List<ActiveBuff>,
+    onInspect: () -> Unit,
+    modifier: Modifier = Modifier,
+    coveredStatusIds: Set<String> = emptySet()
+) {
+    val allEntries = remember(statuses, buffs) { statusChipsFor(statuses, buffs) }
+    if (allEntries.isEmpty()) return
+    val entries = remember(statuses, buffs, coveredStatusIds) {
+        statusChipsFor(statuses.filterNot { it.id in coveredStatusIds }, buffs)
+    }
+    val iconSize = 22.dp
+    val gap = 3.dp
+    val counterWidth = maxOf(iconSize, (8 * (entries.size.toString().length + 1) * LocalDensity.current.fontScale).dp)
+    BoxWithConstraints(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 28.dp)
+            .clickable(role = Role.Button, onClickLabel = "Inspect active effects", onClick = onInspect)
+            .semantics(mergeDescendants = true) {
+                contentDescription = allEntries.joinToString(". ") { it.description }
+            },
+        contentAlignment = Alignment.CenterStart
     ) {
-        items(entries) { chip ->
-            Surface(
-                color = chip.tint.copy(alpha = 0.85f),
-                contentColor = Color.White,
-                shape = CircleShape,
-                modifier = Modifier.height(20.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+        val availableWidth = maxWidth
+        val visibleCount = (minOf(2, entries.size) downTo 1).firstOrNull { count ->
+            val overflowWidth = if (count < entries.size) counterWidth + gap else 0.dp
+            iconSize * count + gap * (count - 1) + overflowWidth <= availableWidth
+        } ?: 0
+        val hiddenCount = entries.size - visibleCount
+        Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+            if (entries.isEmpty()) {
+                Icon(
+                    Icons.Rounded.Info, contentDescription = null,
+                    tint = Color(0xFFBCC7D6), modifier = Modifier.size(16.dp).testTag("crew-status-details")
+                )
+            }
+            entries.take(visibleCount).forEach { effect ->
+                Surface(
+                    modifier = Modifier.size(iconSize).testTag("crew-status-icon"),
+                    shape = RoundedCornerShape(6.dp),
+                    color = effect.tint.copy(alpha = 0.25f),
+                    border = BorderStroke(1.dp, effect.tint.copy(alpha = 0.78f))
                 ) {
-                    Icon(
-                        imageVector = chip.icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(12.dp)
-                    )
-                    Spacer(modifier = Modifier.width(3.dp))
+                    Box(contentAlignment = Alignment.Center) {
+                        val delta = effect.value
+                        if (delta != null) {
+                            Icon(
+                                effect.icon,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier
+                                    .size(12.dp)
+                                    .align(Alignment.CenterStart)
+                                    .padding(start = 1.dp)
+                            )
+                            Icon(
+                                imageVector = if (delta >= 0) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = effect.tint,
+                                modifier = Modifier
+                                    .size(11.dp)
+                                    .align(if (delta >= 0) Alignment.TopEnd else Alignment.BottomEnd)
+                            )
+                        } else {
+                            Icon(effect.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                        }
+                    }
+                }
+            }
+            if (hiddenCount > 0) {
+                Surface(
+                    modifier = Modifier.widthIn(min = minOf(counterWidth, availableWidth)).testTag("crew-status-overflow"),
+                    shape = RoundedCornerShape(6.dp),
+                    color = Color(0xFF1D2938),
+                    border = BorderStroke(1.dp, Color(0xFF526376))
+                ) {
                     Text(
-                        text = visibleEffectLabel(chip),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        "+$hiddenCount",
+                        modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -217,7 +296,8 @@ fun statusChipsFor(statuses: List<StatusEffect>, buffs: List<ActiveBuff>): List<
                     icon = iconForStatus(statusEffect.id),
                     tint = colorForStatus(statusEffect.id),
                     turns = statusEffect.remainingTurns,
-                    description = if (summary != null) "$baseLabel — $summary" else baseLabel
+                    description = if (summary != null) "$baseLabel — $summary" else baseLabel,
+                    statusId = statusEffect.id
                 )
             )
         }
@@ -240,20 +320,35 @@ fun statusChipsFor(statuses: List<StatusEffect>, buffs: List<ActiveBuff>): List<
 private fun statusEffectSummary(statusId: String): String? =
     when (statusId.lowercase(Locale.getDefault())) {
         "burn", "meltdown" -> "Deals fire damage at the end of each turn"
-        "shock", "static" -> "Deals electric damage and slows turn recovery"
+        "short", "shock", "shocked" -> "Skips the next action"
+        "static" -> "Deals electric damage and slows turn recovery"
         "freeze", "frozen" -> "Immobilizes target until thawed or struck"
         "wet", "water" -> "Increases vulnerability to Shock and Freeze"
-        "acid", "poison", "erosion", "corrosion", "bleed" -> "Deals damage over time"
+        "acid", "erosion", "corrode", "corrosion" -> "Deals acid damage at the end of each turn"
+        "poison" -> "Deals damage over time"
+        "bleed", "bleeding" -> "Deals physical damage at the end of each turn"
         "stun", "stagger" -> "Skips the next turn"
         "blind", "dazzled" -> "Reduces attack accuracy"
-        "shield", "guard", "invulnerable" -> "Reduces incoming damage"
-        "weak", "discord" -> "Reduces outgoing damage"
-        "brittle", "exposed", "radiators_exposed" -> "Increases damage taken from attacks"
+        "confuse", "confused" -> "Reduces attack accuracy and outgoing damage"
+        "shield", "guard", "defend", "sector9_carapace", "sector9_root_shelter",
+        "spire_shelter", "foundry_titan_barrier", "ring_command_ward", "source_echo_shelter" -> "Reduces incoming damage"
+        "braced" -> "Raises defense and prevents stagger"
+        "invulnerable", "riot_shield" -> "Prevents incoming damage"
+        "weak", "discord", "ring_capture_drag" -> "Reduces outgoing damage"
+        "brittle" -> "Increases physical damage taken"
+        "marked", "target_lock" -> "Next attack is a guaranteed critical hit"
+        CrewBuildPrototype.OPENING_STATUS -> "The next damaging attack from another crew member gets bonus damage"
+        "exposed", "radiators_exposed", "sector9_exposed", "spire_exposed",
+        "ring_link_exposed", "source_exposed", "foundry_opening",
+        "ring_gravity_tether", "ring_detention_mark", "source_review_mark",
+        "foundry_magnetic_mark" -> "Increases damage taken from attacks"
         "ring_guard" -> "Returns some damage from single-target energy attacks"
-        "sector9_root_shelter" -> "Reduces incoming damage"
-        "regen", "heal" -> "Restores HP at the end of each turn"
+        "ring_frequency_shock" -> "Weak to Burn, resists Shock"
+        "ring_frequency_burn" -> "Weak to Shock, resists Burn"
+        "regen", "heal", CrewBuildPrototype.AFTERCARE_STATUS, "aftercare" -> "Restores HP at the end of each turn"
         "jammed", "silence" -> "Prevents skill and tech ability usage"
-        "overdrive", "charged" -> "Boosts attack power and speed"
+        "overdrive", "ring_alignment" -> "Increases outgoing damage"
+        "charged" -> "Telegraphing a powerful attack"
         else -> null
     }
 
@@ -274,44 +369,76 @@ fun statusChipLabel(chip: StatusChip): String {
 }
 
 fun iconForStatus(statusId: String): ImageVector {
+    when (CombatConditionArt.forStatus(statusId)) {
+        CombatConditionArt.BRITTLE -> return Icons.Rounded.BrokenImage
+        CombatConditionArt.EXPOSED -> return Icons.Rounded.RemoveRedEye
+        CombatConditionArt.MARKED -> return Icons.Rounded.GpsFixed
+        CombatConditionArt.TETHERED -> return Icons.Rounded.Link
+        CombatConditionArt.DISCORD -> return Icons.Rounded.TrendingDown
+        CombatConditionArt.BLIND -> return Icons.Rounded.VisibilityOff
+        CombatConditionArt.CONFUSED -> return Icons.Rounded.CallSplit
+        CombatConditionArt.OVERDRIVE -> return Icons.Rounded.KeyboardDoubleArrowUp
+        CombatConditionArt.EROSION -> return Icons.Rounded.Science
+        CombatConditionArt.BLEED -> return Icons.Rounded.WaterDrop
+        CombatConditionArt.REGEN, CombatConditionArt.AFTERCARE -> return Icons.Rounded.Add
+        else -> Unit
+    }
     return when (statusId.lowercase(Locale.getDefault())) {
         "burn", "meltdown" -> Icons.Rounded.Whatshot
-        "shock", "static" -> Icons.Rounded.Bolt
+        "short", "shock", "shocked", "static" -> Icons.Rounded.Bolt
         "freeze", "frozen" -> Icons.Rounded.AcUnit
         "wet", "water" -> Icons.Rounded.WaterDrop
-        "acid", "poison", "erosion", "corrosion", "bleed" -> Icons.Rounded.Science
+        "acid", "poison", "erosion", "corrode", "corrosion" -> Icons.Rounded.Science
+        "bleed", "bleeding" -> Icons.Rounded.WaterDrop
         "stun", "stagger" -> Icons.Rounded.Star
         "blind", "dazzled" -> Icons.Rounded.VisibilityOff
-        "shield", "guard", "invulnerable" -> Icons.Rounded.Shield
-        "weak", "brittle", "exposed", "discord" -> Icons.Rounded.BrokenImage
-        "regen", "heal" -> Icons.Rounded.AutoAwesome
-        "jammed", "silence" -> Icons.Rounded.Block
-        "overdrive", "charged" -> Icons.Rounded.Bolt
+        "confuse", "confused" -> Icons.Rounded.CallSplit
+        "shield", "guard", "defend" -> Icons.Rounded.Shield
+        "braced" -> Icons.Rounded.VerticalAlignBottom
+        "invulnerable", "riot_shield" -> Icons.Rounded.Lock
+        "ring_guard" -> Icons.Rounded.Undo
+        "ring_frequency_shock", "ring_frequency_burn" -> Icons.Rounded.GraphicEq
+        "weak", "discord", "ring_capture_drag" -> Icons.Rounded.TrendingDown
+        CrewBuildPrototype.OPENING_STATUS -> Icons.Rounded.KeyboardDoubleArrowRight
+        "heal" -> Icons.Rounded.AutoAwesome
+        "jammed" -> Icons.Rounded.Block
+        "silence" -> Icons.Rounded.VolumeOff
+        "overdrive", "ring_alignment" -> Icons.Rounded.KeyboardDoubleArrowUp
+        "charged" -> Icons.Rounded.Warning
         else -> Icons.Rounded.Warning
     }
 }
 
-fun iconForStat(stat: String): ImageVector {
-    return when (stat) {
-        "strength", "str", "atk" -> Icons.Rounded.FlashOn
-        "vitality", "vit", "def" -> Icons.Rounded.Shield
-        "agility", "agi", "spd", "speed" -> Icons.Rounded.AutoAwesome
-        "focus", "int", "psi" -> Icons.Rounded.Bolt
-        else -> Icons.Rounded.AutoAwesome
-    }
+fun iconForStat(stat: String): ImageVector = when (stat.lowercase(Locale.ROOT)) {
+    "strength", "str", "atk" -> Icons.Rounded.FlashOn
+    "defense", "def", "vitality", "vit" -> Icons.Rounded.Shield
+    "speed", "spd", "agility", "agi" -> Icons.Rounded.Speed
+    "focus", "foc", "int", "psi" -> Icons.Rounded.Bolt
+    "accuracy", "acc" -> Icons.Rounded.GpsFixed
+    "evasion", "eva" -> Icons.Rounded.DirectionsRun
+    "crit", "crit_rate", "crit_chance" -> Icons.Rounded.Star
+    "resist", "status_resist", "stability" -> Icons.Rounded.Security
+    "hp", "max_hp" -> Icons.Rounded.Favorite
+    "luck", "lck" -> Icons.Rounded.AutoAwesome
+    else -> Icons.Rounded.Tune
 }
 
 fun colorForStatus(statusId: String): Color {
+    CombatConditionArt.forStatus(statusId)?.let { return it.accent }
+    frequencyShiftColor(statusId)?.let { return it }
     return when (statusId.lowercase(Locale.getDefault())) {
         "burn", "meltdown" -> Color(0xFFFF5722)
-        "shock", "static", "overdrive" -> Color(0xFFFFC107)
+        "shock", "static" -> Color(0xFFFFC107)
+        "overdrive", "ring_alignment" -> Color(0xFFFFCE78)
+        "charged" -> Color(0xFFFFB74D)
         "freeze", "frozen" -> Color(0xFF03A9F4)
-        "acid", "poison", "erosion", "corrosion" -> Color(0xFF8BC34A)
-        "bleed" -> Color(0xFFE91E63)
+        "acid", "poison", "erosion", "corrode", "corrosion" -> Color(0xFFC4DD69)
+        "bleed", "bleeding" -> Color(0xFFEF6D89)
         "stun", "stagger" -> Color(0xFF9C27B0)
         "blind", "dazzled" -> Color(0xFF607D8B)
-        "shield", "guard", "invulnerable", "regen" -> Color(0xFF4CAF50)
-        "weak", "brittle", "exposed" -> Color(0xFF795548)
+        "shield", "guard", "invulnerable" -> Color(0xFF4CAF50)
+        "weak" -> Color(0xFF795548)
+        CrewBuildPrototype.OPENING_STATUS -> CrewOpeningRose
         else -> Color(0xFF9E9E9E)
     }
 }
@@ -388,11 +515,84 @@ private fun visibleEffectLabel(chip: StatusChip): String = chip.value?.let {
 } ?: "${chip.turns.coerceAtLeast(0)}t"
 
 @Composable
-private fun StatusDetailsDialog(entries: List<StatusChip>, onDismiss: () -> Unit) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Active effects") },
+internal fun StatusDetailsDialog(name: String, entries: List<StatusChip>, onDismiss: () -> Unit) {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("$name · Active effects") },
         text = {
             Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                entries.forEach { Text(it.description) }
+                entries.forEach { effect ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                        StatusDetailIcon(effect, tint = effect.tint)
+                        Text(effect.description, modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }, confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } })
+}
+
+@Composable
+internal fun StatusDetailIcon(effect: StatusChip, tint: Color, sizeDp: androidx.compose.ui.unit.Dp = 20.dp) {
+    val freqId = effect.statusId?.takeIf { frequencyShiftColor(it) != null }
+    if (freqId != null) {
+        FrequencyWaveformGlyph(freqId, tint, Modifier.size(sizeDp))
+        return
+    }
+    val delta = effect.value
+    Box(Modifier.size(sizeDp), contentAlignment = Alignment.Center) {
+        if (delta != null) {
+            Icon(
+                effect.icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(sizeDp * 0.72f).align(Alignment.CenterStart)
+            )
+            Icon(
+                imageVector = if (delta >= 0) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier
+                    .size(sizeDp * 0.56f)
+                    .align(if (delta >= 0) Alignment.TopEnd else Alignment.BottomEnd)
+            )
+        } else {
+            Icon(effect.icon, contentDescription = null, tint = tint, modifier = Modifier.size(sizeDp))
+        }
+    }
+}
+
+private fun frequencyShiftColor(statusId: String): Color? = when (statusId.lowercase(Locale.ROOT)) {
+    "ring_frequency_shock" -> Color(0xFFFFB766)
+    "ring_frequency_burn" -> Color(0xFF82C4FF)
+    else -> null
+}
+
+@Composable
+internal fun FrequencyWaveformGlyph(statusId: String, color: Color, modifier: Modifier = Modifier) {
+    val isAmber = statusId.equals("ring_frequency_shock", ignoreCase = true)
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val midY = h * .5f
+        val amp = h * .34f
+        val path = Path().apply {
+            if (isAmber) {
+                // Sharp angular high-frequency waveform for Amber (Weak to Burn / Resist Shock).
+                moveTo(w * .05f, midY)
+                lineTo(w * .24f, midY - amp)
+                lineTo(w * .43f, midY + amp)
+                lineTo(w * .62f, midY - amp)
+                lineTo(w * .81f, midY + amp)
+                lineTo(w * .95f, midY)
+            } else {
+                // Smooth rounded sine-like waveform for Blue (Weak to Shock / Resist Burn).
+                moveTo(w * .05f, midY)
+                cubicTo(w * .22f, midY - amp * 1.45f, w * .38f, midY - amp * 1.45f, w * .50f, midY)
+                cubicTo(w * .62f, midY + amp * 1.45f, w * .78f, midY + amp * 1.45f, w * .95f, midY)
+            }
+        }
+        drawPath(
+            path,
+            color,
+            style = Stroke(width = (size.minDimension * .18f).coerceAtLeast(1.5f), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+    }
 }

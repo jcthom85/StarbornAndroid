@@ -169,7 +169,8 @@ object TalentEffects {
                         turn = working.round,
                         actorId = action.actorId,
                         label = "Opening",
-                        detail = "$actorName used ${sourceName}’s opening."
+                        detail = "$actorName used ${sourceName}’s opening.",
+                        openingFollowUpTargetId = targetId
                     )
                 )
             }

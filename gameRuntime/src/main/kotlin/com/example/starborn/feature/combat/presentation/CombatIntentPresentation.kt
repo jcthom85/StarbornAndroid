@@ -1,8 +1,11 @@
 package com.example.starborn.feature.combat.presentation
 
 import com.example.starborn.domain.combat.CombatSide
+import com.example.starborn.domain.combat.CombatantState
 import com.example.starborn.domain.combat.CombatState
 import com.example.starborn.domain.combat.EnemyPreparation
+import com.example.starborn.domain.combat.TalentEffects
+import com.example.starborn.domain.leveling.CrewBuildPrototype
 
 data class IncomingThreatUi(
     val sourceId: String,
@@ -63,11 +66,19 @@ fun resolveIncomingThreat(state: CombatState?): IncomingThreatUi? {
  */
 fun openingCueForTarget(state: CombatState?, actorId: String?, targetId: String?): String? {
     if (state == null || actorId.isNullOrBlank() || targetId.isNullOrBlank()) return null
-    val actor = state.combatants[actorId] ?: return null
+    val actor = state.combatants[actorId]?.takeIf { it.isAlive } ?: return null
     val target = state.combatants[targetId]?.takeIf { it.isAlive } ?: return null
-    val sourceId = com.example.starborn.domain.combat.TalentEffects.activeOpeningSourceId(actor, target) ?: return null
+    val sourceId = TalentEffects.activeOpeningSourceId(actor, target) ?: return null
     val sourceName = state.combatants[sourceId]?.combatant?.name ?: return null
     return "${sourceName}’s opening"
+}
+
+fun openingEligibleAllies(state: CombatState, target: CombatantState): List<CombatantState> {
+    if (!target.isAlive || target.combatant.side != CombatSide.ENEMY) return emptyList()
+    if (target.statusEffects.none { it.id == CrewBuildPrototype.OPENING_STATUS }) return emptyList()
+    return state.combatants.values.filter { ally ->
+        ally.isAlive && TalentEffects.activeOpeningSourceId(ally, target) != null
+    }
 }
 
 /** R02: Plain-language Inspect summary for an active crew_opening mark on [targetId]. */
@@ -75,9 +86,12 @@ fun inspectOpeningSummary(state: CombatState?, targetId: String?): String? {
     if (state == null || targetId.isNullOrBlank()) return null
     val target = state.combatants[targetId]?.takeIf { it.isAlive } ?: return null
     val mark = target.statusEffects.firstOrNull {
-        it.id == com.example.starborn.domain.leveling.CrewBuildPrototype.OPENING_STATUS
+        it.id == CrewBuildPrototype.OPENING_STATUS
     } ?: return null
     val sourceName = mark.sourceId?.let { state.combatants[it]?.combatant?.name } ?: "An ally"
     val turns = if (mark.remainingTurns == 1) "1 turn" else "${mark.remainingTurns} turns"
-    return "$sourceName made an opening ($turns) — next ally hit deals bonus damage."
+    val names = openingEligibleAllies(state, target).joinToString { it.combatant.name }
+    val followUp = if (names.isEmpty()) "No ally can follow up right now."
+        else "$names can follow up. The next damaging attack from one of them gets bonus damage."
+    return "$sourceName made an opening ($turns). $followUp"
 }

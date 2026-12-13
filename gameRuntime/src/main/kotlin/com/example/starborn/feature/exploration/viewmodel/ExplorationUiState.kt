@@ -459,6 +459,7 @@ data class SettingsUiState(
     val tutorialsEnabled: Boolean = true,
     val highContrastMode: Boolean = false,
     val largeTouchTargets: Boolean = false,
+    val oneHandedTargeting: Boolean = false,
     val disableScreenshake: Boolean = false,
     val disableFlashes: Boolean = false,
     val disableHaptics: Boolean = false,

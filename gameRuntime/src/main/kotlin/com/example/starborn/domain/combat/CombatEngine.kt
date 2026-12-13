@@ -217,7 +217,8 @@ class CombatEngine(
         statusId: String,
         duration: Int,
         stacks: Int = 1,
-        sourceId: String? = null
+        sourceId: String? = null,
+        potency: Int? = null
     ): CombatState {
         val definition = statusRegistry.definition(statusId)
         val canonicalId = definition?.id ?: statusId
@@ -254,17 +255,23 @@ class CombatEngine(
         val index = updatedStatuses.indexOfFirst { it.id.equals(canonicalId, ignoreCase = true) }
         val newStatus = if (index >= 0) {
             val existing = updatedStatuses[index]
+            val mergedPotency = when {
+                existing.potency == null || potency == null -> null
+                else -> max(existing.potency, potency)
+            }
             existing.copy(
                 remainingTurns = max(existing.remainingTurns, resolvedDuration),
                 stacks = existing.stacks + stacks,
-                sourceId = if (canonicalId == "shield") sourceId else existing.sourceId
+                sourceId = if (canonicalId == "shield") sourceId else existing.sourceId,
+                potency = mergedPotency
             )
         } else {
             StatusEffect(
                 id = canonicalId,
                 remainingTurns = resolvedDuration,
                 stacks = stacks.coerceAtLeast(1),
-                sourceId = sourceId.takeIf { canonicalId == "shield" }
+                sourceId = sourceId.takeIf { canonicalId == "shield" },
+                potency = potency
             )
         }
         if (index >= 0) {
@@ -406,6 +413,7 @@ class CombatEngine(
         val tick = definition.tick ?: return state
         val maxHp = current.combatant.stats.maxHp.coerceAtLeast(1)
         val amount = when {
+            status.potency != null -> status.potency
             tick.amount != null -> tick.amount
             tick.perMaxHpDivisor != null && tick.perMaxHpDivisor > 0 -> {
                 val rawPercentTick = max(tick.min ?: 1, maxHp / tick.perMaxHpDivisor)

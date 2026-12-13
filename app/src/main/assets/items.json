@@ -1797,7 +1797,7 @@
       "stat_mods": {
         "strength": 3
       },
-      "status_on_hit": "corrosion",
+      "status_on_hit": "erosion",
       "status_chance": 25
     }
   },

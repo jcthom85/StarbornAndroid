@@ -216,7 +216,8 @@ sealed interface CombatLogEntry {
         val actorId: String,
         val label: String,
         val detail: String,
-        val turnGaugeGain: TurnGaugeGain? = null
+        val turnGaugeGain: TurnGaugeGain? = null,
+        val openingFollowUpTargetId: String? = null
     ) : CombatLogEntry
 }
 

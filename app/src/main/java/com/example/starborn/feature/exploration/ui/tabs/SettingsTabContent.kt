@@ -51,6 +51,7 @@ fun SettingsTabContent(
     onToggleVignette: (Boolean) -> Unit,
     onToggleHighContrast: (Boolean) -> Unit = {},
     onToggleLargeTouchTargets: (Boolean) -> Unit = {},
+    onToggleOneHandedTargeting: (Boolean) -> Unit = {},
     onToggleScreenshakeDisabled: (Boolean) -> Unit = {},
     onToggleFlashesDisabled: (Boolean) -> Unit = {},
     onToggleHapticsDisabled: (Boolean) -> Unit = {},
@@ -237,6 +238,12 @@ fun SettingsTabContent(
                     }
                 }
             }
+            CompactToggleTile(
+                label = "One-handed targeting",
+                checked = settings.oneHandedTargeting,
+                onCheckedChange = onToggleOneHandedTargeting,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         // 4. Player Field Guides (available independently of developer/playtest tools)

@@ -11,7 +11,8 @@ sealed interface CombatFxEvent {
         val isBrokenBonus: Boolean = false,
         val isGuardBreak: Boolean = false,
         val showAttackFx: Boolean = false,
-        val targetDefeated: Boolean = false
+        val targetDefeated: Boolean = false,
+        val usedCrewOpening: Boolean = false
     ) : CombatFxEvent
 
     data class Heal(

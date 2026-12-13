@@ -52,14 +52,15 @@ class ModLoadoutCombatTest {
         val preview = crafting.equipmentComparison("mod_corrosive_rounds").single { it.target.slotId == "weapon_mod2" }
         assertEquals(listOf(
             "Weapon damage · Shock · Coil Synchronizer",
-            "On hit · None → Corrosion 25% · Corrosive Rounds"
+            "On hit · None → Erosion 25% · Corrosive Rounds"
         ), preview.effectLines)
         val eq = state.equippedItems + ("nova:weapon_mod2" to "mod_corrosive_rounds")
         val effects = effects(state.copy(equippedItems = eq))
         val hit = execute(encounter(WeaponAttack.SingleTarget(element = effects.element!!.id), effects.status!!.id, 25.0),
             CombatAction.BasicAttack("nova", "a"), 10.0, 90.0, 10.0)
         assertEquals("shock", hit.damageFor("a").element)
-        assertTrue(hit.hasStatus("a", "corrosion"))
+        assertTrue(hit.hasStatus("a", "erosion"))
+        assertEquals(8, hit.combatants.getValue("a").statusEffects.first { it.id == "erosion" }.potency)
     }
 
     @Test

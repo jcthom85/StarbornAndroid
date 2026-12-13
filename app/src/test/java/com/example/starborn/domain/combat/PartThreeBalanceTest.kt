@@ -45,16 +45,16 @@ class PartThreeBalanceTest {
     @Test fun corrosiveRoundsNoLongerScalesItsDamageWithBossHealth() {
         val registry = registry()
         val engine = CombatEngine(statusRegistry = registry)
-        fun damage(hp: Int, status: String): Int {
+        fun damage(hp: Int, potency: Int?): Int {
             var state = engine.beginEncounter(CombatSetup(listOf(actor("nova", CombatSide.PLAYER, 120)),
                 listOf(actor("warden", CombatSide.ENEMY, hp))))
-            state = state.copy(combatants = state.combatants + ("warden" to state.combatants.getValue("warden")
-                .copy(statusEffects = listOf(StatusEffect(status, 3)))))
+            state = engine.applyStatus(state, "warden", "erosion", 3, potency = potency)
             repeat(3) { state = engine.tickEndOfTurn(state, actorId = "warden") }
             return hp - state.combatants.getValue("warden").hp
         }
-        assertEquals(75, damage(250, "erosion"))
-        assertEquals(24, damage(250, "corrosion"))
-        assertEquals(24, damage(1000, "corrosion"))
+        assertEquals("erosion", registry.definition("corrosion")?.id)
+        assertEquals(75, damage(250, potency = null))
+        assertEquals(24, damage(250, potency = 8))
+        assertEquals(24, damage(1000, potency = 8))
     }
 }

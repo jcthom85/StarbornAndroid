@@ -1331,7 +1331,8 @@ class CombatController(
                 trimmed == "target_staggered" -> {
                     val targets = conditionTargets(actorState, skill, state, targetIds)
                     targets.any { target ->
-                        target.statusEffects.any { it.id.equals("stagger", true) }
+                        target.breakTurns > 0 ||
+                            target.statusEffects.any { it.id.equals("stun", true) || it.id.equals("stagger", true) }
                     }
                 }
                 else -> true
@@ -1871,6 +1872,9 @@ class CombatController(
         val skippedActors = newEntries.filterIsInstance<CombatLogEntry.TurnSkipped>()
             .map { it.actorId }
             .toSet()
+        val openingFollowUps = newEntries.filterIsInstance<CombatLogEntry.PassiveTriggered>()
+            .mapNotNull { entry -> entry.openingFollowUpTargetId?.let { entry.actorId to it } }
+            .toMutableSet()
         var currentAction: CombatAction? = null
         newEntries.forEach { entry ->
             when (entry) {
@@ -1943,7 +1947,8 @@ class CombatController(
                         targetDefeated = targetDefeated,
                         delayMs = effectDelayMs,
                         isGuardBreak = isGuardBroken,
-                        targetPan = combatantStereoPan(entry.targetId, updated)
+                        targetPan = combatantStereoPan(entry.targetId, updated),
+                        usedCrewOpening = entry.amount > 0 && openingFollowUps.remove(entry.sourceId to entry.targetId)
                     )
                     setCombatBanner(entry, updated, previous = previous)
                 }
@@ -2120,7 +2125,8 @@ class CombatController(
         targetDefeated: Boolean,
         delayMs: Long,
         isGuardBreak: Boolean = false,
-        targetPan: Float = 0f
+        targetPan: Float = 0f,
+        usedCrewOpening: Boolean = false
     ) {
         val fireImpact: () -> Unit = {
             if (entry.amount > 0 && entry.element != "miss") {
@@ -2144,7 +2150,8 @@ class CombatController(
                     isBrokenBonus = entry.isBrokenBonus,
                     isGuardBreak = isGuardBreak,
                     showAttackFx = showAttackFx,
-                    targetDefeated = targetDefeated
+                    targetDefeated = targetDefeated,
+                    usedCrewOpening = usedCrewOpening
                 )
             )
             if (targetDefeated) {
@@ -2847,7 +2854,7 @@ class CombatController(
             "fire", "burn" -> CombatBannerAccent.BURN
             "ice", "freeze" -> CombatBannerAccent.FREEZE
             "lightning", "shock" -> CombatBannerAccent.SHOCK
-            "poison", "acid", "corrosion" -> CombatBannerAccent.ACID
+            "poison", "acid", "corrosion", "erosion" -> CombatBannerAccent.ACID
             "source", "harmonic", "psychic", "psionic", "void" -> CombatBannerAccent.SOURCE
             "physical" -> CombatBannerAccent.PHYSICAL
             else -> CombatBannerAccent.DEFAULT

@@ -375,7 +375,8 @@ class CombatActionProcessor(
         if (status.id in authoredStatuses || weapon.statusChance <= 0.0) return state
         return struckTargets.fold(state) { working, targetId ->
             if (working.combatants[targetId]?.isAlive == true && random.nextDouble(0.0, 100.0) < weapon.statusChance) {
-                engine.applyStatus(working, targetId, status.id, duration = 0, sourceId = attacker.combatant.id)
+                val potency = if (status.id == "erosion") WEAPON_EROSION_TICK_DAMAGE else null
+                engine.applyStatus(working, targetId, status.id, duration = 0, sourceId = attacker.combatant.id, potency = potency)
             } else working
         }
     }
@@ -1297,7 +1298,7 @@ class CombatActionProcessor(
             .toSet()
         val anyBroken = targets.any { it.breakTurns > 0 }
         return when {
-            "bonus_if_target_staggered" in skill.conditions.orEmpty() && ("stagger" in targetStatuses || anyBroken) -> 1.65
+            "bonus_if_target_staggered" in skill.conditions.orEmpty() && (targetStatuses.any { it == "stun" || it == "stagger" } || anyBroken) -> 1.65
             "bonus_if_target_stunned" in skill.conditions.orEmpty() && targetStatuses.any { it == "stun" || it == "stagger" } -> 1.65
             else -> 1.0
         }
@@ -1655,7 +1656,8 @@ class CombatActionProcessor(
                         }
                     }
                     targets.any { target ->
-                        target.statusEffects.any { it.id.equals("stagger", true) }
+                        target.breakTurns > 0 ||
+                            target.statusEffects.any { it.id.equals("stun", true) || it.id.equals("stagger", true) }
                     }
                 }
                 else -> true
@@ -1668,7 +1670,7 @@ class CombatActionProcessor(
         private const val BROKEN_DAMAGE_MULTIPLIER = 1.25
         private const val DEFEND_BONUS = 20
         private const val DEFEND_DURATION = 2
-        private const val DEFEND_STATUS_ID = "defend"
+        private const val DEFEND_STATUS_ID = "guard"
         private const val SUPPORT_TURN_DURATION = 2
         private const val NOVA_CHEAP_SHOT_ACCURACY_PENALTY = -12
         private const val NOVA_CHEAP_SHOT_EVASION_BONUS = 5
@@ -1681,6 +1683,7 @@ class CombatActionProcessor(
         private const val GHOST_TARGET_LOCK_CRIT_BONUS = 25.0
         private const val GHOST_TARGET_LOCK_DR_BONUS = 4
         private const val DEFAULT_STATUS_DURATION = 2
+        private const val WEAPON_EROSION_TICK_DAMAGE = 8
         private const val DEFAULT_SNACK_COOLDOWN = 5
         private const val MIN_HIT_CHANCE = 5.0
         private const val MAX_HIT_CHANCE = 99.0

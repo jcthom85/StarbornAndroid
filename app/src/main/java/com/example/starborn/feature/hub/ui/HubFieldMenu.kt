@@ -79,6 +79,7 @@ internal fun HubFieldMenu(
         onToggleModernFieldMenu = viewModel::setModernFieldMenu,
         onToggleHighContrast = viewModel::setHighContrastMode,
         onToggleLargeTouchTargets = viewModel::setLargeTouchTargets,
+        onToggleOneHandedTargeting = viewModel::setOneHandedTargeting,
         onToggleScreenshakeDisabled = viewModel::setScreenshakeDisabled,
         onToggleFlashesDisabled = viewModel::setFlashesDisabled,
         onToggleHapticsDisabled = viewModel::setHapticsDisabled,

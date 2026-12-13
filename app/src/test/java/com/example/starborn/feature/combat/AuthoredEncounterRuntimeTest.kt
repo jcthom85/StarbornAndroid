@@ -280,7 +280,7 @@ class AuthoredEncounterRuntimeTest {
             val before=vm.combatState!!.combatants.getValue("nova")
             vm.guard();step(vm)
             val guarded=vm.combatState!!.combatants.getValue("nova")
-            assertTrue(guarded.statusEffects.any { it.id=="defend" })
+            assertTrue(guarded.statusEffects.any { it.id=="guard" })
             assertTrue(guarded.buffs.any { it.effect.stat=="defense" })
             assertEquals(before.hp,guarded.hp)
             assertNull(vm.awaitingAction.value)

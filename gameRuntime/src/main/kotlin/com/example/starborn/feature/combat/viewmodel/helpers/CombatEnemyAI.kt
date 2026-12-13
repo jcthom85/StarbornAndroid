@@ -432,7 +432,7 @@ class CombatEnemyAI(
             val base = when (normalized) {
                 "stun", "stagger" -> aiWeights.statusStun
                 "blind" -> aiWeights.statusBlind
-                "jammed" -> aiWeights.statusJammed
+                "jammed", "silence" -> aiWeights.statusJammed
                 "meltdown", "erosion", "bleed" -> aiWeights.statusDoT
                 "weak", "brittle", "exposed", "short" -> aiWeights.statusDebuff
                 "shield", "guard", "regen" -> aiWeights.statusBuffDefense

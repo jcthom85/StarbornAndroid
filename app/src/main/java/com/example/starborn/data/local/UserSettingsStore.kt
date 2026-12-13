@@ -30,6 +30,7 @@ class UserSettingsStore(context: Context) : GameSettingsStore {
             disableHaptics = prefs[DISABLE_HAPTICS] ?: false,
             highContrastMode = prefs[HIGH_CONTRAST_MODE] ?: false,
             largeTouchTargets = prefs[LARGE_TOUCH_TARGETS] ?: false,
+            oneHandedTargeting = prefs[ONE_HANDED_TARGETING] ?: false,
             themeBandsEnabled = prefs[THEME_BANDS_ENABLED] ?: false,
             modernFieldMenu = prefs[MODERN_FIELD_MENU] ?: true,
             environmentalEffectsQuality = EnvironmentalEffectsQuality.fromId(prefs[stringPreferencesKey("environmental_effects_quality")])
@@ -92,6 +93,10 @@ class UserSettingsStore(context: Context) : GameSettingsStore {
         dataStore.edit { it[LARGE_TOUCH_TARGETS] = enabled }
     }
 
+    override suspend fun setOneHandedTargeting(enabled: Boolean) {
+        dataStore.edit { it[ONE_HANDED_TARGETING] = enabled }
+    }
+
     override suspend fun setThemeBandsEnabled(enabled: Boolean) {
         dataStore.edit { it[THEME_BANDS_ENABLED] = enabled }
     }
@@ -111,6 +116,7 @@ class UserSettingsStore(context: Context) : GameSettingsStore {
         private val DISABLE_HAPTICS: Preferences.Key<Boolean> = booleanPreferencesKey("disable_haptics")
         private val HIGH_CONTRAST_MODE: Preferences.Key<Boolean> = booleanPreferencesKey("high_contrast_mode")
         private val LARGE_TOUCH_TARGETS: Preferences.Key<Boolean> = booleanPreferencesKey("large_touch_targets")
+        private val ONE_HANDED_TARGETING = booleanPreferencesKey("one_handed_targeting")
         private val THEME_BANDS_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("theme_bands_enabled")
         private val VOICE_VOLUME: Preferences.Key<Float> = floatPreferencesKey("voice_volume")
         private val TEXT_SPEED: Preferences.Key<Float> = floatPreferencesKey("text_speed")

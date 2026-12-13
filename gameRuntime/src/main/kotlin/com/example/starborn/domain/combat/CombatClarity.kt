@@ -12,11 +12,33 @@ object CombatClarity {
         else -> null
     }
 
-    fun statusName(id: String): String = if (id.startsWith("buff_")) {
-        bonus(id.removePrefix("buff_"), 0).substringBefore(" +0")
-    } else if (id == "weak") {
-        "Discord"
-    } else id.replace('_', ' ').trim().replaceFirstChar { it.uppercaseChar() }
+    fun statusName(id: String): String = when {
+        id.startsWith("buff_") -> bonus(id.removePrefix("buff_"), 0).substringBefore(" +0")
+        id == "weak" -> "Discord"
+        id == "bleed" -> "Bleeding"
+        id == "dazzled" -> "Optics Static"
+        id == "confuse" -> "Confused"
+        id == "target_lock" -> "Marked"
+        id == "crew_aftercare" -> "Aftercare"
+        id == "crew_opening" -> "Opening"
+        id == "ring_capture_drag" -> "Capture Cable Drag"
+        id == "ring_gravity_tether" -> "Gravity Tether"
+        id == "ring_detention_mark" -> "Detention Mark"
+        id == "ring_alignment" -> "Volley Alignment"
+        id == "ring_command_ward" -> "Command Ward"
+        id == "ring_link_exposed" -> "Command Link Exposed"
+        id == "source_review_mark" -> "Performance Mark"
+        id == "source_echo_shelter" -> "Memory Shelter"
+        id == "source_exposed" -> "Exposed Memory"
+        id == "foundry_magnetic_mark" -> "Magnetic Mark"
+        id == "foundry_opening" -> "Exposed Recovery"
+        id == "foundry_titan_barrier" -> "Chassis Barrier"
+        id == "sector9_carapace" -> "Sheltered"
+        id == "sector9_exposed" -> "Overextended"
+        id == "spire_shelter" -> "Shield Order"
+        id == "spire_exposed" -> "Exposed Vents"
+        else -> id.replace('_', ' ').trim().replaceFirstChar { it.uppercaseChar() }
+    }
 
     fun statusAppliedLabel(entry: CombatLogEntry.StatusApplied, name: String = statusName(entry.statusId)): String {
         if (entry.statusId.startsWith("buff_")) {

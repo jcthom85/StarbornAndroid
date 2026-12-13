@@ -351,7 +351,7 @@ import com.example.starborn.ui.events.UiEvent
 import com.example.starborn.ui.events.UiEventBus
 import com.example.starborn.ui.events.QuestBannerType
 import com.example.starborn.ui.overlay.ProgressToastOverlay
-import com.example.starborn.ui.overlay.QuestBannerOverlay
+import com.example.starborn.ui.overlay.FieldQuestNotice
 import com.example.starborn.ui.overlay.QuestDetailOverlay
 import com.example.starborn.ui.theme.MinimapTextStyle
 import com.example.starborn.ui.theme.themeColor
@@ -1890,6 +1890,7 @@ fun ExplorationScreen(
                 onToggleHighContrast = { viewModel.setHighContrastMode(it) },
                 onToggleModernFieldMenu = { viewModel.setModernFieldMenu(it) },
                 onToggleLargeTouchTargets = { viewModel.setLargeTouchTargets(it) },
+                onToggleOneHandedTargeting = { viewModel.setOneHandedTargeting(it) },
                 onToggleScreenshakeDisabled = { viewModel.setScreenshakeDisabled(it) },
                 onToggleFlashesDisabled = { viewModel.setFlashesDisabled(it) },
                 onToggleHapticsDisabled = { viewModel.setHapticsDisabled(it) },
@@ -2186,6 +2187,13 @@ fun ExplorationScreen(
                 }
             }
         }
+        val questAccentColor = themeColor(activeTheme?.accent, Color(0xFF80E0FF))
+        val deferPassiveBanners = blockingOverlayActive || importantQuestPopupVisible ||
+            roomSetpiece != null || uiState.roomTransition != null ||
+            approachingCombat || combatTransitionVisible
+
+        val showDockNotice = !deferPassiveBanners && questPresentations.important.isEmpty() &&
+            questPresentations.updates.isNotEmpty()
         if (roomSetpiece == null && !uiState.isMenuOverlayVisible && uiState.cinematic == null) {
             val bottomTrackedQuest = if (!isRoomDark) {
                 uiState.questLogActive.firstOrNull { it.id == uiState.trackedQuestId }
@@ -2198,8 +2206,26 @@ fun ExplorationScreen(
                 trackedQuest = bottomTrackedQuest,
                 activeQuestCount = uiState.questLogActive.size,
                 accentColor = themeColor(activeTheme?.accent, Color(0xFF7FE6FF)),
-                borderColor = themeColor(activeTheme?.border, Color(0xFF7FE6FF)),
                 onOpenQuestPeek = { showQuestPeek = true },
+                questNotice = if (showDockNotice) {
+                    {
+                        FieldQuestNotice(
+                            state = questPresentations,
+                            accentColor = questAccentColor,
+                            reducedMotion = uiState.settings.disableScreenshake,
+                            showPulse = !uiState.settings.disableFlashes,
+                            onObjectiveChecked = { viewModel.playQuestPresentationCue("quest_update") },
+                            onOpenJournal = { questId ->
+                                showQuestPeek = false
+                                if (uiState.questLogActive.any { it.id == questId } && uiState.trackedQuestId != questId) {
+                                    viewModel.toggleQuestTracking(questId)
+                                }
+                                viewModel.selectMenuTab(MenuTab.JOURNAL)
+                                openFieldMenuImmediately(MenuTab.JOURNAL)
+                            }
+                        )
+                    }
+                } else null,
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
@@ -2268,7 +2294,6 @@ fun ExplorationScreen(
             )
         }
 
-        val questAccentColor = themeColor(activeTheme?.accent, Color(0xFF80E0FF))
 
         if (uiState.isQuestLogVisible) {
             QuestJournalOverlay(
@@ -2419,34 +2444,6 @@ fun ExplorationScreen(
                 questPresentations.discardStaleUpdates()
             }
         }
-
-        val deferPassiveBanners = blockingOverlayActive || importantQuestPopupVisible ||
-            roomSetpiece != null || uiState.roomTransition != null ||
-            approachingCombat || combatTransitionVisible
-
-        QuestBannerOverlay(
-            state = questPresentations,
-            deferShowing = deferPassiveBanners,
-            accentColor = questAccentColor,
-            reducedMotion = uiState.settings.disableScreenshake,
-            showPulse = !uiState.settings.disableFlashes,
-            anchorBottom = true,
-            onObjectiveChecked = { viewModel.playQuestPresentationCue("quest_update") },
-            onOpenJournal = { questId ->
-                showQuestPeek = false
-                if (uiState.questLogActive.any { it.id == questId } && uiState.trackedQuestId != questId) {
-                    viewModel.toggleQuestTracking(questId)
-                }
-                viewModel.selectMenuTab(MenuTab.JOURNAL)
-                openFieldMenuImmediately(MenuTab.JOURNAL)
-            },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(bottom = ExplorationControlSpacing.noticeBottomClearance)
-                .zIndex(30f)
-        )
 
         ProgressToastOverlay(
             state = questPresentations,
@@ -3203,6 +3200,7 @@ internal fun MenuOverlay(
     onToggleModernFieldMenu: (Boolean) -> Unit = {},
     onToggleHighContrast: (Boolean) -> Unit = {},
     onToggleLargeTouchTargets: (Boolean) -> Unit = {},
+    onToggleOneHandedTargeting: (Boolean) -> Unit = {},
     onToggleScreenshakeDisabled: (Boolean) -> Unit = {},
     onToggleFlashesDisabled: (Boolean) -> Unit = {},
     onToggleHapticsDisabled: (Boolean) -> Unit = {},
@@ -3339,6 +3337,7 @@ internal fun MenuOverlay(
                         onToggleModernFieldMenu = onToggleModernFieldMenu,
                         onToggleHighContrast = onToggleHighContrast,
                         onToggleLargeTouchTargets = onToggleLargeTouchTargets,
+                        onToggleOneHandedTargeting = onToggleOneHandedTargeting,
                         onToggleScreenshakeDisabled = onToggleScreenshakeDisabled,
                         onToggleFlashesDisabled = onToggleFlashesDisabled,
                         onToggleHapticsDisabled = onToggleHapticsDisabled,
@@ -4206,6 +4205,7 @@ private fun MenuTabContentArea(
     onToggleModernFieldMenu: (Boolean) -> Unit = {},
     onToggleHighContrast: (Boolean) -> Unit = {},
     onToggleLargeTouchTargets: (Boolean) -> Unit = {},
+    onToggleOneHandedTargeting: (Boolean) -> Unit = {},
     onToggleScreenshakeDisabled: (Boolean) -> Unit = {},
     onToggleFlashesDisabled: (Boolean) -> Unit = {},
     onToggleHapticsDisabled: (Boolean) -> Unit = {},
@@ -4355,6 +4355,7 @@ private fun MenuTabContentArea(
                 onToggleVignette = onToggleVignette,
                 onToggleHighContrast = onToggleHighContrast,
                 onToggleLargeTouchTargets = onToggleLargeTouchTargets,
+                onToggleOneHandedTargeting = onToggleOneHandedTargeting,
                 onToggleScreenshakeDisabled = onToggleScreenshakeDisabled,
                 onToggleFlashesDisabled = onToggleFlashesDisabled,
                 onToggleHapticsDisabled = onToggleHapticsDisabled,

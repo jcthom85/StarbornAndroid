@@ -333,19 +333,27 @@ fun CombatScreen(
     onToggleFlashesDisabled: (Boolean) -> Unit = {},
     onToggleHapticsDisabled: (Boolean) -> Unit = {},
     onToggleLargeTouchTargets: (Boolean) -> Unit = {},
+    oneHandedTargeting: Boolean = false,
+    onToggleOneHandedTargeting: (Boolean) -> Unit = {},
     onToggleHighContrast: (Boolean) -> Unit = {},
     showPlaytestControls: Boolean = com.example.starborn.BuildConfig.DEBUG ||
         com.example.starborn.BuildConfig.IS_PLAYTEST_BUILD || com.example.starborn.BuildConfig.ENABLE_SCENARIO_MENU
 ) {
     var showCombatPause by remember { mutableStateOf(false) }
+    var conditionPreview by remember(viewModel) { mutableStateOf<ConditionArtPreview?>(null) }
+    var inspectedCrewEffects by remember(viewModel) { mutableStateOf<String?>(null) }
     BackHandler(enabled = true) {
-        if (demoMode && onDemoRootBack != null) {
+        if (conditionPreview != null) {
+            conditionPreview = null
+        } else if (inspectedCrewEffects != null) {
+            inspectedCrewEffects = null
+        } else if (demoMode && onDemoRootBack != null) {
             onDemoRootBack.invoke()
         } else {
             showCombatPause = !showCombatPause
         }
     }
-    CombatLifecyclePause(overlayPaused || showCombatPause, viewModel::setBackgroundPaused)
+    CombatLifecyclePause(overlayPaused || showCombatPause || inspectedCrewEffects != null || conditionPreview != null, viewModel::setBackgroundPaused)
     val systemReducedMotion by com.example.starborn.ui.accessibility.rememberSystemReducedMotion()
     val effectiveSuppressFlashes = suppressFlashes || systemReducedMotion
     val effectiveSuppressScreenshake = suppressScreenshake || systemReducedMotion
@@ -357,6 +365,16 @@ fun CombatScreen(
     val enemies = viewModel.enemies
     val enemyCombatantIds = viewModel.enemyCombatantIds
     val combatState by viewModel.state.collectAsState(initial = viewModel.combatState)
+    inspectedCrewEffects?.let { actorId ->
+        combatState?.combatants?.get(actorId)?.let { actor ->
+            StatusDetailsDialog(
+                name = actor.combatant.name,
+                entries = statusChipsFor(actor.statusEffects, actor.buffs),
+                onDismiss = { inspectedCrewEffects = null }
+            )
+        }
+    }
+
     val inventoryEntries by viewModel.inventory.collectAsStateWithLifecycle()
     val battleUsableItems = remember(inventoryEntries) {
         inventoryEntries.filter { it.isBattleUsableItem() }
@@ -449,7 +467,8 @@ fun CombatScreen(
                             critical = event.critical,
                             isWeakness = event.isWeakness,
                             isBrokenBonus = event.isBrokenBonus,
-                            isGuardBreak = event.isGuardBreak
+                            isGuardBreak = event.isGuardBreak,
+                            usedCrewOpening = event.usedCrewOpening
                         )
                         damageFx += fx
                         launch {
@@ -725,7 +744,7 @@ fun CombatScreen(
             val showSkillsDialog = remember { mutableStateOf(false) }
             val showItemsDialog = remember { mutableStateOf(false) }
             val enemyState = state.combatants[focusEnemyCombatantId]
-            val combatLocked = pendingOutcome != null || timedPromptState != null || pendingVictoryPayload != null
+            val combatLocked = conditionPreview != null || pendingOutcome != null || timedPromptState != null || pendingVictoryPayload != null
             val menuActor = awaitingActionId?.let { id -> playerParty.firstOrNull { it.id == id } }
             val menuActorState = awaitingActionId?.let { id -> state.combatants[id] }
         val menuActorCannotAct = menuActorState?.statusEffects.orEmpty().any { effect ->
@@ -1120,21 +1139,16 @@ fun CombatScreen(
                 ?: commandActor?.hp?.coerceAtLeast(1)
                 ?: 1
             val commandCurrentHp = commandActorState?.hp ?: commandMaxHp
-            val formationCount = state.authored.formationCapacity.takeIf { it > 0 } ?: enemies.size
             val isMobileLandscape = maxWidth > maxHeight && maxHeight < 520.dp
             val crewSingleRow = maxWidth >= 600.dp || isMobileLandscape
-            val compactCrew = isMobileLandscape || (playerParty.size > 2 &&
-                (maxHeight < 640.dp || !crewSingleRow || (maxHeight < 800.dp && (formationCount > 3 || density.fontScale >= 1.2f))))
-            val crewPortraitSize = if (compactCrew) 48.dp else if (maxHeight < 640.dp) 64.dp else 80.dp
             var partyRosterHeightPx by remember { mutableStateOf(0) }
             val partyRosterBottomClearance = if (partyRosterHeightPx > 0) {
                 with(density) { partyRosterHeightPx.toDp() } + 8.dp
             } else {
-                if (compactCrew) (if (crewSingleRow) 76.dp else 142.dp) else 136.dp
+                if (crewSingleRow || playerParty.size <= 2) 104.dp else 206.dp
             }
             val compositeGroup = enemies.firstOrNull()?.composite?.group
             val multipart = compositeGroup?.let { it != "driller" } == true
-            val titanFormation = compositeGroup == "titan_walker"
             val silenceFormation = compositeGroup == "vale_silence"
             val orderedMultipartIds = remember(enemies, enemyCombatantIds, silenceFormation) {
                 if (silenceFormation && enemies.size == enemyCombatantIds.size) {
@@ -1145,7 +1159,7 @@ fun CombatScreen(
                     enemyCombatantIds
                 }
             }
-            val scrollBattle = multipart && maxHeight < 720.dp
+            val scrollBattle = multipart && isMobileLandscape
             val battleScrollState = rememberScrollState()
             val contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
             val hitStopZoom = if (hitStopActive && !effectiveSuppressScreenshake) 1.012f else 1f
@@ -1153,7 +1167,7 @@ fun CombatScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .height(if (maxHeight < 640.dp) 44.dp else 56.dp)
                         .testTag("combat-message-slot")
                 ) {
                     val hasPrep = com.example.starborn.ui.combat.hasAuthoredPreparation(state)
@@ -1198,7 +1212,9 @@ fun CombatScreen(
             }
             CompositionLocalProvider(
                 com.example.starborn.feature.combat.ui.components.LocalCombatFlashesDisabled provides effectiveSuppressFlashes,
-                com.example.starborn.feature.combat.ui.components.LocalCombatHitStop provides hitStopActive
+                com.example.starborn.feature.combat.ui.components.LocalCombatHitStop provides hitStopActive,
+                LocalConditionMotionDisabled provides systemReducedMotion,
+                LocalConditionArtPreview provides conditionPreview
             ) {
             Column(
                 modifier = Modifier
@@ -1271,7 +1287,7 @@ fun CombatScreen(
                                 Modifier.fillMaxWidth().zIndex(1f)
                                     .then(if (scrollBattle) Modifier.height(280.dp) else Modifier.weight(1f))
                                     .testTag("combat-enemies"),
-                                topOverlap = if (titanFormation) 8.dp else if (silenceFormation) 6.dp else 0.dp
+                                topOverlap = if (silenceFormation) 6.dp else 0.dp
                             ) {
                               EnemyRoster(
                                 enemies = enemies,
@@ -1323,38 +1339,37 @@ fun CombatScreen(
                             )
                         }
                     }
-                    if (!scrollBattle) messageSlot()
-                    Spacer(Modifier.height(8.dp))
-                    PartyRoster(
-                        party = playerParty,
-                        combatState = state,
-                        activeId = activeId,
-                        damageFx = damageFx,
-                        attackFx = attackHitFx,
-                        healFx = healFx,
-                        statusFx = statusFx,
-                        shieldBreakFx = shieldBreakFx,
-
-                        knockoutFx = knockoutFx,
-                        supportFx = supportFx,
-                        telegraphFx = telegraphFx,
-                        onMemberTap = { handlePartyMemberTap(it) },
-                        allowNonReadySelection = allowAllySelection,
-                        victoryEmotes = victoryEmotes,
-                        atbMeters = atbMeters,
-                        lungeActorId = lungeActorId,
-                        lungeToken = lungeToken,
-                        lungeStyle = lungeStyle,
-                        onLungeFinished = viewModel::onLungeFinished,
-                        portraitSize = crewPortraitSize,
-                        singleRow = crewSingleRow,
-                        compact = compactCrew,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onSizeChanged { partyRosterHeightPx = it.height }
-                            .testTag("combat-party")
-                    )
                 }
+                if (!scrollBattle) messageSlot()
+                Spacer(Modifier.height(8.dp))
+                PartyRoster(
+                    party = playerParty,
+                    combatState = state,
+                    activeId = activeId,
+                    damageFx = damageFx,
+                    attackFx = attackHitFx,
+                    healFx = healFx,
+                    statusFx = statusFx,
+                    shieldBreakFx = shieldBreakFx,
+
+                    knockoutFx = knockoutFx,
+                    supportFx = supportFx,
+                    telegraphFx = telegraphFx,
+                    onMemberTap = { handlePartyMemberTap(it) },
+                    onInspectEffects = { inspectedCrewEffects = it },
+                    allowNonReadySelection = allowAllySelection,
+                    victoryEmotes = victoryEmotes,
+                    atbMeters = atbMeters,
+                    lungeActorId = lungeActorId,
+                    lungeToken = lungeToken,
+                    lungeStyle = lungeStyle,
+                    onLungeFinished = viewModel::onLungeFinished,
+                    singleRow = crewSingleRow,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { partyRosterHeightPx = it.height }
+                        .testTag("combat-party")
+                )
             }
             }
 
@@ -1449,44 +1464,47 @@ fun CombatScreen(
                     .padding(bottom = partyRosterBottomClearance)
                     .zIndex(6f)
             )
-            if (enemyTargetPrompt && !combatLocked && inspectedEnemyId == null) {
+            if (oneHandedTargeting && enemyTargetPrompt && !combatLocked && inspectedEnemyId == null) {
                 val targets = enemyEntries.filter { (_, id) ->
                     state.combatants[id]?.isAlive == true && viewModel.isCombatTutorialTargetEnabled(id)
                 }
                 if (targets.isNotEmpty()) {
                     val index = targets.indexOfFirst { it.second in selectedEnemyIds }.coerceAtLeast(0)
                     val (enemy, targetId) = targets[index]
-                    Surface(
+                    val target = state.combatants.getValue(targetId)
+                    EnemyTargetControls(
+                        enemyName = target.combatant.name.ifBlank { enemy.name },
+                        hp = target.hp,
+                        maxHp = target.combatant.stats.maxHp,
+                        position = index + 1,
+                        targetCount = targets.size,
+                        actionName = when (val request = pendingTargetRequest) {
+                            PendingTargetRequest.Attack -> "Attack"
+                            is PendingTargetRequest.SkillRequest -> "Use ${request.skill.name}"
+                            is PendingTargetRequest.ItemRequest -> "Use ${request.entry.item.name}"
+                            is PendingTargetRequest.SnackRequest -> "Use ${request.snackName}"
+                            null -> "Confirm target"
+                        },
+                        onConfirm = { handleEnemyTap(targetId) },
+                        onPrevious = {
+                            viewModel.focusEnemyTarget(targets[(index + targets.size - 1) % targets.size].second)
+                        },
+                        onNext = {
+                            viewModel.focusEnemyTarget(targets[(index + 1) % targets.size].second)
+                        },
+                        onCancel = { clearPendingRequest() },
+                        theme = viewModel.theme,
+                        highContrastMode = highContrastMode,
                         modifier = Modifier
                             .align(if (isMobileLandscape) Alignment.BottomEnd else Alignment.BottomCenter)
+                            .widthIn(max = 420.dp)
                             .fillMaxWidth(if (isMobileLandscape) 0.5f else 1f)
-                            .widthIn(max = 440.dp)
                             .navigationBarsPadding()
                             .padding(contentPadding)
-                            .padding(horizontal = 8.dp)
+                            .padding(horizontal = 14.dp)
                             .padding(bottom = partyRosterBottomClearance)
                             .zIndex(7f)
-                            .testTag("combat-enemy-target-bar"),
-                        shape = RoundedCornerShape(12.dp),
-                        tonalElevation = 6.dp
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (targets.size > 1) {
-                                TextButton(onClick = {
-                                    viewModel.focusEnemyTarget(targets[(index + targets.size - 1) % targets.size].second)
-                                }, modifier = Modifier.semantics { contentDescription = "Previous enemy" }) { Text("‹") }
-                            }
-                            TextButton(onClick = { handleEnemyTap(targetId) }, modifier = Modifier.weight(1f)) {
-                                Text("Target ${enemy.name}", maxLines = 2)
-                            }
-                            if (targets.size > 1) {
-                                TextButton(onClick = {
-                                    viewModel.focusEnemyTarget(targets[(index + 1) % targets.size].second)
-                                }, modifier = Modifier.semantics { contentDescription = "Next enemy" }) { Text("›") }
-                            }
-                            TextButton(onClick = { clearPendingRequest() }) { Text("Cancel") }
-                        }
-                    }
+                    )
                 }
             }
             val maxInlineDrawerHeight = (maxHeight * 0.54f).coerceIn(280.dp, 440.dp)
@@ -1566,6 +1584,20 @@ fun CombatScreen(
                     )
                 }
             }
+            conditionPreview?.let { preview ->
+                ConditionPreviewControls(
+                    active = preview.effect,
+                    onChoose = { conditionPreview = preview.copy(effect = it, replay = preview.replay + 1) },
+                    onClose = { conditionPreview = null },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(contentPadding)
+                        .padding(bottom = partyRosterBottomClearance)
+                        .zIndex(30f)
+                )
+            }
+
             if (showCombatPause && !demoMode) {
                 val tutorialAllowsRetreat = viewModel.isCombatTutorialCommandEnabled("Retreat")
                 val canRetreatFromPause = menuActor != null &&
@@ -1590,6 +1622,21 @@ fun CombatScreen(
                                     viewModel.instaWinBattle()
                                 }
                             )
+                            val cannonIndex = enemies.indexOfFirst { it.id == "titan_anchor_cannon" }
+                            val cannonId = enemyCombatantIds.getOrNull(cannonIndex)
+                            val crewId = playerParty.firstOrNull()?.id
+                            if ((com.example.starborn.BuildConfig.DEBUG || com.example.starborn.BuildConfig.IS_PLAYTEST_BUILD) &&
+                                cannonId != null && crewId != null &&
+                                state.combatants[cannonId]?.isAlive == true && state.combatants[crewId]?.isAlive == true
+                            ) {
+                                TextButton(onClick = {
+                                    clearPendingRequest()
+                                    showSkillsDialog.value = false
+                                    showItemsDialog.value = false
+                                    showCombatPause = false
+                                    conditionPreview = ConditionArtPreview(CombatConditionArt.FREEZE, 0, setOf(crewId, cannonId))
+                                }) { Text("Preview status effects") }
+                            }
                         }
                     } else null,
                     theme = viewModel.theme,
@@ -1608,6 +1655,8 @@ fun CombatScreen(
                     onToggleFlashesDisabled = onToggleFlashesDisabled,
                     onToggleHapticsDisabled = onToggleHapticsDisabled,
                     onToggleLargeTouchTargets = onToggleLargeTouchTargets,
+                    oneHandedTargeting = oneHandedTargeting,
+                    onToggleOneHandedTargeting = onToggleOneHandedTargeting,
                     onToggleHighContrast = onToggleHighContrast,
                     canRetreat = canRetreatFromPause,
                     retreatUnavailableHint = retreatHint,

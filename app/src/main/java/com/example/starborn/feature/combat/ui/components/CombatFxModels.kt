@@ -8,7 +8,8 @@ data class DamageFxUi(
     val critical: Boolean,
     val isWeakness: Boolean = false,
     val isBrokenBonus: Boolean = false,
-    val isGuardBreak: Boolean = false
+    val isGuardBreak: Boolean = false,
+    val usedCrewOpening: Boolean = false
 )
 
 data class HealFxUi(

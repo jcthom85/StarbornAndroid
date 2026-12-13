@@ -296,6 +296,7 @@ class ExplorationViewModel(
     fun setHighContrastMode(enabled: Boolean) = runtime.setHighContrastMode(enabled)
     fun setModernFieldMenu(enabled: Boolean) = runtime.setModernFieldMenu(enabled)
     fun setLargeTouchTargets(enabled: Boolean) = runtime.setLargeTouchTargets(enabled)
+    fun setOneHandedTargeting(enabled: Boolean) = runtime.setOneHandedTargeting(enabled)
     fun setScreenshakeDisabled(disabled: Boolean) = runtime.setScreenshakeDisabled(disabled)
     fun setFlashesDisabled(disabled: Boolean) = runtime.setFlashesDisabled(disabled)
     fun setHapticsDisabled(disabled: Boolean) = runtime.setHapticsDisabled(disabled)

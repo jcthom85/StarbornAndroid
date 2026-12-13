@@ -26,8 +26,8 @@ internal fun ExplorationBottomControls(
     trackedQuest: QuestSummaryUi? = null,
     activeQuestCount: Int = 0,
     accentColor: Color = Color(0xFF7FE6FF),
-    borderColor: Color = accentColor,
-    onOpenQuestPeek: (() -> Unit)? = null
+    onOpenQuestPeek: (() -> Unit)? = null,
+    questNotice: (@Composable () -> Unit)? = null
 ) {
     Box(
         modifier
@@ -38,29 +38,25 @@ internal fun ExplorationBottomControls(
             .testTag("exploration-bottom-controls"),
         contentAlignment = Alignment.BottomCenter
     ) {
-        if (trackedQuest != null && onOpenQuestPeek != null) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                QuestPeekIconButton(
-                    quest = trackedQuest,
-                    activeQuestCount = activeQuestCount,
-                    accentColor = Color(0xFF7FE6FF),
-                    enabled = enabled,
-                    onClick = onOpenQuestPeek,
-                    modifier = Modifier.testTag("exploration-quest-peek-button")
-                )
-                MenuToggleButton(
-                    isOpen = false,
-                    onToggle = onOpenMenu,
-                    enabled = enabled,
-                    isTutorialBeacon = isTutorialBeacon,
-                    modifier = Modifier.testTag("exploration-menu-button")
-                )
-                Spacer(modifier = Modifier.size(54.dp))
+        Row(
+            modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (questNotice != null) {
+                    questNotice()
+                } else if (trackedQuest != null && onOpenQuestPeek != null) {
+                    QuestPeekIconButton(
+                        quest = trackedQuest,
+                        activeQuestCount = activeQuestCount,
+                        accentColor = accentColor,
+                        enabled = enabled,
+                        onClick = onOpenQuestPeek,
+                        modifier = Modifier.testTag("exploration-quest-peek-button")
+                    )
+                }
             }
-        } else {
             MenuToggleButton(
                 isOpen = false,
                 onToggle = onOpenMenu,

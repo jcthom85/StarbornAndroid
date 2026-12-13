@@ -415,15 +415,15 @@ fun EnemyInspectionSheet(
 
                             if (!openingSummary.isNullOrBlank()) {
                                 Surface(
-                                    color = Color(0x287BE4FF),
+                                    color = CrewOpeningRose.copy(alpha = .14f),
                                     shape = RoundedCornerShape(10.dp),
-                                    border = BorderStroke(1.dp, Color(0x777BE4FF)),
+                                    border = BorderStroke(1.dp, CrewOpeningRose.copy(alpha = .48f)),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
                                         text = openingSummary,
                                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = Color(0xFFD9F7FF),
+                                        color = CrewOpeningRose,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
                                     )
                                 }
@@ -459,11 +459,7 @@ fun EnemyInspectionSheet(
                                                 modifier = Modifier.size(22.dp)
                                             ) {
                                                 Box(contentAlignment = Alignment.Center) {
-                                                    Icon(
-                                                        imageVector = chip.icon,
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(13.dp)
-                                                    )
+                                                    StatusDetailIcon(chip, tint = Color.White, sizeDp = 15.dp)
                                                 }
                                             }
                                             Text(

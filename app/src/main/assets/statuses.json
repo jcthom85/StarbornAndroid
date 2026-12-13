@@ -49,7 +49,8 @@
     "target": "enemy",
     "aliases": [
       "acid",
-      "corrode"
+      "corrode",
+      "corrosion"
     ]
   },
   {
@@ -75,14 +76,11 @@
     "name": "Stunned",
     "default_duration": 1,
     "skip_reason": "is stunned",
-    "target": "enemy"
-  },
-  {
-    "id": "jammed",
-    "name": "Jammed",
-    "default_duration": 2,
-    "block_skills": true,
-    "target": "enemy"
+    "target": "enemy",
+    "aliases": [
+      "stagger",
+      "staggered"
+    ]
   },
   {
     "id": "exposed",
@@ -98,16 +96,9 @@
     "default_duration": 1,
     "incoming_multiplier": 0.5,
     "prevent_stagger": true,
-    "target": "ally"
-  },
-  {
-    "id": "defend",
-    "name": "Guarding",
-    "default_duration": 1,
-    "incoming_multiplier": 0.5,
-    "prevent_stagger": true,
     "target": "ally",
     "aliases": [
+      "defend",
       "defending"
     ]
   },
@@ -118,13 +109,6 @@
     "flat_defense_bonus": 4,
     "prevent_stagger": true,
     "target": "ally"
-  },
-  {
-    "id": "charged",
-    "name": "Charged",
-    "default_duration": 1,
-    "telegraph": true,
-    "target": "enemy"
   },
   {
     "id": "weak",
@@ -156,7 +140,11 @@
     "name": "Silenced",
     "default_duration": 2,
     "block_skills": true,
-    "target": "enemy"
+    "target": "enemy",
+    "aliases": [
+      "jammed",
+      "silenced"
+    ]
   },
   {
     "id": "confuse",
@@ -195,13 +183,6 @@
     ]
   },
   {
-    "id": "stagger",
-    "name": "Staggered",
-    "default_duration": 1,
-    "skip_reason": "is staggered",
-    "target": "enemy"
-  },
-  {
     "id": "overdrive",
     "name": "Overdrive",
     "default_duration": 2,
@@ -223,17 +204,6 @@
     "name": "Optics Static",
     "default_duration": 1,
     "accuracy_multiplier": 0.9,
-    "target": "enemy"
-  },
-  {
-    "id": "corrosion",
-    "name": "Corrosion",
-    "default_duration": 3,
-    "tick": {
-      "mode": "damage",
-      "amount": 8,
-      "element": "acid"
-    },
     "target": "enemy"
   },
   {

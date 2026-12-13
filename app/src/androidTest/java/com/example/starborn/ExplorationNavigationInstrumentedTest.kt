@@ -363,13 +363,20 @@ class ExplorationNavigationInstrumentedTest {
         }
     }
 
-    @Test fun centeredMenuAndSouthExitHaveSeparateThumbTargetsAtBothPortraitHeights() {
+    @Test fun footerNoticeKeepsMenuStableAndSouthExitClearAtBothPortraitHeights() {
         var height by mutableStateOf(720)
+        var showNotice by mutableStateOf(false)
         var menu=0;var south=0
         compose.setContent { MaterialTheme {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 Box(Modifier.size(360.dp,height.dp).testTag("viewport")) {
-                    ExplorationBottomControls(onOpenMenu={menu++},modifier=Modifier.align(Alignment.BottomCenter))
+                    ExplorationBottomControls(
+                        onOpenMenu = { menu++ },
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        questNotice = if (showNotice) {
+                            { Box(Modifier.fillMaxWidth().height(58.dp).testTag("notice")) }
+                        } else null
+                    )
                     DirectionIndicatorsOverlay(mapOf("south" to DirectionIndicatorUi("south",DirectionIndicatorStatus.EXPLORED)),
                         {south++},Modifier.fillMaxSize().navigationBarsPadding().padding(12.dp),
                         ExplorationControlSpacing.southExitBottomClearance)
@@ -377,11 +384,15 @@ class ExplorationNavigationInstrumentedTest {
             }
         } }
         listOf(640,720).forEach { h ->
-            compose.runOnIdle {height=h}
-            val viewport=compose.onNodeWithTag("viewport").fetchSemanticsNode().boundsInRoot
+            compose.runOnIdle { height = h; showNotice = false }
             val button=compose.onNodeWithTag("exploration-menu-button").fetchSemanticsNode().boundsInRoot
             val arrow=compose.onNodeWithContentDescription("Travel south").fetchSemanticsNode().boundsInRoot
-            assertEquals(viewport.center.x,button.center.x,1f)
+            compose.runOnIdle { showNotice = true }
+            val menuWithNotice = compose.onNodeWithTag("exploration-menu-button").fetchSemanticsNode().boundsInRoot
+            val notice = compose.onNodeWithTag("notice").fetchSemanticsNode().boundsInRoot
+            assertEquals(button.center.x, menuWithNotice.center.x, 1f)
+            assertTrue(arrow.bottom < notice.top)
+            assertTrue(notice.right < menuWithNotice.left)
             assertTrue("South target must be above Menu",arrow.bottom<button.top)
             assertTrue(button.height>=48f && arrow.height>=48f && arrow.width>=48f)
             compose.onNodeWithTag("exploration-menu-button").performClick()

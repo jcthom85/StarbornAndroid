@@ -210,6 +210,9 @@ internal fun CampaignNavigationHost(
                 onToggleLargeTouchTargets = { enabled ->
                     settingsScope.launch { services.userSettingsStore.setLargeTouchTargets(enabled) }
                 },
+                onToggleOneHandedTargeting = { enabled ->
+                    settingsScope.launch { services.userSettingsStore.setOneHandedTargeting(enabled) }
+                },
                 onToggleScreenshakeDisabled = { disabled ->
                     settingsScope.launch { services.userSettingsStore.setScreenshakeDisabled(disabled) }
                 },
@@ -862,6 +865,7 @@ internal fun CampaignNavigationHost(
                     suppressScreenshake = userSettings.disableScreenshake,
                     highContrastMode = userSettings.highContrastMode,
                     largeTouchTargets = userSettings.largeTouchTargets,
+                    oneHandedTargeting = userSettings.oneHandedTargeting,
                     showCombatActionText = showCombatActionText,
                     cinematicState = services.cinematicState,
                     onAdvanceCinematic = services.cinematicCoordinator::advance,
@@ -890,6 +894,9 @@ internal fun CampaignNavigationHost(
                     },
                     onToggleLargeTouchTargets = { enabled ->
                         settingsScope.launch { services.userSettingsStore.setLargeTouchTargets(enabled) }
+                    },
+                    onToggleOneHandedTargeting = { enabled ->
+                        settingsScope.launch { services.userSettingsStore.setOneHandedTargeting(enabled) }
                     },
                     onToggleHighContrast = { enabled ->
                         settingsScope.launch { services.userSettingsStore.setHighContrastMode(enabled) }

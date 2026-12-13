@@ -62,4 +62,72 @@ class CombatClarityTest {
         assertTrue(chips[1].description.startsWith("Discord"))
         assertTrue(chips[1].description.endsWith("Reduces outgoing damage"))
     }
+
+    @Test fun damageRecoveryChargedAndEverydayStatsHaveAccurateInspectDetailsAndIcons() {
+        val statuses = listOf(
+            StatusEffect("erosion", 3),
+            StatusEffect("corrosion", 2),
+            StatusEffect("bleed", 3),
+            StatusEffect("crew_aftercare", 2, potency = 8),
+            StatusEffect("charged", 1)
+        )
+        val buffs = listOf(
+            ActiveBuff(BuffEffect("strength", 4, 2), 2),
+            ActiveBuff(BuffEffect("defense", -3, 2), 2),
+            ActiveBuff(BuffEffect("speed", 5, 3), 3),
+            ActiveBuff(BuffEffect("accuracy", 10, 2), 2)
+        )
+        val chips = com.example.starborn.feature.combat.ui.components.statusChipsFor(statuses, buffs)
+        assertTrue(chips[0].description.startsWith("Erosion") && chips[0].description.contains("acid damage"))
+        assertTrue(chips[1].description.startsWith("Corrosion") && chips[1].description.contains("acid damage"))
+        assertTrue(chips[2].description.startsWith("Bleeding") && chips[2].description.contains("physical damage"))
+        assertTrue(chips[3].description.startsWith("Aftercare") && chips[3].description.contains("Restores HP"))
+        assertTrue(chips[4].description.startsWith("Charged") && chips[4].description.contains("Telegraphing"))
+        assertEquals(
+            com.example.starborn.feature.combat.ui.components.iconForStatus("regen"),
+            com.example.starborn.feature.combat.ui.components.iconForStatus("crew_aftercare")
+        )
+        assertNotEquals(
+            com.example.starborn.feature.combat.ui.components.iconForStatus("erosion"),
+            com.example.starborn.feature.combat.ui.components.iconForStatus("bleed")
+        )
+        assertNotEquals(
+            com.example.starborn.feature.combat.ui.components.iconForStat("defense"),
+            com.example.starborn.feature.combat.ui.components.iconForStat("speed")
+        )
+        assertNotEquals(
+            com.example.starborn.feature.combat.ui.components.iconForStat("speed"),
+            com.example.starborn.feature.combat.ui.components.iconForStat("accuracy")
+        )
+        assertEquals(4, chips[5].value)
+        assertEquals(-3, chips[6].value)
+    }
+
+    @Test fun reducedOutputMarkedOverdriveAndFrequencyShiftsHaveExactInspectEntries() {
+        val statuses = listOf(
+            StatusEffect("weak", 2),
+            StatusEffect("ring_capture_drag", 1),
+            StatusEffect("blind", 2),
+            StatusEffect("dazzled", 1),
+            StatusEffect("confuse", 2),
+            StatusEffect("marked", 2),
+            StatusEffect("ring_gravity_tether", 1),
+            StatusEffect("overdrive", 2),
+            StatusEffect("ring_alignment", 1),
+            StatusEffect("ring_frequency_shock", 4),
+            StatusEffect("ring_frequency_burn", 4)
+        )
+        val chips = com.example.starborn.feature.combat.ui.components.statusChipsFor(statuses, emptyList())
+        assertTrue(chips[0].description.startsWith("Discord") && chips[0].description.contains("outgoing damage"))
+        assertTrue(chips[1].description.startsWith("Capture Cable Drag") && chips[1].description.contains("outgoing damage"))
+        assertTrue(chips[2].description.startsWith("Blind") && chips[2].description.contains("accuracy"))
+        assertTrue(chips[3].description.startsWith("Optics Static") && chips[3].description.contains("accuracy"))
+        assertTrue(chips[4].description.startsWith("Confused") && chips[4].description.contains("accuracy and outgoing"))
+        assertTrue(chips[5].description.startsWith("Marked") && chips[5].description.contains("guaranteed critical"))
+        assertTrue(chips[6].description.startsWith("Gravity Tether") && chips[6].description.contains("damage taken"))
+        assertTrue(chips[7].description.startsWith("Overdrive") && chips[7].description.contains("outgoing damage"))
+        assertTrue(chips[8].description.startsWith("Volley Alignment") && chips[8].description.contains("outgoing damage"))
+        assertTrue(chips[9].description.contains("Weak to Burn") && chips[9].description.contains("resists Shock"))
+        assertTrue(chips[10].description.contains("Weak to Shock") && chips[10].description.contains("resists Burn"))
+    }
 }

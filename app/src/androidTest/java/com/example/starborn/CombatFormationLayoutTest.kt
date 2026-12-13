@@ -77,12 +77,17 @@ class CombatFormationLayoutTest {
                     compose.onNodeWithContentDescription(member.name).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
                 }
                 assertEquals(count, portraits.size)
+                val cards = current!!.playerParty.map { member ->
+                    compose.onNode(
+                        hasTestTag("combat-party-${member.id}") or hasTestTag("combat-ready-${member.id}")
+                    ).fetchSemanticsNode().boundsInRoot
+                }
                 if (count == 1) {
-                    assertEquals("Lone row is centered", partyArea.center.x, portraits.last().center.x, 3f)
+                    assertEquals("Lone card is centered", partyArea.center.x, cards.single().center.x, 3f)
                 }
                 if (count == 3) {
-                    assertEquals("Third crew member centered below pair",
-                        (portraits[0].center.x + portraits[1].center.x) / 2, portraits[2].center.x, 3f)
+                    assertEquals("Third card is centered below the pair",
+                        (cards[0].center.x + cards[1].center.x) / 2, cards[2].center.x, 3f)
                 }
                 current!!.enemies.distinctBy { it.name }.forEach { enemy ->
                     val matching = compose.onAllNodesWithContentDescription(enemy.name)

@@ -639,6 +639,7 @@ class ExplorationController(
                     highContrastMode = settings.highContrastMode,
                     modernFieldMenu = settings.modernFieldMenu,
                     largeTouchTargets = settings.largeTouchTargets,
+                    oneHandedTargeting = settings.oneHandedTargeting,
                     disableScreenshake = settings.disableScreenshake,
                     disableFlashes = settings.disableFlashes,
                     disableHaptics = settings.disableHaptics
@@ -4845,6 +4846,11 @@ class ExplorationController(
         viewModelScope.launch(dispatchers.io) {
             userSettingsStore.setLargeTouchTargets(enabled)
         }
+    }
+
+    fun setOneHandedTargeting(enabled: Boolean) {
+        _uiState.update { it.copy(settings = it.settings.copy(oneHandedTargeting = enabled)) }
+        viewModelScope.launch(dispatchers.io) { userSettingsStore.setOneHandedTargeting(enabled) }
     }
 
     fun setScreenshakeDisabled(disabled: Boolean) {
