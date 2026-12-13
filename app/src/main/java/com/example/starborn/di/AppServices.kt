@@ -159,71 +159,39 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
     val audioCuePlayer = AudioCuePlayer(
         context,
         preloadCueIds = buildSet {
-            val unusedLegacyBattleCues = setOf(
+            val unusedLegacyCues = setOf(
                 "sfx_combat_crit_hit",
                 "shield_block",
                 "wpn_nova_laser",
                 "wpn_zeke_punch",
-                "wpn_gh0st_slash"
+                "wpn_gh0st_slash",
+                "defeat_sting",
+                "victory_fanfare",
+                "sfx_intro_shift_buzzer",
+                "ui_click",
+                "ui_confirm",
+                "ui_back",
+                "ui_error"
             )
             audioBindings.battle.values
-                .filterNot { it.startsWith("music_") || it in unusedLegacyBattleCues }
+                .filterNot { it.startsWith("music_") || it in unusedLegacyCues }
+                .forEach { add(it) }
+            audioBindings.ui.values
+                .filterNot { it.startsWith("music_") || it.startsWith("stinger_") || it in unusedLegacyCues }
                 .forEach { add(it) }
             audioCatalog.cues
-                .map { it.id }
-                .filter { id ->
-                    id !in unusedLegacyBattleCues && (
-                        id.startsWith("sfx_ui_") ||
-                            id.startsWith("sfx_intro_") ||
-                            id.startsWith("sfx_skill_") ||
-                            id.startsWith("sfx_combat_") ||
-                            id.startsWith("ui_") ||
-                            id.startsWith("voice_murmur_") ||
-                            id.startsWith("battle_") ||
-                            id.startsWith("wpn_") ||
-                            id in setOf(
-                                "shield_break",
-                                "sfx_warden_entry",
-                                "sfx_distant_gate_rumble",
-                                "sfx_chime_splice",
-                                "sfx_w1_cutter_pass",
-                                "sfx_w1_bench_power_cut",
-                                "sfx_w1_resonance_pair",
-                                "sfx_w1_radio_carrier",
-                                "sfx_cine_zeke_radio_squelch",
-                                "sfx_w1_rain_on_hull",
-                                "sfx_w1_datapad_battery_dead",
-                                "sfx_pod_launch",
-                                "sfx_crash_impact",
-                                "sfx_security_lockdown",
-                                "sfx_door_unlock",
-                                "sfx_w3_elevator_rise",
-                                "sfx_door_airlock_close",
-                                "sfx_w2_astra_launch",
-                                "sfx_w2_astra_descent",
-                                "sfx_w2_astra_touchdown",
-                                "sfx_w2_stasis_release",
-                                "sfx_w2_orion_first_breath",
-                                "sfx_w3_lens_recognition",
-                                "sfx_w3_curtain_graze",
-                                "sfx_w3_foundry_touchdown",
-                                "sfx_w4_construct_fracture",
-                                "sfx_w4_rylos_release",
-                                "sfx_w4_shield_crossing",
-                                "sfx_w5_tear_pull",
-                                "sfx_w6_source_falls_quiet",
-                                "sfx_w6_elara_grip",
-                                "sfx_w6_diner_saucer",
-                                "sfx_w6_silence_breaks",
-                                "vo_w6_source_traveler",
-                                "vo_w6_traveler_home",
-                                "sfx_w4_orbital_dock_denied",
-                                "sfx_w3_shield_anchor",
-                                "sfx_intro_stasis_lock"
-                            )
-                        )
+                .filter { cue ->
+                    val id = cue.id
+                    val category = cue.category?.lowercase().orEmpty()
+                    id !in unusedLegacyCues &&
+                        !id.startsWith("music_") &&
+                        !id.startsWith("amb_") &&
+                        !id.startsWith("stinger_") &&
+                        category != "music" &&
+                        category != "ambient" &&
+                        category != "stinger"
                 }
-                .forEach { add(it) }
+                .forEach { add(it.id) }
         }
     )
     val audioRouter = AudioRouter(audioBindings, audioCatalog)

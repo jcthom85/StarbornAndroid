@@ -148,7 +148,7 @@ fun HarmonicPulseArcadeScreen(
                         PulseAudioEvent.TRACK_CLEAR -> {
                             lastRawMusicSec = -1f
                             latestOnRestartMusic?.invoke()
-                            onPlayCue("sfx_rest_chime")
+                            onPlayCue("harmonic_track_clear")
                             if (!hapticsDisabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         }
                         PulseAudioEvent.GAME_OVER -> {

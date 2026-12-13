@@ -82,7 +82,11 @@ fun DesktopShopDialog(
     LaunchedEffect(runtime) {
         runtime.messages.collect { msg ->
             activeMessage = msg
-            val cueName = if (msg.startsWith("Purchased ") || msg.startsWith("Sold ")) "confirm" else "error"
+            val cueName = when {
+                msg.startsWith("Redeemed ") -> "sfx_arcade_coin_insert"
+                msg.startsWith("Purchased ") || msg.startsWith("Sold ") -> "shop_transaction"
+                else -> "error"
+            }
             cue(cueName)
         }
     }

@@ -143,7 +143,7 @@ fun HarmonicPulseArcadeScreen(
                         PulseAudioEvent.TRACK_CLEAR -> {
                             lastRawMusicSec = -1f
                             latestOnRestartMusic?.invoke()
-                            onPlayCue("sfx_rest_chime")
+                            onPlayCue("harmonic_track_clear")
                         }
                         PulseAudioEvent.GAME_OVER -> onPlayCue("sfx_arcade_game_over")
                         PulseAudioEvent.NONE -> Unit

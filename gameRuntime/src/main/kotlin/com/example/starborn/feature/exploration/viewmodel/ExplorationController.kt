@@ -4282,23 +4282,25 @@ class ExplorationController(
             val definition = findSkillNode(overlay.characterId, nodeId) ?: return@launch
             if (com.example.starborn.domain.leveling.NovaBuildPrototype.isEnabled(sessionStore.state.value)) {
                 if (!sessionStore.purchasePrototypeNode(nodeId)) {
+                    playUiCue("error")
                     postStatus("Purchase unavailable. Check AP and prerequisites.")
                     return@launch
                 }
                 tutorialManager.markCompleted(com.example.starborn.domain.tutorial.NovaProgressionTutorial.FIRST_AP)
                 promptManager.discardMatching { it.id == com.example.starborn.domain.tutorial.NovaProgressionTutorial.FIRST_AP }
-                playUiCue("confirm")
+                playUiCue("skill_unlock")
                 postStatus("Learned ${branchNode.name}")
                 _uiState.update { it.copy(skillTreeOverlay = buildSkillTreeOverlay(overlay.characterId, sessionStore.state.value)) }
                 return@launch
             }
             val cost = definition.costAp.coerceAtLeast(0)
             if (!sessionStore.spendAp(cost)) {
+                playUiCue("error")
                 postStatus("Not enough Ability Points.")
                 return@launch
             }
             sessionStore.unlockSkill(definition.id)
-            playUiCue("confirm")
+            playUiCue("skill_unlock")
             postStatus("Learned ${branchNode.name}")
             val refreshed = buildSkillTreeOverlay(overlay.characterId, sessionStore.state.value)
             _uiState.update { it.copy(skillTreeOverlay = refreshed) }
@@ -4312,7 +4314,7 @@ class ExplorationController(
     fun quickSave() {
         viewModelScope.launch(dispatchers.io) {
             val success = runCatching { saveRepository.quickSave() }.getOrElse { false }
-            playUiCue(if (success) "confirm" else "error")
+            playUiCue(if (success) "save_confirm" else "error")
             val message = if (success) "Quicksave complete." else "Unable to quicksave."
             postStatus(message)
         }
@@ -4333,7 +4335,7 @@ class ExplorationController(
         viewModelScope.launch(dispatchers.io) {
             val success = runCatching { saveRepository.quickSave() }.getOrDefault(false)
             if (success) {
-                playUiCue("confirm")
+                playUiCue("save_confirm")
                 withContext(dispatchers.main) { onReturn() }
             } else {
                 playUiCue("error")
@@ -4347,7 +4349,7 @@ class ExplorationController(
             SessionSaveRepository.QUICKSAVE_SLOT -> runCatching { saveRepository.quickSave() }.getOrDefault(false)
             else -> runCatching { saveRepository.save(slot) }.isSuccess
         }
-        playUiCue(if (success) "confirm" else "error")
+        playUiCue(if (success) "save_confirm" else "error")
         val label = if (slot == SessionSaveRepository.QUICKSAVE_SLOT) "quicksave" else "slot $slot"
         postStatus(if (success) "Saved to $label." else "Save failed. Try again.")
         success

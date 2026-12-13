@@ -361,34 +361,34 @@ fun DesktopIllustratedCinematicOverlay(
     StasisSealAmbience(state, activeAmbientCue) { command -> services.audioDriver.execute(command) }
 
     fun calibratedDesktopCinematicCueGain(cue: String): Float = when (cue) {
-        "sfx_intro_door_buckle" -> 0.34f
-        "sfx_intro_door_collapse" -> 0.46f
-        "sfx_intro_chime_charge" -> 0.30f
-        "sfx_intro_chime_launch" -> 0.56f
-        "sfx_intro_chorus_answer" -> 0.54f
-        "sfx_intro_stasis_seal" -> 0.54f
-        "sfx_intro_stasis_lock" -> 0.42f
-        "sfx_intro_beast_strike" -> 0.68f
-        "sfx_intro_wake_hum" -> 0.82f
-        "sfx_w1_cutter_pass" -> 0.72f
-        "sfx_w1_bench_power_cut" -> 0.78f
-        "sfx_w1_datapad_battery_dead" -> 0.48f
-        "sfx_w2_orion_first_breath" -> 0.76f
-        "sfx_w2_astra_descent" -> 0.64f
-        "sfx_w2_astra_touchdown" -> 0.54f
-        "sfx_w3_lens_recognition" -> 0.74f
-        "sfx_w3_curtain_graze" -> 0.66f
-        "sfx_w3_foundry_touchdown" -> 0.67f
-        "sfx_w4_construct_fracture" -> 0.68f
-        "sfx_w4_rylos_release" -> 0.74f
-        "sfx_w4_shield_crossing" -> 0.68f
-        "sfx_w5_tear_pull" -> 0.66f
-        "sfx_w6_source_falls_quiet" -> 0.43f
-        "sfx_w6_elara_grip" -> 0.74f
-        "sfx_w6_diner_saucer" -> 0.69f
-        "sfx_w6_silence_breaks" -> 0.73f
-        "sfx_w4_orbital_dock_denied" -> 0.61f
-        else -> 1.0f
+        "sfx_intro_door_buckle" -> 0.80f
+        "sfx_intro_door_collapse" -> 0.58f
+        "sfx_intro_chime_charge" -> 0.82f
+        "sfx_intro_chime_launch" -> 0.84f
+        "sfx_intro_chorus_answer" -> 0.58f
+        "sfx_intro_stasis_seal" -> 0.58f
+        "sfx_intro_stasis_lock" -> 0.44f
+        "sfx_intro_beast_strike" -> 0.86f
+        "sfx_intro_wake_hum" -> 0.84f
+        "sfx_w1_cutter_pass" -> 0.82f
+        "sfx_w1_bench_power_cut" -> 0.80f
+        "sfx_w1_datapad_battery_dead" -> 0.84f
+        "sfx_w2_orion_first_breath" -> 0.88f
+        "sfx_w2_astra_descent" -> 0.66f
+        "sfx_w2_astra_touchdown" -> 0.58f
+        "sfx_w3_lens_recognition" -> 0.86f
+        "sfx_w3_curtain_graze" -> 0.86f
+        "sfx_w3_foundry_touchdown" -> 0.86f
+        "sfx_w4_construct_fracture" -> 0.88f
+        "sfx_w4_rylos_release" -> 0.76f
+        "sfx_w4_shield_crossing" -> 0.86f
+        "sfx_w5_tear_pull" -> 0.86f
+        "sfx_w6_source_falls_quiet" -> 0.72f
+        "sfx_w6_elara_grip" -> 0.78f
+        "sfx_w6_diner_saucer" -> 0.90f
+        "sfx_w6_silence_breaks" -> 0.78f
+        "sfx_w4_orbital_dock_denied" -> 0.84f
+        else -> 0.90f
     }
 
     LaunchedEffect(stepKey, services) {

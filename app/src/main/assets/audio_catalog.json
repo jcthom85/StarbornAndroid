@@ -1899,7 +1899,7 @@
     {
       "id": "sfx_intro_door_buckle",
       "category": "battle",
-      "gain": 0.58,
+      "gain": 0.82,
       "tags": [
         "intro",
         "containment",
@@ -1922,8 +1922,8 @@
     {
       "id": "sfx_intro_beast_strike",
       "category": "battle",
-      "gain": 1.0,
-      "duration_ms": 3129,
+      "gain": 0.86,
+      "duration_ms": 2622,
       "tags": [
         "intro",
         "beast",
@@ -1933,14 +1933,14 @@
     {
       "id": "sfx_astra_chime_elara",
       "category": "sfx",
-      "gain": 0.88,
+      "gain": 0.84,
       "duration_ms": 5350
     },
     {
       "id": "sfx_intro_chime_charge",
       "category": "battle",
-      "gain": 0.58,
-      "duration_ms": 1846,
+      "gain": 0.82,
+      "duration_ms": 2400,
       "tags": [
         "intro",
         "chime",
@@ -1951,8 +1951,8 @@
     {
       "id": "sfx_intro_chime_launch",
       "category": "battle",
-      "gain": 0.96,
-      "duration_ms": 2000,
+      "gain": 0.84,
+      "duration_ms": 1181,
       "tags": [
         "intro",
         "chime",
@@ -2003,19 +2003,19 @@
     {
       "id": "sfx_w1_datapad_battery_dead",
       "category": "sfx",
-      "gain": 0.48,
-      "duration_ms": 300
+      "gain": 0.84,
+      "duration_ms": 292
     },
     {
       "id": "sfx_w1_cutter_pass",
       "category": "ui",
-      "gain": 0.55,
+      "gain": 0.82,
       "duration_ms": 3332
     },
     {
       "id": "sfx_intro_wake_hum",
       "category": "ui",
-      "gain": 0.88,
+      "gain": 0.84,
       "fade_in_ms": 180,
       "fade_out_ms": 400,
       "duration_ms": 3200,
@@ -2101,16 +2101,16 @@
       "id": "sfx_bunk_light_on",
       "category": "ui",
       "priority": 3,
-      "gain": 0.92,
+      "gain": 0.9,
       "fade_in_ms": 0,
       "fade_out_ms": 220,
-      "duration_ms": 413
+      "duration_ms": 264
     },
     {
       "id": "sfx_bunk_light_off",
       "category": "ui",
       "priority": 3,
-      "gain": 0.92,
+      "gain": 0.9,
       "fade_in_ms": 0,
       "fade_out_ms": 180,
       "duration_ms": 221
@@ -2119,7 +2119,7 @@
       "id": "sfx_terminal_boot",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.58,
+      "gain": 0.82,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 1760
@@ -2164,7 +2164,7 @@
       "id": "sfx_pod_launch",
       "category": "battle",
       "priority": 5,
-      "gain": 0.58,
+      "gain": 0.84,
       "fade_in_ms": 0,
       "fade_out_ms": 420,
       "duration_ms": 2480
@@ -2173,10 +2173,10 @@
       "id": "sfx_w1_pod_glow_water_skid",
       "category": "sfx",
       "priority": 6,
-      "gain": 0.9,
+      "gain": 0.88,
       "fade_in_ms": 0,
       "fade_out_ms": 150,
-      "duration_ms": 5200
+      "duration_ms": 3753
     },
     {
       "id": "sfx_crash_impact",
@@ -2281,7 +2281,7 @@
       "id": "voice_murmur_female_01",
       "category": "voice",
       "priority": 1,
-      "gain": 0.46,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
       "duration_ms": 161
@@ -2290,7 +2290,7 @@
       "id": "voice_murmur_female_02",
       "category": "voice",
       "priority": 1,
-      "gain": 0.39,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
       "duration_ms": 160
@@ -2299,7 +2299,7 @@
       "id": "voice_murmur_female_03",
       "category": "voice",
       "priority": 1,
-      "gain": 0.41,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
       "duration_ms": 133
@@ -2308,7 +2308,7 @@
       "id": "voice_murmur_female_04",
       "category": "voice",
       "priority": 1,
-      "gain": 0.45,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
       "duration_ms": 186
@@ -2317,7 +2317,7 @@
       "id": "voice_murmur_male_01",
       "category": "voice",
       "priority": 1,
-      "gain": 0.47,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
       "duration_ms": 155
@@ -2326,7 +2326,7 @@
       "id": "voice_murmur_male_02",
       "category": "voice",
       "priority": 1,
-      "gain": 0.47,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
       "duration_ms": 183
@@ -2335,7 +2335,7 @@
       "id": "voice_murmur_male_03",
       "category": "voice",
       "priority": 1,
-      "gain": 0.54,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
       "duration_ms": 158
@@ -2344,7 +2344,7 @@
       "id": "voice_murmur_male_04",
       "category": "voice",
       "priority": 1,
-      "gain": 0.43,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
       "duration_ms": 182
@@ -2353,7 +2353,7 @@
       "id": "voice_murmur_nova_01",
       "category": "voice",
       "priority": 1,
-      "gain": 0.28,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
       "duration_ms": 185
@@ -2362,7 +2362,7 @@
       "id": "voice_murmur_nova_02",
       "category": "voice",
       "priority": 1,
-      "gain": 0.28,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
       "duration_ms": 185
@@ -2371,7 +2371,7 @@
       "id": "voice_murmur_nova_03",
       "category": "voice",
       "priority": 1,
-      "gain": 0.28,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
       "duration_ms": 185
@@ -2380,7 +2380,7 @@
       "id": "voice_murmur_nova_04",
       "category": "voice",
       "priority": 1,
-      "gain": 0.28,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
       "duration_ms": 185
@@ -2389,7 +2389,7 @@
       "id": "voice_murmur_orion_01",
       "category": "voice",
       "priority": 1,
-      "gain": 0.28,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 50,
       "duration_ms": 185
@@ -2398,7 +2398,7 @@
       "id": "voice_murmur_orion_02",
       "category": "voice",
       "priority": 1,
-      "gain": 0.59,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 50,
       "duration_ms": 185
@@ -2407,7 +2407,7 @@
       "id": "voice_murmur_orion_03",
       "category": "voice",
       "priority": 1,
-      "gain": 0.28,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 50,
       "duration_ms": 185
@@ -2416,7 +2416,7 @@
       "id": "voice_murmur_orion_04",
       "category": "voice",
       "priority": 1,
-      "gain": 0.28,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 50,
       "duration_ms": 185
@@ -2425,7 +2425,7 @@
       "id": "voice_murmur_zeke_01",
       "category": "voice",
       "priority": 1,
-      "gain": 0.56,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
       "duration_ms": 185
@@ -2434,7 +2434,7 @@
       "id": "voice_murmur_zeke_02",
       "category": "voice",
       "priority": 1,
-      "gain": 0.46,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
       "duration_ms": 185
@@ -2443,7 +2443,7 @@
       "id": "voice_murmur_zeke_03",
       "category": "voice",
       "priority": 1,
-      "gain": 0.45,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
       "duration_ms": 185
@@ -2452,7 +2452,7 @@
       "id": "voice_murmur_zeke_04",
       "category": "voice",
       "priority": 1,
-      "gain": 0.52,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 40,
       "duration_ms": 167
@@ -2461,7 +2461,7 @@
       "id": "voice_murmur_gh0st_01",
       "category": "voice",
       "priority": 1,
-      "gain": 0.66,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 35,
       "duration_ms": 185
@@ -2470,7 +2470,7 @@
       "id": "voice_murmur_gh0st_02",
       "category": "voice",
       "priority": 1,
-      "gain": 0.28,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 35,
       "duration_ms": 167
@@ -2479,7 +2479,7 @@
       "id": "voice_murmur_gh0st_03",
       "category": "voice",
       "priority": 1,
-      "gain": 0.53,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 35,
       "duration_ms": 185
@@ -2488,7 +2488,7 @@
       "id": "voice_murmur_gh0st_04",
       "category": "voice",
       "priority": 1,
-      "gain": 0.65,
+      "gain": 0.36,
       "fade_in_ms": 0,
       "fade_out_ms": 35,
       "duration_ms": 185
@@ -2577,8 +2577,8 @@
     {
       "id": "sfx_w2_orion_first_breath",
       "category": "sfx",
-      "gain": 0.76,
-      "duration_ms": 2930
+      "gain": 0.88,
+      "duration_ms": 2226
     },
     {
       "id": "sfx_w2_astra_descent",
@@ -2589,74 +2589,74 @@
     {
       "id": "sfx_w3_lens_recognition",
       "category": "sfx",
-      "gain": 0.74,
-      "duration_ms": 2200
+      "gain": 0.86,
+      "duration_ms": 1936
     },
     {
       "id": "sfx_w3_curtain_graze",
       "category": "sfx",
-      "gain": 0.66,
-      "duration_ms": 2480
+      "gain": 0.86,
+      "duration_ms": 2477
     },
     {
       "id": "sfx_w3_foundry_touchdown",
       "category": "sfx",
-      "gain": 0.67,
+      "gain": 0.86,
       "duration_ms": 2680
     },
     {
       "id": "sfx_w4_construct_fracture",
       "category": "sfx",
-      "gain": 0.68,
-      "duration_ms": 2760
+      "gain": 0.88,
+      "duration_ms": 1634
     },
     {
       "id": "sfx_w4_rylos_release",
       "category": "sfx",
-      "gain": 0.74,
-      "duration_ms": 2400
+      "gain": 0.76,
+      "duration_ms": 2480
     },
     {
       "id": "sfx_w4_shield_crossing",
       "category": "sfx",
-      "gain": 0.68,
-      "duration_ms": 3680
+      "gain": 0.86,
+      "duration_ms": 3236
     },
     {
       "id": "sfx_w4_orbital_dock_denied",
       "category": "sfx",
-      "gain": 0.61,
+      "gain": 0.84,
       "duration_ms": 2880
     },
     {
       "id": "sfx_w5_tear_pull",
       "category": "sfx",
-      "gain": 0.66,
-      "duration_ms": 2680
+      "gain": 0.86,
+      "duration_ms": 2228
     },
     {
       "id": "sfx_w6_source_falls_quiet",
       "category": "sfx",
-      "gain": 0.43,
-      "duration_ms": 3480
+      "gain": 0.72,
+      "duration_ms": 3475
     },
     {
       "id": "sfx_w6_elara_grip",
       "category": "sfx",
-      "gain": 0.74,
-      "duration_ms": 1880
+      "gain": 0.78,
+      "duration_ms": 1410
     },
     {
       "id": "sfx_w6_diner_saucer",
       "category": "sfx",
-      "gain": 0.69,
-      "duration_ms": 2480
+      "gain": 0.9,
+      "duration_ms": 2221
     },
     {
       "id": "sfx_w6_silence_breaks",
       "category": "sfx",
-      "gain": 0.73,
-      "duration_ms": 3560
+      "gain": 0.78,
+      "duration_ms": 3000
     },
     {
       "id": "vo_w6_source_traveler",
@@ -2736,10 +2736,10 @@
       "id": "sfx_door_unlock",
       "category": "battle",
       "priority": 5,
-      "gain": 0.96,
+      "gain": 0.9,
       "fade_in_ms": 0,
       "fade_out_ms": 300,
-      "duration_ms": 653
+      "duration_ms": 597
     },
     {
       "id": "sfx_distant_gate_rumble",
@@ -2772,7 +2772,7 @@
       "id": "sfx_forage_gather",
       "category": "battle",
       "priority": 5,
-      "gain": 0.96,
+      "gain": 0.9,
       "fade_in_ms": 0,
       "fade_out_ms": 300,
       "duration_ms": 1046
@@ -2781,10 +2781,10 @@
       "id": "sfx_datapad_read",
       "category": "battle",
       "priority": 4,
-      "gain": 0.96,
+      "gain": 0.88,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 880
+      "duration_ms": 338
     },
     {
       "id": "sfx_cooking_sizzle",
@@ -2808,10 +2808,10 @@
       "id": "sfx_ui_button_click",
       "category": "ui",
       "priority": 5,
-      "gain": 0.88,
+      "gain": 0.9,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 480
+      "duration_ms": 338
     },
     {
       "id": "sfx_ui_confirm",
@@ -2835,10 +2835,10 @@
       "id": "sfx_ui_error",
       "category": "ui",
       "priority": 5,
-      "gain": 0.82,
+      "gain": 0.84,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 880
+      "duration_ms": 480
     },
     {
       "id": "sfx_ui_tab_switch",
@@ -2871,7 +2871,7 @@
       "id": "sfx_door_airlock_open",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.96,
+      "gain": 0.86,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
       "duration_ms": 2760
@@ -2889,10 +2889,10 @@
       "id": "sfx_terminal_hack_success",
       "category": "sfx",
       "priority": 5,
-      "gain": 0.58,
+      "gain": 0.84,
       "fade_in_ms": 0,
       "fade_out_ms": 200,
-      "duration_ms": 2200
+      "duration_ms": 617
     },
     {
       "id": "sfx_loot_crate_open",
@@ -3068,13 +3068,13 @@
     {
       "id": "sfx_arcade_probe_boost",
       "category": "sfx",
-      "gain": 0.65,
+      "gain": 0.72,
       "duration_ms": 1000
     },
     {
       "id": "sfx_arcade_probe_drill",
       "category": "sfx",
-      "gain": 0.65,
+      "gain": 0.72,
       "duration_ms": 1000
     },
     {
@@ -3201,25 +3201,25 @@
     {
       "id": "voice_murmur_machine_01",
       "category": "voice",
-      "gain": 0.28,
+      "gain": 0.36,
       "duration_ms": 110
     },
     {
       "id": "voice_murmur_machine_02",
       "category": "voice",
-      "gain": 0.28,
+      "gain": 0.36,
       "duration_ms": 110
     },
     {
       "id": "voice_murmur_machine_03",
       "category": "voice",
-      "gain": 0.28,
+      "gain": 0.36,
       "duration_ms": 110
     },
     {
       "id": "voice_murmur_machine_04",
       "category": "voice",
-      "gain": 0.28,
+      "gain": 0.36,
       "duration_ms": 110
     },
     {
@@ -3397,19 +3397,19 @@
       "id": "sfx_w1_resonance_pair",
       "category": "sfx",
       "priority": 6,
-      "gain": 0.8,
+      "gain": 0.86,
       "fade_in_ms": 0,
       "fade_out_ms": 80,
-      "duration_ms": 850
+      "duration_ms": 811
     },
     {
       "id": "sfx_w1_radio_carrier",
       "category": "sfx",
       "priority": 6,
-      "gain": 0.88,
+      "gain": 0.86,
       "fade_in_ms": 0,
       "fade_out_ms": 80,
-      "duration_ms": 1480
+      "duration_ms": 1370
     },
     {
       "id": "sfx_cine_zeke_radio_squelch",
@@ -3424,19 +3424,19 @@
       "id": "sfx_cine_dominion_register_seal",
       "category": "sfx",
       "priority": 6,
-      "gain": 0.98,
+      "gain": 0.88,
       "fade_in_ms": 0,
       "fade_out_ms": 120,
-      "duration_ms": 3560
+      "duration_ms": 2753
     },
     {
       "id": "sfx_cine_elara_cryo_cable",
       "category": "sfx",
       "priority": 6,
-      "gain": 0.98,
+      "gain": 0.88,
       "fade_in_ms": 0,
       "fade_out_ms": 120,
-      "duration_ms": 4009
+      "duration_ms": 2480
     },
     {
       "id": "sfx_cine_soloist_grid_coil",
@@ -3775,6 +3775,42 @@
         "combat",
         "retreat"
       ]
+    },
+    {
+      "id": "stinger_rest_recovery",
+      "category": "stinger",
+      "priority": 4,
+      "gain": 0.9,
+      "fade_in_ms": 0,
+      "fade_out_ms": 200,
+      "duration_ms": 5156
+    },
+    {
+      "id": "sfx_ui_save_confirm",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.86,
+      "fade_in_ms": 0,
+      "fade_out_ms": 180,
+      "duration_ms": 657
+    },
+    {
+      "id": "sfx_ui_skill_unlock",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.88,
+      "fade_in_ms": 0,
+      "fade_out_ms": 200,
+      "duration_ms": 673
+    },
+    {
+      "id": "sfx_shop_transaction",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.9,
+      "fade_in_ms": 0,
+      "fade_out_ms": 150,
+      "duration_ms": 478
     }
   ]
 }

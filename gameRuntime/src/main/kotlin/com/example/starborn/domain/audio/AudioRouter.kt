@@ -650,6 +650,10 @@ class AudioRouter(
             "sfx_ui_confirm",
             "ui_confirm",
             "ui_title_start",
+            "sfx_ui_save_confirm",
+            "sfx_ui_skill_unlock",
+            "sfx_shop_transaction",
+            "sfx_datapad_read",
             "quest_new_stinger",
             "quest_complete_stinger",
             "stinger_rest_recovery",
@@ -657,7 +661,10 @@ class AudioRouter(
             "sfx_fishing_catch",
             "sfx_terminal_hack_success",
             "sfx_workshop_success",
-            "sfx_chime_splice"
+            "sfx_chime_splice",
+            "sfx_intro_chime_charge",
+            "sfx_astra_chime_elara",
+            "sfx_w6_silence_breaks"
         )
 
         fun shouldHumanizeUiCue(normalizedCueId: String): Boolean {

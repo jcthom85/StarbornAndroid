@@ -92,7 +92,7 @@ fun ShopRoute(
         viewModel.messages.collectLatest { message ->
             val cue = when {
                 message.startsWith("Redeemed ") -> "sfx_arcade_coin_insert"
-                message.startsWith("Purchased ") || message.startsWith("Sold ") -> "confirm"
+                message.startsWith("Purchased ") || message.startsWith("Sold ") -> "shop_transaction"
                 else -> "error"
             }
             onPlayAudio(cue)
