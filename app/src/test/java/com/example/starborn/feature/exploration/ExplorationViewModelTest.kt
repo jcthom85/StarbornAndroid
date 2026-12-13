@@ -244,6 +244,15 @@ class ExplorationViewModelTest {
         val viewModel = createViewModel()
         val promptManager = getPrivateField<UIPromptManager>(viewModel, "promptManager")
         val sessionStore = getPrivateField<GameSessionStore>(viewModel, "sessionStore")
+        val inventory = getPrivateField<InventoryService>(viewModel, "inventoryService")
+        val sight = com.example.starborn.domain.model.Item(
+            "precision_sight",
+            "Precision Sight",
+            type = "accessory",
+            equipment = com.example.starborn.domain.model.Equipment("accessory")
+        )
+        whenever(inventory.catalogItem("precision_sight")).thenReturn(sight)
+        whenever(inventory.itemDisplayName("precision_sight")).thenReturn("Precision Sight")
         sessionStore.setInventory(mapOf("mining_pistol" to 1, "nova_flux_liner" to 1))
         sessionStore.setMilestone("ms_w1_mq01_jed_talked")
 
@@ -257,102 +266,71 @@ class ExplorationViewModelTest {
         promptManager.dismissCurrent()
         dispatcher.scheduler.advanceUntilIdle()
 
-        val nextPrompt = promptManager.state.value.current as? TutorialPrompt
-        assertNotNull(nextPrompt)
-        assertEquals("gear_equip_basics", nextPrompt?.entry?.key)
-
-        promptManager.dismissCurrent()
-        dispatcher.scheduler.advanceUntilIdle()
+        // Starting pistol + liner alone do not spam an equipment tutorial
+        assertNull(promptManager.state.value.current)
 
         val state = sessionStore.state.value
         assertTrue(state.tutorialSeen.contains("bag_basics"))
         assertTrue(state.tutorialCompleted.contains("bag_basics"))
-        assertTrue(state.tutorialSeen.contains("gear_equip_basics"))
-        assertFalse("Reading instructions is not equipping", state.tutorialCompleted.contains("gear_equip_basics"))
     }
 
-    private fun prepareManualStarterKit(viewModel: ExplorationViewModel) {
+    private fun grantFirstNewGear(viewModel: ExplorationViewModel) {
         dispatcher.scheduler.advanceUntilIdle()
         val store = getPrivateField<GameSessionStore>(viewModel, "sessionStore")
         val inventory = getPrivateField<InventoryService>(viewModel, "inventoryService")
-        val weapon = com.example.starborn.domain.model.Item("mining_pistol", "Mining Pistol", type = "gun",
-            equipment = com.example.starborn.domain.model.Equipment("weapon", weaponType = "gun"))
-        val armor = com.example.starborn.domain.model.Item("nova_flux_liner", "Flux Liner", type = "armor_nova",
-            equipment = com.example.starborn.domain.model.Equipment("armor"))
-        whenever(inventory.itemDetail("mining_pistol")).thenReturn(weapon)
-        whenever(inventory.itemDetail("nova_flux_liner")).thenReturn(armor)
+        val sight = com.example.starborn.domain.model.Item(
+            "precision_sight",
+            "Precision Sight",
+            type = "accessory",
+            equipment = com.example.starborn.domain.model.Equipment("accessory")
+        )
+        whenever(inventory.catalogItem("precision_sight")).thenReturn(sight)
+        whenever(inventory.itemDetail("precision_sight")).thenReturn(sight)
+        whenever(inventory.itemDisplayName("precision_sight")).thenReturn("Precision Sight")
         store.startQuest("w1_mq01")
-        store.setInventory(mapOf("mining_pistol" to 1, "nova_flux_liner" to 1))
-        store.setMilestone(com.example.starborn.domain.tutorial.OpeningEquipmentGuide.MANUAL_KIT)
-        store.setMilestone("ms_w1_mq01_jed_talked")
+        store.setEquippedWeapon("nova", "mining_pistol")
+        store.setEquippedArmor("nova", "nova_flux_liner")
+        store.setInventory(mapOf("mining_pistol" to 1, "nova_flux_liner" to 1, "precision_sight" to 1))
         dispatcher.scheduler.advanceUntilIdle()
     }
 
-    @Test fun openingEquipmentOfferOpensPartyAndRequiresBothActualEquipActions() {
+    @Test fun firstNewGearPickupShowsFourTypeTutorialAndOpensEquipment() {
         val vm = createViewModel()
-        prepareManualStarterKit(vm)
+        grantFirstNewGear(vm)
         val prompts = getPrivateField<UIPromptManager>(vm, "promptManager")
         val store = getPrivateField<GameSessionStore>(vm, "sessionStore")
-        val offer = prompts.state.value.current as TutorialPrompt
-        assertEquals("opening_gear_offer", offer.entry.key)
-        assertEquals("Show me how to equip", offer.entry.metadata["action_label"])
-        assertFalse("An unanswered offer survives a restart", offer.id in store.state.value.tutorialSeen)
-        assertTrue(vm.uiState.value.isGearTutorialActive)
-        requireNotNull(offer.primaryAction).invoke()
+        val prompt = prompts.state.value.current as TutorialPrompt
+        assertEquals("gear_equip_basics", prompt.entry.key)
+        assertEquals("Open Equipment", prompt.entry.metadata["action_label"])
+        assertTrue(prompt.entry.message.contains("Precision Sight"))
+        assertTrue(prompt.entry.message.contains("Weapon"))
+        assertTrue(prompt.entry.message.contains("Armor"))
+        assertTrue(prompt.entry.message.contains("Accessory"))
+        assertTrue(prompt.entry.message.contains("Mod"))
+        requireNotNull(prompt.primaryAction).invoke()
         dispatcher.scheduler.advanceUntilIdle()
         assertTrue(vm.uiState.value.isMenuOverlayVisible)
         assertEquals(MenuTab.STATS, vm.uiState.value.menuTab)
-        assertTrue(offer.id in store.state.value.tutorialSeen)
-        assertFalse("gear_equip_basics" in store.state.value.tutorialCompleted)
-        vm.equipWeapon("nova", "not_owned")
-        assertFalse("gear_equip_basics" in store.state.value.tutorialCompleted)
-        vm.equipWeapon("nova", "mining_pistol")
-        dispatcher.scheduler.advanceUntilIdle()
-        assertEquals("mining_pistol", store.state.value.equippedWeapons["nova"])
-        assertTrue(vm.uiState.value.isGearTutorialActive)
-        assertFalse("gear_equip_basics" in store.state.value.tutorialCompleted)
-        vm.equipArmor("nova", "nova_flux_liner")
-        dispatcher.scheduler.advanceUntilIdle()
-        assertEquals("nova_flux_liner", store.state.value.equippedArmors["nova"])
         assertTrue("gear_equip_basics" in store.state.value.tutorialCompleted)
-        assertFalse(vm.uiState.value.isGearTutorialActive)
     }
 
-    @Test fun laterDefersEquipmentTeachingWithoutCompletingOrRepeatingTheOffer() {
+    @Test fun dismissingFirstGearTutorialCompletesWithoutRepeating() {
         val vm = createViewModel()
-        prepareManualStarterKit(vm)
+        grantFirstNewGear(vm)
         val prompts = getPrivateField<UIPromptManager>(vm, "promptManager")
         val store = getPrivateField<GameSessionStore>(vm, "sessionStore")
         prompts.dismissCurrent()
         store.setMilestone("unrelated_update")
         dispatcher.scheduler.advanceUntilIdle()
         assertNull(prompts.state.value.current)
-        assertTrue("opening_gear_offer" in store.state.value.tutorialSeen)
-        assertFalse("gear_equip_basics" in store.state.value.tutorialCompleted)
-        vm.openMenuOverlay(MenuTab.STATS)
-        dispatcher.scheduler.advanceUntilIdle()
-        prompts.dismissCurrent() // Bag instructions.
-        dispatcher.scheduler.advanceUntilIdle()
-        assertEquals("gear_equip_basics", (prompts.state.value.current as TutorialPrompt).entry.key)
-        prompts.dismissCurrent()
-        dispatcher.scheduler.advanceUntilIdle()
-        assertFalse("gear_equip_basics" in store.state.value.tutorialCompleted)
-        vm.equipArmor("nova", "nova_flux_liner") // Either order is valid.
-        vm.equipWeapon("nova", "mining_pistol")
-        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue("gear_equip_basics" in store.state.value.tutorialSeen)
         assertTrue("gear_equip_basics" in store.state.value.tutorialCompleted)
     }
 
-    @Test fun disabledTutorialsStillOfferEquipmentWithoutAnInstructionalOverlay() {
+    @Test fun disabledTutorialsSkipFirstGearPopup() {
         val vm = createViewModel(initialSettings = UserSettings(tutorialsEnabled = false))
-        prepareManualStarterKit(vm)
+        grantFirstNewGear(vm)
         val prompts = getPrivateField<UIPromptManager>(vm, "promptManager")
-        val offer = prompts.state.value.current as TutorialPrompt
-        assertEquals("Open equipment", offer.entry.metadata["action_label"])
-        requireNotNull(offer.primaryAction).invoke()
-        dispatcher.scheduler.advanceUntilIdle()
-        assertTrue(vm.uiState.value.isMenuOverlayVisible)
-        assertFalse(vm.uiState.value.isGearTutorialActive)
         assertNull(prompts.state.value.current)
     }
 

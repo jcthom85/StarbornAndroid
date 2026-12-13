@@ -241,7 +241,7 @@
   {
     "id": "prismatic_tuning_fork",
     "name": "Prismatic Phase Core",
-    "description": "A primordial crystalline phase core recovered from Jed’s Echo Bench in the Source. It pulses with raw astral light.",
+    "description": "A primordial crystalline phase core recovered from Jed\u2019s Echo Bench in the Source. It pulses with raw astral light.",
     "type": "quest",
     "value": 0,
     "rarity": "legendary",
@@ -269,8 +269,8 @@
         "foc": 4,
         "int": 3
       },
-      "passive_id": "support_stability_boost",
-      "passive_text": "Healing or Shielding an ally also restores +20 Stability."
+      "passive_id": "opening_momentum_surge",
+      "passive_text": "Consuming an ally's Opening grants +1 Momentum and restores +15 Stability (once/round)."
     }
   },
   {
@@ -379,7 +379,7 @@
   {
     "id": "nova_laser_blaster",
     "name": "Laser Blaster",
-    "description": "Nova’s single-target sidearm. Its basic shots hit harder than the Mining Pistol.",
+    "description": "Nova\u2019s single-target sidearm. Its basic shots hit harder than the Mining Pistol.",
     "aliases": [
       "laser blaster"
     ],
@@ -1750,7 +1750,7 @@
       "mining keycard"
     ],
     "type": "quest",
-    "description": "A temporary badge from Zeke’s printer. The Dominion stamp looks just as official as the one on the badge Hank turned down.",
+    "description": "A temporary badge from Zeke\u2019s printer. The Dominion stamp looks just as official as the one on the badge Hank turned down.",
     "value": 0,
     "unsellable": true
   },
@@ -1770,7 +1770,7 @@
   },
   {
     "id": "ghost_signal_cell",
-    "name": "Jed’s Chime",
+    "name": "Jed\u2019s Chime",
     "aliases": [
       "chime",
       "cell",
@@ -1779,7 +1779,7 @@
       "Jed's Chime"
     ],
     "type": "key_item",
-    "description": "An old brass chime. Jed pressed it into Nova’s hand and told her to get it to Zeke.",
+    "description": "An old brass chime. Jed pressed it into Nova\u2019s hand and told her to get it to Zeke.",
     "value": 0,
     "rarity": "mythic",
     "unsellable": true
@@ -2282,7 +2282,7 @@
   {
     "id": "spire_glassfish",
     "name": "Spire Glassfish",
-    "description": "Translucent flesh and bright stripes help it vanish in the runoff’s neon reflections.",
+    "description": "Translucent flesh and bright stripes help it vanish in the runoff\u2019s neon reflections.",
     "type": "ingredient",
     "value": 22,
     "resale_value": 22,
@@ -2302,7 +2302,7 @@
   {
     "id": "ring_sailfin",
     "name": "Ring Sailfin",
-    "description": "A long fish with a striped sail that opens as it rides the solarium’s artificial tide.",
+    "description": "A long fish with a striped sail that opens as it rides the solarium\u2019s artificial tide.",
     "type": "ingredient",
     "value": 32,
     "resale_value": 32,
@@ -2363,7 +2363,7 @@
   {
     "id": "resonance_carp_stew",
     "name": "Resonance Carp Stew",
-    "description": "A rich, warming stew that settles the pulse. Eat before combat for a three-battle party meal bonus and your serving companion’s perk. In battle, uses that ally’s turn.",
+    "description": "A rich, warming stew that settles the pulse. Eat before combat for a three-battle party meal bonus and your serving companion\u2019s perk. In battle, uses that ally\u2019s turn.",
     "type": "consumable",
     "value": 120,
     "buy_price": 240,
@@ -2423,7 +2423,7 @@
   {
     "id": "frequency_tetra_consomme",
     "name": "Frequency Tetra Consomme",
-    "description": "A clear, peppery broth that sharpens focus and steadies the hands. Eat before combat for a three-battle party meal bonus and your serving companion’s perk. In battle, uses that ally’s turn.",
+    "description": "A clear, peppery broth that sharpens focus and steadies the hands. Eat before combat for a three-battle party meal bonus and your serving companion\u2019s perk. In battle, uses that ally\u2019s turn.",
     "type": "consumable",
     "value": 190,
     "buy_price": 380,
@@ -2578,7 +2578,7 @@
       "accuracy": 8,
       "crit_rate": 4,
       "passive_id": "opening_crit_12",
-      "passive_text": "Direct hits vs. enemies at ≥75% HP gain +12% Crit chance."
+      "passive_text": "Direct hits vs. enemies at \u226575% HP gain +12% Crit chance."
     }
   },
   {
@@ -2649,8 +2649,8 @@
         "evasion": 8,
         "spd": 2
       },
-      "passive_id": "opening_crit_12",
-      "passive_text": "Direct hits vs. enemies at ≥75% HP gain +12% Crit chance."
+      "passive_id": "opening_tempo_relay",
+      "passive_text": "Creating an Opening grants Shield (1 turn) and +4 Speed for 2 turns (once/round)."
     }
   },
   {
@@ -2704,7 +2704,7 @@
         "evasion": 4
       },
       "passive_id": "shield_reflect_stability",
-      "passive_text": "Taking a hit while Shielded reflects 15% max Stability (18–40) as Shock."
+      "passive_text": "Taking a hit while Shielded reflects 15% max Stability (18\u201340) as Shock."
     },
     "resale_value": 110
   },
@@ -3254,8 +3254,8 @@
       "stat_mods": {
         "focus": 2
       },
-      "passive_id": "defense_pierce_25",
-      "passive_text": "Direct hits pierce 25% of Guard, Shield & resistance mitigation and gain +15% Crit damage."
+      "passive_id": "opening_crew_harmony",
+      "passive_text": "Consuming an ally's Opening heals 8% Max HP and reduces other active cooldowns by 1 turn (once/round)."
     }
   },
   {
@@ -3530,7 +3530,7 @@
       "bridge relic",
       "sanctuary bridge"
     ],
-    "description": "An Architect relic that links willing carriers on separate bands. Install it in the Astra at Hangar Bay. The salvaged conduits supply power, and the Chime verifies Orion’s identity.",
+    "description": "An Architect relic that links willing carriers on separate bands. Install it in the Astra at Hangar Bay. The salvaged conduits supply power, and the Chime verifies Orion\u2019s identity.",
     "type": "key_item",
     "value": 0,
     "rarity": "mythic",
@@ -3564,7 +3564,7 @@
   {
     "id": "vhs_tape_02",
     "name": "Film 02: Memories of Another Life",
-    "description": "An analog video cassette labeled “The Great Frontier — Feature 02: Memories of Another Life.” Recovered from the discarded document locker in Zeke’s Booth.",
+    "description": "An analog video cassette labeled \u201cThe Great Frontier \u2014 Feature 02: Memories of Another Life.\u201d Recovered from the discarded document locker in Zeke\u2019s Booth.",
     "aliases": [
       "memories of another life",
       "tape 2",
@@ -3896,8 +3896,8 @@
         "agility": 3,
         "accuracy": 3
       },
-      "passive_id": "opening_crit_12",
-      "passive_text": "Direct hits vs. enemies at ≥75% HP gain +12% Crit chance."
+      "passive_id": "opening_crew_harmony",
+      "passive_text": "Consuming an ally's Opening heals 8% Max HP and reduces other active cooldowns by 1 turn (once/round)."
     }
   },
   {
@@ -3971,8 +3971,8 @@
         "vitality": 2,
         "accuracy": 3
       },
-      "passive_id": "guard_shield_momentum",
-      "passive_text": "Guarding or taking a hit while Shielded grants +1 Momentum (once/round)."
+      "passive_id": "opening_momentum_surge",
+      "passive_text": "Consuming an ally's Opening grants +1 Momentum and restores +15 Stability (once/round)."
     }
   },
   {
@@ -4101,7 +4101,7 @@
         "defense": 3
       },
       "passive_id": "shield_reflect_stability",
-      "passive_text": "Taking a hit while Shielded reflects 15% max Stability (18–40) as Shock."
+      "passive_text": "Taking a hit while Shielded reflects 15% max Stability (18\u201340) as Shock."
     }
   },
   {
@@ -4152,7 +4152,7 @@
   {
     "id": "cyano_coolant_injector",
     "name": "Cyano-Coolant Injector",
-    "description": "A cryo-coolant injector recovered from Sorrell’s comms core. Supercools unaligned weapon discharges to flash-chill targets on impact.",
+    "description": "A cryo-coolant injector recovered from Sorrell\u2019s comms core. Supercools unaligned weapon discharges to flash-chill targets on impact.",
     "type": "mod",
     "value": 350,
     "rarity": "rare",
@@ -4170,7 +4170,7 @@
   {
     "id": "crucible_forge_plate",
     "name": "Crucible Forge-Plate",
-    "description": "Master-forged gladiator plating beaten under Foundry slag hammers—scarred, heavy, and nearly impervious to direct blows.",
+    "description": "Master-forged gladiator plating beaten under Foundry slag hammers\u2014scarred, heavy, and nearly impervious to direct blows.",
     "type": "armor",
     "value": 1500,
     "buy_price": 3000,
@@ -4300,7 +4300,7 @@
   {
     "id": "jeds_bench_regulator",
     "name": "Jed's Hand-Filed Regulator",
-    "description": "A brass arc-regulator marked with three crooked file grooves from Jed's remembered workbench—the final piece of a carbine he sketched on a shift roster and never got to build.",
+    "description": "A brass arc-regulator marked with three crooked file grooves from Jed's remembered workbench\u2014the final piece of a carbine he sketched on a shift roster and never got to build.",
     "aliases": [
       "jeds regulator",
       "bench regulator",
@@ -4360,7 +4360,7 @@
   {
     "id": "hk_servo_anchor",
     "name": "HK-Series Servo Anchor",
-    "description": "The hydraulic strike-actuator ripped from Zenith's Hunter-Killer pursuit droid—once built to break labor strikes, now waiting to be turned back against its makers.",
+    "description": "The hydraulic strike-actuator ripped from Zenith's Hunter-Killer pursuit droid\u2014once built to break labor strikes, now waiting to be turned back against its makers.",
     "aliases": [
       "hk servo anchor",
       "servo anchor"

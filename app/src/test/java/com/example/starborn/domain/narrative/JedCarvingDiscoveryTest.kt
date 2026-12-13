@@ -43,4 +43,28 @@ class JedCarvingDiscoveryTest {
         val seen = setOf("ms_w1_mq01_netting_checked")
         assertEquals(callback.description, resolveRoomDescription(workbench, emptyMap(), seen, false))
     }
+
+    @Test
+    fun worldSixCampfireAndMemoryStairReflectEarnedArcadeAndRylosCallbacksWithoutSpoiling() {
+        val campfire = rooms.single { it.id == "source_campfire" }
+        val reunitedOnly = resolveRoomDescription(campfire, emptyMap(), setOf("ms_w6_mq26_complete"), false).orEmpty()
+        assertFalse(reunitedOnly.contains("arcade chairs"))
+        val reunitedWithArcade = resolveRoomDescription(
+            campfire, emptyMap(), setOf("ms_w6_mq26_complete", "ms_all_arcade_cabinets_restored"), false
+        ).orEmpty()
+        assertTrue(reunitedWithArcade.contains("arcade chairs"))
+        assertTrue(reunitedWithArcade.contains("[action:crew supply cache|crew supply pack]"))
+
+        val stair = rooms.single { it.id == "source_memory_stair" }
+        val preOfferDefault = resolveRoomDescription(stair, emptyMap(), emptySet(), false).orEmpty()
+        assertFalse(preOfferDefault.contains("Rylos"))
+        val preOfferRylos = resolveRoomDescription(stair, emptyMap(), setOf("ms_w4_rylos_confronted"), false).orEmpty()
+        assertTrue(preOfferRylos.contains("Rylos"))
+        assertTrue("Pre-offer callback must stay neutral before refusal", preOfferRylos.contains("East is shut."))
+        // Refused and ascent_open states still take precedence over the pre-offer Rylos variant
+        val ascentOpen = resolveRoomDescription(
+            stair, mapOf("ascent_open" to true), setOf("ms_w4_rylos_confronted"), false
+        ).orEmpty()
+        assertTrue(ascentOpen.contains("opens east"))
+    }
 }

@@ -30,12 +30,15 @@ object AccessoryPassives {
     const val LEGENDARY_CADENCE_CROWN = "legendary_cadence_crown"
     const val LEGENDARY_STARBORN_SURGE = "legendary_starborn_surge"
     const val ANGLER_MEDALLION_FLOW = "angler_medallion_flow"
+    const val OPENING_MOMENTUM_SURGE = "opening_momentum_surge"
+    const val OPENING_TEMPO_RELAY = "opening_tempo_relay"
+    const val OPENING_CREW_HARMONY = "opening_crew_harmony"
 
     private const val MAX_MOMENTUM = 3
     private val DEFENSIVE_STATUS_IDS = setOf("shield", "guard", "defend", "defending")
     private val STATUS_HUNTER_IDS = setOf(
         "burn", "meltdown", "shock", "short", "corrosion", "erosion", "acid",
-        "bleed", "weak", "brittle", "silence", "jammed", "confuse"
+        "bleed", "weak", "brittle", "silence", "jammed", "confuse", "crew_opening"
     )
     private val CLEANSEABLE_DEBUFFS = setOf(
         "burn", "meltdown", "shock", "short", "corrosion", "erosion", "acid",
@@ -280,6 +283,69 @@ object AccessoryPassives {
                         )
                         working = putStatus(working, action.actorId, "shield", 1, action.actorId, keepLonger = true)
                         working = logPassive(working, action.actorId, actorLabel, "Shield (1t) & +15 Stability")
+                    }
+                }
+                OPENING_MOMENTUM_SURGE -> {
+                    val consumedOpening = entries.filterIsInstance<CombatLogEntry.PassiveTriggered>().any {
+                        it.actorId == action.actorId && it.openingFollowUpTargetId != null
+                    }
+                    val key = "acc_${OPENING_MOMENTUM_SURGE}_r"
+                    val current = working.combatants[action.actorId]
+                    if (consumedOpening && current != null && current.talentTriggers[key] != working.round) {
+                        val nextMomentum = (current.momentum + 1).coerceAtMost(MAX_MOMENTUM)
+                        val nextStab = (current.stability + 15).coerceAtMost(current.combatant.stats.stability)
+                        working = working.copy(
+                            combatants = working.combatants + (action.actorId to current.copy(
+                                momentum = nextMomentum,
+                                stability = nextStab,
+                                talentTriggers = current.talentTriggers + (key to working.round)
+                            ))
+                        )
+                        working = logPassive(working, action.actorId, actorLabel, "Opening +1 Momentum & +15 Stability")
+                    }
+                }
+                OPENING_TEMPO_RELAY -> {
+                    val createdOpening = entries.filterIsInstance<CombatLogEntry.PassiveTriggered>().any {
+                        it.actorId == action.actorId && it.label == "Opening" && it.openingFollowUpTargetId == null
+                    }
+                    val key = "acc_${OPENING_TEMPO_RELAY}_r"
+                    val current = working.combatants[action.actorId]
+                    if (createdOpening && current != null && current.talentTriggers[key] != working.round) {
+                        val updatedBuffs = current.buffs.filterNot { it.effect.stat.equals("speed", true) && it.effect.value == 4 } +
+                            ActiveBuff(BuffEffect("speed", 4, 2), remainingTurns = 2)
+                        working = working.copy(
+                            combatants = working.combatants + (action.actorId to current.copy(
+                                buffs = updatedBuffs,
+                                talentTriggers = current.talentTriggers + (key to working.round)
+                            ))
+                        )
+                        working = putStatus(working, action.actorId, "shield", 1, action.actorId, keepLonger = true)
+                        working = logPassive(working, action.actorId, actorLabel, "Opening Shield (1t) & +4 Speed")
+                    }
+                }
+                OPENING_CREW_HARMONY -> {
+                    val consumedOpening = entries.filterIsInstance<CombatLogEntry.PassiveTriggered>().any {
+                        it.actorId == action.actorId && it.openingFollowUpTargetId != null
+                    }
+                    val key = "acc_${OPENING_CREW_HARMONY}_r"
+                    val current = working.combatants[action.actorId]
+                    if (consumedOpening && current != null && current.talentTriggers[key] != working.round) {
+                        val healAmount = (current.combatant.stats.maxHp * 0.08).roundToInt().coerceAtLeast(1)
+                        working = engine.applyHeal(working, action.actorId, action.actorId, healAmount)
+                        val refreshed = working.combatants[action.actorId]
+                        if (refreshed != null) {
+                            val usedSkillId = (action as? CombatAction.SkillUse)?.skillId
+                            val reduced = refreshed.activeCooldowns.mapValues { (sid, turns) ->
+                                if (sid != usedSkillId) (turns - 1).coerceAtLeast(0) else turns
+                            }.filterValues { it > 0 }
+                            working = working.copy(
+                                combatants = working.combatants + (action.actorId to refreshed.copy(
+                                    activeCooldowns = reduced,
+                                    talentTriggers = refreshed.talentTriggers + (key to working.round)
+                                ))
+                            )
+                        }
+                        working = logPassive(working, action.actorId, actorLabel, "Opening Heal & Cooldowns -1t")
                     }
                 }
             }

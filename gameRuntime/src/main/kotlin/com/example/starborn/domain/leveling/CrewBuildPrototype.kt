@@ -63,7 +63,7 @@ object CrewBuildPrototype {
         "Disruptor" to listOf(
             SkillTreeNode(TRAINING_SESSION, "Training Session", 1, listOf(0, 0), listOf(), SkillNodeEffect(type = "buff", buffType = "strength", value = 3), "Permanent +3 Strength, boosting Zeke's weapon strikes and physical skills."),
             SkillTreeNode(FAULT_LINE, "Fault Line", 2, listOf(0, 1), listOf("zeke_training_session_v2"), SkillNodeEffect(type = "talent", subtype = FAULT_LINE), "Shatter Blow deals +20% Stability damage."),
-            SkillTreeNode(OPENING, "Opening", 3, listOf(0, 2), listOf("zeke_fault_line_v2"), SkillNodeEffect(type = "talent", subtype = OPENING), "When Shatter Blow inflicts Discord, mark the target for 2 turns; the next direct hit from an ally consumes the mark for +10% HP damage."),
+            SkillTreeNode(OPENING, "Opening", 3, listOf(0, 2), listOf("zeke_fault_line_v2"), SkillNodeEffect(type = "talent", subtype = OPENING), "When Shatter Blow inflicts Discord, mark the target with an Opening for 2 turns; the next direct hit from an ally consumes it for +10% HP and +15% Stability damage."),
             SkillTreeNode(CONTROLLED_DEMOLITION, "Controlled Demolition", 4, listOf(0, 3), listOf("zeke_opening_v2", "ms_w4_mq20_complete"), SkillNodeEffect(type = "talent", subtype = CONTROLLED_DEMOLITION), "Zeke's physical attacks deal +15% Stability damage against enemies afflicted with Discord.")
         )
     ), useTierRequirements = false)
@@ -78,7 +78,7 @@ object CrewBuildPrototype {
         "Controller" to listOf(
             SkillTreeNode(CLEAR_FOCUS, "Clear Focus", 1, listOf(0, 0), listOf(), SkillNodeEffect(type = "buff", buffType = "focus", value = 3), "Permanent +3 Focus, boosting Orion's Source power, healing, accuracy, and critical rate."),
             SkillTreeNode(PRISM_LENS, "Prism Lens", 2, listOf(0, 1), listOf("orion_clear_focus_v2"), SkillNodeEffect(type = "talent", subtype = PRISM_LENS), "Prism Lance deals +20% Stability damage."),
-            SkillTreeNode(SAFE_EXPOSURE, "Safe Exposure", 3, listOf(0, 2), listOf("orion_prism_lens_v2"), SkillNodeEffect(type = "talent", subtype = SAFE_EXPOSURE), "Prism Lance inflicts Discord (1 turn) on enemies that aren't already afflicted."),
+            SkillTreeNode(SAFE_EXPOSURE, "Safe Exposure", 3, listOf(0, 2), listOf("orion_prism_lens_v2"), SkillNodeEffect(type = "talent", subtype = SAFE_EXPOSURE), "Prism Lance inflicts Discord (1 turn) on enemies that aren't already afflicted and marks them with an Opening (2 turns) for an ally follow-up (+10% HP & +15% Stability damage)."),
             SkillTreeNode(STEADY_FIELD, "Steady Field", 4, listOf(0, 3), listOf("orion_safe_exposure_v2", "ms_w4_mq20_complete"), SkillNodeEffect(type = "talent", subtype = STEADY_FIELD), "Discord newly applied by Orion lasts +1 extra turn (up to 3 turns).")
         )
     ), useTierRequirements = false)
@@ -93,7 +93,7 @@ object CrewBuildPrototype {
         "Tactical" to listOf(
             SkillTreeNode(QUICK_POSITION, "Quick Position", 1, listOf(0, 0), listOf(), SkillNodeEffect(type = "buff", buffType = "agility", value = 3), "Permanent +3 Agility, improving turn speed and evasion."),
             SkillTreeNode(SURGICAL_STRIKE, "Surgical Strike", 2, listOf(0, 1), listOf("gh0st_quick_position_v2"), SkillNodeEffect(type = "talent", subtype = SURGICAL_STRIKE), "Gh0st's basic attacks deal +20% Stability damage."),
-            SkillTreeNode(DISARM, "Disarm", 3, listOf(0, 2), listOf("gh0st_surgical_strike_v2"), SkillNodeEffect(type = "active", subtype = DISARM_SKILL), "Unlock Disarm: Agility-scaled physical shot (60 power) that inflicts Discord for 2 turns. (3-turn cooldown)"),
+            SkillTreeNode(DISARM, "Disarm", 3, listOf(0, 2), listOf("gh0st_surgical_strike_v2"), SkillNodeEffect(type = "active", subtype = DISARM_SKILL), "Unlock Disarm: Agility-scaled physical shot (60 power) that inflicts Discord (2 turns) and marks the target with an Opening (2 turns) for an ally follow-up (+10% HP & +15% Stability damage). (3-turn cooldown)"),
             SkillTreeNode(RECENTER, "Recenter", 4, listOf(0, 3), listOf("gh0st_disarm_v2", "ms_w4_mq20_complete"), SkillNodeEffect(type = "talent", subtype = RECENTER), "Once per battle, automatically shake off Stun or Stagger at turn start instead of losing the turn.")
         )
     ), useTierRequirements = false)

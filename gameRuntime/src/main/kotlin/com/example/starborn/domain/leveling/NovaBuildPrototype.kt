@@ -26,7 +26,7 @@ object NovaBuildPrototype {
     val tree = SkillTreeDefinition("nova", linkedMapOf(
         "Saboteur" to listOf(
             node(GROUNDED, "Grounded Wire", 1, null, "Arc Tether deals +20% Stability damage."),
-            node(VENT, "Controlled Vent", 2, GROUNDED, "Cryo Vent power rises from 55 to 65 and reliably applies Brittle for 2 turns."),
+            node(VENT, "Controlled Vent", 2, GROUNDED, "Cryo Vent power rises from 55 to 65, reliably applies Brittle (2 turns), and marks the target with an Opening (2 turns) for an ally follow-up (+10% HP & +15% Stability damage)."),
             node(BREAKER, "Breaker Bolt", 3, VENT, "Unlock Breaker Bolt: Focused physical shot (100 power, Agility scaling) dealing +50% Stability damage. (3-turn cooldown)", SkillNodeEffect(type = "active", subtype = BREAKER_SKILL)),
             node(SEAM, "Exposed Seam", 4, BREAKER, "Nova's direct hits deal +15% HP damage against targets afflicted with Discord or Brittle.")),
         "Improviser" to listOf(

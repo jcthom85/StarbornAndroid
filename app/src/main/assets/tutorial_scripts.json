@@ -73,7 +73,7 @@
       {
         "title": "Party Combat",
         "context": "Combat",
-        "message": "Zeke is now fighting beside you. Each party member has their own action bar and abilities—tap a ready character to choose their move."
+        "message": "Zeke is now fighting beside you. Each party member has their own action bar and abilities\u2014tap a ready character to choose their move."
       }
     ]
   },
@@ -109,8 +109,9 @@
     "id": "gear_equip_basics",
     "steps": [
       {
-        "message": "Open Party and select Nova's Weapon and Armor slots to equip her Mining Pistol and Flux Liner.",
-        "context": "Equipment"
+        "title": "Equipping Gear",
+        "context": "Equipment",
+        "message": "Open Party \u2192 Equipment to equip new gear:\n\n\u2022 Weapon \u2014 sets attack power and damage range\n\u2022 Armor \u2014 boosts defense and max HP\n\u2022 Accessory \u2014 grants passive combat perks and stat bonuses\n\u2022 Mod \u2014 slots extra upgrades onto equipped gear"
       }
     ]
   },
@@ -148,7 +149,7 @@
     "steps": [
       {
         "title": "Equipped Snacks",
-        "message": "Snacks are permanent gear equipped in each crew member's Snack slot. They grant passive stats and a reusable combat boost on a 5-turn cooldown—they are never consumed.",
+        "message": "Snacks are permanent gear equipped in each crew member's Snack slot. They grant passive stats and a reusable combat boost on a 5-turn cooldown\u2014they are never consumed.",
         "context": "Snacks"
       }
     ]
@@ -159,7 +160,7 @@
       {
         "title": "Dark Rooms & Aggressive Hostiles",
         "context": "Deep Mine",
-        "message": "Dark rooms hide exits and details—flip breakers or light switches to restore power. Aggressive hostiles attack if you linger: tap them first for +1 Momentum, or move out to evade an Ambush."
+        "message": "Dark rooms hide exits and details\u2014flip breakers or light switches to restore power. Aggressive hostiles attack if you linger: tap them first for +1 Momentum, or move out to evade an Ambush."
       }
     ]
   },

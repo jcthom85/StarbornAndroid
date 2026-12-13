@@ -893,13 +893,9 @@ class OpeningCombatRuntimeTest {
             val weapons = if (defensive) mapOf("zeke" to "zeke_shock_fists")
                 else mapOf("nova" to "nova_laser_blaster", "zeke" to "zeke_shock_fists")
             val armor = if (defensive) mapOf("nova" to "nova_flux_liner") else emptyMap()
-            // Retain the opening quest's free armor in the defensive scenario.
-            // Assert its authored source rather than charging its shop replacement price.
-            val armorReward = reader.readList<com.example.starborn.domain.model.GameEvent>("events.json")
-                .single { it.id == "w1_mq01_receive_starter_kit" }.actions
-                .single { it.type == "give_reward" }.rewardItems.orEmpty()
-                .single { it.itemId == "nova_flux_liner" }
-            assertEquals(1, armorReward.quantity)
+            // Retain Nova's starting Flux Liner armor in the defensive scenario.
+            // Assert its authored bootstrap source rather than charging its shop replacement price.
+            assertEquals("nova_flux_liner", com.example.starborn.domain.session.GameBootstrap.defaultArmors["nova"])
             // 1,070 is a scripted battle-credit baseline, assuming no prior spending.
             // Purchased weapons cost 456 (defensive) or 432 + 456 (offensive).
             // Three medkits cost 180. Unspent money is carried, not spent mid-run.

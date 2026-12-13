@@ -147,4 +147,33 @@ class RestBanterTest {
         assertTrue("astra:arcade_all" in ids)
         assertTrue("astra:zeke_ghost_sightline" in ids)
     }
+
+    @Test fun allSixCrewPairsAndLateCallbacksRespectCompanionsAndMilestones() {
+        val base = GameSessionState(playerId = "nova", partyMembers = crew)
+        // Astra & World pair setups
+        assertTrue("astra:zeke_orion_chores" in RestBanter.eligible(base, "astra_common_room", null).map { it.id })
+        assertTrue("astra:orion_ghost_silence" in RestBanter.eligible(base, "astra_common_room", null).map { it.id })
+        assertTrue("w2:orion_not_fixing" in RestBanter.eligible(base, "sector9_stream_falls", null).map { it.id })
+        assertTrue("w3:name_on_ticket" in RestBanter.eligible(base, "spire_safehouse", null).map { it.id })
+        assertTrue("w3:repair_vs_replace" in RestBanter.eligible(base, "spire_safehouse", null).map { it.id })
+        assertTrue("w4:orion_ghost_signal" in RestBanter.eligible(base, "foundry_forge_control_alcove", null).map { it.id })
+
+        // Milestone-gated payoffs do not leak early
+        assertFalse("astra:nova_waits_for_orion" in RestBanter.eligible(base, "astra_common_room", null).map { it.id })
+        assertFalse("astra:zeke_asks_nova" in RestBanter.eligible(base, "astra_common_room", null).map { it.id })
+        assertFalse("w5:ghost_trusts_repair" in RestBanter.eligible(base, "orbital_customs_lounge", null).map { it.id })
+        assertFalse("w5:rylos_echo" in RestBanter.eligible(base, "orbital_customs_lounge", null).map { it.id })
+
+        val late = base.copy(completedMilestones = setOf("ms_w4_mq17_complete", "ms_w4_mq20_complete", "ms_w4_rylos_confronted"))
+        assertTrue("astra:nova_waits_for_orion" in RestBanter.eligible(late, "astra_common_room", null).map { it.id })
+        assertTrue("astra:zeke_asks_nova" in RestBanter.eligible(late, "astra_common_room", null).map { it.id })
+        assertTrue("w5:ghost_trusts_repair" in RestBanter.eligible(late, "orbital_customs_lounge", null).map { it.id })
+        assertTrue("w5:rylos_echo" in RestBanter.eligible(late, "orbital_customs_lounge", null).map { it.id })
+        assertTrue("w6:all_four_chairs" in RestBanter.eligible(late, "source_campfire", null).map { it.id })
+
+        // Absent companion blocks pair line
+        val noOrion = late.copy(partyMembers = listOf("nova", "zeke", "gh0st"))
+        assertFalse("astra:orion_ghost_silence" in RestBanter.eligible(noOrion, "astra_common_room", null).map { it.id })
+        assertFalse("w6:all_four_chairs" in RestBanter.eligible(noOrion, "source_campfire", null).map { it.id })
+    }
 }

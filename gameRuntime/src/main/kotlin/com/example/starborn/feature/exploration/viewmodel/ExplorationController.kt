@@ -1946,12 +1946,22 @@ class ExplorationController(
                 "astra_crew_checkin" -> {
                     val chapter = ship.astraConversationChapter()
                     val seated = ship.partyMembers.containsAll(listOf("zeke", "orion", "gh0st"))
+                    val commonState = ship.roomStates["astra_common_room"].orEmpty()
                     val exchange = "astra_table_$chapter"
+                    val nextPairExchange = buildList {
+                        if (chapter >= 2) add("astra_pair_zeke_orion_w2")
+                        if (chapter >= 3) add("astra_pair_zeke_ghost_w3")
+                        if (chapter >= 4) add("astra_pair_orion_ghost_w4")
+                        if (chapter >= 5 && "ms_w4_rylos_confronted" in ship.completedMilestones) {
+                            add("astra_pair_zeke_ghost_rylos_w5")
+                        }
+                        if (chapter >= 5) add("astra_pair_orion_nova_w5")
+                    }.firstOrNull { commonState[it] != true }
                     when {
                         !seated -> startImmediateDialogue("line:astra_table_early")
-                        ship.roomStates["astra_common_room"]?.get(exchange) == true ->
-                            startImmediateDialogue("line:astra_table_between")
-                        else -> startImmediateDialogue("line:$exchange")
+                        commonState[exchange] != true -> startImmediateDialogue("line:$exchange")
+                        nextPairExchange != null -> startImmediateDialogue("line:$nextPairExchange")
+                        else -> startImmediateDialogue("line:astra_table_between")
                     }
                 }
                 "astra_cargo_records", "astra_cargo_manifest", "astra_relic_array", "astra_crew_downtime" -> {
@@ -3397,7 +3407,8 @@ class ExplorationController(
                 val exchange = npcName?.removePrefix("line:").orEmpty()
                 when {
                     exchange.startsWith("astra_private_") -> sessionStore.setRoomState("astra_quarters", exchange, true)
-                    exchange.matches(Regex("astra_table_[2-6]")) -> sessionStore.setRoomState("astra_common_room", exchange, true)
+                    exchange.matches(Regex("astra_table_[2-6]")) || exchange.startsWith("astra_pair_") ->
+                        sessionStore.setRoomState("astra_common_room", exchange, true)
                 }
             }
             activeDialogueSession = null
@@ -4781,46 +4792,51 @@ class ExplorationController(
     }
 
     private fun maybeOfferOpeningEquipment(session: GameSessionState) {
-        if (OpeningEquipmentGuide.MANUAL_KIT !in session.completedMilestones ||
-            !OpeningEquipmentGuide.needsGuidance(session) || tutorialManager.hasSeen(OpeningEquipmentGuide.OFFER)) return
+        if (!tutorialsEnabled) return
+        if (tutorialManager.hasCompleted(GEAR_TUTORIAL_ID) || tutorialManager.hasSeen(GEAR_TUTORIAL_ID)) return
+        val newGearId = OpeningEquipmentGuide.firstUnequippedGearId(session, inventoryService::catalogItem) ?: return
         val promptState = promptManager.state.value
-        val starterKitPending = promptState.current?.id == "item_batch_starter_kit" ||
-            promptState.queue.any { it.id == "item_batch_starter_kit" }
-        if (starterKitPending) return
-        promptManager.enqueue(com.example.starborn.domain.prompt.TutorialPrompt(
-            entry = TutorialEntry(
-                key = OpeningEquipmentGuide.OFFER,
-                context = "Equipment",
-                message = "Jed gave you a Mining Pistol and Flux Liner. They are ready to equip in Party before you face the loader.",
-                metadata = mapOf("title" to "New equipment", "action_label" to
-                    if (tutorialsEnabled) "Show me how to equip" else "Open equipment", "dismiss_label" to "Later")
-            ),
-            onDismissCallback = { sessionStore.markTutorialSeen(OpeningEquipmentGuide.OFFER) },
-            primaryAction = {
-                promptManager.dismissCurrent(OpeningEquipmentGuide.OFFER)
-                openMenuOverlay(if (_uiState.value.settings.modernFieldMenu) MenuTab.STATS else MenuTab.INVENTORY, showTutorial = false)
-            },
-            afterRewards = true
-        ))
+        val alreadyQueued = promptState.current?.id == GEAR_TUTORIAL_ID ||
+            promptState.queue.any { it.id == GEAR_TUTORIAL_ID }
+        if (alreadyQueued) return
+        val itemName = inventoryService.itemDisplayName(newGearId)
+        val destination = if (_uiState.value.settings.modernFieldMenu) "Party → Equipment" else "Inventory → Gear"
+        promptManager.enqueue(
+            com.example.starborn.domain.prompt.TutorialPrompt(
+                entry = TutorialEntry(
+                    key = GEAR_TUTORIAL_ID,
+                    context = "Equipment",
+                    message = OpeningEquipmentGuide.firstGearMessage(itemName, destination),
+                    metadata = mapOf(
+                        "title" to "Equipping Gear",
+                        "action_label" to "Open Equipment",
+                        "dismiss_label" to "Got it"
+                    )
+                ),
+                onDismissCallback = {
+                    sessionStore.markTutorialSeen(GEAR_TUTORIAL_ID)
+                    sessionStore.markTutorialCompleted(GEAR_TUTORIAL_ID)
+                },
+                primaryAction = {
+                    sessionStore.markTutorialSeen(GEAR_TUTORIAL_ID)
+                    sessionStore.markTutorialCompleted(GEAR_TUTORIAL_ID)
+                    promptManager.dismissCurrent(GEAR_TUTORIAL_ID)
+                    openMenuOverlay(if (_uiState.value.settings.modernFieldMenu) MenuTab.STATS else MenuTab.INVENTORY, showTutorial = false)
+                },
+                afterRewards = true
+            )
+        )
     }
 
     private fun completeOpeningEquipmentTutorial() {
-        val session = sessionStore.state.value
-        if (OpeningEquipmentGuide.hasKit(session) && OpeningEquipmentGuide.isEquipped(session) &&
-            !tutorialManager.hasCompleted(GEAR_TUTORIAL_ID)) {
+        if (!tutorialManager.hasCompleted(GEAR_TUTORIAL_ID)) {
             tutorialManager.completeAndDismiss(GEAR_TUTORIAL_ID)
-            promptManager.discardMatching { it.id == OpeningEquipmentGuide.OFFER }
-            postStatus("Weapon and armor equipped. Your loadout is ready.")
+            promptManager.discardMatching { it.id == OpeningEquipmentGuide.OFFER || it.id == GEAR_TUTORIAL_ID }
         }
     }
 
     private fun maybeShowGearTutorial() {
-        if (!tutorialsEnabled) return
-        val session = sessionStore.state.value
-        if (!OpeningEquipmentGuide.needsGuidance(session) || tutorialManager.hasSeen(GEAR_TUTORIAL_ID)) return
-        val destination = if (_uiState.value.settings.modernFieldMenu) "Party" else "Inventory > Gear"
-        tutorialManager.showOnce(key = GEAR_TUTORIAL_ID, context = "Equipment",
-            message = "Open $destination and choose Nova. ${OpeningEquipmentGuide.instruction(session)} Locked mod slots show their requirements.")
+        maybeOfferOpeningEquipment(sessionStore.state.value)
     }
 
     fun setVignetteEnabled(enabled: Boolean) {
@@ -5523,6 +5539,7 @@ class ExplorationController(
             return
         }
         sessionStore.setEquippedItem(normalizedSlot, entry.item.id, characterId)
+        completeOpeningEquipmentTutorial()
         playUiCue("equip_item")
         postStatus("Equipped ${entry.item.name}.")
         telemetry.record("reward_equipped", mapOf("slot_id" to normalizedSlot, "item_id" to entry.item.id, "character_id" to characterId))
@@ -5544,6 +5561,7 @@ class ExplorationController(
                 postStatus(result.message)
             }
             com.example.starborn.domain.inventory.ModEquipResult.Success -> {
+                if (itemId != null) completeOpeningEquipmentTutorial()
                 playUiCue("equip_item")
                 telemetry.record("reward_equipped",
                     mapOf("slot_id" to slotId, "item_id" to itemId, "character_id" to owner))

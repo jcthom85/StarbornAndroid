@@ -12,7 +12,7 @@ import kotlin.random.Random
 object GameBootstrap {
     const val startingQuest = "w1_mq01"
     const val startingStage = "wake_in_the_pit"
-    val defaultWeapons = mapOf("nova" to "nova_laser_blaster", "zeke" to "zeke_shock_fists", "orion" to "orion_prism_focus", "gh0st" to "gh0st_whisperblade")
+    val defaultWeapons = mapOf("nova" to "mining_pistol", "zeke" to "zeke_shock_fists", "orion" to "orion_prism_focus", "gh0st" to "gh0st_whisperblade")
     val defaultArmors = mapOf("nova" to "nova_flux_liner", "zeke" to "zeke_surge_harness", "orion" to "orion_channeler_mantle", "gh0st" to "gh0st_phaseweave_jacket")
     val defaultSnacks = mapOf("nova" to "starbar_crunch", "zeke" to "mineral_trail_mix", "orion" to "comet_gummies", "gh0st" to "void_jerky")
 
@@ -40,7 +40,7 @@ object GameBootstrap {
     fun startingArmors(characters: List<String>, items: List<Item>, unlockAll: Boolean, random: Random = Random.Default): Pair<Set<String>, Map<String, String>> =
         gear(characters, items.filter { it.type.equals("armor", true) || it.equipment?.slot.equals("armor", true) }, unlockAll, random, false)
     private fun gear(characters: List<String>, items: List<Item>, unlockAll: Boolean, random: Random, weapon: Boolean): Pair<Set<String>, Map<String, String>> {
-        val equipped = characters.map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotBlank() && (unlockAll || it != "nova") }.distinct().mapNotNull { id ->
+        val equipped = characters.map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotBlank() }.distinct().mapNotNull { id ->
             (if (weapon) chooseWeapon(id, items, random) else chooseArmor(id, items, random))?.let { id to it.id }
         }.toMap()
         return (if (unlockAll) items.map { it.id }.toSet() else equipped.values.toSet()) to equipped

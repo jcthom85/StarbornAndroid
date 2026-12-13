@@ -190,4 +190,96 @@ class CrewOpeningInteractionTest {
         assertNull(com.example.starborn.feature.combat.presentation.openingCueForTarget(consumed, "nova", "target_a"))
         assertNull(com.example.starborn.feature.combat.presentation.inspectOpeningSummary(consumed, "target_a"))
     }
+
+    @Test
+    fun allFourHeroesCanCreateCrewOpeningsWithHpAndStabilityPayoff() {
+        val engine = newEngine()
+        val proc = newProcessor(engine)
+        val nova = Combatant("nova", "Nova", CombatSide.PLAYER, StatBlock(500, 40, 10, 20, 40, 5, 14, stability = 100), talents = setOf(Nova.VENT))
+        val zeke = Combatant("zeke", "Zeke", CombatSide.PLAYER, StatBlock(500, 40, 10, 20, 10, 5, 13, stability = 100), talents = setOf(Crew.OPENING))
+        val orion = Combatant("orion", "Orion", CombatSide.PLAYER, StatBlock(500, 35, 10, 35, 15, 5, 12, stability = 100), talents = setOf(Crew.SAFE_EXPOSURE))
+        val gh0st = Combatant("gh0st", "Gh0st", CombatSide.PLAYER, StatBlock(500, 40, 10, 15, 45, 5, 11, stability = 100), talents = setOf(Crew.DISARM))
+        val targetA = Combatant("target_a", "Construct A", CombatSide.ENEMY, StatBlock(2000, 10, 5, 5, 5, 1, 5, stability = 5000))
+        val base = engine.beginEncounter(CombatSetup(listOf(nova, zeke, orion, gh0st), listOf(targetA)))
+
+        // 1. Nova Cryo Vent (Controlled Vent) creates an opening for Zeke/Orion/Gh0st
+        val afterNova = proc.execute(base, CombatAction.SkillUse("nova", "nova_cryo_vent", listOf("target_a"))) { CombatReward() }
+        assertEquals("nova", openingOn(afterNova, "target_a")?.sourceId)
+        assertEquals(1.15, TalentEffects.stabilityMultiplier(afterNova.combatants.getValue("zeke"), null, afterNova.combatants.getValue("target_a")), 0.0001)
+        assertEquals(1.0, TalentEffects.stabilityMultiplier(afterNova.combatants.getValue("nova"), null, afterNova.combatants.getValue("target_a")), 0.0001)
+
+        // 2. Orion Prism Lance (Safe Exposure) creates an opening when target has no Discord
+        val afterOrion = proc.execute(base, CombatAction.SkillUse("orion", "orion_prism_lance", listOf("target_a"))) { CombatReward() }
+        assertEquals("orion", openingOn(afterOrion, "target_a")?.sourceId)
+        assertEquals("Orion’s opening", com.example.starborn.feature.combat.presentation.openingCueForTarget(afterOrion, "gh0st", "target_a"))
+
+        // 3. Gh0st Disarm creates an opening for allies
+        val afterGh0st = proc.execute(base, CombatAction.SkillUse("gh0st", Crew.DISARM_SKILL, listOf("target_a"))) { CombatReward() }
+        assertEquals("gh0st", openingOn(afterGh0st, "target_a")?.sourceId)
+        assertEquals("Gh0st’s opening", com.example.starborn.feature.combat.presentation.openingCueForTarget(afterGh0st, "nova", "target_a"))
+    }
+
+    @Test
+    fun openingMasteryAccessoriesAndSilenceFinalBossRewardCrewOpeningChains() {
+        val engine = newEngine()
+        val proc = newProcessor(engine)
+        val zeke = Combatant(
+            "zeke", "Zeke", CombatSide.PLAYER,
+            StatBlock(500, 40, 10, 20, 10, 5, 13, stability = 100),
+            talents = setOf(Crew.OPENING),
+            accessoryPassiveId = AccessoryPassives.OPENING_TEMPO_RELAY,
+            accessoryName = "Shadow Coil"
+        )
+        val nova = Combatant(
+            "nova", "Nova", CombatSide.PLAYER,
+            StatBlock(500, 40, 10, 20, 40, 5, 12, stability = 100),
+            talents = setOf(Nova.VENT),
+            accessoryPassiveId = AccessoryPassives.OPENING_MOMENTUM_SURGE,
+            accessoryName = "Harmonic Resonator Codex"
+        )
+        val gh0st = Combatant(
+            "gh0st", "Gh0st", CombatSide.PLAYER,
+            StatBlock(500, 40, 10, 15, 45, 5, 11, stability = 100),
+            accessoryPassiveId = AccessoryPassives.OPENING_CREW_HARMONY,
+            accessoryName = "Neon Band"
+        )
+        val silence = Combatant(
+            "ascended_god", "The Ascended: Silence", CombatSide.ENEMY,
+            StatBlock(2440, 48, 20, 53, 18, 14, 18, stability = 540)
+        )
+        var state = engine.beginEncounter(CombatSetup(listOf(zeke, nova, gh0st), listOf(silence)))
+        // Give Nova partial stability & Gh0st partial HP + cooldown to observe Opening accessory payoffs
+        state = state.copy(
+            combatants = state.combatants +
+                ("nova" to state.combatants.getValue("nova").copy(stability = 60, momentum = 0)) +
+                ("gh0st" to state.combatants.getValue("gh0st").copy(hp = 300, activeCooldowns = mapOf("gh0st_disarm" to 3)))
+        )
+
+        // Zeke creates an Opening -> Shadow Coil grants Shield (1t) and +4 Speed
+        val afterZeke = proc.execute(state, CombatAction.SkillUse("zeke", "zeke_shatter_blow", listOf("ascended_god"))) { CombatReward() }
+        val zekeAfter = afterZeke.combatants.getValue("zeke")
+        assertTrue("Shadow Coil should grant Shield on creating Opening", zekeAfter.statusEffects.any { it.id == "shield" })
+        assertTrue("Shadow Coil should grant +4 Speed buff", zekeAfter.buffs.any { it.effect.stat == "speed" && it.effect.value == 4 })
+
+        // Nova consumes Zeke's Opening against The Silence -> +1 Momentum (Silence boss) +1 Momentum (Codex) +15 Stability (Codex)
+        val afterNova = proc.execute(afterZeke, CombatAction.BasicAttack("nova", "ascended_god")) { CombatReward() }
+        val novaAfter = afterNova.combatants.getValue("nova")
+        assertTrue("Nova should gain bonus momentum from Silence + Codex", novaAfter.momentum >= 2)
+        assertTrue("Harmonic Resonator Codex should restore Stability", novaAfter.stability >= 75)
+        assertTrue(
+            "Silence encounter should emit thematic two-voices log",
+            afterNova.log.filterIsInstance<CombatLogEntry.PassiveTriggered>().any { it.detail.contains("cut through the Silence") }
+        )
+
+        // Nova opens a fresh Crew Opening with Cryo Vent, then Gh0st (Neon Band) consumes it -> heals 8% HP and reduces active cooldown by 1
+        val reopened = proc.execute(afterNova, CombatAction.SkillUse("nova", "nova_cryo_vent", listOf("ascended_god"))) { CombatReward() }
+        assertNotNull("Nova Cryo Vent should create a fresh Crew Opening", openingOn(reopened, "ascended_god"))
+        val afterGh0st = proc.execute(reopened, CombatAction.BasicAttack("gh0st", "ascended_god")) { CombatReward() }
+        val gh0stAfter = afterGh0st.combatants.getValue("gh0st")
+        assertTrue("Neon Band should heal Gh0st on Opening follow-up (hp=${gh0stAfter.hp})", gh0stAfter.hp > 300)
+        assertTrue(
+            "Neon Band should shave active cooldown (remaining=${gh0stAfter.activeCooldowns["gh0st_disarm"]})",
+            (gh0stAfter.activeCooldowns["gh0st_disarm"] ?: 0) <= 1
+        )
+    }
 }

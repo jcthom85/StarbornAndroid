@@ -140,7 +140,10 @@ class AccessoryPassivesTest {
             AccessoryPassives.LEGENDARY_RETRO_OVERCLOCK,
             AccessoryPassives.LEGENDARY_CADENCE_CROWN,
             AccessoryPassives.LEGENDARY_STARBORN_SURGE,
-            AccessoryPassives.ANGLER_MEDALLION_FLOW
+            AccessoryPassives.ANGLER_MEDALLION_FLOW,
+            AccessoryPassives.OPENING_MOMENTUM_SURGE,
+            AccessoryPassives.OPENING_TEMPO_RELAY,
+            AccessoryPassives.OPENING_CREW_HARMONY
         )
         val accessories = reader.readList<Item>("items.json").filter { it.type.equals("accessory", ignoreCase = true) }
         assertEquals(46, accessories.size)

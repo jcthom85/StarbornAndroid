@@ -40,6 +40,7 @@ object TalentEffects {
         if (skillId == "orion_prism_lance" && Crew.PRISM_LENS in owned) bonus += .20
         if (skillId == null && Crew.SURGICAL_STRIKE in owned) bonus += .20
         if (physical && Crew.CONTROLLED_DEMOLITION in owned && target?.statusEffects?.any { it.id == "weak" } == true) bonus += .15
+        if (target != null && activeOpeningSourceId(attacker, target) != null) bonus += .15
         val accessoryBonus = AccessoryPassives.stabilityBonus(attacker)
         return 1.0 + (bonus.coerceAtMost(.50) + accessoryBonus).coerceAtMost(.60)
     }
@@ -121,29 +122,50 @@ object TalentEffects {
         return working
     }
 
+    private fun applyCrewOpening(state: CombatState, actor: CombatantState, target: CombatantState): CombatState {
+        val marked = putStatus(state, target.combatant.id, Crew.OPENING_STATUS, 2, actor.combatant.id)
+        return marked.copy(
+            log = marked.log + CombatLogEntry.PassiveTriggered(
+                turn = marked.round,
+                actorId = actor.combatant.id,
+                label = "Opening",
+                detail = "${actor.combatant.name} made an opening on ${target.combatant.name}."
+            )
+        )
+    }
+
     fun afterSkill(before: CombatState, after: CombatState, action: CombatAction.SkillUse, engine: CombatEngine): CombatState {
         val actor = before.combatants[action.actorId] ?: return after
         var working = after
         val owned = actor.combatant.talents
+        val skillEntries = after.log.drop(before.log.size)
         action.targetIds.distinct().forEach { targetId ->
             val target = before.combatants[targetId] ?: return@forEach
             if (target.combatant.side == actor.combatant.side || after.combatants[targetId]?.isAlive != true) return@forEach
-            if (action.skillId == "zeke_shatter_blow" && Crew.OPENING in owned && after.log.drop(before.log.size).any {
-                    it is CombatLogEntry.StatusApplied && it.targetId == targetId && it.statusId == "weak" }) {
-                working = putStatus(working, targetId, Crew.OPENING_STATUS, 2, action.actorId)
-                val sourceName = actor.combatant.name
-                val targetName = target.combatant.name
-                working = working.copy(
-                    log = working.log + CombatLogEntry.PassiveTriggered(
-                        turn = working.round,
-                        actorId = action.actorId,
-                        label = "Opening",
-                        detail = "$sourceName made an opening on $targetName."
-                    )
-                )
+            val appliedWeak = skillEntries.any {
+                it is CombatLogEntry.StatusApplied && it.targetId == targetId && it.statusId == "weak"
+            }
+            val appliedBrittle = skillEntries.any {
+                it is CombatLogEntry.StatusApplied && it.targetId == targetId && it.statusId == "brittle"
+            }
+            if (action.skillId == "zeke_shatter_blow" && Crew.OPENING in owned && appliedWeak) {
+                working = applyCrewOpening(working, actor, target)
+            }
+            if (action.skillId == "nova_cryo_vent" && Nova.VENT in owned && appliedBrittle) {
+                working = applyCrewOpening(working, actor, target)
+            }
+            if (action.skillId == Crew.DISARM_SKILL && Crew.DISARM in owned && appliedWeak) {
+                working = applyCrewOpening(working, actor, target)
             }
             if (action.skillId == "orion_prism_lance" && Crew.SAFE_EXPOSURE in owned && target.statusEffects.none { it.id == "weak" }) {
+                val beforeExposureLogSize = working.log.size
                 working = engine.applyStatus(working, targetId, "weak", if (Crew.STEADY_FIELD in owned) 2 else 1, sourceId = action.actorId)
+                val exposureApplied = working.log.drop(beforeExposureLogSize).any {
+                    it is CombatLogEntry.StatusApplied && it.targetId == targetId && it.statusId == "weak"
+                }
+                if (exposureApplied) {
+                    working = applyCrewOpening(working, actor, target)
+                }
             }
         }
         return working
@@ -163,13 +185,30 @@ object TalentEffects {
             if (mark != null && actingBefore?.combatant?.side == CombatSide.PLAYER) {
                 val sourceName = mark.sourceId?.let { working.combatants[it]?.combatant?.name } ?: "Ally"
                 val actorName = actingBefore.combatant.name
+                val isSilenceEncounter = targetId.startsWith("ascended_god") ||
+                    targetId.startsWith("silence_")
+                val updatedActor = if (isSilenceEncounter) {
+                    working.combatants[action.actorId]?.let { cur ->
+                        cur.copy(momentum = (cur.momentum + 1).coerceAtMost(3))
+                    }
+                } else null
+                val nextCombatants = buildMap {
+                    putAll(working.combatants)
+                    put(targetId, target.copy(statusEffects = target.statusEffects - mark))
+                    if (updatedActor != null) put(action.actorId, updatedActor)
+                }
+                val detail = if (isSilenceEncounter) {
+                    "$actorName answered ${sourceName}’s opening — two voices cut through the Silence! (+1 Momentum)"
+                } else {
+                    "$actorName used ${sourceName}’s opening."
+                }
                 working = working.copy(
-                    combatants = working.combatants + (targetId to target.copy(statusEffects = target.statusEffects - mark)),
+                    combatants = nextCombatants,
                     log = working.log + CombatLogEntry.PassiveTriggered(
                         turn = working.round,
                         actorId = action.actorId,
                         label = "Opening",
-                        detail = "$actorName used ${sourceName}’s opening.",
+                        detail = detail,
                         openingFollowUpTargetId = targetId
                     )
                 )

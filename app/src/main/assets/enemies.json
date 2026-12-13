@@ -385,14 +385,16 @@
         "iron_warden_gas_grenade",
         "warden_recovery"
       ],
-      "brace_skills": ["triple_burst"],
+      "brace_skills": [
+        "triple_burst"
+      ],
       "windups": {
         "triple_burst": "Burst lock-on",
         "iron_warden_gas_grenade": "Gas canister primed"
       },
       "phase": {
         "hp_below": 0.4,
-        "name": "Emergency Overclock — shield down",
+        "name": "Emergency Overclock \u2014 shield down",
         "opening_skill": "iron_warden_overclock",
         "cycle": [
           "triple_burst",
@@ -455,7 +457,7 @@
         "sector9_recover"
       ],
       "windups": {
-        "pounce": "Prey marked — pounce"
+        "pounce": "Prey marked \u2014 pounce"
       },
       "duplicate_cycle_offset": 2
     }
@@ -563,7 +565,7 @@
         "sector9_recover"
       ],
       "windups": {
-        "relic_strike": "Stone joints align — relic strike"
+        "relic_strike": "Stone joints align \u2014 relic strike"
       }
     }
   },
@@ -607,7 +609,7 @@
         "sector9_recover"
       ],
       "windups": {
-        "sector9_coil": "Tendril coiling — strike it to interrupt"
+        "sector9_coil": "Tendril coiling \u2014 strike it to interrupt"
       },
       "interrupt_on_damage": [
         "sector9_coil"
@@ -718,7 +720,7 @@
         "sector9_recover"
       ],
       "windups": {
-        "sector9_orb_beam": "Iris opening — discharge"
+        "sector9_orb_beam": "Iris opening \u2014 discharge"
       }
     }
   },
@@ -756,7 +758,7 @@
       "beast_frenzy_pounce",
       "beast_frenzy_roar"
     ],
-    "flavor": "An apex Sector 9 predator warped by leaking Source dynamo resonance—the same creature whose containment breach drove Orion into stasis twenty years ago. It hunts by sound, stalking its prey before committing its weight; wounded, it abandons patience for a frantic two-strike rush that leaves its flanks exposed.",
+    "flavor": "An apex Sector 9 predator warped by leaking Source dynamo resonance\u2014the same creature whose containment breach drove Orion into stasis twenty years ago. It hunts by sound, stalking its prey before committing its weight; wounded, it abandons patience for a frantic two-strike rush that leaves its flanks exposed.",
     "xp_reward": 500,
     "credit_reward": 250,
     "drops": [
@@ -772,15 +774,17 @@
         "beast_hunt_claw",
         "sector9_exposed_recovery"
       ],
-      "brace_skills": ["beast_frenzy_pounce"],
+      "brace_skills": [
+        "beast_frenzy_pounce"
+      ],
       "windups": {
-        "beast_hunt_claw": "Prey marked — hunting lunge",
-        "beast_frenzy_claw": "Frenzy 1/2 — raking claw",
-        "beast_frenzy_pounce": "Frenzy 2/2 — bounding pounce"
+        "beast_hunt_claw": "Prey marked \u2014 hunting lunge",
+        "beast_frenzy_claw": "Frenzy 1/2 \u2014 raking claw",
+        "beast_frenzy_pounce": "Frenzy 2/2 \u2014 bounding pounce"
       },
       "phase": {
         "hp_below": 0.5,
-        "name": "Frenzy — two strikes, then overextension",
+        "name": "Frenzy \u2014 two strikes, then overextension",
         "opening_skill": "beast_frenzy_roar",
         "cycle": [
           "beast_frenzy_claw",
@@ -943,7 +947,7 @@
         "chance": 0.5
       }
     ],
-    "description": "Airborne Dominion patrol drone fitted with a riot barrier and quarantine pulse emitters. Carries the Neon Sign Core for Jax’s repair and may yield a Battery for Pulse Grenades.",
+    "description": "Airborne Dominion patrol drone fitted with a riot barrier and quarantine pulse emitters. Carries the Neon Sign Core for Jax\u2019s repair and may yield a Battery for Pulse Grenades.",
     "portrait": "images/enemies/sentinel_mki_foundry_pass.png",
     "authored": {
       "cycle": [
@@ -1074,7 +1078,9 @@
         "spire_open_vents",
         "spire_recover"
       ],
-      "brace_skills": ["critical_lunge"],
+      "brace_skills": [
+        "critical_lunge"
+      ],
       "windups": {
         "critical_lunge": "Assassin marks a target"
       }
@@ -1208,7 +1214,7 @@
       },
       "phase": {
         "hp_below": 0.35,
-        "name": "Emergency Mode — exposed command frame",
+        "name": "Emergency Mode \u2014 exposed command frame",
         "opening_skill": "spire_open_vents",
         "cycle": [
           "spire_emergency_lattice",
@@ -1341,7 +1347,9 @@
         "molten_slam",
         "slag_cooldown"
       ],
-      "brace_skills": ["molten_slam"],
+      "brace_skills": [
+        "molten_slam"
+      ],
       "windups": {
         "molten_slam": "Molten fist rising"
       },
@@ -1660,7 +1668,9 @@
         "foundry_titan_shield",
         "foundry_titan_cooling"
       ],
-      "brace_skills": ["foundry_titan_stomp"],
+      "brace_skills": [
+        "foundry_titan_stomp"
+      ],
       "windups": {
         "foundry_titan_salvo": "Missile doors opening",
         "foundry_titan_cut": "Cutting arm extending",
@@ -2036,7 +2046,7 @@
         "chance": 0.5
       }
     ],
-    "description": "Mirror Guard returns half the damage of single-target focus-scaled energy skills and energy firearm shots, capped at a quarter of the attacker’s maximum HP. Physical, melee and area attacks do not reflect. Its shield drops for a warned strike and recovery.",
+    "description": "Mirror Guard returns half the damage of single-target focus-scaled energy skills and energy firearm shots, capped at a quarter of the attacker\u2019s maximum HP. Physical, melee and area attacks do not reflect. Its shield drops for a warned strike and recovery.",
     "portrait": "images/enemies/elite_guard_combat.png",
     "authored": {
       "cycle": [
@@ -2187,7 +2197,7 @@
       ],
       "coordination": {
         "partner": "directive_conductor",
-        "name": "Command link severed — recalibrating",
+        "name": "Command link severed \u2014 recalibrating",
         "opening_skill": "ring_link_exposure",
         "cycle": [
           "ring_unlinked_fire",
@@ -2200,7 +2210,7 @@
       },
       "phase": {
         "hp_below": 0.5,
-        "name": "Purge Mode — command link exposed",
+        "name": "Purge Mode \u2014 command link exposed",
         "opening_skill": "ring_link_exposure",
         "cycle": [
           "ring_joint_purge",
@@ -2711,14 +2721,16 @@
         "source_vale_verdict",
         "source_recover"
       ],
-      "brace_skills": ["source_vale_verdict"],
+      "brace_skills": [
+        "source_vale_verdict"
+      ],
       "windups": {
         "source_vale_command": "Vale preparing a silence command",
         "source_vale_verdict": "Vale preparing his verdict"
       },
       "phase": {
         "hp_below": 0.5,
-        "name": "Soloist’s Verdict",
+        "name": "Soloist\u2019s Verdict",
         "opening_skill": "source_expose",
         "cycle": [
           "source_vale_verdict",
@@ -2773,7 +2785,7 @@
     "credit_reward": 0,
     "ap_reward": 8,
     "drops": [],
-    "description": "The Voice and Memory Anchors supply separate commands on one schedule. Destroy either to stop its attack. Guard the Great Silence and strike during the exposed opening.",
+    "description": "The Voice and Memory Anchors supply separate commands on one schedule. Destroy either to stop its attack. Guard the Great Silence and strike during the exposed opening. Chaining Crew Openings cuts through the Silence, restoring +1 Momentum to the answering ally.",
     "portrait": "images/enemies/ascended_god_source_combat.png",
     "authored": {
       "cycle": [
@@ -2947,7 +2959,7 @@
         "gnaw"
       ],
       "windups": {
-        "sector9_exhale": "Moss plates part — mineral exhale"
+        "sector9_exhale": "Moss plates part \u2014 mineral exhale"
       },
       "duplicate_cycle_offset": 2
     },
@@ -3006,7 +3018,7 @@
         "sector9_exposed_recovery"
       ],
       "windups": {
-        "sector9_dive": "Mist membrane tightening — dive"
+        "sector9_dive": "Mist membrane tightening \u2014 dive"
       }
     },
     "sprite": [
@@ -3470,11 +3482,11 @@
       "ring_recover",
       "ring_recover"
     ],
-    "flavor": "An interruptible cable reduces a target’s damage briefly, followed by two recovery turns.",
+    "flavor": "An interruptible cable reduces a target\u2019s damage briefly, followed by two recovery turns.",
     "xp_reward": 200,
     "credit_reward": 110,
     "drops": [],
-    "description": "An interruptible cable reduces a target’s damage briefly, followed by two recovery turns.",
+    "description": "An interruptible cable reduces a target\u2019s damage briefly, followed by two recovery turns.",
     "portrait": "images/enemies/tether_rigger_combat.png",
     "sprite": [
       "images/enemies/tether_rigger_combat.png"
@@ -3860,8 +3872,8 @@
       "role": "part",
       "offset_x": 0.58,
       "offset_y": -0.17,
-      "width_scale": 0.50,
-      "height_scale": 0.50,
+      "width_scale": 0.5,
+      "height_scale": 0.5,
       "z": 1
     },
     "sprite": [

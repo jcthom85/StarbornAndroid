@@ -92,6 +92,6 @@ fun inspectOpeningSummary(state: CombatState?, targetId: String?): String? {
     val turns = if (mark.remainingTurns == 1) "1 turn" else "${mark.remainingTurns} turns"
     val names = openingEligibleAllies(state, target).joinToString { it.combatant.name }
     val followUp = if (names.isEmpty()) "No ally can follow up right now."
-        else "$names can follow up. The next damaging attack from one of them gets bonus damage."
+        else "$names can follow up. The next damaging attack from one of them gets bonus HP and Stability damage."
     return "$sourceName made an opening ($turns). $followUp"
 }

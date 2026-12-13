@@ -1,20 +1,48 @@
 package com.example.starborn.domain.tutorial
 
+import com.example.starborn.domain.model.Equipment
+import com.example.starborn.domain.model.Item
+import com.example.starborn.domain.session.GameBootstrap
 import com.example.starborn.domain.session.GameSessionState
 import com.example.starborn.domain.session.migrateOpeningNarrativeState
 import org.junit.Assert.*
 import org.junit.Test
 
 class OpeningEquipmentGuideTest {
-    @Test fun manualKitPolicyDoesNotChangeOtherRewardsOrRecruitedCharacters() {
-        val receiving = GameSessionState(completedMilestones = setOf(OpeningEquipmentGuide.MANUAL_KIT))
-        assertFalse(OpeningEquipmentGuide.shouldAutoEquip(receiving, "nova", "mining_pistol"))
-        assertFalse(OpeningEquipmentGuide.shouldAutoEquip(receiving, "nova", "nova_flux_liner"))
-        assertTrue(OpeningEquipmentGuide.shouldAutoEquip(receiving, "zeke", "zeke_shock_fists"))
-        assertTrue(OpeningEquipmentGuide.shouldAutoEquip(receiving, "nova", "other_gun"))
-        assertTrue(OpeningEquipmentGuide.shouldAutoEquip(GameSessionState(), "nova", "mining_pistol"))
-        val later = receiving.copy(completedMilestones = receiving.completedMilestones + "ms_w1_mq01_jed_talked")
-        assertTrue(OpeningEquipmentGuide.shouldAutoEquip(later, "nova", "mining_pistol"))
+    @Test fun newGameAutoEquipsNovaStarterWeaponAndArmorAndDetectsAllFourGearTypes() {
+        val pistol = Item("mining_pistol", "Mining Pistol", type = "weapon", equipment = Equipment(slot = "weapon", weaponType = "gun"))
+        val liner = Item("nova_flux_liner", "Flux Liner", type = "armor_nova", equipment = Equipment(slot = "armor"))
+        val sight = Item("precision_sight", "Precision Sight", type = "accessory", equipment = Equipment(slot = "accessory"))
+        val mod = Item("power_lens_mk_i", "Power Lens Mk.I", type = "mod", equipment = Equipment(slot = "mod"))
+        val gun = Item("pulse_carbine", "Pulse Carbine", type = "weapon", equipment = Equipment(slot = "weapon", weaponType = "gun"))
+        val vest = Item("reinforced_liner", "Reinforced Liner", type = "armor_nova", equipment = Equipment(slot = "armor"))
+        val scrap = Item("scrap_metal", "Scrap Metal", type = "component")
+        val catalog = listOf(pistol, liner, sight, mod, gun, vest, scrap).associateBy { it.id }
+
+        val fresh = GameBootstrap.newGame(emptyList(), catalog.values.toList())
+        assertEquals("mining_pistol", fresh.equippedWeapons["nova"])
+        assertEquals("nova_flux_liner", fresh.equippedArmors["nova"])
+        assertTrue(OpeningEquipmentGuide.shouldAutoEquip(fresh, "nova", "mining_pistol"))
+        assertNull("Starting gear alone should not trigger first-gear tutorial", OpeningEquipmentGuide.firstUnequippedGearId(fresh, catalog::get))
+
+        // All four new gear types trigger detection; materials do not
+        assertFalse(OpeningEquipmentGuide.isEquippableGear(pistol))
+        assertFalse(OpeningEquipmentGuide.isEquippableGear(liner))
+        assertFalse(OpeningEquipmentGuide.isEquippableGear(scrap))
+        assertTrue(OpeningEquipmentGuide.isEquippableGear(gun))
+        assertTrue(OpeningEquipmentGuide.isEquippableGear(vest))
+        assertTrue(OpeningEquipmentGuide.isEquippableGear(sight))
+        assertTrue(OpeningEquipmentGuide.isEquippableGear(mod))
+
+        val withSight = fresh.copy(inventory = fresh.inventory + ("precision_sight" to 1))
+        assertEquals("precision_sight", OpeningEquipmentGuide.firstUnequippedGearId(withSight, catalog::get))
+
+        val msg = OpeningEquipmentGuide.firstGearMessage("Precision Sight", "Party → Equipment")
+        assertTrue(msg.contains("Precision Sight"))
+        assertTrue(msg.contains("Weapon"))
+        assertTrue(msg.contains("Armor"))
+        assertTrue(msg.contains("Accessory"))
+        assertTrue(msg.contains("Mod"))
     }
 
     @Test fun legacyEquippedSaveKeepsItsLoadoutAndDoesNotNeedTheNewGuide() {
