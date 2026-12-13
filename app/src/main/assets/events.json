@@ -950,7 +950,7 @@
       },
       {
         "type": "show_message",
-        "message": "Nova clamps the liner\u2019s copper strap to the floor bus. The ground light turns green."
+        "message": "Nova clamps the liner’s copper strap to the floor bus. The ground light turns green."
       }
     ]
   },
@@ -1508,7 +1508,7 @@
       },
       {
         "type": "show_message",
-        "message": "The cache holds an old resistance grenade\u2014and names scratched into the lid. Someone on Trade Row might know whose stash this was."
+        "message": "The cache holds an old resistance grenade—and names scratched into the lid. Someone on Trade Row might know whose stash this was."
       }
     ]
   },
@@ -2106,7 +2106,7 @@
       },
       {
         "type": "narrate",
-        "message": "Fluorescent strips buzz to life down the shafts\u2014and somewhere deeper along the conveyor line, heavy hydraulic treads grind awake."
+        "message": "Fluorescent strips buzz to life down the shafts—and somewhere deeper along the conveyor line, heavy hydraulic treads grind awake."
       }
     ],
     "repeatable": true
@@ -2499,7 +2499,7 @@
       },
       {
         "type": "narrate",
-        "message": "The Dominion concrete ends in a sheared seam. Beyond it, dark stone rises in smooth, impossible angles\u2014and the hum in Nova's cutter answers through the soles of her boots."
+        "message": "The Dominion concrete ends in a sheared seam. Beyond it, dark stone rises in smooth, impossible angles—and the hum in Nova's cutter answers through the soles of her boots."
       }
     ]
   },
@@ -2694,7 +2694,7 @@
       },
       {
         "type": "narrate",
-        "message": "Nova's knees nearly buckle. The burnt smell of her Flux Liner's spent ground strip hangs in the cold air\u2014and overhead, the colony PA cuts straight through the hum."
+        "message": "Nova's knees nearly buckle. The burnt smell of her Flux Liner's spent ground strip hangs in the cold air—and overhead, the colony PA cuts straight through the hum."
       },
       {
         "type": "show_message",
@@ -2754,7 +2754,7 @@
     "actions": [
       {
         "type": "show_message",
-        "message": "Red strobes sweep the maintenance route. Heavy boots echo behind the closing bulkheads\u2014the Warden's sweep teams are already sealing the levels behind Nova."
+        "message": "Red strobes sweep the maintenance route. Heavy boots echo behind the closing bulkheads—the Warden's sweep teams are already sealing the levels behind Nova."
       }
     ]
   },
@@ -3395,7 +3395,7 @@
       },
       {
         "type": "show_message",
-        "message": "A dead rebel login answers from under the Dominion shell: IF YOU ARE READING THIS, WE FAILED. THE SPOOF STILL WORKS. Frost locks the key buffer\u2014thaw the adjacent console and inspect the output ports before choosing where to extract the key."
+        "message": "A dead rebel login answers from under the Dominion shell: IF YOU ARE READING THIS, WE FAILED. THE SPOOF STILL WORKS. Frost locks the key buffer—thaw the adjacent console and inspect the output ports before choosing where to extract the key."
       }
     ]
   },
@@ -3679,7 +3679,7 @@
       },
       {
         "type": "show_message",
-        "message": "Nova frees Jed\u2019s Chime from the socket. The patch supplies beneath it are dry. There\u2019s room to seal Zeke\u2019s suit inside the pod."
+        "message": "Nova frees Jed’s Chime from the socket. The patch supplies beneath it are dry. There’s room to seal Zeke’s suit inside the pod."
       },
       {
         "type": "set_milestone",
@@ -3812,7 +3812,7 @@
       },
       {
         "type": "show_message",
-        "message": "Quest Complete: A Strange Coast\n\nZeke\u2019s suit is sealed. From the bank, Nova feels the Chime pull south toward the vines beyond the wreck. East, the glow-water runs into the mist."
+        "message": "Quest Complete: A Strange Coast\n\nZeke’s suit is sealed. From the bank, Nova feels the Chime pull south toward the vines beyond the wreck. East, the glow-water runs into the mist."
       },
       {
         "type": "give_reward",
@@ -3866,7 +3866,7 @@
       },
       {
         "type": "show_message",
-        "message": "When the fighting stops, Zeke picks up the distress pulse again. It\u2019s coming from a stone gate beyond Canopy Ridge."
+        "message": "When the fighting stops, Zeke picks up the distress pulse again. It’s coming from a stone gate beyond Canopy Ridge."
       }
     ]
   },
@@ -4116,7 +4116,7 @@
     "actions": [
       {
         "type": "narrate",
-        "message": "A low, sub-audible vibration rolls through the canopy roots, silencing every insect on the slope\u2014and far above in the mist, a pale glint catches the ridge like an optic lens."
+        "message": "A low, sub-audible vibration rolls through the canopy roots, silencing every insect on the slope—and far above in the mist, a pale glint catches the ridge like an optic lens."
       }
     ],
     "repeatable": false
@@ -4623,7 +4623,7 @@
       },
       {
         "type": "show_message",
-        "message": "The cargo ramp rings beneath four pairs of boots. Amber consoles warm to life and the Astra's low engine hum replaces the hangar echoes\u2014Zeke already grinning toward the helm, Gh0st checking the airlock seal, Orion resting a steady hand on the bulkhead. The bridge is through the common room; use its nav console when you are ready to leave."
+        "message": "The cargo ramp rings beneath four pairs of boots. Amber consoles warm to life and the Astra's low engine hum replaces the hangar echoes—Zeke already grinning toward the helm, Gh0st checking the airlock seal, Orion resting a steady hand on the bulkhead. The bridge is through the common room; use its nav console when you are ready to leave."
       }
     ],
     "repeatable": true
@@ -5337,7 +5337,7 @@
       },
       {
         "type": "show_message",
-        "message": "Gh0st copies the staff routes. His finger stops on a deleted transfer. \u201cElara. That\u2019s my sister.\u201d He copies the case number too."
+        "message": "Gh0st copies the staff routes. His finger stops on a deleted transfer. “Elara. That’s my sister.” He copies the case number too."
       },
       {
         "type": "start_dialogue",
@@ -5601,7 +5601,7 @@
       },
       {
         "type": "show_message",
-        "message": "The sign\u2019s power core is burnt out. Jax points you toward the Sentinel in the Upper City Exec Lounge\u2019s private booths. Bring its core back when you have access upstairs."
+        "message": "The sign’s power core is burnt out. Jax points you toward the Sentinel in the Upper City Exec Lounge’s private booths. Bring its core back when you have access upstairs."
       }
     ]
   },
@@ -5789,7 +5789,7 @@
       },
       {
         "type": "show_message",
-        "message": "Zeke combines the schedules, badges, disguises and security records into a service route. He sends the Astra\u2019s autopilot a maintenance clearance to relocate from the sewer dock to the rooftop pad. The crew rides the service lift into Upper City."
+        "message": "Zeke combines the schedules, badges, disguises and security records into a service route. He sends the Astra’s autopilot a maintenance clearance to relocate from the sewer dock to the rooftop pad. The crew rides the service lift into Upper City."
       }
     ]
   },
@@ -6092,7 +6092,7 @@
       },
       {
         "type": "show_message",
-        "message": "Zeke traces the gold tether to the Administrator\u2019s audit bus. Gold controls authorization, not pressure. Copy its local hold signal before disconnecting the audit; cutting it outright would raise an alarm."
+        "message": "Zeke traces the gold tether to the Administrator’s audit bus. Gold controls authorization, not pressure. Copy its local hold signal before disconnecting the audit; cutting it outright would raise an alarm."
       }
     ]
   },
@@ -6348,7 +6348,7 @@
     "actions": [
       {
         "type": "show_message",
-        "message": "Scan shows the local security curtain cycling above the roof. The planetary Shield is farther overhead; the Administrator\u2019s targeting lattice still crosses every low-altitude launch line."
+        "message": "Scan shows the local security curtain cycling above the roof. The planetary Shield is farther overhead; the Administrator’s targeting lattice still crosses every low-altitude launch line."
       }
     ]
   },
@@ -6383,7 +6383,7 @@
       },
       {
         "type": "show_message",
-        "message": "Scan separates the Spire\u2019s local security curtain from the planetary Shield above it. Orion marks a narrow low-altitude launch window toward the Foundry."
+        "message": "Scan separates the Spire’s local security curtain from the planetary Shield above it. Orion marks a narrow low-altitude launch window toward the Foundry."
       }
     ]
   },
@@ -6483,7 +6483,7 @@
       },
       {
         "type": "show_message",
-        "message": "The Administrator\u2019s command frame collapses. The rooftop guns go dark, and for the first time since the heist began, the Spire falls quiet. Use the shield window to read the opening in the local security curtain, then depart for the Foundry."
+        "message": "The Administrator’s command frame collapses. The rooftop guns go dark, and for the first time since the heist began, the Spire falls quiet. Use the shield window to read the opening in the local security curtain, then depart for the Foundry."
       }
     ],
     "recover_recorded_victory": true
@@ -6723,7 +6723,7 @@
       },
       {
         "type": "show_message",
-        "message": "Nova runs the corrected profile against the recorded trial. A maintenance worker silhouette crosses the lane: the targeting bracket opens and lets it pass. An armed drone rises behind it: the bracket closes, and the burst strikes the drone's weapon mount. The replay freezes on the unharmed worker. Then a red line appears\u2014OPERATOR SIGNATURE RECORDED. The Landing Pad Roof relay can scrub it."
+        "message": "Nova runs the corrected profile against the recorded trial. A maintenance worker silhouette crosses the lane: the targeting bracket opens and lets it pass. An armed drone rises behind it: the bracket closes, and the burst strikes the drone's weapon mount. The replay freezes on the unharmed worker. Then a red line appears—OPERATOR SIGNATURE RECORDED. The Landing Pad Roof relay can scrub it."
       }
     ]
   },
@@ -6995,7 +6995,7 @@
       },
       {
         "type": "show_message",
-        "message": "PROJECT PHANTOM: ELARA \u2014 NEURAL MAP DERIVATIVE. UNIT 734 \u2014 CHIP INSERTION. A handwritten correction crosses out \u201crepeat until compliant.\u201d Beside it: \u201cAllow time for an answer.\u201d Gh0st keeps that page open."
+        "message": "PROJECT PHANTOM: ELARA — NEURAL MAP DERIVATIVE. UNIT 734 — CHIP INSERTION. A handwritten correction crosses out “repeat until compliant.” Beside it: “Allow time for an answer.” Gh0st keeps that page open."
       }
     ]
   },
@@ -8465,7 +8465,7 @@
       },
       {
         "type": "show_message",
-        "message": "ARCHITECT PROTOCOL: GREAT SILENCE. The recovered log maps living voices to control circuits. Harmony\u2019s directory lists occupied seats with the names withheld; their release requests are marked DENIED. The retention orders carry Mara Thorne\u2019s signature. A newer command assigns every output to Vale."
+        "message": "ARCHITECT PROTOCOL: GREAT SILENCE. The recovered log maps living voices to control circuits. Harmony’s directory lists occupied seats with the names withheld; their release requests are marked DENIED. The retention orders carry Mara Thorne’s signature. A newer command assigns every output to Vale."
       }
     ]
   },
@@ -8529,7 +8529,7 @@
       },
       {
         "type": "show_message",
-        "message": "Zeke saves the occupied-seat list. Thorne\u2019s coolant map resolves into three marked branches: Alpha, Beta and Gamma. The first leads into the firewall."
+        "message": "Zeke saves the occupied-seat list. Thorne’s coolant map resolves into three marked branches: Alpha, Beta and Gamma. The first leads into the firewall."
       },
       {
         "type": "give_reward",
@@ -9763,7 +9763,7 @@
       },
       {
         "type": "show_message",
-        "message": "Zeke grips the edge. \u201cThe pod wouldn\u2019t turn. Nova told me to hold the frame. I could do that.\u201d A strip of worn launch rail settles under his hand."
+        "message": "Zeke grips the edge. “The pod wouldn’t turn. Nova told me to hold the frame. I could do that.” A strip of worn launch rail settles under his hand."
       }
     ]
   },
@@ -9791,7 +9791,7 @@
       },
       {
         "type": "show_message",
-        "message": "\u201cThe order was still in my head,\u201d Gh0st says. \u201cI lowered the rifle.\u201d Broken roots take shape beneath the next section of bridge."
+        "message": "“The order was still in my head,” Gh0st says. “I lowered the rifle.” Broken roots take shape beneath the next section of bridge."
       }
     ]
   },
@@ -9819,7 +9819,7 @@
       },
       {
         "type": "show_message",
-        "message": "Orion traces a patch of blue beneath the dust. \u201cI painted that ceiling. Zeke found me a place to sit.\u201d The patch widens into a solid span."
+        "message": "Orion traces a patch of blue beneath the dust. “I painted that ceiling. Zeke found me a place to sit.” The patch widens into a solid span."
       }
     ]
   },
@@ -9905,7 +9905,7 @@
       },
       {
         "type": "show_message",
-        "message": "The launch rail joins the ridge roots, the blue ceiling and Jed\u2019s scorched bench. Spire rain runs between the boards. The crossing holds east to Shared Memory Span, where the crew can pause around the campfire promise."
+        "message": "The launch rail joins the ridge roots, the blue ceiling and Jed’s scorched bench. Spire rain runs between the boards. The crossing holds east to Shared Memory Span, where the crew can pause around the campfire promise."
       }
     ]
   },
@@ -10125,7 +10125,7 @@
       },
       {
         "type": "show_message",
-        "message": "Nova checks the hinge before leaning on the shift gate. It holds, and she steps through with Jed's hand-filed regulator and his unfinished carbine sketch. Legacy unlocked\u2014forge Shift-Breaker at the Tinkering Table with Crucible Champion alloy."
+        "message": "Nova checks the hinge before leaning on the shift gate. It holds, and she steps through with Jed's hand-filed regulator and his unfinished carbine sketch. Legacy unlocked—forge Shift-Breaker at the Tinkering Table with Crucible Champion alloy."
       }
     ]
   },
@@ -10246,7 +10246,7 @@
       },
       {
         "type": "show_message",
-        "message": "Zeke leaves the records intact as evidence and closes the review without seeking approval, pocketing his broken Dominion seal and gauntlet schematics. The file no longer has authority over him. Unshackled unlocked\u2014forge Unshackled Breakers with a Zenith Hunter-Killer's servo anchor."
+        "message": "Zeke leaves the records intact as evidence and closes the review without seeking approval, pocketing his broken Dominion seal and gauntlet schematics. The file no longer has authority over him. Unshackled unlocked—forge Unshackled Breakers with a Zenith Hunter-Killer's servo anchor."
       }
     ]
   },
@@ -11999,7 +11999,7 @@
   },
   {
     "id": "w6_listen_homecoming",
-    "description": "Listen to the first arrival over Elara\u2019s receiver.",
+    "description": "Listen to the first arrival over Elara’s receiver.",
     "repeatable": true,
     "trigger": {
       "type": "player_action",
@@ -13630,7 +13630,7 @@
       },
       {
         "type": "show_message",
-        "message": "Zeke's revocation sweeps through every copy\u2014none of them can issue another order. He pockets the broken Dominion seal and gauntlet schematics. Unshackled unlocked\u2014forge Unshackled Breakers with a Zenith Hunter-Killer's servo anchor."
+        "message": "Zeke's revocation sweeps through every copy—none of them can issue another order. He pockets the broken Dominion seal and gauntlet schematics. Unshackled unlocked—forge Unshackled Breakers with a Zenith Hunter-Killer's servo anchor."
       }
     ]
   },
@@ -15811,7 +15811,7 @@
       },
       {
         "type": "show_message",
-        "message": "The crime-scene barrier marks Auditor Malick\u2019s booth. Security has ordered four patrons to remain for questioning; the public gallery exit is still open."
+        "message": "The crime-scene barrier marks Auditor Malick’s booth. Security has ordered four patrons to remain for questioning; the public gallery exit is still open."
       }
     ]
   },
@@ -15834,7 +15834,7 @@
       },
       {
         "type": "show_message",
-        "message": "Nova checks the dregs of Malick's synth-sparkler. Chemical resonance reveals Cyano-Coolant 9\u2014a lethal high-viscosity refrigerant used in executive comms rigs."
+        "message": "Nova checks the dregs of Malick's synth-sparkler. Chemical resonance reveals Cyano-Coolant 9—a lethal high-viscosity refrigerant used in executive comms rigs."
       }
     ]
   },
@@ -17567,7 +17567,7 @@
       },
       {
         "type": "show_message",
-        "message": "Kaelen: Real greens and roasted beast meat? By the stars, that smells better than anything Dominion ever packed into a ration tube. A deal's a deal. Here\u2014take this Precision Sight from my optic rig. It'll keep your shots centered when the wind whips across the ridge."
+        "message": "Kaelen: Real greens and roasted beast meat? By the stars, that smells better than anything Dominion ever packed into a ration tube. A deal's a deal. Here—take this Precision Sight from my optic rig. It'll keep your shots centered when the wind whips across the ridge."
       }
     ]
   },
@@ -17900,7 +17900,7 @@
     "actions": [
       {
         "type": "show_message",
-        "message": "Steam drifts across the pool. Gh0st stays on his feet. \u201cBefore we sit down, I need to see what\u2019s on that Phantom terminal in Waste Intake.\u201d"
+        "message": "Steam drifts across the pool. Gh0st stays on his feet. “Before we sit down, I need to see what’s on that Phantom terminal in Waste Intake.”"
       }
     ]
   },
@@ -18501,7 +18501,7 @@
       },
       {
         "type": "narrate",
-        "message": "Nova wedges a miner's salvage pack out of the seam\u2014and the loose wall behind it caves in as an Echo Borer lunges straight out of the dark!"
+        "message": "Nova wedges a miner's salvage pack out of the seam—and the loose wall behind it caves in as an Echo Borer lunges straight out of the dark!"
       },
       {
         "type": "spawn_encounter",
@@ -18580,7 +18580,7 @@
       },
       {
         "type": "show_message",
-        "message": "Inside the surveyor lockbox sits a scratched tape label\u2014'SURVEY 04: THE SIGNAL IS OLDER THAN THE COLONY'\u2014packed beside a Pulse Grenade and Medkit I."
+        "message": "Inside the surveyor lockbox sits a scratched tape label—'SURVEY 04: THE SIGNAL IS OLDER THAN THE COLONY'—packed beside a Pulse Grenade and Medkit I."
       }
     ],
     "repeatable": false
@@ -18694,7 +18694,7 @@
       },
       {
         "type": "narrate",
-        "message": "Nova pulls a waterproof salvage satchel from the base of the obelisk\u2014just as a Mist Glider drops silently out of the sea-arch spray!"
+        "message": "Nova pulls a waterproof salvage satchel from the base of the obelisk—just as a Mist Glider drops silently out of the sea-arch spray!"
       },
       {
         "type": "spawn_encounter",
@@ -18946,7 +18946,7 @@
     "actions": [
       {
         "type": "show_message",
-        "message": "Orion sounds the Aethel chorus across the black tide. The reliquary cracks open in blue fire\u2014the First Choir rises to test whether the living will break Vale's cycle or repeat it!"
+        "message": "Orion sounds the Aethel chorus across the black tide. The reliquary cracks open in blue fire—the First Choir rises to test whether the living will break Vale's cycle or repeat it!"
       },
       {
         "type": "spawn_encounter",
@@ -18978,7 +18978,7 @@
       },
       {
         "type": "show_message",
-        "message": "The First Choir lowers its tide and bows in silent chord. From the opened reliquary, Orion receives the Chorus of the First Tide\u2014an unchained Aethel prism entrusted to the living."
+        "message": "The First Choir lowers its tide and bows in silent chord. From the opened reliquary, Orion receives the Chorus of the First Tide—an unchained Aethel prism entrusted to the living."
       }
     ]
   },
@@ -19102,7 +19102,7 @@
     "actions": [
       {
         "type": "show_message",
-        "message": "Gamma's hard-light projector is still drawing full bus power from Beta's return rail. Isolating Gamma now would back-surge Elara's relay\u2014trap Beta's overflow and cut its return feed first."
+        "message": "Gamma's hard-light projector is still drawing full bus power from Beta's return rail. Isolating Gamma now would back-surge Elara's relay—trap Beta's overflow and cut its return feed first."
       }
     ]
   },
@@ -19536,7 +19536,7 @@
     "actions": [
       {
         "type": "show_message",
-        "message": "The Syndicate courier lockbox demands a Skyline Master Passkey\u2014the executive override carried by the poisoner in the Skyline Salon."
+        "message": "The Syndicate courier lockbox demands a Skyline Master Passkey—the executive override carried by the poisoner in the Skyline Salon."
       }
     ]
   },
@@ -19859,7 +19859,7 @@
       },
       {
         "type": "show_message",
-        "message": "[Scan \u00b7 Stasis \u00b7 Construct] Four open hard-light rails bridge the unthroned spiral! Claimed Source Astral Feast, Astral Weave Mod, and +300 XP."
+        "message": "[Scan · Stasis · Construct] Four open hard-light rails bridge the unthroned spiral! Claimed Source Astral Feast, Astral Weave Mod, and +300 XP."
       }
     ]
   },
@@ -19996,7 +19996,7 @@
     "actions": [
       {
         "type": "show_message",
-        "message": "The console chirps green against your Mine Access Badge \u2014 temporary shift override logged. The north seal is disengaged."
+        "message": "The console chirps green against your Mine Access Badge — temporary shift override logged. The north seal is disengaged."
       }
     ],
     "repeatable": true
@@ -20017,7 +20017,7 @@
     "actions": [
       {
         "type": "show_message",
-        "message": "Three meters of scarred alloy. Your Mine Access Badge holds the seal disengaged \u2014 the passage north is clear."
+        "message": "Three meters of scarred alloy. Your Mine Access Badge holds the seal disengaged — the passage north is clear."
       }
     ],
     "repeatable": true
@@ -20059,7 +20059,7 @@
     "actions": [
       {
         "type": "show_message",
-        "message": "Red strobes mark the route. Containment doors are closing in sequence behind Nova \u2014 head north."
+        "message": "Red strobes mark the route. Containment doors are closing in sequence behind Nova — head north."
       }
     ],
     "repeatable": true
@@ -20087,7 +20087,7 @@
   },
   {
     "id": "w6_rifle_forest_claim_quiet_edge",
-    "description": "Recover Gh0st\u2019s stripped-down blade after escaping the kill-suite.",
+    "description": "Recover Gh0st’s stripped-down blade after escaping the kill-suite.",
     "trigger": {
       "type": "player_action",
       "action": "w6_rifle_forest_claim_quiet_edge",
@@ -20126,7 +20126,7 @@
   },
   {
     "id": "w6_rifle_forest_claim_quiet_edge_after_reunion",
-    "description": "Recover Gh0st\u2019s stripped-down blade after escaping the kill-suite.",
+    "description": "Recover Gh0st’s stripped-down blade after escaping the kill-suite.",
     "trigger": {
       "type": "player_action",
       "action": "w6_rifle_forest_claim_quiet_edge",
@@ -20159,6 +20159,86 @@
       {
         "type": "show_message",
         "message": "Gh0st shakes a loose Phantom receiver out of the wrap. He keeps the steel. Quiet Edge acquired."
+      }
+    ]
+  },
+  {
+    "id": "w2_wonder_hunters_blind",
+    "description": "Unannounced World 2 observation: Gh0st's deliberate decoy shots and the Source Beast's audio tell.",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w2_wonder_hunters_blind"
+    },
+    "conditions": [],
+    "actions": [
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w2_beast_tell_studied"
+      },
+      {
+        "type": "narrate",
+        "message": "Three brass casings lie wedged beside a chipped basalt lip—still warm. None of the impact scars point at the ridge trail; Gh0st fired deliberately into the hanging roots to pull a canopy predator's ear off-axis. Every time steel rings against wet stone, the Beast freezes half a heartbeat before it lunges."
+      }
+    ]
+  },
+  {
+    "id": "w3_wonder_mail_slots",
+    "description": "Unannounced World 3 observation: Jed's twelve-year-old return receipt tracing the 87 kHz Chime.",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w3_wonder_mail_slots"
+    },
+    "conditions": [],
+    "actions": [
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w3_jed_mail_slip_found"
+      },
+      {
+        "type": "narrate",
+        "message": "Behind a rusted latch in slot 04-B sits a water-stained freight slip Dominion stamped 'NO SUCH RESIDENT' twelve years ago: 'CONSIGNOR: J. VANCE, PIT SECTOR 4. RETURN RECEIPT — ONE BRASS CHIME RECEIVER, 87 kHz.' Jed didn't just hide the Chime in the Pit. He tried to find whoever sent it long before Nova ever held a cutter."
+      }
+    ]
+  },
+  {
+    "id": "w4_wonder_elara_ledger",
+    "description": "Unannounced World 4 observation: Rylos's margin note moving Elara to Orbital instead of scrapping her.",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w4_wonder_elara_ledger"
+    },
+    "conditions": [],
+    "actions": [
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w4_elara_ledger_seen"
+      },
+      {
+        "type": "narrate",
+        "message": "Green compliance columns scroll past the tinted glass—heart rate, hesitation, unit retention. Near the bottom, one file is struck through in red ink: a subject who refused to release a brass tuning fork through four conditioning cycles. In the margin, Rylos signed off in cramped handwriting: 'Still singing. Transfer to Orbital before they scrap her.'"
+      }
+    ]
+  },
+  {
+    "id": "w5_wonder_jed_feed",
+    "description": "Unannounced World 5 observation: archived panopticon clip of Jed wiping Nova's lamp before flipping the breaker.",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w5_wonder_jed_feed"
+    },
+    "conditions": [],
+    "actions": [
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w5_jed_feed_seen"
+      },
+      {
+        "type": "narrate",
+        "message": "Deep inside the archive buffer, Feed 04-B loops thirty silent seconds from Aethelgard Outpost: Jed standing alone in Nova's bunk the morning the manifest dropped, wiping oil off her bedside lamp with his thumb. Before he flips the corridor breaker, he looks straight into the ceiling lens and gives it one slow, unafraid nod."
       }
     ]
   }

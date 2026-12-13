@@ -3068,6 +3068,7 @@ class ExplorationController(
                 }
             }
         }
+        maybePostRoomReaction(nextRoom)
         telemetry.record(
             "room_entered",
             mapOf(
@@ -3239,7 +3240,21 @@ class ExplorationController(
         handleRoomEntryTutorials(nextRoom)
         eventManager.handleTrigger("enter_room", EventPayload.EnterRoom(nextRoom.id))
         reconcileMovementAfterRoomChange(nextRoom.id)
-        if (transition == null) presentArrivalDialogue()
+        if (transition == null) {
+            presentArrivalDialogue()
+            maybePostRoomReaction(nextRoom)
+        }
+    }
+
+    private fun maybePostRoomReaction(room: Room) {
+        val ui = _uiState.value
+        if (ui.isBurgQuestSession || ui.cinematic != null || ui.activeDialogue != null ||
+            activeDialogueSession != null || !ui.statusMessage.isNullOrBlank() || isRoomDark(room)
+        ) return
+        val session = sessionStore.state.value
+        val reaction = com.example.starborn.domain.narrative.RoomReactions.pickForEntry(room.id, session) ?: return
+        sessionStore.setRoomState(room.id, com.example.starborn.domain.narrative.RoomReactions.stateKey(reaction.id), true)
+        postStatus(reaction.line)
     }
 
     fun onScriptedRoomRevealed(transitionId: Long) {

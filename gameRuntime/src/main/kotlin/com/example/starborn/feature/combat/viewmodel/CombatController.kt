@@ -573,10 +573,12 @@ class CombatController(
             } else {
                 baseSeeded
             }
-            _state.value = if (seeded != null && tutorialTracker.isCombatTutorialEligible(encounterEnemyIdList, sessionSnapshot, currentRoomId)) {
-                tutorialTracker.seedCombatTutorial(seeded, enemyIdList, currentRoomId)
+            val seededWithIntel = seeded?.let { com.example.starborn.domain.combat.ExplorationBossIntel.apply(it, sessionSnapshot.completedMilestones) }
+            val finalSeeded = seededWithIntel?.state ?: seeded
+            _state.value = if (finalSeeded != null && tutorialTracker.isCombatTutorialEligible(encounterEnemyIdList, sessionSnapshot, currentRoomId)) {
+                tutorialTracker.seedCombatTutorial(finalSeeded, enemyIdList, currentRoomId)
             } else {
-                seeded
+                finalSeeded
             }
             telemetry.record(
                 "combat_started",
@@ -588,6 +590,23 @@ class CombatController(
             )
             startAtbTicker()
             when {
+                seededWithIntel != null -> {
+                    val accent = when (seededWithIntel.accentKey) {
+                        "ORION" -> CombatBannerAccent.ORION
+                        "GHOST" -> CombatBannerAccent.GHOST
+                        "ZEKE" -> CombatBannerAccent.ZEKE
+                        "SOURCE" -> CombatBannerAccent.SOURCE
+                        else -> CombatBannerAccent.NOVA
+                    }
+                    _combatBanner.value = CombatBannerMessage(
+                        id = UUID.randomUUID().toString(),
+                        primary = seededWithIntel.bannerPrimary,
+                        secondary = seededWithIntel.bannerSecondary,
+                        accent = accent,
+                        icon = CombatBannerIcon.STATUS,
+                        importance = CombatBannerImportance.IMPORTANT
+                    )
+                }
                 encounterIsAmbush -> {
                     _combatBanner.value = CombatBannerMessage(
                         id = UUID.randomUUID().toString(),
