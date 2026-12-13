@@ -66,8 +66,8 @@ class IntroCinematicAssetIntegrityTest {
         assertEquals(null, stillness.audioCue)
         assertTrue(stillness.imagePath.orEmpty().contains("stasis_stillness"))
         assertEquals(2.0, lock.durationSeconds ?: 0.0, 0.0)
-        assertEquals(3.0, stillness.durationSeconds ?: 0.0, 0.0)
-        assertEquals("stasis_corridor_shadow", stillness.vfx)
+        assertEquals(2.5, stillness.durationSeconds ?: 0.0, 0.0)
+        assertEquals("none", stillness.vfx)
 
         val beastStrikeStep = steps.single { it.imagePath?.contains("beast_strike") == true }
         assertEquals("none", beastStrikeStep.captionStyle)

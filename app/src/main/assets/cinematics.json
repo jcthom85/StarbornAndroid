@@ -864,12 +864,12 @@
         "text": "",
         "caption_style": "none",
         "advance_mode": "auto",
-        "vfx": "stasis_corridor_shadow",
+        "vfx": "none",
         "image": "images/cinematics/intro_v4_07_stasis_stillness.png",
-        "camera_start_scale": 1.02,
-        "camera_end_scale": 1.02,
+        "camera_start_scale": 1.045,
+        "camera_end_scale": 1.015,
         "transition": "fade",
-        "duration_seconds": 3.0,
+        "duration_seconds": 2.5,
         "music_gain": 0.55
       },
       {
