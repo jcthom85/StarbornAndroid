@@ -361,7 +361,7 @@
   {
     "id": "jed_w1_mq01_repair_done_1",
     "speaker": "Jed",
-    "text": "Cold loop holds. Now ground the liner to the floor bus. And leave that governor where it belongs.",
+    "text": "Cold loop holds. Here—give me your Flux Liner’s copper strap. Clamped to the floor bus, ground light’s green. Now leave that governor where it belongs.",
     "condition": "quest_active:w1_mq01,milestone:ms_w1_mq01_cryo_repaired,quest_task_not_done:w1_mq01:test_cutter",
     "next": "jed_w1_mq01_repair_done_2"
   },
@@ -388,7 +388,7 @@
   {
     "id": "jed_w1_mq01_repair_done_5",
     "speaker": "Jed",
-    "text": "I'd rather have you there to argue with. Patch the liner first. If you're bypassing the governor, confirm it yourself. I won't make that choice for you.",
+    "text": "I'd rather have you there to argue with. If you're pushing the governor past spec on the cutter test, confirm it at the rig—and watch that breaker.",
     "trigger": "set_milestone:ms_w1_mq01_test_briefed"
   },
   {
@@ -6799,7 +6799,7 @@
       {
         "id": "push_past_limit",
         "text": "Let Nova push past the limit",
-        "trigger": "player_action:w1_mq01_confirm_governor"
+        "trigger": "player_action:w1_mq01_confirm_governor,player_action:w1_mq01_cutter_surge"
       },
       {
         "id": "leave",

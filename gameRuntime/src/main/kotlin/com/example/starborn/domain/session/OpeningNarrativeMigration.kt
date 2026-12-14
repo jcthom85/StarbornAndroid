@@ -87,8 +87,13 @@ fun GameSessionState.migrateOpeningNarrativeState(): GameSessionState {
         roomState("pit_L1_landing", "ready_for_shift")
     }
 
+    if ("confirm_governor_bypass" in migratedTasks) {
+        backfillMilestone("ms_w1_mq01_governor_confirmed")
+    }
+
     if ("w1_mq01" in completedQuests) {
         backfillMilestone("ms_w1_mq01_cryo_repaired")
+        backfillMilestone("ms_w1_mq01_governor_confirmed")
         backfillMilestone("ms_w1_mq01_cutter_surge")
         backfillMilestone("ms_w1_mq01_complete")
         task("w1_mq01", "patch_flux_liner")

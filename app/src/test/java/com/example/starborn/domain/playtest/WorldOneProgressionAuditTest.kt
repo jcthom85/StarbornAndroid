@@ -63,6 +63,8 @@ class WorldOneProgressionAuditTest {
         val store = GameSessionStore().apply {
             setRoom("workshop_floor")
             startQuest("w1_mq01")
+            setMilestone("ms_w1_mq01_cryo_repaired")
+            setMilestone("ms_w1_mq01_governor_confirmed")
             listOf("use_tinkering_table", "patch_flux_liner", "confirm_governor_bypass").forEach {
                 setQuestTaskCompleted("w1_mq01", it, true)
             }

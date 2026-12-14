@@ -74,10 +74,10 @@ Start: Scrap Yard (`workshop_yard`).
 2. Defeat the **Faulted Loader**. Use an available Shock action when possible; read the current action description rather than relying on an old guide's damage numbers. Heal before a lethal hit, not after one. Clear the victory and tutorial prompts.
 3. Go **north** to Jed's Shutter (`workshop_floor`). Talk to **Jed** if his workshop briefing is available, and finish the conversation.
 4. Open **Menu > Tinkering**. Select **Functional Cryo-Inductor**. The authored repair needs **1 damaged Cryo-Inductor + 1 scrap metal**. Select/insert the damaged base and scrap as requested by the interface, then craft once. Check that the functional device appears and Cryo Vent unlocks.
-5. Close Tinkering and finish Jed’s repair follow-up if it opens. Inspect **Flux Liner** to patch the suit link and clamp the ground strip.
-6. Inspect **mining cutter** to confirm the governor bypass. These actions appear after the inductor repair.
-7. Inspect **live cutter test** only after the repair, liner patch, and governor confirmation. Watch the surge and let its callback finish. Talk to Jed afterward if prompted; his directions identify Transit Checkpoint and Zeke's Booth.
-8. Open Journal. **Wake Up Call must be complete** and **Shift Clearance must be active**. If not, check the three preparation actions and finish any open cinematic/dialogue.
+5. Close Tinkering and finish Jed’s repair follow-up—Jed clamps the **Flux Liner**'s copper ground strap to the floor bus during this exchange.
+6. Use **live cutter test** (or **mining cutter**) to open the governor prompt, optionally read **Run a factory sweep**, then select **Let Nova push past the limit** to start the live sweep immediately.
+7. When the arc strikes the floor conduit, use **Cut bench power**, watch the surge callback finish, and talk to Jed afterward as prompted; his directions identify Transit Checkpoint and Zeke's Booth.
+8. Open Journal. **Wake Up Call must be complete** and **Shift Clearance must be active**.
 9. Sweep the workshop before leaving: go **north** to Jed's Office (`workshop_office`), inspect **diagnostic bench drawer**, then return **south**.
 10. Go **west** to Parts Loft (`workshop_loft`). Loot **mod bench**; inspect **parts** and **shipwright's slide rule**. Return **east**.
 11. Go **east** to Tool Shed (`workshop_shed`). Loot **toolbox**. Go **south** to Flooded Basement (`workshop_basement`), turn on **workbench power switch**, then loot **components chest**. Return **north**.
@@ -356,9 +356,9 @@ Use this section to finish every side inspection, cache, and lore interaction. C
 #### Jed's Shutter (`workshop_floor`)
 
 - **Exits:** South to Scrap Yard (`workshop_yard`); North to Jed's Office (`workshop_office`); East to Tool Shed (`workshop_shed`); West to Parts Loft (`workshop_loft`).
-- **mining cutter**: Inspect/select this action. Appears after: `ms_w1_mq01_cryo_repaired`. In-room feedback: The factory governor blocks the sweep Nova needs for quota. The bypass lead is exposed and waiting for her confirmation.
-- **Flux Liner**: Inspect/select this action. Appears after: `ms_w1_mq01_cryo_repaired`. Patches the existing starter liner and completes its preparation task; no additional liner is granted. In-room feedback: Patch the suit link and clamp the sacrificial strip to the floor ground.
-- **live cutter test**: Inspect/select this action. Appears after: `ms_w1_mq01_cryo_repaired`. Hides after room state: `cutter_surge_complete`. Authored outcomes (when event gates are met): 2 x Ration Pack; 1 x Medkit I; 50 XP; Complete w1_mq01; Start w1_mq02; Open Jed dialogue. In-room feedback: Ground the Flux Liner and confirm the mining cutter bypass before firing a live test sweep.
+- **mining cutter**: Inspect/select this action. Appears after: `ms_w1_mq01_cryo_repaired`. Opens the governor bypass choice and immediately runs the cutter sweep upon confirmation.
+- **Flux Liner**: Inspect/select this action. Appears after: `ms_w1_mq01_cryo_repaired`. Grounded automatically by Jed when the Cryo-Inductor repair completes.
+- **live cutter test**: Inspect/select this action. Appears after: `ms_w1_mq01_cryo_repaired`. Opens the governor choice (if not yet confirmed) and launches the sweep; then **Cut bench power** completes `w1_mq01` (`2 x Ration Pack`, `1 x Medkit`, `50 XP`, `80 Credits`, starts `w1_mq02`, opens Jed dialogue).
 
 #### Jed's Office (`workshop_office`)
 
@@ -866,9 +866,9 @@ These are the current authored objective strings. Compare with the route above i
 - [ ] Read the loader diagnostic strip or disable the loader. (`inspect_loader_relay`)
 - [ ] Clear the faulted loader blocking the workshop. (`clear_faulted_loader`)
 - [ ] Tinker the Functional Cryo-Inductor from the menu. (`use_tinkering_table`)
-- [ ] Patch the Flux Liner and clamp its sacrificial ground strip. (`patch_flux_liner`)
-- [ ] Deliberately confirm the cutter governor bypass. (`confirm_governor_bypass`)
-- [ ] Run the live cutter test and wait for the fault log. (`test_cutter`)
+- [ ] Ground the Flux Liner's copper strap to the workshop floor bus (automatic after inductor repair). (`patch_flux_liner`)
+- [ ] Set the governor and start the live cutter test at the bench. (`confirm_governor_bypass`)
+- [ ] Cut bench power when the surge hits. (`test_cutter`)
 
 ### Shift Clearance (`w1_mq02`)
 
@@ -996,7 +996,7 @@ These are the current authored objective strings. Compare with the route above i
 
 - **Cannot leave the Pit:** turn on the bunk light, inspect the door controls, finish Jed's bunk conversation, and return to Pit Landing for the map exit.
 - **Scrapper or Doc has no quest:** finish Wake Up Call first.
-- **Workshop live test refuses:** craft the inductor, patch Flux Liner, confirm mining cutter, then use live cutter test. Let the cinematic finish.
+- **Workshop live test refuses:** craft the Functional Cryo-Inductor, tap **live cutter test** (or **mining cutter**) to confirm pushing past the governor limit, then tap **Cut bench power** after the sweep cinematic finishes.
 - **Checkpoint rejects me:** talk to Hank, then choose Grid Instability with Zeke and finish the conversation.
 - **Boggs will not authorize me:** complete the registered Security Post shield drill, then return to Boggs and finish the assignment conversation.
 - **Cannot return to the map:** walk to the node's designated entrance listed in section 12.

@@ -1306,8 +1306,14 @@
   {
     "id": "ms_w1_mq01_test_briefed",
     "name": "Test Briefed",
-    "description": "Jed required a grounded liner and deliberate governor confirmation before the live test.",
+    "description": "Jed grounded the Flux Liner and left the governor bypass decision to Nova.",
     "toast": "Test conditions recorded."
+  },
+  {
+    "id": "ms_w1_mq01_governor_confirmed",
+    "name": "Governor Bypassed",
+    "description": "Nova pushed the mining cutter governor past the factory stop to 87 kHz.",
+    "toast": "Governor bypass set to 87 kHz."
   },
   {
     "id": "ms_w1_mq01_cutter_surge",

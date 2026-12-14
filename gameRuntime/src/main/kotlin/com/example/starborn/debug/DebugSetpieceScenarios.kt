@@ -382,7 +382,8 @@ object DebugSetpieceScenarios {
                 completedMilestones = setOf(
                     "ms_w1_mq01_bunk_light_on", "ms_w1_mq01_fault_visible", "ms_w1_mq01_jed_talked",
                     "ms_w1_manual_starter_equipment", "ms_w1_mq01_loader_inspected", "ms_w1_mq01_loader_cleared",
-                    "ms_w1_mq01_workshop_briefed", "ms_w1_mq01_cryo_repaired", "ms_w1_mq01_test_briefed"
+                    "ms_w1_mq01_workshop_briefed", "ms_w1_mq01_cryo_repaired", "ms_w1_mq01_test_briefed",
+                    "ms_w1_mq01_governor_confirmed"
                 ),
                 roomStates = mapOf(
                     "workshop_yard" to mapOf("loader_cleared" to true, "encounter_cleared:faulted_loader" to true),

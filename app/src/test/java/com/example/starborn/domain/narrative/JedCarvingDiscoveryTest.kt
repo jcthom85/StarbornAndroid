@@ -25,6 +25,13 @@ class JedCarvingDiscoveryTest {
         val narration = nettingEvent.actions.single { it.type == "narrate" }.message.orEmpty()
         assertTrue("W1 netting narration should establish the uneven notch detail", narration.contains("uneven notch"))
 
+        val novaBunk = rooms.single { it.id == "pit_nova_bunk" }
+        for (state in listOf(mapOf("light_on" to true), mapOf("light_on" to true, "conduit_isolated" to true))) {
+            val litProse = resolveRoomDescription(novaBunk, state, emptySet(), false).orEmpty()
+            assertTrue("Lit bunk state $state must keep cargo netting inline link", litProse.contains("cargo netting"))
+            assertTrue("Lit bunk state $state must visibly hook Jed's metal bird", litProse.contains("metal bird"))
+        }
+
         val workbench = rooms.single { it.id == "source_echo_workbench" }
         // Missed / old save fallback stays complete and standalone
         assertFalse(workbench.description.contains("uneven notch"))

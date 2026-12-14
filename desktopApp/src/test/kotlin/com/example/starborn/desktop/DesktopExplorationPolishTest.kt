@@ -159,12 +159,12 @@ class DesktopExplorationPolishTest {
             // Click Controls opens controls dialog
             compose.onNodeWithTag("key-legend-H").performClick()
             compose.waitForIdle()
-            compose.onNodeWithText("Keyboard and mouse - Change exploration keys in Settings > Controls").assertIsDisplayed()
+            compose.onNodeWithText("Keyboard and mouse - Customize Exploration, Combat, and Arcade keys in Settings > Controls").assertIsDisplayed()
 
             // Close dialog via Close button
             compose.onNodeWithText("Close").performClick()
             compose.waitForIdle()
-            compose.onNodeWithText("Keyboard and mouse - Change exploration keys in Settings > Controls").assertDoesNotExist()
+            compose.onNodeWithText("Keyboard and mouse - Customize Exploration, Combat, and Arcade keys in Settings > Controls").assertDoesNotExist()
 
             // Click Quick Save triggers quicksave
             compose.onNodeWithTag("key-legend-F5").performClick()

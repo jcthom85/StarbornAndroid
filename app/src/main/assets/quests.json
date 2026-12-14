@@ -62,15 +62,15 @@
           },
           {
             "id": "patch_flux_liner",
-            "text": "Patch the Flux Liner and clamp its sacrificial ground strip."
+            "text": "Ground the Flux Liner's copper strap to the workshop floor bus."
           },
           {
             "id": "confirm_governor_bypass",
-            "text": "Set the governor on the mining cutter."
+            "text": "Set the governor and start the live cutter test at the bench."
           },
           {
             "id": "test_cutter",
-            "text": "Run the live test at the bench. Keep the cutoff within reach."
+            "text": "Cut bench power when the surge hits."
           }
         ]
       }

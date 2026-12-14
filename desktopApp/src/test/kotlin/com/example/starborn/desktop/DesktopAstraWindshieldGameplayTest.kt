@@ -71,7 +71,7 @@ class DesktopAstraWindshieldGameplayTest {
             compose.runOnIdle { runtime.dismissNarration(); runtime.dismissPrompt(runtime.uiState.value.prompt?.id) }
             compose.runOnIdle { runtime.travel("east") }
             awaitRoom("astra_common_room")
-            awaitArt("common_room_privacy.webp")
+            awaitArt("common_room.webp")
             capture("01-common-room")
             compose.runOnIdle { runtime.travel("north") }
             awaitRoom("astra_bridge")

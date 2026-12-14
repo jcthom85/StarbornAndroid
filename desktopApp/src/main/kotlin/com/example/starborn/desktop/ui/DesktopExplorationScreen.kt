@@ -336,6 +336,11 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
             val density = androidx.compose.ui.platform.LocalDensity.current
             val geometry = EnvironmentalGeometry(with(density) { maxWidth.toPx() }, with(density) { maxHeight.toPx() },
                 layout.center.left,layout.center.top,layout.center.width,layout.center.height)
+            // Keep HUD flank geometry stable across 16:9 desktop room plates and 9:16 portrait plates.
+            val hudLayout = portraitBackdropLayout(
+                androidx.compose.ui.geometry.Size(geometry.width, geometry.height),
+                androidx.compose.ui.geometry.Size(1088f, 1920f)
+            )
             val progress=backdropProgress.coerceIn(0f,1f)
             val moving=ui.roomTransition?.fromBackgroundImage!=null && progress<1f
             val moveSignX = when (ui.roomTransition?.direction?.lowercase()) { "east" -> 1f; "west" -> -1f; else -> 0f }
@@ -359,11 +364,11 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
             DesktopEnvironmentalEffects(services, room, incomingGeometry, ui.roomState, ui.completedMilestones,
                 dark = isDark, paused = !foreground || sceneBlocked, opacity = if (moving) progress else 1f,
                 transition = moving, sceneMemory = environmentMemory)
-            if (!isDark) DesktopExplorationEnemyStage(services, ui, layout, blocked)
+            if (!isDark) DesktopExplorationEnemyStage(services, ui, hudLayout, blocked)
             if (roomSetpiece == null) DesktopExplorationPanels(
                 services = services,
                 ui = ui,
-                layout = layout,
+                layout = hudLayout,
                 description = description,
                 plan = inlinePlan,
                 isDark = isDark,

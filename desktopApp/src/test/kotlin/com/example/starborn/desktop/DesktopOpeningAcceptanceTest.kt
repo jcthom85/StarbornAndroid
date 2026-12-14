@@ -21,8 +21,9 @@ class DesktopOpeningAcceptanceTest {
         val services = DesktopAppServices(directory, RecordingAudioDriver())
         try {
             assertTrue(services.startNewGame())
-            assertTrue(services.sessionStore.state.value.inventory.isEmpty())
-            assertFalse(services.sessionStore.state.value.equippedWeapons.containsKey("nova"))
+            assertEquals(mapOf("mining_pistol" to 1, "nova_flux_liner" to 1), services.sessionStore.state.value.inventory)
+            assertEquals("mining_pistol", services.sessionStore.state.value.equippedWeapons["nova"])
+            assertEquals("nova_flux_liner", services.sessionStore.state.value.equippedArmors["nova"])
             // This is an interaction test, not real-time prologue playback. Prevent the software
             // renderer from auto-advancing the full illustrated sequence before setContent returns.
             compose.mainClock.autoAdvance = false
@@ -33,8 +34,8 @@ class DesktopOpeningAcceptanceTest {
             compose.onNodeWithContentDescription("bunk light", useUnmergedTree = true).performClick()
             compose.waitUntil(5_000) { services.sessionStore.state.value.roomStates["pit_nova_bunk"]?.get("light_on") == true }
             clearPresentations(services)
-            // Optional hidden inspection is not required for the authored opening route.
-            compose.onNodeWithContentDescription("cargo netting", useUnmergedTree = true).assertDoesNotExist()
+            // Optional cargo-netting keepsake inspection is visible once lit, yet not required to exit.
+            assertTrue(compose.onAllNodesWithContentDescription("cargo netting", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
             compose.onAllNodesWithContentDescription("door control panel", useUnmergedTree = true)[0].performClick()
             compose.waitUntil(5_000) { services.sessionStore.state.value.roomStates["pit_nova_bunk"]?.get("conduit_isolated") == true }
             clearPresentations(services)

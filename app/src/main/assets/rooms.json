@@ -554,13 +554,13 @@
           "light_on": true,
           "conduit_isolated": true
         },
-        "description": "The bunk light flickers over cargo netting and a rusty locker. The door stands open to the west. The closed maintenance ticket remains where Dominion left it."
+        "description": "The bunk light flickers over cargo netting—where Jed’s carved metal bird catches the glare—and a rusty locker. The door stands open to the west. The closed maintenance ticket remains where Dominion left it."
       },
       {
         "requires_state": {
           "light_on": true
         },
-        "description": "The bunk light buzzes above cargo netting and a rusty locker. The door control panel spits sparks. Beneath it, a maintenance ticket reads CLOSED: WITHIN QUOTA."
+        "description": "The bunk light buzzes above cargo netting—where Jed’s carved metal bird catches the glare—and a rusty locker. The door control panel spits sparks. Beneath it, a maintenance ticket reads CLOSED: WITHIN QUOTA."
       }
     ],
     "npcs": [],
@@ -1039,16 +1039,15 @@
       },
       {
         "requires_events": [
-          "w1_mq01_patch_flux_liner",
           "w1_mq01_confirm_governor"
         ],
-        "description": "The repaired Cryo-Inductor holds at 68%. Jed checks the Flux Liner’s ground strap. The mining cutter is set for the bypass sweep. [action:live cutter test|Run the live cutter test]."
+        "description": "The repaired Cryo-Inductor holds at 68% and the Flux Liner’s ground strap is clamped tight. The mining cutter is set for the bypass sweep. [action:live cutter test|Run the live cutter test]."
       },
       {
         "requires_state": {
           "cryo_inductor_installed": true
         },
-        "description": "The rebuilt Cryo-Inductor holds at a steady 68%. Ground the Flux Liner and confirm the mining cutter bypass before the live cutter test."
+        "description": "The rebuilt Cryo-Inductor holds at 68%, and Jed has clamped the Flux Liner’s copper strap to the floor bus. Run the [action:live cutter test|live cutter test] at the [action:mining cutter|mining cutter] rig."
       }
     ],
     "npcs": [],
@@ -1086,8 +1085,8 @@
         "action_event": "w1_mq01_cutter_governor_choice",
         "hide_when_milestone": "ms_w1_mq01_cutter_under_load",
         "show_when_milestone": "ms_w1_mq01_cryo_repaired",
-        "condition_unmet_message": "Ground the Flux Liner to the floor bus before adjusting the mining cutter governor.",
-        "unavailable_message": "Ground the Flux Liner to the floor bus before adjusting the mining cutter governor.",
+        "condition_unmet_message": "Repair the Cryo-Inductor first before setting the mining cutter governor.",
+        "unavailable_message": "Repair the Cryo-Inductor first before setting the mining cutter governor.",
         "inspect_after_completion": true,
         "completed_inspection_message": "The governor bypass is confirmed."
       },
@@ -1097,8 +1096,8 @@
         "action_event": "w1_mq01_patch_flux_liner",
         "hide_when_milestone": "ms_w1_mq01_cutter_under_load",
         "show_when_milestone": "ms_w1_mq01_cryo_repaired",
-        "condition_unmet_message": "Repair the Cryo-Inductor first, then ground the Flux Liner.",
-        "unavailable_message": "Repair the Cryo-Inductor first, then ground the Flux Liner.",
+        "condition_unmet_message": "The suit’s sacrificial copper strap is clamped tight to the floor ground lug.",
+        "unavailable_message": "The suit’s sacrificial copper strap is clamped tight to the floor ground lug.",
         "inspect_after_completion": true,
         "completed_inspection_message": "The suit’s copper strap is clamped to the ground lug."
       },
@@ -1108,8 +1107,8 @@
         "action_event": "w1_mq01_cutter_surge",
         "show_when_milestone": "ms_w1_mq01_cryo_repaired",
         "hide_when_state": "cutter_surge_complete",
-        "condition_unmet_message": "Repair the Cryo-Inductor, ground the Flux Liner and confirm the mining cutter bypass before testing.",
-        "unavailable_message": "Repair the Cryo-Inductor, ground the Flux Liner and confirm the mining cutter bypass before testing.",
+        "condition_unmet_message": "Repair the Cryo-Inductor before running the live cutter test.",
+        "unavailable_message": "Repair the Cryo-Inductor before running the live cutter test.",
         "hide_when_milestone": "ms_w1_mq01_cutter_under_load"
       },
       {

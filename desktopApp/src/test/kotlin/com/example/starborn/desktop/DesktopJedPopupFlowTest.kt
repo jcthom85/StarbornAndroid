@@ -117,11 +117,12 @@ class DesktopJedPopupFlowTest {
                 }
                 compose.waitForIdle()
             }
-            action("w1_mq01_patch_flux_liner"); notices()
-            action("w1_mq01_confirm_governor"); notices()
+            action("w1_mq01_cutter_surge")
+            compose.waitUntil(5000) { runtime.uiState.value.activeDialogue?.line?.id == "w1_workshop_governor_choice" }
             // Hold the illustrated scene on screen while checking foreground ownership.
             compose.mainClock.autoAdvance = false
-            action("w1_mq01_cutter_surge")
+            compose.runOnIdle { runtime.onDialogueChoiceSelected("push_past_limit") }
+            compose.mainClock.advanceTimeByFrame()
             compose.waitUntil(5000) { runtime.uiState.value.cinematic?.sceneId == "scene_cutter_sweep" }
             assertFalse("ms_w1_mq01_cutter_under_load" in s.sessionStore.state.value.completedMilestones)
             compose.mainClock.advanceTimeByFrame()

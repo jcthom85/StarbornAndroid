@@ -59,6 +59,7 @@ class FoundryProgressionAuditTest {
         val store = GameSessionStore().apply {
             restore(GameSessionState(playerId = "nova", roomId = "workshop_floor", partyMembers = listOf("nova"),
                 activeQuests = setOf("w1_mq01"), inventory = mapOf("functional_cryo_inductor" to 1),
+                completedMilestones = setOf("ms_w1_mq01_cryo_repaired", "ms_w1_mq01_governor_confirmed"),
                 questTasksCompleted = mapOf("w1_mq01" to setOf("use_tinkering_table", "patch_flux_liner", "confirm_governor_bypass"))))
         }
         val awarder = ExplorationXpAwarder(store, LevelingManager(requireNotNull(assets.loadLevelingData())), requireNotNull(assets.loadProgressionData()))
