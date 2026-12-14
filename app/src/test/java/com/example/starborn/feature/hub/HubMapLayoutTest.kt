@@ -50,4 +50,78 @@ class HubMapLayoutTest {
         }
     }
 
+    @Test fun `nodeMatchesQuest ignores generic id words like source and node`() {
+        val w6Nodes = assets.loadHubNodes()
+            .filter { it.hubId == "hub_11_event_horizon" }
+            .map {
+                com.example.starborn.feature.hub.viewmodel.HubNodeUi(
+                    id = it.id,
+                    title = it.title,
+                    entryRoom = it.entryRoom,
+                    centerX = it.position.centerX,
+                    centerY = it.position.centerY,
+                    sizeHint = it.size.first().toFloat(),
+                    discovered = true
+                )
+            }
+        val quest = com.example.starborn.feature.hub.viewmodel.HubQuestUi(
+            id = "w6_mq26",
+            title = "Find Zeke in the Source",
+            objective = "Locate Zeke's Nightmare inside the fractured Source.",
+            stageTitle = "Event Horizon"
+        )
+        val matched = w6Nodes.filter {
+            com.example.starborn.feature.hub.presentation.nodeMatchesQuest(it, quest)
+        }.map { it.id }
+        assertEquals(listOf("source_zeke_nightmare_node"), matched)
+    }
+
+    @Test fun `solveHubLabelLayout avoids label collisions on crowded portrait hubs`() {
+        val viewW = 412f
+        val viewH = 620f
+        val tf = HubMapTransform.fit(viewW, viewH, 1088f / 1920f)
+        val viewport = com.example.starborn.feature.hub.presentation.HubLabelRect(6f, 4f, viewW - 6f, viewH - 4f)
+        val image = com.example.starborn.feature.hub.presentation.HubLabelRect(
+            tf.offsetX.coerceAtLeast(0f), 0f, (tf.offsetX + tf.width).coerceAtMost(viewW), viewH
+        )
+        listOf("hub_1_homestead", "hub_8_assembly_line", "hub_11_event_horizon").forEach { hubId ->
+            val layout = HubMapLayouts.all.getValue(hubId)
+            val entries = layout.sites.entries.map { it.key to it.value } +
+                listOfNotNull(layout.astraDock?.let { "astra_access" to it })
+            val inputs = entries.map { (id, site) ->
+                val ax = tf.x(site.x)
+                val ay = tf.y(site.y)
+                val artSize = minOf(tf.width * site.artworkWidth, viewW * 0.34f)
+                val art = if (artSize > 0f) {
+                    val left = (ax - artSize * 0.5f).coerceIn(0f, (viewW - artSize).coerceAtLeast(0f))
+                    val top = (ay - artSize * 0.94f).coerceIn(0f, (viewH - artSize).coerceAtLeast(0f))
+                    com.example.starborn.feature.hub.presentation.HubLabelRect(
+                        left + artSize * 0.14f, top + artSize * 0.10f,
+                        left + artSize * 0.86f, top + artSize * 0.94f
+                    )
+                } else null
+                com.example.starborn.feature.hub.presentation.HubLabelInput(
+                    id = id,
+                    anchor = com.example.starborn.feature.hub.presentation.HubLabelPoint(ax, ay),
+                    artwork = art,
+                    size = com.example.starborn.feature.hub.presentation.HubLabelSize(96f, 26f)
+                )
+            }
+            val placements = com.example.starborn.feature.hub.presentation.solveHubLabelLayout(
+                nodes = inputs, image = image, viewport = viewport, gap = 4f, minimumTarget = 36f
+            )
+            assertEquals(inputs.size, placements.size)
+            val rects = placements.values.map { it.bounds }
+            for (i in rects.indices) {
+                assertTrue("Inside viewport ($hubId)", rects[i].left >= viewport.left - 0.1f && rects[i].right <= viewport.right + 0.1f)
+                assertTrue("Inside viewport Y ($hubId)", rects[i].top >= viewport.top - 0.1f && rects[i].bottom <= viewport.bottom + 0.1f)
+                for (j in i + 1 until rects.size) {
+                    val ox = (minOf(rects[i].right, rects[j].right) - maxOf(rects[i].left, rects[j].left)).coerceAtLeast(0f)
+                    val oy = (minOf(rects[i].bottom, rects[j].bottom) - maxOf(rects[i].top, rects[j].top)).coerceAtLeast(0f)
+                    assertEquals("Labels must not overlap in $hubId", 0f, ox * oy, 0.01f)
+                }
+            }
+        }
+    }
+
 }

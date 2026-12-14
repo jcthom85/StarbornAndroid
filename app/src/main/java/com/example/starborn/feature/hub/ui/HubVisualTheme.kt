@@ -34,13 +34,13 @@ internal fun hubVisualTheme(hubId: String?, worldId: String?): HubVisualTheme =
         )
         worldId == "world_1" || hubId in setOf("hub_1_homestead", "hub_2_logistics") -> HubVisualTheme(
             worldLabel = "MINING COLONY",
-            accent = Color(0xFF7BE4FF),
-            secondaryAccent = Color(0xFFFFC857),
-            border = Color(0xFF5CCBE8),
-            panelColor = Color(0xFF07111A),
-            backdropColor = Color(0xFF060E15),
-            motePrimary = Color(0xFF8AE6FF),
-            moteSecondary = Color(0xFFFFD07B)
+            accent = Color(0xFFFFB866),
+            secondaryAccent = Color(0xFF7BE4FF),
+            border = Color(0xFFE6994E),
+            panelColor = Color(0xFF130D09),
+            backdropColor = Color(0xFF0E0906),
+            motePrimary = Color(0xFFFFC175),
+            moteSecondary = Color(0xFF8BE7FF)
         )
         worldId == "world_2" || hubId in setOf("hub_3_sector9", "hub_4_facility") -> HubVisualTheme(
             worldLabel = "SECTOR 9",

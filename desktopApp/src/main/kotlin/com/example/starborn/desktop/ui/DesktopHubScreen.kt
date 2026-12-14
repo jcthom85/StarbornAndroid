@@ -240,7 +240,19 @@ private fun HubMenuButton(accent: Color, onClick: () -> Unit) {
 
 @Composable
 internal fun HubDestinationCard(node: HubNodeUi, accent: Color, compact: Boolean = false, modifier: Modifier=Modifier, onEnter: () -> Unit) {
-    val status = when { !node.canEnter -> "Locked"; node.completed -> "Completed"; node.visited -> "Visited"; else -> "Available" }
+    val baseStatus = when {
+        !node.canEnter -> "Locked"
+        node.id == "astra_access" -> "Docked"
+        node.completed -> "Completed"
+        node.visited -> "Visited"
+        else -> "Available"
+    }
+    val status = if (node.isCurrentLocation) "$baseStatus · You are here" else baseStatus
+    val ctaLabel = when {
+        node.id == "astra_access" && node.canEnter -> "Board The Astra"
+        node.id == "astra_disembark" && node.canEnter -> "Disembark"
+        else -> "Enter"
+    }
     val description = if (!node.canEnter) node.lockReason ?: node.lockedPreview ?: node.description else node.description
     HubCard(accent, modifier.testTag("hub-destination")) {
         if (compact) {
@@ -249,7 +261,7 @@ internal fun HubDestinationCard(node: HubNodeUi, accent: Color, compact: Boolean
                     Text(node.title, color = accent, style = MaterialTheme.typography.titleMedium)
                     Text(status, color = if (!node.canEnter) Color(0xFFFFB394) else Color(0xFF9BDEC0), style = MaterialTheme.typography.labelSmall)
                 }
-                DesktopHubControl("Enter",Icons.Rounded.ArrowForward,onEnter,Modifier.width(112.dp),node.canEnter,primary=true,accent=accent)
+                DesktopHubControl(ctaLabel,Icons.Rounded.ArrowForward,onEnter,Modifier.widthIn(min = 112.dp),node.canEnter,primary=true,accent=accent)
             }
         } else {
             Text(node.title, color = accent, style = MaterialTheme.typography.headlineSmall)
@@ -257,7 +269,7 @@ internal fun HubDestinationCard(node: HubNodeUi, accent: Color, compact: Boolean
         }
         description?.takeIf { it.isNotBlank() }?.let { Text(it, color = Color.White,
             style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge) }
-        if (!compact) DesktopHubControl("Enter",Icons.Rounded.ArrowForward,onEnter,Modifier.fillMaxWidth(),node.canEnter,primary=true,accent=accent)
+        if (!compact) DesktopHubControl(ctaLabel,Icons.Rounded.ArrowForward,onEnter,Modifier.fillMaxWidth(),node.canEnter,primary=true,accent=accent)
     }
 }
 

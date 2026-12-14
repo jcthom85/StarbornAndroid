@@ -7,12 +7,16 @@ import com.example.starborn.ui.background.rememberCachedAssetPainterOrNull
 
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -37,6 +41,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -51,8 +56,11 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.zIndex
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -228,6 +236,8 @@ internal fun HubScreenContent(
         }
     }
 
+    val reducedMotion = settings.disableScreenshake || settings.disableFlashes
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -264,45 +274,44 @@ internal fun HubScreenContent(
                 )
             }
     ) {
+        // Subtle ambient cover echo only fills outer edges on wide/tablet/tall screens; the primary map draws crisp on top.
         Image(
             painter = backgroundPainter,
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Crop,
+            alpha = 0.24f
         )
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            visualTheme.backdropColor.copy(alpha = 0.72f),
-                            visualTheme.backdropColor.copy(alpha = 0.56f),
-                            visualTheme.backdropColor.copy(alpha = 0.78f)
-                        )
-                    )
-                )
-        )
-        HubAtmosphereCanvas(
-            primaryColor = visualTheme.motePrimary,
-            secondaryColor = visualTheme.moteSecondary,
-            modifier = Modifier.fillMaxSize()
+                .background(visualTheme.backdropColor.copy(alpha = 0.54f))
         )
 
-        // Header, map and destination controls occupy separate layout space.
+        // Full-bleed edge-to-edge layout: top bar & bottom dock float cleanly over scrims while preserving non-overlapping node bounds.
         Column(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .zIndex(10f)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                visualTheme.backdropColor.copy(alpha = 0.90f),
+                                visualTheme.backdropColor.copy(alpha = 0.56f),
+                                Color.Transparent
+                            )
+                        )
+                    )
                     .testTag("hub-header")
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (triggerReturnToRoom != null) {
                         HubBackButton(
@@ -313,29 +322,32 @@ internal fun HubScreenContent(
                     }
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                        verticalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
                         Text(
                             text = visualTheme.worldLabel,
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.8.sp
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.0.sp,
+                                shadow = Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 1.5f), 4f)
                             ),
-                            color = visualTheme.accent.copy(alpha = 0.90f),
+                            color = visualTheme.accent,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = uiState.hub?.title ?: "Region",
                             color = Color.White,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 2,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                shadow = Shadow(Color.Black.copy(alpha = 0.90f), Offset(0f, 2f), 6f)
+                            ),
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         HubQuickSaveButton(
@@ -349,55 +361,19 @@ internal fun HubScreenContent(
                     }
                 }
                 HubHeader(
-                    subtitle = uiState.hub?.description.orEmpty(),
                     trackedQuest = uiState.trackedQuest,
                     statusMessage = saveFeedback ?: uiState.statusMessage,
                     visualTheme = visualTheme,
                     onQuestClick = { uiState.trackedQuest?.let { openMenu(MenuTab.JOURNAL, it.id) } },
                     modifier = Modifier.fillMaxWidth()
                 )
-                val astraAccess = uiState.nodes.firstOrNull { it.id == "astra_access" }
-                if (astraAccess != null && HubMapLayouts.all[uiState.hub?.id]?.astraDock == null) {
-                    Surface(
-                        onClick = { onEnterSelectedNode(astraAccess) },
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xE60B1520),
-                        border = BorderStroke(1.dp, visualTheme.accent.copy(alpha = 0.48f)),
-                        modifier = Modifier
-                            .align(Alignment.End)
-                            .heightIn(min = 44.dp)
-                            .semantics { contentDescription = "Enter The Astra" }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            rememberHubNodePainter("images/nodes/astra_ship_map_v2.webp")?.let { painter ->
-                                Image(painter, null, modifier = Modifier.size(24.dp))
-                            }
-                            Text(
-                                text = "The Astra",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = Color.White
-                            )
-                        }
-                    }
-                }
             }
 
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(visualTheme.backdropColor)
-                    .border(
-                        1.1.dp,
-                        visualTheme.border.copy(alpha = 0.34f),
-                        RoundedCornerShape(18.dp)
-                    )
+                    .zIndex(1f)
                     .testTag("hub-map-viewport")
             ) {
                 if (!uiState.isLoading) {
@@ -411,25 +387,48 @@ internal fun HubScreenContent(
                         onSelect = onNodeFocused,
                         onEnter = onEnterSelectedNode,
                         visualTheme = visualTheme,
+                        reducedMotion = reducedMotion,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
-                HubCornerBrackets(color = visualTheme.accent)
             }
 
             selectedNode?.let { node ->
                 val isTrackedObjective = uiState.trackedQuest?.let { nodeMatchesQuest(node, it) } == true
-                HubDestinationPanel(
-                    node = node,
-                    isTrackedObjective = isTrackedObjective,
-                    visualTheme = visualTheme,
-                    onEnter = { onEnterSelectedNode(node) },
+                Box(
                     modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
-                )
+                        .fillMaxWidth()
+                        .zIndex(10f)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    visualTheme.backdropColor.copy(alpha = 0.62f),
+                                    visualTheme.backdropColor.copy(alpha = 0.92f)
+                                )
+                            )
+                        )
+                ) {
+                    HubDestinationPanel(
+                        node = node,
+                        isTrackedObjective = isTrackedObjective,
+                        visualTheme = visualTheme,
+                        onEnter = { onEnterSelectedNode(node) },
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .navigationBarsPadding()
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
+                }
             }
+        }
+
+        if (!reducedMotion) {
+            HubAtmosphereCanvas(
+                primaryColor = visualTheme.motePrimary,
+                secondaryColor = visualTheme.moteSecondary,
+                modifier = Modifier.fillMaxSize().zIndex(2f)
+            )
         }
 
         if (menuVisible && fieldMenuContent != null) {
@@ -464,92 +463,70 @@ internal fun HubScreenContent(
 
 @Composable
 private fun HubHeader(
-    subtitle: String,
     trackedQuest: HubQuestUi?,
     statusMessage: String?,
     visualTheme: HubVisualTheme,
     onQuestClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val fontScale = LocalDensity.current.fontScale
     Column(
-        modifier = modifier.widthIn(max = 460.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp)
+        modifier = modifier.widthIn(max = 520.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        if (subtitle.isNotBlank() && (trackedQuest == null || fontScale < 1.25f)) {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFFB8CAD7),
-                maxLines = if (trackedQuest == null) 2 else 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
         trackedQuest?.let { quest ->
+            val summary = buildString {
+                append(quest.title)
+                val step = quest.objective ?: quest.stageTitle
+                if (!step.isNullOrBlank()) {
+                    append(" · ")
+                    append(step)
+                }
+            }
             Surface(
                 onClick = onQuestClick,
-                shape = RoundedCornerShape(10.dp),
-                color = visualTheme.panelColor.copy(alpha = 0.92f),
-                border = BorderStroke(1.dp, visualTheme.accent.copy(alpha = 0.40f))
+                shape = RoundedCornerShape(999.dp),
+                color = visualTheme.panelColor.copy(alpha = 0.84f),
+                border = BorderStroke(1.dp, Color(0xFFFFD477).copy(alpha = 0.46f)),
+                shadowElevation = 4.dp
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(
-                                    Color(0xFFFFC857).copy(alpha = 0.14f),
-                                    visualTheme.accent.copy(alpha = 0.05f),
-                                    Color.Transparent
-                                )
-                            )
-                        )
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(horizontal = 11.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Assignment,
+                        imageVector = Icons.Filled.Star,
                         contentDescription = null,
-                        tint = Color(0xFFFFC857),
-                        modifier = Modifier.size(18.dp)
+                        tint = Color(0xFFFFD477),
+                        modifier = Modifier.size(13.dp)
                     )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = quest.title,
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = quest.objective ?: quest.stageTitle ?: "Check the journal for the next step.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFFC8D7E2),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = Color(0xFFFFF4D6),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
                     Icon(
                         imageVector = Icons.Rounded.ChevronRight,
                         contentDescription = null,
-                        tint = visualTheme.accent.copy(alpha = 0.72f),
-                        modifier = Modifier.size(18.dp)
+                        tint = Color(0xFFFFD477).copy(alpha = 0.78f),
+                        modifier = Modifier.size(15.dp)
                     )
                 }
             }
         }
         statusMessage?.let { message ->
             Surface(
-                shape = RoundedCornerShape(9.dp),
-                color = Color(0xEC111924),
-                border = BorderStroke(1.dp, visualTheme.secondaryAccent.copy(alpha = 0.45f))
+                shape = RoundedCornerShape(999.dp),
+                color = Color(0xE810161F),
+                border = BorderStroke(1.dp, visualTheme.secondaryAccent.copy(alpha = 0.46f))
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -557,13 +534,13 @@ private fun HubHeader(
                         imageVector = Icons.Outlined.Info,
                         contentDescription = null,
                         tint = visualTheme.secondaryAccent,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                     Text(
                         text = message,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
-                        color = Color(0xFFFFE0A6),
-                        maxLines = 2,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                        color = Color(0xFFFFE5B4),
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -583,20 +560,20 @@ private fun HubBackButton(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .size(width = 44.dp, height = 44.dp)
+            .size(40.dp)
             .testTag("hub-back-button")
             .semantics { contentDescription = label },
-        shape = RoundedCornerShape(12.dp),
-        color = visualTheme.panelColor.copy(alpha = 0.90f),
-        border = BorderStroke(1.dp, visualTheme.accent.copy(alpha = 0.42f)),
-        shadowElevation = 6.dp
+        shape = CircleShape,
+        color = visualTheme.panelColor.copy(alpha = 0.80f),
+        border = BorderStroke(1.dp, visualTheme.accent.copy(alpha = 0.46f)),
+        shadowElevation = 4.dp
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = null,
                 tint = visualTheme.accent,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(19.dp)
             )
         }
     }
@@ -611,19 +588,19 @@ private fun HubQuickSaveButton(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .size(width = 46.dp, height = 44.dp)
+            .size(40.dp)
             .semantics { contentDescription = "Quick save" },
-        shape = RoundedCornerShape(12.dp),
-        color = visualTheme.panelColor.copy(alpha = 0.90f),
-        border = BorderStroke(1.dp, visualTheme.accent.copy(alpha = 0.42f)),
-        shadowElevation = 6.dp
+        shape = CircleShape,
+        color = visualTheme.panelColor.copy(alpha = 0.80f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
+        shadowElevation = 4.dp
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = Icons.Rounded.Save,
                 contentDescription = null,
-                tint = visualTheme.secondaryAccent,
-                modifier = Modifier.size(20.dp)
+                tint = visualTheme.accent,
+                modifier = Modifier.size(18.dp)
             )
         }
     }
@@ -638,23 +615,23 @@ private fun HubMenuButton(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .heightIn(min = 44.dp)
+            .heightIn(min = 40.dp)
             .semantics { contentDescription = "Open menu" },
-        shape = RoundedCornerShape(12.dp),
-        color = visualTheme.panelColor.copy(alpha = 0.90f),
-        border = BorderStroke(1.dp, visualTheme.accent.copy(alpha = 0.42f)),
-        shadowElevation = 6.dp
+        shape = RoundedCornerShape(999.dp),
+        color = visualTheme.panelColor.copy(alpha = 0.80f),
+        border = BorderStroke(1.dp, visualTheme.accent.copy(alpha = 0.46f)),
+        shadowElevation = 4.dp
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Icon(
                 imageVector = Icons.Filled.Menu,
                 contentDescription = null,
                 tint = visualTheme.accent,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(17.dp)
             )
             Text(
                 text = "Menu",
@@ -682,19 +659,32 @@ private fun HubDestinationPanel(
     var detailsOpen by remember(node.id) { mutableStateOf(false) }
     val status = when {
         !node.canEnter -> "Locked"
-        node.completed -> "Completed"
+        node.id == "astra_access" -> "Docked"
+        node.completed -> "Cleared"
         node.visited -> "Visited"
         else -> "Available"
     }
     val statusColor = when {
         !node.canEnter -> Color(0xFFFFB394)
-        node.completed -> Color(0xFF9BDEC0)
+        node.completed -> Color(0xFF8CE5BA)
         else -> visualTheme.accent
     }
     val statusIcon = when {
         !node.canEnter -> Icons.Filled.Lock
         node.completed -> Icons.Filled.CheckCircle
         else -> Icons.Filled.Place
+    }
+    val ctaLabel = when {
+        !node.canEnter -> "Locked"
+        node.id == "astra_access" -> "Board The Astra"
+        node.id == "astra_disembark" -> "Disembark"
+        node.id == "deep_mine" && !node.visited -> "Descend into Deep Mine"
+        else -> "Enter ${node.title}"
+    }
+    val ctaIcon = when {
+        !node.canEnter -> Icons.Filled.Lock
+        node.id == "astra_access" -> Icons.Rounded.RocketLaunch
+        else -> Icons.Filled.PlayArrow
     }
     val thumbnailPath = if (node.id == "astra_access") {
         "images/nodes/astra_ship_map_v2.webp"
@@ -703,42 +693,47 @@ private fun HubDestinationPanel(
     }
     val thumbnailPainter = rememberHubNodePainter(thumbnailPath)
 
-    Box(
+    Surface(
         modifier = modifier
-            .widthIn(max = 620.dp)
+            .widthIn(max = 580.dp)
             .fillMaxWidth()
-            .testTag("hub-destination-card")
+            .testTag("hub-destination-card"),
+        shape = RoundedCornerShape(20.dp),
+        color = visualTheme.panelColor.copy(alpha = 0.92f),
+        border = BorderStroke(1.2.dp, accent.copy(alpha = 0.56f)),
+        shadowElevation = 14.dp
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            color = visualTheme.panelColor.copy(alpha = 0.96f),
-            border = BorderStroke(1.25.dp, accent.copy(alpha = 0.56f)),
-            shadowElevation = 14.dp
-        ) {
+        AnimatedContent(
+            targetState = node,
+            transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(110)) },
+            label = "hub_destination_crossfade"
+        ) { activeNode ->
+            val activeDetail = if (!activeNode.canEnter) {
+                activeNode.lockReason ?: activeNode.lockedPreview ?: activeNode.description
+            } else {
+                activeNode.description
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(accent.copy(alpha = 0.11f), Color.Transparent)
+                            colors = listOf(accent.copy(alpha = 0.12f), Color.Transparent)
                         )
                     )
-                    .padding(start = 14.dp, top = 18.dp, end = 14.dp, bottom = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(horizontal = 13.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(11.dp),
-                        color = Color(0xFF0E1824),
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.White.copy(alpha = 0.05f),
                         border = BorderStroke(1.dp, accent.copy(alpha = 0.42f)),
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(46.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             if (thumbnailPainter != null) {
@@ -746,7 +741,7 @@ private fun HubDestinationPanel(
                                     painter = thumbnailPainter,
                                     contentDescription = null,
                                     contentScale = ContentScale.Fit,
-                                    alpha = if (node.canEnter) 1f else 0.55f,
+                                    alpha = if (activeNode.canEnter) 1f else 0.52f,
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .padding(4.dp)
@@ -756,116 +751,119 @@ private fun HubDestinationPanel(
                                     imageVector = statusIcon,
                                     contentDescription = null,
                                     tint = accent,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(21.dp)
                                 )
                             }
                         }
                     }
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        Text(
-                            text = node.title,
-                            color = Color.White,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontSize = 17.sp,
-                                lineHeight = 20.sp
-                            ),
-                            fontWeight = FontWeight.Bold,
-                            minLines = 2,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            HubBadgePill(
-                                label = status,
-                                icon = statusIcon,
-                                tint = statusColor
+                            Text(
+                                text = activeNode.title,
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.ExtraBold
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
+                            if (activeNode.isCurrentLocation) {
+                                HubBadgePill(
+                                    label = "HERE",
+                                    icon = Icons.Filled.Place,
+                                    tint = visualTheme.secondaryAccent
+                                )
+                            }
                             if (isTrackedObjective) {
                                 HubBadgePill(
                                     label = "Quest",
                                     icon = Icons.Filled.Star,
                                     tint = Color(0xFFFFD477)
                                 )
+                            } else if (!activeNode.canEnter || activeNode.completed) {
+                                HubBadgePill(
+                                    label = status,
+                                    icon = statusIcon,
+                                    tint = statusColor
+                                )
                             }
                         }
-                    }
-                    if (!detail.isNullOrBlank()) {
-                        TextButton(
-                            onClick = { detailsOpen = true },
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.textButtonColors(
-                                containerColor = Color(0xFF131F2C),
-                                contentColor = Color(0xFFE1EEF8)
+                        Text(
+                            text = activeDetail?.takeIf { it.isNotBlank() } ?: "Select to explore this destination.",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 11.5.sp,
+                                lineHeight = 15.sp
                             ),
-                            border = BorderStroke(1.dp, visualTheme.border.copy(alpha = 0.40f)),
-                            contentPadding = PaddingValues(horizontal = 11.dp, vertical = 7.dp),
-                            modifier = Modifier.heightIn(min = 40.dp)
+                            color = if (!activeNode.canEnter) Color(0xFFFFCEBA) else Color(0xFFC8D6E2),
+                            minLines = 2,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (!activeDetail.isNullOrBlank() && activeDetail.length > 72) {
+                        IconButton(
+                            onClick = { detailsOpen = true },
+                            modifier = Modifier.size(34.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Info,
-                                contentDescription = null,
-                                tint = visualTheme.accent,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(modifier = Modifier.width(5.dp))
-                            Text(
-                                text = "Details",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)
+                                contentDescription = "More details about ${activeNode.title}",
+                                tint = visualTheme.accent.copy(alpha = 0.85f),
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
                 }
 
                 val buttonContainer = when {
-                    !node.canEnter -> Color(0xFF141922)
-                    isTrackedObjective -> Color(0xFF202213)
-                    else -> Color(0xFF132636)
+                    !activeNode.canEnter -> Color(0xFF1A1416)
+                    isTrackedObjective -> Color(0xFF282210)
+                    else -> accent.copy(alpha = 0.22f)
                 }
                 val buttonBorder = when {
-                    !node.canEnter -> Color(0xFFFFB394).copy(alpha = 0.36f)
-                    isTrackedObjective -> Color(0xFFFFD477).copy(alpha = 0.88f)
-                    else -> visualTheme.accent.copy(alpha = 0.84f)
+                    !activeNode.canEnter -> Color(0xFFFFB394).copy(alpha = 0.42f)
+                    isTrackedObjective -> Color(0xFFFFD477).copy(alpha = 0.90f)
+                    else -> accent.copy(alpha = 0.88f)
                 }
                 Button(
                     onClick = onEnter,
-                    enabled = node.canEnter,
-                    shape = RoundedCornerShape(12.dp),
+                    enabled = activeNode.canEnter,
+                    shape = RoundedCornerShape(13.dp),
                     border = BorderStroke(1.25.dp, buttonBorder),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = buttonContainer,
                         contentColor = Color.White,
                         disabledContainerColor = buttonContainer,
-                        disabledContentColor = Color(0xFFE0B4A6)
+                        disabledContentColor = Color(0xFFE5BAAC)
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 48.dp)
+                        .heightIn(min = 44.dp)
                         .testTag("hub-enter-destination")
                 ) {
                     Icon(
-                        imageVector = if (!node.canEnter) Icons.Filled.Lock else Icons.Filled.PlayArrow,
+                        imageVector = ctaIcon,
                         contentDescription = null,
-                        tint = if (!node.canEnter) Color(0xFFFFB394) else accent,
+                        tint = if (!activeNode.canEnter) Color(0xFFFFB394) else accent,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (!node.canEnter) "Locked" else if (node.id == "deep_mine" && !node.visited) "Descend" else "Enter",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                        text = ctaLabel,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
         }
-        CommandPaletteMarkers(
-            color = accent,
-            modifier = Modifier.matchParentSize()
-        )
     }
 
     if (detailsOpen) {
@@ -889,24 +887,27 @@ private fun HubBadgePill(
     tint: Color
 ) {
     Surface(
-        shape = RoundedCornerShape(7.dp),
-        color = tint.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.45f))
+        shape = RoundedCornerShape(999.dp),
+        color = tint.copy(alpha = 0.16f),
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.52f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = tint,
-                modifier = Modifier.size(11.dp)
+                modifier = Modifier.size(10.dp)
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                ),
                 color = tint,
                 maxLines = 1
             )

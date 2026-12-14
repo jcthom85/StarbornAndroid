@@ -1,8 +1,5 @@
 package com.example.starborn.feature.hub.ui
 
-import com.example.starborn.feature.hub.presentation.HubMapLayouts
-import com.example.starborn.feature.hub.presentation.nodeMatchesQuest
-
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -16,45 +13,70 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.example.starborn.feature.hub.presentation.HubLabelInput
+import com.example.starborn.feature.hub.presentation.HubLabelPoint
+import com.example.starborn.feature.hub.presentation.HubLabelRect
+import com.example.starborn.feature.hub.presentation.HubLabelSize
+import com.example.starborn.feature.hub.presentation.HubMapLayouts
+import com.example.starborn.feature.hub.presentation.nodeMatchesQuest
+import com.example.starborn.feature.hub.presentation.solveHubLabelLayout
 import com.example.starborn.feature.hub.viewmodel.HubNodeUi
 import com.example.starborn.feature.hub.viewmodel.HubQuestUi
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** The picture and all ground anchors share this single transform. Labels never move the map. */
+private data class PreparedHubNode(
+    val node: HubNodeUi,
+    val painter: Painter?,
+    val anchorX: Float,
+    val anchorY: Float,
+    val imageSizePx: Float,
+    val anchorRatio: Float,
+    val artworkRect: HubLabelRect?,
+    val labelSize: HubLabelSize
+)
+
+/**
+ * Full-bleed authored map scene with shared ground anchors, collision-free label placement,
+ * subtle leader lines, and a "HERE" beacon for the player's current location.
+ */
 @Composable
 internal fun HubMapScene(
     hubId: String?,
@@ -66,60 +88,153 @@ internal fun HubMapScene(
     onEnter: (HubNodeUi) -> Unit,
     modifier: Modifier = Modifier,
     newlyUnlockedNodeId: String? = null,
-    visualTheme: HubVisualTheme = hubVisualTheme(hubId, null)
+    visualTheme: HubVisualTheme = hubVisualTheme(hubId, null),
+    reducedMotion: Boolean = false
 ) {
     val layout = HubMapLayouts.all[hubId] ?: return
-    BoxWithConstraints(modifier.clipToBounds(), contentAlignment = Alignment.Center) {
+    val textMeasurer = rememberTextMeasurer()
+
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val density = LocalDensity.current
         val intrinsic = background.intrinsicSize
         val aspect = if (intrinsic.width > 0 && intrinsic.height > 0) intrinsic.width / intrinsic.height else 9f / 16f
         val viewportWidthPx = constraints.maxWidth.toFloat()
         val viewportHeightPx = constraints.maxHeight.toFloat()
         val transform = HubMapTransform.fit(viewportWidthPx, viewportHeightPx, aspect)
-        val coverTransform = HubMapTransform.cover(viewportWidthPx, viewportHeightPx, aspect)
         val mapWidth = with(density) { transform.width.toDp() }
-        val coverWidth = with(density) { coverTransform.width.toDp() }
         val viewportWidth = maxWidth
 
-        val infiniteTransition = rememberInfiniteTransition(label = "hub_map_motion")
-        val idlePhase by infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 6.2831855f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 3800, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "idle_phase"
-        )
-        val selectPulse by infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1800, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "select_pulse"
-        )
+        val idlePhase: Float
+        val selectPulse: Float
+        if (reducedMotion) {
+            idlePhase = 0f
+            selectPulse = 0.35f
+        } else {
+            val infiniteTransition = rememberInfiniteTransition(label = "hub_map_motion")
+            idlePhase = infiniteTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = 6.2831855f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 3800, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "idle_phase"
+            ).value
+            selectPulse = infiniteTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 1900, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "select_pulse"
+            ).value
+        }
 
-        Box(Modifier.fillMaxSize().clipToBounds()) {
-            // Soft ambient cover echo fills any margin left by aspect-fitting the portrait map.
-            Image(
-                painter = background,
-                contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                alpha = 0.22f,
-                modifier = Modifier
-                    .offset { IntOffset(coverTransform.offsetX.roundToInt(), coverTransform.offsetY.roundToInt()) }
-                    .wrapContentSize(Alignment.TopStart, unbounded = true)
-                    .requiredSize(coverWidth, with(density) { coverTransform.imageHeight.toDp() })
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(visualTheme.backdropColor.copy(alpha = 0.56f))
-            )
+        val labelStyle = TextStyle(
+            fontSize = 11.sp,
+            lineHeight = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center
+        )
+        val maxLabelWidthPx = with(density) { minOf(120.dp, mapWidth * 0.34f).toPx() }
+        val pillPadXPx = with(density) { 18.dp.toPx() }
+        val pillPadYPx = with(density) { 10.dp.toPx() }
+        val iconSpacePx = with(density) { 15.dp.toPx() }
+        val minTargetPx = with(density) { 36.dp.toPx() }
+        val gapPx = with(density) { 4.dp.toPx() }
 
-            // Primary authored map artwork using the same transform as every destination anchor.
+        val prepared = nodes.mapNotNull { node ->
+            val site = (if (node.id == "astra_access") layout.astraDock else layout.sites[node.id])
+                ?: return@mapNotNull null
+            val usesSyntheticPosition = node.id == "astra_access" || node.id == "astra_disembark"
+            val nodeX = if (usesSyntheticPosition) site.x else node.centerX
+            val nodeY = if (usesSyntheticPosition) site.y else node.centerY
+            val anchorX = transform.x(nodeX)
+            val anchorY = transform.y(nodeY)
+            val painter = if (site.artworkWidth > 0f) {
+                rememberHubNodePainter(
+                    if (node.id == "astra_access") "images/nodes/astra_ship_map_v2.webp" else node.iconPath
+                )
+            } else null
+            val imageSize = minOf(mapWidth * site.artworkWidth, viewportWidth * 0.34f)
+            val imageSizePx = with(density) { imageSize.toPx() }
+            val anchorRatio = if (node.id == "astra_access") 0.79f else 0.94f
+
+            val artworkRect = if (painter != null && imageSizePx > 0f) {
+                val top = (anchorY - imageSizePx * anchorRatio)
+                    .coerceIn(0f, (viewportHeightPx - imageSizePx).coerceAtLeast(0f))
+                val left = (anchorX - imageSizePx * 0.5f)
+                    .coerceIn(0f, (viewportWidthPx - imageSizePx).coerceAtLeast(0f))
+                // Shrink collision box slightly around transparent padding so labels stay snug to art.
+                HubLabelRect(
+                    left = left + imageSizePx * 0.14f,
+                    top = top + imageSizePx * 0.10f,
+                    right = left + imageSizePx * 0.86f,
+                    bottom = top + imageSizePx * 0.94f
+                )
+            } else null
+
+            val objective = trackedQuest?.let { nodeMatchesQuest(node, it) } == true
+            val hasIcon = !node.canEnter || objective || node.completed
+            val extraIconW = if (hasIcon) iconSpacePx else 0f
+            val measured = textMeasurer.measure(
+                text = AnnotatedString(node.title),
+                style = labelStyle,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                constraints = Constraints(maxWidth = (maxLabelWidthPx - pillPadXPx - extraIconW).toInt().coerceAtLeast(1))
+            )
+            val pillW = (measured.size.width + pillPadXPx + extraIconW).coerceAtMost(maxLabelWidthPx)
+            val pillH = (measured.size.height + pillPadYPx).coerceAtLeast(with(density) { 26.dp.toPx() })
+
+            PreparedHubNode(
+                node = node,
+                painter = painter,
+                anchorX = anchorX,
+                anchorY = anchorY,
+                imageSizePx = imageSizePx,
+                anchorRatio = anchorRatio,
+                artworkRect = artworkRect,
+                labelSize = HubLabelSize(pillW, pillH)
+            )
+        }
+
+        val viewportRect = HubLabelRect(
+            left = with(density) { 6.dp.toPx() },
+            top = with(density) { 4.dp.toPx() },
+            right = (viewportWidthPx - with(density) { 6.dp.toPx() }).coerceAtLeast(1f),
+            bottom = (viewportHeightPx - with(density) { 4.dp.toPx() }).coerceAtLeast(1f)
+        )
+        val imageRect = HubLabelRect(
+            left = transform.offsetX.coerceAtLeast(0f),
+            top = 0f,
+            right = (transform.offsetX + transform.width).coerceAtMost(viewportWidthPx),
+            bottom = viewportHeightPx
+        )
+        val labelInputs = prepared.map { item ->
+            HubLabelInput(
+                id = item.node.id,
+                anchor = HubLabelPoint(item.anchorX, item.anchorY),
+                artwork = item.artworkRect,
+                size = item.labelSize
+            )
+        }
+        // Selection changes visual emphasis only; preserve label coordinates until hub/geometry changes.
+        val placementPriority = remember(hubId) { selectedId }
+        val placements = remember(labelInputs, imageRect, viewportRect, placementPriority) {
+            solveHubLabelLayout(
+                nodes = labelInputs,
+                image = imageRect,
+                viewport = viewportRect,
+                priorityId = placementPriority,
+                gap = gapPx,
+                minimumTarget = minTargetPx
+            )
+        }
+
+        Box(Modifier.fillMaxSize()) {
+            // Primary authored map artwork extends seamlessly under top/bottom scrims without hard cropping.
             Image(
                 painter = background,
                 contentDescription = null,
@@ -130,90 +245,73 @@ internal fun HubMapScene(
                     .requiredSize(mapWidth, with(density) { transform.imageHeight.toDp() })
             )
 
-            // Edge-feather vignette blends the fitted map perimeter into the viewport cleanly.
-            Canvas(Modifier.fillMaxSize()) {
-                val feather = 22.dp.toPx()
-                val fadeBase = visualTheme.backdropColor
-                val fitLeft = transform.offsetX
-                val fitRight = transform.offsetX + transform.width
-                if (fitLeft > 1f) {
-                    drawRect(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(fadeBase.copy(alpha = 0.62f), Color.Transparent),
-                            startX = fitLeft,
-                            endX = fitLeft + feather
-                        ),
-                        topLeft = Offset(fitLeft, 0f),
-                        size = Size(feather.coerceAtMost(size.width - fitLeft), size.height)
-                    )
+            // Soft horizontal edge-feather ONLY when map is narrower than viewport (landscape/tablet).
+            if (transform.offsetX > 1f || transform.offsetX + transform.width < viewportWidthPx - 1f) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val feather = 28.dp.toPx()
+                    val fadeBase = visualTheme.backdropColor
+                    val fitLeft = transform.offsetX
+                    val fitRight = transform.offsetX + transform.width
+                    if (fitLeft > 1f) {
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(fadeBase.copy(alpha = 0.85f), Color.Transparent),
+                                startX = fitLeft,
+                                endX = fitLeft + feather
+                            ),
+                            topLeft = Offset(fitLeft, 0f),
+                            size = Size(feather.coerceAtMost(size.width - fitLeft), size.height)
+                        )
+                    }
+                    if (fitRight < size.width - 1f) {
+                        val startX = (fitRight - feather).coerceAtLeast(0f)
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(Color.Transparent, fadeBase.copy(alpha = 0.85f)),
+                                startX = startX,
+                                endX = fitRight
+                            ),
+                            topLeft = Offset(startX, 0f),
+                            size = Size((fitRight - startX).coerceAtLeast(0f), size.height)
+                        )
+                    }
                 }
-                if (fitRight < size.width - 1f) {
-                    val startX = (fitRight - feather).coerceAtLeast(0f)
-                    drawRect(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(Color.Transparent, fadeBase.copy(alpha = 0.62f)),
-                            startX = startX,
-                            endX = fitRight
-                        ),
-                        topLeft = Offset(startX, 0f),
-                        size = Size((fitRight - startX).coerceAtLeast(0f), size.height)
-                    )
-                }
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(fadeBase.copy(alpha = 0.58f), Color.Transparent),
-                        startY = 0f,
-                        endY = feather * 1.4f
-                    ),
-                    size = Size(size.width, feather * 1.4f)
-                )
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, fadeBase.copy(alpha = 0.65f)),
-                        startY = (size.height - feather * 1.4f).coerceAtLeast(0f),
-                        endY = size.height
-                    ),
-                    topLeft = Offset(0f, (size.height - feather * 1.4f).coerceAtLeast(0f)),
-                    size = Size(size.width, feather * 1.4f)
-                )
             }
 
-            // --- Layer 1: Ground Contact Shadows, Selection Aura & Objective Beacons ---
+            // --- Layer 1: Ground Contact Shadows, Selection Aura, Objective/HERE Beacons & Leader Lines ---
             Canvas(Modifier.fillMaxSize()) {
-                nodes.forEach { node ->
-                    val site = (if (node.id == "astra_access") layout.astraDock else layout.sites[node.id]) ?: return@forEach
+                val dashed = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f)
+                prepared.forEach { item ->
+                    val node = item.node
                     val selected = node.id == selectedId
                     val objective = trackedQuest?.let { nodeMatchesQuest(node, it) } == true
                     val isNewlyUnlocked = node.id == newlyUnlockedNodeId
-                    val usesSyntheticPosition = node.id == "astra_access" || node.id == "astra_disembark"
-                    val nodeX = if (usesSyntheticPosition) site.x else node.centerX
-                    val nodeY = if (usesSyntheticPosition) site.y else node.centerY
-                    val anchorX = transform.x(nodeX)
-                    val anchorY = transform.y(nodeY)
+                    val isHere = node.isCurrentLocation
+                    val anchorX = item.anchorX
+                    val anchorY = item.anchorY
                     val highlightColor = when {
                         !node.canEnter -> Color(0xFFFFB394)
                         selected || objective -> Color(0xFFFFD477)
+                        isHere -> visualTheme.secondaryAccent
                         else -> visualTheme.accent
                     }
 
-                    if (site.artworkWidth > 0f) {
-                        val imageWidthPx = (minOf(mapWidth * site.artworkWidth, viewportWidth * .36f)).toPx()
+                    if (item.painter != null && item.imageSizePx > 0f) {
                         val isFloating = node.id == "astra_access" || node.id == "the_sky"
-                        val shadowWidth = imageWidthPx * (if (node.id == "astra_access") 0.76f else 0.68f)
+                        val shadowWidth = item.imageSizePx * (if (node.id == "astra_access") 0.76f else 0.70f)
                         val shadowHeight = shadowWidth * 0.28f
-
-                        val floatProgress = if (isFloating) sin(idlePhase + (node.id.hashCode() % 7)) else 0f
+                        val floatProgress = if (isFloating && !reducedMotion) sin(idlePhase + (node.id.hashCode() % 7)) else 0f
                         val shadowScale = if (isFloating) 1f - (floatProgress * 0.08f) else 1f
-                        val shadowAlpha = (if (node.canEnter) 0.56f else 0.28f) * (if (isFloating) 0.9f - (floatProgress * 0.1f) else 1f)
+                        val shadowAlpha = (if (node.canEnter) 0.62f else 0.30f) * (if (isFloating) 0.9f - (floatProgress * 0.1f) else 1f)
 
                         if (selected) {
-                            val haloRadius = imageWidthPx * 0.62f
-                            val haloCenterY = anchorY - imageWidthPx * 0.34f
+                            val haloRadius = item.imageSizePx * 0.64f
+                            val haloCenterY = anchorY - item.imageSizePx * 0.36f
                             drawCircle(
                                 brush = Brush.radialGradient(
                                     colors = listOf(
-                                        highlightColor.copy(alpha = 0.28f + 0.08f * (1f - selectPulse)),
-                                        visualTheme.accent.copy(alpha = 0.10f),
+                                        highlightColor.copy(alpha = 0.30f + 0.08f * (1f - selectPulse)),
+                                        visualTheme.accent.copy(alpha = 0.09f),
                                         Color.Transparent
                                     ),
                                     center = Offset(anchorX, haloCenterY),
@@ -224,7 +322,6 @@ internal fun HubMapScene(
                             )
                         }
 
-                        // Ground contact shadow
                         drawOval(
                             brush = Brush.radialGradient(
                                 colors = listOf(
@@ -239,15 +336,15 @@ internal fun HubMapScene(
                             size = Size(shadowWidth * shadowScale, shadowHeight * shadowScale)
                         )
 
-                        // Selection / Objective / Unlock Ground Rings
-                        if (selected || objective || isNewlyUnlocked) {
-                            val ringColor = if (isNewlyUnlocked) visualTheme.accent else Color(0xFFFFD477)
-                            val pulseRadius = (shadowWidth * 0.50f) + (shadowWidth * 0.36f * selectPulse)
-                            val pulseHeight = pulseRadius * 0.28f
-                            val baseAlpha = when {
-                                selected || isNewlyUnlocked -> 0.68f
-                                else -> 0.42f
+                        if (selected || objective || isNewlyUnlocked || isHere) {
+                            val ringColor = when {
+                                isNewlyUnlocked -> visualTheme.accent
+                                selected || objective -> Color(0xFFFFD477)
+                                else -> visualTheme.secondaryAccent
                             }
+                            val pulseRadius = (shadowWidth * 0.48f) + (shadowWidth * 0.38f * selectPulse)
+                            val pulseHeight = pulseRadius * 0.28f
+                            val baseAlpha = if (selected || isNewlyUnlocked) 0.72f else 0.48f
                             val pulseAlpha = (1f - selectPulse).coerceIn(0f, 1f) * baseAlpha
                             drawOval(
                                 color = ringColor.copy(alpha = pulseAlpha),
@@ -257,16 +354,16 @@ internal fun HubMapScene(
                             )
                             if (selected) {
                                 drawOval(
-                                    color = highlightColor.copy(alpha = 0.48f),
-                                    topLeft = Offset(anchorX - shadowWidth * 0.52f, anchorY - shadowHeight * 0.55f),
-                                    size = Size(shadowWidth * 1.04f, shadowHeight * 1.1f),
-                                    style = Stroke(width = 1.3.dp.toPx())
+                                    color = highlightColor.copy(alpha = 0.55f),
+                                    topLeft = Offset(anchorX - shadowWidth * 0.52f, anchorY - shadowHeight * 0.54f),
+                                    size = Size(shadowWidth * 1.04f, shadowHeight * 1.08f),
+                                    style = Stroke(width = 1.4.dp.toPx())
                                 )
                             }
                         }
-                    } else if (selected || objective || isNewlyUnlocked) {
+                    } else if (selected || objective || isNewlyUnlocked || isHere) {
                         val pinRadius = 14.dp.toPx() + (10.dp.toPx() * selectPulse)
-                        val pulseAlpha = (1f - selectPulse).coerceIn(0f, 1f) * if (selected) 0.70f else 0.45f
+                        val pulseAlpha = (1f - selectPulse).coerceIn(0f, 1f) * if (selected) 0.72f else 0.48f
                         drawCircle(
                             color = highlightColor.copy(alpha = pulseAlpha),
                             center = Offset(anchorX, anchorY),
@@ -274,37 +371,46 @@ internal fun HubMapScene(
                             style = Stroke(width = 1.6.dp.toPx())
                         )
                     }
+
+                    // Draw clean leader line when collision solver displaced this label from its default spot
+                    val placement = placements[node.id]
+                    if (placement != null && placement.leader) {
+                        val b = placement.bounds
+                        val endX = anchorX.coerceIn(b.left + 8.dp.toPx(), (b.right - 8.dp.toPx()).coerceAtLeast(b.left))
+                        val endY = anchorY.coerceIn(b.top, b.bottom)
+                        drawLine(
+                            color = highlightColor.copy(alpha = if (selected) 0.85f else 0.45f),
+                            start = Offset(anchorX, anchorY),
+                            end = Offset(endX, endY),
+                            strokeWidth = if (selected) 1.5.dp.toPx() else 1.1.dp.toPx(),
+                            pathEffect = if (selected) null else dashed
+                        )
+                        drawCircle(
+                            color = highlightColor.copy(alpha = if (selected) 0.92f else 0.65f),
+                            radius = 2.6.dp.toPx(),
+                            center = Offset(anchorX, anchorY)
+                        )
+                    }
                 }
             }
 
-            // --- Layer 2: Illustrated Node Sprites, Tactical Pins, & Callouts ---
-            nodes.forEach { node ->
-                val site = if (node.id == "astra_access") layout.astraDock else layout.sites[node.id]
-                if (site == null) return@forEach
-                val usesSyntheticPosition = node.id == "astra_access" || node.id == "astra_disembark"
-                val nodeX = if (usesSyntheticPosition) site.x else node.centerX
-                val nodeY = if (usesSyntheticPosition) site.y else node.centerY
+            // --- Layer 2: Illustrated Node Sprites, Tactical Pins, HERE Beacon, & Collision-Free Pills ---
+            prepared.forEach { item ->
+                val node = item.node
                 val selected = node.id == selectedId
                 val objective = trackedQuest?.let { nodeMatchesQuest(node, it) } == true
                 val tint = when {
                     !node.canEnter -> Color(0xFFFFB394)
                     selected || objective -> Color(0xFFFFD477)
-                    node.completed -> Color(0xFF9BDEC0)
+                    node.completed -> Color(0xFF8CE5BA)
                     else -> visualTheme.accent
                 }
-                val imageSize = minOf(mapWidth * site.artworkWidth, viewportWidth * .36f)
-                val anchorRatio = if (node.id == "astra_access") .79f else .94f
-                val painter = if (site.artworkWidth > 0) rememberHubNodePainter(
-                    if (node.id == "astra_access") "images/nodes/astra_ship_map_v2.webp" else node.iconPath
-                ) else null
-                val anchorX = transform.x(nodeX)
-                val anchorY = transform.y(nodeY)
 
                 val reveal = remember(node.id) {
-                    Animatable(if (node.id == newlyUnlockedNodeId) 0f else 1f)
+                    Animatable(if (node.id == newlyUnlockedNodeId && !reducedMotion) 0f else 1f)
                 }
-                androidx.compose.runtime.LaunchedEffect(node.id, newlyUnlockedNodeId) {
-                    if (node.id == newlyUnlockedNodeId) {
+                LaunchedEffect(node.id, newlyUnlockedNodeId, reducedMotion) {
+                    if (node.id == newlyUnlockedNodeId && !reducedMotion) {
                         reveal.snapTo(0f)
                         kotlinx.coroutines.delay(250)
                         reveal.animateTo(
@@ -318,31 +424,26 @@ internal fun HubMapScene(
                         reveal.snapTo(1f)
                     }
                 }
-                if (site.labelDx != 0f || site.labelDy != 0f) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val lineAlpha = (if (selected) 0.85f else 0.45f) * reveal.value.coerceIn(0f, 1f)
-                        drawLine(
-                            tint.copy(alpha = lineAlpha),
-                            Offset(anchorX, anchorY),
-                            Offset(transform.x(nodeX + site.labelDx), transform.y(nodeY + site.labelDy) + 14.dp.toPx()),
-                            strokeWidth = if (selected) 1.4.dp.toPx() else 1.dp.toPx()
-                        )
-                    }
-                }
 
-                if (painter != null) {
+                val imageSizeDp = with(density) { item.imageSizePx.toDp() }
+                val spriteLeftPx = (item.anchorX - item.imageSizePx * 0.5f)
+                    .coerceIn(0f, (viewportWidthPx - item.imageSizePx).coerceAtLeast(0f))
+                val spriteTopPx = (item.anchorY - item.imageSizePx * item.anchorRatio)
+                    .coerceIn(0f, (viewportHeightPx - item.imageSizePx).coerceAtLeast(0f))
+
+                if (item.painter != null && item.imageSizePx > 0f) {
                     val isFloating = node.id == "astra_access" || node.id == "the_sky"
-                    val floatOffsetPx = if (isFloating) {
+                    val floatOffsetPx = if (isFloating && !reducedMotion) {
                         sin(idlePhase.toDouble() + (node.id.hashCode() % 7)).toFloat() * with(density) { 3.dp.toPx() }
                     } else 0f
 
                     val targetScale = when {
-                        selected -> 1.08f
-                        selectedId != null -> 0.96f
+                        selected -> 1.09f
+                        selectedId != null -> 0.97f
                         else -> 1.0f
                     }
                     val scale by animateFloatAsState(
-                        targetValue = targetScale,
+                        targetValue = if (reducedMotion) 1f else targetScale,
                         animationSpec = spring(
                             dampingRatio = Spring.DampingRatioMediumBouncy,
                             stiffness = Spring.StiffnessLow
@@ -353,36 +454,30 @@ internal fun HubMapScene(
                     val targetAlpha = when {
                         !node.canEnter -> 0.48f
                         selected -> 1f
-                        selectedId != null -> 0.88f
+                        selectedId != null -> 0.90f
                         else -> 1f
                     }
                     val animatedAlpha by animateFloatAsState(
                         targetValue = targetAlpha,
-                        animationSpec = tween(durationMillis = 220),
+                        animationSpec = tween(durationMillis = 200),
                         label = "node_alpha_${node.id}"
                     )
 
-                    // Artwork bottoms meet the painted ground; labels are independent siblings.
                     Image(
-                        painter = painter,
+                        painter = item.painter,
                         contentDescription = "Artwork: ${node.title}",
                         contentScale = ContentScale.Fit,
                         alpha = animatedAlpha * reveal.value.coerceIn(0f, 1f),
                         modifier = Modifier
-                            .offset {
-                                IntOffset(
-                                    (anchorX - with(density) { imageSize.toPx() } / 2).roundToInt(),
-                                    (anchorY - with(density) { imageSize.toPx() } * anchorRatio).roundToInt()
-                                )
-                            }
-                            .size(imageSize)
+                            .offset { IntOffset(spriteLeftPx.roundToInt(), spriteTopPx.roundToInt()) }
+                            .size(imageSizeDp)
                             .graphicsLayer {
                                 scaleX = scale * (0.55f + 0.45f * reveal.value)
                                 scaleY = scale * (0.55f + 0.45f * reveal.value)
                                 translationY = floatOffsetPx
-                                transformOrigin = TransformOrigin(0.5f, anchorRatio)
+                                transformOrigin = TransformOrigin(0.5f, item.anchorRatio)
                             }
-                            .zIndex(if (selected) 2f else 1f)
+                            .zIndex(if (selected) 3f else 2f)
                             .pointerInput(node.id, node.canEnter) {
                                 detectTapGestures(
                                     onTap = { onSelect(node) },
@@ -392,14 +487,13 @@ internal fun HubMapScene(
                     )
                 } else {
                     val pinScale by animateFloatAsState(
-                        targetValue = if (selected) 1.2f else 1.0f,
+                        targetValue = if (selected && !reducedMotion) 1.18f else 1.0f,
                         animationSpec = spring(
                             dampingRatio = Spring.DampingRatioMediumBouncy,
                             stiffness = Spring.StiffnessLow
                         ),
                         label = "pin_scale_${node.id}"
                     )
-
                     Surface(
                         shape = CircleShape,
                         color = Color(0xEB07141D),
@@ -408,8 +502,8 @@ internal fun HubMapScene(
                         modifier = Modifier
                             .offset {
                                 IntOffset(
-                                    (anchorX - with(density) { 12.dp.toPx() }).roundToInt(),
-                                    (anchorY - with(density) { 12.dp.toPx() }).roundToInt()
+                                    (item.anchorX - with(density) { 12.dp.toPx() }).roundToInt(),
+                                    (item.anchorY - with(density) { 12.dp.toPx() }).roundToInt()
                                 )
                             }
                             .size(24.dp)
@@ -417,7 +511,7 @@ internal fun HubMapScene(
                                 scaleX = pinScale
                                 scaleY = pinScale
                             }
-                            .zIndex(if (selected) 2f else 1f)
+                            .zIndex(if (selected) 3f else 2f)
                             .pointerInput(node.id, node.canEnter) {
                                 detectTapGestures(
                                     onTap = { onSelect(node) },
@@ -448,35 +542,49 @@ internal fun HubMapScene(
                     }
                 }
 
-                // --- Layer 3: Independent Grounded Labels (Dimensions invariant on selection) ---
-                val labelWidth = minOf(116.dp, mapWidth * .35f)
-                val labelX = (transform.x(nodeX + site.labelDx) - with(density) { labelWidth.toPx() } / 2)
-                    .coerceIn(0f, (viewportWidthPx - with(density) { labelWidth.toPx() }).coerceAtLeast(0f))
-
-                val panelTopPx = viewportHeightPx
-                val flipAbove = site.labelDy < 0f || (site.labelDy == 0f && (
-                    anchorY + with(density) { 52.dp.toPx() } > panelTopPx
-                ))
-
-                val defaultPillHeightPx = with(density) { 26.dp.roundToPx() }
-                var pillHeightPx by remember(node.id) { mutableIntStateOf(defaultPillHeightPx) }
-
-                val imageSizePx = with(density) { imageSize.toPx() }
-                val pillY = if (flipAbove) {
-                    if (painter != null) {
-                        val artworkTopY = anchorY - (imageSizePx * anchorRatio)
-                        artworkTopY - with(density) { 10.dp.toPx() } - pillHeightPx
-                    } else {
-                        anchorY - with(density) { 16.dp.toPx() } - pillHeightPx
+                // "HERE" crew beacon on the node the player walked out of
+                if (node.isCurrentLocation) {
+                    val beaconW = with(density) { 54.dp.toPx() }
+                    val beaconH = with(density) { 18.dp.toPx() }
+                    val beaconX = (item.anchorX - beaconW * 0.5f)
+                        .coerceIn(4f, (viewportWidthPx - beaconW - 4f).coerceAtLeast(4f))
+                    val beaconY = (if (item.painter != null) spriteTopPx - beaconH * 0.35f else item.anchorY - with(density) { 26.dp.toPx() })
+                        .coerceIn(4f, (viewportHeightPx - beaconH - 4f).coerceAtLeast(4f))
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color(0xEB07141F),
+                        border = BorderStroke(1.2.dp, visualTheme.secondaryAccent.copy(alpha = 0.88f)),
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
+                            .zIndex(7f)
+                            .offset { IntOffset(beaconX.roundToInt(), beaconY.roundToInt()) }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(6.dp)
+                                    .background(visualTheme.secondaryAccent, CircleShape)
+                            )
+                            Text(
+                                text = "HERE",
+                                color = Color.White,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.7.sp
+                            )
+                        }
                     }
-                } else {
-                    if (painter != null) {
-                        transform.y(nodeY + site.labelDy)
-                    } else {
-                        transform.y(nodeY + site.labelDy) + with(density) { 14.dp.toPx() }
-                    }
-                }.coerceIn(0f, (viewportHeightPx - pillHeightPx).coerceAtLeast(0f))
+                }
 
+                // --- Layer 3: Collision-Free Frosted Label Pill ---
+                val placement = placements[node.id] ?: return@forEach
+                val b = placement.bounds
+                val pillWidthDp = with(density) { b.width.toDp() }
+                val pillHeightDp = with(density) { b.height.toDp() }
                 val statusIcon = when {
                     !node.canEnter -> Icons.Default.Lock
                     objective -> Icons.Default.Star
@@ -485,17 +593,11 @@ internal fun HubMapScene(
                 }
 
                 Box(
-                    contentAlignment = Alignment.TopCenter,
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .zIndex(if (selected) 4f else 3f)
-                        .offset {
-                            IntOffset(
-                                labelX.roundToInt(),
-                                pillY.roundToInt()
-                            )
-                        }
-                        .width(labelWidth)
-                        .heightIn(min = 36.dp)
+                        .zIndex(if (selected) 6f else 5f)
+                        .offset { IntOffset(b.left.roundToInt(), b.top.roundToInt()) }
+                        .size(pillWidthDp, pillHeightDp)
                         .graphicsLayer {
                             alpha = reveal.value.coerceIn(0f, 1f)
                             translationY = (1f - reveal.value.coerceIn(0f, 1f)) * 10.dp.toPx()
@@ -513,21 +615,16 @@ internal fun HubMapScene(
                         }
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (selected) Color(0xFA0C1924) else Color(0xE607111A),
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (selected) visualTheme.panelColor.copy(alpha = 0.96f) else Color(0xD90A0D12),
                         border = BorderStroke(
-                            width = if (selected) 1.4.dp else 1.dp,
-                            color = tint.copy(alpha = if (selected) 0.92f else if (objective) 0.65f else 0.34f)
+                            width = if (selected) 1.5.dp else 1.dp,
+                            color = tint.copy(alpha = if (selected) 0.95f else if (objective) 0.72f else 0.42f)
                         ),
-                        shadowElevation = if (selected) 8.dp else 2.dp,
-                        modifier = Modifier.onSizeChanged { size ->
-                            if (size.height > 0) {
-                                pillHeightPx = size.height
-                            }
-                        }
+                        shadowElevation = if (selected) 8.dp else 3.dp
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
                         ) {
@@ -541,11 +638,8 @@ internal fun HubMapScene(
                             }
                             Text(
                                 text = node.title,
-                                color = if (selected) Color.White else tint,
-                                fontSize = 10.5.sp,
-                                lineHeight = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                textAlign = TextAlign.Center,
+                                color = if (selected) Color.White else Color(0xFFEAF2F8),
+                                style = labelStyle,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )

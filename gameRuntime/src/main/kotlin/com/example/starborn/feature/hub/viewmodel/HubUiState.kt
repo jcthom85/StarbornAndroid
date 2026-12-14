@@ -35,7 +35,8 @@ data class HubNodeUi(
     val completed: Boolean = false,
     val canEnter: Boolean = true,
     val lockReason: String? = null,
-    val special: String? = null
+    val special: String? = null,
+    val isCurrentLocation: Boolean = false
 )
 
 data class HubQuestUi(

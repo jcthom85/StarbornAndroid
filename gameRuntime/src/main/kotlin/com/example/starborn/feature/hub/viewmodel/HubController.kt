@@ -67,7 +67,8 @@ class HubController(
             val preferredHubId = session.hubId ?: hubs.firstOrNull()?.id
             val currentHub = preferredHubId?.let { hubsById[it] } ?: hubs.firstOrNull()
             val uiNodes = buildUiNodes(currentHub, session)
-            val firstDiscovered = uiNodes.firstOrNull { it.discovered } ?: uiNodes.firstOrNull()
+            val currentLocationNode = uiNodes.firstOrNull { it.isCurrentLocation }
+            val firstDiscovered = currentLocationNode ?: uiNodes.firstOrNull { it.discovered } ?: uiNodes.firstOrNull()
 
             _uiState.update {
                 it.copy(
@@ -115,6 +116,9 @@ class HubController(
 
     private fun buildUiNodes(currentHub: Hub?, session: GameSessionState): List<HubNodeUi> {
         return currentHub?.let { hub ->
+            val currentNodeId = session.roomId?.let { roomId ->
+                nodesByHub[hub.id].orEmpty().firstOrNull { roomId in it.rooms }?.id
+            }
             nodesByHub[hub.id].orEmpty().mapNotNull { node ->
                 val availability = nodeProgression.evaluate(node, session)
                 if (availability.visibility == NodeVisibility.HIDDEN) return@mapNotNull null
@@ -133,7 +137,8 @@ class HubController(
                     visited = availability.visited,
                     completed = availability.completed,
                     canEnter = availability.canEnterFromHub,
-                    lockReason = availability.unmetRequirement
+                    lockReason = availability.unmetRequirement,
+                    isCurrentLocation = node.id == currentNodeId
                 )
             }.toMutableList().apply {
                 if (hub.id != ASTRA_HUB_ID && ASTRA_UNLOCK_MILESTONE in session.completedMilestones) {

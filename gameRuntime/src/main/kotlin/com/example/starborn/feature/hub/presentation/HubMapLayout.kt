@@ -106,20 +106,36 @@ object HubMapLayouts {
 }
 
 
+private val QUEST_MATCH_STOP_WORDS: Set<String> = setOf(
+    "node", "source", "room", "zone", "site", "area", "gate", "path",
+    "hall", "deck", "wing", "sector", "level", "floor", "world", "region",
+    "entry", "main", "deep", "lower", "upper", "outer", "inner",
+    "spire", "foundry", "orbital", "nightmare", "complex", "district", "quarter",
+    "from", "with", "into", "over", "under", "near", "back", "next", "first"
+)
+
 fun nodeMatchesQuest(node: HubNodeUi, quest: HubQuestUi): Boolean {
+    if (node.id == "astra_access" || node.id == "astra_disembark") return false
     val haystack = listOfNotNull(quest.objective, quest.stageTitle, quest.title)
         .joinToString(" ")
         .lowercase()
+        .replace("’", "'")
     if (haystack.isBlank()) return false
-    val titleTokens = node.title
-        .lowercase()
+
+    val normalizedTitle = node.title.lowercase().replace("’", "'").trim()
+    if (normalizedTitle.length >= 4 && haystack.contains(normalizedTitle)) return true
+
+    val titleTokens = normalizedTitle
         .replace("'", "")
         .split(Regex("[^a-z0-9]+"))
-        .filter { it.length >= 4 }
-    if (titleTokens.any { token -> haystack.contains(token) }) return true
+        .filter { it.length >= 4 && it !in QUEST_MATCH_STOP_WORDS }
+    if (titleTokens.any { token -> Regex("\\b${Regex.escape(token)}").containsMatchIn(haystack) }) {
+        return true
+    }
+
     val idTokens = node.id
         .lowercase()
         .split(Regex("[^a-z0-9]+"))
-        .filter { it.length >= 4 }
-    return idTokens.any { token -> haystack.contains(token) }
+        .filter { it.length >= 4 && it !in QUEST_MATCH_STOP_WORDS }
+    return idTokens.any { token -> Regex("\\b${Regex.escape(token)}").containsMatchIn(haystack) }
 }
