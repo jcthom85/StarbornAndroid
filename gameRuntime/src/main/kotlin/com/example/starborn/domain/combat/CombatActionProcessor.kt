@@ -881,9 +881,13 @@ class CombatActionProcessor(
         val hpDamage = if (braced) (unbracedDamage / 2).coerceAtLeast(minimum) else unbracedDamage
         val stabilityBase = resolved(outgoing)
         val opposed = (target.combatant.side == CombatSide.ENEMY) != (attacker.combatant.side == CombatSide.ENEMY)
+        val guardDamagePrevented = if (opposed && target.hasStatus(DEFEND_STATUS_ID)) {
+            (resolved(hpBase, DEFEND_STATUS_ID) - unbracedDamage).coerceAtLeast(0)
+        } else 0
         val bonus = if (hpDamage > 0 && physical && !area && opposed && !itemDamage) ModPassives.storedGuardDamage(attacker) else 0
         var result = engine.applyDamage(state, attackerId, targetId, hpDamage, element, critical, brokenBonus,
-            momentumSpent, stabilityBase, TalentEffects.stabilityMultiplier(attacker, skillId, target, physical), bonus)
+            momentumSpent, stabilityBase, TalentEffects.stabilityMultiplier(attacker, skillId, target, physical), bonus,
+            braceDamagePrevented = unbracedDamage - hpDamage, guardDamagePrevented = guardDamagePrevented)
         if (bonus > 0) result = ModPassives.spendGuardDamage(result, attackerId, bonus)
         if (opposed && ModPassives.GRAVITON_MATRIX in target.combatant.modPassives &&
             target.hasStatus(DEFEND_STATUS_ID) && ModPassives.GRAVITON_MATRIX !in target.talentTriggers) {

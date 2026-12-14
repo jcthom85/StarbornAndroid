@@ -2,6 +2,14 @@ package com.example.starborn.feature.combat.ui.components
 
 import com.example.starborn.ui.combat.CombatActorCyan
 import com.example.starborn.ui.combat.CombatTargetCorners
+import com.example.starborn.ui.combat.CombatAllyTargetMint
+import com.example.starborn.ui.combat.EnemyChargeReadout
+import com.example.starborn.domain.combat.AffinityTier
+import com.example.starborn.feature.combat.presentation.EnemyChargeUi
+import com.example.starborn.feature.combat.presentation.KnownAffinityUi
+import com.example.starborn.feature.combat.presentation.encounterCombatantName
+import com.example.starborn.ui.combat.AuthoredSourceMarker
+import com.example.starborn.feature.combat.presentation.encounterPhase
 import com.example.starborn.ui.combat.CombatTargetGold
 import com.example.starborn.ui.combat.EnemyTierBadge
 import com.example.starborn.ui.combat.ThreatCoral
@@ -39,7 +47,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -67,7 +74,6 @@ import com.example.starborn.feature.combat.ui.animations.Lungeable
 import com.example.starborn.feature.combat.presentation.openingEligibleAllies
 import com.example.starborn.feature.combat.viewmodel.AttackLungeStyle
 import com.example.starborn.feature.enemy.EnemyPresentationTier
-import com.example.starborn.feature.enemy.combatEnemySpriteScale
 import com.example.starborn.feature.enemy.enemyPresentationTier
 import com.example.starborn.ui.background.rememberAssetPainter
 import java.util.Locale
@@ -103,6 +109,7 @@ fun PartyRoster(
     onMemberTap: ((String) -> Unit)? = null,
     onInspectEffects: (String) -> Unit,
     allowNonReadySelection: Boolean = false,
+    selectedAllyId: String? = null,
     victoryEmotes: Boolean = false,
     atbMeters: Map<String, Float> = emptyMap(),
     lungeActorId: String?,
@@ -110,6 +117,7 @@ fun PartyRoster(
     lungeStyle: AttackLungeStyle,
     onLungeFinished: (Long) -> Unit,
     singleRow: Boolean = false,
+    compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (party.isEmpty()) return
@@ -182,13 +190,13 @@ fun PartyRoster(
                             val basePortrait = rememberAssetPainter(member.combatIconPath.takeIf { it.isNotBlank() } ?: member.miniIconPath,
                                 painterResource(R.drawable.main_menu_background))
                             val portraitPainter = rememberAssetPainter(portraitPath, basePortrait)
-                            val portraitSize = 80.dp
+                            val portraitSize = if (compact) 52.dp else 80.dp
                             val portraitFrameSize = portraitSize + 8.dp
                             val atbProgress = atbMeters[member.id] ?: 0f
                             val readyToAct = atbProgress >= 0.999f
 
                             val baseModifier = Modifier.weight(1f, fill = false).width(184.dp)
-                                .semantics { selected = isActive }
+                                .semantics { selected = if (allowNonReadySelection) selectedAllyId == member.id else isActive }
                             val canTap = onMemberTap != null && isAlive && (readyToAct || allowNonReadySelection)
                             val interactiveModifier = if (canTap) {
                                 baseModifier.maestroTag("combat-ready-${member.id}").clickable { onMemberTap(member.id) }
@@ -349,6 +357,9 @@ fun PartyRoster(
                                         }
                                         com.example.starborn.ui.combat.AuthoredTargetMarker(combatState, member.id,
                                             Modifier.matchParentSize())
+                                        if (isAlive && selectedAllyId == member.id) {
+                                            CombatTargetCorners(Modifier.matchParentSize(), color = CombatAllyTargetMint)
+                                        }
                                         if (executing) {
                                             Text(
                                                 "ACTING",
@@ -487,7 +498,7 @@ fun EnemyRoster(
     shieldBreakFx: List<ShieldBreakFxUi>,
     knockoutFx: List<KnockoutFxUi>,
     telegraphFx: List<TelegraphFxUi>,
-    delayedDeathTargets: Map<String, Long>,
+    pendingEnemyKnockouts: Set<String>,
     onEnemyTap: (String) -> Unit,
     onEnemyLongPress: (String) -> Unit,
     atbMeters: Map<String, Float> = emptyMap(),
@@ -499,8 +510,13 @@ fun EnemyRoster(
     onMissLungeFinished: (Long) -> Unit,
     showTargetPrompt: Boolean = false,
     lungeStyle: AttackLungeStyle = AttackLungeStyle.MELEE,
-    knownEnemyWeaknesses: Map<String, Set<String>> = emptyMap()
+    enemyAffinities: Map<String, List<KnownAffinityUi>> = emptyMap(),
+    chargesByActor: Map<String, List<EnemyChargeUi>> = emptyMap(),
+    compactLabels: Boolean = false
 ) {
+    val preparingSourceIds = remember(combatState.authored.preparations) {
+        combatState.authored.preparations.values.map { it.sourceId }.toSet()
+    }
     if (enemies.isEmpty()) return
     val compositeGroup = enemies.firstOrNull()?.composite?.group
     val useCompositeLayout = compositeGroup != null &&
@@ -520,7 +536,7 @@ fun EnemyRoster(
             shieldBreakFx = shieldBreakFx,
             knockoutFx = knockoutFx,
             telegraphFx = telegraphFx,
-            delayedDeathTargets = delayedDeathTargets,
+            pendingEnemyKnockouts = pendingEnemyKnockouts,
             onEnemyTap = onEnemyTap,
             onEnemyLongPress = onEnemyLongPress,
             atbMeters = atbMeters,
@@ -532,7 +548,8 @@ fun EnemyRoster(
             onMissLungeFinished = onMissLungeFinished,
             showTargetPrompt = showTargetPrompt,
             lungeStyle = lungeStyle,
-            knownEnemyWeaknesses = knownEnemyWeaknesses
+            enemyAffinities = enemyAffinities,
+            chargesByActor = chargesByActor
         )
         return
     }
@@ -542,7 +559,8 @@ fun EnemyRoster(
     val rowCounts = when {
         totalEnemies <= 3 -> listOf(totalEnemies)
         totalEnemies == 4 -> listOf(2, 2)
-        else -> listOf(2, 3)
+        totalEnemies == 5 -> listOf(2, 3)
+        else -> occupants.chunked(3).map { it.size }
     }
     val indexedEnemies = occupants.mapIndexed { slot, id ->
         val index = combatantIds.indexOf(id)
@@ -579,18 +597,23 @@ fun EnemyRoster(
                 val rowWidth = boxWidth
                 val maxCardSizeForLayout =
                     (rowWidth - columnSpacing * (maxColumnsForSizing - 1)) / maxColumnsForSizing
-                val cardSize = baseCardSize.coerceAtMost(maxCardSizeForLayout)
-                val portraitSize = cardSize * 0.88f
-                // The label may use its full row slot; sprite size remains independent.
+                val standardCardSize = baseCardSize.coerceAtMost(maxCardSizeForLayout)
+                val standardPortraitSize = standardCardSize * 0.88f
                 val barWidth = ((boxWidth - columnSpacing * (columns - 1)) / columns - 16.dp).coerceAtMost(224.dp)
-                val innerPadding = if (cardSize < 150.dp) 6.dp else 10.dp
                 val rowOffset = if (rowIndex == 0 && rows.size > 1) (-12).dp else 0.dp
+                val spriteScales = row.map { (_, enemy) -> enemy.preferredBattleSpriteScale() }
+                val fittedWidths = fitEnemyFormationRow(boxWidth.value, columnSpacing.value, standardCardSize.value,
+                    row.mapIndexed { column, (index, enemy) ->
+                        val boss = index >= 0 && enemy.usesBossBattleStage()
+                        val spriteWidth = if (index >= 0) standardPortraitSize.value * spriteScales[column] else 0f
+                        boss to spriteWidth
+                    })
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(columnSpacing),
                     verticalAlignment = Alignment.Bottom,
                     modifier = Modifier.offset(y = rowOffset)
                 ) {
-                    row.forEach { (index, enemy) ->
+                    row.forEachIndexed { column, (index, enemy) ->
                         val combatantId = combatantIds.getOrElse(index) { if (index >= 0) enemy.id else "__formation_vacancy_${-index}" }
                         val enemyState = combatState.combatants[combatantId]
                         val maxHp = enemyState?.combatant?.stats?.maxHp ?: enemy.hp.coerceAtLeast(1)
@@ -601,7 +624,7 @@ fun EnemyRoster(
                         val isSelected = combatantId in selectedEnemyIds
                         val isAlive = index >= 0 && enemyState?.isAlive != false
                         val telegraphHighlights = telegraphFx.filter { combatantId in it.targetIds }
-                        val isVisible = isAlive || delayedDeathTargets.containsKey(combatantId)
+                        val isVisible = isAlive || combatantId in pendingEnemyKnockouts
                         val visibilityAlpha by animateFloatAsState(if (isVisible) 1f else 0f, tween(360), label = "enemy visibility")
                         val visibilityScale by animateFloatAsState(if (isVisible) 1f else .65f, tween(420), label = "enemy collapse")
                         val tier = enemyPresentationTier(enemy.tier)
@@ -631,15 +654,10 @@ fun EnemyRoster(
                         )
                         val shape = RoundedCornerShape(28.dp)
                         val atbProgress = atbMeters[combatantId] ?: 0f
-                        val administrator = enemy.id == "administrator_boss"
-                        val commandBody = administrator || enemy.authored?.coordination != null
-                        val spriteScale = combatEnemySpriteScale(enemy.tier) * when {
-                            administrator -> 1.6f
-                            commandBody -> 1.35f
-                            else -> 1f
-                        }
-                        val rippleScale = 1f + (spriteScale - 1f) * 0.5f
-                        val rippleSize = portraitSize * rippleScale
+                        val cardSize = fittedWidths[column].dp
+                        val drawnSpriteSize = if (enemy.usesBossBattleStage()) cardSize * 0.96f else
+                            minOf(cardSize * 0.96f, standardPortraitSize * spriteScales[column])
+                        val targetSize = drawnSpriteSize * 0.84f
                         val labelSpacer = if (tier == EnemyPresentationTier.ELITE) 8.dp else 4.dp
                         val enemyLungeToken = if (combatantId == lungeActorId) lungeToken else null
                         val enemyMissToken = if (combatantId == missLungeActorId) missLungeToken else null
@@ -676,7 +694,7 @@ fun EnemyRoster(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 EnemyStatusLabel(
-                                    name = enemy.name,
+                                    name = encounterCombatantName(combatState, combatantId) ?: enemy.name,
                                     currentHp = currentHp,
                                     maxHp = maxHp,
                                     currentStability = currentStability,
@@ -688,9 +706,14 @@ fun EnemyRoster(
                                     isSelected = isSelected,
                                     modifier = Modifier.zIndex(2f),
                                     accentColor = labelBorderColor,
-                                    barWidth = barWidth,
-                                    weaknesses = knownEnemyWeaknesses[enemy.id].orEmpty().sorted(),
-                                    tier = tier
+                                    barWidth = barWidth.coerceAtMost(cardSize),
+                                    affinities = enemyAffinities[combatantId].orEmpty(),
+                                    preparing = combatantId in preparingSourceIds,
+                                    charges = chargesByActor[combatantId].orEmpty(),
+                                    phaseLabel = combatState.authored.phases[combatantId],
+                                    tier = tier,
+                                    compact = compactLabels,
+                                    showAtb = true
                                 )
                                 Spacer(modifier = Modifier.height(labelSpacer))
                                 Box(
@@ -708,9 +731,8 @@ fun EnemyRoster(
                                     EnemyShadow(
                                         modifier = Modifier
                                             .align(Alignment.Center)
-                                            .padding(bottom = innerPadding)
                                             .offset(y = EnemyShadowDrop)
-                                            .size(portraitSize),
+                                            .size(targetSize),
                                         widthFraction = 0.72f,
                                         heightFraction = 0.16f,
                                         alpha = 0.44f
@@ -719,8 +741,7 @@ fun EnemyRoster(
                                         isSelected = isSelected,
                                         modifier = Modifier
                                             .align(Alignment.Center)
-                                            .padding(bottom = innerPadding)
-                                            .size(rippleSize)
+                                            .size(targetSize)
                                     )
                                     val idleTransition = rememberInfiniteTransition(label = "enemy_idle_$combatantId")
                                     val idlePhase = remember(combatantId) { Random.nextFloat() * (2f * Math.PI).toFloat() }
@@ -737,24 +758,22 @@ fun EnemyRoster(
                                     Box(
                                         modifier = Modifier
                                             .align(Alignment.Center)
-                                            .padding(bottom = innerPadding)
-                                            .size(portraitSize)
+                                            .size(drawnSpriteSize)
                                             .graphicsLayer {
                                                 compositingStrategy = CompositingStrategy.Offscreen
-                                                transformOrigin = TransformOrigin(0.5f, if (commandBody) 0f else 1f)
                                                 if (enemyBroken) {
                                                     val brokenDazeWave = sin(idleWave * 2f + idlePhase)
                                                     val brokenSway = sin(idleWave + idlePhase)
-                                                    scaleX = spriteScale * (1f + 0.015f * brokenDazeWave)
-                                                    scaleY = spriteScale * (0.96f - 0.01f * brokenDazeWave)
+                                                    scaleX = 1f + 0.015f * brokenDazeWave
+                                                    scaleY = 0.96f - 0.01f * brokenDazeWave
                                                     translationY = hitRecoilY + 6f + brokenDazeWave * 3.5f
                                                     rotationZ = brokenSway * 4.2f
                                                 } else {
                                                     val idleBreath = sin(idleWave + idlePhase)
                                                     val idleBob = idleBreath * 2.2f
                                                     val idlePuff = 1f + 0.012f * idleBreath
-                                                    scaleX = spriteScale * (1f + 0.006f * idleBreath)
-                                                    scaleY = spriteScale * idlePuff
+                                                    scaleX = 1f + 0.006f * idleBreath
+                                                    scaleY = idlePuff
                                                     translationY = hitRecoilY + idleBob
                                                     rotationZ = 0f
                                                 }
@@ -814,15 +833,18 @@ fun EnemyRoster(
                                     }
                                     CombatConditionOverlay(
                                         enemyState, combatState.log,
-                                        Modifier.align(Alignment.Center).padding(bottom = innerPadding).size(portraitSize * spriteScale)
+                                        Modifier.align(Alignment.Center).size(drawnSpriteSize)
                                     )
                                     EnemyOpeningCue(
                                         enemyState,
                                         damageFx.lastOrNull { it.targetId == combatantId && it.usedCrewOpening }?.id,
-                                        Modifier.align(Alignment.Center).padding(bottom = innerPadding).size(portraitSize * spriteScale)
+                                        Modifier.align(Alignment.Center).size(drawnSpriteSize)
                                     )
                                     if (isAlive && isSelected) {
-                                        CombatTargetCorners(Modifier.align(Alignment.Center).padding(bottom = innerPadding).size(portraitSize))
+                                        CombatTargetCorners(Modifier.align(Alignment.Center).size(targetSize))
+                                    }
+                                    if (isAlive && combatantId in preparingSourceIds) {
+                                        AuthoredSourceMarker(combatantId, Modifier.align(Alignment.Center).size(drawnSpriteSize))
                                     }
                                     CombatFxOverlay(
                                         damageFx = damageFx.filter { it.targetId == combatantId },
@@ -870,7 +892,7 @@ fun CompositeEnemyRoster(
     shieldBreakFx: List<ShieldBreakFxUi>,
     knockoutFx: List<KnockoutFxUi>,
     telegraphFx: List<TelegraphFxUi>,
-    delayedDeathTargets: Map<String, Long>,
+    pendingEnemyKnockouts: Set<String>,
     onEnemyTap: (String) -> Unit,
     onEnemyLongPress: (String) -> Unit,
     atbMeters: Map<String, Float> = emptyMap(),
@@ -882,8 +904,12 @@ fun CompositeEnemyRoster(
     onMissLungeFinished: (Long) -> Unit,
     showTargetPrompt: Boolean = false,
     lungeStyle: AttackLungeStyle = AttackLungeStyle.MELEE,
-    knownEnemyWeaknesses: Map<String, Set<String>> = emptyMap()
+    enemyAffinities: Map<String, List<KnownAffinityUi>> = emptyMap(),
+    chargesByActor: Map<String, List<EnemyChargeUi>> = emptyMap()
 ) {
+    val preparingSourceIds = remember(combatState.authored.preparations) {
+        combatState.authored.preparations.values.map { it.sourceId }.toSet()
+    }
     if (enemies.isEmpty()) return
     val entries = enemies.mapIndexedNotNull { index, enemy ->
         val layout = enemy.composite ?: return@mapIndexedNotNull null
@@ -916,46 +942,34 @@ fun CompositeEnemyRoster(
     ) {
         val boxWidth = maxWidth
         val paddingFactor = if (compositeGroup == "driller") 0.18f else 0.04f
-        val extentFactorX = entries.maxOf { entry ->
-            abs(entry.layout.offsetX) + (entry.layout.widthScale / 2f)
-        }
-        val widthLimit = boxWidth * when (compositeGroup) {
-            "driller" -> 0.95f
-            "vale_silence" -> 1.14f
-            else -> 1f
-        }
-        val sizeLimit = widthLimit / (extentFactorX * 2f + paddingFactor)
-        val baseSize = if (compositeGroup == "driller") minOf(237.6.dp, sizeLimit) else sizeLimit
-        val baseValue = baseSize.value
         val groupOffsetX = groupOffsetSource?.layout?.groupOffsetX ?: 0f
         val groupOffsetY = groupOffsetSource?.layout?.groupOffsetY ?: 0f
-        val groupOffsetXValue = baseValue * groupOffsetX
+        val extentFactorX = entries.maxOf { entry ->
+            abs(entry.layout.offsetX + groupOffsetX) + (entry.layout.widthScale / 2f)
+        }
+        val widthLimit = if (compositeGroup == "driller") boxWidth * 0.95f else boxWidth
+        val sizeLimit = widthLimit / ((extentFactorX + paddingFactor) * 2f)
+        val baseSize = if (compositeGroup == "driller") minOf(237.6.dp, sizeLimit) else sizeLimit
+        val baseValue = baseSize.value
         val groupOffsetYValue = baseValue * groupOffsetY
         val groupOffsetXDp = baseSize * groupOffsetX
         val groupOffsetYDp = baseSize * groupOffsetY
-        var minX = 0f
-        var maxX = 0f
         var minY = 0f
         var maxY = 0f
         entries.forEach { entry ->
-            val width = baseValue * entry.layout.widthScale
             val height = baseValue * entry.layout.heightScale
             val labelReserve = if (entry.enemy.id in underSpriteIds) {
                 baseValue * 0.44f
             } else {
                 0f
             }
-            val centerX = baseValue * entry.layout.offsetX + groupOffsetXValue
             val centerY = baseValue * entry.layout.offsetY + groupOffsetYValue
-            minX = min(minX, centerX - width / 2f)
-            maxX = max(maxX, centerX + width / 2f)
             minY = min(minY, centerY - height / 2f)
             maxY = max(maxY, centerY + height / 2f + labelReserve)
         }
         val padding = baseValue * paddingFactor
-        val halfWidth = max(abs(minX), abs(maxX)) + padding
         val halfHeight = max(abs(minY), abs(maxY)) + padding
-        val compositeWidth = (halfWidth * 2f).dp
+        val compositeWidth = baseSize * ((extentFactorX + paddingFactor) * 2f)
         val compositeHeight = (halfHeight * 2f).dp
         val underLabelAnchorY = underSpriteEntries.maxOfOrNull { entry ->
             val partHeight = baseSize * entry.layout.heightScale
@@ -990,7 +1004,8 @@ fun CompositeEnemyRoster(
                             labelBorderColor = labelBorderColor,
                             onEnemyTap = onEnemyTap,
                             onEnemyLongPress = onEnemyLongPress,
-                            weaknesses = knownEnemyWeaknesses[entry.enemy.id].orEmpty().sorted()
+                            affinities = enemyAffinities[entry.combatantId].orEmpty(),
+                            charges = chargesByActor[entry.combatantId].orEmpty()
                         )
                     }
                 }
@@ -1007,7 +1022,7 @@ fun CompositeEnemyRoster(
                     val isSelected = combatantId in selectedEnemyIds
                     val telegraphHighlights = telegraphFx.filter { combatantId in it.targetIds }
                     val isAlive = enemyState?.isAlive != false
-                    val isVisible = isAlive || delayedDeathTargets.containsKey(combatantId)
+                    val isVisible = isAlive || combatantId in pendingEnemyKnockouts
                     val flash = rememberDamageFlash(combatantId, combatState.log)
                     val hitPulse = rememberHitPulse(combatantId, combatState.log)
                     val hitRecoilY = rememberHitRecoil(
@@ -1175,6 +1190,9 @@ fun CompositeEnemyRoster(
                             if (isAlive && isSelected) {
                                 CombatTargetCorners(Modifier.matchParentSize())
                             }
+                            if (isAlive && combatantId in preparingSourceIds) {
+                                AuthoredSourceMarker(combatantId, Modifier.matchParentSize())
+                            }
                             CombatFxOverlay(
                                 damageFx = damageFx.filter { it.targetId == combatantId },
                                 attackFx = attackFx.filter { it.targetId == combatantId },
@@ -1200,7 +1218,7 @@ fun CompositeEnemyRoster(
                     val combatantId = entry.combatantId
                     val enemyState = combatState.combatants[combatantId]
                     val isAlive = enemyState?.isAlive != false
-                    val isVisible = isAlive || delayedDeathTargets.containsKey(combatantId)
+                    val isVisible = isAlive || combatantId in pendingEnemyKnockouts
                     val partOffsetX = baseSize * entry.layout.offsetX + groupOffsetXDp
                     val labelOffsetY = underLabelOffsetY
                     androidx.compose.animation.AnimatedVisibility(
@@ -1224,7 +1242,8 @@ fun CompositeEnemyRoster(
                             labelBorderColor = labelBorderColor,
                             onEnemyTap = onEnemyTap,
                             onEnemyLongPress = onEnemyLongPress,
-                            weaknesses = knownEnemyWeaknesses[entry.enemy.id].orEmpty().sorted(),
+                            affinities = enemyAffinities[entry.combatantId].orEmpty(),
+                            charges = chargesByActor[entry.combatantId].orEmpty(),
                             showConditionArt = false
                         )
                     }
@@ -1245,7 +1264,8 @@ fun CompositePartStatus(
     labelBorderColor: Color,
     onEnemyTap: (String) -> Unit,
     onEnemyLongPress: (String) -> Unit,
-    weaknesses: List<String> = emptyList(),
+    affinities: List<KnownAffinityUi> = emptyList(),
+    charges: List<EnemyChargeUi> = emptyList(),
     showConditionArt: Boolean = true
 ) {
     val combatantId = entry.combatantId
@@ -1260,7 +1280,7 @@ fun CompositePartStatus(
     val atbProgress = atbMeters[combatantId] ?: 0f
     Box(modifier = Modifier.maestroTag("combat-enemy-$combatantId"), contentAlignment = Alignment.Center) {
         EnemyStatusLabel(
-            name = entry.enemy.name,
+            name = encounterCombatantName(combatState, combatantId) ?: entry.enemy.name,
             currentHp = currentHp,
             maxHp = maxHp,
             currentStability = currentStability,
@@ -1272,7 +1292,10 @@ fun CompositePartStatus(
             isSelected = isSelected,
             accentColor = labelBorderColor,
             barWidth = 90.dp,
-            weaknesses = weaknesses,
+            affinities = affinities,
+            preparing = combatState.authored.preparations.values.any { it.sourceId == combatantId },
+            charges = charges,
+            phaseLabel = combatState.authored.phases[combatantId],
             tier = encounterLabelTier(entry.enemy),
             onClick = { if (isAlive) onEnemyTap(combatantId) },
             onLongClick = { if (isAlive) onEnemyLongPress(combatantId) }
@@ -1310,6 +1333,8 @@ fun MultipartEnemyStatus(
     atbMeters: Map<String, Float>,
     accentColor: Color,
     modifier: Modifier = Modifier,
+    chargesByActor: Map<String, List<EnemyChargeUi>> = emptyMap(),
+    enemyAffinities: Map<String, List<KnownAffinityUi>> = emptyMap(),
     onEnemyTap: (String) -> Unit,
     onEnemyLongPress: (String) -> Unit
 ) {
@@ -1320,7 +1345,7 @@ fun MultipartEnemyStatus(
                     val actor = state.combatants[id] ?: return@targets
                     val preparing = state.authored.preparations.values.any { it.sourceId == id }
                     EnemyStatusLabel(
-                        name = actor.combatant.name,
+                        name = encounterCombatantName(state, id) ?: actor.combatant.name,
                         currentHp = actor.hp,
                         maxHp = actor.combatant.stats.maxHp,
                         currentStability = actor.stability,
@@ -1332,6 +1357,9 @@ fun MultipartEnemyStatus(
                         isSelected = id in selectedIds,
                         accentColor = accentColor,
                         barWidth = Dp.Unspecified,
+                        charges = chargesByActor[id].orEmpty(),
+                        affinities = enemyAffinities[id].orEmpty(),
+                        phaseLabel = state.authored.phases[id],
                         tier = encounterLabelTier(enemies.firstOrNull { it.id == id.substringBefore('#') }),
                         modifier = Modifier.weight(1f).maestroTag("combat-linked-target-$id"),
                         compact = true,
@@ -1359,11 +1387,14 @@ fun EnemyStatusLabel(
     isSelected: Boolean,
     accentColor: Color,
     barWidth: Dp,
-    weaknesses: List<String> = emptyList(),
+    affinities: List<KnownAffinityUi> = emptyList(),
     tier: EnemyPresentationTier = EnemyPresentationTier.STANDARD,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    showAtb: Boolean = !compact,
     preparing: Boolean = false,
+    charges: List<EnemyChargeUi> = emptyList(),
+    phaseLabel: String? = null,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null
 ) {
@@ -1400,7 +1431,6 @@ fun EnemyStatusLabel(
     } else {
         modifier
     }
-    val hasWeaknesses = weaknesses.isNotEmpty()
     val barModifier = if (compact) Modifier.fillMaxWidth() else Modifier.width(barWidth)
     Surface(
         color = Color(0xFF0C0F14).copy(alpha = if (isSelected) 0.72f else 0.5f),
@@ -1410,7 +1440,7 @@ fun EnemyStatusLabel(
         modifier = interactionModifier
             .semantics { if (preparing) stateDescription = "Preparing an action" }
             .maestroTag(if (isAlive) "combat-target-$name" else "combat-defeated-$name")
-            .heightIn(min = if (compact) 44.dp else if (hasWeaknesses) 112.dp else 96.dp)
+            .heightIn(min = if (compact) 44.dp else if (affinities.isNotEmpty()) 112.dp else 96.dp)
             .alpha(if (isAlive) 1f else 0.45f)
     ) {
         Column(
@@ -1449,9 +1479,9 @@ fun EnemyStatusLabel(
                 height = if (compact) 4.dp else 7.dp,
                 modifier = barModifier
             )
-            if (!compact) AtbBar(
+            if (showAtb) AtbBar(
                 progress = atbProgress,
-                modifier = Modifier.width(barWidth).height(3.dp),
+                modifier = barModifier.height(3.dp),
                 color = if (isActive) Color(0xFFFFD36E) else Color(0xFFFF9F43)
             )
             Row(
@@ -1474,20 +1504,28 @@ fun EnemyStatusLabel(
                     modifier = Modifier.weight(1f)
                 )
                 EnemyTierBadge(tier, Modifier.size(if (compact) 10.dp else 13.dp))
+                if (isAlive && phaseLabel != null) {
+                    val phase = encounterPhase(phaseLabel)
+                    Icon(
+                        Icons.Rounded.Bolt,
+                        contentDescription = listOfNotNull(phase.title, phase.consequence).joinToString(". "),
+                        tint = Color(0xFFFFCA72),
+                        modifier = Modifier.size(15.dp).background(Color(0xFF42301C), RoundedCornerShape(4.dp))
+                    )
+                }
             }
-            if (hasWeaknesses) {
-                val weakText = weaknesses.take(3).joinToString("/") { it.take(3).uppercase(Locale.getDefault()) }
+            if (isAlive) charges.forEach { EnemyChargeReadout(it, modifier = barModifier, compact = true) }
+            if (isAlive) affinities.take(if (compact) 2 else 3).forEach { affinity ->
                 Text(
-                    text = "WEAK: $weakText",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = Color(0xFFFFD54F).copy(alpha = 0.92f),
-                    maxLines = 1,
+                    text = affinity.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = barModifier,
+                    color = when (affinity.tier) {
+                        AffinityTier.WEAKNESS -> Color(0xFFFFD54F)
+                        AffinityTier.VANTAGE -> Color(0xFFA3E1FF)
+                        else -> Color(0xFFD6E0E7)
+                    },
+                    maxLines = if (compact) 2 else 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }

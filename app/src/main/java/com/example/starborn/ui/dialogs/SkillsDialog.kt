@@ -70,6 +70,9 @@ import com.example.starborn.domain.combat.CombatClarity
 import com.example.starborn.domain.model.Player
 import com.example.starborn.domain.model.Skill
 import com.example.starborn.feature.combat.presentation.IncomingThreatUi
+import com.example.starborn.ui.combat.EncounterThreatCard
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.example.starborn.feature.combat.presentation.abilityCompactPowerLabel
 import com.example.starborn.feature.combat.presentation.abilityPowerLabel
 import com.example.starborn.feature.combat.presentation.isHealingSkill
@@ -101,8 +104,6 @@ fun SkillsDialog(
     highContrastMode: Boolean = false,
     inlineDrawer: Boolean = false,
     maxDrawerHeight: Dp = 420.dp,
-    incomingThreat: IncomingThreatUi? = null,
-    onInspectThreat: ((String) -> Unit)? = null,
     listState: LazyListState = rememberLazyListState(),
     modifier: Modifier = Modifier
 ) {
@@ -116,12 +117,6 @@ fun SkillsDialog(
 
     val drawerBody: @Composable ColumnScope.() -> Unit = {
         val activeDetail = detailSkill
-        if (inlineDrawer && incomingThreat != null) {
-            IncomingThreatStrip(
-                threat = incomingThreat,
-                onInspect = onInspectThreat?.let { handler -> { handler(incomingThreat.sourceId) } }
-            )
-        }
         if (inlineDrawer && activeDetail != null) {
             InlineAbilityDetailsBody(
                 skill = activeDetail,
@@ -676,53 +671,14 @@ private fun OverchargeStrip(
 }
 
 @Composable
-internal fun IncomingThreatStrip(
-    threat: IncomingThreatUi,
-    onInspect: (() -> Unit)? = null,
-    showAction: Boolean = false
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) {
-                contentDescription = if (threat.targetSummary.isNullOrBlank()) {
-                    "Incoming danger: ${threat.compactLine()}"
-                } else {
-                    "Incoming danger: ${threat.compactLine()}. ${threat.actionLabel}"
-                }
-            },
-        shape = RoundedCornerShape(10.dp),
-        color = Color(0x33FF6B5B),
-        border = BorderStroke(1.dp, Color(0x88FF6B5B))
+internal fun IncomingThreatStrip(threats: List<IncomingThreatUi>, onInspect: ((String) -> Unit)? = null) {
+    if (threats.isEmpty()) return
+    Column(
+        Modifier.fillMaxWidth().heightIn(max = 126.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = if (showAction && !threat.targetSummary.isNullOrBlank()) {
-                    "${threat.compactLine()}\n${threat.actionLabel}"
-                } else {
-                    threat.compactLine()
-                },
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = Color(0xFFFFD6D1),
-                modifier = Modifier.weight(1f)
-            )
-            if (onInspect != null) {
-                Text(
-                    text = "Inspect",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = Color(0xFF7BE4FF),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable(onClick = onInspect)
-                        .padding(horizontal = 6.dp, vertical = 3.dp)
-                )
-            }
+        threats.forEach { threat ->
+            EncounterThreatCard(threat, onInspect, Modifier.fillMaxWidth(), detailed = true)
         }
     }
 }
@@ -1052,6 +1008,7 @@ internal fun AbilityRow(
             if (stackActions) {
                 AbilityDetailsBlock(
                     skill = skill,
+                    description = CombatElements.skillDescription(skill, infusedElement),
                     visuals = visuals,
                     powerChip = powerChip,
                     scopeText = scopeText,
@@ -1084,6 +1041,7 @@ internal fun AbilityRow(
                 ) {
                     AbilityDetailsBlock(
                         skill = skill,
+                        description = CombatElements.skillDescription(skill, infusedElement),
                         visuals = visuals,
                         powerChip = powerChip,
                         scopeText = scopeText,
@@ -1119,6 +1077,7 @@ internal fun AbilityRow(
 @Composable
 private fun AbilityDetailsBlock(
     skill: Skill,
+    description: String,
     visuals: AbilityCardVisuals,
     powerChip: String?,
     scopeText: String,
@@ -1135,9 +1094,9 @@ private fun AbilityDetailsBlock(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        if (skill.description.isNotBlank()) {
+        if (description.isNotBlank()) {
             Text(
-                text = skill.description,
+                text = description,
                 style = MaterialTheme.typography.bodySmall,
                 color = if (canUse) Color(0xFFC7D5E0) else Color(0xFF8393A0),
                 maxLines = 2,
@@ -1391,7 +1350,7 @@ private fun ColumnScope.InlineAbilityDetailsBody(
     ) {
         item {
             Text(
-                text = skill.description.ifBlank { "No description available." },
+                text = CombatElements.skillDescription(skill, infusedElement).ifBlank { "No description available." },
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White
             )
@@ -1585,7 +1544,7 @@ private fun AbilityDetailsDialog(
         ) {
             item {
                 Text(
-                    text = skill.description.ifBlank { "No description available." },
+                    text = CombatElements.skillDescription(skill, infusedElement).ifBlank { "No description available." },
                     style = MaterialTheme.typography.bodyLarge,
                     color = Color.White
                 )

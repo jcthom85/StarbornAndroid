@@ -38,6 +38,11 @@ object CombatElements {
         return label(element) + if (inheritsWeaponElement(skill, weaponElement)) " damage · Weapon element" else " damage"
     }
 
+    fun skillDescription(skill: Skill, weaponElement: String?): String {
+        if (!inheritsWeaponElement(skill, weaponElement)) return skill.description
+        return skill.description.replace("Physical damage", "${label(forSkill(skill, weaponElement))} damage", ignoreCase = true)
+    }
+
     fun brittleHint(
         skill: Skill,
         weaponElement: String?,

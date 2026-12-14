@@ -8,7 +8,9 @@ import com.example.starborn.domain.audio.AudioBindings
 import com.example.starborn.domain.audio.AudioRouter
 import com.example.starborn.domain.combat.CombatAction
 import com.example.starborn.domain.combat.CombatEngine
+import com.example.starborn.domain.combat.CombatLogEntry
 import com.example.starborn.domain.combat.CombatOutcome
+import com.example.starborn.domain.combat.CombatRandom
 import com.example.starborn.domain.combat.CombatReward
 import com.example.starborn.domain.combat.CombatSetup
 import com.example.starborn.domain.combat.CombatSide
@@ -1280,78 +1282,123 @@ class CombatViewModelTest {
         val fixture = createLoaderTutorialViewModel()
         val viewModel = fixture.viewModel
 
-        val tutorialState = viewModel.combatTutorial.value
-        assertNotNull(tutorialState)
-        assertEquals(CombatTutorialStep.BRIEF, tutorialState?.step)
-        assertEquals(CombatTutorialType.LOADER_WEAKNESS, tutorialState?.tutorialType)
-        assertFalse(tutorialState?.canSkip == true)
+        try {
+            val tutorialState = viewModel.combatTutorial.value
+            assertNotNull(tutorialState)
+            assertEquals(CombatTutorialStep.BRIEF, tutorialState?.step)
+            assertEquals(CombatTutorialType.LOADER_WEAKNESS, tutorialState?.tutorialType)
+            assertFalse(tutorialState?.canSkip == true)
 
-        // Verify skipping does not bypass the mandatory loader tutorial
-        viewModel.skipCombatTutorial()
-        assertEquals(CombatTutorialStep.BRIEF, viewModel.combatTutorial.value?.step)
+            // Verify skipping does not bypass the mandatory loader tutorial
+            viewModel.skipCombatTutorial()
+            assertEquals(CombatTutorialStep.BRIEF, viewModel.combatTutorial.value?.step)
 
-        // Continue to select Nova for basic Attack first
-        viewModel.onCombatTutorialContinue()
-        assertEquals(CombatTutorialStep.SELECT_NOVA_ATTACK, viewModel.combatTutorial.value?.step)
-        assertFalse(viewModel.isCombatTutorialCommandEnabled("Attack"))
-        assertFalse(viewModel.isCombatTutorialCommandEnabled("Retreat"))
+            // Continue to select Nova for basic Attack first
+            viewModel.onCombatTutorialContinue()
+            assertEquals(CombatTutorialStep.SELECT_NOVA_ATTACK, viewModel.combatTutorial.value?.step)
+            assertFalse(viewModel.isCombatTutorialCommandEnabled("Attack"))
+            assertFalse(viewModel.isCombatTutorialCommandEnabled("Retreat"))
 
-        viewModel.selectReadyPlayer("nova")
-        assertEquals(CombatTutorialStep.CHOOSE_ATTACK, viewModel.combatTutorial.value?.step)
-        assertTrue(viewModel.isCombatTutorialCommandEnabled("Attack"))
-        assertFalse(viewModel.isCombatTutorialCommandEnabled("Skills"))
-        assertTrue(viewModel.onCombatTutorialCommand("Attack"))
-        assertEquals(CombatTutorialStep.TARGET_BASIC_ATTACK, viewModel.combatTutorial.value?.step)
-        viewModel.playerAttack("faulted_loader")
-        assertEquals(CombatTutorialStep.AWAIT_BASIC_RESULT, viewModel.combatTutorial.value?.step)
-        runCurrent(); testScheduler.advanceTimeBy(1100); runCurrent()
-        assertEquals(CombatTutorialStep.BLOCKED_EXPLANATION, viewModel.combatTutorial.value?.step)
+            viewModel.selectReadyPlayer("nova")
+            assertEquals(CombatTutorialStep.CHOOSE_ATTACK, viewModel.combatTutorial.value?.step)
+            assertTrue(viewModel.isCombatTutorialCommandEnabled("Attack"))
+            assertFalse(viewModel.isCombatTutorialCommandEnabled("Skills"))
+            assertTrue(viewModel.onCombatTutorialCommand("Attack"))
+            assertEquals(CombatTutorialStep.TARGET_BASIC_ATTACK, viewModel.combatTutorial.value?.step)
+            viewModel.playerAttack("faulted_loader")
+            assertEquals(CombatTutorialStep.AWAIT_BASIC_RESULT, viewModel.combatTutorial.value?.step)
+            runCurrent(); testScheduler.advanceTimeBy(1100); runCurrent()
+            assertEquals(CombatTutorialStep.BLOCKED_EXPLANATION, viewModel.combatTutorial.value?.step)
 
-        // Continue after Momentum explanation -> select Nova for Arc Tether
-        viewModel.onCombatTutorialContinue()
-        assertEquals(CombatTutorialStep.SELECT_NOVA_SKILL, viewModel.combatTutorial.value?.step)
-        assertFalse(viewModel.isCombatTutorialCommandEnabled("Attack"))
-        assertFalse(viewModel.isCombatTutorialCommandEnabled("Retreat"))
+            // Continue after Momentum explanation -> select Nova for Arc Tether
+            viewModel.onCombatTutorialContinue()
+            assertEquals(CombatTutorialStep.SELECT_NOVA_SKILL, viewModel.combatTutorial.value?.step)
+            assertFalse(viewModel.isCombatTutorialCommandEnabled("Attack"))
+            assertFalse(viewModel.isCombatTutorialCommandEnabled("Retreat"))
 
-        // Select Nova -> Open action menu
-        viewModel.selectReadyPlayer("nova")
-        assertEquals(CombatTutorialStep.CHOOSE_SKILLS, viewModel.combatTutorial.value?.step)
-        assertFalse(viewModel.isCombatTutorialCommandEnabled("Attack"))
-        assertTrue(viewModel.isCombatTutorialCommandEnabled("Skills"))
+            // Select Nova -> Open action menu
+            viewModel.selectReadyPlayer("nova")
+            assertEquals(CombatTutorialStep.CHOOSE_SKILLS, viewModel.combatTutorial.value?.step)
+            assertFalse(viewModel.isCombatTutorialCommandEnabled("Attack"))
+            assertTrue(viewModel.isCombatTutorialCommandEnabled("Skills"))
 
-        // Select Skills / Abilities
-        assertTrue(viewModel.onCombatTutorialCommand("Skills"))
-        assertEquals(CombatTutorialStep.CHOOSE_HYDRAULIC_KICK, viewModel.combatTutorial.value?.step)
-        assertEquals(COMBAT_LOADER_SKILL_ID, viewModel.combatTutorial.value?.expectedSkillId)
+            // Select Skills / Abilities
+            assertTrue(viewModel.onCombatTutorialCommand("Skills"))
+            assertEquals(CombatTutorialStep.CHOOSE_HYDRAULIC_KICK, viewModel.combatTutorial.value?.step)
+            assertEquals(COMBAT_LOADER_SKILL_ID, viewModel.combatTutorial.value?.expectedSkillId)
 
-        // Dismissing skills dialog returns to CHOOSE_SKILLS step
-        viewModel.onCombatTutorialSkillDialogDismissed()
-        assertEquals(CombatTutorialStep.CHOOSE_SKILLS, viewModel.combatTutorial.value?.step)
-        assertTrue(viewModel.onCombatTutorialCommand("Skills"))
+            // Dismissing skills dialog returns to CHOOSE_SKILLS step
+            viewModel.onCombatTutorialSkillDialogDismissed()
+            assertEquals(CombatTutorialStep.CHOOSE_SKILLS, viewModel.combatTutorial.value?.step)
+            assertTrue(viewModel.onCombatTutorialCommand("Skills"))
 
-        // Selecting Arc Tether proceeds to targeting Faulted Loader
-        assertTrue(viewModel.onCombatTutorialSkillSelected(COMBAT_LOADER_SKILL_ID))
-        assertEquals(CombatTutorialStep.TARGET_HYDRAULIC_KICK, viewModel.combatTutorial.value?.step)
-        assertTrue(viewModel.isCombatTutorialTargetEnabled("faulted_loader"))
+            // Selecting Arc Tether proceeds to targeting Faulted Loader
+            assertTrue(viewModel.onCombatTutorialSkillSelected(COMBAT_LOADER_SKILL_ID))
+            assertEquals(CombatTutorialStep.TARGET_HYDRAULIC_KICK, viewModel.combatTutorial.value?.step)
+            assertTrue(viewModel.isCombatTutorialTargetEnabled("faulted_loader"))
 
-        // Cancelling target returns to CHOOSE_SKILLS
-        viewModel.onCombatTutorialTargetCancelled()
-        assertEquals(CombatTutorialStep.CHOOSE_SKILLS, viewModel.combatTutorial.value?.step)
-        assertTrue(viewModel.onCombatTutorialCommand("Skills"))
-        assertTrue(viewModel.onCombatTutorialSkillSelected(COMBAT_LOADER_SKILL_ID))
+            // Cancelling target returns to CHOOSE_SKILLS
+            viewModel.onCombatTutorialTargetCancelled()
+            assertEquals(CombatTutorialStep.CHOOSE_SKILLS, viewModel.combatTutorial.value?.step)
+            assertTrue(viewModel.onCombatTutorialCommand("Skills"))
+            assertTrue(viewModel.onCombatTutorialSkillSelected(COMBAT_LOADER_SKILL_ID))
 
-        // Cast Arc Tether
-        val arcTether = viewModel.skillsForPlayer("nova").first { it.id == COMBAT_LOADER_SKILL_ID }
-        viewModel.useSkill(arcTether, listOf("faulted_loader"))
+            // Cast Arc Tether
+            val arcTether = viewModel.skillsForPlayer("nova").first { it.id == COMBAT_LOADER_SKILL_ID }
+            viewModel.useSkill(arcTether, listOf("faulted_loader"))
 
-        // Leave the hit visible before the SUCCESS modal.
-        assertEquals(CombatTutorialStep.AWAIT_SHIELD_BREAK, viewModel.combatTutorial.value?.step)
-        runCurrent(); testScheduler.advanceTimeBy(3000); runCurrent()
-        assertEquals(CombatTutorialStep.SUCCESS, viewModel.combatTutorial.value?.step)
-        viewModel.onCombatTutorialContinue()
-        assertNull(viewModel.combatTutorial.value)
-        assertTrue(COMBAT_LOADER_TUTORIAL_ID in fixture.sessionStore.state.value.tutorialCompleted)
-        viewModel.close()
+            // Leave the hit visible before the SUCCESS modal.
+            assertEquals(CombatTutorialStep.AWAIT_SHIELD_BREAK, viewModel.combatTutorial.value?.step)
+            runCurrent(); testScheduler.advanceTimeBy(3000); runCurrent()
+            assertEquals(CombatTutorialStep.SUCCESS, viewModel.combatTutorial.value?.step)
+            viewModel.onCombatTutorialContinue()
+            assertNull(viewModel.combatTutorial.value)
+            assertTrue(COMBAT_LOADER_TUTORIAL_ID in fixture.sessionStore.state.value.tutorialCompleted)
+        } finally {
+            viewModel.close()
+        }
+    }
+
+    @Test
+    fun skillKnockoutHoldsTheSpriteThroughImpactAndFiresOnlyForTheLethalHit() = runTest {
+        val vm = createWeaknessRewardViewModel { testScheduler.currentTime }
+        val fx = mutableListOf<CombatFxEvent>()
+        backgroundScope.launch { vm.fxEvents.collect { fx += it } }
+        runCurrent()
+        try {
+            vm.setBackgroundPaused(true)
+            val target = "shock_weak_drone"
+            val action = CombatAction.SkillUse("nova", "nova_shock_probe", listOf(target))
+            val engine = CombatEngine()
+            val updateState = CombatViewModel::class.java.getDeclaredMethod("updateState", Function1::class.java)
+                .apply { isAccessible = true }
+            val resolveHits: (CombatState) -> CombatState = { before ->
+                val started = before.copy(log = before.log + CombatLogEntry.ActionQueued(before.round, "nova", action))
+                val firstHit = engine.applyDamage(started, "nova", target, 1, "shock")
+                val finishingHit = engine.applyDamage(firstHit, "nova", target, firstHit.combatants.getValue(target).hp, "shock")
+                engine.applyDamage(finishingHit, "status_meltdown", target, 10, "burn")
+            }
+            updateState.invoke(vm, resolveHits)
+
+            assertFalse(vm.state.value!!.combatants.getValue(target).isAlive)
+            assertEquals(setOf(target), vm.pendingEnemyKnockouts.value)
+            assertTrue(fx.filterIsInstance<CombatFxEvent.Knockout>().isEmpty())
+
+            testScheduler.advanceTimeBy(600L)
+            runCurrent()
+            val hits = fx.filterIsInstance<CombatFxEvent.Impact>().filter { it.targetId == target }
+            assertEquals(3, hits.size)
+            assertEquals(listOf(false, true), hits.filter { it.sourceId == "nova" }.map { it.targetDefeated })
+            assertFalse(hits.single { it.sourceId == "status_meltdown" }.targetDefeated)
+            assertEquals(listOf(CombatFxEvent.Knockout(target)), fx.filterIsInstance<CombatFxEvent.Knockout>())
+            assertEquals(setOf(target), vm.pendingEnemyKnockouts.value)
+
+            testScheduler.advanceTimeBy(CombatFxEvent.ATTACK_IMPACT_DURATION_MS)
+            runCurrent()
+            assertTrue(vm.pendingEnemyKnockouts.value.isEmpty())
+        } finally {
+            vm.close()
+        }
     }
 
     @Test
@@ -1400,7 +1447,7 @@ class CombatViewModelTest {
             assertEquals("shock_weak_drone", viewModel.enemyTypeId("shock_weak_drone"))
             assertEquals("Weakness exploited", banner?.primary)
             assertTrue(banner?.secondary.orEmpty().contains("Shock Probe"))
-            assertTrue(banner?.secondary.orEmpty().contains("->"))
+            assertTrue(banner?.secondary.orEmpty().let { "ready" in it || "cooldown −1" in it })
             assertEquals("Nova", banner?.actorLabel)
             assertTrue(banner?.isPlayerActor == true)
             assertEquals(CombatBannerAccent.SHOCK, banner?.accent)
@@ -1982,7 +2029,11 @@ class CombatViewModelTest {
             encounterCoordinator = EncounterCoordinator(),
             enemyIds = listOf(enemy.id),
             tutorialsEnabled = true,
-            elapsedRealtime = { 1_000L }
+            elapsedRealtime = { 1_000L },
+            random = object : CombatRandom {
+                override fun nextDouble(from: Double, until: Double): Double = from + (until - from) / 2
+                override fun nextInt(from: Int, until: Int): Int = from + (until - from) / 2
+            }
         )
         return TutorialFixture(viewModel, sessionStore)
     }

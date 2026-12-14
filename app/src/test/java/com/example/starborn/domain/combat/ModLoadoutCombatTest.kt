@@ -119,6 +119,12 @@ class ModLoadoutCombatTest {
         val kick = skills.getValue("nova_hydraulic_kick")
         assertEquals("Physical damage", CombatElements.skillLabel(kick, null))
         assertEquals("Shock damage · Weapon element", CombatElements.skillLabel(kick, "shock"))
+
+        val shatter = skills.getValue("zeke_shatter_blow")
+        assertTrue(CombatElements.skillDescription(shatter, "shock").contains("deals Shock damage and applies Discord"))
+        assertEquals(shatter.description, CombatElements.skillDescription(shatter, "physical"))
+        val vent = skills.getValue("nova_cryo_vent")
+        assertEquals(vent.description, CombatElements.skillDescription(vent, "shock"))
     }
 
     @Test

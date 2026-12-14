@@ -1,7 +1,5 @@
 package com.example.starborn.feature.combat.ui.components
 
-import com.example.starborn.feature.combat.presentation.IncomingThreatUi
-import com.example.starborn.ui.dialogs.IncomingThreatStrip
 
 import com.example.starborn.ui.components.maestroTag
 import androidx.compose.animation.*
@@ -483,7 +481,6 @@ fun CombatItemsDialog(
     inlineDrawer: Boolean = false,
     maxDrawerHeight: Dp = 400.dp,
     actorName: String? = null,
-    incomingThreat: IncomingThreatUi? = null,
     modifier: Modifier = Modifier
 ) {
     val accent = themeColor(theme?.accent, Color(0xFF7BE4FF))
@@ -498,9 +495,6 @@ fun CombatItemsDialog(
             maxHeight = maxDrawerHeight,
             modifier = modifier
         ) {
-            if (incomingThreat != null) {
-                IncomingThreatStrip(incomingThreat)
-            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

@@ -29,11 +29,13 @@ import com.example.starborn.domain.milestone.MilestoneRuntimeManager
 import com.example.starborn.domain.prompt.UIPromptManager
 import com.example.starborn.domain.quest.QuestRuntimeManager
 import com.example.starborn.domain.session.GameSessionStore
+import com.example.starborn.domain.session.GameSessionState
 import com.example.starborn.domain.session.GameSaveRepository
 import com.example.starborn.domain.tutorial.TutorialRuntimeManager
 import com.example.starborn.data.local.UserSettings
 import com.example.starborn.data.local.UserSettingsStore
 import com.example.starborn.domain.theme.EnvironmentThemeManager
+import com.example.starborn.feature.combat.presentation.DEFEAT_TUTORIAL_MILESTONE
 import com.example.starborn.feature.exploration.viewmodel.ExplorationController as ExplorationViewModel
 import com.example.starborn.feature.exploration.viewmodel.FullMapUiState
 import com.example.starborn.feature.exploration.viewmodel.MinimapUiState
@@ -79,6 +81,42 @@ class ExplorationViewModelTest {
     fun tearDownDispatcher() {
         scope.cancel()
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun defeatAcknowledgedInCombatRecoversTheCrewWithoutASecondMessage() {
+        val vm = createViewModel()
+        val store = getPrivateField<GameSessionStore>(vm, "sessionStore")
+        store.restore(GameSessionState(roomId = "pod_bay", partyMembers = listOf("nova"), partyMemberHp = mapOf("nova" to 0)))
+
+        vm.onCombatDefeat(listOf("the_iron_warden"), shownInCombat = true)
+        dispatcher.scheduler.runCurrent()
+
+        assertEquals(35, store.state.value.partyMemberHp["nova"])
+        assertTrue(DEFEAT_TUTORIAL_MILESTONE in store.state.value.completedMilestones)
+        assertNull(vm.uiState.value.statusMessage)
+    }
+
+    @Test
+    fun silenceDefeatAcknowledgedInCombatRestoresTheCheckpointWithoutASecondMessage() {
+        val vm = createViewModel()
+        val store = getPrivateField<GameSessionStore>(vm, "sessionStore")
+        val before = GameSessionState(
+            roomId = "source_center",
+            partyMembers = listOf("nova"),
+            partyMemberHp = mapOf("nova" to 74),
+            inventory = mapOf("medkit" to 3),
+            pendingBattleJson = "silence"
+        )
+        store.restore(before.copy(partyMemberHp = mapOf("nova" to 0), inventory = emptyMap(), battleCheckpoint = before))
+
+        vm.onCombatDefeat(listOf("ascended_god"), shownInCombat = true)
+        dispatcher.scheduler.runCurrent()
+
+        assertEquals(before.partyMemberHp, store.state.value.partyMemberHp)
+        assertEquals(before.inventory, store.state.value.inventory)
+        assertNull(store.state.value.battleCheckpoint)
+        assertNull(vm.uiState.value.statusMessage)
     }
 
     @Test

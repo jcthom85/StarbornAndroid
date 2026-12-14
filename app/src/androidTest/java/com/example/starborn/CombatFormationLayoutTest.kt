@@ -3,6 +3,7 @@ package com.example.starborn
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.*
@@ -15,12 +16,16 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.starborn.di.AppServices
+import com.example.starborn.domain.combat.CombatLogEntry
+import com.example.starborn.domain.combat.CombatState
 import com.example.starborn.feature.combat.ui.CombatScreen
+import com.example.starborn.feature.combat.viewmodel.CombatController
 import com.example.starborn.feature.combat.viewmodel.CombatViewModel
 import com.example.starborn.feature.combat.viewmodel.CombatViewModelFactory
 import com.example.starborn.feature.mainmenu.BurgQuestDemo
 import com.example.starborn.ui.theme.StarbornTheme
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -28,6 +33,214 @@ import java.io.File
 
 class CombatFormationLayoutTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun oneHandedAndKeyboardControlsChooseTheAllyForAMedkit() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        lateinit var services: AppServices
+        lateinit var vm: CombatViewModel
+        instrumentation.runOnMainSync {
+            services = AppServices(IsolatedProgressionContext(base), true)
+            assertTrue(services.startDebugScenario("boss_titan_walker"))
+            services.sessionStore.setPartyMembers(listOf("nova", "zeke"))
+            services.inventoryService.addItem("medkit", 2)
+            vm = CombatViewModelFactory(services, listOf("the_iron_warden"), tutorialsEnabled = false)
+                .create(CombatViewModel::class.java)
+        }
+        try {
+            compose.waitUntil(30_000) {
+                instrumentation.runOnMainSync { vm.selectReadyPlayer("nova") }
+                vm.awaitingAction.value == "nova"
+            }
+            instrumentation.runOnMainSync {
+                val field = CombatController::class.java.getDeclaredField("_state").apply { isAccessible = true }
+                @Suppress("UNCHECKED_CAST")
+                val flow = field.get(vm.runtime) as MutableStateFlow<CombatState?>
+                val state = requireNotNull(flow.value)
+                flow.value = state.copy(combatants = state.combatants.mapValues { (id, actor) ->
+                    if (id in listOf("nova", "zeke")) actor.copy(hp = actor.combatant.stats.maxHp / 2) else actor
+                })
+            }
+            compose.setContent {
+                StarbornTheme {
+                    Box(Modifier.height(560.dp)) {
+                        CombatScreen(
+                            rememberNavController(), vm, services.audioCuePlayer,
+                            suppressFlashes = true, suppressScreenshake = true,
+                            highContrastMode = false, largeTouchTargets = false,
+                            showCombatActionText = true, overlayPaused = true, oneHandedTargeting = true
+                        )
+                    }
+                }
+            }
+            fun beginTargeting() {
+                compose.onNode(hasText("Items") and hasClickAction()).performClick()
+                compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("combat-item-medkit"))
+                compose.onNodeWithTag("combat-item-medkit").performClick()
+                compose.onNodeWithTag("combat-ally-target-bar").assertIsDisplayed()
+            }
+            fun assertTarget(name: String) {
+                compose.onNode(hasText(name) and hasAnyAncestor(hasTestTag("combat-ally-target-bar")),
+                    useUnmergedTree = true).assertIsDisplayed()
+            }
+            val before = requireNotNull(vm.combatState).log.size
+            beginTargeting()
+            assertTarget("Nova")
+            compose.onNodeWithContentDescription("Next ally").performClick()
+            assertTarget("Zeke")
+            compose.onNodeWithContentDescription("Cancel target selection").performClick()
+            compose.onNodeWithTag("combat-ally-target-bar").assertDoesNotExist()
+            assertEquals(before, vm.combatState!!.log.size)
+
+            beginTargeting()
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BUTTON_L1)
+            assertTarget("Zeke")
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BUTTON_R1)
+            assertTarget("Nova")
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB)
+            assertTarget("Zeke")
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
+            compose.waitUntil(5_000) {
+                vm.combatState?.log?.drop(before)?.any { it is CombatLogEntry.Heal && it.targetId == "zeke" } == true
+            }
+            assertFalse(vm.combatState!!.log.drop(before).any { it is CombatLogEntry.Heal && it.targetId == "nova" })
+        } finally {
+            instrumentation.runOnMainSync { vm.viewModelScope.cancel(); services.release() }
+        }
+    }
+
+    @Test fun abilitiesDrawerKeepsWardenSpriteSize() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        lateinit var services: AppServices
+        lateinit var vm: CombatViewModel
+        instrumentation.runOnMainSync {
+            services = AppServices(IsolatedProgressionContext(base), true)
+            assertTrue(services.startDebugScenario("boss_titan_walker"))
+            services.sessionStore.setPartyMembers(BurgQuestDemo.party.take(1))
+            vm = CombatViewModelFactory(services, listOf("the_iron_warden"), tutorialsEnabled = false)
+                .create(CombatViewModel::class.java)
+        }
+        try {
+            val actor = vm.playerParty.single()
+            compose.waitUntil(30_000) {
+                instrumentation.runOnMainSync { vm.selectReadyPlayer(actor.id) }
+                vm.awaitingAction.value == actor.id
+            }
+            compose.setContent {
+                StarbornTheme {
+                    Box(Modifier.height(560.dp)) {
+                        CombatScreen(
+                            rememberNavController(), vm, services.audioCuePlayer,
+                            suppressFlashes = true, suppressScreenshake = true,
+                            highContrastMode = false, largeTouchTargets = false,
+                            showCombatActionText = true, overlayPaused = true
+                        )
+                    }
+                }
+            }
+            val enemy = compose.onNodeWithContentDescription(vm.enemies.single().name)
+            val startingBounds = enemy.fetchSemanticsNode().boundsInRoot
+            val stage = compose.onNodeWithTag("combat-enemies").fetchSemanticsNode().boundsInRoot
+            val name = compose.onNodeWithTag("combat-target-${vm.enemies.single().name}", useUnmergedTree = true)
+            assertTrue("The solo boss's formation starts just below the combat HUD",
+                name.fetchSemanticsNode().boundsInRoot.top - stage.top <= with(compose.density) { 12.dp.toPx() })
+            assertTrue(startingBounds.width > 100f && startingBounds.height > 100f)
+            compose.onNode(hasText("Abilities") and hasClickAction()).performClick()
+            val closeDrawer = compose.onNodeWithTag("combat-abilities-close").assertIsDisplayed()
+            val drawerBounds = enemy.fetchSemanticsNode().boundsInRoot
+
+            assertEquals("Sprite width with Abilities open", startingBounds.width, drawerBounds.width, 3f)
+            assertEquals("Sprite height with Abilities open", startingBounds.height, drawerBounds.height, 3f)
+            assertEquals("The raised stage stays in place with Abilities open", startingBounds.top, drawerBounds.top, 6f)
+            closeDrawer.performClick()
+            closeDrawer.assertDoesNotExist()
+            val closedBounds = enemy.fetchSemanticsNode().boundsInRoot
+            assertEquals("Sprite width after closing Abilities", startingBounds.width, closedBounds.width, 3f)
+            assertEquals("Sprite height after closing Abilities", startingBounds.height, closedBounds.height, 3f)
+        } finally {
+            instrumentation.runOnMainSync {
+                vm.viewModelScope.cancel()
+                services.release()
+            }
+        }
+    }
+
+    @Test fun catalogBossesAndMixedFormationsFitOnPhone() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        val evidence = File(base.getExternalFilesDir(null), "boss-layout").apply { mkdirs() }
+        lateinit var services: AppServices
+        var current by mutableStateOf<CombatViewModel?>(null)
+        var height by mutableStateOf(720)
+        instrumentation.runOnMainSync { services = AppServices(IsolatedProgressionContext(base), true) }
+        compose.setContent {
+            StarbornTheme {
+                current?.let { vm ->
+                    key(vm) {
+                        Box(Modifier.height(height.dp)) {
+                            CombatScreen(rememberNavController(), vm, services.audioCuePlayer,
+                                suppressFlashes = true, suppressScreenshake = true,
+                                highContrastMode = false, largeTouchTargets = false,
+                                showCombatActionText = true, overlayPaused = true)
+                        }
+                    }
+                }
+            }
+        }
+        val encounterGroups = listOf(
+            listOf("the_iron_warden"),
+            listOf("the_beast"),
+            listOf("administrator_boss", "aero_drone", "heavy_mech"),
+            listOf("titan_walker_boss"),
+            listOf("compliance_avatar"),
+            listOf("ascended_vale"),
+            listOf("ascended_god"),
+            listOf("crucible_champion"),
+            listOf("aethel_first_choir"),
+            listOf("siren_skimmer", "spore_spitter", "heavy_mech"),
+            listOf("siren_skimmer", "spore_spitter", "aero_drone", "heavy_mech", "ruin_guardian")
+        )
+        try {
+            for (encounter in encounterGroups) for (screenHeight in listOf(560, 720)) {
+                instrumentation.runOnMainSync {
+                    current?.viewModelScope?.cancel()
+                    assertTrue(services.startDebugScenario("boss_titan_walker"))
+                    services.sessionStore.setPartyMembers(BurgQuestDemo.party)
+                    height = screenHeight
+                    current = CombatViewModelFactory(services, encounter, tutorialsEnabled = false)
+                        .create(CombatViewModel::class.java)
+                }
+                compose.waitForIdle()
+                val stage = compose.onNodeWithTag("combat-enemies").fetchSemanticsNode().boundsInRoot
+                val party = compose.onNodeWithTag("combat-party").fetchSemanticsNode().boundsInRoot
+                val label = "${encounter.first()}-${encounter.size}enemies-$screenHeight"
+                val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+                File(evidence, "$label.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                bitmap.recycle()
+                assertTrue("$label enemy stage has usable height and fits above crew",
+                    stage.height > 100f && stage.bottom < party.top)
+                val enemies = current!!.enemies
+                assertTrue("$label enemy catalog resolved", encounter.all { id -> enemies.any { it.id == id } })
+                val spriteBounds = enemies.map { enemy ->
+                    val sprite = compose.onNodeWithContentDescription(enemy.name)
+                    sprite.assertIsDisplayed()
+                    val rect = sprite.fetchSemanticsNode().boundsInRoot
+                    assertTrue("$label ${enemy.name} fits horizontally",
+                        rect.left >= stage.left - 2f && rect.right <= stage.right + 2f)
+                    assertTrue("$label ${enemy.name} fits above crew", rect.bottom <= party.top)
+                    rect
+                }
+                if (enemies.none { it.composite != null }) {
+                    for (first in spriteBounds.indices) for (second in first + 1 until spriteBounds.size) {
+                        assertFalse("$label sprites have separate bounds", spriteBounds[first].overlaps(spriteBounds[second]))
+                    }
+                }
+            }
+        } finally {
+            instrumentation.runOnMainSync { current?.viewModelScope?.cancel(); current = null; services.release() }
+        }
+    }
 
     @Test fun partySizesStaySeparateFromEnemiesOnShortAndTallScreens() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

@@ -40,26 +40,33 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.example.starborn.R
+import com.example.starborn.data.local.Theme
 import com.example.starborn.domain.combat.CombatState
 import com.example.starborn.domain.combat.CombatLogEntry
 import com.example.starborn.domain.model.Player
 import com.example.starborn.feature.combat.ui.CombatNameFont
 import com.example.starborn.feature.combat.viewmodel.CombatFxEvent
 import com.example.starborn.feature.combat.viewmodel.CombatController.TimedPromptState
+import com.example.starborn.feature.combat.viewmodel.CombatController.TimedWindowType
 import com.example.starborn.ui.background.rememberAssetPainter
+import com.example.starborn.ui.theme.themeColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.*
 import kotlin.random.Random
 
-private const val ATTACK_FX_DURATION_MS = 500L
+private const val ATTACK_FX_DURATION_MS = com.example.starborn.feature.combat.viewmodel.CombatFxEvent.ATTACK_IMPACT_DURATION_MS
 
 @Composable
 fun CombatFxOverlay(
@@ -922,6 +929,7 @@ fun DamageNumberBubble(
     val headline = when {
         isMiss -> "MISS!"
         isBlocked -> "BLOCKED"
+        fx.isImmune -> "IMMUNE"
         isHealing -> "+$displayAmount"
         fx.critical -> "$displayAmount"
         else -> "$displayAmount"
@@ -997,22 +1005,24 @@ fun DamageNumberBubble(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
-            if (fx.isWeakness || fx.critical || fx.isBrokenBonus || fx.isGuardBreak) {
-                val calloutText = when {
-                    fx.isGuardBreak -> "GUARD BREAK!"
-                    fx.isBrokenBonus -> "BROKEN +25%"
-                    fx.isWeakness -> "WEAKNESS!"
-                    fx.critical -> "CRITICAL!"
-                    else -> ""
-                }
-                val calloutColor = when {
-                    fx.isGuardBreak -> Color(0xFF64B5F6)
-                    fx.isBrokenBonus -> Color(0xFFFF8A80)
-                    fx.isWeakness -> Color(0xFFFFD54F)
-                    fx.critical -> Color(0xFFFF8A65)
-                    else -> Color.White
-                }
+            val affinity = when {
+                isMiss || isBlocked || fx.isImmune -> null
+                fx.isResisted -> "RESISTED" to Color(0xFFB9C9DD)
+                fx.isWeakness -> "WEAKNESS" to Color(0xFFFFD54F)
+                fx.isVantage -> "VANTAGE" to Color(0xFFA3E1FF)
+                else -> null
+            }
+            val impact = when {
+                fx.braceDamagePrevented > 0 -> "BRACED · ${fx.braceDamagePrevented} HP SAVED" to CombatConditionArt.BRACED.accent
+                fx.guardDamagePrevented > 0 -> "GUARDED" to Color(0xFFA3E1FF)
+                fx.isGuardBreak -> "GUARD BREAK!" to Color(0xFF64B5F6)
+                fx.isBrokenBonus -> "BROKEN +25%" to Color(0xFFFF8A80)
+                fx.critical && affinity == null && !fx.isImmune -> "CRITICAL!" to Color(0xFFFF8A65)
+                else -> null
+            }
+            for ((calloutText, calloutColor) in listOfNotNull(impact, affinity)) {
                 Surface(
+                    modifier = Modifier.wrapContentWidth(unbounded = true),
                     shape = RoundedCornerShape(4.dp),
                     color = Color.Black.copy(alpha = 0.75f),
                     border = BorderStroke(1.dp, calloutColor.copy(alpha = 0.85f))
@@ -1021,11 +1031,13 @@ fun DamageNumberBubble(
                         text = calloutText,
                         color = calloutColor,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 0.6.sp
                         ),
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                     )
                 }
             }
@@ -1042,7 +1054,7 @@ fun DamageNumberBubble(
                     fontStyle = if (isHealing) FontStyle.Italic else FontStyle.Normal,
                     fontWeight = FontWeight.Black
                 )
-                val textModifier = if (isBlocked) {
+                val textModifier = if (isBlocked || fx.isImmune) {
                     Modifier.requiredWidth(112.dp)
                 } else {
                     Modifier
@@ -1278,32 +1290,11 @@ fun StatusImpactFlash(
 }
 
 @Composable
-fun OutcomeOverlay(
-    outcomeType: CombatFxEvent.CombatOutcomeFx.OutcomeType,
-    party: List<Player>
-) {
-    val isVictory = outcomeType == CombatFxEvent.CombatOutcomeFx.OutcomeType.VICTORY
-    val isRetreat = outcomeType == CombatFxEvent.CombatOutcomeFx.OutcomeType.RETREAT
-    val accentColor = when (outcomeType) {
-        CombatFxEvent.CombatOutcomeFx.OutcomeType.VICTORY -> Color(0xFFFF922B)
-        CombatFxEvent.CombatOutcomeFx.OutcomeType.DEFEAT -> Color(0xFFE65D5D)
-        CombatFxEvent.CombatOutcomeFx.OutcomeType.RETREAT -> Color(0xFF7CD8FF)
-    }
-    val eyebrow = when (outcomeType) {
-        CombatFxEvent.CombatOutcomeFx.OutcomeType.VICTORY -> "Combat Result"
-        CombatFxEvent.CombatOutcomeFx.OutcomeType.DEFEAT -> "Party Status"
-        CombatFxEvent.CombatOutcomeFx.OutcomeType.RETREAT -> "Tactical Exit"
-    }
-    val title = when (outcomeType) {
-        CombatFxEvent.CombatOutcomeFx.OutcomeType.VICTORY -> "Victory"
-        CombatFxEvent.CombatOutcomeFx.OutcomeType.DEFEAT -> "Defeated"
-        CombatFxEvent.CombatOutcomeFx.OutcomeType.RETREAT -> "Retreat"
-    }
-    val subtitle = when (outcomeType) {
-        CombatFxEvent.CombatOutcomeFx.OutcomeType.VICTORY -> "Hostile contact resolved"
-        CombatFxEvent.CombatOutcomeFx.OutcomeType.DEFEAT -> "The party collapses in defeat"
-        CombatFxEvent.CombatOutcomeFx.OutcomeType.RETREAT -> "Disengaged from combat"
-    }
+fun OutcomeOverlay(isVictory: Boolean, party: List<Player>) {
+    val accentColor = if (isVictory) Color(0xFFFF922B) else Color(0xFF7CD8FF)
+    val eyebrow = if (isVictory) "Combat Result" else "Tactical Exit"
+    val title = if (isVictory) "Victory" else "Retreat"
+    val subtitle = if (isVictory) "Hostile contact resolved" else "Disengaged from combat"
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1361,56 +1352,7 @@ fun OutcomeOverlay(
                         .height(1.2.dp)
                         .background(accentColor.copy(alpha = 0.44f))
                 )
-                if (!isRetreat) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        party.take(4).forEach { player ->
-                            val emotePath = when (outcomeType) {
-                                CombatFxEvent.CombatOutcomeFx.OutcomeType.VICTORY ->
-                                    "images/characters/emotes/${player.id}_cool.png"
-                                CombatFxEvent.CombatOutcomeFx.OutcomeType.DEFEAT ->
-                                    "images/characters/emotes/${player.id}_down.png"
-                                else -> null
-                            }
-                            if (emotePath != null) {
-                                Surface(
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = Color.Black.copy(alpha = 0.32f),
-                                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.36f)),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(if (isVictory) 96.dp else 82.dp)
-                                ) {
-                                    Box {
-                                        Image(
-                                            painter = rememberAssetPainter(emotePath, painterResource(R.drawable.main_menu_background)),
-                                            contentDescription = player.name,
-                                            modifier = Modifier
-                                                .matchParentSize()
-                                                .graphicsLayer {
-                                                    scaleX = if (isVictory) 1.18f else 1f
-                                                    scaleY = if (isVictory) 1.18f else 1f
-                                                },
-                                            contentScale = ContentScale.Crop
-                                        )
-                                        Box(
-                                            modifier = Modifier
-                                                .matchParentSize()
-                                                .background(
-                                                    Brush.verticalGradient(
-                                                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.36f))
-                                                    )
-                                                )
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                if (isVictory) OutcomePartyPortraits(party, victory = true, accentColor = accentColor)
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -1423,58 +1365,122 @@ fun OutcomeOverlay(
 }
 
 @Composable
-fun TimedPromptOverlay(
-    prompt: TimedPromptState,
-    onTap: () -> Unit
-) {
-    var progress by remember(prompt.id) { mutableStateOf(1f) }
-    LaunchedEffect(prompt.id) {
-        val duration = prompt.durationMillis.coerceAtLeast(1L).toFloat()
-        val start = prompt.startedAt
-        while (true) {
-            val elapsed = SystemClock.elapsedRealtime() - start
-            val fraction = (elapsed / duration).coerceIn(0f, 1f)
-            progress = 1f - fraction
-            if (fraction >= 1f) break
-            delay(16)
+internal fun OutcomePartyPortraits(party: List<Player>, victory: Boolean, accentColor: Color) {
+    val emote = if (victory) "cool" else "down"
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        party.take(4).forEach { player ->
+            Surface(
+                modifier = Modifier.weight(1f).height(if (victory) 96.dp else 82.dp),
+                shape = RoundedCornerShape(18.dp),
+                color = Color.Black.copy(alpha = 0.32f),
+                border = BorderStroke(1.dp, accentColor.copy(alpha = 0.36f))
+            ) {
+                Box {
+                    Image(
+                        painter = rememberAssetPainter(
+                            "images/characters/emotes/${player.id}_${emote}.png",
+                            painterResource(R.drawable.main_menu_background)
+                        ),
+                        contentDescription = player.name,
+                        modifier = Modifier.matchParentSize().graphicsLayer {
+                            if (victory) {
+                                scaleX = 1.18f
+                                scaleY = 1.18f
+                            }
+                        },
+                        contentScale = ContentScale.Crop
+                    )
+                    Box(
+                        Modifier.matchParentSize().background(
+                            Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.36f)))
+                        )
+                    )
+                }
+            }
         }
     }
+}
+
+@Composable
+fun TimedPromptOverlay(
+    prompt: TimedPromptState,
+    theme: Theme?,
+    highContrastMode: Boolean,
+    onTap: () -> Unit
+) {
+    val duration = prompt.durationMillis.coerceAtLeast(1L).toFloat()
+    val elapsed = { SystemClock.elapsedRealtime() - prompt.startedAt }
+    val remaining = remember(prompt.id) {
+        mutableFloatStateOf((1f - elapsed() / duration).coerceIn(0f, 1f))
+    }
+    LaunchedEffect(prompt.id) {
+        while (remaining.floatValue > 0f) {
+            withFrameNanos {
+                remaining.floatValue = (1f - elapsed() / duration).coerceIn(0f, 1f)
+            }
+        }
+    }
+    val isDefense = prompt.type is TimedWindowType.Defense
+    val accent = if (isDefense) CombatConditionArt.BRACED.accent else Color(0xFF7BE4FF)
+    val panel = if (highContrastMode) Color(0xFF071219) else themeColor(theme?.bg, Color(0xFF101A23))
+    val title = prompt.message.removeSuffix("!")
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.55f))
-            .clickable(onClickLabel = prompt.message, onClick = onTap)
-            .padding(bottom = 72.dp),
+            .background(Color.Black.copy(alpha = if (highContrastMode) .42f else .26f))
+            .clickable(
+                interactionSource = null,
+                indication = null,
+                onClickLabel = title,
+                role = Role.Button,
+                onClick = onTap
+            )
+            .testTag("combat-timed-prompt")
+            .semantics { liveRegion = LiveRegionMode.Assertive }
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, bottom = 56.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
         Surface(
-            color = Color.Black.copy(alpha = 0.85f),
-            shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(2.dp, Color.White.copy(alpha = 0.65f))
+            modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth(),
+            color = panel.copy(alpha = if (highContrastMode) 1f else .96f),
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, accent.copy(alpha = if (highContrastMode) 1f else .68f)),
+            shadowElevation = 12.dp
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 32.dp, vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            Row(
+                modifier = Modifier
+                    .background(Brush.horizontalGradient(listOf(accent.copy(alpha = .15f), Color.Transparent)))
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = prompt.message,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
-                    textAlign = TextAlign.Center
-                )
-                LinearProgressIndicator(
-                    progress = { progress.coerceIn(0f, 1f) },
-                    modifier = Modifier
-                        .widthIn(min = 220.dp)
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                )
-                Text(
-                    text = "Tap!",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = Color.White
-                )
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.matchParentSize().padding(3.dp)) {
+                        val stroke = Stroke(3.dp.toPx(), cap = StrokeCap.Round)
+                        drawCircle(accent.copy(alpha = .23f), style = stroke)
+                        val sweep = 360f * remaining.floatValue
+                        if (sweep > 0f) drawArc(accent, -90f, sweep, useCenter = false, style = stroke)
+                    }
+                    Icon(
+                        if (isDefense) Icons.Rounded.Shield else Icons.Rounded.Warning,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = title.uppercase(Locale.ROOT),
+                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = CombatNameFont),
+                        color = accent
+                    )
+                    Text(
+                        text = if (isDefense) "Tap anywhere to reduce damage" else "Tap anywhere",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = if (highContrastMode) 1f else .9f)
+                    )
+                }
             }
         }
     }

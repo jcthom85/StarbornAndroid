@@ -1,6 +1,10 @@
 package com.example.starborn.feature.combat.viewmodel
 
 sealed interface CombatFxEvent {
+    companion object {
+        const val ATTACK_IMPACT_DURATION_MS = 500L
+    }
+
     data class Impact(
         val sourceId: String,
         val targetId: String,
@@ -12,7 +16,12 @@ sealed interface CombatFxEvent {
         val isGuardBreak: Boolean = false,
         val showAttackFx: Boolean = false,
         val targetDefeated: Boolean = false,
-        val usedCrewOpening: Boolean = false
+        val usedCrewOpening: Boolean = false,
+        val isVantage: Boolean = false,
+        val isResisted: Boolean = false,
+        val isImmune: Boolean = false,
+        val braceDamagePrevented: Int = 0,
+        val guardDamagePrevented: Int = 0
     ) : CombatFxEvent
 
     data class Heal(

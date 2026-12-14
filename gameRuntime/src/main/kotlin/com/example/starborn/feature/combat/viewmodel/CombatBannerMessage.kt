@@ -52,6 +52,7 @@ data class CombatBannerMessage(
     val tags: List<String> = emptyList(),
     val importance: CombatBannerImportance = CombatBannerImportance.NORMAL,
     val actorLabel: String? = null,
-    val isPlayerActor: Boolean = false
+    val isPlayerActor: Boolean = false,
+    val isResolution: Boolean = false
 )
 

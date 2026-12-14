@@ -74,6 +74,9 @@ class AuthoredEncounterRuntimeTest {
                     .any { (it.action as? CombatAction.SkillUse)?.let { use -> use.skillId == "molten_slam" && use.braced } == true }
             }
             assertNull(vm.timedPrompt.value)
+            val results = vm.combatState!!.log.filterIsInstance<CombatLogEntry.Damage>()
+            assertTrue(results.any { it.sourceId == "slag_golem" && it.braceDamagePrevented > 0 })
+            assertTrue(vm.combatBanner.value?.primary.orEmpty().startsWith("Brace saved "))
         } finally { vm.close() }
     }
 

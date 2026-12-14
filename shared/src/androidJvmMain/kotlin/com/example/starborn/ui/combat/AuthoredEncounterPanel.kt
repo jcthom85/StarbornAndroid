@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GpsFixed
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,84 +24,52 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.starborn.domain.combat.CombatSide
 import com.example.starborn.domain.combat.CombatState
 import com.example.starborn.domain.model.Enemy
+import com.example.starborn.feature.combat.presentation.EncounterPhaseUi
+import com.example.starborn.feature.combat.presentation.EnemyChargeUi
+import com.example.starborn.feature.combat.presentation.IncomingThreatUi
+import com.example.starborn.feature.combat.presentation.encounterPhase
+import com.example.starborn.feature.combat.presentation.resolveIncomingThreats
 
 val ThreatCoral = Color(0xFFFF9C88)
 
 fun hasAuthoredPreparation(state: CombatState?): Boolean = state?.outcome == null &&
     state?.authored?.preparations?.isNotEmpty() == true
 
-/** Fits a preallocated message slot; callers must never add it to the formation's measured content. */
+/** Fits a preallocated message slot without changing the dimensions of the formation. */
 @Composable
-fun AuthoredEncounterPanel(state: CombatState?, enemies: List<Enemy>, onTarget: (String) -> Unit,
-                           modifier: Modifier = Modifier, compact: Boolean = false,
-                           skillName: (String) -> String? = { null }) {
-    if (!hasAuthoredPreparation(state)) return
-    val battle = requireNotNull(state)
+fun AuthoredEncounterPanel(
+    state: CombatState?,
+    enemies: List<Enemy>,
+    onTarget: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    skillName: (String) -> String? = { null }
+) {
+    val threats = resolveIncomingThreats(state, enemies, skillName)
+    if (threats.isEmpty()) return
     BoxWithConstraints(modifier.fillMaxWidth().testTag("combat-authored-warnings")
         .semantics { liveRegion = LiveRegionMode.Polite }) {
         val width = maxWidth
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            val preparations = battle.authored.preparations.values.toList()
-            val groups = if (compact) preparations.map { listOf(it) } else preparations.chunked(2)
+        val groups = threats.chunked(if (compact) 1 else 2)
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             groups.forEach { group ->
                 val groupWidth = if (compact && groups.size == 2) (width - 6.dp) / 2 else width
-                Column(Modifier.width(groupWidth), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    group.forEach { intent ->
-                        val source = battle.combatants[intent.sourceId]?.combatant?.name
-                            ?: enemies.firstOrNull { it.id == intent.sourceId.substringBefore('#') }?.name ?: "Enemy"
-                        val targets = intent.targetIds.mapNotNull { battle.combatants[it]?.takeIf { actor -> actor.isAlive } }
-                        val names = targets.map { it.combatant.name }
-                        val party = battle.combatants.values.filter { it.isAlive && it.combatant.side == CombatSide.PLAYER }
-                            .map { it.combatant.id }.toSet()
-                        val target = when {
-                            targets.singleOrNull()?.combatant?.id == intent.actorId -> ""
-                            names.size > 1 && targets.map { it.combatant.id }.toSet() == party -> "Party"
-                            names.size > 2 -> "${names.first()} +${names.size - 1}"
-                            else -> names.joinToString(" + ")
-                        }
-                        val action = skillName(intent.skillId) ?: intent.label.substringBefore(" — ")
-                        val label = if (intent.label.startsWith("Frenzy ")) {
-                            intent.label.substringBefore(" — ") + " · " + action.substringAfter(": ")
-                        } else action
-                        val full = "$source: ${intent.label}" + if (target.isEmpty()) "" else " → ${names.joinToString()}"
-                        val slim = compact || preparations.size > 1
-                        val showSource = preparations.size == 1
-                        val sourceHint = if (intent.sourceId != intent.actorId) "Stop the source: $source" else "Target $source"
-                        Surface(
-                            Modifier.widthIn(max = groupWidth).heightIn(min = if (showSource) 40.dp else 24.dp)
-                                .clickable(onClickLabel = "Target $source") { onTarget(intent.sourceId) }
-                                .testTag("combat-preparation-${intent.actorId}")
-                                .semantics { contentDescription = full },
-                            color = Color(0xED101A23), shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(1.dp, ThreatCoral.copy(alpha = .38f))
-                        ) {
-                            Column(
-                                Modifier.padding(horizontal = if (slim) 8.dp else 12.dp, vertical = if (showSource) 3.dp else 0.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    Icon(Icons.Rounded.GpsFixed, null, Modifier.size(if (slim) 12.dp else 15.dp), tint = ThreatCoral)
-                                    Text(label, Modifier.weight(1f, fill = false), color = ThreatCoral,
-                                        style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    if (target.isNotEmpty()) {
-                                        Text("→", color = ThreatCoral, style = MaterialTheme.typography.labelMedium)
-                                        Text(target, Modifier.widthIn(max = 104.dp), color = Color.White,
-                                            style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
-                                }
-                                if (showSource) {
-                                    Text(sourceHint, color = Color(0xFFCEDAE1), style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                        }
+                Column(
+                    Modifier.width(groupWidth),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    group.forEach { threat ->
+                        EncounterThreatCard(threat, onTarget, slim = compact || threats.size > 1)
                     }
                 }
             }
@@ -108,15 +77,149 @@ fun AuthoredEncounterPanel(state: CombatState?, enemies: List<Enemy>, onTarget: 
     }
 }
 
-/** Phase labels share the fixed message slot with attack warnings. */
+@Composable
+fun AuthoredEncounterPanel(
+    threats: List<IncomingThreatUi>,
+    onTarget: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (threats.isEmpty()) return
+    BoxWithConstraints(modifier.fillMaxWidth().testTag("combat-authored-warnings")
+        .semantics { liveRegion = LiveRegionMode.Polite }) {
+        val cardWidth = when {
+            threats.size == 1 -> maxWidth
+            maxWidth >= 560.dp -> (maxWidth - 6.dp) / 2
+            else -> maxWidth - 22.dp
+        }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            threats.forEach { threat ->
+                EncounterThreatCard(threat, onTarget, modifier = Modifier.width(cardWidth).heightIn(min = 48.dp))
+            }
+        }
+    }
+}
+
+@Composable
+fun EncounterThreatCard(
+    threat: IncomingThreatUi,
+    onTarget: ((String) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    slim: Boolean = false,
+    detailed: Boolean = false
+) {
+    val interactive = if (onTarget == null) modifier else modifier.clickable(
+        onClickLabel = "Inspect ${threat.sourceName}"
+    ) { onTarget(threat.sourceId) }
+    Surface(
+        interactive
+            .testTag(if (detailed) "combat-detail-preparation-${threat.actorId}" else "combat-preparation-${threat.actorId}")
+            .semantics { contentDescription = "${threat.actionLabel}. ${threat.targetLine}. ${threat.counterHint}." },
+        color = Color(0xF2111B25),
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, ThreatCoral.copy(alpha = .44f))
+    ) {
+        Column(
+            Modifier.padding(horizontal = if (slim) 8.dp else 11.dp, vertical = if (slim) 2.dp else 5.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.Rounded.GpsFixed, null, Modifier.size(if (slim) 12.dp else 15.dp), tint = ThreatCoral)
+                Text(
+                    threat.actionLabel, Modifier.weight(1f, fill = false), color = ThreatCoral,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    maxLines = if (detailed) 2 else 1, overflow = TextOverflow.Ellipsis
+                )
+                if (slim) {
+                    Text(
+                        threat.targetLine, Modifier.weight(1f, fill = false), color = Color(0xFFE1EBF2),
+                        style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                } else if (!detailed) {
+                    Text("→", color = ThreatCoral, style = MaterialTheme.typography.labelMedium)
+                    Text(threat.targetSummary, Modifier.widthIn(max = 120.dp), color = Color.White,
+                        style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            if (detailed) {
+                Text(threat.targetLine, color = Color.White, style = MaterialTheme.typography.labelMedium)
+            }
+            if (!slim) {
+                val detail = if (detailed || threat.counterHint.contains(threat.sourceName)) {
+                    threat.counterHint
+                } else "${threat.sourceName} · ${threat.counterHint}"
+                Text(
+                    detail, color = Color(0xFFCEDAE1), style = MaterialTheme.typography.labelSmall,
+                    maxLines = if (detailed) 2 else 1, overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun AuthoredEncounterStatus(state: CombatState?, modifier: Modifier = Modifier) {
     if (state == null || state.outcome != null) return
-    val labels = state.authored.phases.values.map { it.substringBefore(" — ") }
-    if (labels.isEmpty()) return
-    Text(labels.joinToString(" · "), modifier.widthIn(max = 164.dp).testTag("combat-authored-status"),
-        color = EliteAmber.copy(alpha = .85f), style = MaterialTheme.typography.labelSmall,
-        maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val phases = state.authored.phases.filterKeys { state.combatants[it]?.isAlive == true }
+    if (phases.isEmpty()) return
+    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("combat-authored-status")
+        .semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+        phases.values.forEach { PhaseStatusCard(encounterPhase(it), Modifier.widthIn(max = 320.dp)) }
+    }
+}
+
+@Composable
+fun PhaseStatusCard(phase: EncounterPhaseUi, modifier: Modifier = Modifier) {
+    Surface(
+        modifier,
+        color = Color(0xF21D1A1C),
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, EliteAmber.copy(alpha = .50f))
+    ) {
+        Row(
+            Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Rounded.Bolt, null, Modifier.size(18.dp), tint = EliteAmber)
+            Column(Modifier.widthIn(max = 270.dp)) {
+                Text(phase.title, color = EliteAmber, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                phase.consequence?.let { Text(it, color = Color(0xFFE1EBF2), style = MaterialTheme.typography.labelSmall) }
+            }
+        }
+    }
+}
+
+@Composable
+fun EnemyChargeReadout(charge: EnemyChargeUi, modifier: Modifier = Modifier, compact: Boolean = false) {
+    val tint = Color(0xFF91DDED)
+    Column(
+        modifier.testTag("combat-charge-${charge.skillId}")
+            .semantics(mergeDescendants = true) { contentDescription = "${charge.label}, ${charge.remaining} of ${charge.capacity} left" },
+        verticalArrangement = Arrangement.spacedBy(1.dp)
+    ) {
+        Text(
+            charge.label, color = tint, style = MaterialTheme.typography.labelSmall,
+            maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (charge.capacity in 1..6) {
+                Canvas(Modifier.size(width = (charge.capacity * 8 - 2).dp, height = 6.dp)) {
+                    for (index in 0 until charge.capacity) {
+                        val corner = Offset((index * 8).dp.toPx(), 0f)
+                        val pipSize = androidx.compose.ui.geometry.Size(6.dp.toPx(), size.height)
+                        val radius = androidx.compose.ui.geometry.CornerRadius(1.dp.toPx())
+                        if (index < charge.remaining) drawRoundRect(tint, corner, pipSize, radius)
+                        else drawRoundRect(tint.copy(alpha = .55f), corner, pipSize, radius, style = Stroke(1.dp.toPx()))
+                    }
+                }
+            }
+            Text("${charge.remaining}/${charge.capacity}", color = Color(0xFFE1EBF2), style = MaterialTheme.typography.labelSmall)
+        }
+    }
 }
 
 /** Static reticle corners identify the threatened portrait without changing its layout or scale. */
@@ -132,6 +235,24 @@ fun AuthoredTargetMarker(state: CombatState?, id: String, modifier: Modifier = M
             drawLine(ThreatCoral, Offset(x,y), Offset(x,y+if(bottom) -arm else arm),stroke)
         }
         drawCircle(ThreatCoral, 3.dp.toPx(), Offset(size.width/2,inset+2.dp.toPx()), style = Stroke(1.5.dp.toPx()))
+    }
+}
+
+/** Coral reticle ties the attacker on the battlefield to the warning card. */
+@Composable
+fun AuthoredSourceMarker(id: String, modifier: Modifier = Modifier) {
+    Canvas(modifier.testTag("combat-threat-source-$id")
+        .semantics { contentDescription = "Preparing an attack" }) {
+        val stroke = 2.dp.toPx()
+        val inset = 4.dp.toPx()
+        val arm = size.minDimension * .18f
+        for (right in listOf(false, true)) {
+            val x = if (right) size.width - inset else inset
+            val endX = x + if (right) -arm else arm
+            drawLine(ThreatCoral, Offset(x, inset + arm), Offset(x, inset), stroke)
+            drawLine(ThreatCoral, Offset(x, inset), Offset(endX, inset), stroke)
+        }
+        drawCircle(ThreatCoral, 4.dp.toPx(), Offset(size.width / 2, inset), style = Stroke(stroke))
     }
 }
 

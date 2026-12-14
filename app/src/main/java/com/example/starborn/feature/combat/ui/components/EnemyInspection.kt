@@ -1,6 +1,10 @@
 package com.example.starborn.feature.combat.ui.components
 
 import com.example.starborn.feature.combat.presentation.IncomingThreatUi
+import com.example.starborn.feature.combat.presentation.EncounterPhaseUi
+import com.example.starborn.feature.combat.presentation.EnemyChargeUi
+import com.example.starborn.ui.combat.EnemyChargeReadout
+import com.example.starborn.ui.combat.PhaseStatusCard
 import com.example.starborn.ui.dialogs.IncomingThreatStrip
 
 import androidx.compose.foundation.BorderStroke
@@ -36,7 +40,7 @@ import com.example.starborn.R
 import com.example.starborn.data.local.Theme
 import com.example.starborn.domain.combat.CombatantState
 import com.example.starborn.domain.model.Enemy
-import com.example.starborn.feature.combat.presentation.weaknessLabel
+import com.example.starborn.feature.combat.presentation.KnownAffinityUi
 import com.example.starborn.feature.combat.ui.CombatNameFont
 import com.example.starborn.feature.combat.ui.titleCaseName
 import com.example.starborn.ui.background.rememberAssetPainter
@@ -52,7 +56,7 @@ import java.util.Locale
 fun EnemyOverview(
     enemy: Enemy,
     state: CombatantState,
-    knownWeaknesses: Set<String>,
+    affinities: List<KnownAffinityUi>,
     inspecting: Boolean,
     canInspect: Boolean,
     onInspect: () -> Unit,
@@ -79,8 +83,8 @@ fun EnemyOverview(
                 color = Color.White.copy(alpha = 0.85f)
             )
             Text(
-                if (knownWeaknesses.isEmpty()) "Weaknesses: unknown" else
-                    "Known weaknesses: " + knownWeaknesses.sorted().joinToString(" • ", transform = ::weaknessLabel),
+                if (affinities.isEmpty()) "No affinities discovered" else
+                    affinities.joinToString(" · ") { it.label },
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.85f)
             )
@@ -103,7 +107,7 @@ fun EnemyOverview(
 fun EnemyInspectionSheet(
     enemy: Enemy,
     state: CombatantState,
-    knownWeaknesses: Set<String>,
+    affinities: List<KnownAffinityUi>,
     onClose: () -> Unit,
     theme: Theme? = null,
     highContrastMode: Boolean = false,
@@ -112,7 +116,11 @@ fun EnemyInspectionSheet(
     onPreviousEnemy: (() -> Unit)? = null,
     onNextEnemy: (() -> Unit)? = null,
     openingSummary: String? = null,
-    incomingThreat: IncomingThreatUi? = null,
+    incomingThreats: List<IncomingThreatUi> = emptyList(),
+    onInspectThreat: ((String) -> Unit)? = null,
+    phase: EncounterPhaseUi? = null,
+    charges: List<EnemyChargeUi> = emptyList(),
+    displayName: String = enemy.name,
     modifier: Modifier = Modifier
 ) {
     val accent = themeColor(theme?.accent, Color(0xFF7BE4FF))
@@ -175,8 +183,12 @@ fun EnemyInspectionSheet(
                         .padding(start = 14.dp, top = 16.dp, end = 14.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    if (incomingThreat != null) {
-                        IncomingThreatStrip(incomingThreat, showAction = true)
+                    IncomingThreatStrip(incomingThreats, onInspectThreat)
+                    phase?.let { PhaseStatusCard(it, Modifier.fillMaxWidth()) }
+                    if (charges.isNotEmpty()) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            charges.forEach { EnemyChargeReadout(it) }
+                        }
                     }
                     // Header: unit thumbnail, classification eyebrow + name, and target cycling.
                     Row(
@@ -221,7 +233,7 @@ fun EnemyInspectionSheet(
                                 }
                             }
                             Text(
-                                text = titleCaseName(enemy.name),
+                                text = titleCaseName(displayName),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = CombatNameFont,
                                     fontWeight = FontWeight.Bold
@@ -372,7 +384,7 @@ fun EnemyInspectionSheet(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "Weaknesses",
+                                text = "Elemental Affinities",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = CombatNameFont,
                                     fontWeight = FontWeight.Bold,
@@ -380,9 +392,9 @@ fun EnemyInspectionSheet(
                                 ),
                                 color = accent.copy(alpha = 0.92f)
                             )
-                            if (knownWeaknesses.isEmpty()) {
+                            if (affinities.isEmpty()) {
                                 Text(
-                                    text = "Undiscovered — strike elements or Scan to reveal",
+                                    text = "Use elemental attacks or Scan to discover affinities",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color(0xFFB8C9D4)
                                 )
@@ -391,15 +403,15 @@ fun EnemyInspectionSheet(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    knownWeaknesses.sorted().forEach { element ->
-                                        val tint = weaknessTintColor(element)
+                                    affinities.forEach { affinity ->
+                                        val tint = weaknessTintColor(affinity.element)
                                         Surface(
                                             color = tint.copy(alpha = 0.16f),
                                             shape = RoundedCornerShape(8.dp),
                                             border = BorderStroke(1.dp, tint.copy(alpha = 0.55f))
                                         ) {
                                             Text(
-                                                text = weaknessLabel(element),
+                                                text = affinity.label,
                                                 style = MaterialTheme.typography.labelMedium.copy(
                                                     fontWeight = FontWeight.Bold,
                                                     color = tint

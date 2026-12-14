@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import com.example.starborn.domain.combat.*
 import com.example.starborn.domain.model.*
+import com.example.starborn.feature.combat.presentation.KnownAffinityUi
 import com.example.starborn.feature.combat.ui.CombatImpactBanner
 import com.example.starborn.feature.combat.ui.components.*
 import com.example.starborn.feature.combat.viewmodel.CombatBannerAccent
@@ -30,8 +31,8 @@ class EnemyInspectionInstrumentedTest {
         StatBlock(100,1,1,1,1,1,1)),80,40)
     @Test fun overviewDoesNotRevealAuthoredWeaknessAndBodyIsNotDismissal() {
         var inspected=0;var closed=0
-        compose.setContent {MaterialTheme {EnemyOverview(enemy,state,emptySet(),true,true,{inspected++},{closed++})}}
-        compose.onNodeWithText("Weaknesses: unknown").assertIsDisplayed()
+        compose.setContent {MaterialTheme {EnemyOverview(enemy,state,emptyList(),true,true,{inspected++},{closed++})}}
+        compose.onNodeWithText("No affinities discovered").assertIsDisplayed()
         compose.onAllNodesWithText("Shock",substring=true).assertCountEquals(0)
         compose.onNodeWithText("Drone").performTouchInput {click()}
         compose.runOnIdle {assertEquals(0,closed)}
@@ -42,8 +43,8 @@ class EnemyInspectionInstrumentedTest {
     }
     @Test fun sheetShowsOnlyLearnedWeaknessesAndExplicitClose() {
         var closed=0
-        compose.setContent {MaterialTheme {EnemyInspectionSheet(enemy,state,setOf("burn"),{closed++})}}
-        compose.onNodeWithText("Burn").assertIsDisplayed()
+        compose.setContent {MaterialTheme {EnemyInspectionSheet(enemy,state,listOf(KnownAffinityUi("burn", AffinityTier.VANTAGE)),{closed++})}}
+        compose.onNodeWithText("Burn Vantage").assertIsDisplayed()
         compose.onNodeWithText("HP", substring = false).assertDoesNotExist()
         compose.onNodeWithText("STABILITY", substring = false).assertDoesNotExist()
         compose.onNodeWithText("Combat paused").assertDoesNotExist()
@@ -60,7 +61,7 @@ class EnemyInspectionInstrumentedTest {
         compose.setContent { MaterialTheme {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
                 androidx.compose.material3.Button(onClick = { targetTaps++ }) { androidx.compose.material3.Text("Battlefield enemy") }
-                EnemyInspectionSheet(enemy, state, emptySet(), {}, enemyCount = 2,
+                EnemyInspectionSheet(enemy, state, emptyList(), {}, enemyCount = 2,
                     onPreviousEnemy = {}, onNextEnemy = { next++ })
             }
         } }

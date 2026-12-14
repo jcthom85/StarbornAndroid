@@ -7,6 +7,7 @@ import com.example.starborn.domain.session.GameSessionStore
 import com.example.starborn.navigation.CombatResultPayload
 import com.example.starborn.feature.exploration.viewmodel.ExplorationEvent
 import com.example.starborn.domain.movement.EnemyMovementManager
+import com.example.starborn.feature.combat.presentation.DEFEAT_TUTORIAL_MILESTONE
 
 class ExplorationCombatHandler(
     private val inventoryService: InventoryService,
@@ -68,8 +69,10 @@ class ExplorationCombatHandler(
         return outcomeMessage
     }
 
-    fun processDefeat(enemyIds: List<String>, onDefeatProcessed: () -> Unit) {
+    fun processDefeat(enemyIds: List<String>, shownInCombat: Boolean, onDefeatProcessed: () -> Unit) {
         if (sessionStore.state.value.roomId != "astra_simulation_deck") {
+            // The combat result already presented the first-loss tip, so the event can skip its cinematic.
+            if (shownInCombat) sessionStore.setMilestone(DEFEAT_TUTORIAL_MILESTONE)
             eventManager.handleTrigger(
                 type = "encounter_defeat",
                 payload = EventPayload.EncounterOutcome(
@@ -80,9 +83,9 @@ class ExplorationCombatHandler(
             )
         }
         val message = "The party collapses in defeat. Regrouped and stabilized."
-        postStatus(message)
+        if (!shownInCombat) postStatus(message)
         onDefeatProcessed()
-        emitEvent(
+        if (!shownInCombat) emitEvent(
             ExplorationEvent.CombatOutcome(
                 outcome = CombatResultPayload.Outcome.DEFEAT,
                 enemyIds = enemyIds,

@@ -80,7 +80,9 @@ class CombatEngine(
         stabilityBaseAmount: Int? = null,
         stabilityMultiplier: Double = 1.0,
         bonusStabilityDamage: Int = 0,
-        isReflected: Boolean = false
+        isReflected: Boolean = false,
+        braceDamagePrevented: Int = 0,
+        guardDamagePrevented: Int = 0
     ): CombatState {
         val targetState = state.combatants[targetId] ?: return state
         val tier = resolveAffinityTier(targetState, element)
@@ -139,7 +141,11 @@ class CombatEngine(
             momentumSpent = momentumSpent,
             isVantage = isVantage,
             isResisted = isResisted,
-            isReflected = isReflected
+            isReflected = isReflected,
+            isImmune = isResisted && tier == AffinityTier.IMMUNE && clamped == 0,
+            braceDamagePrevented = if (opMode) 0 else braceDamagePrevented,
+            guardDamagePrevented = if (opMode) 0 else guardDamagePrevented,
+            targetDefeated = targetState.isAlive && newHp == 0
         )
         var working = state.copy(
             combatants = state.combatants + (targetId to updated),
@@ -474,7 +480,7 @@ class CombatEngine(
 
 
 
-    private fun resolveAffinityTier(
+    internal fun resolveAffinityTier(
         targetState: CombatantState,
         element: String?
     ): AffinityTier {

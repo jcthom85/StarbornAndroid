@@ -11,9 +11,10 @@ import androidx.compose.ui.unit.dp
 
 val CombatActorCyan = Color(0xFF63E6FF)
 val CombatTargetGold = Color(0xFFFFC857)
+val CombatAllyTargetMint = Color(0xFF75E6D4)
 
 @Composable
-fun CombatTargetCorners(modifier: Modifier = Modifier) {
+fun CombatTargetCorners(modifier: Modifier = Modifier, color: Color = CombatTargetGold) {
     Canvas(modifier.semantics { contentDescription = "Selected target" }) {
         val weight = minOf(2.5.dp.toPx(), size.minDimension * .045f)
         val pad = weight
@@ -23,8 +24,8 @@ fun CombatTargetCorners(modifier: Modifier = Modifier) {
                 val x = if (right) size.width - pad else pad
                 val y = if (bottom) size.height - pad else pad
                 val corner = Offset(x, y)
-                drawLine(CombatTargetGold, corner, Offset(x + if (right) -length else length, y), weight)
-                drawLine(CombatTargetGold, corner, Offset(x, y + if (bottom) -length else length), weight)
+                drawLine(color, corner, Offset(x + if (right) -length else length, y), weight)
+                drawLine(color, corner, Offset(x, y + if (bottom) -length else length), weight)
             }
         }
     }

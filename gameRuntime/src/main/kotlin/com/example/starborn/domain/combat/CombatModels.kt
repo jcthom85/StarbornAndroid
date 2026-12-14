@@ -162,7 +162,11 @@ sealed interface CombatLogEntry {
         val momentumSpent: Int = 0,
         val isVantage: Boolean = false,
         val isResisted: Boolean = false,
-        val isReflected: Boolean = false
+        val isReflected: Boolean = false,
+        val isImmune: Boolean = false,
+        val braceDamagePrevented: Int = 0,
+        val guardDamagePrevented: Int = 0,
+        val targetDefeated: Boolean = false
     ) : CombatLogEntry
 
     data class Heal(

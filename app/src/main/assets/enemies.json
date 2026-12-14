@@ -1690,7 +1690,7 @@
       ],
       "phase": {
         "hp_below": 0.4,
-        "name": "Emergency Power",
+        "name": "Emergency Power \u2014 radiators open during cooldown",
         "opening_skill": "foundry_titan_cooling",
         "cycle": [
           "foundry_titan_cut",
@@ -2730,7 +2730,7 @@
       },
       "phase": {
         "hp_below": 0.5,
-        "name": "Soloist\u2019s Verdict",
+        "name": "Soloist\u2019s Verdict \u2014 core exposed between strikes",
         "opening_skill": "source_expose",
         "cycle": [
           "source_vale_verdict",
@@ -2808,7 +2808,7 @@
       },
       "phase": {
         "hp_below": 0.15,
-        "name": "Great Silence",
+        "name": "Great Silence \u2014 interrupt the core before it strikes the party",
         "opening_skill": "source_great_silence",
         "cycle": [
           "source_expose",
@@ -2896,7 +2896,7 @@
       },
       "phase": {
         "hp_below": 0.35,
-        "name": "White Heat",
+        "name": "White Heat \u2014 vents open after the heated swing",
         "opening_skill": "foundry_exposed",
         "cycle": [
           "foundry_champion_feint",
@@ -4047,7 +4047,7 @@
       },
       "phase": {
         "hp_below": 0.45,
-        "name": "First Tide Reckoning",
+        "name": "First Tide Reckoning \u2014 the tide can Silence the party",
         "opening_skill": "source_expose",
         "cycle": [
           "source_vale_verdict",

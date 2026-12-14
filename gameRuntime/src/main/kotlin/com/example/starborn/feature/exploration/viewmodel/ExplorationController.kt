@@ -1,5 +1,7 @@
 package com.example.starborn.feature.exploration.viewmodel
 
+import com.example.starborn.feature.combat.presentation.silenceRetryCheckpoint
+
 import com.example.starborn.feature.exploration.presentation.astraConversationChapter
 import com.example.starborn.feature.exploration.presentation.astraFacility
 import com.example.starborn.feature.exploration.presentation.eligibleAstraPairScenes
@@ -1091,9 +1093,9 @@ class ExplorationController(
         playRoomAudio(sessionStore.state.value.hubId, _uiState.value.currentRoom?.id)
     }
 
-    fun onCombatDefeat(enemyIds: List<String>) {
+    fun onCombatDefeat(enemyIds: List<String>, shownInCombat: Boolean = false) {
         val pendingBattle = sessionStore.state.value.pendingBattleJson
-        val silenceRetry = sessionStore.state.value.battleCheckpoint?.takeIf { "ascended_god" in enemyIds }
+        val silenceRetry = sessionStore.state.value.silenceRetryCheckpoint(enemyIds)
         val patrolId = pendingBattle.takeIf { it.isNotBlank() }?.let {
             runCatching { battleDescriptorAdapter.fromJson(it)?.sourcePartyId }.getOrNull()
         }
@@ -1104,6 +1106,7 @@ class ExplorationController(
         }
         combatHandler.processDefeat(
             enemyIds = enemyIds,
+            shownInCombat = shownInCombat,
             onDefeatProcessed = {
                 if (silenceRetry == null) {
                     stabilizePartyAfterDefeat()
@@ -1114,7 +1117,7 @@ class ExplorationController(
                         silenceRetry.partyMemberHp[id] ?: charactersById[id]?.let { maximumHp(it, silenceRetry) } ?: 1
                     }
                     sessionStore.updatePartyVitals(entryVitals)
-                    postStatus("The crew returns to the moment before challenging the Silence. Tap it to retry.")
+                    if (!shownInCombat) postStatus("The crew returns to the moment before challenging the Silence. Tap it to retry.")
                 }
                 refreshCurrentRoomBlockedDirections()
             }

@@ -111,9 +111,12 @@ class Phase1CombatFixesTest {
             guardedState,
             CombatAction.BasicAttack("enemy", "zeke")
         ) { CombatReward() }
-        val guardedDmg = afterGuardedHit.log.filterIsInstance<CombatLogEntry.Damage>().last().amount
+        val defendedHit = afterGuardedHit.log.filterIsInstance<CombatLogEntry.Damage>().last()
+        val guardedDmg = defendedHit.amount
 
         assertTrue("Expected Guard to halve incoming damage before flat bonus ($guardedDmg < $unguardedDmg)", guardedDmg <= unguardedDmg / 2)
+        assertEquals(unguardedDmg - guardedDmg, defendedHit.guardDamagePrevented)
+        assertEquals(0, defendedHit.braceDamagePrevented)
         assertTrue(
             "Expected Reactive Plating stability reflect while defending",
             afterGuardedHit.combatants.getValue("enemy").stability < 120

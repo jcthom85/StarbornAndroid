@@ -3,61 +3,91 @@ package com.example.starborn.feature.combat.presentation
 import com.example.starborn.domain.combat.CombatSide
 import com.example.starborn.domain.combat.CombatantState
 import com.example.starborn.domain.combat.CombatState
-import com.example.starborn.domain.combat.EnemyPreparation
 import com.example.starborn.domain.combat.TalentEffects
 import com.example.starborn.domain.leveling.CrewBuildPrototype
+import com.example.starborn.domain.model.Enemy
 
 data class IncomingThreatUi(
+    val actorId: String,
     val sourceId: String,
     val sourceName: String,
     val actionLabel: String,
-    val targetSummary: String?,
-    val extraThreatCount: Int = 0
+    val targetSummary: String,
+    val counterHint: String
 ) {
-    fun compactLine(): String = buildString {
-        append(sourceName)
-        if (targetSummary.isNullOrBlank() && actionLabel.isNotBlank()) {
-            append(" · ")
-            append(actionLabel)
+    val targetLine: String get() = "$sourceName → $targetSummary"
+}
+
+fun encounterCombatantName(state: CombatState, id: String): String? {
+    val actor = state.combatants[id]?.combatant ?: return null
+    val matching = state.combatants.values.filter {
+        it.combatant.side == actor.side && it.combatant.name.equals(actor.name, ignoreCase = true)
+    }
+    if (matching.size < 2) return actor.name
+    val number = matching.indexOfFirst { it.combatant.id == id } + 1
+    return "${actor.name} #$number"
+}
+
+fun resolveIncomingThreats(
+    state: CombatState?,
+    enemies: List<Enemy> = emptyList(),
+    skillName: (String) -> String? = { null }
+): List<IncomingThreatUi> {
+    if (state == null || state.outcome != null) return emptyList()
+    val party = state.combatants.values.filter {
+        it.isAlive && it.combatant.side != CombatSide.ENEMY
+    }.map { it.combatant.id }.toSet()
+    val definitions = enemies.associateBy { it.id }
+    return state.authored.preparations.values.mapNotNull { intent ->
+        if (state.combatants[intent.actorId]?.isAlive != true) return@mapNotNull null
+        val source = state.combatants[intent.sourceId]?.takeIf { it.isAlive } ?: return@mapNotNull null
+        val targets = intent.targetIds.distinct().mapNotNull { state.combatants[it]?.takeIf { target -> target.isAlive } }
+        if (targets.isEmpty()) return@mapNotNull null
+        val sourceName = encounterCombatantName(state, intent.sourceId) ?: source.combatant.name
+        val pattern = definitions[intent.actorId.substringBefore('#')]?.authored
+        val move = skillName(intent.skillId) ?: intent.label.ifBlank { "Preparing an attack" }
+        val label = if (intent.label.startsWith("Frenzy ") && " — " in intent.label) {
+            "${intent.label.substringBefore(" — ")} · ${move.substringAfter(": ")}"
+        } else move
+        val targetSummary = when {
+            targets.singleOrNull()?.combatant?.id == intent.actorId -> "Self"
+            targets.size > 1 && targets.map { it.combatant.id }.toSet() == party -> "Party"
+            else -> targets.joinToString(" + ") { encounterCombatantName(state, it.combatant.id) ?: it.combatant.name }
         }
-        if (!targetSummary.isNullOrBlank()) {
-            append(" → ")
-            append(targetSummary)
+        val counter = when {
+            intent.sourceId != intent.actorId -> "Stop the source: $sourceName"
+            intent.skillId in pattern?.interruptOnDamage.orEmpty() -> "Hit $sourceName to interrupt"
+            intent.skillId in pattern?.braceSkills.orEmpty() -> "Interrupt or Brace on impact"
+            else -> "Break or disable $sourceName"
         }
-        if (extraThreatCount > 0) {
-            append(" (+$extraThreatCount)")
-        }
+        IncomingThreatUi(intent.actorId, intent.sourceId, sourceName, label, targetSummary, counter)
     }
 }
 
-fun resolveIncomingThreat(state: CombatState?): IncomingThreatUi? {
-    if (state == null) return null
-    val active = state.authored.preparations.values.filter { prep ->
-        val actorAlive = state.combatants[prep.actorId]?.isAlive == true
-        val sourceAlive = state.combatants[prep.sourceId]?.isAlive == true
-        actorAlive && sourceAlive
+data class EncounterPhaseUi(val title: String, val consequence: String?)
+
+fun encounterPhase(label: String): EncounterPhaseUi {
+    if (label == "Command link severed — recalibrating") {
+        return EncounterPhaseUi("Command link severed", "Joint attacks disabled · Strike while the Avatar recalibrates")
     }
-    if (active.isEmpty()) return null
-    val primary: EnemyPreparation = active.first()
-    val sourceName = state.combatants[primary.sourceId]?.combatant?.name
-        ?: state.combatants[primary.actorId]?.combatant?.name
-        ?: primary.sourceId
-    val livingTargets = primary.targetIds.mapNotNull { tid ->
-        state.combatants[tid]?.takeIf { it.isAlive }?.combatant?.name
-    }.distinct()
-    val targetSummary = when {
-        livingTargets.isEmpty() -> null
-        livingTargets.size == 1 -> livingTargets.single()
-        livingTargets.size >= state.combatants.values.count { it.combatant.side == CombatSide.PLAYER && it.isAlive } -> "Party"
-        else -> livingTargets.joinToString(", ")
+    val parts = label.split(" — ", limit = 2)
+    val consequence = parts.getOrNull(1)?.takeIf(String::isNotBlank)?.replaceFirstChar { it.titlecase() }
+    return EncounterPhaseUi(parts.first(), consequence)
+}
+
+data class EnemyChargeUi(val skillId: String, val label: String, val remaining: Int, val capacity: Int)
+
+fun enemyCharges(
+    state: CombatState,
+    actorId: String,
+    enemy: Enemy,
+    skillLimit: (String) -> Int?
+): List<EnemyChargeUi> {
+    val remaining = state.authored.remainingUses[actorId] ?: return emptyList()
+    return enemy.authored?.resourceLabels.orEmpty().mapNotNull { (id, label) ->
+        val count = remaining[id] ?: return@mapNotNull null
+        EnemyChargeUi(id, label, count, skillLimit(id) ?: count)
     }
-    return IncomingThreatUi(
-        sourceId = primary.sourceId,
-        sourceName = sourceName,
-        actionLabel = primary.label.ifBlank { primary.skillId },
-        targetSummary = targetSummary,
-        extraThreatCount = (active.size - 1).coerceAtLeast(0)
-    )
 }
 
 /**

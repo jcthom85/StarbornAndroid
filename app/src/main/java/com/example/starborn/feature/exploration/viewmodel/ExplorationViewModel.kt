@@ -202,7 +202,7 @@ class ExplorationViewModel(
     fun setExplorationInteractionBlocked(blocked: Boolean) = runtime.setExplorationInteractionBlocked(blocked)
     fun dismissEventAnnouncement() = runtime.dismissEventAnnouncement()
     fun onCombatVictory(result: CombatResultPayload) = runtime.onCombatVictory(result)
-    fun onCombatDefeat(enemyIds: List<String>) = runtime.onCombatDefeat(enemyIds)
+    fun onCombatDefeat(enemyIds: List<String>) = runtime.onCombatDefeat(enemyIds, shownInCombat = true)
     fun onCombatRetreat(enemyIds: List<String>) = runtime.onCombatRetreat(enemyIds)
     fun onCombatRetreat(result: CombatResultPayload) = runtime.onCombatRetreat(result)
     fun showStatusMessage(message: String) = runtime.showStatusMessage(message)

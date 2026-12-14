@@ -2,6 +2,10 @@ package com.example.starborn.feature.combat.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.unit.dp
@@ -23,6 +27,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -31,6 +36,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import com.example.starborn.domain.combat.CombatLogEntry
 import com.example.starborn.domain.combat.CombatantState
 import java.util.Locale
+import kotlin.math.cos
 import kotlin.math.sin
 
 internal enum class CombatConditionArt(
@@ -126,7 +132,7 @@ internal fun CombatConditionOverlay(
     val effects = visibleConditionArt(actor)
     for (effect in effects) {
         androidx.compose.runtime.key(targetId, effect) {
-            // Refreshing duration keeps the artwork still. Only a status's own tick replays it.
+            // Only this condition's own tick replays the application animation.
             val tick = if (preview == null) {
                 when (effect) {
                     CombatConditionArt.MELTDOWN,
@@ -148,7 +154,7 @@ internal fun CombatConditionOverlay(
             } else -1
             val stacks = actor.statusEffects.firstOrNull { CombatConditionArt.forStatus(it.id) == effect }?.stacks ?: 1
             ConditionMark(
-                effect, face, preview?.replay, tick, stacks,
+                effect, face, preview?.replay, tick, stacks, (targetId.hashCode() and 0xFF) / 256f,
                 modifier.testTag("condition-art-$targetId-${effect.name.lowercase(Locale.ROOT)}")
             )
         }
@@ -162,47 +168,74 @@ private fun ConditionMark(
     replay: Int?,
     tick: Int,
     stacks: Int,
+    phaseOffset: Float,
     modifier: Modifier
 ) {
-    val static = LocalConditionMotionDisabled.current || LocalCombatFlashesDisabled.current
-    val phase = remember { Animatable(1f) }
+    val motionDisabled = LocalConditionMotionDisabled.current
+    val suppressBursts = motionDisabled || LocalCombatFlashesDisabled.current
+    val application = remember { Animatable(1f) }
     val initialTick = remember { tick }
     val healTickOnly = effect == CombatConditionArt.REGEN || effect == CombatConditionArt.AFTERCARE
-    LaunchedEffect(effect, replay, tick, static) {
-        if (static || (healTickOnly && replay == null && tick == initialTick)) {
-            phase.snapTo(1f)
+    LaunchedEffect(effect, replay, tick, suppressBursts) {
+        if (suppressBursts || (healTickOnly && replay == null && tick == initialTick)) {
+            application.snapTo(1f)
         } else {
-            phase.snapTo(0f)
-            phase.animateTo(1f, tween(effect.duration, easing = FastOutSlowInEasing))
+            application.snapTo(0f)
+            application.animateTo(1f, tween(effect.duration, easing = FastOutSlowInEasing))
         }
     }
-    Canvas(modifier) {
-        val arrival = 1f - phase.value
-        when (effect) {
-            CombatConditionArt.FREEZE -> drawFrost(arrival, face)
-            CombatConditionArt.SHORT -> drawShort(arrival, face)
-            CombatConditionArt.STUN ->
-                drawLostAction(effect, arrival, face)
-            CombatConditionArt.SILENCE ->
-                drawSkillLock(effect, arrival, face)
-            CombatConditionArt.MELTDOWN -> drawEmbers(arrival, face)
-            CombatConditionArt.EROSION -> drawCorrosion(stacks, arrival, face)
-            CombatConditionArt.BLEED -> drawBleed(arrival, face)
-            CombatConditionArt.SHIELD -> drawBarrier(arrival, face)
-            CombatConditionArt.INVULNERABLE, CombatConditionArt.MIRROR_GUARD ->
-                drawBarrier(arrival, face, effect)
-            CombatConditionArt.GUARD, CombatConditionArt.BRACED ->
-                drawStance(effect, arrival, face)
-            CombatConditionArt.BRITTLE -> drawFractures(arrival, face)
-            CombatConditionArt.EXPOSED -> drawOpenSeam(arrival, face)
-            CombatConditionArt.MARKED, CombatConditionArt.TETHERED ->
-                drawMarked(effect, arrival, face)
-            CombatConditionArt.DISCORD, CombatConditionArt.BLIND, CombatConditionArt.CONFUSED ->
-                drawReducedOutput(effect, arrival, face)
-            CombatConditionArt.OVERDRIVE -> drawOverdrive(arrival, face)
-            CombatConditionArt.REGEN, CombatConditionArt.AFTERCARE ->
-                drawRegen(effect, arrival, face)
+    // Read the clock in the canvas so the animation only invalidates drawing.
+    val cycle = if (motionDisabled) null else {
+        val period = when (effect) {
+            CombatConditionArt.SHORT -> 1150
+            CombatConditionArt.MELTDOWN, CombatConditionArt.BLEED -> 1550
+            CombatConditionArt.FREEZE, CombatConditionArt.SHIELD, CombatConditionArt.INVULNERABLE,
+            CombatConditionArt.MIRROR_GUARD -> 2900
+            else -> 2200
         }
+        rememberInfiniteTransition(label = "condition motion").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(period, easing = LinearEasing)),
+            label = "condition cycle"
+        )
+    }
+    Canvas(modifier) {
+        val arrival = if (suppressBursts) 0f else 1f - application.value
+        val progress = cycle?.let { (it.value + phaseOffset) % 1f } ?: .18f
+        val activity = if (cycle == null) 0f else wave(progress)
+        when (effect) {
+            CombatConditionArt.FREEZE -> drawFrost(arrival, progress, face)
+            CombatConditionArt.SHORT -> drawShort(arrival, progress, face)
+            CombatConditionArt.STUN -> drawLostAction(effect, arrival, progress, face)
+            CombatConditionArt.SILENCE -> drawSkillLock(effect, arrival, progress, face)
+            CombatConditionArt.MELTDOWN -> drawEmbers(arrival, progress, face)
+            CombatConditionArt.EROSION -> drawCorrosion(stacks, arrival, progress, face)
+            CombatConditionArt.BLEED -> drawBleed(arrival, progress, face)
+            CombatConditionArt.SHIELD, CombatConditionArt.INVULNERABLE, CombatConditionArt.MIRROR_GUARD ->
+                drawBarrier(effect, arrival, progress, face)
+            CombatConditionArt.GUARD, CombatConditionArt.BRACED -> drawStance(effect, arrival, progress, face)
+            CombatConditionArt.BRITTLE -> drawFractures(arrival, progress, face)
+            CombatConditionArt.EXPOSED -> drawOpenSeam(arrival, activity, face)
+            CombatConditionArt.MARKED, CombatConditionArt.TETHERED -> drawMarked(effect, arrival + .34f * activity, face)
+            CombatConditionArt.DISCORD, CombatConditionArt.BLIND, CombatConditionArt.CONFUSED ->
+                drawReducedOutput(effect, arrival + .60f * activity, face)
+            CombatConditionArt.OVERDRIVE -> drawOverdrive(arrival, progress, face)
+            CombatConditionArt.REGEN, CombatConditionArt.AFTERCARE -> drawRegen(effect, arrival, progress, face)
+        }
+    }
+}
+
+private fun wave(progress: Float): Float = .5f - .5f * cos(progress * (2f * Math.PI.toFloat()))
+
+private fun DrawScope.drawTravelingHighlight(path: Path, progress: Float, color: Color, width: Float) {
+    val measure = PathMeasure().apply { setPath(path, forceClosed = false) }
+    // Start and end the streak outside the measured path so the loop has no jump.
+    val end = (progress * 1.26f) * measure.length
+    val start = (end - .26f * measure.length).coerceAtLeast(0f)
+    val streak = Path()
+    if (measure.getSegment(start, end.coerceAtMost(measure.length), streak)) {
+        drawPath(streak, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -227,7 +260,7 @@ private class ConditionGeometry(private val scope: DrawScope, private val face: 
     )
 }
 
-private fun DrawScope.drawFrost(arrival: Float, face: Boolean) {
+private fun DrawScope.drawFrost(arrival: Float, progress: Float, face: Boolean) {
     val g = ConditionGeometry(this, face)
     val lift = arrival * .15f
     val ice = g.path(
@@ -237,14 +270,26 @@ private fun DrawScope.drawFrost(arrival: Float, face: Boolean) {
         closed = true
     )
     val accent = CombatConditionArt.FREEZE.accent
-    drawPath(ice, Brush.verticalGradient(listOf(accent, Color(0xFF387EAA)), size.height * .64f, size.height))
     drawPath(ice, Color(0xFF10273E), style = g.stroke(.033f))
-    drawPath(ice, accent, style = g.stroke(.014f))
-    drawPath(g.path(.09f,.65f+lift,.24f,.87f,.24f,.78f,.40f,.88f,.59f,.92f,.76f,.84f,.92f,.61f+lift),
-        Color(0xFFE2F8FF).copy(alpha = .76f), style = g.stroke(.010f))
+    drawPath(ice, Brush.verticalGradient(listOf(Color(0xFFF0FAFF), accent, Color(0xFF387EAA)), size.height * .62f, size.height))
+    val facets = g.path(.09f, .65f + lift, .24f, .87f, .24f, .78f, .40f, .88f, .59f, .92f, .76f, .84f, .92f, .61f + lift)
+    drawPath(g.path(.09f, .65f + lift, .24f, .87f, .33f, .95f, .12f, .89f, closed = true), Color(0xFF509AC2))
+    drawPath(g.path(.92f, .61f + lift, .76f, .84f, .65f, .96f, .89f, .89f, closed = true), Color(0xFF509AC2))
+    drawPath(ice, accent, style = g.stroke(.012f))
+    drawPath(facets, Color(0xFFE2F8FF).copy(alpha = .70f), style = g.stroke(.010f))
+    drawTravelingHighlight(facets, progress, Color(0xFFF2FCFF), g.stroke(.022f).width)
+    for (i in 0..2) {
+        val drift = (progress + i * .33f) % 1f
+        val x = if (i == 1) .88f else .11f + i * .09f
+        val center = g.point(x + .04f * drift, .76f - .24f * drift)
+        val arm = size.minDimension * (.014f + .008f * wave(drift))
+        val glint = Color(0xFFCBF4FF).copy(alpha = .68f * wave(drift))
+        drawLine(glint, center - Offset(arm, 0f), center + Offset(arm, 0f), g.stroke(.009f).width, StrokeCap.Round)
+        drawLine(glint, center - Offset(0f, arm * 1.5f), center + Offset(0f, arm * 1.5f), g.stroke(.009f).width, StrokeCap.Round)
+    }
 }
 
-private fun DrawScope.drawShort(arrival: Float, face: Boolean) {
+private fun DrawScope.drawShort(arrival: Float, progress: Float, face: Boolean) {
     val g = ConditionGeometry(this, face)
     val accent = CombatConditionArt.SHORT.accent
     val surge = sin(arrival * Math.PI.toFloat()) * .09f
@@ -252,19 +297,22 @@ private fun DrawScope.drawShort(arrival: Float, face: Boolean) {
         g.path(.23f, .28f - surge, .08f, .44f, .17f, .50f, .02f, .68f + surge, .09f, .51f, 0f, .45f, .13f, .31f),
         g.path(.81f, .27f - surge, .98f, .39f, .89f, .47f, 1f, .58f + surge, .81f, .51f, .87f, .41f, .76f, .35f)
     )
-    for (bolt in bolts) {
-        drawPath(bolt, Color(0xFF201136), style = g.stroke(.053f))
-        drawPath(bolt, accent, style = g.stroke(.026f))
-        drawPath(bolt, Color(0xFFEEE5FF), style = g.stroke(.009f))
+    val forks = listOf(g.path(.17f, .50f, .26f, .49f, .29f, .56f), g.path(.89f, .47f, .77f, .48f, .71f, .54f))
+    for ((i, bolt) in bolts.withIndex()) {
+        drawPath(bolt, accent.copy(alpha = .17f), style = g.stroke(.064f))
+        drawPath(bolt, Color(0xFF201136).copy(alpha = .84f), style = g.stroke(.037f))
+        drawPath(bolt, accent.copy(alpha = .88f), style = g.stroke(.017f))
+        drawPath(forks[i], accent.copy(alpha = .55f), style = g.stroke(.011f))
+        val current = (progress + i * .47f) % 1f
+        drawTravelingHighlight(bolt, current, Color(0xFFEEE5FF), g.stroke(.022f).width)
     }
 }
 
-private fun DrawScope.drawLostAction(effect: CombatConditionArt, arrival: Float, face: Boolean) {
+private fun DrawScope.drawLostAction(effect: CombatConditionArt, arrival: Float, progress: Float, face: Boolean) {
     val center = ConditionGeometry(this, face).point(.28f, .23f)
     val unit = (size.minDimension * .16f).coerceAtMost(23.dp.toPx())
-    val tilt = 0f
     val jolt = sin(arrival * Math.PI.toFloat()) * .16f
-    fun point(x: Float, y: Float) = center + Offset((x + tilt * y + jolt) * unit, y * unit)
+    fun point(x: Float, y: Float) = center + Offset((x + jolt) * unit, y * unit)
     val upper = Path().apply {
         fun vertex(x: Float, y: Float) = point(x, y).let { lineTo(it.x, it.y) }
         point(-.85f, .03f).let { moveTo(it.x, it.y) }
@@ -288,9 +336,14 @@ private fun DrawScope.drawLostAction(effect: CombatConditionArt, arrival: Float,
         drawPath(fragment, Color(0xFF2C201A), style = Stroke(unit * .22f, join = StrokeJoin.Round))
         drawPath(fragment, effect.accent)
     }
+    for (i in 0..2) {
+        val angle = 2f * Math.PI.toFloat() * (progress + i / 3f)
+        val orbit = center + Offset(cos(angle) * unit * 1.50f, sin(angle) * unit * .82f)
+        drawCircle(effect.accent.copy(alpha = .46f + .26f * wave(progress + i / 3f)), unit * .105f, orbit)
+    }
 }
 
-private fun DrawScope.drawSkillLock(effect: CombatConditionArt, arrival: Float, face: Boolean) {
+private fun DrawScope.drawSkillLock(effect: CombatConditionArt, arrival: Float, progress: Float, face: Boolean) {
     val center = ConditionGeometry(this, face).point(.77f, .43f)
     val unit = (size.minDimension * .14f).coerceAtMost(20.dp.toPx())
     val spread = arrival * .22f
@@ -305,24 +358,30 @@ private fun DrawScope.drawSkillLock(effect: CombatConditionArt, arrival: Float, 
     }
     drawPath(plate, Color(0xFF25152E))
     drawPath(plate, effect.accent.copy(alpha = .78f), style = Stroke(unit * .09f))
+    drawTravelingHighlight(plate, progress, Color(0xFFF4CBF9), (unit * .12f).coerceAtLeast(1f))
     fun stroke(x1: Float, y1: Float, x2: Float, y2: Float) {
         drawLine(effect.accent, center + Offset(x1 * unit, y1 * unit),
             center + Offset(x2 * unit, y2 * unit), unit * .14f, StrokeCap.Round)
     }
-    stroke(-.49f - spread, -.13f, -.49f - spread, .13f)
-    stroke(0f, -.32f, 0f, .32f)
-    stroke(.49f + spread, -.13f, .49f + spread, .13f)
+    val left = .12f + wave(progress) * .10f
+    val middle = .19f + wave(progress + .24f) * .14f
+    val right = .12f + wave(progress + .48f) * .10f
+    stroke(-.49f - spread, -left, -.49f - spread, left)
+    stroke(0f, -middle, 0f, middle)
+    stroke(.49f + spread, -right, .49f + spread, right)
     stroke(-.51f, .43f, .51f, -.43f)
 }
 
-private fun DrawScope.drawEmbers(arrival: Float, face: Boolean) {
+private fun DrawScope.drawEmbers(arrival: Float, progress: Float, face: Boolean) {
     val geometry = ConditionGeometry(this, face)
     val accent = CombatConditionArt.MELTDOWN.accent
-    val lift = arrival * .15f
-    // Varied tongues rise from two contact points. Only the tick lifts the sparks above them.
-    for ((root, tip, height) in listOf(Triple(.12f, .05f, .23f), Triple(.23f, .26f, .135f), Triple(.85f, .92f, .17f))) {
+    val lift = arrival * .13f
+    val tongues = listOf(Triple(.12f, .05f, .23f), Triple(.23f, .26f, .135f), Triple(.85f, .92f, .17f))
+    for ((i, tongue) in tongues.withIndex()) {
+        val (root, tip, height) = tongue
+        val flicker = wave(progress * 2f + i * .36f)
         val base = geometry.point(root, .87f)
-        val peak = geometry.point(tip, .87f - height - lift)
+        val peak = geometry.point(tip + .038f * (flicker - .5f), .87f - height - lift - .060f * flicker)
         val inside = geometry.point(root + .075f, .75f - lift * .3f)
         val outside = geometry.point(root - .07f, .81f)
         val flame = Path().apply {
@@ -334,24 +393,28 @@ private fun DrawScope.drawEmbers(arrival: Float, face: Boolean) {
         }
         drawPath(flame, Color(0xFF3D1415).copy(alpha = .92f), style = geometry.stroke(.024f))
         drawPath(flame, Brush.verticalGradient(
-            listOf(Color(0xFFFFB56F).copy(alpha = .66f), accent, Color(0xFF9A3026)),
+            listOf(Color(0xFFFFCB8B).copy(alpha = .75f), accent, Color(0xFF9A3026)),
             startY = peak.y, endY = base.y
         ))
         drawLine(
             Color(0xFFFFDA9B).copy(alpha = .86f),
-            geometry.point(root, .843f), geometry.point(root + .025f, .794f - lift * .36f),
+            geometry.point(root, .843f), geometry.point(root + .025f, .794f - lift * .36f - flicker * .036f),
             strokeWidth = geometry.stroke(.013f).width, cap = StrokeCap.Round
         )
     }
-    for ((x, y) in listOf(.034f to .54f, .18f to .64f, .96f to .59f, .81f to .72f)) {
-        val tail = geometry.point(x - .013f * arrival, y - lift)
-        val head = geometry.point(x + .006f, y - lift - .018f - arrival * .04f)
-        drawLine(Color(0xFF451C1B), tail, head, strokeWidth = geometry.stroke(.036f).width, cap = StrokeCap.Round)
-        drawLine(Color(0xFFFFC577), tail, head, strokeWidth = geometry.stroke(.018f).width, cap = StrokeCap.Round)
+    for ((i, x) in listOf(.034f, .18f, .96f, .81f, .91f).withIndex()) {
+        val rise = (progress + i * .23f) % 1f
+        val y = .80f - rise * (.28f + i * .013f) - lift
+        val drift = .035f * sin(rise * Math.PI.toFloat())
+        val tail = geometry.point(x + drift, y)
+        val head = geometry.point(x + drift + .008f, y - .022f - arrival * .04f)
+        val opacity = wave(rise)
+        drawLine(Color(0xFF451C1B).copy(alpha = opacity), tail, head, geometry.stroke(.031f).width, StrokeCap.Round)
+        drawLine(Color(0xFFFFC577).copy(alpha = opacity), tail, head, geometry.stroke(.015f).width, StrokeCap.Round)
     }
 }
 
-private fun DrawScope.drawFractures(arrival: Float, face: Boolean) {
+private fun DrawScope.drawFractures(arrival: Float, progress: Float, face: Boolean) {
     val g = ConditionGeometry(this, face)
     val accent = CombatConditionArt.BRITTLE.accent
     val displacement = arrival * .042f
@@ -366,18 +429,19 @@ private fun DrawScope.drawFractures(arrival: Float, face: Boolean) {
     drawPath(branches, Color(0xFF182434), style = g.stroke(.037f))
     drawPath(fault, accent, style = g.stroke(.022f))
     drawPath(branches, accent.copy(alpha = .85f), style = g.stroke(.011f))
+    drawTravelingHighlight(fault, progress, Color.White, g.stroke(.016f).width)
     drawPath(
         g.path(.06f, .55f, .19f, .61f, .17f, .67f, .28f, .69f, .31f, .76f),
         accent.copy(alpha = .55f + arrival * .25f), style = g.stroke(.010f)
     )
 }
 
-private fun DrawScope.drawOpenSeam(arrival: Float, face: Boolean) {
+private fun DrawScope.drawOpenSeam(arrival: Float, activity: Float, face: Boolean) {
     val g = ConditionGeometry(this, face)
     val accent = CombatConditionArt.EXPOSED.accent
     val x = if (face) .77f else .64f
     val y = if (face) .67f else .55f
-    val gap = .038f + arrival * .035f
+    val gap = .038f + arrival * .035f + activity * .013f
     // A tapered opening between two edges reads as a seam even on an organic target.
     val opening = g.path(
         x - .14f, y, x - .01f, y - gap - .012f, x + .13f, y - .02f,
@@ -391,7 +455,7 @@ private fun DrawScope.drawOpenSeam(arrival: Float, face: Boolean) {
     drawPath(g.path(x - .14f, y, x - .01f, y - gap - .012f, x + .13f, y - .02f),
         accent, style = g.stroke(.023f))
     drawPath(g.path(x - .12f, y + .004f, x + .02f, y + gap, x + .115f, y - .011f),
-        accent.copy(alpha = .74f), style = g.stroke(.015f))
+        accent.copy(alpha = .68f + activity * .19f), style = g.stroke(.015f))
 }
 
 private fun DrawScope.drawMarked(effect: CombatConditionArt, arrival: Float, face: Boolean) {
@@ -516,7 +580,7 @@ private fun DrawScope.drawReducedOutput(effect: CombatConditionArt, arrival: Flo
     }
 }
 
-private fun DrawScope.drawOverdrive(arrival: Float, face: Boolean) {
+private fun DrawScope.drawOverdrive(arrival: Float, progress: Float, face: Boolean) {
     val g = ConditionGeometry(this, face)
     val accent = CombatConditionArt.OVERDRIVE.accent
     val dark = Color(0xFF35230A)
@@ -532,11 +596,14 @@ private fun DrawScope.drawOverdrive(arrival: Float, face: Boolean) {
             lineTo(center.x + unit * .52f, y + unit * .18f)
         }
         drawPath(chevron, dark, style = Stroke(width = (unit * .34f).coerceAtLeast(1.8f), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawPath(chevron, if (index == 0) tip else accent, style = Stroke(width = (unit * .18f).coerceAtLeast(1.2f), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        val charge = wave(progress + index * .31f)
+        val stroke = Stroke(width = (unit * .18f).coerceAtLeast(1.2f), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        drawPath(chevron, accent.copy(alpha = .66f + .34f * charge), style = stroke)
+        drawTravelingHighlight(chevron, (progress + index * .31f) % 1f, tip, stroke.width)
     }
 }
 
-private fun DrawScope.drawCorrosion(stacks: Int, arrival: Float, face: Boolean) {
+private fun DrawScope.drawCorrosion(stacks: Int, arrival: Float, progress: Float, face: Boolean) {
     val g = ConditionGeometry(this, face)
     val accent = CombatConditionArt.EROSION.accent
     val dark = Color(0xFF1F2B11)
@@ -569,8 +636,16 @@ private fun DrawScope.drawCorrosion(stacks: Int, arrival: Float, face: Boolean) 
     )
     // Pitted bite inside the droplet keeps acid distinct from bleeding in grayscale.
     val pitCenter = origin + Offset(unit * .16f, unit * .22f)
-    drawCircle(dark, unit * .20f, pitCenter)
-    drawCircle(Color(0xFFECFFAC).copy(alpha = .75f), unit * .08f, origin + Offset(-unit * .20f, unit * .05f))
+    drawCircle(dark, unit * (.16f + .04f * wave(progress)), pitCenter)
+    drawCircle(dark.copy(alpha = .75f), unit * .12f, origin + Offset(-unit * .20f, unit * .05f))
+    for (i in 0..2) {
+        val rise = (progress + i * .37f) % 1f
+        val bubble = center + Offset(unit * (-.50f + i * .48f + .25f * rise), -unit * (.73f + rise * 1.48f))
+        val opacity = wave(rise)
+        val radius = unit * (.12f + .10f * rise)
+        drawCircle(dark.copy(alpha = opacity * .83f), radius, bubble)
+        drawCircle(accent.copy(alpha = opacity), radius, bubble, style = g.stroke(.010f))
+    }
 
     val etchShift = arrival * .12f * unit
     val notches = buildList {
@@ -588,7 +663,7 @@ private fun DrawScope.drawCorrosion(stacks: Int, arrival: Float, face: Boolean) 
     }
 }
 
-private fun DrawScope.drawBleed(arrival: Float, face: Boolean) {
+private fun DrawScope.drawBleed(arrival: Float, progress: Float, face: Boolean) {
     val g = ConditionGeometry(this, face)
     val accent = CombatConditionArt.BLEED.accent
     val dark = Color(0xFF36101B)
@@ -597,16 +672,16 @@ private fun DrawScope.drawBleed(arrival: Float, face: Boolean) {
     val sink = arrival * .18f * unit
     val origin = center + Offset(0f, sink)
 
-    // Short broken vertical trail above the heavy drop.
-    val trailSegments = listOf(
-        (-.92f - arrival * .15f) to (-.64f - arrival * .08f),
-        (-1.38f - arrival * .22f) to (-1.18f - arrival * .16f)
-    )
-    for ((y1, y2) in trailSegments) {
-        val top = center + Offset(0f, y1 * unit)
-        val bottom = center + Offset(0f, y2 * unit)
-        drawLine(dark, top, bottom, strokeWidth = (unit * .28f).coerceAtLeast(1.5f), cap = StrokeCap.Round)
-        drawLine(accent, top, bottom, strokeWidth = (unit * .14f).coerceAtLeast(1f), cap = StrokeCap.Round)
+    for (i in 0..1) {
+        val fall = (progress + i * .5f) % 1f
+        val length = .12f + .26f * fall
+        val y = -1.90f + 1.16f * fall - arrival * .18f
+        val x = if (i == 0) -.15f else .22f
+        val top = center + Offset(x * unit, y * unit)
+        val bottom = top + Offset(0f, length * unit)
+        val opacity = wave(fall)
+        drawLine(dark.copy(alpha = opacity), top, bottom, (unit * .28f).coerceAtLeast(1.5f), StrokeCap.Round)
+        drawLine(accent.copy(alpha = opacity), top, bottom, (unit * .14f).coerceAtLeast(1f), StrokeCap.Round)
     }
 
     val drop = Path().apply {
@@ -641,7 +716,7 @@ private fun DrawScope.drawBleed(arrival: Float, face: Boolean) {
     )
 }
 
-private fun DrawScope.drawRegen(effect: CombatConditionArt, arrival: Float, face: Boolean) {
+private fun DrawScope.drawRegen(effect: CombatConditionArt, arrival: Float, progress: Float, face: Boolean) {
     val g = ConditionGeometry(this, face)
     val accent = effect.accent
     val center = g.point(.78f, if (face) .25f else .31f)
@@ -667,6 +742,13 @@ private fun DrawScope.drawRegen(effect: CombatConditionArt, arrival: Float, face
     } else {
         drawCircle(ringColor, radius, center, style = g.stroke(.012f))
     }
+    val orbitRadius = radius * 1.26f
+    val orbitBounds = Size(orbitRadius * 2f, orbitRadius * 2f)
+    val orbitOrigin = center - Offset(orbitRadius, orbitRadius)
+    drawArc(accent.copy(alpha = .68f), 360f * progress, 65f, false, orbitOrigin, orbitBounds, style = g.stroke(.012f))
+    if (effect == CombatConditionArt.AFTERCARE) {
+        drawArc(accent.copy(alpha = .48f), 360f * progress + 180f, 65f, false, orbitOrigin, orbitBounds, style = g.stroke(.012f))
+    }
     drawRegenCross(center, radius * .55f, accent)
 }
 
@@ -678,7 +760,7 @@ private fun DrawScope.drawRegenCross(center: Offset, arm: Float, color: Color) {
     drawLine(color, center - vertical, center + vertical, width, StrokeCap.Round)
 }
 
-private fun DrawScope.drawStance(effect: CombatConditionArt, arrival: Float, face: Boolean) {
+private fun DrawScope.drawStance(effect: CombatConditionArt, arrival: Float, progress: Float, face: Boolean) {
     val g = ConditionGeometry(this, face)
     val settle = .09f * arrival
     val marks = if (effect == CombatConditionArt.GUARD) {
@@ -696,17 +778,18 @@ private fun DrawScope.drawStance(effect: CombatConditionArt, arrival: Float, fac
             g.path(.83f, .60f-settle, .83f, .77f-settle, .66f, .88f-settle, .57f, .88f-settle)
         )
     }
-    for (mark in marks) {
-        drawPath(mark, Color(0xFF102B38), style = g.stroke(.069f))
-        drawPath(mark, effect.accent, style = g.stroke(.032f))
+    for ((i, mark) in marks.withIndex()) {
+        drawPath(mark, Color(0xFF102B38), style = g.stroke(.057f))
+        drawPath(mark, effect.accent.copy(alpha = .79f), style = g.stroke(.023f))
+        drawTravelingHighlight(mark, (progress + i * .28f) % 1f, Color(0xFFD7FFF5), g.stroke(.025f).width)
     }
 }
 
-private fun DrawScope.drawBarrier(arrival: Float, face: Boolean, effect: CombatConditionArt = CombatConditionArt.SHIELD) {
+private fun DrawScope.drawBarrier(effect: CombatConditionArt, arrival: Float, progress: Float, face: Boolean) {
     val g = ConditionGeometry(this, face)
     val isInvulnerable = effect == CombatConditionArt.INVULNERABLE
-    val shellAccent = if (isInvulnerable) CombatConditionArt.INVULNERABLE.accent else CombatConditionArt.SHIELD.accent
-    val shellDark = if (isInvulnerable) Color(0xFF182430) else Color(0xFF102B38)
+    val shellAccent = effect.accent
+    val shellDark = if (effect == CombatConditionArt.MIRROR_GUARD) Color(0xFF3A1812) else Color(0xFF102B38)
     val inset = arrival * .11f
     val crest = g.point(.5f, .14f + inset)
     val left = g.point(.015f + inset, .37f)
@@ -723,21 +806,23 @@ private fun DrawScope.drawBarrier(arrival: Float, face: Boolean, effect: CombatC
     drawPath(
         barrier,
         Brush.verticalGradient(
-            colors = if (isInvulnerable) {
-                listOf(Color(0xFFEAF4FB).copy(alpha = .34f), Color(0xFFB7CCD9).copy(alpha = .18f), Color(0xFFEAF4FB).copy(alpha = .42f))
-            } else {
-                listOf(shellAccent.copy(alpha = .23f), shellAccent.copy(alpha = .12f), shellAccent.copy(alpha = .33f))
-            },
+            0f to shellAccent.copy(alpha = .22f),
+            .54f to shellAccent.copy(alpha = .045f),
+            1f to shellAccent.copy(alpha = .26f),
             startY = crest.y,
             endY = point.y
         )
     )
-    drawPath(barrier, shellDark, style = g.stroke(if (isInvulnerable) .050f else .043f))
-    drawPath(barrier, shellAccent.copy(alpha = if (isInvulnerable) .98f else .92f), style = g.stroke(if (isInvulnerable) .025f else .021f))
+    drawPath(barrier, shellAccent.copy(alpha = .15f), style = g.stroke(.068f))
+    drawPath(barrier, shellDark, style = g.stroke(.037f))
+    drawPath(barrier, shellAccent.copy(alpha = .84f), style = g.stroke(.015f))
+    val reflection = if (effect == CombatConditionArt.MIRROR_GUARD) 1f - progress else progress
+    drawTravelingHighlight(barrier, reflection, Color.White.copy(alpha = .92f), g.stroke(.020f).width)
     when (effect) {
         CombatConditionArt.INVULNERABLE -> scale(.82f, .82f, pivot = g.point(.5f, .52f)) {
-            drawPath(barrier, shellDark, style = g.stroke(.046f))
-            drawPath(barrier, Color.White, style = g.stroke(.022f))
+            drawPath(barrier, shellDark.copy(alpha = .65f), style = g.stroke(.029f))
+            drawPath(barrier, Color.White.copy(alpha = .72f), style = g.stroke(.012f))
+            drawTravelingHighlight(barrier, (progress + .47f) % 1f, Color.White, g.stroke(.018f).width)
         }
         CombatConditionArt.MIRROR_GUARD -> {
             val returnArrow = g.path(.49f,.75f,.72f,.62f,.74f,.43f,.55f,.34f,.33f,.40f,

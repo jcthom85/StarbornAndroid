@@ -151,6 +151,8 @@ class CombatController(
     private val snackUsageCounts: MutableMap<String, Int> = mutableMapOf()
     private val snackCooldowns: MutableMap<String, Int> = mutableMapOf()
     private val combatFxEvents = MutableSharedFlow<CombatFxEvent>(extraBufferCapacity = 16)
+    private val _pendingEnemyKnockouts = MutableStateFlow<Set<String>>(emptySet())
+    val pendingEnemyKnockouts: StateFlow<Set<String>> = _pendingEnemyKnockouts.asStateFlow()
     private var lastEnemyTargetId: String? = null
     val fxEvents: SharedFlow<CombatFxEvent> = combatFxEvents.asSharedFlow()
     private val pendingLevelUps = mutableListOf<LevelUpSummary>()
@@ -678,6 +680,7 @@ class CombatController(
     }
 
     fun skillDisplayName(id: String): String? = skillById[id]?.name
+    fun skillUsesPerBattle(id: String): Int? = skillById[id]?.usesPerBattle
 
     fun guard() {
         val id = _awaitingAction.value ?: return
@@ -1331,6 +1334,11 @@ class CombatController(
     fun hasCryoBypass(actorId: String): Boolean =
         ModPassives.CRYO_BYPASS in _state.value?.combatants?.get(actorId)?.combatant?.modPassives.orEmpty()
 
+    fun knownAffinities(target: CombatantState, discovered: Set<String>) =
+        com.example.starborn.feature.combat.presentation.knownAffinities(discovered) { element ->
+            combatEngine.resolveAffinityTier(target, element)
+        }
+
     fun hasBrittleEnemy(): Boolean = _state.value?.combatants?.values.orEmpty().any { target ->
         target.combatant.side == CombatSide.ENEMY && target.hp > 0 && target.statusEffects.any { it.id == "brittle" }
     }
@@ -1893,8 +1901,18 @@ class CombatController(
         val current = _state.value ?: return
         val updated = AuthoredEncounterRules.reconcile(block(current), enemyDefinitions, statusRegistry, current)
         if (updated === current) return
+        val newEntries = updated.log.drop(current.log.size)
+        val downedEnemies = newEntries.filterIsInstance<CombatLogEntry.Damage>()
+            .filter { it.targetDefeated && updated.combatants[it.targetId]?.combatant?.side == CombatSide.ENEMY }
+            .map { it.targetId }
+        // Keep sprites visible before publishing the HP change. Skill impacts arrive after the wind-up.
+        if (downedEnemies.isNotEmpty()) _pendingEnemyKnockouts.update { it + downedEnemies }
         _state.value = updated
-        processNewLogEntries(current, updated)
+        processNewLogEntries(current, updated, newEntries)
+        if (updated.outcome == null && updated.authored.phases != current.authored.phases &&
+            updated.authored.phases.isNotEmpty()) {
+            maybePlayTelegraphCue()
+        }
         if (updated.outcome != null && _combatTutorial.value != null) {
             tutorialExplanationJob?.cancel()
             tutorialTracker.completeCombatTutorial()
@@ -1907,10 +1925,8 @@ class CombatController(
         updateActiveActorFromQueue(updated)
     }
 
-    private fun processNewLogEntries(previous: CombatState, updated: CombatState) {
-        val previousSize = previous.log.size
-        if (updated.log.size <= previousSize) return
-        val newEntries = updated.log.drop(previousSize)
+    private fun processNewLogEntries(previous: CombatState, updated: CombatState, newEntries: List<CombatLogEntry>) {
+        if (newEntries.isEmpty()) return
         val skippedActors = newEntries.filterIsInstance<CombatLogEntry.TurnSkipped>()
             .map { it.actorId }
             .toSet()
@@ -1954,8 +1970,7 @@ class CombatController(
                         }
                     }
                     val showAttackFx = shouldShowAttackFx(entry, currentAction, updated)
-                    val targetState = updated.combatants[entry.targetId]
-                    val targetDefeated = targetState?.isAlive == false
+                    val targetDefeated = entry.targetDefeated
                     if ((entry.isWeakness || entry.isVantage) && entry.amount > 0 && entry.sourceId in playerIdList) {
                         enemyDefinitions[entry.targetId]?.let { enemy ->
                             sessionStore.discoverEnemyWeakness(enemy.id, entry.element ?: "physical")
@@ -1998,7 +2013,6 @@ class CombatController(
                         entry = entry,
                         elementOverride = fxElement,
                         showAttackFx = showAttackFx,
-                        targetDefeated = targetDefeated,
                         delayMs = effectDelayMs,
                         isGuardBreak = isGuardBroken,
                         targetPan = targetPan,
@@ -2018,14 +2032,13 @@ class CombatController(
                             "snack_reduced" to (entry.snackCooldownFrom != null)
                         )
                     )
-                    setCombatBanner(entry, updated, previous = previous)
                 }
                 is CombatLogEntry.Heal -> {
                     if (entry.sourceId.startsWith(STATUS_SOURCE_PREFIX) && entry.amount > 0) {
                         maybePlayHotTickCue(combatantStereoPan(entry.targetId, updated))
                     }
                     emitHeal(entry, actionEffectDelayMs(currentAction))
-                    setCombatBanner(entry, updated, previous = previous)
+                    setCombatBanner(entry, updated, currentAction, previous)
                 }
                 is CombatLogEntry.StatusApplied -> {
                     val scan = currentAction as? CombatAction.SkillUse
@@ -2110,8 +2123,6 @@ class CombatController(
             newlyBroken.forEach { removeFromReadyQueue(it) }
         }
         if (updated.outcome == null) {
-            val interrupted = newEntries.filterIsInstance<CombatLogEntry.TurnSkipped>()
-                .lastOrNull { it.reason.endsWith(" interrupted") }
             val broken = newlyBroken.filter { updated.combatants[it]?.isAlive == true }
             val skillAction = currentAction as? CombatAction.SkillUse
             val skillAttribution = skillAction?.let { action ->
@@ -2123,7 +2134,6 @@ class CombatController(
                 updated.combatants[action.actorId]?.combatant?.side != CombatSide.ENEMY
             } ?: false
             when {
-                interrupted != null -> setCombatBanner(interrupted, updated, previous = previous)
                 broken.isNotEmpty() -> _combatBanner.value = CombatBannerMessage(
                     id = UUID.randomUUID().toString(),
                     primary = "Stability Break",
@@ -2152,6 +2162,14 @@ class CombatController(
                 }
             }
         }
+        val interrupt = newEntries.filterIsInstance<CombatLogEntry.TurnSkipped>().lastOrNull { it.reason.endsWith(" interrupted") }
+        val reward = newEntries.filterIsInstance<CombatLogEntry.WeaknessReward>().lastOrNull()
+        val feedback = interrupt?.let { interruptionBanner(it, previous, updated) }
+            ?: defenseBanner(newEntries, updated, newlyBroken)
+            ?: reward?.let { bannerForWeaknessReward(it, updated, newEntries) }
+            ?: newEntries.filterIsInstance<CombatLogEntry.PassiveTriggered>().lastOrNull { it.label == "Field Intel" }
+                ?.let { bannerForPassiveTriggered(it, updated) }
+        if (feedback != null) _combatBanner.value = feedback
     }
 
     private fun actionEffectDelayMs(action: CombatAction?): Long =
@@ -2193,16 +2211,18 @@ class CombatController(
         entry: CombatLogEntry.Damage,
         elementOverride: String?,
         showAttackFx: Boolean,
-        targetDefeated: Boolean,
         delayMs: Long,
         isGuardBreak: Boolean = false,
         targetPan: Float = 0f,
         usedCrewOpening: Boolean = false,
         isStatusTick: Boolean = false
     ) {
+        val targetDefeated = entry.targetDefeated
         val fireImpact: () -> Unit = {
             if (entry.element == "miss" && entry.amount == 0) {
                 playBattleCue("miss_whoosh", pan = targetPan)
+            } else if (entry.isImmune && elementOverride != "blocked" && !isStatusTick) {
+                playBattleCue("resisted_hit", pan = targetPan)
             } else if (entry.amount > 0 && !isStatusTick && !entry.isReflected) {
                 val now = elapsedRealtime()
                 val allowImpactAudio = (now - lastImpactAudioAtMs) >= IMPACT_AUDIO_COOLDOWN_MS || isGuardBreak || usedCrewOpening
@@ -2233,12 +2253,23 @@ class CombatController(
                     isGuardBreak = isGuardBreak,
                     showAttackFx = showAttackFx,
                     targetDefeated = targetDefeated,
-                    usedCrewOpening = usedCrewOpening
+                    usedCrewOpening = usedCrewOpening,
+                    isVantage = entry.isVantage,
+                    isResisted = entry.isResisted,
+                    isImmune = elementOverride != "blocked" && entry.isImmune,
+                    braceDamagePrevented = entry.braceDamagePrevented,
+                    guardDamagePrevented = entry.guardDamagePrevented
                 )
             )
             if (targetDefeated) {
                 maybePlayKnockoutCue(isAlly = entry.targetId in playerIdList, pan = targetPan)
                 combatFxEvents.tryEmit(CombatFxEvent.Knockout(entry.targetId))
+                if (entry.targetId in pendingEnemyKnockouts.value) {
+                    viewModelScope.launch {
+                        delay(CombatFxEvent.ATTACK_IMPACT_DURATION_MS)
+                        _pendingEnemyKnockouts.update { it - entry.targetId }
+                    }
+                }
             }
         }
         if (delayMs <= 0L) {
@@ -2255,6 +2286,7 @@ class CombatController(
         val normalized = entry.element?.trim()?.lowercase(Locale.getDefault())
         if (entry.amount != 0) return entry.element
         if (normalized == "miss") return entry.element
+        if (entry.guardDamagePrevented > 0 && entry.braceDamagePrevented == 0) return "blocked"
         val target = state.combatants[entry.targetId] ?: return entry.element
         val blocked = target.statusEffects.any { effect ->
             when (effect.id.trim().lowercase(Locale.getDefault())) {
@@ -2653,7 +2685,7 @@ class CombatController(
             is CombatLogEntry.StatusExpired -> bannerForStatusExpired(entry, state)
             is CombatLogEntry.TurnSkipped -> bannerForTurnSkipped(entry, state)
             is CombatLogEntry.Outcome -> bannerForOutcome(entry)
-            is CombatLogEntry.WeaknessReward -> bannerForWeaknessReward(entry, state)
+            is CombatLogEntry.WeaknessReward -> null
             is CombatLogEntry.PassiveTriggered -> bannerForPassiveTriggered(entry, state)
         }
         if (update != null) {
@@ -2741,7 +2773,7 @@ class CombatController(
         return CombatBannerMessage(
             id = messageId,
             primary = primary,
-            secondary = session?.secondary,
+            secondary = "${combatantName(state, entry.targetId)} recovered ${entry.amount} HP",
             accent = CombatBannerAccent.HEAL,
             icon = icon,
             importance = CombatBannerImportance.IMPORTANT,
@@ -2817,17 +2849,7 @@ class CombatController(
         entry: CombatLogEntry.TurnSkipped,
         state: CombatState
     ): CombatBannerMessage? {
-        if (entry.reason.endsWith(" interrupted")) {
-            bannerSession = null
-            return CombatBannerMessage(
-                id = UUID.randomUUID().toString(),
-                primary = "Attack Interrupted",
-                secondary = "${combatantName(state, entry.actorId)} · ${entry.reason.removeSuffix(" interrupted")}",
-                accent = CombatBannerAccent.SHOCK,
-                icon = CombatBannerIcon.BURST,
-                importance = CombatBannerImportance.IMPORTANT
-            )
-        }
+        if (entry.reason.endsWith(" interrupted")) return null
         val chargingWeapon = chargingWeaponName(entry.reason)
         if (chargingWeapon == null && combatTextVerbosity != CombatTextVerbosity.VERBOSE && entry.actorId !in playerIdList) {
             return null
@@ -2845,32 +2867,94 @@ class CombatController(
         )
     }
 
-    private fun bannerForWeaknessReward(entry: CombatLogEntry.WeaknessReward, state: CombatState): CombatBannerMessage {
+    private fun interruptionBanner(entry: CombatLogEntry.TurnSkipped, previous: CombatState, state: CombatState): CombatBannerMessage {
+        val windup = entry.reason.removeSuffix(" interrupted")
+        val preparation = previous.authored.preparations[entry.actorId]?.takeIf { it.label == windup }
+        val skillId = preparation?.skillId ?: enemyDefinitions[entry.actorId]?.authored?.windups?.entries
+            ?.firstOrNull { it.value == windup }?.key
+        val skill = skillId?.let(skillById::get)
+        val sourceId = preparation?.sourceId ?: entry.actorId
+        return CombatBannerMessage(
+            id = UUID.randomUUID().toString(),
+            primary = if (skill?.let(CombatElements::isHealing) == true) "Heal Interrupted" else "Attack Interrupted",
+            secondary = skill?.name ?: windup,
+            accent = CombatBannerAccent.SHOCK,
+            icon = CombatBannerIcon.BURST,
+            importance = CombatBannerImportance.IMPORTANT,
+            actorLabel = com.example.starborn.feature.combat.presentation.encounterCombatantName(state, sourceId),
+            isResolution = true
+        )
+    }
+
+    private fun defenseBanner(
+        entries: List<CombatLogEntry>,
+        state: CombatState,
+        newlyBroken: List<String>
+    ): CombatBannerMessage? {
+        val hits = entries.filterIsInstance<CombatLogEntry.Damage>().filter { hit ->
+            hit.targetId in playerIdList && (hit.guardDamagePrevented > 0 || hit.braceDamagePrevented > 0)
+        }
+        val hit = hits.firstOrNull() ?: return null
+        val statusLabels = entries.filterIsInstance<CombatLogEntry.StatusApplied>()
+            .filter { it.targetId == hit.targetId }
+            .map { statusDisplayName(it.statusId) }.distinct()
+        val guardBlocked = hit.amount == 0 && hit.braceDamagePrevented == 0
+        val primary = when {
+            hit.braceDamagePrevented > 0 -> "Brace saved ${hit.braceDamagePrevented} HP"
+            guardBlocked -> "Guard blocked the hit"
+            else -> "Guard saved ${hit.guardDamagePrevented} HP"
+        }
+        val details = buildList {
+            if (statusLabels.isNotEmpty()) add("Still applied: ${statusLabels.joinToString()}")
+            if (hit.braceDamagePrevented > 0 && hit.guardDamagePrevented > 0) add("Guard also saved ${hit.guardDamagePrevented} HP")
+            if (hit.targetId in newlyBroken) add("Stability broken")
+            if (hits.size > 1) add("${hits.size} defended hits")
+        }
+        return CombatBannerMessage(
+            id = UUID.randomUUID().toString(),
+            primary = primary,
+            secondary = details.joinToString(" · ").takeIf(String::isNotBlank),
+            accent = CombatBannerAccent.HEAL,
+            icon = CombatBannerIcon.STATUS,
+            importance = CombatBannerImportance.IMPORTANT,
+            actorLabel = combatantName(state, hit.targetId),
+            isPlayerActor = true,
+            isResolution = true
+        )
+    }
+
+    private fun bannerForWeaknessReward(
+        entry: CombatLogEntry.WeaknessReward,
+        state: CombatState,
+        entries: List<CombatLogEntry>
+    ): CombatBannerMessage? {
         bannerSession = null
+        if (entry.cooldownReductions.isEmpty() && entry.snackCooldownFrom == null) return null
+        val affinity = if (entries.filterIsInstance<CombatLogEntry.Damage>().any {
+                it.sourceId == entry.actorId && it.isWeakness
+            }) "Weakness" else "Vantage"
         val shiftedCooldowns = entry.cooldownReductions.map { shift ->
             val skillName = skillById[shift.skillId]?.name ?: shift.skillId.replace('_', ' ')
-            "$skillName cooldown: ${shift.fromTurns} -> ${shift.toTurns}"
+            if (shift.toTurns == 0) "$skillName ready" else "$skillName cooldown −1"
         }
         val snackShift = if (entry.snackCooldownFrom != null && entry.snackCooldownTo != null) {
-            "Snack cooldown: ${entry.snackCooldownFrom} -> ${entry.snackCooldownTo}"
+            if (entry.snackCooldownTo == 0) "Snack ready" else "Snack cooldown −1"
         } else {
             null
         }
         val reductions = shiftedCooldowns + listOfNotNull(snackShift)
-        val shiftSummary = when (reductions.size) {
-            1 -> reductions.single()
-            else -> "Active cooldowns reduced by 1"
-        }
         return CombatBannerMessage(
             id = UUID.randomUUID().toString(),
-            primary = "Weakness exploited",
-            secondary = shiftSummary,
+            primary = "$affinity exploited",
+            secondary = if (reductions.size <= 2) reductions.joinToString(" · ") else
+                "${reductions.first()} · ${reductions.size - 1} more cooldowns −1",
             accent = CombatBannerAccent.SHOCK,
             icon = CombatBannerIcon.BURST,
-            tags = listOf("Weakness", "Cooldown -1"),
+            tags = listOf(affinity, "Cooldown -1"),
             importance = CombatBannerImportance.IMPORTANT,
             actorLabel = combatantName(state, entry.actorId),
-            isPlayerActor = entry.actorId in playerIdList
+            isPlayerActor = entry.actorId in playerIdList,
+            isResolution = true
         )
     }
 
@@ -2884,7 +2968,8 @@ class CombatController(
             tags = listOf("Passive"),
             importance = CombatBannerImportance.IMPORTANT,
             actorLabel = combatantName(state, entry.actorId),
-            isPlayerActor = entry.actorId in playerIdList
+            isPlayerActor = entry.actorId in playerIdList,
+            isResolution = entry.label == "Field Intel"
         )
     }
 
@@ -4289,6 +4374,7 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
         private const val IMPACT_AUDIO_COOLDOWN_MS = 40L
         private const val AOE_IMPACT_STAGGER_MS = 55L
         private const val MAX_AOE_IMPACT_STAGGER_MS = 220L
+        const val MAX_IMPACT_DELAY_MS = ACTION_INTRO_PAUSE_MS + MAX_AOE_IMPACT_STAGGER_MS
         private const val COMBAT_PAUSE_MUFFLE_AMOUNT = 0.72f
         private const val COMBAT_LOW_HP_MUFFLE_AMOUNT = 0.36f
         private const val LOW_HP_MUFFLE_THRESHOLD = 0.25f

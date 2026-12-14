@@ -22,13 +22,17 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.starborn.di.AppServices
 import com.example.starborn.domain.combat.CombatAction
 import com.example.starborn.domain.combat.CombatLogEntry
+import com.example.starborn.domain.combat.CombatState
 import com.example.starborn.domain.combat.EnemyPreparation
 import com.example.starborn.feature.combat.ui.CombatScreen
+import com.example.starborn.feature.combat.ui.components.DamageFxUi
+import com.example.starborn.feature.combat.ui.components.DamageNumberBubble
 import com.example.starborn.feature.combat.viewmodel.*
 import com.example.starborn.feature.exploration.ui.CombatTransitionOverlay
 import com.example.starborn.feature.exploration.ui.TransitionMode
 import com.example.starborn.ui.theme.StarbornTheme
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -37,6 +41,83 @@ import java.io.File
 /** Separate cache-backed Test Session; never loads or moves the player's campaign. */
 class AuthoredEncounterPresentationTest {
     @get:Rule val compose=createComposeRule()
+
+    @Test fun enemyChargesStayVisibleThroughDepletionAndInInspect() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        lateinit var services: AppServices
+        lateinit var vm: CombatViewModel
+        instrumentation.runOnMainSync {
+            services = AppServices(IsolatedProgressionContext(base), true)
+            assertTrue(services.startDebugScenario("boss_titan_walker"))
+            services.sessionStore.setPartyMembers(listOf("nova", "zeke"))
+            vm = CombatViewModelFactory(services, listOf("stalker_vine", "siren_skimmer"), false)
+                .create(CombatViewModel::class.java)
+        }
+        try {
+            val field = CombatController::class.java.getDeclaredField("_state").apply { isAccessible = true }
+            @Suppress("UNCHECKED_CAST")
+            val flow = field.get(vm.runtime) as MutableStateFlow<CombatState?>
+            compose.setContent {
+                StarbornTheme {
+                    Box(Modifier.height(560.dp)) {
+                        CombatScreen(rememberNavController(), vm, services.audioCuePlayer,
+                            suppressFlashes = true, suppressScreenshake = true, highContrastMode = false,
+                            largeTouchTargets = false, showCombatActionText = true, overlayPaused = true)
+                    }
+                }
+            }
+            val name = "Root reserves"
+            fun charge(value: Int) = compose.onNodeWithContentDescription("$name, $value of 2 left", useUnmergedTree = true)
+            charge(2).assertIsDisplayed()
+            val root = compose.onNodeWithTag("combat-enemies")
+            val before = root.fetchSemanticsNode().boundsInRoot
+            compose.runOnIdle {
+                val state = requireNotNull(flow.value)
+                flow.value = state.copy(authored = state.authored.copy(remainingUses = mapOf("stalker_vine" to mapOf("sector9_mend" to 0))))
+            }
+            charge(0).assertIsDisplayed()
+            assertEquals(before, root.fetchSemanticsNode().boundsInRoot)
+            val output = File(base.getExternalFilesDir(null), "authored-encounters").apply { mkdirs() }
+            val battle = compose.onRoot().captureToImage().asAndroidBitmap()
+            File(output, "charges-depleted.png").outputStream().use { battle.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            battle.recycle()
+            compose.onNodeWithTag("combat-enemy-stalker_vine", useUnmergedTree = true).performTouchInput { longClick() }
+            compose.onAllNodesWithContentDescription("$name, 0 of 2 left", useUnmergedTree = true).assertCountEquals(2)
+        } finally {
+            instrumentation.runOnMainSync { vm.viewModelScope.cancel(); services.release() }
+        }
+    }
+
+    @Test fun hitLabelsFitOnCompactPortraits() {
+        compose.mainClock.autoAdvance = false
+        val impact = DamageFxUi("test-impact", "nova", 14, "shock", critical = false)
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                StarbornTheme {
+                    Box(Modifier.fillMaxSize().background(Color(0xFF121C27)), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        androidx.compose.foundation.layout.Row {
+                            listOf(
+                                impact.copy(id = "brace", braceDamagePrevented = 14),
+                                impact.copy(id = "immune", amount = 0, isResisted = true, isImmune = true),
+                                impact.copy(id = "vantage", isVantage = true),
+                                impact.copy(id = "resist", isResisted = true)
+                            ).forEach { fx ->
+                                Box(Modifier.weight(1f).height(52.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                    DamageNumberBubble(fx)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(120)
+        listOf("BRACED · 14 HP SAVED", "IMMUNE", "VANTAGE", "RESISTED").forEach { label ->
+            compose.onAllNodesWithText(label, useUnmergedTree = true).onLast().assertIsDisplayed()
+        }
+    }
 
     @Test fun ambushTintReachesTheViewportEdgesAndRespectsNoFlashes() {
         compose.mainClock.autoAdvance = false
@@ -407,9 +488,28 @@ class AuthoredEncounterPresentationTest {
                 val battery = requireNotNull(vm.combatState).combatants.getValue("titan_missile_battery").combatant.name
                 val sourceHint = compose.onNodeWithText("Stop the source: $battery", useUnmergedTree = true)
                 sourceHint.assertIsDisplayed()
-                warning.performClick()
-                compose.runOnIdle { assertTrue("Warning selects the component", "titan_missile_battery" in vm.selectedEnemies.value) }
-                if (screenHeight < 640) compose.onNodeWithTag("combat-linked-target-titan_missile_battery").performScrollTo()
+                val readyQueueField = CombatController::class.java.getDeclaredField("readyQueue").apply { isAccessible = true }
+                @Suppress("UNCHECKED_CAST")
+                val readyQueue = readyQueueField.get(vm.runtime) as MutableList<String>
+                compose.runOnIdle {
+                    if ("nova" !in readyQueue) readyQueue.add("nova")
+                    vm.selectReadyPlayer("nova")
+                }
+                compose.onNodeWithTag("combat-command-abilities").assertIsDisplayed()
+                warning.performTouchInput { click() }
+                compose.runOnIdle {
+                    assertTrue("Warning selects the component", "titan_missile_battery" in vm.selectedEnemies.value)
+                    assertEquals("titan_missile_battery", vm.inspectedEnemyId.value)
+                    vm.dismissEnemyInspection()
+                }
+                compose.onNodeWithTag("combat-command-abilities").performTouchInput { click() }
+                warning.assertIsDisplayed().performTouchInput { click() }
+                compose.runOnIdle {
+                    assertEquals("titan_missile_battery", vm.inspectedEnemyId.value)
+                    vm.dismissEnemyInspection()
+                }
+                compose.onNodeWithTag("combat-abilities-close").performClick()
+                compose.runOnIdle { vm.dismissActionMenu("nova") }
                 compose.onNodeWithTag("combat-linked-target-titan_missile_battery")
                     .assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription,
                         "Preparing an action"))
@@ -430,10 +530,10 @@ class AuthoredEncounterPresentationTest {
                     }
                 }
                 if (screenHeight < 640) {
-                    compose.onNodeWithTag("combat-party").performScrollTo().assertIsDisplayed()
+                    compose.onNodeWithTag("combat-party").assertIsDisplayed()
                     warning.assertIsDisplayed()
                     assertEquals(warningBounds, warning.fetchSemanticsNode().boundsInRoot)
-                    compose.onNodeWithTag("combat-linked-target-titan_shield_projector").performScrollTo().assertIsDisplayed()
+                    compose.onNodeWithTag("combat-linked-target-titan_shield_projector").assertIsDisplayed()
                 }
             }
             val intact = requireNotNull(state.value)
@@ -501,6 +601,7 @@ class AuthoredEncounterPresentationTest {
                 val tags=listOf("combat-enemies","combat-enemy-the_beast","combat-party")
                 val geometry=tags.associateWith { compose.onNodeWithTag(it, useUnmergedTree=true).fetchSemanticsNode().boundsInRoot }
                 compose.onNodeWithTag("combat-threat-target-$marked", useUnmergedTree=true).assertExists()
+                compose.onNodeWithTag("combat-threat-source-the_beast", useUnmergedTree=true).assertExists()
                 vm.playerParty.filter { it.id!=marked }.forEach { compose.onNodeWithTag("combat-threat-target-${it.id}", useUnmergedTree=true).assertDoesNotExist() }
                 compose.runOnIdle { flow.value=warning.copy(authored=warning.authored.copy(preparations=emptyMap(),phases=emptyMap())) }
                 compose.waitForIdle()
@@ -511,6 +612,12 @@ class AuthoredEncounterPresentationTest {
                 compose.runOnIdle { flow.value=warning.copy(authored=warning.authored.copy(preparations=emptyMap(),phases=mapOf("the_beast" to "Frenzy — two strikes, then overextension"))) }
                 compose.waitForIdle()
                 compose.onNodeWithTag("combat-authored-status").assertIsDisplayed()
+                compose.onNodeWithText("Two strikes, then overextension", useUnmergedTree = true).assertIsDisplayed()
+                if (scale > 1f) {
+                    val phase = compose.onRoot().captureToImage().asAndroidBitmap()
+                    File(folder, "beast-phase-large-text.png").outputStream().use { phase.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    phase.recycle()
+                }
                 for(tag in tags) assertEquals("Phase status must not move or resize $tag at font $scale",
                     geometry.getValue(tag),compose.onNodeWithTag(tag, useUnmergedTree=true).fetchSemanticsNode().boundsInRoot)
                 File(folder,"threat-geometry-font$scale.txt").writeText(geometry.entries.joinToString("\n"))
@@ -533,12 +640,14 @@ class AuthoredEncounterPresentationTest {
         },authored=com.example.starborn.domain.combat.AuthoredEncounterState(preparations=mapOf(
             "orb" to com.example.starborn.domain.combat.EnemyPreparation("orb","orb","beam",listOf("nova"),"Iris opening"),
             "spitter" to com.example.starborn.domain.combat.EnemyPreparation("spitter","spitter","spore",listOf("zeke"),"Spore bulb swelling"))))
+        var selectedSource: String? = null
         compose.setContent {
             val density=LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density,1.3f)) {
                 StarbornTheme { androidx.compose.foundation.layout.Box(
                     Modifier.height(56.dp)) {
-                    com.example.starborn.ui.combat.AuthoredEncounterPanel(state,emptyList(),{},skillName={ if(it=="beam") "Iris Discharge" else "Spore Release" })
+                    com.example.starborn.ui.combat.AuthoredEncounterPanel(state, emptyList(), { selectedSource = it },
+                        skillName = { if (it == "beam") "Iris Discharge" else "Spore Release" })
                 } }
             }
         }
@@ -547,6 +656,10 @@ class AuthoredEncounterPresentationTest {
         val a=compose.onNodeWithTag("combat-preparation-orb").fetchSemanticsNode().boundsInRoot
         val b=compose.onNodeWithTag("combat-preparation-spitter").fetchSemanticsNode().boundsInRoot
         assertTrue(a.bottom<=b.top)
+        compose.onNodeWithText("Spore Release", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("spitter → zeke", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("combat-preparation-spitter").performClick()
+        compose.runOnIdle { assertEquals("spitter", selectedSource) }
     }
 
 }

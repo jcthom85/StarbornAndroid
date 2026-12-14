@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.font.FontWeight
@@ -39,8 +40,12 @@ import com.example.starborn.feature.combat.ui.components.CombatConditionArt
 import com.example.starborn.feature.combat.ui.components.CombatConditionOverlay
 import com.example.starborn.feature.combat.ui.components.CrewOpeningCue
 import com.example.starborn.feature.combat.ui.components.FrequencyWaveformGlyph
+import com.example.starborn.feature.combat.ui.components.LocalCombatFlashesDisabled
 import com.example.starborn.feature.combat.ui.components.LocalConditionMotionDisabled
 import com.example.starborn.ui.theme.StarbornTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
@@ -55,6 +60,58 @@ class CombatConditionGalleryTest {
         val accent: Color,
         val special: String? = null
     )
+
+    @Test fun persistentEffectsMoveInPlaceAndRespectReducedMotion() {
+        var reduceMotion by mutableStateOf(false)
+        val statusIds = listOf("freeze", "short", "meltdown", "erosion", "bleed", "shield")
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalCombatFlashesDisabled provides true,
+                LocalConditionMotionDisabled provides reduceMotion
+            ) {
+                Row {
+                    for (id in statusIds) {
+                        val enemy = CombatantState(
+                            combatant = Combatant(id, id, CombatSide.ENEMY, StatBlock(100, 10, 10, 10, 10, 10, 10)),
+                            hp = 100,
+                            stability = 100,
+                            statusEffects = listOf(StatusEffect(id, 3))
+                        )
+                        CombatConditionOverlay(enemy, emptyList(), Modifier.size(56.dp))
+                    }
+                }
+            }
+        }
+        val nodes = statusIds.map { id -> compose.onNodeWithTag("condition-art-$id-$id") }
+        fun capture() = nodes.map { node ->
+            checkNotNull(node.captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false))
+        }
+        fun checkFramesMatch(expected: Boolean) {
+            compose.mainClock.advanceTimeBy(96)
+            val bounds = nodes.map { it.fetchSemanticsNode().boundsInRoot }
+            val first = capture()
+            compose.mainClock.advanceTimeBy(420)
+            val later = capture()
+            try {
+                assertEquals(bounds, nodes.map { it.fetchSemanticsNode().boundsInRoot })
+                statusIds.forEachIndexed { i, status ->
+                    if (expected) {
+                        assertTrue("$status holds still with reduced motion", first[i].sameAs(later[i]))
+                    } else {
+                        assertFalse("$status moves with flashes disabled", first[i].sameAs(later[i]))
+                    }
+                }
+            } finally {
+                first.forEach(Bitmap::recycle)
+                later.forEach(Bitmap::recycle)
+            }
+        }
+
+        checkFramesMatch(expected = false)
+        compose.runOnIdle { reduceMotion = true }
+        checkFramesMatch(expected = true)
+    }
 
     @Test fun renderAllStatusEffectGalleryPages() {
         val context = ApplicationProvider.getApplicationContext<Context>()

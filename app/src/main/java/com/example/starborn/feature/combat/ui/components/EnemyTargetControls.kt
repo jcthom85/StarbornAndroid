@@ -19,10 +19,13 @@ import androidx.compose.ui.unit.dp
 import com.example.starborn.data.local.Theme
 import com.example.starborn.feature.combat.ui.CombatNameFont
 import com.example.starborn.ui.theme.themeColor
+import com.example.starborn.ui.combat.CombatAllyTargetMint
 
 @Composable
-internal fun EnemyTargetControls(
-    enemyName: String,
+internal fun CombatTargetControls(
+    targetName: String,
+    ally: Boolean,
+    mixedTargets: Boolean,
     hp: Int,
     maxHp: Int,
     position: Int,
@@ -36,11 +39,12 @@ internal fun EnemyTargetControls(
     highContrastMode: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val accent = themeColor(theme?.accent, Color(0xFFFFCB64))
+    val targetKind = if (mixedTargets) "target" else if (ally) "ally" else "enemy"
+    val accent = if (ally) CombatAllyTargetMint else themeColor(theme?.accent, Color(0xFFFFCB64))
     val border = themeColor(theme?.border, accent)
     val panel = themeColor(theme?.bg, Color(0xFF0F1118))
     Surface(
-        modifier = modifier.testTag("combat-enemy-target-bar"),
+        modifier = modifier.testTag(if (ally) "combat-ally-target-bar" else "combat-enemy-target-bar"),
         shape = RoundedCornerShape(16.dp),
         color = panel.copy(alpha = if (highContrastMode) 0.99f else 0.96f),
         border = BorderStroke(1.dp, border.copy(alpha = 0.72f))
@@ -52,7 +56,7 @@ internal fun EnemyTargetControls(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        enemyName,
+                        targetName,
                         style = MaterialTheme.typography.titleSmall.copy(fontFamily = CombatNameFont),
                         color = Color.White,
                         maxLines = 2,
@@ -79,12 +83,13 @@ internal fun EnemyTargetControls(
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, border.copy(alpha = 0.55f))
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous enemy", tint = accent)
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous $targetKind", tint = accent)
                     }
                 }
                 Button(
                     onClick = onConfirm,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("combat-confirm-enemy-target"),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        .testTag(if (ally) "combat-confirm-ally-target" else "combat-confirm-enemy-target"),
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF121018))
                 ) {
@@ -97,7 +102,7 @@ internal fun EnemyTargetControls(
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, border.copy(alpha = 0.55f))
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next enemy", tint = accent)
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next $targetKind", tint = accent)
                     }
                 }
             }
