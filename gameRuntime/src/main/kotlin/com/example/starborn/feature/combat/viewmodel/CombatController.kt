@@ -120,6 +120,7 @@ class CombatController(
 
     val player: Player?
     val playerParty: List<Player>
+    private val guestPartyIds: Set<String>
     private val activeEnemyDefinitions = mutableListOf<Enemy>()
     val enemies: List<Enemy> get() = activeEnemyDefinitions
     private val encounterEnemySlots: List<EncounterEnemySlot>
@@ -363,6 +364,7 @@ class CombatController(
         enemyCatalog = allEnemies.associateBy { it.id }
         val progression = sessionStore.state.value
         val allSkills = (worldAssets.loadSkills(progression.progressionPrototypeVersion) +
+            com.example.starborn.domain.combat.GuestCombatants.skills +
             if (prototypeEncounter) worldAssets.loadCombatPrototypeSkills() else emptyList()).map {
             com.example.starborn.domain.leveling.CrewBuildPrototype.tune(it, progression)
         }
@@ -374,9 +376,17 @@ class CombatController(
         val equippedWeaponsSnapshot = sessionSnapshot.equippedWeapons
         val equippedArmorsSnapshot = sessionSnapshot.equippedArmors
         val partyIds = sessionSnapshot.partyMembers
-        val resolvedParty = (if (partyIds.isEmpty()) players.take(1) else partyIds.mapNotNull { id ->
+        val baseParty = (if (partyIds.isEmpty()) players.take(1) else partyIds.mapNotNull { id ->
             players.find { it.id == id }
         }).ifEmpty { players.take(1) }
+        val guestAlly = com.example.starborn.domain.combat.GuestCombatants.guestForEncounter(
+            roomId = sessionSnapshot.roomId,
+            enemyIds = enemyIds,
+            partyIds = baseParty.map { it.id },
+            completedMilestones = sessionSnapshot.completedMilestones
+        )
+        guestPartyIds = setOfNotNull(guestAlly?.id)
+        val resolvedParty = if (guestAlly != null) baseParty + guestAlly else baseParty
 
         playerParty = resolvedParty.toList()
         player = playerParty.firstOrNull()
@@ -385,7 +395,7 @@ class CombatController(
         encounterSourcePartyId = pendingEncounter?.sourcePartyId
         encounterIsAmbush = pendingEncounter?.isAmbush == true
         encounterIsPreemptive = pendingEncounter?.isPreemptive == true && !encounterIsAmbush
-        val zekeAtLaunch = "zeke" in partyIds && "ms_w1_mq04_complete" in sessionSnapshot.completedMilestones
+        val zekeInWorldOneCrew = "zeke" in partyIds
         val pendingSlots = pendingEncounter?.enemies.orEmpty()
         val requestedSlots = enemyIds
             .mapIndexedNotNull { index, id ->
@@ -397,8 +407,8 @@ class CombatController(
                     enemy = crewEncounterTempo.apply(enemy.copy(
                         xpReward = overrides?.xpReward ?: enemy.xpReward,
                         creditReward = overrides?.creditReward ?: enemy.creditReward,
-                        apReward = overrides?.apReward ?: enemy.apReward).forEncounterRoom(sessionSnapshot.roomId)
-                            .forLaunchCrew(sessionSnapshot.roomId, zekeAtLaunch),
+                        apReward = overrides?.apReward ?: enemy.apReward).forEncounterRoom(sessionSnapshot.roomId, hasGuestJed = com.example.starborn.domain.combat.GuestCombatants.JED_ID in guestPartyIds)
+                            .forLaunchCrew(sessionSnapshot.roomId, zekeInWorldOneCrew),
                         sessionSnapshot.roomId, sessionSnapshot.progressionPrototypeVersion),
                     hp = overrides?.hp,
                     vitality = overrides?.vitality,
@@ -484,7 +494,7 @@ class CombatController(
         actionProcessor = CombatActionProcessor(
             prototypeMode = com.example.starborn.domain.leveling.CrewBuildPrototype.isEnabled(progression),
             explicitStatusSkillIds = if (com.example.starborn.domain.leveling.NovaBuildPrototype.isEnabled(progression))
-                allSkills.filter { it.character in setOf("nova", "zeke", "orion", "gh0st") }.map { it.id }.toSet() else emptySet(),
+                allSkills.filter { it.character in setOf("nova", "zeke", "orion", "gh0st", com.example.starborn.domain.combat.GuestCombatants.JED_ID) }.map { it.id }.toSet() else emptySet(),
             random = random,
             engine = combatEngine,
             statusRegistry = statusRegistry,
@@ -603,6 +613,16 @@ class CombatController(
                         primary = seededWithIntel.bannerPrimary,
                         secondary = seededWithIntel.bannerSecondary,
                         accent = accent,
+                        icon = CombatBannerIcon.STATUS,
+                        importance = CombatBannerImportance.IMPORTANT
+                    )
+                }
+                com.example.starborn.domain.combat.GuestCombatants.JED_ID in guestPartyIds -> {
+                    _combatBanner.value = CombatBannerMessage(
+                        id = UUID.randomUUID().toString(),
+                        primary = "JED AT THE SHUTTER",
+                        secondary = "“Wait till my Prybar Pin jams its arm—then hit the Crew Opening!”",
+                        accent = CombatBannerAccent.ZEKE,
                         icon = CombatBannerIcon.STATUS,
                         importance = CombatBannerImportance.IMPORTANT
                     )
@@ -3472,7 +3492,7 @@ class CombatController(
         if (reward.xp > 0) {
             val snapshot = sessionStore.state.value
             val knownSkills = snapshot.unlockedSkills.toMutableSet()
-            playerParty.forEach { member ->
+            playerParty.filterNot { it.id in guestPartyIds }.forEach { member ->
                 val previousXp = snapshot.partyMemberXp[member.id] ?: member.xp
                 val previousLevel = snapshot.partyMemberLevels[member.id] ?: member.level
                 val newXp = previousXp + reward.xp
@@ -3593,7 +3613,7 @@ class CombatController(
     private fun persistPartyVitals(state: CombatState) {
         if (playerParty.isEmpty()) return
         val snapshot = buildMap {
-            playerParty.forEach { member ->
+            playerParty.filterNot { it.id in guestPartyIds }.forEach { member ->
                 state.combatants[member.id]?.let { combatantState ->
                     put(member.id, combatantState.hp.coerceAtLeast(if ("ascended_vale" in encounterEnemyIdList) 0 else 1))
                 }

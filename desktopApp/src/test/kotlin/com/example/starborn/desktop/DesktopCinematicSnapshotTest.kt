@@ -188,10 +188,22 @@ class DesktopCinematicSnapshotTest {
             compose.runOnIdle { runtime.onNpcInteraction("Jed") }
             assertEquals("jed_w1_mq04_sacrifice_1", runtime.uiState.value.activeDialogue?.line?.id)
             fun heard(cue: String) = audio.commands.filterIsInstance<AudioCommand.Play>().any { it.cueId == cue }
-            repeat(4) { compose.runOnIdle { runtime.advanceDialogue() } }
+            repeat(5) { compose.runOnIdle { runtime.advanceDialogue() } }
             compose.waitUntil(10_000) { heard("music_nova_farewell") }
+            var dialogueGuard = 0
+            while (runtime.uiState.value.activeDialogue?.line?.id != "jed_w1_mq04_sacrifice_7" && dialogueGuard++ < 15) {
+                compose.runOnIdle {
+                    val choices = runtime.uiState.value.dialogueChoices
+                    if (choices.isNotEmpty()) {
+                        runtime.onDialogueChoiceSelected(choices.first().id)
+                    } else {
+                        runtime.advanceDialogue()
+                    }
+                }
+            }
+            assertEquals("jed_w1_mq04_sacrifice_7", runtime.uiState.value.activeDialogue?.line?.id)
             compose.mainClock.autoAdvance = false
-            repeat(3) { compose.runOnIdle { runtime.advanceDialogue() } }
+            compose.runOnIdle { runtime.advanceDialogue() }
             fun awaitStep(index: Int) {
                 compose.waitUntil(60_000) {
                     compose.mainClock.advanceTimeBy(250)

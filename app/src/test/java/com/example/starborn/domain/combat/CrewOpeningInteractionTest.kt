@@ -365,4 +365,54 @@ class CrewOpeningInteractionTest {
             (gh0stAfter.activeCooldowns["gh0st_disarm"] ?: 0) <= 1
         )
     }
+
+    @Test
+    fun guestPartnerJedCreatesCrewOpeningAndSteadyHandForNovaInFightOne() {
+        val engine = newEngine()
+        val jedSkills = GuestCombatants.skills.associateBy { it.id }
+        val proc = CombatActionProcessor(
+            prototypeMode = true,
+            explicitStatusSkillIds = skills.keys + jedSkills.keys,
+            random = newRandom(),
+            forcePhysicalHit = { _, _ -> true },
+            engine = engine,
+            statusRegistry = registry,
+            skillLookup = { id -> jedSkills[id] ?: skills[id] }
+        )
+        val jed = Combatant(
+            GuestCombatants.JED_ID, "Jed", CombatSide.PLAYER,
+            StatBlock(115, 10, 9, 7, 6, 6, 10, stability = 80)
+        )
+        val nova = Combatant(
+            "nova", "Nova", CombatSide.PLAYER,
+            StatBlock(120, 8, 6, 9, 6, 7, 11, stability = 80)
+        )
+        val loader = Combatant(
+            "faulted_loader", "Faulted Loader", CombatSide.ENEMY,
+            StatBlock(170, 9, 5, 4, 4, 4, 8, stability = 45)
+        )
+        var state = engine.beginEncounter(CombatSetup(listOf(nova, jed), listOf(loader)))
+        state = state.copy(combatants = state.combatants + ("nova" to state.combatants.getValue("nova").copy(stability = 50, momentum = 0)))
+
+        // Jed's Prybar Pin inflicts Discord and creates a 2-turn Crew Opening for Nova
+        val afterPin = proc.execute(state, CombatAction.SkillUse(GuestCombatants.JED_ID, GuestCombatants.PRYBAR_PIN_SKILL, listOf("faulted_loader"))) { CombatReward() }
+        assertEquals(GuestCombatants.JED_ID, openingOn(afterPin, "faulted_loader")?.sourceId)
+        assertTrue(afterPin.combatants.getValue("faulted_loader").statusEffects.any { it.id == "weak" })
+
+        // Nova cashes in Jed's Opening -> +1 basic Momentum + +1 Opening Momentum = 2 & clears Jed's Opening
+        val afterNova = proc.execute(afterPin, CombatAction.BasicAttack("nova", "faulted_loader")) { CombatReward() }
+        assertEquals(2, afterNova.combatants.getValue("nova").momentum)
+        assertNull(openingOn(afterNova, "faulted_loader"))
+
+        // Jed's Steady Hand shields Nova and restores +15 Stability
+        val afterSteady = proc.execute(afterNova, CombatAction.SkillUse(GuestCombatants.JED_ID, GuestCombatants.STEADY_HAND_SKILL, listOf("nova"))) { CombatReward() }
+        assertTrue(afterSteady.combatants.getValue("nova").statusEffects.any { it.id == "shield" })
+        assertEquals(65, afterSteady.combatants.getValue("nova").stability)
+
+        // Guest injection only activates in workshop_yard faulted_loader after Jed's bunk briefing when solo
+        assertNotNull(GuestCombatants.guestForEncounter("workshop_yard", listOf("faulted_loader"), listOf("nova"), setOf("ms_w1_mq01_jed_talked")))
+        assertNull(GuestCombatants.guestForEncounter("workshop_yard", listOf("faulted_loader"), listOf("nova"), emptySet()))
+        assertNull(GuestCombatants.guestForEncounter("pit_nova_bunk", listOf("faulted_loader"), listOf("nova"), setOf("ms_w1_mq01_jed_talked")))
+        assertNull(GuestCombatants.guestForEncounter("workshop_yard", listOf("faulted_loader"), listOf("nova", "zeke"), setOf("ms_w1_mq01_jed_talked")))
+    }
 }

@@ -1790,8 +1790,64 @@
     ]
   },
   {
+    "id": "w1_mq03_recruit_zeke",
+    "description": "Recruits Zeke permanently in Customer Service before the Security Post clamp breakout.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_mq03_recruit_zeke"
+    },
+    "conditions": [
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w1_zeke_recruited"
+      }
+    ],
+    "actions": [
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w1_zeke_window_talked"
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w1_zeke_recruited"
+      },
+      {
+        "type": "add_party_member",
+        "item_id": "zeke"
+      }
+    ]
+  },
+  {
+    "id": "w1_mq03_enter_admin_window_zeke",
+    "description": "Triggers Zeke's recruitment automatically as Nova heads through Customer Service toward Security Post.",
+    "trigger": {
+      "type": "enter_room",
+      "room": "admin_window"
+    },
+    "conditions": [
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w1_sq03_started"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w1_zeke_window_talked"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w1_mq03_complete"
+      }
+    ],
+    "actions": [
+      {
+        "type": "start_dialogue",
+        "npc": "Zeke"
+      }
+    ]
+  },
+  {
     "id": "w1_sq03_training_victory",
-    "description": "Completes certification for the Security Post shield drill.",
+    "description": "Breaks the Security Post lockdown clamp and unlocks the Deep Mine lift directly.",
     "trigger": {
       "type": "encounter_victory",
       "enemies": [
@@ -1851,6 +1907,49 @@
       {
         "type": "complete_quest",
         "quest_id": "w1_sq03"
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w1_zeke_window_talked"
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w1_zeke_recruited"
+      },
+      {
+        "type": "add_party_member",
+        "item_id": "zeke"
+      },
+      {
+        "type": "set_quest_task_done",
+        "quest_id": "w1_mq03",
+        "task_id": "talk_to_bogs"
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w1_mq03_bogs_talked"
+      },
+      {
+        "type": "set_room_state",
+        "room_id": "admin_lobby",
+        "state_key": "bogs_talked",
+        "value": true
+      },
+      {
+        "type": "reveal_node",
+        "node_id": "deep_mine"
+      },
+      {
+        "type": "unlock_node",
+        "node_id": "deep_mine"
+      },
+      {
+        "type": "track_quest",
+        "quest_id": "w1_mq03"
+      },
+      {
+        "type": "show_message",
+        "message": "Zeke yanks the security clamp key from the console. Deep Mine Lift status: UNLOCKED."
       }
     ]
   },
@@ -3231,6 +3330,104 @@
     ]
   },
   {
+    "id": "w1_mq05_enter_pod_auto_direct",
+    "description": "Ensures Zeke moves straight into the Pod Core with Nova after The Iron Warden falls, avoiding a pointless backtrack to Launch Bay.",
+    "trigger": {
+      "type": "enter_room",
+      "room": "launch_pod"
+    },
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w1_mq05"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w1_warden_defeated"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w1_zeke_directed_to_pod"
+      }
+    ],
+    "actions": [
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w1_zeke_directed_to_pod"
+      }
+    ]
+  },
+  {
+    "id": "w1_admin_office_warden_intel",
+    "description": "Discovers Iron Warden riot-frame thermal vent timing in Boggs's server racks.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_admin_office_warden_intel"
+    },
+    "repeatable": true,
+    "actions": [
+      {
+        "type": "if_milestone_not_set",
+        "milestone": "ms_w1_warden_vent_intel",
+        "do": [
+          {
+            "type": "set_milestone",
+            "milestone": "ms_w1_warden_vent_intel"
+          },
+          {
+            "type": "show_message",
+            "message": "Buried beneath ore manifests sits a Dominion riot-frame log: stripping The Iron Warden's riot barrier forces his thermal vents wide open. Field Intel logged."
+          }
+        ]
+      },
+      {
+        "type": "if_milestone_set",
+        "milestone": "ms_w1_warden_vent_intel",
+        "do": [
+          {
+            "type": "show_message",
+            "message": "Field Intel already logged: stripping The Iron Warden's riot barrier blows open his thermal vents."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "w1_vault_warden_intel",
+    "description": "Discovers Iron Warden riot-frame thermal vent timing inside the Sealed Munitions Stash lockers.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_vault_warden_intel"
+    },
+    "repeatable": true,
+    "actions": [
+      {
+        "type": "if_milestone_not_set",
+        "milestone": "ms_w1_warden_vent_intel",
+        "do": [
+          {
+            "type": "set_milestone",
+            "milestone": "ms_w1_warden_vent_intel"
+          },
+          {
+            "type": "show_message",
+            "message": "Pinned inside the locker lid is a riot-frame vent diagram: breaking The Iron Warden's riot barrier forces a thermal blowback. Field Intel logged."
+          }
+        ]
+      },
+      {
+        "type": "if_milestone_set",
+        "milestone": "ms_w1_warden_vent_intel",
+        "do": [
+          {
+            "type": "show_message",
+            "message": "The riot-frame vent diagram is already memorized: breaking The Iron Warden's barrier exposes his thermal vents."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "w1_mq05_splice_chime",
     "trigger": {
       "type": "player_action",
@@ -3598,6 +3795,10 @@
           {
             "type": "complete_quest",
             "quest_id": "w1_sq05"
+          },
+          {
+            "type": "start_dialogue",
+            "npc": "line:zeke_w1_lost_shift_1"
           }
         ]
       }
@@ -10083,6 +10284,36 @@
           {
             "type": "set_milestone",
             "milestone": "ms_w6_jed_lesson_heard"
+          },
+          {
+            "type": "if_milestone_set",
+            "milestone": "ms_w1_jed_farewell_return",
+            "do": [
+              {
+                "type": "show_message",
+                "message": "As the bench fades, a faint kettle whistle hangs in the warm air—as if Jed really had kept it on for her."
+              }
+            ]
+          },
+          {
+            "type": "if_milestone_set",
+            "milestone": "ms_w1_jed_farewell_rule",
+            "do": [
+              {
+                "type": "show_message",
+                "message": "Nova curls her fingers around the warm splice. Power off, then pull the lead—it still holds."
+              }
+            ]
+          },
+          {
+            "type": "if_milestone_set",
+            "milestone": "ms_w1_jed_farewell_fight",
+            "do": [
+              {
+                "type": "show_message",
+                "message": "Nova breathes in the quiet air above the clouds. Room enough to breathe—just like Jed asked."
+              }
+            ]
           }
         ]
       }
@@ -13336,6 +13567,24 @@
       {
         "type": "show_message",
         "message": "Nova rests until the shift alarm wakes her."
+      }
+    ]
+  },
+  {
+    "id": "w1_rest_mine_shoring",
+    "description": "Restores the crew at the deep shoring survey bench before the resonance seam.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_rest_mine_shoring"
+    },
+    "repeatable": true,
+    "actions": [
+      {
+        "type": "rest_party"
+      },
+      {
+        "type": "show_message",
+        "message": "Nova and Zeke catch their breath beside a flickering survey lantern. The crew is restored."
       }
     ]
   },

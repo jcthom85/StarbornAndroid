@@ -524,17 +524,17 @@
   },
   {
     "id": "w1_sq03",
-    "title": "Heavy Lifting: Required Training",
-    "summary": "Boggs wants a shield drill on Nova’s record before he’ll sign her into Sector 4.",
-    "description": "Proceed to the Security Post east of Customer Service, engage the Shielded Trainer, and complete Boggs' Guard Break certification.",
-    "flavor": "Even with an alarm going, Boggs wants a signature.",
+    "title": "Heavy Lifting: Lockdown Clamp",
+    "summary": "Compliance clamped the Deep Mine lift from Security Post. Break the Bulwark's Guard to clear the drop.",
+    "description": "Pass through Customer Service to Security Post, break the Lockdown Bulwark's Guard with Hydraulic Kick, and release the Deep Mine lift clamp.",
+    "flavor": "Boggs gave you a boot-ram and washed his hands of you.",
     "giver": "Foreman Boggs",
     "hub_id": "hub_2_logistics",
     "stages": [
       {
         "id": "clear_cargo_collapse",
-        "title": "Report for Certification",
-        "description": "Boggs requires a logged Guard Break certification before opening the Deep Mine elevator.",
+        "title": "Confront Foreman Boggs",
+        "description": "Face Foreman Boggs in the Concourse Lobby to clear the Sector 4 lift.",
         "tasks": [
           {
             "id": "talk_to_bogs",
@@ -544,20 +544,20 @@
       },
       {
         "id": "guard_break_training",
-        "title": "Mandatory Guard Break Drill",
-        "description": "At Security Post, use Hydraulic Kick to open the Shield Trainer’s guard.",
+        "title": "Break the Lockdown Clamp",
+        "description": "Head east through Customer Service to Security Post and shatter the Lockdown Bulwark's Guard with Hydraulic Kick.",
         "tasks": [
           {
             "id": "learn_hydraulic_kick",
-            "text": "Learn Hydraulic Kick."
+            "text": "Receive Hydraulic Kick."
           },
           {
             "id": "break_training_shield",
-            "text": "Go east from Customer Service to Security Post. Use Hydraulic Kick to break the Shield Trainer’s guard, then defeat it."
+            "text": "Go east through Customer Service to Security Post. Break the Lockdown Bulwark's Guard with Hydraulic Kick and defeat it."
           },
           {
             "id": "rescue_trapped_workers",
-            "text": "Complete the drill."
+            "text": "Release the Deep Mine lift clamp."
           },
           {
             "id": "start_loader",

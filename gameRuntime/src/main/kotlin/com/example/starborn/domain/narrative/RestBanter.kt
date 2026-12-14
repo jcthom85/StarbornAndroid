@@ -116,6 +116,10 @@ object RestBanter {
                 addLine("w6:orion_ghost_voices", "“Too many frequencies up ahead,” Gh0st says, thumb resting on his earpiece. Orion leans back against the stone. “Don’t pull it out. Just follow mine if it gets loud.”\n“Already am.”", "orion", "gh0st")
                 addLine("w6:all_four_chairs", "“Table’s going to be crowded when Elara gets here,” Zeke mutters. Nova smiles at the embers. “We’ll pull up another chair. You two already know where Gh0st likes his.”", "nova", "zeke", "orion", "gh0st")
             }
+            room.startsWith("mine_") -> {
+                addLine("w1:shock_fists", "Zeke unclips one stolen Shock Fist and flexes his cramped fingers. “How do you swing heavy iron all shift without your wrists locking?”\nNova tosses him a strip of grip tape. “Wrap the thumb first. Don’t lock your elbow.”", "nova", "zeke")
+                addLine("w1:alarm", "Zeke sets his datapad face down. “I keep thinking I ought to set the shift alarm. Go ahead and breathe, Nova—I’ve got the tunnel.”", "nova", "zeke")
+            }
             else -> {
                 // Keep the opening's authored wake-up/shift text; no new humor near Jed's loss.
                 appendPlaceAtEnd = false

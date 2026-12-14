@@ -255,21 +255,28 @@
   {
     "id": "jed_w1_mq04_sacrifice_1",
     "speaker": "Jed",
-    "text": "There you are. Warden\u2019s dropping the lift brake. I can hold the bypass, but the motor\u2019s fighting me.",
+    "text": "There you are. Zeke—take my lamp up the service ladder and unlatch the upper bay gate. Hurry!",
     "condition": "quest_active:w1_mq04,quest_stage:w1_mq04:cargo_lift_sacrifice",
+    "next": "jed_w1_mq04_sacrifice_1b"
+  },
+  {
+    "id": "jed_w1_mq04_sacrifice_1b",
+    "speaker": "Zeke",
+    "emote": "worried",
+    "text": "Got it! Keep the cage moving—I'll wave you in from the top landing!",
     "next": "jed_w1_mq04_sacrifice_2"
   },
   {
     "id": "jed_w1_mq04_sacrifice_2",
     "speaker": "Nova",
     "emote": "scared",
-    "text": "Zeke\u2019s waiting at the top. Give me your arm. We\u2019re all going.",
+    "text": "Jed, climb in! The Warden's cutting power—give me your arm, we're both going!",
     "next": "jed_w1_mq04_sacrifice_3"
   },
   {
     "id": "jed_w1_mq04_sacrifice_3",
     "speaker": "Jed",
-    "text": "If I let go, the brake locks the car in the shaft. I tried wedging it. The wrench wouldn\u2019t hold.",
+    "text": "If I let go of this brake, the car locks in the shaft. I tried wedging it—my wrench bent clean through.",
     "next": "jed_w1_mq04_sacrifice_4"
   },
   {
@@ -282,14 +289,79 @@
   {
     "id": "jed_w1_mq04_sacrifice_5",
     "speaker": "Jed",
-    "text": "Nova. Take the Chime. Give it to Zeke at the pod.",
-    "next": "jed_w1_mq04_sacrifice_6",
+    "text": "Guess tonight came early, kid. Take the Chime. Give it to Zeke at the pod—it's the rest of what I owed you.",
+    "next": "jed_w1_mq04_cb_ration",
     "music": "music_nova_farewell"
+  },
+  {
+    "id": "jed_w1_mq04_cb_ration",
+    "speaker": "Jed",
+    "condition": "milestone:ms_w1_jed_choice_split_ration",
+    "text": "Should've taken your half of that cold ration this morning. Always did hate wasting good company.",
+    "next": "jed_w1_mq04_cb_invoice"
+  },
+  {
+    "id": "jed_w1_mq04_cb_invoice",
+    "speaker": "Jed",
+    "condition": "milestone:ms_w1_jed_choice_invoice",
+    "text": "Tell Compliance to put that broken cutter on my tab. Everything I owe this pit is paid in full now.",
+    "next": "jed_w1_mq04_cb_hum"
+  },
+  {
+    "id": "jed_w1_mq04_cb_hum",
+    "speaker": "Jed",
+    "condition": "milestone:ms_w1_jed_choice_hum",
+    "text": "That hum you've been hearing all week? Don't be scared of it. It's been calling you home.",
+    "next": "jed_w1_mq04_cb_default"
+  },
+  {
+    "id": "jed_w1_mq04_cb_default",
+    "speaker": "Jed",
+    "condition": "milestone_not_set:ms_w1_jed_choice_split_ration,milestone_not_set:ms_w1_jed_choice_invoice,milestone_not_set:ms_w1_jed_choice_hum",
+    "text": "I kept fixing that cutter so you'd come home. Now get somewhere they can't send you back.",
+    "next": "jed_w1_mq04_sacrifice_6"
   },
   {
     "id": "jed_w1_mq04_sacrifice_6",
     "speaker": "Jed",
-    "text": "I kept fixing that cutter so you\u2019d come home. Now get somewhere they can\u2019t send you back.",
+    "text": "Get on the car, Nova. Don't waste my wrench.",
+    "options": [
+      {
+        "id": "jed_opt_farewell_return",
+        "text": "I'm coming back for you, Jed. I swear it.",
+        "next": "jed_w1_mq04_reply_return",
+        "trigger": "set_milestone:ms_w1_jed_farewell_return"
+      },
+      {
+        "id": "jed_opt_farewell_rule",
+        "text": "Power off. Then pull the lead. I won't forget.",
+        "next": "jed_w1_mq04_reply_rule",
+        "trigger": "set_milestone:ms_w1_jed_farewell_rule"
+      },
+      {
+        "id": "jed_opt_farewell_fight",
+        "text": "I'm going to tear their whole sky down.",
+        "next": "jed_w1_mq04_reply_fight",
+        "trigger": "set_milestone:ms_w1_jed_farewell_fight"
+      }
+    ]
+  },
+  {
+    "id": "jed_w1_mq04_reply_return",
+    "speaker": "Jed",
+    "text": "Don't you dare look back until you've seen the real stars, kid. I'll keep the kettle warm.",
+    "next": "jed_w1_mq04_sacrifice_7"
+  },
+  {
+    "id": "jed_w1_mq04_reply_rule",
+    "speaker": "Jed",
+    "text": "Heh. Good hands, Nova. Keep checking the lead—it holds.",
+    "next": "jed_w1_mq04_sacrifice_7"
+  },
+  {
+    "id": "jed_w1_mq04_reply_fight",
+    "speaker": "Jed",
+    "text": "Just make sure you leave room up there to breathe when you're done.",
     "next": "jed_w1_mq04_sacrifice_7"
   },
   {
@@ -301,7 +373,7 @@
   {
     "id": "jed_w1_mq01_intro_1",
     "speaker": "Jed",
-    "text": "You look like you slept inside the ventilation shaft. Sit. I've saved you the chair that doesn't bite.",
+    "text": "You look like you slept inside the ventilation shaft. Sit. I saved you the chair that doesn't bite.",
     "condition": "quest_active:w1_mq01,milestone_not_set:ms_w1_mq01_jed_talked",
     "next": "jed_w1_mq01_intro_2"
   },
@@ -309,32 +381,72 @@
     "id": "jed_w1_mq01_intro_2",
     "speaker": "Nova",
     "emote": "puzzled",
-    "text": "The conduit outside my bunk was live. Ticket says you fixed it yesterday.",
+    "text": "The conduit outside my bunk was arcing live. Ticket says you cleared it yesterday.",
     "next": "jed_w1_mq01_intro_3"
   },
   {
     "id": "jed_w1_mq01_intro_3",
     "speaker": "Jed",
-    "text": "Ticket says somebody fixed it. My name makes the report look reassuring. Let me see your cutter.",
+    "text": "Ticket says somebody typed my name so Compliance wouldn't stop the cage. Let me see your cutter.",
     "next": "jed_w1_mq01_intro_4"
   },
   {
     "id": "jed_w1_mq01_intro_4",
     "speaker": "Nova",
     "emote": "worried",
-    "text": "If you take it apart, I'm late for shift. Late means another quota penalty.",
+    "text": "If you strip it now, I'm late. Another late mark docks half my shift.",
     "next": "jed_w1_mq01_intro_5"
   },
   {
     "id": "jed_w1_mq01_intro_5",
     "speaker": "Jed",
-    "text": "That cold loop splits on shift, you\u2019ll lose fingers. Eat. Bring the parts to my workshop and we\u2019ll fit them.",
+    "text": "If that cold loop splits under load, it takes your hand. Take the kit—and eat what's wrapped on top.",
+    "options": [
+      {
+        "id": "jed_opt_split_ration",
+        "text": "You packed your own breakfast in there, Jed. Split it or I'm not taking the parts.",
+        "trigger": "set_milestone:ms_w1_jed_choice_split_ration",
+        "next": "jed_w1_mq01_reply_ration"
+      },
+      {
+        "id": "jed_opt_invoice",
+        "text": "First they forge your name, then you feed their crew. One day I'm billing Dominion.",
+        "trigger": "set_milestone:ms_w1_jed_choice_invoice",
+        "next": "jed_w1_mq01_reply_invoice"
+      },
+      {
+        "id": "jed_opt_hum",
+        "text": "Something in my bunk wall was humming before the alarm. Same pitch my cutter hates.",
+        "trigger": "set_milestone:ms_w1_jed_choice_hum",
+        "next": "jed_w1_mq01_reply_hum"
+      }
+    ]
+  },
+  {
+    "id": "jed_w1_mq01_reply_ration",
+    "speaker": "Jed",
+    "scripted_only": true,
+    "text": "Six years it took you to audit my pockets. Fine—half now, and I'm burning tea when you get off shift.",
+    "next": "jed_w1_mq01_intro_6"
+  },
+  {
+    "id": "jed_w1_mq01_reply_invoice",
+    "speaker": "Jed",
+    "scripted_only": true,
+    "text": "Bill them from somewhere their scanners don't reach. For today, just keep all ten fingers on the grip.",
+    "next": "jed_w1_mq01_intro_6"
+  },
+  {
+    "id": "jed_w1_mq01_reply_hum",
+    "speaker": "Jed",
+    "scripted_only": true,
+    "text": "[His thumb stops on the latch for half a beat.] ...Old rock carries every motor in the shaft, kid. Eat first.",
     "next": "jed_w1_mq01_intro_6"
   },
   {
     "id": "jed_w1_mq01_intro_6",
     "speaker": "Jed",
-    "text": "Take the yellow rail west from Pit Landing. Mind the loader at my shutter. Its sensor\u2019s gone bad.",
+    "text": "Take the yellow rail west from Pit Landing. Mind the loader blocking my shutter—holler when you get there and I'll pry the hatch.",
     "trigger": "set_quest_task_done:w1_mq01:find_jed,set_quest_task_done:w1_mq01:talk_to_jed,player_action:w1_mq01_receive_starter_kit,set_quest_task_done:w1_mq01:equip_starter_gear,set_milestone:ms_w1_mq01_jed_talked"
   },
   {
@@ -361,8 +473,47 @@
   {
     "id": "jed_w1_mq01_repair_done_1",
     "speaker": "Jed",
-    "text": "Cold loop holds. Here—give me your Flux Liner’s copper strap. Clamped to the floor bus, ground light’s green. Now leave that governor where it belongs.",
+    "text": "Cold splice looks sound. How will you check?",
     "condition": "quest_active:w1_mq01,milestone:ms_w1_mq01_cryo_repaired,quest_task_not_done:w1_mq01:test_cutter",
+    "options": [
+      {
+        "id": "jed_opt_bench_exact",
+        "text": "Power off. Then pull the lead.",
+        "trigger": "set_milestone:ms_w1_jed_bench_rule_exact",
+        "next": "jed_w1_mq01_repair_reply_exact"
+      },
+      {
+        "id": "jed_opt_bench_joke",
+        "text": "Fire it up and listen for the whistle?",
+        "next": "jed_w1_mq01_repair_reply_joke"
+      },
+      {
+        "id": "jed_opt_bench_twelve",
+        "text": "Same rule you drilled into me at twelve. Power off, pull the lead.",
+        "trigger": "set_milestone:ms_w1_jed_bench_rule_exact",
+        "next": "jed_w1_mq01_repair_reply_twelve"
+      }
+    ]
+  },
+  {
+    "id": "jed_w1_mq01_repair_reply_exact",
+    "speaker": "Jed",
+    "scripted_only": true,
+    "text": "It holds. Good—still listening. Give me your Flux Liner’s copper strap. Clamped to the floor bus, ground light’s green. Leave that governor alone.",
+    "next": "jed_w1_mq01_repair_done_2"
+  },
+  {
+    "id": "jed_w1_mq01_repair_reply_joke",
+    "speaker": "Jed",
+    "scripted_only": true,
+    "text": "Not on my bench. Power off, then pull the lead—every time. It holds. Give me your Flux Liner’s strap; clamped to the floor bus.",
+    "next": "jed_w1_mq01_repair_done_2"
+  },
+  {
+    "id": "jed_w1_mq01_repair_reply_twelve",
+    "speaker": "Jed",
+    "scripted_only": true,
+    "text": "And it holds. Your hands got steadier than mine, kid. Give me your Flux Liner’s copper strap—clamped to the floor bus, ground’s green.",
     "next": "jed_w1_mq01_repair_done_2"
   },
   {
@@ -394,7 +545,7 @@
   {
     "id": "jed_w1_mq02_handoff_1",
     "speaker": "Jed",
-    "text": "The terminal logged the surge under your operator ID. I tried to file it under workshop maintenance. They wouldn't take my name.",
+    "text": "Terminal logged that surge under your badge ID. I tried putting my name on the fault. System locked me out.",
     "condition": "quest_active:w1_mq02,milestone:ms_w1_mq02_clearance_ordered,milestone_not_set:ms_w1_mq02_hank_denied,milestone_not_set:ms_w1_mq02_jed_advised",
     "next": "jed_w1_mq02_handoff_2"
   },
@@ -402,13 +553,26 @@
     "id": "jed_w1_mq02_handoff_2",
     "speaker": "Nova",
     "emote": "worried",
-    "text": "They can hold my clearance over this? I'm already behind on quota.",
+    "text": "Forget the terminal—Jed, the breaker's pulled and the floor is still humming back. What's buried under this shop?",
     "next": "jed_w1_mq02_handoff_3"
   },
   {
     "id": "jed_w1_mq02_handoff_3",
     "speaker": "Jed",
-    "text": "Go west across my yard. Hank\u2019s taking names at the checkpoint. If he turns you away, Zeke's Booth is east of the Search Bay. He can buy you time. I\u2019ll take the service lift.",
+    "text": "Not while Hank's gate clock is ticking. Go west across my yard to Hank's Search Bay—if the reader flags that surge, Zeke's Booth is east of the bay.",
+    "next": "jed_w1_mq02_handoff_4"
+  },
+  {
+    "id": "jed_w1_mq02_handoff_4",
+    "speaker": "Jed",
+    "text": "[Jed's hand brushes his inner coat pocket.] Clear check-in first. Come back tonight, shutters down—I'll show you everything.",
+    "next": "jed_w1_mq02_handoff_5"
+  },
+  {
+    "id": "jed_w1_mq02_handoff_5",
+    "speaker": "Nova",
+    "emote": "confident",
+    "text": "I'm holding you to that, old man.",
     "trigger": "set_milestone:ms_w1_mq02_jed_advised"
   },
   {
@@ -586,14 +750,14 @@
     "id": "zeke_w1_mq02_override_5",
     "speaker": "Nova",
     "emote": "surprised",
-    "text": "Retirement? Jed's been here twice as long. What are they taking from me?",
+    "text": "Recycle? Jed's worked twice my years. All I did was trip a bench surge.",
     "next": "zeke_w1_mq02_override_6"
   },
   {
     "id": "zeke_w1_mq02_override_6",
     "speaker": "Zeke",
     "emote": "sad",
-    "text": "Everything they can reclaim. It's a disposal order. Usually all I see is the badge number.",
+    "text": "Usually all I see is a badge number, not somebody I know. It's a disposal order.",
     "trigger": "set_quest_task_done:w1_mq02:meet_zeke",
     "next": "zeke_w1_mq02_override_choice"
   },
@@ -601,45 +765,57 @@
     "id": "zeke_w1_mq02_override_choice",
     "speaker": "Zeke",
     "emote": "worried",
-    "text": "I can redirect the review to Logistics, but only if the form blames colony infrastructure instead of you. Help me pick the category\u2014my hands won't stop shaking.",
+    "text": "I can reroute it under Sector 4 Grid Instability—but submitting stamps my clerk ID on a live disposal file. My hands won't stop shaking.",
     "options": [
       {
         "id": "zeke_w1_mq02_choose_grid_instability",
-        "text": "Grid Instability",
-        "trigger": "music_persist:music_w1_logistics_explore",
-        "next": "zeke_w1_mq02_override_7"
+        "text": "Breathe, Zeke. Hit Enter—if Compliance audits the desk, say I reached through the slot and hit it myself.",
+        "trigger": "set_milestone:ms_w1_zeke_choice_steady,music_persist:music_w1_logistics_explore",
+        "next": "zeke_w1_mq02_reply_steady"
       },
       {
-        "id": "zeke_w1_mq02_choose_operator_error",
-        "text": "Operator Error",
-        "next": "zeke_w1_mq02_override_wrong_operator"
+        "id": "zeke_w1_mq02_choose_conscience",
+        "text": "How many badge numbers went down that chute while you kept your head down, Zeke? Don't stamp mine.",
+        "trigger": "set_milestone:ms_w1_zeke_choice_conscience,music_persist:music_w1_logistics_explore",
+        "next": "zeke_w1_mq02_reply_conscience"
       },
       {
-        "id": "zeke_w1_mq02_choose_unauthorized_mod",
-        "text": "Unauthorized Modification",
-        "next": "zeke_w1_mq02_override_wrong_mod"
+        "id": "zeke_w1_mq02_choose_gallows",
+        "text": "Blame the colony grid. Half this rock runs on rust and forged tickets anyway—let Dominion audit their own wiring.",
+        "trigger": "set_milestone:ms_w1_zeke_choice_gallows,music_persist:music_w1_logistics_explore",
+        "next": "zeke_w1_mq02_reply_gallows"
       }
     ]
   },
   {
-    "id": "zeke_w1_mq02_override_wrong_operator",
+    "id": "zeke_w1_mq02_reply_steady",
     "speaker": "Zeke",
-    "emote": "scared",
-    "text": "Operator error names you as the fault. They'll keep the disposal order. Choose the equipment failure.",
-    "next": "zeke_w1_mq02_override_choice"
+    "emote": "confident",
+    "scripted_only": true,
+    "text": "Nobody's believing you reached around reinforced glass—which means I'm in this with you now. Grid Instability—submitted.",
+    "next": "zeke_w1_mq02_override_7"
   },
   {
-    "id": "zeke_w1_mq02_override_wrong_mod",
+    "id": "zeke_w1_mq02_reply_conscience",
     "speaker": "Zeke",
-    "emote": "scared",
-    "text": "Unauthorized modification means you meant to do it. That gives them another reason. We need the grid to take the blame.",
-    "next": "zeke_w1_mq02_override_choice"
+    "emote": "angry",
+    "scripted_only": true,
+    "text": "[His jaw tightens; he slams the key down.] Too many. Grid Instability—submitted.",
+    "next": "zeke_w1_mq02_override_7"
+  },
+  {
+    "id": "zeke_w1_mq02_reply_gallows",
+    "speaker": "Zeke",
+    "emote": "confident",
+    "scripted_only": true,
+    "text": "[Zeke lets out a shaky half-laugh and hits Enter.] Grid Instability—submitted. Congratulations: for fifteen minutes, you're an infrastructure fault.",
+    "next": "zeke_w1_mq02_override_7"
   },
   {
     "id": "zeke_w1_mq02_override_7",
     "speaker": "Zeke",
-    "emote": "confident",
-    "text": "Grid Instability. Submitted. Your badge printed; the review buys you time. Take these supplies too. If anyone asks, I followed procedure. Go before I start shaking again.",
+    "emote": "worried",
+    "text": "Wait—amber alert. Compliance just queued an automatic trace on my clerk ID too. Take these supplies, cross Blast Door A—I'm grabbing Sector 4's lift codes from Customer Service.",
     "trigger": "set_quest_task_done:w1_mq02:meet_zeke,set_quest_task_done:w1_mq02:spoof_liability_form,set_quest_task_done:w1_mq02:receive_mine_access_badge,give_item:mine_access_badge,give_item:medkit*2,give_item:ration_pack*2,give_xp:75,complete_quest:w1_mq02,set_milestone:ms_w1_mq02_zeke_override,set_milestone:ms_w1_mq02_complete,start_quest:w1_mq03,track_quest:w1_mq03,advance_quest_stage:w1_mq03:sector_four_assignment,give_credits:120"
   },
   {
@@ -653,22 +829,38 @@
     "speaker": "Zeke",
     "emote": "worried",
     "condition": "room:admin_window,milestone:ms_w1_mq02_complete,milestone_not_set:ms_w1_mq03_complete,milestone_not_set:ms_w1_zeke_window_talked",
-    "text": "Don't lean on the glass. I told my supervisor I needed Customer Service's Sector 4 maps to close your transfer.",
+    "text": "Nova—duck below the partition! Compliance didn't wait fifteen minutes. They suspended my badge and stationed a Lockdown Bulwark next door on the lift clamp.",
     "next": "zeke_w1_admin_window_2"
   },
   {
     "id": "zeke_w1_admin_window_2",
     "speaker": "Nova",
     "emote": "surprised",
-    "text": "You stayed on shift? The booth camera already logged your override.",
+    "text": "Zeke, get out via the transit stairs while your pass still opens the Pit.",
     "next": "zeke_w1_admin_window_3"
   },
   {
     "id": "zeke_w1_admin_window_3",
     "speaker": "Zeke",
+    "emote": "sad",
+    "text": "My pass flashed HOLD FOR INQUIRY thirty seconds ago. There's no booth left for me to go back to.",
+    "next": "zeke_w1_admin_window_4"
+  },
+  {
+    "id": "zeke_w1_admin_window_4",
+    "speaker": "Zeke",
     "emote": "confident",
-    "text": "Bolting flags us both before the audit even runs. Finish Boggs's job\u2014I'm keeping a maintenance radio and the cargo lift routing open from this desk.",
-    "trigger": "set_milestone:ms_w1_zeke_window_talked"
+    "scripted_only": true,
+    "text": "[Zeke wrenches open the contraband drawer and straps seized Shock Fists over his wrists.] Got Sector 4 maps and a radio. Tell me when to swing.",
+    "next": "zeke_w1_admin_window_5"
+  },
+  {
+    "id": "zeke_w1_admin_window_5",
+    "speaker": "Nova",
+    "emote": "confident",
+    "scripted_only": true,
+    "text": "Stay on my left. When I kick that Bulwark's shield open, hit whatever glows.",
+    "trigger": "player_action:w1_mq03_recruit_zeke"
   },
   {
     "id": "zeke_w1_admin_window_idle",
@@ -832,45 +1024,52 @@
   {
     "id": "bogs_w1_mq03_review_1",
     "speaker": "Foreman Boggs",
-    "text": "Nova. I moved your temporary badge to the top of the queue. It kept flashing over my shipment totals.",
+    "text": "Keep moving, Vance. Your temporary override is flashing red across my whole shipment board.",
     "condition": "quest_active:w1_mq03,milestone_not_set:ms_w1_guardbreak_trained,milestone_not_set:ms_w1_sq03_started,milestone_not_set:ms_w1_guard_drill_won",
     "next": "bogs_w1_mq03_review_2"
   },
   {
     "id": "bogs_w1_mq03_review_2",
     "speaker": "Nova",
-    "text": "Zeke said my file got routed to Logistics review.",
+    "text": "Sector 4's relays are dead and Thorne froze your shift pay. Clear the Deep Lift and I'll fix your junction.",
     "next": "bogs_w1_mq03_review_3"
   },
   {
     "id": "bogs_w1_mq03_review_3",
     "speaker": "Foreman Boggs",
-    "text": "Sector 4 needs a cutter, and Compliance fines my shift twice as much for an uncertified injury as a certified one. Pass the Security Post drill and I'll clear the lift.",
+    "text": "Compliance already clamped the Deep Lift from Security Post, two doors east. A Lockdown Bulwark is sitting on the lock console.",
     "next": "bogs_w1_mq03_review_4"
   },
   {
     "id": "bogs_w1_mq03_review_4",
+    "speaker": "Nova",
+    "emote": "puzzled",
+    "text": "And you're not calling security on me?",
+    "next": "bogs_w1_mq03_review_5"
+  },
+  {
+    "id": "bogs_w1_mq03_review_5",
     "speaker": "Foreman Boggs",
-    "text": "East through Customer Service to the Security Post. Break the trainer's shield and log your certification.",
+    "text": "You trip that Bulwark and drop into Sector 4, either my relays run or my liability vanishes. Take this boot-ram—break its shield, pull the clamp, and don't come back to my desk.",
     "trigger": "start_quest:w1_sq03,track_quest:w1_sq03,set_quest_task_done:w1_sq03:talk_to_bogs,set_quest_task_done:w1_sq03:learn_hydraulic_kick,unlock_skill:nova_hydraulic_kick,set_milestone:ms_w1_sq03_started,set_milestone:ms_w1_sq03_hydraulic_kick_ready,advance_quest_stage:w1_sq03:guard_break_training,player_action:w1_sq03_register_drill"
   },
   {
     "id": "bogs_w1_mq03_guardbreak_gate_1",
     "speaker": "Foreman Boggs",
-    "text": "The training log is still blank. Hit the Security Post to the east and finish the shield drill.",
+    "text": "The Deep Lift clamp is still red. Hit Security Post two doors east and clear that Bulwark off the console.",
     "condition": "quest_active:w1_mq03,milestone:ms_w1_sq03_started,milestone_not_set:ms_w1_guardbreak_trained,milestone_not_set:ms_w1_guard_drill_won",
     "next": "bogs_w1_mq03_guardbreak_gate_2"
   },
   {
     "id": "bogs_w1_mq03_guardbreak_gate_2",
     "speaker": "Nova",
-    "text": "And if I don't?",
+    "text": "And if Compliance sweeps the floor first?",
     "next": "bogs_w1_mq03_guardbreak_gate_3"
   },
   {
     "id": "bogs_w1_mq03_guardbreak_gate_3",
     "speaker": "Foreman Boggs",
-    "text": "Then the lift stays locked. When your override expires, this file goes back to Compliance. Finish the drill while it's still on my desk.",
+    "text": "Then I never saw you. Break its Guard with that boot-ram and drop straight down the west lift once the clamp flips green.",
     "trigger": "track_quest:w1_sq03,player_action:w1_sq03_register_drill"
   },
   {
@@ -927,7 +1126,7 @@
   {
     "id": "bogs_w1_sq03_complete",
     "speaker": "Foreman Boggs",
-    "text": "Your shield certification\u2019s logged. Come see me when you\u2019re ready for Sector 4.",
+    "text": "Lift clamp's green. Get down the west lift to Sector 4 before Compliance traces who tripped Security Post.",
     "condition": "quest_completed:w1_sq03"
   },
   {
@@ -1044,12 +1243,37 @@
     "speaker": "Nova",
     "emote": "sad",
     "text": "Give me a second. Okay. Take it.",
+    "next": "zeke_w1_mq05_pod_cb_steady"
+  },
+  {
+    "id": "zeke_w1_mq05_pod_cb_steady",
+    "speaker": "Zeke",
+    "emote": "worried",
+    "condition": "milestone:ms_w1_zeke_choice_steady",
+    "text": "Green light. Guess we really did make it past the checkpoint—I've sent ore up this rail a hundred times, feels different from in here.",
+    "next": "zeke_w1_mq05_pod_cb_conscience"
+  },
+  {
+    "id": "zeke_w1_mq05_pod_cb_conscience",
+    "speaker": "Zeke",
+    "emote": "confident",
+    "condition": "milestone:ms_w1_zeke_choice_conscience",
+    "text": "Green light. First form I didn't fake in six years, and it's firing us straight into orbit.",
+    "next": "zeke_w1_mq05_pod_cb_gallows"
+  },
+  {
+    "id": "zeke_w1_mq05_pod_cb_gallows",
+    "speaker": "Zeke",
+    "emote": "confident",
+    "condition": "milestone:ms_w1_zeke_choice_gallows",
+    "text": "Green light. Well—if they want my clerk badge now, they're gonna need a very long ladder.",
     "next": "zeke_w1_mq05_pod_core_3"
   },
   {
     "id": "zeke_w1_mq05_pod_core_3",
     "speaker": "Zeke",
     "emote": "worried",
+    "condition": "milestone_not_set:ms_w1_zeke_choice_steady,milestone_not_set:ms_w1_zeke_choice_conscience,milestone_not_set:ms_w1_zeke_choice_gallows",
     "text": "Green light. I\u2019ve sent ore up this rail a hundred times. Feels different from in here.",
     "next": "zeke_w1_mq05_pod_core_4"
   },
@@ -4327,25 +4551,65 @@
     "emote": "confident"
   },
   {
+    "id": "zeke_w1_lost_shift_1",
+    "scripted_only": true,
+    "speaker": "Zeke",
+    "condition": "milestone:ms_w1_zeke_recruited",
+    "text": "Wait. Shift 4-C. Six months ago, Compliance slid twelve closure slips under Window 2.",
+    "next": "zeke_w1_lost_shift_2",
+    "emote": "sad"
+  },
+  {
+    "id": "zeke_w1_lost_shift_2",
+    "scripted_only": true,
+    "speaker": "Nova",
+    "text": "Closure slips?",
+    "next": "zeke_w1_lost_shift_3",
+    "emote": "worried"
+  },
+  {
+    "id": "zeke_w1_lost_shift_3",
+    "scripted_only": true,
+    "speaker": "Zeke",
+    "text": "Abandoned Post. Survivor pay forfeited. I stamped all twelve before lunch because my queue was backing up.",
+    "next": "zeke_w1_lost_shift_4",
+    "emote": "sad"
+  },
+  {
+    "id": "zeke_w1_lost_shift_4",
+    "scripted_only": true,
+    "speaker": "Zeke",
+    "text": "Twelve families. And they were right here in the dark waiting for a lift nobody sent. Let's burn this pit's paperwork to the ground.",
+    "emote": "angry"
+  },
+  {
     "id": "w1_comms_exit",
     "scripted_only": true,
     "speaker": "Zeke",
+    "text": "Hold up—my stolen clerk radio's spitting static. Maintenance band six... Jed?",
+    "next": "w1_comms_exit_jed",
+    "emote": "surprised"
+  },
+  {
+    "id": "w1_comms_exit_jed",
+    "scripted_only": true,
+    "speaker": "Jed",
     "portrait": "images/npcs/comms_radio.png",
-    "text": "Nova? It's Zeke. I found a maintenance route. Follow the red strobes to the cargo lift. I'm keeping it open."
+    "text": "Kids, thank stars. Red strobes mark the service bypass to the cargo lift. Don't stop—I'm holding the lower latch for you."
   },
   {
     "id": "w1_comms_access",
     "scripted_only": true,
-    "speaker": "Zeke",
+    "speaker": "Jed",
     "portrait": "images/npcs/comms_radio.png",
-    "text": "I\u2019m at the upper landing. Jed\u2019s got the bypass down by the lift. I\u2019ll keep this gate open."
+    "text": "Siren just tripped on Level 2. Warden's sweep teams are sealing the main bay behind you. Push straight to the freight shaft—now."
   },
   {
     "id": "w1_comms_lift",
     "scripted_only": true,
-    "speaker": "Zeke",
+    "speaker": "Jed",
     "portrait": "images/npcs/comms_radio.png",
-    "text": "Call me once you\u2019re on the car. I\u2019ll flag you in."
+    "text": "I'm right at the lower brake, Nova. Clear the loading guards and sprint for the cage—don't you dare slow down."
   },
   {
     "id": "orion_w2_identity",

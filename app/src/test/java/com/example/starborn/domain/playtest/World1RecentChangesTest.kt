@@ -141,9 +141,9 @@ class World1RecentChangesTest {
     @Test fun trainerPresentationChangesNoCombatStatsOrRewards() {
         val enemy = readAssets<Enemy>("enemies.json").single { it.id == "acoustic_bulwark" }
         assertEquals("Acoustic Bulwark", enemy.name)
-        for (room in listOf("admin_security", "workshop_dock")) {
+        for ((room, expectedName) in listOf("admin_security" to "Lockdown Bulwark", "workshop_dock" to "Shield Trainer")) {
             val drill = enemy.forEncounterRoom(room)
-            assertEquals("Shield Trainer", drill.name)
+            assertEquals(expectedName, drill.name)
             assertEquals(enemy, drill.copy(name = enemy.name, flavor = enemy.flavor, description = enemy.description))
         }
         assertEquals(enemy, enemy.forEncounterRoom("launch_lift"))

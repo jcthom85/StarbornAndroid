@@ -2834,6 +2834,7 @@
           "ms_w1_mq02_complete"
         ],
         "forbidden_milestones": [
+          "ms_w1_zeke_window_talked",
           "ms_w1_mq03_complete"
         ],
         "description": "A row of identical glass booths processes the colony's living and dead. [npc:Zeke] keeps his head down at the end window beside a flickering call queue terminal while verified badges chime softly."
@@ -2878,6 +2879,7 @@
           "ms_w1_mq02_complete"
         ],
         "forbidden_milestones": [
+          "ms_w1_zeke_window_talked",
           "ms_w1_mq03_complete"
         ]
       }
@@ -2906,6 +2908,7 @@
       {
         "name": "server racks",
         "type": "generic",
+        "action_event": "w1_admin_office_warden_intel",
         "condition_unmet_message": "They store the data for every ounce of ore moved in this sector."
       },
       {
@@ -3101,7 +3104,7 @@
     "env": "market",
     "title": "Security Post",
     "background_image": "images/rooms/world_1/upgraded/admin_security.webp",
-    "description": "A room full of flickering monitors and weapon racks that smell of gun oil. In the center, an automated Shield Trainer frame hums with an active barrier, waiting for guard certification.",
+    "description": "Flickering monitors and gun-oil weapon racks surround the Deep Mine lift clamp. A Lockdown Bulwark hums behind an active barrier across the console.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -3113,7 +3116,7 @@
       ]
     ],
     "enemy_flavor": {
-      "acoustic_bulwark": "The damaged Bulwark guards the post with exposed cabling. Defeating this unit guarantees one Wiring Bundle for Field Kit repairs and fishing gear."
+      "acoustic_bulwark": "The Lockdown Bulwark guards the lift clamp with exposed cabling. Defeating this unit guarantees one Wiring Bundle for Field Kit repairs and fishing gear."
     },
     "connections": {
       "west": "admin_window"
@@ -3125,9 +3128,9 @@
     "state": {},
     "actions": [
       {
-        "name": "shield trainer",
+        "name": "lift clamp",
         "type": "generic",
-        "condition_unmet_message": "A reinforced Dominion riot shield drill frame used for mandatory guard certification."
+        "condition_unmet_message": "Compliance's remote security lock for the Deep Mine lift, guarded by a riot barrier frame."
       },
       {
         "name": "monitors",
@@ -3137,15 +3140,15 @@
       {
         "name": "racks",
         "type": "generic",
-        "condition_unmet_message": "Racks for stun-batons and riot shields around the training frame."
+        "condition_unmet_message": "Racks for stun-batons and riot shields around the lockdown console."
       }
     ],
     "enemy_instances": [
       {
         "enemy_id": "acoustic_bulwark",
-        "hp": 30,
-        "vitality": 0,
-        "stability": 12,
+        "hp": 155,
+        "vitality": 4,
+        "stability": 44,
         "extra_drops": [
           {
             "id": "wiring_bundle",
@@ -4040,6 +4043,12 @@
         "type": "inspect",
         "description": "Inspect the demolished slag ore cart.",
         "inspect_message": "The heavy iron cart rests wedged into the twisted bulkhead frame, its slag payload scattered across the stone floor in a heap of gray dust."
+      },
+      {
+        "name": "stacked lockers",
+        "type": "generic",
+        "action_event": "w1_vault_warden_intel",
+        "condition_unmet_message": "Dominion riot-armor maintenance sheets are riveted inside the bent locker doors."
       }
     ],
     "environmental_effects": [
@@ -4366,7 +4375,7 @@
     "env": "mine",
     "title": "Deep Shoring",
     "background_image": "images/rooms/world_1/upgraded/mine_shoring.webp",
-    "description": "Unstable metal support beams groan under the canyon walls above. Past the fresh collapse of debris, the industrial noise thins until only the impossible hum remains.",
+    "description": "Unstable support beams groan under the canyon walls above. Past the fresh debris and an abandoned survey crew bench, the industrial noise thins until only the impossible hum remains.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -4391,6 +4400,13 @@
         "name": "debris",
         "type": "generic",
         "condition_unmet_message": "A fresh collapse. You'll have to climb over the sharp edges to proceed."
+      },
+      {
+        "name": "survey crew bench",
+        "activity_title": "Survey Crew Bench",
+        "type": "rest_stop",
+        "rest_event": "w1_rest_mine_shoring",
+        "message": "Nova and Zeke catch their breath beneath the groaning shoring beams before crossing the black seam."
       }
     ],
     "environmental_effects": [

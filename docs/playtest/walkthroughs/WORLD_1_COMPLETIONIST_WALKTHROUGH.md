@@ -55,7 +55,7 @@ At the workshop checkpoint, after certification and before the Fork/Warden, revi
 4. Go **west** to Pod Row (`pit_L2_corridor`). Inspect **sleeping pods** and **posters**.
 5. Go **west** to Supply Closet (`pit_storage`). Turn on **emergency breaker** before attempting the **loose floor panel**. Inspect the panel for the contraband stash; also inspect **filter units**. Return **east** to Pod Row.
 6. Go **south** to Lift Shaft (`pit_shaft`). Inspect **ladder** and **pipe**.
-7. Go **west** to Jed's Bunk (`pit_jed_bunk`). Talk to **Jed** until he has told you to visit the workshop and the conversation ends. Inspect **tool case** for spare supplies and **manuals** for lore.
+7. Go **west** to Jed's Bunk (`pit_jed_bunk`). Talk to **Jed**, pick your reply to his morning banter, and continue until he sends you to the workshop and the conversation ends. Inspect **tool case** for spare supplies and **manuals** for lore.
 8. Jed hands over one kit. **Equip pistol and liner** fits both pieces now. **Later** leaves the gear in your inventory for Menu > Party. Both choices give the same Cryo-Inductor, two Scrap Metal, and Ration Pack.
 9. Go **east** to Lift Shaft, then **south** to Pit Landing. Inspect the **bulkhead**. The yellow rail leads west to Jed’s Scrap Yard. For the completionist route, visit the Mess Hall first.
 10. Go **east** to Mess Hall (`pit_mess`). Inspect **broken Hyperion cabinet** to discover the arcade cabinet; this is discovery, not its later repair/install. Inspect the other listed room interactions for lore.
@@ -71,10 +71,10 @@ At the workshop checkpoint, after certification and before the Fork/Warden, revi
 Start: Scrap Yard (`workshop_yard`).
 
 1. Inspect **loader diagnostic strip** before fighting. It identifies the Faulted Loader's exposed Shock relay.
-2. Defeat the **Faulted Loader**. Use an available Shock action when possible; read the current action description rather than relying on an old guide's damage numbers. Heal before a lethal hit, not after one. Clear the victory and tutorial prompts.
+2. Defeat the **Faulted Loader** alongside **Jed** as a playable Slot-2 guest partner (using **Prybar Pin** to create a Crew Opening or **Steady Hand** to shield Nova). Use an available Shock action when possible, follow up on Jed's Opening, and clear the victory and tutorial prompts.
 3. Go **north** to Jed's Shutter (`workshop_floor`). Talk to **Jed** if his workshop briefing is available, and finish the conversation.
 4. Open **Menu > Tinkering**. Select **Functional Cryo-Inductor**. The authored repair needs **1 damaged Cryo-Inductor + 1 scrap metal**. Select/insert the damaged base and scrap as requested by the interface, then craft once. Check that the functional device appears and Cryo Vent unlocks.
-5. Close Tinkering and finish Jed’s repair follow-up—Jed clamps the **Flux Liner**'s copper ground strap to the floor bus during this exchange.
+5. Close Tinkering and finish Jed’s repair follow-up—answer his shop safety check (*"Power off. Then pull the lead."*) as Jed clamps the **Flux Liner**'s copper ground strap to the floor bus.
 6. Use **live cutter test** (or **mining cutter**) to open the governor prompt, optionally read **Run a factory sweep**, then select **Let Nova push past the limit** to start the live sweep immediately.
 7. When the arc strikes the floor conduit, use **Cut bench power**, watch the surge callback finish, and talk to Jed afterward as prompted; his directions identify Transit Checkpoint and Zeke's Booth.
 8. Open Journal. **Wake Up Call must be complete** and **Shift Clearance must be active**.
@@ -125,7 +125,7 @@ Start: Triage Hall (`medbay_hall`).
 **Main quest: Shift Clearance (`w1_mq02`).** Start: Shift Queue (`checkpoint_queue`).
 
 1. Inspect the queue's listed interactions, then go **north** to Search Bay (`checkpoint_bay`). Talk to **Guard Hank** until Nova's clearance rejection is logged.
-2. Go **east** to Zeke's Booth (`checkpoint_booth`). Open **discarded document locker** for **Film 02: Memories of Another Life**. Talk to **Zeke**, advance to the paperwork choice, and choose **Grid Instability**. Operator Error and Unauthorized Modification are wrong choices; read their feedback and return to the correct choice if offered.
+2. Go **east** to Zeke's Booth (`checkpoint_booth`). Open **discarded document locker** for **Film 02: Memories of Another Life**. Talk to **Zeke** and pick any of the three expressive responses—each pushes him to submit the **Grid Instability** override and trips Compliance's amber trace on his clerk ID.
 3. Finish the conversation. Check you received the **Mine Access Badge** and Shift Clearance completed.
 4. Go **north** to Holding Cell (`checkpoint_cell`). Loot **mortar seam**, read **graffiti**, and inspect **bench**. Return **south** to Zeke's Booth.
 5. Go **west** to Search Bay, **north** to Blast Door A (`checkpoint_door`), then **north** through Transit Tunnel (`checkpoint_tunnel`) to **Concourse Lobby (`admin_lobby`)**. Inspect each intermediate room's interactions as you pass.
@@ -148,15 +148,14 @@ Start: Triage Hall (`medbay_hall`).
 
 Start: Concourse Lobby (`admin_lobby`).
 
-1. Talk to **Foreman Boggs**. His initial review sends you to the shield drill and starts **Heavy Lifting: Required Training (`w1_sq03`)**. Finish all lines so registration fires. For optional practice, return to Loading Dock before the drill and use **loader**, then **cargo rail**.
-2. Go **east** to Customer Service (`admin_window`), then **east** to Security Post (`admin_security`). Complete the registered **Acoustic Bulwark shield-training fight**. Hydraulic Kick should be unlocked by the drill registration; read its Guard Break description and use it to pressure the shield.
-3. If no training fight/ability appears, return **west, west** to Boggs and finish his training reminder, then revisit the Security Post. Inspecting the decorative shield trainer alone is not the certification reward.
-4. After victory, check Heavy Lifting is Completed and the training has logged. Its authored reward is **100 XP, Heavy Gear, and Hydraulic Fluid**, plus **2 AP** under the current crew progression rules. Review affordable upgrades before descending.
-5. Return **west** to Customer Service, then **west** to Concourse Lobby. Talk to **Boggs again**. This second full conversation authorizes the Deep Mine and reveals/unlocks its node. Training victory alone is not the final authorization conversation.
-6. Sweep the Concourse: go **north** to Observation Deck (`admin_deck`), then **north** to Foreman's Office (`admin_office`); inspect its room actions and return **south**.
-7. Go **east** to Information Kiosk (`admin_kiosk`), then **north** to Staff Lounge (`admin_lounge`). Use **executive dispenser** and read **datapad**; inspect **chairs**. Return **south** to the kiosk, then **south** to Customer Service and **west** to the lobby. Inspect **call queue terminal** while passing Customer Service.
-8. Check the certification receipt in the Journal before leaving the Concourse.
-9. Before descending, complete Protocol Override in section 7. Return to a valid map entrance (Admin Concourse's Concourse Lobby) and choose **Server Room** when available. If its node remains inaccessible, inspect the node's lock message and ensure Shift Clearance and Boggs' conversations are complete.
+1. Talk to **Foreman Boggs**. His single-pass confrontation starts **Heavy Lifting: Lockdown Clamp (`w1_sq03`)** and immediately unlocks **Hydraulic Kick**. For optional practice, return to Loading Dock before the fight and use **loader**, then **cargo rail**.
+2. Go **east** to Customer Service (`admin_window`). Zeke abandons his booth, straps on confiscated **Shock Fists**, and **joins the party permanently**.
+3. Go **east** to Security Post (`admin_security`). Defeat the **Lockdown Bulwark** (`acoustic_bulwark`) as a duo using Nova's **Hydraulic Kick** to strip Guard and Zeke's **Shock Fists** to chain Crew Openings.
+4. After victory, **Heavy Lifting: Lockdown Clamp** completes and **immediately unlocks the Deep Mine** (no second Boggs trip required). Its authored reward is **100 XP, Heavy Gear, and Hydraulic Fluid**, plus **2 AP**. Review affordable upgrades for both Nova and Zeke before descending.
+5. Sweep the Concourse: go **north** from Concourse Lobby to Observation Deck (`admin_deck`), then **north** to Foreman's Office (`admin_office`); inspect **server racks** to log **Field Intel (`SCOUTED: RIOT-FRAME THERMAL VENTS`)** for The Iron Warden, then return **south**.
+6. Go **east** to Information Kiosk (`admin_kiosk`), then **north** to Staff Lounge (`admin_lounge`). Use **executive dispenser** and read **datapad**; inspect **chairs**. Return **south** to the kiosk, then **south** to Customer Service and **west** to the lobby. Inspect **call queue terminal** while passing Customer Service.
+7. Check the certification receipt in the Journal before leaving the Concourse.
+8. Before descending, complete Protocol Override in section 7. Return to a valid map entrance (Admin Concourse's Concourse Lobby) and choose **Server Room** when available.
 
 **Check before leaving:** Heavy Lifting is Completed; Boggs has discussed Sector 4; Deep Mine is revealed/unlocked. The lift still refusing authorization means the Boggs assignment conversation has not fully completed.
 
@@ -188,7 +187,7 @@ Start: Concourse Lobby (`admin_lobby`).
 4. Go **north** to Main Tunnel Alpha (`mine_alpha`). Defeat its **two Echo Borers**. The mine's first-encounter objective is checked here, not by a made-up fight at the empty landing.
 5. Go **north** to Cavern Junction (`mine_junction`). Use **junction breaker box > Restore power**. Leave it on. This lights the deeper mine and exposes the Side Shunt datapad.
 6. Backtrack **south** to Main Tunnel Alpha, then **east** to Side Shunt 4 (`mine_shunt`). Entering after power is restored starts **The Lost Shift (`w1_sq05`)**.
-7. Read **crew datapad**, finish the letter/cinematic, and check the quest completes. The authored reward is **Recoil Dampener + Crew Datapad + 120 XP**.
+7. Read **crew datapad**, finish the letter/cinematic and Zeke's Shift 4-C confession afterward, and check the quest completes. The authored reward is **Recoil Dampener + Crew Datapad + 120 XP**.
 8. Inspect **resonant vein** for its one-time resource, plus **crates** and **support beams** for lore.
 9. Return **west** to Main Tunnel Alpha, then **north** to Cavern Junction. Continue with its optional branches below.
 
@@ -201,13 +200,13 @@ Start: Cavern Junction (`mine_junction`).
 1. Inspect **switch rails**. The clue distinguishes the occupied checkpoint line from the western bulkhead siding.
 2. Use **track diverter lever > Divert Track West**. Do not toggle it back to Reset Track Switch.
 3. Use **wheel brake** to release the cart. The breach requires the west track setting; the cart does not roll just because you moved the lever.
-4. Go **west** into Sealed Munitions Stash (`mine_sealed_munitions_vault`). Open **dominion munitions cache** for **Thermite Core Mod, Scrap Metal, and Pure Iron**; inspect **shattered ore cart**. Return **east** to the junction.
+4. Go **west** into Sealed Munitions Stash (`mine_sealed_munitions_vault`). Open **dominion munitions cache** for **Impact Node, Scrap Metal, and Power Cell**, inspect **stacked lockers** to log **Field Intel** for The Iron Warden (if not already logged in Foreman's Office), and inspect **shattered ore cart**. Return **east** to the junction.
 5. For the completionist detour, go **north** to Riot Control Post (`mine_checkpoint`). Defeat **Acoustic Bulwark + Dominion Dampener**. Pressure the Guard and deal with the support enemy rather than spending every heavy attack into an intact shield.
 6. Go **west** to Toxic Pocket (`mine_gas`), inspect **pipe**, then return **east**, **south** to the junction. This fight is optional; the main route goes east.
 7. Go **east** to Conveyor Belt (`mine_conveyor`), inspect **conveyor belt** and **motor**, then **north** to Ore Sifter (`mine_sifter`). Inspect **machinery**, **dust**, and **strobes**.
-8. Go **north** to Deep Shoring (`mine_shoring`), inspect **support beams** and **debris**, then **north** to Ancient Threshold (`mine_threshold`). Inspect **geometry** and **walls**.
+8. Go **north** to Deep Shoring (`mine_shoring`). Rest at the **survey crew bench** for a Nova & Zeke camp banter moment, inspect **support beams** and **debris**, then go **north** to Ancient Threshold (`mine_threshold`). Inspect **geometry** and **walls**.
 9. Go **west** to The Long Slope (`mine_slope`), inspect **pillar**, then **north** to Echo Antechamber (`mine_antechamber`). Inspect **ceiling** and **stone**.
-10. Go **north** to Geometric Gap (`echo_gap`), inspect **stone** and **line**, then **north** to Silent Walkway (`echo_walkway`). Inspect **walls** and **fractals**.
+10. Go **north** to Geometric Gap (`echo_gap`), inspect **stone** and **line**, then **north** to Silent Walkway (`echo_walkway`)—notice footsteps drop completely silent here. Inspect **walls** and **fractals**.
 11. Go **north** to The Heart (`echo_heart`). Do not engage the Fork yet. The Harmonic Well to the east and Signal Alcove to the west may be dark before synchronization; leave their inspections until the Fork has lit them in section 10.
 12. Inspect **geometry** in The Heart. Make your pre-Fork save in a dedicated slot. Use the checklist below before continuing.
 
@@ -240,11 +239,11 @@ Start: Cavern Junction (`mine_junction`).
 4. **Quiet the feedback:** turn Ground Phase until the two traces oppose and the lower combined trace becomes flat. Select **Engage handshake** when enabled. Target **180 degrees**, tolerance **6 degrees**.
 5. If a confirmation button is disabled, adjust the current control into tolerance; tapping a disabled button cannot advance. Earlier held steps stabilize at their accepted center. Use Previous Step if you need to revisit a stage.
 6. Let the sync cinematic and reward processing finish. **The Echo (`w1_mq03`)** completes, **Red Alert (`w1_mq04`)** begins, and the Fork is recovered. Its completion reward is **150 XP, the Tuning Fork, 2 Medkit I, and 2 rations**, plus **Blast Wave**. The calibration consumes the **Functional Cryo-Inductor**; its disappearance here is intentional, not lost loot. Before leaving The Heart, sweep **east** into The Harmonic Well and inspect **mist**, return **west**, then **west** into Signal Alcove and inspect **walls/static**, and return **east**. These rooms are lit by the successful sync. Do not assume the emergency exit is open before the handshake succeeds.
-7. Go **north** to Emergency Exit (`echo_exit`). Inspect **maintenance tunnel** and dismiss Zeke's comms narration.
+7. Go **north** to Emergency Exit (`echo_exit`). Inspect **maintenance tunnel** and dismiss Jed's radio comms coming through Zeke's stolen clerk handset.
 8. Go **north** to Maintenance Access (`launch_access`). Defeat **Siren Skimmer + Echo Borer**; dismiss victory and narrative prompts.
 9. Before proceeding north, take the optional room sweep: **east** to Gantry Level 1 (`launch_gantry`), inspect **gantries/drums**, **south** to Refueling Bay (`launch_fuel`), inspect **propellant/hose**, then return **north, west** to Maintenance Access.
 10. Go **north** to Cargo Lift (`launch_lift`). Defeat **Acoustic Bulwark + Resonance Buoy**. This is the fight that advances the escape gauntlet stage.
-11. **Talk to Jed after clearing the lift.** Finish his sacrifice/handoff conversation. It grants **Jed's Chime (Ghost Signal Cell)**, a Medkit, rations, and **150 XP**; Red Alert completes and **The Launch (`w1_mq05`)** begins.
+11. **Talk to Jed after clearing the lift.** Jed sends Zeke up the emergency service ladder with his lamp, calls back to your bunk choice, and gives Nova her final parting choice before handing over **Jed's Chime (Ghost Signal Cell)**, a Medkit, rations, and **150 XP**; Red Alert completes and **The Launch (`w1_mq05`)** begins.
 12. Inspect **override panel** and **hydraulics** for context. Use **cargo lift** rest interaction to recover before the checkpoint. Save in your current-progress slot, keeping the pre-Fork slot intact.
 
 **If the lift stage does not advance:** the Cargo Lift encounter must be cleared, and Jed's conversation must finish. The Chime is a handoff from Jed; it is not obtained by inspecting the override panel. Do not leave without it.
@@ -254,10 +253,9 @@ Start: Cavern Junction (`mine_junction`).
 1. From Cargo Lift, go **north** to Security Checkpoint B (`launch_checkpoint`). Defeat **Dominion Dampener + Resonance Buoy**. Inspect **checkpoint** and **floodlights** after the encounter.
 2. Heal, then go **north** to Pod Bay (`launch_bay`). The Iron Warden's arrival advances the main quest to its boss stage.
 3. Talk to **Zeke before the fight** if you want to check his contextual warning. He should talk about the Warden/Pod Bay, not warn you about the old booth's audio recording. This conversation does not splice the Chime while the Warden is undefeated.
-4. Save before committing to the fight if the menu is available. Fight **The Iron Warden**. Victory also awards Nova’s **Laser Blaster**. Cryo Vent's Brittle setup followed by physical attacks and Guard-pressure actions is a useful plan; use the actual action descriptions. Keep healing ready and avoid wasting heavy actions into an intact Guard. The persistent Burst lock-on and Gas pressure rising warnings give you a response turn: use Guard or a suitable interrupt. Below 40% HP, the Warden drops its defenses for Emergency Overclock; watch the faster offensive cycle and recovery windows. Treat numeric damage/HP in older guides as unverified.
+4. Save before committing to the fight if the menu is available. Fight **The Iron Warden**. If you logged Field Intel in Foreman's Office or the Sealed Munitions Stash, the battle opens with **SCOUTED: RIOT-FRAME THERMAL VENTS** (-15% starting Stability + Opening, and stripping his Riot Shield or triggering Emergency Overclock vents **Brittle + Opening**). Victory also awards Nova’s **Laser Blaster**.
 5. Finish victory processing. Check the Warden is defeated and the quest now asks for the launch-pod steps.
-6. **Talk to Zeke in Pod Bay after victory.** Finish the directions so he sends you into The Pod Core. This is the first conversation of a two-room handoff.
-7. Go **north** to **The Pod Core (`launch_pod`)**. **Talk to Zeke again here** and finish the splice conversation. It consumes the Ghost Signal Cell, records the Chime splice, and adds Zeke to the party. Merely moving into the room does not splice it.
+6. Go **north** to **The Pod Core (`launch_pod`)** (talking to Zeke in Pod Bay first is optional; walking straight into The Pod Core automatically moves him inside with the console open). **Talk to Zeke here** and finish the splice conversation (which recalls your booth choice). It consumes the Ghost Signal Cell and records the Chime splice.
 8. Inspect **pod** and **speaker** if desired. Use **navigation console** only after the splice. This is the launch action; it is not a second puzzle and talking to Zeke alone does not launch.
 9. Watch or skip the launch/crash cinematic, then allow transition processing to finish. You should arrive at **Sector 9 Crash Site (`sector9_crash_site`)**, World 2.
 10. Check **The Launch is Completed**, **A Strange Coast (`w2_mq01`) is active**, and Zeke is in the party. Save after arrival. Stop here for the World 1 walkthrough.

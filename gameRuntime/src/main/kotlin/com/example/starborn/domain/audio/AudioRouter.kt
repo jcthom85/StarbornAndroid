@@ -675,8 +675,10 @@ class AudioRouter(
 
         /**
          * Resolves material-aware footstep foley cue from the destination room ID, environment, or weather.
+         * Returns null in acoustically deadened rooms (such as Silent Walkway) where footsteps make no sound.
          */
-        fun resolveRoomStepCue(roomId: String?, env: String? = null, weather: String? = null): String {
+        fun resolveRoomStepCue(roomId: String?, env: String? = null, weather: String? = null): String? {
+            if (roomId.equals("echo_walkway", ignoreCase = true)) return null
             val tokens = "${roomId.orEmpty()}_${env.orEmpty()}_${weather.orEmpty()}".lowercase(Locale.ROOT)
             return when {
                 listOf("tide", "beach", "stream", "pool", "sewer", "cove", "grotto", "wetland", "sluice", "rain_gutter", "sunken").any { tokens.contains(it) } ->

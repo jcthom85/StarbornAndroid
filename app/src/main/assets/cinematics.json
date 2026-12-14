@@ -264,9 +264,14 @@
     "steps": [
       {
         "type": "narration",
-        "text": "",
-        "caption_style": "none",
-        "duration_seconds": 4.0
+        "text": "COLONY PIT, LEVEL 2 // TWENTY YEARS LATER",
+        "audio_cue": "sfx_chime_splice",
+        "duration_seconds": 1.8
+      },
+      {
+        "type": "narration",
+        "text": "A low hum vibrates through the bunk plating—then cuts out just before the shift alarm.",
+        "duration_seconds": 2.0
       }
     ]
   },

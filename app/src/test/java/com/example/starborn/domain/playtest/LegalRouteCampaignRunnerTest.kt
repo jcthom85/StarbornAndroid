@@ -2269,10 +2269,11 @@ class LegalRouteCampaignRunnerTest {
                 finishDialogue("board")
                 assertTrue("w1_sq04" in harness.sessionStore.state.value.completedQuests)
             }
+            navigateLegalPath("admin_window")
+            finishDialogue("correct")
+            assertEquals(listOf("nova", "zeke"), harness.sessionStore.state.value.partyMembers)
             navigateLegalPath("admin_security")
             harness.playPublicEncounter("acoustic_bulwark")
-            navigateLegalPath("admin_lobby")
-            talkToNpc("Foreman Boggs")
 
             // Navigate into deep mine and restore auxiliary power at Cavern Junction
             navigateLegalPath("mine_landing")
@@ -2284,12 +2285,14 @@ class LegalRouteCampaignRunnerTest {
                 navigateLegalPath("mine_shunt")
                 captureWorld1Checkpoint("w1_sq05")
                 performAction("read_datapad_sq05")
+                finishDialogue("correct")
                 assertTrue("w1_sq05" in harness.sessionStore.state.value.completedQuests)
                 navigateLegalPath("mine_junction")
                 captureWorld1Checkpoint("w1_minecart_puzzle")
                 performAction("w1_cart_track_diverted")
                 performAction("w1_cart_release")
                 navigateLegalPath("mine_sealed_munitions_vault")
+                performAction("w1_vault_warden_intel")
                 harness.explorationVm.collectAllGroundItems()
                 harness.settle()
             }

@@ -319,7 +319,7 @@ class CampaignEventIntegrationTest {
         agent.executeAction("w1_mq01_turn_on_bunk_light")
         agent.executeAction("w1_mq01_inspect_safety_fault")
         agent.navigateTo("pit_jed_bunk")
-        agent.talkTo("Jed")
+        agent.talkTo("Jed", choiceId = "jed_opt_split_ration")
         agent.navigateTo("workshop_yard")
         agent.executeAction("w1_mq01_inspect_loader_relay")
         agent.winEncounter(listOf("faulted_loader"), "workshop_yard")
@@ -370,7 +370,7 @@ class CampaignEventIntegrationTest {
         // 6. Playtester Solves Chapter 4 (w1_mq04: Lockdown Escape & Jed's Sacrifice)
         agent.navigateTo("launch_lift")
         agent.winEncounter(listOf("acoustic_bulwark"), "launch_lift")
-        agent.talkTo("Jed")
+        agent.talkTo("Jed", choiceId = "jed_opt_farewell_rule")
 
         state = harness.store.state.value
         assertTrue("w1_mq04 should be completed", state.completedQuests.contains("w1_mq04"))
@@ -689,13 +689,18 @@ class CampaignEventIntegrationTest {
             error("Puzzle dialogue stalled: $speaker")
         }
 
-        fun talkTo(npcName: String) {
+        fun talkTo(npcName: String, choiceId: String? = null) {
             val session = checkNotNull(harness.dialogue.startDialogue(npcName)) { "No eligible dialogue for $npcName" }
             var steps = 0
             while (!session.isFinished()) {
                 check(++steps <= 100) { "Dialogue stalled: $npcName at ${session.current()?.id}" }
-                check(session.choices().isEmpty()) { "Choose explicitly for $npcName: ${session.choices().map { it.id }}" }
-                session.advance()
+                val choices = session.choices()
+                if (choices.isNotEmpty()) {
+                    val target = checkNotNull(choiceId) { "Choose explicitly for $npcName: ${choices.map { it.id }}" }
+                    session.choose(target)
+                } else {
+                    session.advance()
+                }
                 harness.settle()
             }
         }

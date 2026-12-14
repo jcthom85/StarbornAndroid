@@ -60,7 +60,12 @@ class DesktopJedPopupFlowTest {
                 var lines = 0
                 while (runtime.uiState.value.activeDialogue != null && lines++ < 20) {
                     assertEquals(ExplorationNotice.NONE, explorationNotice(runtime.uiState.value))
-                    compose.runOnIdle { runtime.advanceDialogue() }
+                    val choices = runtime.uiState.value.dialogueChoices
+                    if (choices.isNotEmpty()) {
+                        compose.runOnIdle { runtime.onDialogueChoiceSelected(choices.first().id) }
+                    } else {
+                        compose.runOnIdle { runtime.advanceDialogue() }
+                    }
                 }
                 assertTrue("Dialogue must finish", lines < 20)
             }

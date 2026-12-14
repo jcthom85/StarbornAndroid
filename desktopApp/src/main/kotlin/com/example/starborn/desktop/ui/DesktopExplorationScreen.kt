@@ -171,20 +171,22 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                 env = ui.currentRoom?.env,
                 weather = ui.currentRoom?.weather
             )
-            val stepPan = com.example.starborn.domain.audio.AudioRouter.directionToStereoPan(roomTransition.direction)
-            val stepPitch = 0.96f + kotlin.random.Random.nextFloat() * 0.08f
-            services.audioDriver.executeAll(
-                listOf(
-                    com.example.starborn.domain.audio.AudioCommand.Play(
-                        type = com.example.starborn.domain.audio.AudioCueType.UI,
-                        cueId = stepCue,
-                        fadeMs = 0L,
-                        gain = 0.36f,
-                        pitch = stepPitch,
-                        pan = stepPan
+            stepCue?.let { cueId ->
+                val stepPan = com.example.starborn.domain.audio.AudioRouter.directionToStereoPan(roomTransition.direction)
+                val stepPitch = 0.96f + kotlin.random.Random.nextFloat() * 0.08f
+                services.audioDriver.executeAll(
+                    listOf(
+                        com.example.starborn.domain.audio.AudioCommand.Play(
+                            type = com.example.starborn.domain.audio.AudioCueType.UI,
+                            cueId = cueId,
+                            fadeMs = 0L,
+                            gain = 0.36f,
+                            pitch = stepPitch,
+                            pan = stepPan
+                        )
                     )
                 )
-            )
+            }
             moveProgress.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
         } else {
             com.example.starborn.ui.exploration.animateScriptedTravel(moveProgress, style,

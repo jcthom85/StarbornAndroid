@@ -184,6 +184,8 @@ class Hub1CriticalFlowTest {
     @Test
     fun puzzleRoomDepartureDoesNotSoftlockWakeUpCall() {
         val harness = Hub1Harness(initialState = openingState())
+        harness.store.setQuestTaskCompleted("w1_mq01", "talk_to_jed", true)
+        harness.store.setQuestTaskCompleted("w1_mq01", "equip_starter_gear", true)
         harness.events.handleTrigger("enter_room", EventPayload.EnterRoom("novus_bunk"))
         harness.events.handleTrigger("encounter_victory",
             EventPayload.EncounterOutcome(enemyIds = listOf("faulted_loader"),
@@ -324,15 +326,10 @@ class Hub1CriticalFlowTest {
         assertTrue(state.completedQuests.contains("w1_sq03"))
         assertTrue(state.completedMilestones.contains("ms_w1_guardbreak_trained"))
         assertEquals("w1_mq03", state.trackedQuestId)
-
-        val assignment = harness.dialogue.startDialogue("Foreman Boggs")
-        assertEquals("bogs_w1_mq03_intro_1", assignment?.current()?.id)
-        assignment?.advanceUntilFinished()
-
-        state = harness.store.state.value
-        assertTrue(state.questTasksCompleted["w1_mq03"].orEmpty().contains("talk_to_bogs"))
+        assertTrue("Clearing Security Post unlocks the Deep Mine lift without backtracking to Boggs", state.questTasksCompleted["w1_mq03"].orEmpty().contains("talk_to_bogs"))
         assertTrue(state.completedMilestones.contains("ms_w1_mq03_bogs_talked"))
         assertEquals(true, state.roomStates["admin_lobby"].orEmpty()["bogs_talked"])
+        assertTrue("Zeke joins the party for the Security Post / Deep Mine descent", "zeke" in state.partyMembers)
     }
 
     @Test
@@ -516,12 +513,12 @@ class Hub1CriticalFlowTest {
         assertEquals("zeke_w1_mq02_resume_form", zekeSession.current()?.id)
         zekeSession.advance()
         assertTrue(zekeSession.choices().any { it.id == "zeke_w1_mq02_choose_grid_instability" })
-        zekeSession.choose("zeke_w1_mq02_choose_operator_error")
-        assertEquals("zeke_w1_mq02_override_wrong_operator", zekeSession.current()?.id)
-        assertTrue(!harness.store.state.value.completedQuests.contains("w1_mq02"))
-        zekeSession.advance()
-        assertEquals("zeke_w1_mq02_override_choice", zekeSession.current()?.id)
+        assertTrue(zekeSession.choices().any { it.id == "zeke_w1_mq02_choose_conscience" })
+        assertTrue(zekeSession.choices().any { it.id == "zeke_w1_mq02_choose_gallows" })
         zekeSession.choose("zeke_w1_mq02_choose_grid_instability")
+        assertEquals("zeke_w1_mq02_reply_steady", zekeSession.current()?.id)
+        assertTrue("ms_w1_zeke_choice_steady" in harness.store.state.value.completedMilestones)
+        zekeSession.advance()
         assertEquals("zeke_w1_mq02_override_7", zekeSession.current()?.id)
         zekeSession.advanceUntilFinished()
 
@@ -1006,8 +1003,14 @@ class Hub1CriticalFlowTest {
     }
 
     private fun DialogueSession.advanceUntilFinished() {
-        while (!isFinished()) {
-            advance()
+        var guard = 0
+        while (!isFinished() && guard++ < 50) {
+            val options = choices()
+            if (options.isNotEmpty()) {
+                choose(options.first().id)
+            } else {
+                advance()
+            }
         }
     }
 

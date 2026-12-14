@@ -83,7 +83,7 @@ object TalentEffects {
 
     /** Called after the normal action cooldown is committed, before its end-of-turn tick. */
     fun supportSkill(before: CombatState, state: CombatState, action: CombatAction.SkillUse, engine: CombatEngine): CombatState? {
-        if (action.skillId !in setOf(Crew.COVER_SKILL, Crew.TREATMENT_SKILL, Crew.PATCH_SKILL)) return null
+        if (action.skillId !in setOf(Crew.COVER_SKILL, Crew.TREATMENT_SKILL, Crew.PATCH_SKILL, GuestCombatants.STEADY_HAND_SKILL)) return null
         if (!validSupportTarget(state, action)) return state
         val actor = state.combatants.getValue(action.actorId)
         val targetId = action.targetIds.single()
@@ -91,6 +91,10 @@ object TalentEffects {
         val owned = actor.combatant.talents
         var working = state
         when (action.skillId) {
+            GuestCombatants.STEADY_HAND_SKILL -> {
+                working = putStatus(working, targetId, "shield", 1, action.actorId, keepLonger = true)
+                working = restoreActorStability(working, targetId, 15)
+            }
             Crew.COVER_SKILL -> {
                 working = putStatus(working, targetId, "shield", 2, action.actorId, keepLonger = true)
                 if (Crew.STEADY_COVER in owned) {
@@ -168,6 +172,10 @@ object TalentEffects {
             val appliedShock = skillEntries.any {
                 it is CombatLogEntry.StatusApplied && it.targetId == targetId && (it.statusId == "shock" || it.statusId == "short")
             }
+            // Jed (guest partner): innate Crew Opening on Prybar Pin so Fight #1 teaches the combo rhythm.
+            if (action.skillId == GuestCombatants.PRYBAR_PIN_SKILL && (appliedWeak || (landedHit && notStatusImmune))) {
+                working = applyCrewOpening(working, actor, target)
+            }
             // Zeke: innate Crew Opening on Shatter Blow Discord; Crew.OPENING extends to Quake Slam + Braced poise.
             if (action.skillId == "zeke_shatter_blow" && appliedWeak) {
                 working = applyCrewOpening(working, actor, target)
@@ -177,13 +185,16 @@ object TalentEffects {
                 working = applyCrewOpening(working, actor, target)
                 zekeCreatedOpening = true
             }
-            // Nova: innate Crew Opening on landed Arc Tether and Cryo Vent Brittle; Nova.VENT stabilizes Nova.
+            // Nova: innate Crew Opening on landed Arc Tether, Cryo Vent Brittle, Hydraulic Kick, and Blast Wave.
             if (action.skillId == "nova_arc_tether" && (appliedShock || (landedHit && notStatusImmune))) {
                 working = applyCrewOpening(working, actor, target)
             }
             if (action.skillId == "nova_cryo_vent" && appliedBrittle) {
                 working = applyCrewOpening(working, actor, target)
                 if (Nova.VENT in owned) novaVentedOpening = true
+            }
+            if (action.skillId in setOf("nova_hydraulic_kick", "nova_blast_wave") && (appliedWeak || (landedHit && notStatusImmune))) {
+                working = applyCrewOpening(working, actor, target)
             }
             // Gh0st: innate Crew Opening on opening/critical Headshot (>=75% HP or crit) and Discord skills.
             if (action.skillId == "gh0st_headshot" && landedHit && notStatusImmune &&

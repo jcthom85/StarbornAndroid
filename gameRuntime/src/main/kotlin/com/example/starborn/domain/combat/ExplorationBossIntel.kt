@@ -16,6 +16,7 @@ object ExplorationBossIntel {
         val accentKey: String
     )
 
+    const val INTEL_WARDEN_VENT_TIMING = "w1_warden_vent_timing"
     const val INTEL_BEAST_PREDATOR_TELL = "w2_predator_tell"
     const val INTEL_ADMIN_DRONE_GEOMETRY = "w3_drone_geometry"
     const val INTEL_TITAN_THERMAL_CADENCE = "w4_thermal_cadence"
@@ -33,6 +34,34 @@ object ExplorationBossIntel {
         if (enemies.isEmpty()) return null
         val players = state.combatants.values.filter { it.combatant.side == CombatSide.PLAYER && it.isAlive }
         if (players.isEmpty()) return null
+
+        // World 1: The Iron Warden — Boggs's server racks or Sealed Munitions Stash vent schematics
+        val warden = enemies.firstOrNull { it.combatant.id.startsWith("the_iron_warden") }
+        if (warden != null && "ms_w1_warden_vent_intel" in completedMilestones) {
+            val lead = players.firstOrNull { it.combatant.id == "zeke" } ?: players.first()
+            val trimmedStab = (warden.stability * 0.85).roundToInt().coerceAtLeast(1)
+            val updatedWarden = warden.copy(
+                stability = trimmedStab,
+                statusEffects = putStatus(warden.statusEffects, Crew.OPENING_STATUS, 2, lead.combatant.id)
+            )
+            val detail = "Riot-frame intel holds — ${lead.combatant.name} opens The Iron Warden (-15% Stability)!"
+            val next = state.copy(
+                combatants = state.combatants + (warden.combatant.id to updatedWarden),
+                authored = state.authored.copy(activeBossIntel = state.authored.activeBossIntel + INTEL_WARDEN_VENT_TIMING),
+                log = state.log + CombatLogEntry.PassiveTriggered(
+                    turn = state.round,
+                    actorId = lead.combatant.id,
+                    label = "Field Intel",
+                    detail = detail
+                )
+            )
+            return Result(
+                state = next,
+                bannerPrimary = "SCOUTED: RIOT-FRAME THERMAL VENTS",
+                bannerSecondary = "Iron Warden starts Opened (-15% Stability) & vents Brittle + Opening when his barrier drops.",
+                accentKey = "ZEKE"
+            )
+        }
 
         // World 2: The Source Beast — Hunter's Blind casings or Sanctuary Bridge record
         val beast = enemies.firstOrNull { it.combatant.id.startsWith("the_beast") }
@@ -205,6 +234,50 @@ object ExplorationBossIntel {
         var combatants = state.combatants
         var runtime = state.authored
         val logs = mutableListOf<CombatLogEntry>()
+
+        // World 1: The Iron Warden — thermal vents backflush when Guard/Shield is stripped or Emergency Overclock triggers.
+        if (INTEL_WARDEN_VENT_TIMING in runtime.activeBossIntel) {
+            val warden = combatants.values.firstOrNull {
+                it.combatant.side == CombatSide.ENEMY && it.isAlive && it.combatant.id.startsWith("the_iron_warden")
+            }
+            if (warden != null) {
+                val wardenId = warden.combatant.id
+                val lead = players.firstOrNull { it.combatant.id == "zeke" } ?: players.first()
+                val prevWarden = previous?.combatants?.get(wardenId)
+                val hadBarrier = prevWarden != null && prevWarden.statusEffects.any {
+                    it.id.equals("guard", ignoreCase = true) || it.id.equals("shield", ignoreCase = true)
+                }
+                val hasBarrier = warden.statusEffects.any {
+                    it.id.equals("guard", ignoreCase = true) || it.id.equals("shield", ignoreCase = true)
+                }
+                val barrierDropped = hadBarrier && !hasBarrier
+                if (wardenId in enteredPhases) {
+                    val statuses = putStatus(
+                        putStatus(warden.statusEffects, "brittle", 2, lead.combatant.id),
+                        Crew.OPENING_STATUS, 2, lead.combatant.id
+                    )
+                    combatants = combatants + (wardenId to warden.copy(statusEffects = statuses))
+                    logs += CombatLogEntry.PassiveTriggered(
+                        turn = state.round,
+                        actorId = lead.combatant.id,
+                        label = "Field Intel",
+                        detail = "Emergency Overclock vents blown wide — ${warden.combatant.name} takes Brittle & Opening!"
+                    )
+                } else if (barrierDropped) {
+                    val statuses = putStatus(
+                        putStatus(warden.statusEffects, "brittle", 2, lead.combatant.id),
+                        Crew.OPENING_STATUS, 2, lead.combatant.id
+                    )
+                    combatants = combatants + (wardenId to warden.copy(statusEffects = statuses))
+                    logs += CombatLogEntry.PassiveTriggered(
+                        turn = state.round,
+                        actorId = lead.combatant.id,
+                        label = "Field Intel",
+                        detail = "Riot-frame vent timing holds — stripping the barrier exposes Brittle & Opening!"
+                    )
+                }
+            }
+        }
 
         // World 2: The Source Beast — expose Opening on windup lunges and <50% HP Frenzy transition.
         if (INTEL_BEAST_PREDATOR_TELL in runtime.activeBossIntel) {

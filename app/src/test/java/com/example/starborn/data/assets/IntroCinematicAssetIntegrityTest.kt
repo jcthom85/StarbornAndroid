@@ -126,11 +126,14 @@ class IntroCinematicAssetIntegrityTest {
         )
         assertTrue("The redundant Shift System card should remain removed", steps.none { it.speaker == "SHIFT SYSTEM" })
         assertTrue("The prologue should cut directly into the bunk", !completeCopy.contains("Nova got"))
-        val fadeIn = scenes.single { it.id == "new_game_fade_in" }.steps.orEmpty().filterNotNull().single()
-        assertEquals(null, fadeIn.audioCue)
+        val fadeInSteps = scenes.single { it.id == "new_game_fade_in" }.steps.orEmpty().filterNotNull()
+        assertEquals(2, fadeInSteps.size)
+        assertEquals("sfx_chime_splice", fadeInSteps.first().audioCue)
+        assertTrue(fadeInSteps.first().text.orEmpty().contains("TWENTY YEARS LATER"))
+        val totalFadeInSeconds = fadeInSteps.sumOf { it.durationSeconds ?: 0.0 }
         assertTrue(
-            "The wake-up fade must stay deliberate without feeling stalled",
-            (fadeIn.durationSeconds ?: 0.0) in 3.5..6.0
+            "The wake-up bridge must stay deliberate without feeling stalled",
+            totalFadeInSeconds in 3.5..6.0
         )
 
         val questCopy = File("src/main/assets/quests.json").readText()

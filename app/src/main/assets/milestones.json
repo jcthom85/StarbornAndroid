@@ -1316,6 +1316,66 @@
     "toast": "Governor bypass set to 87 kHz."
   },
   {
+    "id": "ms_w1_jed_choice_split_ration",
+    "name": "Half a Ration",
+    "description": "Nova split Jed's shift ration back into his pocket before heading to the yard."
+  },
+  {
+    "id": "ms_w1_jed_choice_invoice",
+    "name": "Dominion's Invoice",
+    "description": "Nova swore she would bill Dominion for every forged ticket and empty shift."
+  },
+  {
+    "id": "ms_w1_jed_choice_hum",
+    "name": "Hum in the Plating",
+    "description": "Nova told Jed she heard the low hum in her bunk wall before the alarm."
+  },
+  {
+    "id": "ms_w1_jed_bench_rule_exact",
+    "name": "Power Off, Pull the Lead",
+    "description": "Nova answered Jed's shop safety check word for word at his bench."
+  },
+  {
+    "id": "ms_w1_zeke_choice_steady",
+    "name": "Through the Glass",
+    "description": "Nova steadied Zeke's trembling hand across the booth glass to submit the Grid Instability override."
+  },
+  {
+    "id": "ms_w1_zeke_choice_conscience",
+    "name": "Eyes Up",
+    "description": "Nova challenged Zeke not to stamp another badge number without looking up."
+  },
+  {
+    "id": "ms_w1_zeke_choice_gallows",
+    "name": "Infrastructure Fault",
+    "description": "Nova made Zeke laugh under pressure and blame Dominion's own rusty grid."
+  },
+  {
+    "id": "ms_w1_zeke_recruited",
+    "name": "Clerk Off the Clock",
+    "description": "Zeke left his Customer Service booth, strapped on confiscated Shock Fists, and joined Nova."
+  },
+  {
+    "id": "ms_w1_jed_farewell_return",
+    "name": "Keep the Kettle Warm",
+    "description": "Nova swore at the cargo lift that she would come back for Jed."
+  },
+  {
+    "id": "ms_w1_jed_farewell_rule",
+    "name": "Power Off, Then Pull",
+    "description": "Nova answered Jed's parting with his own workshop rule at the cargo lift."
+  },
+  {
+    "id": "ms_w1_jed_farewell_fight",
+    "name": "Room to Breathe",
+    "description": "Nova vowed at the cargo lift to tear Dominion's sky down."
+  },
+  {
+    "id": "ms_w1_warden_vent_intel",
+    "name": "Riot-Frame Thermal Vents",
+    "description": "Field Intel: stripping The Iron Warden's riot barrier forces his thermal vents wide open."
+  },
+  {
     "id": "ms_w1_mq01_cutter_surge",
     "name": "Operator Fault Logged",
     "description": "Nova's ungoverned cutter woke the buried conduit and logged her operator ID.",

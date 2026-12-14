@@ -16,7 +16,8 @@
     "zeke": 4
   },
   "partyMemberHp": {
-    "nova": 222
+    "nova": 222,
+    "zeke": 299
   },
   "trackedQuestId": "w1_mq05",
   "activeQuests": [
@@ -38,12 +39,14 @@
     "ms_w1_mq01_fault_visible",
     "ms_w1_mq01_bunk_light_on",
     "ms_w1_mq01_safety_fault_inspected",
+    "ms_w1_jed_choice_split_ration",
     "ms_w1_mq01_jed_talked",
     "ms_w1_mq01_loader_inspected",
     "ms_w1_mq01_loader_cleared",
     "ms_w1_mq01_workshop_briefed",
     "tut_tinker_open_menu_shown",
     "ms_w1_mq01_cryo_repaired",
+    "ms_w1_jed_bench_rule_exact",
     "ms_w1_mq01_test_briefed",
     "ms_w1_mq01_governor_confirmed",
     "ms_w1_mq01_cutter_surge",
@@ -57,43 +60,48 @@
     "ms_w1_sq02_vent_patched",
     "ms_w1_sq02_complete",
     "ms_w1_mq02_hank_denied",
+    "ms_w1_zeke_choice_steady",
     "ms_w1_mq02_zeke_override",
     "ms_w1_mq02_complete",
     "ms_w1_sq03_started",
     "ms_w1_sq03_hydraulic_kick_ready",
     "ms_w1_sq04_complete",
+    "ms_w1_zeke_window_talked",
+    "ms_w1_zeke_recruited",
     "ms_w1_guardbreak_trained",
-    "ms_w1_guard_drill_won",
     "ms_w1_mq03_bogs_talked",
+    "ms_w1_guard_drill_won",
     "ms_mine_power_on",
     "ms_w1_sq05_completed",
     "ms_w1_cart_route_set",
     "ms_w1_cart_track_diverted",
+    "ms_w1_warden_vent_intel",
     "ms_w1_mq03_echo_marked",
     "ms_w1_mq03_liner_ground_spent",
     "ms_w1_mq03_complete",
+    "ms_w1_jed_farewell_return",
     "ms_w1_mq04_complete"
   ],
   "milestoneHistory": [
-    "ms_w1_sq02_started",
-    "ms_w1_sq02_vent_patched",
-    "ms_w1_sq02_complete",
-    "ms_w1_mq02_hank_denied",
     "ms_w1_mq02_zeke_override",
     "ms_w1_mq02_complete",
     "ms_w1_sq03_started",
     "ms_w1_sq03_hydraulic_kick_ready",
     "ms_w1_sq04_complete",
+    "ms_w1_zeke_window_talked",
+    "ms_w1_zeke_recruited",
     "ms_w1_guardbreak_trained",
-    "ms_w1_guard_drill_won",
     "ms_w1_mq03_bogs_talked",
+    "ms_w1_guard_drill_won",
     "ms_mine_power_on",
     "ms_w1_sq05_completed",
     "ms_w1_cart_route_set",
     "ms_w1_cart_track_diverted",
+    "ms_w1_warden_vent_intel",
     "ms_w1_mq03_echo_marked",
     "ms_w1_mq03_liner_ground_spent",
     "ms_w1_mq03_complete",
+    "ms_w1_jed_farewell_return",
     "ms_w1_mq04_complete"
   ],
   "learnedSchematics": [
@@ -105,6 +113,7 @@
     "nova_cryo_vent",
     "nova_hydraulic_kick",
     "nova_smoke_bomb",
+    "zeke_bulwark_stance",
     "nova_blast_wave"
   ],
   "unlockedWeapons": [
@@ -148,13 +157,15 @@
     "mining_pistol": 1,
     "nova_flux_liner": 1,
     "scrap_metal": 2,
-    "ration_pack": 14,
+    "ration_pack": 13,
     "medkit": 5,
     "pulse_grenade": 3,
     "mod_corrosive_rounds": 1,
     "mine_access_badge": 1,
     "circuit_board": 1,
-    "wiring_bundle": 1,
+    "zeke_shock_fists": 1,
+    "zeke_surge_harness": 1,
+    "wiring_bundle": 2,
     "hydraulic_fluid": 1,
     "heavy_gear": 1,
     "beast_meat": 2,
@@ -162,10 +173,8 @@
     "crew_datapad": 1,
     "tuning_fork": 1,
     "stability_gyro": 1,
-    "battery": 1,
-    "ghost_signal_cell": 1,
-    "zeke_shock_fists": 1,
-    "zeke_surge_harness": 1
+    "armor_plate": 1,
+    "ghost_signal_cell": 1
   },
   "equippedItems": {},
   "equippedWeapons": {
@@ -358,10 +367,10 @@
     "w1_sq04_locate_terminal",
     "w1_sq04_thaw_console_controls",
     "w1_sq04_compile_spoof",
+    "w1_mq03_enter_admin_window_zeke",
+    "w1_mq03_recruit_zeke",
     "w1_sq03_training_victory",
-    "w1_sq03_main_path_return_to_boggs",
     "w1_sq03_record_drill_admin_security",
-    "w1_mq03_bogs_dialogue_complete",
     "w1_mq03_dark_rooms_tutorial",
     "w1_mq03_enter_deep_mine",
     "w1_mq03_clear_rock_borer",
@@ -406,7 +415,8 @@
     "pit_L1_landing": {
       "ready_for_shift": true,
       "visited": true,
-      "discovered": true
+      "discovered": true,
+      "crew_reaction:w1_pit_landing_shift": true
     },
     "workshop_yard": {
       "discovered": true,
@@ -535,15 +545,14 @@
       "discovered": true,
       "encounter_cleared:acoustic_bulwark": true
     },
-    "admin_elevator": {
-      "mine_map_reveal_pending": false,
-      "visited": true,
-      "discovered": true,
-      "mine_map_reveal_seen": true
-    },
     "mine_landing": {
       "discovered": true,
-      "visited": true
+      "visited": true,
+      "crew_reaction:w1_mine_landing_zeke": true
+    },
+    "admin_elevator": {
+      "visited": true,
+      "discovered": true
     },
     "mine_alpha": {
       "visited": true,
@@ -592,7 +601,8 @@
       "dark": false,
       "light_on": true,
       "visited": true,
-      "discovered": true
+      "discovered": true,
+      "crew_reaction:w1_mine_threshold_zeke": true
     },
     "mine_slope": {
       "dark": false,
@@ -608,7 +618,8 @@
     },
     "mine_sealed_munitions_vault": {
       "discovered": true,
-      "visited": true
+      "visited": true,
+      "crew_reaction:w1_mine_vault_zeke": true
     },
     "echo_gap": {
       "visited": true,
@@ -616,7 +627,8 @@
     },
     "echo_walkway": {
       "visited": true,
-      "discovered": true
+      "discovered": true,
+      "crew_reaction:w1_echo_walkway_zeke": true
     },
     "echo_heart": {
       "visited": true,
@@ -874,6 +886,9 @@
       "shock"
     ],
     "acoustic_bulwark": [
+      "shock"
+    ],
+    "resonance_buoy": [
       "shock"
     ]
   },

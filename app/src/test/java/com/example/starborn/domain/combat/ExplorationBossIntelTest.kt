@@ -26,6 +26,62 @@ class ExplorationBossIntelTest {
     }
 
     @Test
+    fun world1WardenIntelOpensBattleAndVentsBrittleOnBarrierStripAndOverclock() {
+        val start = initialState(
+            listOf(hero("nova", "Nova"), hero("zeke", "Zeke")),
+            listOf(enemy("the_iron_warden", "The Iron Warden", stability = 100))
+        )
+        assertNull(ExplorationBossIntel.apply(start, emptySet()))
+
+        val applied = ExplorationBossIntel.apply(start, setOf("ms_w1_warden_vent_intel"))
+        assertNotNull(applied)
+        val openedWarden = applied!!.state.combatants.getValue("the_iron_warden")
+        assertEquals(85, openedWarden.stability)
+        assertEquals("SCOUTED: RIOT-FRAME THERMAL VENTS", applied.bannerPrimary)
+        assertEquals("ZEKE", applied.accentKey)
+        assertTrue(openedWarden.statusEffects.any { it.id == Crew.OPENING_STATUS && it.sourceId == "zeke" })
+
+        // Simulate Riot Shield active in previous state, then stripped in current state
+        val guarded = applied.state.copy(
+            combatants = applied.state.combatants + (
+                "the_iron_warden" to openedWarden.copy(
+                    statusEffects = listOf(StatusEffect("guard", 2), StatusEffect("shield", 2))
+                )
+            )
+        )
+        val stripped = guarded.copy(
+            combatants = guarded.combatants + (
+                "the_iron_warden" to openedWarden.copy(statusEffects = emptyList())
+            )
+        )
+        val reconciledStrip = ExplorationBossIntel.reconcile(
+            state = stripped,
+            previous = guarded,
+            enteredPhases = emptySet(),
+            interruptedPreparations = emptyList()
+        )
+        val strippedWarden = reconciledStrip.combatants.getValue("the_iron_warden")
+        assertTrue(strippedWarden.statusEffects.any { it.id == "brittle" && it.remainingTurns == 2 })
+        assertTrue(strippedWarden.statusEffects.any { it.id == Crew.OPENING_STATUS && it.remainingTurns == 2 })
+
+        // Simulate Emergency Overclock phase entry
+        val phaseEntry = applied.state.copy(
+            combatants = applied.state.combatants + (
+                "the_iron_warden" to openedWarden.copy(statusEffects = emptyList())
+            )
+        )
+        val reconciledPhase = ExplorationBossIntel.reconcile(
+            state = phaseEntry,
+            previous = applied.state,
+            enteredPhases = setOf("the_iron_warden"),
+            interruptedPreparations = emptyList()
+        )
+        val phaseWarden = reconciledPhase.combatants.getValue("the_iron_warden")
+        assertTrue(phaseWarden.statusEffects.any { it.id == "brittle" && it.remainingTurns == 2 })
+        assertTrue(phaseWarden.statusEffects.any { it.id == Crew.OPENING_STATUS && it.remainingTurns == 2 })
+    }
+
+    @Test
     fun world2BeastIntelAppliesCrewOpeningAndTrimsStability() {
         val state = initialState(
             listOf(hero("nova", "Nova"), hero("orion", "Orion")),

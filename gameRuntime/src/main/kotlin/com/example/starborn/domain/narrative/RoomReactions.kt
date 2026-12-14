@@ -18,6 +18,44 @@ object RoomReactions {
     )
 
     private val entries: List<Reaction> = listOf(
+        // World 1
+        Reaction(
+            id = "w1_pit_landing_shift",
+            roomId = "pit_L1_landing",
+            line = "Nova: “First-cage horn’s already whining. Skillet smoke from Pam’s Mess Hall east—and Jed’s yellow rail straight west.”",
+            requiresParty = setOf("nova"),
+            requiresMilestones = setOf("ms_w1_mq01_jed_talked")
+        ),
+        Reaction(
+            id = "w1_server_hub_zeke",
+            roomId = "server_hub",
+            line = "Zeke: “Those racks aren’t indexing ore tonnage—they’re archiving acoustic scans from beneath every Pit sector.”",
+            requiresParty = setOf("zeke")
+        ),
+        Reaction(
+            id = "w1_mine_landing_zeke",
+            roomId = "mine_landing",
+            line = "Zeke: “Air tastes like wet copper down here. Keep that cutter lamp high—clerk orientation definitely stopped at Floor 1.”",
+            requiresParty = setOf("zeke")
+        ),
+        Reaction(
+            id = "w1_mine_vault_zeke",
+            roomId = "mine_sealed_munitions_vault",
+            line = "Zeke: “You just used Dominion’s own ore cart as a lockpick. Remind me never to audit your tool receipts.”",
+            requiresParty = setOf("zeke")
+        ),
+        Reaction(
+            id = "w1_mine_threshold_zeke",
+            roomId = "mine_threshold",
+            line = "Zeke: “Look where the drill scars stop dead at that black seam. Dominion didn’t dig this shaft, Nova—they built the colony on top of it.”",
+            requiresParty = setOf("zeke")
+        ),
+        Reaction(
+            id = "w1_echo_walkway_zeke",
+            roomId = "echo_walkway",
+            line = "Zeke: “...My boots stopped making noise. Why aren’t our boots making any noise?”",
+            requiresParty = setOf("zeke")
+        ),
         // World 2
         Reaction(
             id = "w2_beach_dunes_zeke",
