@@ -565,6 +565,7 @@ fun CombatScreen(
                     }
                 }
                 is CombatFxEvent.StatusApplied -> {
+                    if (currentCombatState?.combatants?.get(event.targetId)?.isAlive == false) return@collect
                     val fx = StatusFxUi(
                         id = UUID.randomUUID().toString(),
                         targetId = event.targetId,
@@ -580,6 +581,7 @@ fun CombatScreen(
                 }
 
                 is CombatFxEvent.Knockout -> {
+                    statusFx.removeAll { it.targetId == event.targetId }
                     Haptics.pulse(context, HapticType.SUCCESS)
                     val fx = KnockoutFxUi(
                         id = UUID.randomUUID().toString(),

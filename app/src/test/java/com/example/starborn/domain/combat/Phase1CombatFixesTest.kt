@@ -5,10 +5,12 @@ import com.example.starborn.core.platform.DesktopAssetProvider
 import com.example.starborn.data.assets.AssetJsonReader
 import com.example.starborn.data.assets.WorldAssetDataSource
 import com.example.starborn.domain.inventory.ItemUseResult
+import com.example.starborn.domain.model.BuffEffect
 import com.example.starborn.domain.model.Item
 import com.example.starborn.domain.model.Skill
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -64,6 +66,51 @@ class Phase1CombatFixesTest {
         forcePhysicalHit = { _, _ -> true },
         random = deterministicRng
     )
+
+    @Test
+    fun lethalDamageClearsEffectsAndTheSameActionCannotAddNewOnes() {
+        val zeke = makeCombatant("zeke", CombatSide.PLAYER)
+        val enemy = makeCombatant("enemy", CombatSide.ENEMY)
+        val setup = engine.beginEncounter(CombatSetup(listOf(zeke), listOf(enemy)))
+        val shielded = engine.applyStatus(setup, "zeke", "shield", 2)
+        val eroded = engine.applyStatus(shielded, "zeke", "erosion", 2)
+        val prepared = engine.applyBuffs(eroded, "zeke", listOf(BuffEffect("defense", 20, 2)))
+        val ready = prepared.copy(combatants = prepared.combatants +
+            ("zeke" to prepared.combatants.getValue("zeke").copy(breakTurns = 2, activeCooldowns = mapOf("move" to 2))))
+        val defeated = engine.applyDamage(ready, "enemy", "zeke", 1000, "physical")
+
+        val actor = defeated.combatants.getValue("zeke")
+        assertFalse(actor.isAlive)
+        assertTrue(actor.statusEffects.isEmpty())
+        assertTrue(actor.buffs.isEmpty())
+        assertEquals(0, actor.breakTurns)
+        assertEquals(mapOf("move" to 2), actor.activeCooldowns)
+        assertSame(defeated, engine.applyStatus(defeated, "zeke", "short", 2))
+        assertSame(defeated, engine.applyBuffs(defeated, "zeke", listOf(BuffEffect("defense", 20, 2))))
+        val revived = engine.applyHeal(defeated, "nova", "zeke", 50).combatants.getValue("zeke")
+        assertEquals(50, revived.hp)
+        assertTrue(revived.statusEffects.isEmpty())
+        assertTrue(revived.buffs.isEmpty())
+    }
+
+    @Test
+    fun lethalStatusTickStopsRemainingTicksIncludingRegeneration() {
+        val nova = makeCombatant("nova", CombatSide.PLAYER)
+        val enemy = makeCombatant("enemy", CombatSide.ENEMY)
+        var state = engine.beginEncounter(CombatSetup(listOf(nova), listOf(enemy)))
+        state = engine.applyDamage(state, "enemy", "nova", 990, "physical")
+        state = engine.applyStatus(state, "nova", "erosion", 2, potency = 20)
+        state = engine.applyStatus(state, "nova", "regen", 2, potency = 80)
+        state = engine.applyStatus(state, "nova", "meltdown", 2, potency = 20)
+
+        val after = engine.tickEndOfTurn(state, "nova")
+        assertFalse(after.combatants.getValue("nova").isAlive)
+        assertTrue(after.combatants.getValue("nova").statusEffects.isEmpty())
+        val finalTick = after.log.drop(state.log.size).single() as CombatLogEntry.Damage
+        assertEquals("status_erosion", finalTick.sourceId)
+        assertTrue(finalTick.targetDefeated)
+        assertSame(after, engine.tickEndOfTurn(after, "nova"))
+    }
 
     @Test
     fun exposedStatusesAmplifySkillDamageAcrossWorlds2To4() {

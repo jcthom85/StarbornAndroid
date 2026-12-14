@@ -124,11 +124,8 @@ class CombatEngine(
             breakTurns = max(breakTurns, targetState.combatant.brokenTurns.coerceAtLeast(1))
         }
 
-        val updated = targetState.copy(
-            hp = newHp,
-            stability = newStability,
-            breakTurns = breakTurns
-        )
+        val updated = if (newHp == 0) targetState.knockedOut().copy(stability = newStability)
+            else targetState.copy(hp = newHp, stability = newStability, breakTurns = breakTurns)
         val damageEntry = CombatLogEntry.Damage(
             turn = state.round,
             sourceId = attackerId,
@@ -189,7 +186,7 @@ class CombatEngine(
         sourceId: String? = null
     ): CombatState {
         if (buffs.isEmpty()) return state
-        val targetState = state.combatants[targetId] ?: return state
+        val targetState = state.combatants[targetId]?.takeIf { it.isAlive } ?: return state
         val updatedBuffs = targetState.buffs.toMutableList()
         buffs.forEach { effect ->
             val duration = max(effect.duration ?: DEFAULT_BUFF_DURATION, 1)
@@ -237,7 +234,7 @@ class CombatEngine(
             else -> definition?.defaultDuration ?: DEFAULT_STATUS_DURATION
         }
         if (resolvedDuration <= 0) return state
-        val targetState = state.combatants[targetId] ?: return state
+        val targetState = state.combatants[targetId]?.takeIf { it.isAlive } ?: return state
         val source = sourceId?.let { state.combatants[it] }
         val hostile = source != null &&
             (source.combatant.side == CombatSide.ENEMY) != (targetState.combatant.side == CombatSide.ENEMY)
@@ -310,12 +307,12 @@ class CombatEngine(
         val expiredLogs = mutableListOf<CombatLogEntry>()
         val combatantIds = listOfNotNull(actorId)
         for (combatantId in combatantIds) {
-            val snapshot = working.combatants[combatantId] ?: continue
+            val snapshot = working.combatants[combatantId]?.takeIf { it.isAlive } ?: continue
             snapshot.statusEffects.filterNot { it.id in appliedThisAction }.forEach { status ->
                 working = applyStatusTick(working, combatantId, status)
             }
 
-            val current = working.combatants[combatantId] ?: continue
+            val current = working.combatants[combatantId]?.takeIf { it.isAlive } ?: continue
 
             val updatedStatuses = mutableListOf<StatusEffect>()
             var hardControlExpired = false
@@ -414,9 +411,8 @@ class CombatEngine(
         status: StatusEffect,
         bonus: Boolean = false
     ): CombatState {
-        val current = state.combatants[combatantId] ?: return state
+        val current = state.combatants[combatantId]?.takeIf { it.isAlive } ?: return state
         if (status.id == com.example.starborn.domain.leveling.CrewBuildPrototype.AFTERCARE_STATUS) {
-            if (!current.isAlive) return state
             return applyHeal(state, STATUS_SOURCE_PREFIX + status.id, combatantId, status.potency ?: 0)
         }
         val definition = statusRegistry.definition(status.id) ?: return state

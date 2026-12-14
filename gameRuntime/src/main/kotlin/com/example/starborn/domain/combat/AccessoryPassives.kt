@@ -310,7 +310,7 @@ object AccessoryPassives {
                     }
                     val key = "acc_${OPENING_TEMPO_RELAY}_r"
                     val current = working.combatants[action.actorId]
-                    if (createdOpening && current != null && current.talentTriggers[key] != working.round) {
+                    if (createdOpening && current?.isAlive == true && current.talentTriggers[key] != working.round) {
                         val updatedBuffs = current.buffs.filterNot { it.effect.stat.equals("speed", true) && it.effect.value == 4 } +
                             ActiveBuff(BuffEffect("speed", 4, 2), remainingTurns = 2)
                         working = working.copy(
@@ -446,7 +446,7 @@ object AccessoryPassives {
         source: String,
         keepLonger: Boolean = false
     ): CombatState {
-        val actor = state.combatants[targetId] ?: return state
+        val actor = state.combatants[targetId]?.takeIf { it.isAlive } ?: return state
         val existing = actor.statusEffects.firstOrNull { it.id == id }
         val turns = if (keepLonger) maxOf(duration, existing?.remainingTurns ?: 0) else duration
         val statuses = actor.statusEffects.filterNot { it.id == id } + StatusEffect(id, turns, 1, source)

@@ -65,6 +65,14 @@ data class CombatantState(
     val ccGraceTurns: Int = 0
 ) {
     val isAlive: Boolean get() = hp > 0
+
+    internal fun knockedOut(): CombatantState = copy(
+        hp = 0,
+        breakTurns = 0,
+        buffs = emptyList(),
+        statusEffects = emptyList(),
+        ccGraceTurns = 0
+    )
 }
 
 data class ActiveBuff(

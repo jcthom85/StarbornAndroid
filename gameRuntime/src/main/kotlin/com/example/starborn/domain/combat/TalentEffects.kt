@@ -73,7 +73,7 @@ object TalentEffects {
     }
 
     private fun putStatus(state: CombatState, targetId: String, id: String, duration: Int, source: String, potency: Int? = null, keepLonger: Boolean = false): CombatState {
-        val actor = state.combatants[targetId] ?: return state
+        val actor = state.combatants[targetId]?.takeIf { it.isAlive } ?: return state
         val existing = actor.statusEffects.firstOrNull { it.id == id }
         val turns = if (keepLonger) maxOf(duration, existing?.remainingTurns ?: 0) else duration
         val statuses = actor.statusEffects.filterNot { it.id == id } + StatusEffect(id, turns, 1, source, potency)

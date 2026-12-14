@@ -3690,7 +3690,7 @@ class CombatController(
         }
         val survivors = combatants.mapValues { (id, actor) ->
             val shutsDown = shutsDownFormation || AuthoredEncounterRules.linkedOwner(id, enemyDefinitions) in downedCores
-            if (actor.combatant.side == CombatSide.ENEMY && actor.isAlive && shutsDown) actor.copy(hp = 0) else actor
+            if (actor.combatant.side == CombatSide.ENEMY && actor.isAlive && shutsDown) actor.knockedOut() else actor
         }
         return combatEngine.resolveOutcome(copy(combatants = survivors), ::victoryReward)
     }
@@ -4348,7 +4348,7 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
             if (current.outcome != null) return@updateState current
             val updatedCombatants = current.combatants.mapValues { (_, combatantState) ->
                 if (combatantState.combatant.side == CombatSide.ENEMY) {
-                    combatantState.copy(hp = 0, stability = 0)
+                    combatantState.knockedOut().copy(stability = 0)
                 } else {
                     combatantState
                 }

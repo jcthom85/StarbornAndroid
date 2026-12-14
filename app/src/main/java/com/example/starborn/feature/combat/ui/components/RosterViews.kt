@@ -158,8 +158,10 @@ fun PartyRoster(
                             val executing = memberLungeToken != null && memberLungeToken > 0L && isAlive && combatState.outcome == null
                             val isMissLunge = memberLungeToken != null && lungeStyle == AttackLungeStyle.MISS
                             val damageFlash = rememberDamageFlash(member.id, combatState.log)
-                            val normalizedStatuses = memberState?.statusEffects.orEmpty()
-                                .map { it.id.lowercase(Locale.ROOT) }
+                            val livingMember = memberState?.takeIf { it.isAlive }
+                            val statuses = livingMember?.statusEffects.orEmpty()
+                            val buffs = livingMember?.buffs.orEmpty()
+                            val normalizedStatuses = statuses.map { it.id.lowercase(Locale.ROOT) }
                             val isLostControl = normalizedStatuses.any {
                                 it in setOf("short", "shock", "shocked", "stun", "stagger", "paralyze", "sleep")
                             }
@@ -172,7 +174,7 @@ fun PartyRoster(
                                 )
                             }
                             val isShieldedOrCharged = (memberState?.momentum ?: 0) >= 2 ||
-                                memberState?.statusEffects.orEmpty().any { isShieldVisualStatus(it.id) }
+                                statuses.any { isShieldVisualStatus(it.id) }
                             val isCriticalHp = maxHp > 0 && currentHp * 100 <= maxHp * 30
                             val portraitPath = when {
                                 !isAlive -> "images/characters/emotes/${member.id}_down.png"
@@ -220,8 +222,6 @@ fun PartyRoster(
                                 animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
                                 label = "party_active_scale_${member.id}"
                             )
-                            val statuses = memberState?.statusEffects.orEmpty()
-                            val buffs = memberState?.buffs.orEmpty()
                             Box(
                                 modifier = interactiveModifier
                             ) {
@@ -329,7 +329,7 @@ fun PartyRoster(
                                                     modifier = Modifier.matchParentSize(),
                                                     contentScale = ContentScale.Crop
                                                 )
-                                                if (isAlive && memberState?.statusEffects.orEmpty().any { isLegacyShieldVisualStatus(it.id) }) {
+                                                if (statuses.any { isLegacyShieldVisualStatus(it.id) }) {
                                                     ShieldFieldOverlay(Modifier.matchParentSize().clip(CircleShape))
                                                 }
                                                 if (damageFlash > 0f && !LocalCombatFlashesDisabled.current) {
@@ -374,7 +374,7 @@ fun PartyRoster(
                                             damageFx = damageFx.filter { it.targetId == member.id },
                                             attackFx = attackFx.filter { it.targetId == member.id },
                                             healFx = healFx.filter { it.targetId == member.id },
-                                            statusFx = statusFx.filter { it.targetId == member.id },
+                                            statusFx = statusFx.filter { isAlive && it.targetId == member.id },
                                             shieldBreakFx = shieldBreakFx.filter { it.targetId == member.id },
                                             showKnockout = knockoutFx.any { it.targetId == member.id },
                                             shape = CircleShape,
@@ -850,7 +850,7 @@ fun EnemyRoster(
                                         damageFx = damageFx.filter { it.targetId == combatantId },
                                         attackFx = attackFx.filter { it.targetId == combatantId },
                                         healFx = healFx.filter { it.targetId == combatantId },
-                                        statusFx = statusFx.filter { it.targetId == combatantId },
+                                        statusFx = statusFx.filter { isAlive && it.targetId == combatantId },
                                         shieldBreakFx = shieldBreakFx.filter { it.targetId == combatantId },
                                         showKnockout = knockoutFx.any { it.targetId == combatantId },
                                         shape = shape,
@@ -858,8 +858,8 @@ fun EnemyRoster(
                                         modifier = Modifier.matchParentSize()
                                     )
                                     EnemyStatusRail(
-                                        statuses = enemyState?.statusEffects.orEmpty(),
-                                        buffs = enemyState?.buffs.orEmpty(),
+                                        statuses = enemyState?.takeIf { it.isAlive }?.statusEffects.orEmpty(),
+                                        buffs = enemyState?.takeIf { it.isAlive }?.buffs.orEmpty(),
                                         coveredStatusIds = coveredStatusIds(enemyState, enemy = true),
                                         modifier = Modifier
                                             .align(Alignment.TopCenter)
@@ -1197,7 +1197,7 @@ fun CompositeEnemyRoster(
                                 damageFx = damageFx.filter { it.targetId == combatantId },
                                 attackFx = attackFx.filter { it.targetId == combatantId },
                                 healFx = healFx.filter { it.targetId == combatantId },
-                                statusFx = statusFx.filter { it.targetId == combatantId },
+                                statusFx = statusFx.filter { isAlive && it.targetId == combatantId },
                                 shieldBreakFx = shieldBreakFx.filter { it.targetId == combatantId },
                                 showKnockout = knockoutFx.any { it.targetId == combatantId },
                                 shape = shape,
@@ -1301,8 +1301,8 @@ fun CompositePartStatus(
             onLongClick = { if (isAlive) onEnemyLongPress(combatantId) }
         )
         EnemyStatusRail(
-            statuses = enemyState?.statusEffects.orEmpty(),
-            buffs = enemyState?.buffs.orEmpty(),
+            statuses = enemyState?.takeIf { it.isAlive }?.statusEffects.orEmpty(),
+            buffs = enemyState?.takeIf { it.isAlive }?.buffs.orEmpty(),
             coveredStatusIds = if (showConditionArt) coveredStatusIds(enemyState, enemy = true) else emptySet(),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
