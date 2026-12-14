@@ -95,7 +95,8 @@ class ExplorationCombatHandler(
     }
 
     fun processRetreat(enemyIds: List<String>, onRetreatProcessed: () -> Unit) {
-        if (sessionStore.state.value.roomId != "astra_simulation_deck") {
+        val isSimulation = sessionStore.state.value.roomId == "astra_simulation_deck"
+        if (!isSimulation) {
             eventManager.handleTrigger(
                 type = "encounter_retreat",
                 payload = EventPayload.EncounterOutcome(
@@ -105,9 +106,13 @@ class ExplorationCombatHandler(
                 )
             )
         }
-        val expiredMeal = sessionStore.consumeExpiredMealNotice()
+        val expiredMeal = if (isSimulation) null else sessionStore.consumeExpiredMealNotice()
         val mealSuffix = expiredMeal?.let { " ($it Well-Fed bonus wore off.)" }.orEmpty()
-        val message = "Retreated from combat.$mealSuffix"
+        val message = if (isSimulation) {
+            "Simulation ended."
+        } else {
+            "Retreated from combat.$mealSuffix"
+        }
         postStatus(message)
         onRetreatProcessed()
         emitEvent(

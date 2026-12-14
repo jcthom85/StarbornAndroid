@@ -68,6 +68,7 @@ internal fun DesktopBattleFormation(
     enemySize: (String) -> String = { "medium" },
     enemyWidth: (String) -> Float = { 1f },
     composite: (String) -> com.example.starborn.domain.model.CompositePart? = { null },
+    activeKnockouts: Map<String, com.example.starborn.feature.combat.viewmodel.CombatFxEvent.Knockout> = emptyMap(),
     onHover: (String?) -> Unit = {},
     onSelect: (String) -> Unit
 ) {
@@ -130,6 +131,7 @@ internal fun DesktopBattleFormation(
                         cues = cues.filter { it.targetId == id }, lungeStyle = lungeStyle, settings = settings,
                         onHover = onHover, onClick = { onSelect(id) },
                         showStatus = !isComposite, authoredState = authoredState,
+                        activeKnockout = activeKnockouts[id],
                         actionState = if (enemySide) null else combatActionState(member.isAlive, id == executingId, id == choosingId, (meters[id] ?: 0f) >= .999f))
                 }
             }
@@ -145,7 +147,8 @@ private fun DesktopBattleFigure(
     feedback: String?, figureHeight: androidx.compose.ui.unit.Dp, cardWidth: androidx.compose.ui.unit.Dp, lungeToken: Long, missToken: Long,
     cues: List<DesktopCombatCue>, lungeStyle: AttackLungeStyle, settings: UserSettings,
     onHover: (String?) -> Unit, onClick: () -> Unit, actionState: String?, showStatus: Boolean = true,
-    authoredState: com.example.starborn.domain.combat.CombatState? = null
+    authoredState: com.example.starborn.domain.combat.CombatState? = null,
+    activeKnockout: com.example.starborn.feature.combat.viewmodel.CombatFxEvent.Knockout? = null
 ) {
     val motion = remember { Animatable(0f) }
     val recoil = remember { Animatable(0f) }
@@ -162,7 +165,30 @@ private fun DesktopBattleFigure(
         it.id.lowercase() in setOf("invulnerable", "shield", "guard", "defend", "foundry_titan_barrier") &&
             CombatConditionArt.forStatus(it.id) == null
     }
-    val lifeAlpha by animateFloatAsState(if (state.isAlive) 1f else if (enemySide) 0f else .65f, tween(850), label = "knockout")
+    val knockoutProgress = remember(activeKnockout) { Animatable(0f) }
+    LaunchedEffect(activeKnockout) {
+        if (activeKnockout != null) {
+            knockoutProgress.snapTo(0f)
+            knockoutProgress.animateTo(
+                1f,
+                tween(activeKnockout.durationMs.toInt().coerceAtLeast(200), easing = LinearEasing)
+            )
+        } else {
+            knockoutProgress.snapTo(0f)
+        }
+    }
+    val koTransform = if (activeKnockout != null) {
+        com.example.starborn.shared.combat.knockoutSpriteTransform(
+            tier = activeKnockout.tier,
+            progress = knockoutProgress.value,
+            suppressScreenshake = settings.disableScreenshake
+        )
+    } else null
+    val lifeAlpha by animateFloatAsState(
+        if (state.isAlive || activeKnockout != null) 1f else if (enemySide) 0f else .65f,
+        tween(420),
+        label = "knockout"
+    )
     val isBroken = enemySide && state.isAlive && state.breakTurns > 0
     val displayedStability = remember(state.combatant.id) { Animatable(state.stability.toFloat()) }
     LaunchedEffect(state.stability, state.breakTurns) {
@@ -315,16 +341,17 @@ Column(Modifier.heightIn(min = if (enemySide) 56.dp else 68.dp).fillMaxWidth().p
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
                     val daze = sin(wave * 2f + phase)
                     val animate = state.isAlive && !settings.disableScreenshake
-                    translationY = motion.value + recoil.value + when {
+                    translationX = koTransform?.offsetXDp?.dp?.toPx() ?: 0f
+                    translationY = motion.value + recoil.value + (koTransform?.offsetYDp?.dp?.toPx() ?: 0f) + when {
                         animate && isBroken -> 6f + daze * 3.5f
                         animate -> breath * (if (hp < .25f) 2.8f else 1.5f)
                         else -> 0f
                     }
                     rotationZ = if (isBroken && animate) breath * 4.2f else 0f
-                    scaleX = if (isBroken) 1f + if (animate) .015f * daze else 0f
-                        else 1f + if (animate) breath * .006f else 0f
-                    scaleY = if (isBroken) .96f - (if (animate) .01f * daze else 0f) else scaleX
-                    alpha = lifeAlpha * if (targeting && !validTarget && !activeCrew) .45f else 1f
+                    scaleX = (if (isBroken) 1f + if (animate) .015f * daze else 0f
+                        else 1f + if (animate) breath * .006f else 0f) * (koTransform?.scaleX ?: 1f)
+                    scaleY = (if (isBroken) .96f - (if (animate) .01f * daze else 0f) else scaleX) * (koTransform?.scaleY ?: 1f)
+                    alpha = lifeAlpha * (koTransform?.alpha ?: 1f) * if (targeting && !validTarget && !activeCrew) .45f else 1f
                 }) {
                 Image(
                     spritePainter,
@@ -357,6 +384,21 @@ Column(Modifier.heightIn(min = if (enemySide) 56.dp else 68.dp).fillMaxWidth().p
                         modifier = Modifier.align(Alignment.BottomCenter).width(visibleWidth).height(visibleHeight)
                     )
                 }
+            }
+            if (activeKnockout != null) {
+                com.example.starborn.shared.combat.EnemyKnockoutOverlay(
+                    fxKey = activeKnockout,
+                    tier = activeKnockout.tier,
+                    theme = com.example.starborn.shared.combat.bossDeathThemeFor(
+                        enemyId = activeKnockout.enemyId,
+                        element = activeKnockout.element,
+                        tags = activeKnockout.tags
+                    ),
+                    durationMs = activeKnockout.durationMs,
+                    suppressFlashes = settings.disableFlashes,
+                    suppressScreenshake = settings.disableScreenshake,
+                    modifier = Modifier.align(Alignment.BottomCenter).width(visibleWidth).height(visibleHeight).zIndex(20f)
+                )
             }
             if (legacyShielded && state.isAlive) Canvas(Modifier.align(Alignment.Center).size(figureHeight)) {
                 val center = Offset(size.width / 2, size.height / 2)

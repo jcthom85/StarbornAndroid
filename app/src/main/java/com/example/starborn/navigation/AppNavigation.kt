@@ -404,7 +404,15 @@ internal fun CampaignNavigationHost(
                 )
             )
             var combatTransitionVisible by remember { mutableStateOf(false) }
-            var combatReturnVeilVisible by remember { mutableStateOf(false) }
+            val pendingCombatResultOnEntry = backStackEntry.savedStateHandle
+                .get<CombatResultPayload>("combat_result")
+                ?.takeUnless { it.isPlaceholder }
+            var combatReturnVeilVisible by remember {
+                mutableStateOf(onDemoCombatResult == null && pendingCombatResultOnEntry != null)
+            }
+            if (onDemoCombatResult == null && pendingCombatResultOnEntry != null && !combatReturnVeilVisible) {
+                combatReturnVeilVisible = true
+            }
             var pendingCombatEnemyIds by remember { mutableStateOf<List<String>?>(null) }
             var pendingAmbush by remember { mutableStateOf(false) }
             val pulseScale = remember { androidx.compose.animation.core.Animatable(1f) }

@@ -40,7 +40,12 @@ sealed interface CombatFxEvent {
 
 
     data class Knockout(
-        val targetId: String
+        val targetId: String,
+        val tier: String = "standard",
+        val enemyId: String? = null,
+        val element: String = "none",
+        val tags: List<String> = emptyList(),
+        val durationMs: Long = 520L
     ) : CombatFxEvent
 
     data class TurnQueued(

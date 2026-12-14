@@ -521,6 +521,23 @@ class GameSessionStore {
         }
     }
 
+    fun removeRoomStateKeys(roomId: String, keys: Set<String>) {
+        val normalizedRoomId = roomId.trim()
+        val normalizedKeys = keys.map { it.trim() }.filter { it.isNotBlank() }.toSet()
+        if (normalizedRoomId.isBlank() || normalizedKeys.isEmpty()) return
+        _state.update { state ->
+            val existing = state.roomStates[normalizedRoomId] ?: return@update state
+            val remaining = existing - normalizedKeys
+            if (remaining.size == existing.size) {
+                state
+            } else if (remaining.isEmpty()) {
+                state.copy(roomStates = state.roomStates - normalizedRoomId)
+            } else {
+                state.copy(roomStates = state.roomStates + (normalizedRoomId to remaining))
+            }
+        }
+    }
+
     fun setEnemyPartyStates(states: Map<String, EnemyPartyRuntimeState>) {
         _state.update { current ->
             if (current.enemyPartyStates == states) current else current.copy(enemyPartyStates = states)

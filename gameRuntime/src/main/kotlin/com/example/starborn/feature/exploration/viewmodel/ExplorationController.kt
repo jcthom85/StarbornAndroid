@@ -63,6 +63,7 @@ import com.example.starborn.domain.movement.EnemyMovementCatalog
 import com.example.starborn.domain.movement.EnemyMovementParty
 import com.example.starborn.domain.movement.MAX_ACTIVE_ENEMY_PARTIES_PER_ROOM
 import com.example.starborn.domain.movement.EnemyMovementEvent
+import com.example.starborn.domain.movement.EnemyRespawnRules
 import com.example.starborn.domain.model.BlockedDirection
 import com.example.starborn.domain.model.ContainerAction
 import com.example.starborn.domain.model.DialogueLine
@@ -1068,6 +1069,12 @@ class ExplorationController(
             value = true,
             notify = false
         )
+        setRoomStateValue(
+            roomIdOrNull = currentRoom.id,
+            stateKey = EnemyRespawnRules.encounterEverClearedStateKey(enemyIds),
+            value = true,
+            notify = false
+        )
     }
 
     fun onCombatVictory(result: CombatResultPayload) {
@@ -1076,6 +1083,15 @@ class ExplorationController(
         // Victory is one operation on both platforms. Moving parties have their own persisted identity.
         if (result.sourcePartyId == null) {
             removeEnemiesFromRoom(result.roomId ?: _uiState.value.currentRoom?.id, result.enemyIds)
+        } else {
+            enemyMovementManager?.party(result.sourcePartyId)?.let { party ->
+                setRoomStateValue(
+                    roomIdOrNull = party.startRoom,
+                    stateKey = EnemyRespawnRules.partyEverDefeatedStateKey(party.id),
+                    value = true,
+                    notify = false
+                )
+            }
         }
         val outcomeMessage = combatHandler.processVictory(
             result = result,
@@ -1099,8 +1115,13 @@ class ExplorationController(
         val patrolId = pendingBattle.takeIf { it.isNotBlank() }?.let {
             runCatching { battleDescriptorAdapter.fromJson(it)?.sourcePartyId }.getOrNull()
         }
-        if (patrolId != null) {
-            enemyMovementManager?.applyRetreatGrace(patrolId)
+        val currentRoomId = _uiState.value.currentRoom?.id ?: sessionStore.state.value.roomId
+        if (patrolId != null || !currentRoomId.isNullOrBlank()) {
+            enemyMovementManager?.applyRetreatGraceInRoom(
+                roomId = currentRoomId,
+                session = sessionStore.state.value,
+                extraPartyId = patrolId
+            )
             persistEnemyMovementState()
             refreshMovementPresence()
         }
@@ -1143,9 +1164,25 @@ class ExplorationController(
 
     fun onCombatRetreat(enemyIds: List<String>) {
         val pendingBattle = sessionStore.state.value.pendingBattleJson
+        val silenceRetry = sessionStore.state.value.silenceRetryCheckpoint(enemyIds)
+        val currentRoomId = _uiState.value.currentRoom?.id ?: sessionStore.state.value.roomId
+        enemyMovementManager?.applyRetreatGraceInRoom(
+            roomId = currentRoomId,
+            session = sessionStore.state.value
+        )
+        persistEnemyMovementState()
+        refreshMovementPresence()
         combatHandler.processRetreat(
             enemyIds = enemyIds,
             onRetreatProcessed = {
+                if (silenceRetry != null) {
+                    inventoryService.restore(silenceRetry.inventory)
+                    sessionStore.setInventory(silenceRetry.inventory)
+                    val entryVitals = silenceRetry.partyMembers.associateWith { id ->
+                        silenceRetry.partyMemberHp[id] ?: charactersById[id]?.let { maximumHp(it, silenceRetry) } ?: 1
+                    }
+                    sessionStore.updatePartyVitals(entryVitals)
+                }
                 refreshCurrentRoomBlockedDirections()
             }
         )
@@ -1154,11 +1191,14 @@ class ExplorationController(
     }
 
     fun onCombatRetreat(result: CombatResultPayload) {
-        result.sourcePartyId?.let { partyId ->
-            enemyMovementManager?.applyRetreatGrace(partyId)
-            persistEnemyMovementState()
-            refreshMovementPresence()
-        }
+        val currentRoomId = result.roomId ?: _uiState.value.currentRoom?.id ?: sessionStore.state.value.roomId
+        enemyMovementManager?.applyRetreatGraceInRoom(
+            roomId = currentRoomId,
+            session = sessionStore.state.value,
+            extraPartyId = result.sourcePartyId
+        )
+        persistEnemyMovementState()
+        refreshMovementPresence()
         onCombatRetreat(result.enemyIds)
     }
 
@@ -1190,6 +1230,13 @@ class ExplorationController(
         }.toMap()
         if (restoredHp.isEmpty()) return
         sessionStore.updatePartyVitals(restoredHp)
+        val restRoomId = _uiState.value.currentRoom?.id ?: state.roomId
+        val restWorldId = if (state.hubId == AstraTravel.HUB_ID || state.worldId == AstraTravel.WORLD_ID) {
+            AstraTravel.dockingLocation(state, hubsById.values.toList(), areaNodes.values.toList()).worldId
+        } else {
+            state.worldId
+        }
+        val respawnedCount = respawnDefeatedEnemiesForWorld(restWorldId, excludeRoomId = restRoomId)
         restMusicRestoreJob?.cancel()
         emitAudioCommands(
             listOf(
@@ -1219,6 +1266,9 @@ class ExplorationController(
                 title = roomActivityTitle(cooking = false) ?: _uiState.value.currentRoom?.title ?: "A Moment of Shelter"
             )
         )
+        if (respawnedCount > 0) {
+            postStatus("Hostile patrols have regrouped across the sector.")
+        }
     }
 
     private var menuFeedbackJob: Job? = null
@@ -2060,6 +2110,8 @@ class ExplorationController(
             delay(1400)
             // A null return room records a regional-map dock and survives save/restore.
             sessionStore.setAstraReturnLocation(worldId, hubId, null)
+            respawnDefeatedEnemiesForWorld(dock.worldId)
+            respawnDefeatedEnemiesForWorld(worldId)
             _uiState.update { it.copy(astraTransitTitle = null, astraArrivalTitle = title,
                 astraDockedTitle = title, astraDockedWorldId = worldId) }
         }
@@ -5100,13 +5152,14 @@ class ExplorationController(
                 if (prev.id.startsWith("static_")) return@forEach
                 if (prev.id !in activeMovingIds && prev.leavingTo == null) {
                     val activeId = prev.id.removePrefix("moving_")
+                    val currentPartyState = manager?.stateSnapshot()?.get(activeId)
+                    if (currentPartyState?.defeated == true) return@forEach
                     val leaveEvent = events.firstOrNull { it.type == EnemyMovementEvent.Type.LEFT && it.partyId == activeId }
                     val leavingTo = if (leaveEvent != null) {
                         leaveEvent.direction
                     } else {
-                        val currentPartyState = manager?.stateSnapshot()?.get(activeId)
                         baseRoom.connections.entries.firstOrNull { it.value == currentPartyState?.roomId }?.key
-                    }
+                    } ?: return@forEach
 
                     val leavingParty = prev.copy(enteringFrom = null, leavingTo = leavingTo)
                     nextVisuals.add(leavingParty)
@@ -5259,16 +5312,22 @@ class ExplorationController(
         isPreemptive: Boolean = false
     ): EncounterDescriptor {
         val patrol = sourcePartyId?.let { enemyMovementManager?.party(it) }
+        val sessionRoomStates = sessionStore.state.value.roomStates
         if (patrol != null) {
+            val isRespawned = sessionRoomStates[patrol.startRoom]
+                ?.get(EnemyRespawnRules.partyEverDefeatedStateKey(patrol.id)) == true
             return EncounterDescriptor(
                 enemies = encounterIds.mapIndexed { index, enemyId ->
                     EncounterEnemyInstance(enemyId = enemyId, extraDrops = if (index == 0) patrol.extraDrops else emptyList())
                 },
                 sourcePartyId = sourcePartyId,
                 isAmbush = isAmbush,
-                isPreemptive = isPreemptive
+                isPreemptive = isPreemptive,
+                isRespawned = isRespawned
             )
         }
+        val isStaticRespawned = sessionRoomStates[room.id]
+            ?.get(EnemyRespawnRules.encounterEverClearedStateKey(encounterIds)) == true
         val overridesByEnemy = room.enemyInstances.orEmpty().groupBy { it.enemyId }
         if (overridesByEnemy.isEmpty()) {
             return EncounterDescriptor(
@@ -5277,7 +5336,8 @@ class ExplorationController(
                 },
                 sourcePartyId = sourcePartyId,
                 isAmbush = isAmbush,
-                isPreemptive = isPreemptive
+                isPreemptive = isPreemptive,
+                isRespawned = isStaticRespawned
             )
         }
         val usedOverrides = mutableSetOf<RoomEnemyInstance>()
@@ -5307,7 +5367,8 @@ class ExplorationController(
             enemies = slots,
             sourcePartyId = sourcePartyId,
             isAmbush = isAmbush,
-            isPreemptive = isPreemptive
+            isPreemptive = isPreemptive,
+            isRespawned = isStaticRespawned
         )
     }
 
@@ -6146,25 +6207,116 @@ class ExplorationController(
         }
     }
 
-    private fun encounterClearedStateKey(enemyIds: List<String>): String {
-        val canonicalIds = enemyIds
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-            .sorted()
-        return ENCOUNTER_CLEARED_STATE_PREFIX + canonicalIds.joinToString("|")
-    }
+    private fun encounterClearedStateKey(enemyIds: List<String>): String =
+        EnemyRespawnRules.encounterClearedStateKey(enemyIds)
 
     private fun isEncounterClearedStateKey(key: String): Boolean =
-        key.startsWith(ENCOUNTER_CLEARED_STATE_PREFIX)
+        EnemyRespawnRules.isEncounterClearedStateKey(key)
 
-    private fun defeatedEnemyIdsFromStateKey(key: String): List<String>? {
-        if (!isEncounterClearedStateKey(key)) return null
-        val ids = key
-            .removePrefix(ENCOUNTER_CLEARED_STATE_PREFIX)
-            .split('|')
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-        return ids.takeIf { it.isNotEmpty() }
+    private fun defeatedEnemyIdsFromStateKey(key: String): List<String>? =
+        EnemyRespawnRules.defeatedEnemyIdsFromStateKey(key)
+
+    private fun roomIdsForWorld(worldId: String): Set<String> {
+        val worldHubIds = hubsById.values
+            .filter { it.worldId.equals(worldId, ignoreCase = true) }
+            .map { it.id }
+            .toSet()
+        if (worldHubIds.isEmpty()) return emptySet()
+        return areaNodes.values
+            .filter { it.hubId in worldHubIds }
+            .flatMap { it.rooms }
+            .toSet()
+    }
+
+    /**
+     * Respawns defeated ambient static encounters and non-quest movement parties in [worldId]
+     * when the crew rests or travels between worlds. Bosses, minibosses, story/event fights,
+     * and rooms/parties marked `"respawn": false` remain permanently cleared.
+     */
+    private fun respawnDefeatedEnemiesForWorld(worldId: String?, excludeRoomId: String? = null): Int {
+        val normalizedWorldId = worldId?.trim()?.takeIf(String::isNotBlank) ?: return 0
+        if (normalizedWorldId.equals(AstraTravel.WORLD_ID, ignoreCase = true)) return 0
+        val worldRoomIds = roomIdsForWorld(normalizedWorldId)
+        if (worldRoomIds.isEmpty()) return 0
+
+        var respawnedCount = 0
+        val updatedRooms = roomsById.toMutableMap()
+        var roomsMutated = false
+
+        worldRoomIds.forEach { roomId ->
+            if (roomId == excludeRoomId) return@forEach
+            val authoredRoom = authoredRoomsById[roomId] ?: return@forEach
+            val stateMap = roomStates[roomId] ?: return@forEach
+            val clearedKeys = stateMap.entries
+                .filter { (key, value) -> value && EnemyRespawnRules.isEncounterClearedStateKey(key) }
+                .map { it.key }
+            if (clearedKeys.isEmpty()) return@forEach
+
+            val keysToRemove = mutableSetOf<String>()
+            val everClearedKeys = mutableSetOf<String>()
+            clearedKeys.forEach { key ->
+                val enemyIds = EnemyRespawnRules.defeatedEnemyIdsFromStateKey(key) ?: return@forEach
+                if (EnemyRespawnRules.isStaticEncounterRespawnable(
+                        room = authoredRoom,
+                        enemyIds = enemyIds,
+                        enemiesById = enemyById,
+                        events = eventsById.values
+                    )
+                ) {
+                    keysToRemove += key
+                    everClearedKeys += EnemyRespawnRules.encounterEverClearedStateKey(enemyIds)
+                }
+            }
+            if (keysToRemove.isEmpty()) return@forEach
+
+            everClearedKeys.forEach { everKey ->
+                stateMap[everKey] = true
+                sessionStore.setRoomState(roomId, everKey, true)
+            }
+            keysToRemove.forEach { stateMap.remove(it) }
+            sessionStore.removeRoomStateKeys(roomId, keysToRemove)
+
+            val currentRoomModel = updatedRooms[roomId] ?: authoredRoom
+            val mergedState = currentRoomModel.state.toMutableMap().apply {
+                keysToRemove.forEach { remove(it) }
+                everClearedKeys.forEach { put(it, true) }
+            }
+            val restoredEnemiesRoom = currentRoomModel.copy(
+                enemies = authoredRoom.enemies,
+                enemyParties = authoredRoom.enemyParties,
+                state = mergedState
+            )
+            updatedRooms[roomId] = applyEncounterClearedStates(restoredEnemiesRoom, stateMap.toMap())
+            roomsMutated = true
+            respawnedCount += keysToRemove.size
+        }
+
+        if (roomsMutated) {
+            roomsById = updatedRooms
+            roomsByEnvironment = roomsById.values.groupBy { environmentKey(it.env) }
+            roomsByNodeId = areaNodes.mapValues { (_, node) -> node.rooms.mapNotNull { roomsById[it] } }
+        }
+
+        val respawnedParties = enemyMovementManager?.respawnDefeatedParties(
+            session = sessionStore.state.value,
+            allowedRooms = worldRoomIds,
+            excludeRoomId = excludeRoomId
+        ) { party ->
+            EnemyRespawnRules.isMovementPartyRespawnable(party, enemyById, eventsById.values)
+        }.orEmpty()
+
+        if (respawnedParties.isNotEmpty()) {
+            respawnedParties.forEach { party ->
+                val everKey = EnemyRespawnRules.partyEverDefeatedStateKey(party.id)
+                roomStates.getOrPut(party.startRoom) { mutableMapOf() }[everKey] = true
+                sessionStore.setRoomState(party.startRoom, everKey, true)
+            }
+            persistEnemyMovementState()
+            refreshMovementPresence()
+            respawnedCount += respawnedParties.size
+        }
+
+        return respawnedCount
     }
 
     private fun applyEncounterClearedStates(room: Room, states: Map<String, Boolean>): Room {

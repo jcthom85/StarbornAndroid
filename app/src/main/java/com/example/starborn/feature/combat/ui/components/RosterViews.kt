@@ -629,6 +629,26 @@ fun EnemyRoster(
                         val isAlive = index >= 0 && enemyState?.isAlive != false
                         val telegraphHighlights = telegraphFx.filter { combatantId in it.targetIds }
                         val isVisible = isAlive || combatantId in pendingEnemyKnockouts
+                        val activeKnockout = knockoutFx.firstOrNull { it.targetId == combatantId }
+                        val knockoutProgress = remember(activeKnockout?.id) { Animatable(0f) }
+                        LaunchedEffect(activeKnockout?.id) {
+                            if (activeKnockout != null) {
+                                knockoutProgress.snapTo(0f)
+                                knockoutProgress.animateTo(
+                                    1f,
+                                    tween(activeKnockout.durationMs.toInt().coerceAtLeast(200), easing = LinearEasing)
+                                )
+                            } else {
+                                knockoutProgress.snapTo(0f)
+                            }
+                        }
+                        val koTransform = if (activeKnockout != null) {
+                            com.example.starborn.shared.combat.knockoutSpriteTransform(
+                                tier = activeKnockout.tier,
+                                progress = knockoutProgress.value,
+                                suppressScreenshake = com.example.starborn.shared.combat.LocalConditionMotionDisabled.current
+                            )
+                        } else null
                         val visibilityAlpha by animateFloatAsState(if (isVisible) 1f else 0f, tween(360), label = "enemy visibility")
                         val visibilityScale by animateFloatAsState(if (isVisible) 1f else .65f, tween(420), label = "enemy collapse")
                         val tier = enemyPresentationTier(enemy.tier)
@@ -689,9 +709,13 @@ fun EnemyRoster(
 
                         // Keep the measured slot after collapse; animation must not reflow the formation.
                         Box(modifier = cardModifier.graphicsLayer {
-                            alpha = visibilityAlpha
-                            scaleX = visibilityScale
-                            scaleY = visibilityScale
+                            alpha = visibilityAlpha * (koTransform?.alpha ?: 1f)
+                            scaleX = visibilityScale * (koTransform?.scaleX ?: 1f)
+                            scaleY = visibilityScale * (koTransform?.scaleY ?: 1f)
+                            if (koTransform != null) {
+                                translationX += with(density) { koTransform.offsetXDp.dp.toPx() }
+                                translationY += with(density) { koTransform.offsetYDp.dp.toPx() }
+                            }
                         }.then(if (!isVisible) Modifier.clearAndSetSemantics {} else Modifier)) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -856,7 +880,8 @@ fun EnemyRoster(
                                         healFx = healFx.filter { it.targetId == combatantId },
                                         statusFx = statusFx.filter { isAlive && it.targetId == combatantId },
                                         shieldBreakFx = shieldBreakFx.filter { it.targetId == combatantId },
-                                        showKnockout = knockoutFx.any { it.targetId == combatantId },
+                                        showKnockout = activeKnockout != null,
+                                        knockoutFx = activeKnockout,
                                         shape = shape,
                                         telegraphFx = telegraphHighlights,
                                         modifier = Modifier.matchParentSize()
@@ -1197,13 +1222,15 @@ fun CompositeEnemyRoster(
                             if (isAlive && combatantId in preparingSourceIds) {
                                 AuthoredSourceMarker(combatantId, Modifier.matchParentSize())
                             }
+                            val activePartKnockout = knockoutFx.firstOrNull { it.targetId == combatantId }
                             CombatFxOverlay(
                                 damageFx = damageFx.filter { it.targetId == combatantId },
                                 attackFx = attackFx.filter { it.targetId == combatantId },
                                 healFx = healFx.filter { it.targetId == combatantId },
                                 statusFx = statusFx.filter { isAlive && it.targetId == combatantId },
                                 shieldBreakFx = shieldBreakFx.filter { it.targetId == combatantId },
-                                showKnockout = knockoutFx.any { it.targetId == combatantId },
+                                showKnockout = activePartKnockout != null,
+                                knockoutFx = activePartKnockout,
                                 shape = shape,
                                 telegraphFx = telegraphHighlights,
                                 modifier = Modifier.matchParentSize()

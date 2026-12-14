@@ -9840,6 +9840,7 @@
   },
   {
     "id": "orbital_executive_dock",
+    "respawn": false,
     "env": "void",
     "title": "Executive Dock",
     "background_image": "images/rooms/world_5/orbital_executive_dock.webp",
@@ -11176,6 +11177,7 @@
   },
   {
     "id": "deep_anchor_chamber",
+    "respawn": false,
     "environmental_effects": [
       {
         "id": "resonance",
@@ -21714,6 +21716,7 @@
   },
   {
     "id": "deep_throne_room_scale_04",
+    "respawn": false,
     "environmental_effects": [
       {
         "id": "resonance",

@@ -29,7 +29,8 @@ data class EncounterDescriptor(
     val enemies: List<EncounterEnemyInstance>,
     val sourcePartyId: String? = null,
     val isAmbush: Boolean = false,
-    val isPreemptive: Boolean = false
+    val isPreemptive: Boolean = false,
+    val isRespawned: Boolean = false
 )
 
 data class EncounterEnemyInstance(

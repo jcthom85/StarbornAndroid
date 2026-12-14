@@ -155,7 +155,8 @@ internal fun DesktopCombatOutcomeOverlay(
     outcome: CombatOutcome,
     party: List<CombatantState>,
     services: DesktopAppServices,
-    onContinue: (() -> Unit)? = null
+    onContinue: (() -> Unit)? = null,
+    isSimulation: Boolean = false
 ) {
     val isVictory = outcome is CombatOutcome.Victory
     val isRetreat = outcome is CombatOutcome.Retreat
@@ -166,16 +167,19 @@ internal fun DesktopCombatOutcomeOverlay(
     }
     val eyebrow = when {
         isVictory -> "Combat Result"
+        isRetreat && isSimulation -> "Astra Simulation"
         isRetreat -> "Tactical Exit"
         else -> "Party Status"
     }
     val title = when {
         isVictory -> "Victory"
+        isRetreat && isSimulation -> "Simulation Ended"
         isRetreat -> "Retreated"
         else -> "Party defeated"
     }
     val subtitle = when {
         isVictory -> "Hostile contact resolved"
+        isRetreat && isSimulation -> "VR program terminated"
         isRetreat -> "Disengaged from combat"
         else -> "The party collapses in defeat"
     }

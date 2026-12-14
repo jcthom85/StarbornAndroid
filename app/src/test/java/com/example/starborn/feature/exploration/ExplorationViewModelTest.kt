@@ -985,6 +985,228 @@ class ExplorationViewModelTest {
         assertFalse("Room warp should reset dialogue music persistence", persistentAfterWarp)
     }
 
+    @Test
+    fun restRespawnsAmbientRoomsButNotStoryRoomsAndMarksReencounterAsRespawned() {
+        val reader = com.example.starborn.data.assets.AssetJsonReader(
+            com.example.starborn.core.platform.DesktopAssetProvider(),
+            com.example.starborn.core.MoshiProvider.instance
+        )
+        val authored = WorldAssetDataSource(reader)
+        val events = com.example.starborn.data.assets.EventAssetDataSource(reader).loadEvents()
+        val viewModel = createViewModel(eventDefinitions = events)
+        val assets = getPrivateField<WorldAssetDataSource>(viewModel, "worldAssets")
+        val allRooms = authored.loadRooms()
+        val nodes = authored.loadHubNodes()
+        val hubs = authored.loadHubs()
+        val w1RoomIds = setOf("pit_nova_bunk", "medbay_vents", "workshop_yard")
+        whenever(assets.loadRooms()).thenReturn(allRooms.filter { it.id in w1RoomIds })
+        whenever(assets.loadEnemies()).thenReturn(authored.loadEnemies())
+        whenever(assets.loadCharacters()).thenReturn(authored.loadCharacters())
+        whenever(assets.loadHubNodes()).thenReturn(nodes)
+        whenever(assets.loadHubs()).thenReturn(hubs)
+        whenever(assets.loadWorlds()).thenReturn(authored.loadWorlds())
+
+        val store = getPrivateField<GameSessionStore>(viewModel, "sessionStore")
+        store.restore(
+            com.example.starborn.domain.session.GameSessionState(
+                worldId = "world_1",
+                hubId = "hub_1_homestead",
+                roomId = "pit_nova_bunk",
+                playerId = "nova",
+                partyMembers = listOf("nova")
+            )
+        )
+        dispatcher.scheduler.runCurrent()
+
+        // Mark non-encounter room state on medbay_vents, then clear both medbay_vents and workshop_yard
+        store.setRoomState("medbay_vents", "visited", true)
+        store.setRoomState("medbay_vents", "light_on", true)
+        val roomStates = getPrivateField<MutableMap<String, MutableMap<String, Boolean>>>(viewModel, "roomStates")
+        roomStates.getOrPut("medbay_vents") { mutableMapOf() }.apply {
+            put("visited", true)
+            put("light_on", true)
+        }
+        val medbayEnemies = allRooms.single { it.id == "medbay_vents" }.enemies
+        viewModel.onCombatVictory(
+            com.example.starborn.navigation.CombatResultPayload(
+                outcome = com.example.starborn.navigation.CombatResultPayload.Outcome.VICTORY,
+                enemyIds = medbayEnemies,
+                roomId = "medbay_vents"
+            )
+        )
+        viewModel.onCombatVictory(
+            com.example.starborn.navigation.CombatResultPayload(
+                outcome = com.example.starborn.navigation.CombatResultPayload.Outcome.VICTORY,
+                enemyIds = listOf("faulted_loader"),
+                roomId = "workshop_yard"
+            )
+        )
+        dispatcher.scheduler.runCurrent()
+
+        val roomsBeforeRest = getPrivateField<Map<String, Room>>(viewModel, "roomsById")
+        assertTrue(roomsBeforeRest.getValue("medbay_vents").enemies.isEmpty())
+        assertTrue(roomsBeforeRest.getValue("workshop_yard").enemies.isEmpty())
+
+        // Rest in pit_nova_bunk
+        val restMethod = ExplorationViewModel::class.java.getDeclaredMethod("handleRestParty").apply {
+            isAccessible = true
+        }
+        restMethod.invoke(viewModel)
+        dispatcher.scheduler.runCurrent()
+
+        val roomsAfterRest = getPrivateField<Map<String, Room>>(viewModel, "roomsById")
+        assertEquals(medbayEnemies, roomsAfterRest.getValue("medbay_vents").enemies)
+        assertEquals(
+            "Hostile patrols have regrouped across the sector.",
+            viewModel.uiState.value.statusMessage
+        )
+        assertTrue(
+            "Story encounter workshop_yard must remain cleared after rest",
+            roomsAfterRest.getValue("workshop_yard").enemies.isEmpty()
+        )
+        val medbayFlags = store.state.value.roomStates["medbay_vents"].orEmpty()
+        assertEquals(true, medbayFlags["visited"])
+        assertEquals(true, medbayFlags["light_on"])
+        assertEquals(
+            true,
+            medbayFlags[com.example.starborn.domain.movement.EnemyRespawnRules.encounterEverClearedStateKey(medbayEnemies)]
+        )
+
+        // Re-engaging medbay_vents produces a respawned EncounterDescriptor
+        val buildDesc = ExplorationViewModel::class.java.getDeclaredMethod(
+            "buildEncounterDescriptor",
+            Room::class.java,
+            List::class.java,
+            String::class.java,
+            Boolean::class.javaPrimitiveType,
+            Boolean::class.javaPrimitiveType
+        ).apply { isAccessible = true }
+        val descriptor = buildDesc.invoke(
+            viewModel,
+            roomsAfterRest.getValue("medbay_vents"),
+            medbayEnemies,
+            null,
+            false,
+            false
+        ) as com.example.starborn.domain.combat.EncounterDescriptor
+        assertTrue("Re-engaging a respawned room must flag isRespawned=true", descriptor.isRespawned)
+        viewModel.close()
+    }
+
+    @Test
+    fun astraWorldTravelRespawnsDepartedAndDestinationWorldEnemies() {
+        val reader = com.example.starborn.data.assets.AssetJsonReader(
+            com.example.starborn.core.platform.DesktopAssetProvider(),
+            com.example.starborn.core.MoshiProvider.instance
+        )
+        val authored = WorldAssetDataSource(reader)
+        val events = com.example.starborn.data.assets.EventAssetDataSource(reader).loadEvents()
+        val viewModel = createViewModel(eventDefinitions = events)
+        val assets = getPrivateField<WorldAssetDataSource>(viewModel, "worldAssets")
+        val allRooms = authored.loadRooms()
+        val nodes = authored.loadHubNodes()
+        val hubs = authored.loadHubs()
+        whenever(assets.loadRooms()).thenReturn(allRooms)
+        whenever(assets.loadEnemies()).thenReturn(authored.loadEnemies())
+        whenever(assets.loadEnemyMovement()).thenReturn(authored.loadEnemyMovement())
+        whenever(assets.loadHubNodes()).thenReturn(nodes)
+        whenever(assets.loadHubs()).thenReturn(hubs)
+        whenever(assets.loadWorlds()).thenReturn(authored.loadWorlds())
+
+        val medbayEnemies = allRooms.single { it.id == "medbay_vents" }.enemies
+        val clearedMedbayKey = com.example.starborn.domain.movement.EnemyRespawnRules.encounterClearedStateKey(medbayEnemies)
+        val store = getPrivateField<GameSessionStore>(viewModel, "sessionStore")
+        store.restore(
+            com.example.starborn.domain.session.GameSessionState(
+                worldId = "world_astra",
+                hubId = "hub_astra",
+                roomId = "astra_bridge",
+                completedQuests = setOf("w1_mq05", "w2_mq05"),
+                completedMilestones = setOf("ms_w2_mq05_complete"),
+                astraReturnWorldId = "world_3",
+                astraReturnHubId = "hub_5_lower_city",
+                astraReturnRoomId = "spire_sewers_landing",
+                roomStates = mapOf("medbay_vents" to mapOf(clearedMedbayKey to true))
+            )
+        )
+        dispatcher.scheduler.runCurrent()
+
+        val movement = requireNotNull(
+            getPrivateField<com.example.starborn.domain.movement.EnemyMovementManager?>(viewModel, "enemyMovementManager")
+        )
+        movement.markDefeated("w3_exec_security_patrol")
+        movement.markDefeated("spire_rooftop_assassin")
+
+        // Travel from World 3 to World 1 via Astra bridge (uses runCurrent/advanceTimeBy since movement loop is active)
+        viewModel.travelToWorldFromAstra("world_1", "hub_1_homestead", "pit_L1_landing", "pit")
+        dispatcher.scheduler.advanceTimeBy(2_000)
+        dispatcher.scheduler.runCurrent()
+
+        val roomsAfterTravel = getPrivateField<Map<String, Room>>(viewModel, "roomsById")
+        assertEquals(medbayEnemies, roomsAfterTravel.getValue("medbay_vents").enemies)
+        assertFalse(
+            "World 3 ambient patrol should respawn when departing World 3",
+            movement.stateSnapshot().getValue("w3_exec_security_patrol").defeated
+        )
+        assertTrue(
+            "Unique rooftop assassin must remain permanently defeated",
+            movement.stateSnapshot().getValue("spire_rooftop_assassin").defeated
+        )
+        viewModel.close()
+    }
+
+    @Test
+    fun defeatingMovingPatrolRemovesVisualPartyImmediatelyWithoutLinger() {
+        val reader = com.example.starborn.data.assets.AssetJsonReader(
+            com.example.starborn.core.platform.DesktopAssetProvider(),
+            com.example.starborn.core.MoshiProvider.instance
+        )
+        val authored = WorldAssetDataSource(reader)
+        val viewModel = createViewModel(
+            eventDefinitions = com.example.starborn.data.assets.EventAssetDataSource(reader).loadEvents()
+        )
+        val assets = getPrivateField<WorldAssetDataSource>(viewModel, "worldAssets")
+        val catalog = requireNotNull(authored.loadEnemyMovement())
+        val execPatrol = catalog.parties.single { it.id == "w3_exec_security_patrol" }
+        whenever(assets.loadRooms()).thenReturn(authored.loadRooms())
+        whenever(assets.loadEnemies()).thenReturn(authored.loadEnemies())
+        whenever(assets.loadEnemyMovement()).thenReturn(catalog)
+        whenever(assets.loadHubNodes()).thenReturn(authored.loadHubNodes())
+        whenever(assets.loadHubs()).thenReturn(authored.loadHubs())
+        whenever(assets.loadWorlds()).thenReturn(authored.loadWorlds())
+
+        val store = getPrivateField<GameSessionStore>(viewModel, "sessionStore")
+        store.restore(
+            com.example.starborn.domain.session.GameSessionState(
+                worldId = "world_3",
+                hubId = "hub_5_lower_city",
+                roomId = execPatrol.startRoom
+            )
+        )
+        dispatcher.scheduler.runCurrent()
+
+        assertTrue(
+            "Patrol should be visible before victory",
+            viewModel.uiState.value.visualEnemyParties.any { it.id == "moving_${execPatrol.id}" }
+        )
+
+        viewModel.onCombatVictory(
+            com.example.starborn.navigation.CombatResultPayload(
+                outcome = com.example.starborn.navigation.CombatResultPayload.Outcome.VICTORY,
+                enemyIds = execPatrol.enemies,
+                sourcePartyId = execPatrol.id,
+                roomId = execPatrol.startRoom
+            )
+        )
+        dispatcher.scheduler.runCurrent()
+
+        assertFalse(
+            "Defeated moving patrol must vanish immediately without lingering 1s",
+            viewModel.uiState.value.visualEnemyParties.any { it.id == "moving_${execPatrol.id}" }
+        )
+        viewModel.close()
+    }
+
     @Suppress("UNCHECKED_CAST")
     private fun <T> getPrivateField(target: Any, name: String): T {
         val field = target.javaClass.getDeclaredField(name).apply { isAccessible = true }

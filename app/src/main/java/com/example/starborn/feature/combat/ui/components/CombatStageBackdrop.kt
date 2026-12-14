@@ -503,6 +503,7 @@ fun CombatPauseOverlay(
     onToggleOneHandedTargeting: (Boolean) -> Unit = {},
     onToggleHighContrast: (Boolean) -> Unit,
     canRetreat: Boolean,
+    retreatLabel: String = "Retreat",
     retreatUnavailableHint: String?,
     onRetreat: () -> Unit,
     onResume: () -> Unit,
@@ -760,7 +761,7 @@ fun CombatPauseOverlay(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Retreat",
+                                text = retreatLabel,
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = CombatNameFont,
                                     fontWeight = FontWeight.SemiBold

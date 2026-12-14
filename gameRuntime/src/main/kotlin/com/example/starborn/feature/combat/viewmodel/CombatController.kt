@@ -23,6 +23,8 @@ import com.example.starborn.domain.combat.CombatEngine
 import com.example.starborn.domain.combat.CombatFormulas
 import com.example.starborn.domain.combat.CombatOutcome
 import com.example.starborn.domain.combat.CombatPlaytestBridge
+import com.example.starborn.domain.combat.CombatRetreatPolicy
+import com.example.starborn.domain.combat.CombatRetreatRules
 import com.example.starborn.domain.combat.CombatReward
 import com.example.starborn.domain.combat.CombatSetup
 import com.example.starborn.domain.combat.CombatSide
@@ -164,6 +166,8 @@ class CombatController(
     val encounterSourcePartyId: String?
     private val encounterIsAmbush: Boolean
     private val encounterIsPreemptive: Boolean
+    private val encounterIsRespawned: Boolean
+    private val preSimulationInventory: Map<String, Int>?
     val encounterRoomId: String?
     private val timedPromptLock = Any()
     private var timedPromptDeferred: CompletableDeferred<Boolean>? = null
@@ -396,6 +400,7 @@ class CombatController(
         encounterSourcePartyId = pendingEncounter?.sourcePartyId
         encounterIsAmbush = pendingEncounter?.isAmbush == true
         encounterIsPreemptive = pendingEncounter?.isPreemptive == true && !encounterIsAmbush
+        encounterIsRespawned = pendingEncounter?.isRespawned == true
         val zekeInWorldOneCrew = "zeke" in partyIds
         val pendingSlots = pendingEncounter?.enemies.orEmpty()
         val requestedSlots = enemyIds
@@ -431,6 +436,11 @@ class CombatController(
 
         val currentRoomId = sessionSnapshot.roomId
         encounterRoomId = currentRoomId
+        preSimulationInventory = if (currentRoomId == CombatRetreatRules.SIMULATION_DECK_ROOM_ID) {
+            inventoryService.snapshot()
+        } else {
+            null
+        }
         val currentRoom: Room? = currentRoomId?.let { id -> rooms.firstOrNull { it.id == id } }
         environmentId = currentRoom?.env
         weatherId = currentRoom?.weather ?: defaultWeatherForEnvironment(currentRoom?.env)
@@ -1023,14 +1033,29 @@ class CombatController(
         }
     }
 
-    fun attemptRetreat() {
-        val attackerId = _awaitingAction.value ?: return
+    fun retreatPolicy(): CombatRetreatPolicy = CombatRetreatRules.evaluate(
+        roomId = encounterRoomId,
+        enemyIds = encounterEnemyIdList,
+        enemies = activeEnemyDefinitions,
+        tutorialAllowsRetreat = isCombatTutorialCommandEnabled("Retreat")
+    )
+
+    fun attemptRetreat(allowWithoutTurn: Boolean = false) {
+        val policy = retreatPolicy()
+        if (!policy.allowed) return
+        val bypassTurnRequirement = allowWithoutTurn && policy.canTriggerFromPauseAnytime
+        val attackerId = _awaitingAction.value
+            ?: (if (bypassTurnRequirement) playerParty.firstOrNull()?.id else null)
+            ?: return
         var executed = false
         updateState { current ->
-            val attackerState = current.combatants[attackerId] ?: return@updateState current
-            if (!attackerState.isAlive) {
-                clearAwaitingAction(attackerId)
-                return@updateState current
+            if (current.outcome != null) return@updateState current
+            if (!bypassTurnRequirement) {
+                val attackerState = current.combatants[attackerId] ?: return@updateState current
+                if (!attackerState.isAlive) {
+                    clearAwaitingAction(attackerId)
+                    return@updateState current
+                }
             }
             playUiCue("confirm")
             val action = CombatAction.Flee(attackerId)
@@ -1041,7 +1066,9 @@ class CombatController(
         if (executed) {
             telemetry.record("combat_action", mapOf("actor_id" to attackerId, "action_type" to "retreat"))
             clearAwaitingAction(attackerId)
-            concludeActorTurn(attackerId)
+            if (!bypassTurnRequirement) {
+                concludeActorTurn(attackerId)
+            }
         }
     }
 
@@ -2261,11 +2288,28 @@ class CombatController(
                 )
             )
             if (targetDefeated) {
-                maybePlayKnockoutCue(isAlly = entry.targetId in playerIdList, pan = targetPan)
-                combatFxEvents.tryEmit(CombatFxEvent.Knockout(entry.targetId))
+                val isAllyTarget = entry.targetId in playerIdList
+                val enemyDef = if (isAllyTarget) null else enemyDefinitions[entry.targetId]
+                val knockoutTier = enemyDef?.tier ?: "standard"
+                val knockoutDurationMs = when (knockoutTier.trim().lowercase(Locale.US)) {
+                    "boss" -> 1_950L
+                    "miniboss" -> 1_150L
+                    else -> CombatFxEvent.ATTACK_IMPACT_DURATION_MS
+                }
+                maybePlayKnockoutCue(isAlly = isAllyTarget, pan = targetPan)
+                combatFxEvents.tryEmit(
+                    CombatFxEvent.Knockout(
+                        targetId = entry.targetId,
+                        tier = knockoutTier,
+                        enemyId = enemyDef?.id,
+                        element = enemyDef?.element ?: "none",
+                        tags = enemyDef?.tags.orEmpty(),
+                        durationMs = knockoutDurationMs
+                    )
+                )
                 if (entry.targetId in pendingEnemyKnockouts.value) {
                     viewModelScope.launch {
-                        delay(CombatFxEvent.ATTACK_IMPACT_DURATION_MS)
+                        delay(knockoutDurationMs)
                         _pendingEnemyKnockouts.update { it - entry.targetId }
                     }
                 }
@@ -3540,8 +3584,12 @@ class CombatController(
             xpTotal += enemy.xpReward
             apTotal += enemy.apReward ?: 0
             creditsTotal += enemy.creditReward
-            val baseDrops = slot.overrideDrops ?: enemy.drops
-            val dropsToProcess = if (slot.extraDrops.isEmpty()) baseDrops else baseDrops + slot.extraDrops
+            val dropsToProcess = if (encounterIsRespawned) {
+                slot.overrideDrops?.takeIf { it.isNotEmpty() } ?: enemy.drops
+            } else {
+                val baseDrops = slot.overrideDrops ?: enemy.drops
+                if (slot.extraDrops.isEmpty()) baseDrops else baseDrops + slot.extraDrops
+            }
             dropsToProcess.forEach { drop ->
                 val chance = drop.chance.coerceIn(0.0, 1.0)
                 if (chance <= 0.0) return@forEach
@@ -3553,9 +3601,22 @@ class CombatController(
                 }
             }
         }
+        val snapshot = sessionStore.state.value
+        val coreParty = playerParty.filterNot { it.id in guestPartyIds }
+        val partyAverageLevel = if (coreParty.isNotEmpty()) {
+            coreParty.map { snapshot.partyMemberLevels[it.id] ?: it.level }.average().roundToInt()
+        } else {
+            snapshot.playerLevel
+        }
+        val finalXp = com.example.starborn.domain.movement.EnemyRespawnRules.scaleRespawnXp(
+            baseXp = xpTotal,
+            worldId = snapshot.worldId,
+            partyAverageLevel = partyAverageLevel,
+            isRespawned = encounterIsRespawned
+        )
         val drops = dropAccumulator.entries.map { (id, qty) -> LootDrop(id, qty) }
         return CombatReward(
-            xp = xpTotal,
+            xp = finalXp,
             ap = apTotal,
             credits = creditsTotal,
             drops = drops
@@ -3670,6 +3731,13 @@ class CombatController(
                 )
             )
         }
+        val isSimulation = encounterRoomId == CombatRetreatRules.SIMULATION_DECK_ROOM_ID
+        if (isSimulation) {
+            if (previous.outcome == null && resolved.outcome != null) {
+                preSimulationInventory?.let { inventoryService.restore(it) }
+            }
+            return resolved
+        }
         if (previous.outcome == null && resolved.outcome is CombatOutcome.Victory) {
             val rewards = (resolved.outcome as CombatOutcome.Victory).rewards
             val levelUps = applyVictoryRewards(rewards)
@@ -3679,8 +3747,12 @@ class CombatController(
             sessionStore.decrementMealBuffEncounter()
             persistPartyVitals(resolved)
         } else if (resolved.outcome != null) {
-            if (previous.outcome == null && resolved.outcome is CombatOutcome.Retreat) {
-                sessionStore.decrementMealBuffEncounter()
+            if (previous.outcome == null) {
+                // Persist consumed supplies on retreat/defeat so inventory stays synced with session saves.
+                sessionStore.setInventory(inventoryService.snapshot())
+                if (resolved.outcome is CombatOutcome.Retreat) {
+                    sessionStore.decrementMealBuffEncounter()
+                }
             }
             persistPartyVitals(resolved)
         }
@@ -3708,7 +3780,8 @@ class CombatController(
         val snapshot = buildMap {
             playerParty.filterNot { it.id in guestPartyIds }.forEach { member ->
                 state.combatants[member.id]?.let { combatantState ->
-                    put(member.id, combatantState.hp.coerceAtLeast(if ("ascended_vale" in encounterEnemyIdList) 0 else 1))
+                    val allowZeroHp = "ascended_vale" in encounterEnemyIdList && state.outcome is CombatOutcome.Victory
+                    put(member.id, combatantState.hp.coerceAtLeast(if (allowZeroHp) 0 else 1))
                 }
             }
         }
@@ -4307,7 +4380,11 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
             is CombatLogEntry.Outcome -> when (entry.result) {
                 is CombatOutcome.Victory -> "All foes defeated!"
                 is CombatOutcome.Defeat -> "Party overwhelmed..."
-                CombatOutcome.Retreat -> "Retreat successful."
+                CombatOutcome.Retreat -> if (encounterRoomId == CombatRetreatRules.SIMULATION_DECK_ROOM_ID) {
+                    "Simulation ended."
+                } else {
+                    "Retreat successful."
+                }
             }
         }
 

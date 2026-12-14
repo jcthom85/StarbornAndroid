@@ -344,9 +344,14 @@ fun CombatScreen(
         com.example.starborn.BuildConfig.IS_PLAYTEST_BUILD || com.example.starborn.BuildConfig.ENABLE_SCENARIO_MENU
 ) {
     var showCombatPause by remember { mutableStateOf(false) }
+    var showRetreatConfirm by remember { mutableStateOf(false) }
+    var retreatConfirmFromPause by remember { mutableStateOf(false) }
     var conditionPreview by remember(viewModel) { mutableStateOf<ConditionArtPreview?>(null) }
     var inspectedCrewEffects by remember(viewModel) { mutableStateOf<String?>(null) }
-    CombatLifecyclePause(overlayPaused || showCombatPause || inspectedCrewEffects != null || conditionPreview != null, viewModel::setBackgroundPaused)
+    CombatLifecyclePause(
+        overlayPaused || showCombatPause || showRetreatConfirm || inspectedCrewEffects != null || conditionPreview != null,
+        viewModel::setBackgroundPaused
+    )
     LaunchedEffect(showCombatPause) {
         viewModel.setPauseMuffle(showCombatPause)
     }
@@ -581,14 +586,39 @@ fun CombatScreen(
 
                 is CombatFxEvent.Knockout -> {
                     statusFx.removeAll { it.targetId == event.targetId }
-                    Haptics.pulse(context, HapticType.SUCCESS)
+                    val theme = com.example.starborn.shared.combat.bossDeathThemeFor(
+                        enemyId = event.enemyId,
+                        element = event.element,
+                        tags = event.tags
+                    )
+                    val isBoss = event.tier.equals("boss", ignoreCase = true)
+                    val isMiniboss = event.tier.equals("miniboss", ignoreCase = true)
                     val fx = KnockoutFxUi(
                         id = UUID.randomUUID().toString(),
-                        targetId = event.targetId
+                        targetId = event.targetId,
+                        tier = event.tier,
+                        theme = theme,
+                        durationMs = event.durationMs
                     )
                     knockoutFx += fx
+                    if (isBoss) {
+                        Haptics.pulse(context, HapticType.ALERT)
+                        launch {
+                            delay(340L); Haptics.pulse(context, HapticType.TICK)
+                            delay(340L); Haptics.pulse(context, HapticType.TICK)
+                            delay(420L); Haptics.pulse(context, HapticType.ALERT)
+                            delay(360L); Haptics.pulse(context, HapticType.SUCCESS)
+                        }
+                    } else if (isMiniboss) {
+                        Haptics.pulse(context, HapticType.ALERT)
+                        launch {
+                            delay(420L); Haptics.pulse(context, HapticType.SUCCESS)
+                        }
+                    } else {
+                        Haptics.pulse(context, HapticType.SUCCESS)
+                    }
                     launch {
-                        delay(680)
+                        delay(event.durationMs)
                         knockoutFx.remove(fx)
                     }
                 }
@@ -650,7 +680,7 @@ fun CombatScreen(
         val resolved = pendingOutcome ?: return@LaunchedEffect
         val handle = navController.previousBackStackEntry?.savedStateHandle
         val waitMillis = when (resolved) {
-            is CombatOutcome.Victory -> 2000L
+            is CombatOutcome.Victory -> 900L
             is CombatOutcome.Defeat -> CombatController.MAX_IMPACT_DELAY_MS + 16L
             CombatOutcome.Retreat -> 600L
         }
@@ -1545,11 +1575,20 @@ fun CombatScreen(
                         }
                     }
                 },
-                canRetreat = viewModel.isCombatTutorialCommandEnabled("Retreat"),
+                canRetreat = viewModel.retreatPolicy().allowed,
+                retreatLabel = viewModel.retreatPolicy().label,
                 onRetreat = {
                     pendingTargetRequest = null
                     pendingInstruction = null
-                    viewModel.attemptRetreat()
+                    val policy = viewModel.retreatPolicy()
+                    if (policy.allowed) {
+                        if (policy.requiresConfirmation) {
+                            retreatConfirmFromPause = false
+                            showRetreatConfirm = true
+                        } else {
+                            viewModel.attemptRetreat()
+                        }
+                    }
                 },
                 onInspectEnemy = if (hasTargets && combatTutorial == null) {
                     { viewModel.inspectEnemy(focusEnemyCombatantId) }
@@ -1692,15 +1731,15 @@ fun CombatScreen(
                 )
             }
 
+            val retreatPolicy = viewModel.retreatPolicy()
             if (showCombatPause && !demoMode) {
-                val tutorialAllowsRetreat = viewModel.isCombatTutorialCommandEnabled("Retreat")
-                val canRetreatFromPause = menuActor != null &&
+                val canRetreatFromPause = retreatPolicy.allowed &&
                     !combatLocked &&
-                    !menuActorCannotAct &&
-                    tutorialAllowsRetreat
+                    (retreatPolicy.canTriggerFromPauseAnytime || (menuActor != null && !menuActorCannotAct))
                 val retreatHint = when {
-                    !tutorialAllowsRetreat -> "Retreat is unavailable during combat training."
-                    menuActor == null || menuActorCannotAct -> "Retreat becomes available when an ally's turn is ready."
+                    !retreatPolicy.allowed -> retreatPolicy.unavailableReason
+                    !retreatPolicy.canTriggerFromPauseAnytime && (menuActor == null || menuActorCannotAct) ->
+                        "Retreat becomes available when an ally's turn is ready."
                     else -> null
                 }
                 CombatPauseOverlay(
@@ -1753,6 +1792,7 @@ fun CombatScreen(
                     onToggleOneHandedTargeting = onToggleOneHandedTargeting,
                     onToggleHighContrast = onToggleHighContrast,
                     canRetreat = canRetreatFromPause,
+                    retreatLabel = retreatPolicy.label,
                     retreatUnavailableHint = retreatHint,
                     onRetreat = {
                         showCombatPause = false
@@ -1760,13 +1800,65 @@ fun CombatScreen(
                         showItemsDialog.value = false
                         pendingTargetRequest = null
                         pendingInstruction = null
-                        viewModel.attemptRetreat()
+                        if (retreatPolicy.requiresConfirmation) {
+                            retreatConfirmFromPause = true
+                            showRetreatConfirm = true
+                        } else {
+                            viewModel.attemptRetreat(allowWithoutTurn = retreatPolicy.canTriggerFromPauseAnytime)
+                        }
                     },
                     onResume = { showCombatPause = false },
                     modifier = Modifier.zIndex(40f)
                 )
             }
-            outcomeFx?.let { OutcomeOverlay(it == CombatFxEvent.CombatOutcomeFx.OutcomeType.VICTORY, playerParty) }
+            if (showRetreatConfirm && !demoMode) {
+                AlertDialog(
+                    onDismissRequest = { showRetreatConfirm = false },
+                    containerColor = Color(0xFF0A1420),
+                    titleContentColor = Color.White,
+                    textContentColor = Color(0xFFD5E3EE),
+                    title = {
+                        Text(
+                            text = retreatPolicy.confirmTitle,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = retreatPolicy.confirmMessage,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showRetreatConfirm = false }) {
+                            Text("Stay in Battle", color = Color(0xFFA8C0D0))
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                showRetreatConfirm = false
+                                viewModel.attemptRetreat(
+                                    allowWithoutTurn = retreatConfirmFromPause && retreatPolicy.canTriggerFromPauseAnytime
+                                )
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF284862),
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Text(retreatPolicy.label, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                )
+            }
+            outcomeFx?.let {
+                OutcomeOverlay(
+                    isVictory = it == CombatFxEvent.CombatOutcomeFx.OutcomeType.VICTORY,
+                    party = playerParty,
+                    isSimulation = retreatPolicy.isSimulation
+                )
+            }
             timedPromptState?.let { prompt ->
                 TimedPromptOverlay(
                     prompt = prompt,

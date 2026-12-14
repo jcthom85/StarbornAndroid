@@ -114,6 +114,7 @@ fun CommandPalette(
     snackCooldown: Int,
     onSnack: () -> Unit,
     canRetreat: Boolean = true,
+    retreatLabel: String = "Retreat",
     onRetreat: () -> Unit,
     onInspectEnemy: (() -> Unit)? = null,
     highContrastMode: Boolean,
@@ -267,7 +268,7 @@ fun CommandPalette(
                             CommandEntry("Guard", Icons.Rounded.Shield, canGuard, onGuard),
                             CommandEntry("Items", Icons.Rounded.Inventory2, hasItems, onItems),
                             CommandEntry(snackLabel, Icons.Rounded.Restaurant, canSnack, onSnack, cooldown = snackCooldown),
-                            CommandEntry("Retreat", Icons.AutoMirrored.Rounded.ExitToApp, canRetreat, onRetreat)
+                            CommandEntry(retreatLabel, Icons.AutoMirrored.Rounded.ExitToApp, canRetreat, onRetreat)
                         )
                         val rows = listOf(commands.take(3), commands.drop(3))
                         rows.forEach { chunk ->

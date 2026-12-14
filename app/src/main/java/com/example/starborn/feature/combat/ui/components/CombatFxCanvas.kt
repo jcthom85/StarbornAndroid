@@ -76,6 +76,7 @@ fun CombatFxOverlay(
     statusFx: List<StatusFxUi>,
     shieldBreakFx: List<ShieldBreakFxUi>,
     showKnockout: Boolean,
+    knockoutFx: KnockoutFxUi? = null,
     shape: Shape,
     modifier: Modifier = Modifier,
     supportFx: List<SupportFxUi> = emptyList(),
@@ -120,12 +121,29 @@ fun CombatFxOverlay(
                     .semantics { contentDescription = "Targeted by ${activeTelegraph.skillName}" }
             )
         }
-        if (showKnockout) {
-            Box(
+        if (knockoutFx != null) {
+            com.example.starborn.shared.combat.EnemyKnockoutOverlay(
+                fxKey = knockoutFx.id,
+                tier = knockoutFx.tier,
+                theme = knockoutFx.theme,
+                durationMs = knockoutFx.durationMs,
+                suppressFlashes = LocalCombatFlashesDisabled.current,
+                suppressScreenshake = com.example.starborn.shared.combat.LocalConditionMotionDisabled.current,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(shape)
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .zIndex(70f)
+            )
+        } else if (showKnockout) {
+            com.example.starborn.shared.combat.EnemyKnockoutOverlay(
+                fxKey = "fallback-ko",
+                tier = "standard",
+                theme = com.example.starborn.shared.combat.BossDeathTheme.INDUSTRIAL,
+                durationMs = 520L,
+                suppressFlashes = LocalCombatFlashesDisabled.current,
+                suppressScreenshake = com.example.starborn.shared.combat.LocalConditionMotionDisabled.current,
+                modifier = Modifier
+                    .matchParentSize()
+                    .zIndex(70f)
             )
         }
         damageFx.forEachIndexed { index, fx ->
@@ -1225,11 +1243,23 @@ fun StatusImpactFlash(
 }
 
 @Composable
-fun OutcomeOverlay(isVictory: Boolean, party: List<Player>) {
+fun OutcomeOverlay(isVictory: Boolean, party: List<Player>, isSimulation: Boolean = false) {
     val accentColor = if (isVictory) Color(0xFFFF922B) else Color(0xFF7CD8FF)
-    val eyebrow = if (isVictory) "Combat Result" else "Tactical Exit"
-    val title = if (isVictory) "Victory" else "Retreat"
-    val subtitle = if (isVictory) "Hostile contact resolved" else "Disengaged from combat"
+    val eyebrow = when {
+        isVictory -> "Combat Result"
+        isSimulation -> "Astra Simulation"
+        else -> "Tactical Exit"
+    }
+    val title = when {
+        isVictory -> "Victory"
+        isSimulation -> "Simulation Ended"
+        else -> "Retreat"
+    }
+    val subtitle = when {
+        isVictory -> "Hostile contact resolved"
+        isSimulation -> "VR program terminated"
+        else -> "Disengaged from combat"
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()

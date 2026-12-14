@@ -36,7 +36,8 @@ data class EnemyMovementParty(
     @Json(name = "replaces_static_encounter")
     val replacesStaticEncounter: Boolean = false,
     @Json(name = "extra_drops")
-    val extraDrops: List<com.example.starborn.domain.model.Drop> = emptyList()
+    val extraDrops: List<com.example.starborn.domain.model.Drop> = emptyList(),
+    val respawn: Boolean? = null
 )
 
 data class EnemyMovementSignals(

@@ -339,7 +339,8 @@ fun DesktopGameApp(
                     }
                 },
                 onFlee = {
-                    exitCombatPayload = "Retreating to safe ground..." to {
+                    val isSimulation = services.sessionStore.state.value.roomId == "astra_simulation_deck"
+                    exitCombatPayload = (if (isSimulation) "Exiting simulation..." else "Disengaging from combat...") to {
                         services.exploration.onCombatRetreat(com.example.starborn.navigation.CombatResultPayload(
                             outcome = com.example.starborn.navigation.CombatResultPayload.Outcome.RETREAT,
                             enemyIds = activeCombatEnemies, roomId = services.sessionStore.state.value.roomId,

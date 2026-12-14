@@ -404,6 +404,7 @@
     },
     {
       "id": "spire_rooftop_assassin",
+      "respawn": false,
       "zone_id": "spire_roof_patrol",
       "enemies": [
         "corporate_assassin"

@@ -33,7 +33,11 @@ data class StatusFxUi(
 
 data class KnockoutFxUi(
     val id: String,
-    val targetId: String
+    val targetId: String,
+    val tier: String = "standard",
+    val theme: com.example.starborn.shared.combat.BossDeathTheme =
+        com.example.starborn.shared.combat.BossDeathTheme.INDUSTRIAL,
+    val durationMs: Long = 520L
 )
 
 data class SupportFxUi(

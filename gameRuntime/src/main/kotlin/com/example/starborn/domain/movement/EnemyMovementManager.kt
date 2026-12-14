@@ -130,6 +130,36 @@ class EnemyMovementManager(
         states = states + (partyId to state.copy(defeated = true, aggressionRemainingMs = null))
     }
 
+    /**
+     * Respawns defeated movement parties in [allowedRooms] (or all rooms when null)
+     * that satisfy [isRespawnable], resetting each back to its starting room and route.
+     * Never spawns directly into [excludeRoomId] so enemies do not pop in on top of the player.
+     * Returns the definitions of the parties that were respawned.
+     */
+    fun respawnDefeatedParties(
+        session: GameSessionState,
+        allowedRooms: Set<String>?,
+        excludeRoomId: String? = null,
+        isRespawnable: (EnemyMovementParty) -> Boolean
+    ): List<EnemyMovementParty> {
+        val mutable = states.toMutableMap()
+        val respawned = mutableListOf<EnemyMovementParty>()
+        definitionsById.values.forEach { definition ->
+            val current = mutable[definition.id] ?: return@forEach
+            if (!current.defeated) return@forEach
+            if (allowedRooms != null && definition.startRoom !in allowedRooms) return@forEach
+            if (excludeRoomId != null && definition.startRoom == excludeRoomId) return@forEach
+            if (!isRespawnable(definition)) return@forEach
+            if (!isActive(definition, session)) return@forEach
+            mutable[definition.id] = initialState(definition)
+            respawned += definition
+        }
+        if (respawned.isNotEmpty()) {
+            states = mutable
+        }
+        return respawned
+    }
+
     fun applyRetreatGrace(partyId: String, durationMs: Long = 15_000L) {
         val state = states[partyId] ?: return
         states = states + (
@@ -138,6 +168,36 @@ class EnemyMovementManager(
                 retreatGraceRemainingMs = durationMs.coerceAtLeast(0)
             )
         )
+    }
+
+    /**
+     * Grants retreat grace to every active, non-defeated movement party in [roomId]
+     * (plus [extraPartyId] if specified) so retreating into a multi-patrol room never
+     * gets the crew immediately jumped by a second patrol.
+     */
+    fun applyRetreatGraceInRoom(
+        roomId: String?,
+        session: GameSessionState,
+        extraPartyId: String? = null,
+        durationMs: Long = 15_000L
+    ) {
+        val graceMs = durationMs.coerceAtLeast(0)
+        val partyIds = buildSet {
+            extraPartyId?.takeIf(String::isNotBlank)?.let(::add)
+            if (!roomId.isNullOrBlank()) {
+                partiesInRoom(roomId, session).forEach { add(it.id) }
+            }
+        }
+        if (partyIds.isEmpty()) return
+        val mutable = states.toMutableMap()
+        partyIds.forEach { partyId ->
+            val current = mutable[partyId] ?: return@forEach
+            mutable[partyId] = current.copy(
+                aggressionRemainingMs = null,
+                retreatGraceRemainingMs = maxOf(current.retreatGraceRemainingMs, graceMs)
+            )
+        }
+        states = mutable
     }
 
     private fun currentTick(

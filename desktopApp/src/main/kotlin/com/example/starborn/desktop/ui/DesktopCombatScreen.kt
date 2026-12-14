@@ -135,9 +135,10 @@ private fun DesktopCombatContent(
     val missActor by runtime.missLungeActorId.collectAsState()
     var showLog by remember { mutableStateOf(false) }
     var showPauseSettings by remember { mutableStateOf(false) }
+    var showRetreatConfirm by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(runtime, foreground, showLog, showPauseSettings) {
-        runtime.setBackgroundPaused(!foreground || showLog || showPauseSettings)
+    LaunchedEffect(runtime, foreground, showLog, showPauseSettings, showRetreatConfirm) {
+        runtime.setBackgroundPaused(!foreground || showLog || showPauseSettings || showRetreatConfirm)
         runtime.setPauseMuffle(showPauseSettings)
     }
     var targetRequirement by remember { mutableStateOf(TargetRequirement.NONE) }
@@ -148,6 +149,8 @@ private fun DesktopCombatContent(
     val intents = remember { mutableStateMapOf<String, String>() }
     val feedback = remember { mutableStateMapOf<String, String>() }
     val cues = remember(runtime) { mutableStateListOf<DesktopCombatCue>() }
+    val activeKnockouts = remember(runtime) { mutableStateMapOf<String, CombatFxEvent.Knockout>() }
+    val pendingEnemyKnockouts by runtime.pendingEnemyKnockouts.collectAsState()
     var cueToken by remember(runtime) { mutableLongStateOf(0) }
     val history = remember(runtime) { mutableStateListOf<String>() }
     val probedElementsByEnemyType = remember(runtime) { mutableStateMapOf<String, Set<String>>() }
@@ -348,6 +351,25 @@ private fun DesktopCombatContent(
                     feedback[effect.targetId] = "DEFEATED"
                     intents.remove(effect.targetId)
                     record("${name(effect.targetId)} defeated")
+                    activeKnockouts[effect.targetId] = effect
+                    val isBoss = effect.tier.equals("boss", ignoreCase = true)
+                    val isMiniboss = effect.tier.equals("miniboss", ignoreCase = true)
+                    if (isBoss) {
+                        triggerStageShake(true)
+                        launch {
+                            delay(340L); triggerStageShake(false)
+                            delay(360L); triggerStageShake(false)
+                            delay(420L); triggerStageShake(true)
+                        }
+                    } else if (isMiniboss) {
+                        triggerStageShake(true)
+                    }
+                    launch {
+                        delay(effect.durationMs)
+                        if (activeKnockouts[effect.targetId] == effect) {
+                            activeKnockouts.remove(effect.targetId)
+                        }
+                    }
                 }
                 is CombatFxEvent.TurnQueued -> {
                     showCue(effect.actorId, "ACTING", Color(0xFF63E6FF))
@@ -413,8 +435,12 @@ private fun DesktopCombatContent(
     LaunchedEffect(runtime, battle.outcome) {
         val outcome = battle.outcome as? CombatOutcome.Victory ?: return@LaunchedEffect
         val summaries = runtime.consumeLevelUpSummaries()
-        // Let the victory pose settle before presenting rewards and victory stinger.
-        delay(2000)
+        // Wait for any active boss/enemy death choreography, then let victory settle cleanly.
+        delay(900)
+        while (activeKnockouts.isNotEmpty() || pendingEnemyKnockouts.isNotEmpty()) {
+            delay(16)
+        }
+        delay(300)
         runtime.playVictoryMusic()
         if (summaries.isNotEmpty()) {
             runtime.playLevelUpCue()
@@ -534,7 +560,10 @@ private fun DesktopCombatContent(
                         true
                     }
                     combatAction == DesktopAction.COMBAT_RETREAT -> {
-                        if (actor != null && timedPrompt == null && targetAction == null && runtime.isCombatTutorialCommandEnabled("retreat")) runtime.attemptRetreat()
+                        val policy = runtime.retreatPolicy()
+                        if (actor != null && timedPrompt == null && targetAction == null && policy.allowed) {
+                            if (policy.requiresConfirmation) showRetreatConfirm = true else runtime.attemptRetreat()
+                        }
                         true
                     }
                     combatAction == DesktopAction.COMBAT_ATTACK -> { attack(); true }
@@ -1220,27 +1249,38 @@ private fun DesktopCombatContent(
                         Text(runtime.snackPreview(id), style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.fillMaxWidth().testTag("combat-snack-preview"))
                     }
+                    val retreatPolicy = runtime.retreatPolicy()
                     DesktopRichTooltip(
                         tooltip = {
                             DesktopCombatActionTooltipContent(
-                                title = "Retreat",
+                                title = retreatPolicy.label,
                                 shortcut = retreatGlyph,
-                                description = "Attempt to disengage from active hostiles and escape back to the previous safe area.",
-                                details = "May fail against certain high-threat encounters",
+                                description = retreatPolicy.tooltipDescription,
+                                details = retreatPolicy.unavailableReason ?: retreatPolicy.tooltipDetails,
                                 accent = Color(0xFFFF887F)
                             )
                         },
                         accent = Color(0xFFFF887F)
                     ) {
-                        DesktopCombatActionButton(modifier = Modifier.fillMaxWidth().testTag("combat-action-retreat"), onClick = { runtime.attemptRetreat() }, icon = Icons.Rounded.ExitToApp, enabled = actor != null && targetAction == null && timedPrompt == null && runtime.isCombatTutorialCommandEnabled("retreat")) {
+                        DesktopCombatActionButton(
+                            modifier = Modifier.fillMaxWidth().testTag("combat-action-retreat"),
+                            onClick = {
+                                if (retreatPolicy.requiresConfirmation) showRetreatConfirm = true else runtime.attemptRetreat()
+                            },
+                            icon = Icons.Rounded.ExitToApp,
+                            enabled = actor != null && targetAction == null && timedPrompt == null && retreatPolicy.allowed
+                        ) {
                             Row(
                                 Modifier.fillMaxWidth().clearAndSetSemantics {
-                                    set(SemanticsProperties.Text, listOf(AnnotatedString("Retreat"), AnnotatedString("Retreat $retreatGlyph")))
+                                    set(
+                                        SemanticsProperties.Text,
+                                        listOf(AnnotatedString(retreatPolicy.label), AnnotatedString("${retreatPolicy.label} $retreatGlyph"))
+                                    )
                                 },
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Retreat", fontWeight = FontWeight.SemiBold)
+                                Text(retreatPolicy.label, fontWeight = FontWeight.SemiBold)
                                 Surface(
                                     shape = RoundedCornerShape(4.dp),
                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
@@ -1328,6 +1368,7 @@ DesktopBattleFormation(enemies, services, Modifier.fillMaxWidth().weight(if (wid
                     selectedId = if (targetAction != null) selectedTarget else focusedEnemies.firstOrNull(), validTargets = validIds, targeting = targetAction != null,
                     meters = meters, intents = intents, feedback = feedback, cues = cues, lungeStyle = lungeStyle, authoredState = battle,
                     lungeActor = lungeActor, lungeToken = lungeToken, missActor = missActor, missToken = missToken, battleHeight = battlefieldHeight, opposingCount = enemies.size,
+                    activeKnockouts = activeKnockouts.toMap(),
                     onHover = { hoveredEnemyId = it },
                     onSelect = { id ->
                         if (enemies.firstOrNull { it.combatant.id == id }?.isAlive == true && runtime.isCombatTutorialTargetEnabled(id)) {
@@ -1452,12 +1493,49 @@ DesktopBattleFormation(party, services, Modifier.fillMaxWidth().weight(if (wide)
                 DesktopCombatOutcomeOverlay(victory, party, services)
             }
         }
+        if (showRetreatConfirm) {
+            val policy = runtime.retreatPolicy()
+            AlertDialog(
+                onDismissRequest = { showRetreatConfirm = false },
+                containerColor = Color(0xFF0A1420),
+                titleContentColor = Color.White,
+                textContentColor = Color(0xFFD5E3EE),
+                title = { Text(policy.confirmTitle, fontWeight = FontWeight.Bold) },
+                text = { Text(policy.confirmMessage) },
+                dismissButton = {
+                    TextButton(onClick = { showRetreatConfirm = false }) {
+                        Text("Stay in Battle", color = Color(0xFFA8C0D0))
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showRetreatConfirm = false
+                            runtime.attemptRetreat(allowWithoutTurn = policy.canTriggerFromPauseAnytime)
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF284862),
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text(policy.label, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            )
+        }
         battle.outcome?.takeUnless { it is CombatOutcome.Victory }?.let { outcome ->
+            val isSimulation = runtime.retreatPolicy().isSimulation
             LaunchedEffect(outcome) {
                 kotlinx.coroutines.delay(if (outcome is CombatOutcome.Defeat) 750L else 600L)
                 if (outcome is CombatOutcome.Defeat) onDefeat() else onFlee()
             }
-            DesktopCombatOutcomeOverlay(outcome, party, services, onContinue = if (outcome is CombatOutcome.Defeat) onDefeat else onFlee)
+            DesktopCombatOutcomeOverlay(
+                outcome = outcome,
+                party = party,
+                services = services,
+                onContinue = if (outcome is CombatOutcome.Defeat) onDefeat else onFlee,
+                isSimulation = isSimulation
+            )
         }
     }
 }

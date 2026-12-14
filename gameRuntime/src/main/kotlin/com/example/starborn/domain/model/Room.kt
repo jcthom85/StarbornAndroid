@@ -42,7 +42,8 @@ data class Room(
     @Json(name = "title_options")
     val titleOptions: TitleOptions? = null,
     @Json(name = "environmental_effects")
-    val environmentalEffects: List<com.example.starborn.domain.environment.RoomEffectBinding>? = null
+    val environmentalEffects: List<com.example.starborn.domain.environment.RoomEffectBinding>? = null,
+    val respawn: Boolean? = null
 )
 
 data class RoomDescriptionVariant(
