@@ -228,10 +228,25 @@ internal fun CrewStatusIndicators(
         val hiddenCount = entries.size - visibleCount
         Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
             if (entries.isEmpty()) {
+                val shortestCoveredTurns = statuses
+                    .filter { it.id in coveredStatusIds }
+                    .minOfOrNull { it.remainingTurns.coerceAtLeast(0) }
                 Icon(
                     Icons.Rounded.Info, contentDescription = null,
                     tint = Color(0xFFBCC7D6), modifier = Modifier.size(16.dp).testTag("crew-status-details")
                 )
+                shortestCoveredTurns?.let { turns ->
+                    Text(
+                        text = "${turns}t",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            lineHeight = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = Color(0xFFBCC7D6),
+                        maxLines = 1
+                    )
+                }
             }
             entries.take(visibleCount).forEach { effect ->
                 Surface(
@@ -319,39 +334,7 @@ fun statusChipsFor(statuses: List<StatusEffect>, buffs: List<ActiveBuff>): List<
     }
 
 private fun statusEffectSummary(statusId: String): String? =
-    when (statusId.lowercase(Locale.getDefault())) {
-        "burn", "meltdown" -> "Deals fire damage at the end of each turn"
-        "short", "shock", "shocked" -> "Skips the next action"
-        "static" -> "Deals electric damage and slows turn recovery"
-        "freeze", "frozen" -> "Immobilizes target until thawed or struck"
-        "wet", "water" -> "Increases vulnerability to Shock and Freeze"
-        "acid", "erosion", "corrode", "corrosion" -> "Deals acid damage at the end of each turn"
-        "poison" -> "Deals damage over time"
-        "bleed", "bleeding" -> "Deals physical damage at the end of each turn"
-        "stun", "stagger" -> "Skips the next turn"
-        "blind", "dazzled" -> "Reduces attack accuracy"
-        "confuse", "confused" -> "Reduces attack accuracy and outgoing damage"
-        "shield", "guard", "defend", "sector9_carapace", "sector9_root_shelter",
-        "spire_shelter", "foundry_titan_barrier", "ring_command_ward", "source_echo_shelter" -> "Reduces incoming damage"
-        "braced" -> "Raises defense and prevents stagger"
-        "invulnerable", "riot_shield" -> "Prevents incoming damage"
-        "weak", "discord", "ring_capture_drag" -> "Reduces outgoing damage"
-        "brittle" -> "Increases physical damage taken"
-        "marked", "target_lock" -> "Next attack is a guaranteed critical hit"
-        CrewBuildPrototype.OPENING_STATUS -> "The next damaging attack from another crew member gets bonus damage"
-        "exposed", "radiators_exposed", "sector9_exposed", "spire_exposed",
-        "ring_link_exposed", "source_exposed", "foundry_opening",
-        "ring_gravity_tether", "ring_detention_mark", "source_review_mark",
-        "foundry_magnetic_mark" -> "Increases damage taken from attacks"
-        "ring_guard" -> "Returns some damage from single-target energy attacks"
-        "ring_frequency_shock" -> "Weak to Burn, resists Shock"
-        "ring_frequency_burn" -> "Weak to Shock, resists Burn"
-        "regen", "heal", CrewBuildPrototype.AFTERCARE_STATUS, "aftercare" -> "Restores HP at the end of each turn"
-        "jammed", "silence" -> "Prevents skill and tech ability usage"
-        "overdrive", "ring_alignment" -> "Increases outgoing damage"
-        "charged" -> "Telegraphing a powerful attack"
-        else -> null
-    }
+    com.example.starborn.shared.combat.combatStatusSummary(statusId)
 
 fun statusChipLabel(chip: StatusChip): String {
     val value = chip.value
@@ -369,80 +352,14 @@ fun statusChipLabel(chip: StatusChip): String {
     }
 }
 
-fun iconForStatus(statusId: String): ImageVector {
-    when (CombatConditionArt.forStatus(statusId)) {
-        CombatConditionArt.BRITTLE -> return Icons.Rounded.BrokenImage
-        CombatConditionArt.EXPOSED -> return Icons.Rounded.RemoveRedEye
-        CombatConditionArt.MARKED -> return Icons.Rounded.GpsFixed
-        CombatConditionArt.TETHERED -> return Icons.Rounded.Link
-        CombatConditionArt.DISCORD -> return Icons.Rounded.TrendingDown
-        CombatConditionArt.BLIND -> return Icons.Rounded.VisibilityOff
-        CombatConditionArt.CONFUSED -> return Icons.Rounded.CallSplit
-        CombatConditionArt.OVERDRIVE -> return Icons.Rounded.KeyboardDoubleArrowUp
-        CombatConditionArt.EROSION -> return Icons.Rounded.Science
-        CombatConditionArt.BLEED -> return Icons.Rounded.WaterDrop
-        CombatConditionArt.REGEN, CombatConditionArt.AFTERCARE -> return Icons.Rounded.Add
-        else -> Unit
-    }
-    return when (statusId.lowercase(Locale.getDefault())) {
-        "burn", "meltdown" -> Icons.Rounded.Whatshot
-        "short", "shock", "shocked", "static" -> Icons.Rounded.Bolt
-        "freeze", "frozen" -> Icons.Rounded.AcUnit
-        "wet", "water" -> Icons.Rounded.WaterDrop
-        "acid", "poison", "erosion", "corrode", "corrosion" -> Icons.Rounded.Science
-        "bleed", "bleeding" -> Icons.Rounded.WaterDrop
-        "stun", "stagger" -> Icons.Rounded.Star
-        "blind", "dazzled" -> Icons.Rounded.VisibilityOff
-        "confuse", "confused" -> Icons.Rounded.CallSplit
-        "shield", "guard", "defend" -> Icons.Rounded.Shield
-        "braced" -> Icons.Rounded.VerticalAlignBottom
-        "invulnerable", "riot_shield" -> Icons.Rounded.Lock
-        "ring_guard" -> Icons.Rounded.Undo
-        "ring_frequency_shock", "ring_frequency_burn" -> Icons.Rounded.GraphicEq
-        "weak", "discord", "ring_capture_drag" -> Icons.Rounded.TrendingDown
-        CrewBuildPrototype.OPENING_STATUS -> Icons.Rounded.KeyboardDoubleArrowRight
-        "heal" -> Icons.Rounded.AutoAwesome
-        "jammed" -> Icons.Rounded.Block
-        "silence" -> Icons.Rounded.VolumeOff
-        "overdrive", "ring_alignment" -> Icons.Rounded.KeyboardDoubleArrowUp
-        "charged" -> Icons.Rounded.Warning
-        else -> Icons.Rounded.Warning
-    }
-}
+fun iconForStatus(statusId: String): ImageVector =
+    com.example.starborn.shared.combat.combatStatusIcon(statusId)
 
-fun iconForStat(stat: String): ImageVector = when (stat.lowercase(Locale.ROOT)) {
-    "strength", "str", "atk" -> Icons.Rounded.FlashOn
-    "defense", "def", "vitality", "vit" -> Icons.Rounded.Shield
-    "speed", "spd", "agility", "agi" -> Icons.Rounded.Speed
-    "focus", "foc", "int", "psi" -> Icons.Rounded.Bolt
-    "accuracy", "acc" -> Icons.Rounded.GpsFixed
-    "evasion", "eva" -> Icons.Rounded.DirectionsRun
-    "crit", "crit_rate", "crit_chance" -> Icons.Rounded.Star
-    "resist", "status_resist", "stability" -> Icons.Rounded.Security
-    "hp", "max_hp" -> Icons.Rounded.Favorite
-    "luck", "lck" -> Icons.Rounded.AutoAwesome
-    else -> Icons.Rounded.Tune
-}
+fun iconForStat(stat: String): ImageVector =
+    com.example.starborn.shared.combat.combatStatIcon(stat)
 
-fun colorForStatus(statusId: String): Color {
-    CombatConditionArt.forStatus(statusId)?.let { return it.accent }
-    frequencyShiftColor(statusId)?.let { return it }
-    return when (statusId.lowercase(Locale.getDefault())) {
-        "burn", "meltdown" -> Color(0xFFFF5722)
-        "shock", "static" -> Color(0xFFFFC107)
-        "overdrive", "ring_alignment" -> Color(0xFFFFCE78)
-        "charged" -> Color(0xFFFFB74D)
-        "freeze", "frozen" -> Color(0xFF03A9F4)
-        "acid", "poison", "erosion", "corrode", "corrosion" -> Color(0xFFC4DD69)
-        "bleed", "bleeding" -> Color(0xFFEF6D89)
-        "stun", "stagger" -> Color(0xFF9C27B0)
-        "blind", "dazzled" -> Color(0xFF607D8B)
-        "shield", "guard", "invulnerable" -> Color(0xFF4CAF50)
-        "weak" -> Color(0xFF795548)
-        CrewBuildPrototype.OPENING_STATUS -> CrewOpeningRose
-        else -> Color(0xFF9E9E9E)
-    }
-}
+fun colorForStatus(statusId: String): Color =
+    com.example.starborn.shared.combat.combatStatusColor(statusId)
 
 @Composable
 fun ShieldFieldOverlay(
@@ -560,40 +477,10 @@ internal fun StatusDetailIcon(effect: StatusChip, tint: Color, sizeDp: androidx.
     }
 }
 
-private fun frequencyShiftColor(statusId: String): Color? = when (statusId.lowercase(Locale.ROOT)) {
-    "ring_frequency_shock" -> Color(0xFFFFB766)
-    "ring_frequency_burn" -> Color(0xFF82C4FF)
-    else -> null
-}
+private fun frequencyShiftColor(statusId: String): Color? =
+    com.example.starborn.shared.combat.frequencyShiftColor(statusId)
 
 @Composable
 internal fun FrequencyWaveformGlyph(statusId: String, color: Color, modifier: Modifier = Modifier) {
-    val isAmber = statusId.equals("ring_frequency_shock", ignoreCase = true)
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        val midY = h * .5f
-        val amp = h * .34f
-        val path = Path().apply {
-            if (isAmber) {
-                // Sharp angular high-frequency waveform for Amber (Weak to Burn / Resist Shock).
-                moveTo(w * .05f, midY)
-                lineTo(w * .24f, midY - amp)
-                lineTo(w * .43f, midY + amp)
-                lineTo(w * .62f, midY - amp)
-                lineTo(w * .81f, midY + amp)
-                lineTo(w * .95f, midY)
-            } else {
-                // Smooth rounded sine-like waveform for Blue (Weak to Shock / Resist Burn).
-                moveTo(w * .05f, midY)
-                cubicTo(w * .22f, midY - amp * 1.45f, w * .38f, midY - amp * 1.45f, w * .50f, midY)
-                cubicTo(w * .62f, midY + amp * 1.45f, w * .78f, midY + amp * 1.45f, w * .95f, midY)
-            }
-        }
-        drawPath(
-            path,
-            color,
-            style = Stroke(width = (size.minDimension * .18f).coerceAtLeast(1.5f), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        )
-    }
+    com.example.starborn.shared.combat.FrequencyWaveformGlyph(statusId, color, modifier)
 }

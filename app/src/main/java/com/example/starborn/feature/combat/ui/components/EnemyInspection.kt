@@ -38,7 +38,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.starborn.R
 import com.example.starborn.data.local.Theme
+import com.example.starborn.domain.combat.AffinityTier
 import com.example.starborn.domain.combat.CombatantState
+import com.example.starborn.shared.combat.ElementGlyph
+import com.example.starborn.shared.combat.combatAffinityColor
+import com.example.starborn.shared.combat.combatElementColor
 import com.example.starborn.domain.model.Enemy
 import com.example.starborn.feature.combat.presentation.KnownAffinityUi
 import com.example.starborn.feature.combat.ui.CombatNameFont
@@ -399,25 +403,69 @@ fun EnemyInspectionSheet(
                                     color = Color(0xFFB8C9D4)
                                 )
                             } else {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    affinities.forEach { affinity ->
-                                        val tint = weaknessTintColor(affinity.element)
-                                        Surface(
-                                            color = tint.copy(alpha = 0.16f),
-                                            shape = RoundedCornerShape(8.dp),
-                                            border = BorderStroke(1.dp, tint.copy(alpha = 0.55f))
+                                val groups = listOf(
+                                    Triple("Weaknesses (2×)", AffinityTier.WEAKNESS, affinities.filter { it.tier == AffinityTier.WEAKNESS }),
+                                    Triple("Vantage (1.5×)", AffinityTier.VANTAGE, affinities.filter { it.tier == AffinityTier.VANTAGE }),
+                                    Triple("Resists (0.5×)", AffinityTier.RESIST, affinities.filter { it.tier == AffinityTier.RESIST }),
+                                    Triple("Immunities (0×)", AffinityTier.IMMUNE, affinities.filter { it.tier == AffinityTier.IMMUNE }),
+                                    Triple("Neutral", AffinityTier.NEUTRAL, affinities.filter { it.tier == AffinityTier.NEUTRAL })
+                                ).filter { it.third.isNotEmpty() }
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    groups.forEach { (heading, tier, items) ->
+                                        val tierColor = combatAffinityColor(tier)
+                                        Text(
+                                            text = heading,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                            color = tierColor
+                                        )
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            Text(
-                                                text = affinity.label,
-                                                style = MaterialTheme.typography.labelMedium.copy(
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = tint
-                                                ),
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                            )
+                                            items.forEach { affinity ->
+                                                val elemColor = weaknessTintColor(affinity.element)
+                                                val pillTint = when (tier) {
+                                                    AffinityTier.WEAKNESS, AffinityTier.VANTAGE -> elemColor
+                                                    AffinityTier.RESIST -> Color(0xFFCFD8DC)
+                                                    AffinityTier.IMMUNE -> Color(0xFFFFCDD2)
+                                                    AffinityTier.NEUTRAL -> Color(0xFFD6E0E7)
+                                                }
+                                                val borderTint = when (tier) {
+                                                    AffinityTier.WEAKNESS -> elemColor.copy(alpha = 0.65f)
+                                                    AffinityTier.VANTAGE -> tierColor.copy(alpha = 0.60f)
+                                                    AffinityTier.RESIST -> tierColor.copy(alpha = 0.42f)
+                                                    AffinityTier.IMMUNE -> tierColor.copy(alpha = 0.55f)
+                                                    AffinityTier.NEUTRAL -> tierColor.copy(alpha = 0.35f)
+                                                }
+                                                val bgTint = when (tier) {
+                                                    AffinityTier.WEAKNESS, AffinityTier.VANTAGE -> elemColor.copy(alpha = 0.16f)
+                                                    else -> tierColor.copy(alpha = 0.13f)
+                                                }
+                                                Surface(
+                                                    color = bgTint,
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    border = BorderStroke(1.dp, borderTint)
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                                    ) {
+                                                        ElementGlyph(
+                                                            element = affinity.element,
+                                                            tint = if (tier == AffinityTier.RESIST) elemColor.copy(alpha = 0.72f) else elemColor,
+                                                            modifier = Modifier.size(12.dp)
+                                                        )
+                                                        Text(
+                                                            text = affinity.label,
+                                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = pillTint
+                                                            )
+                                                        )
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -554,12 +602,5 @@ fun EnemyInspectionSheet(
 }
 
 internal fun weaknessTintColor(element: String): Color =
-    when (element.trim().lowercase(Locale.getDefault())) {
-        "burn", "fire" -> Color(0xFFFF8A65)
-        "shock", "lightning" -> Color(0xFF7BE4FF)
-        "freeze", "ice", "cryo" -> Color(0xFF80DEEA)
-        "acid", "poison", "corrosion" -> Color(0xFFAED581)
-        "source", "harmonic", "void" -> Color(0xFFCE93D8)
-        else -> Color(0xFFFFD54F)
-    }
+    combatElementColor(element)
 

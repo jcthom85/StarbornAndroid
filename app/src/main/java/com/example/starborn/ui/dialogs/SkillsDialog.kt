@@ -80,7 +80,9 @@ import com.example.starborn.feature.combat.presentation.isPureSupportSkill
 import com.example.starborn.feature.combat.presentation.weaknessLabel
 import com.example.starborn.feature.combat.ui.CombatNameFont
 import com.example.starborn.feature.combat.ui.components.CommandPaletteMarkers
+import com.example.starborn.feature.combat.ui.components.colorForStatus
 import com.example.starborn.feature.combat.ui.components.weaknessTintColor
+import com.example.starborn.shared.combat.ElementGlyph
 import com.example.starborn.feature.combat.ui.titleCaseName
 import com.example.starborn.feature.combat.viewmodel.CombatViewModel
 import com.example.starborn.feature.combat.viewmodel.TargetRequirement
@@ -282,7 +284,8 @@ fun SkillsDialog(
                     infusedElement?.let { elem ->
                         AbilitySpecChip(
                             text = weaknessLabel(elem),
-                            tint = weaknessTintColor(elem)
+                            tint = weaknessTintColor(elem),
+                            elementGlyph = elem
                         )
                     }
                     infusedStatus?.let { status ->
@@ -751,12 +754,20 @@ private fun CompactAbilityRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(if (canUse) visuals.tint else visuals.tint.copy(alpha = 0.42f))
-                    )
+                    if (visuals.elementKey != null) {
+                        ElementGlyph(
+                            element = visuals.elementKey,
+                            tint = if (canUse) visuals.tint else visuals.tint.copy(alpha = 0.42f),
+                            modifier = Modifier.size(12.dp)
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(if (canUse) visuals.tint else visuals.tint.copy(alpha = 0.42f))
+                        )
+                    }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = skill.name,
@@ -805,12 +816,20 @@ private fun CompactAbilityRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(if (canUse) visuals.tint else visuals.tint.copy(alpha = 0.42f))
-                    )
+                    if (visuals.elementKey != null) {
+                        ElementGlyph(
+                            element = visuals.elementKey,
+                            tint = if (canUse) visuals.tint else visuals.tint.copy(alpha = 0.42f),
+                            modifier = Modifier.size(12.dp)
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(if (canUse) visuals.tint else visuals.tint.copy(alpha = 0.42f))
+                        )
+                    }
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(1.dp)
@@ -956,14 +975,22 @@ internal fun AbilityRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (canUse) visuals.tint else visuals.tint.copy(alpha = 0.42f)
-                        )
-                )
+                if (visuals.elementKey != null) {
+                    ElementGlyph(
+                        element = visuals.elementKey,
+                        tint = if (canUse) visuals.tint else visuals.tint.copy(alpha = 0.42f),
+                        modifier = Modifier.size(13.dp)
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (canUse) visuals.tint else visuals.tint.copy(alpha = 0.42f)
+                            )
+                    )
+                }
                 Text(
                     text = skill.name,
                     style = MaterialTheme.typography.titleMedium.copy(
@@ -980,7 +1007,8 @@ internal fun AbilityRow(
                 AbilitySpecChip(
                     text = badgeLabel,
                     tint = visuals.tint,
-                    muted = !canUse
+                    muted = !canUse,
+                    elementGlyph = visuals.elementKey
                 )
             }
 
@@ -991,10 +1019,10 @@ internal fun AbilityRow(
             val statusPreviews = remember(skill, visuals) {
                 skill.statusApplications.orEmpty()
                     .mapNotNull { raw ->
-                        raw.takeIf { it.isNotBlank() }?.let(CombatClarity::statusName)
+                        raw.takeIf { it.isNotBlank() }?.let { it to CombatClarity.statusName(it) }
                     }
-                    .distinct()
-                    .filterNot { it.equals(visuals.primaryLabel, ignoreCase = true) || it.equals("Brittle", true) }
+                    .distinctBy { it.second }
+                    .filterNot { (_, name) -> name.equals(visuals.primaryLabel, ignoreCase = true) || name.equals("Brittle", true) }
                     .take(2)
             }
             val brittleHint = CombatElements.brittleHint(skill, infusedElement, brittleEnemy, cryoBypass)
@@ -1081,7 +1109,7 @@ private fun AbilityDetailsBlock(
     visuals: AbilityCardVisuals,
     powerChip: String?,
     scopeText: String,
-    statusPreviews: List<String>,
+    statusPreviews: List<Pair<String, String>>,
     brittleHint: String?,
     metaParts: List<String>,
     cooldownRemaining: Int,
@@ -1137,10 +1165,10 @@ private fun AbilityDetailsBlock(
                     muted = !canUse
                 )
             }
-            statusPreviews.forEach { statusName ->
+            statusPreviews.forEach { (statusId, statusName) ->
                 AbilitySpecChip(
                     text = statusName,
-                    tint = Color(0xFFB39DDB),
+                    tint = colorForStatus(statusId),
                     muted = !canUse
                 )
             }
@@ -1737,7 +1765,8 @@ private fun AbilityDetailSection(title: String, values: List<String>, tint: Colo
 private fun AbilitySpecChip(
     text: String,
     tint: Color,
-    muted: Boolean = false
+    muted: Boolean = false,
+    elementGlyph: String? = null
 ) {
     val effectiveTint = if (muted) tint.copy(alpha = 0.55f) else tint
     Surface(
@@ -1745,14 +1774,26 @@ private fun AbilitySpecChip(
         color = effectiveTint.copy(alpha = if (muted) 0.08f else 0.14f),
         border = BorderStroke(1.dp, effectiveTint.copy(alpha = if (muted) 0.24f else 0.45f))
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = if (muted) Color.White.copy(alpha = 0.56f) else effectiveTint,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (elementGlyph != null) {
+                ElementGlyph(
+                    element = elementGlyph,
+                    tint = if (muted) effectiveTint.copy(alpha = 0.7f) else effectiveTint,
+                    modifier = Modifier.size(11.dp)
+                )
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = if (muted) Color.White.copy(alpha = 0.56f) else effectiveTint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
@@ -1763,7 +1804,8 @@ private data class AbilityCardVisuals(
     val isSourceArt: Boolean,
     val isAoE: Boolean,
     val breaksGuard: Boolean,
-    val isNonHealSupport: Boolean
+    val isNonHealSupport: Boolean,
+    val elementKey: String? = null
 )
 
 private fun abilityCardVisuals(skill: Skill, weaponElement: String?): AbilityCardVisuals {
@@ -1775,13 +1817,13 @@ private fun abilityCardVisuals(skill: Skill, weaponElement: String?): AbilityCar
     val breaksGuard = "guard_break" in tags
     val elementTag = CombatElements.forSkill(skill, weaponElement)
         .takeIf { CombatElements.skillLabel(skill, weaponElement) != null }
-    val (label, tint) = when {
-        elementTag != null -> weaknessLabel(elementTag) to weaknessTintColor(elementTag)
-        isSourceArt -> "Source" to weaknessTintColor("source")
-        isHeal -> "Heal" to Color(0xFF81C784)
-        "debuff" in tags && skill.basePower <= 0 -> "Debuff" to Color(0xFFFFAB91)
-        isNonHealSupport -> "Support" to Color(0xFF64B5F6)
-        else -> "Physical" to weaknessTintColor("physical")
+    val (label, tint, elementKey) = when {
+        elementTag != null -> Triple(weaknessLabel(elementTag), weaknessTintColor(elementTag), elementTag)
+        isSourceArt -> Triple("Source", weaknessTintColor("source"), "source")
+        isHeal -> Triple("Heal", Color(0xFF7FE8A8), null)
+        "debuff" in tags && skill.basePower <= 0 -> Triple("Debuff", Color(0xFFFFAB91), null)
+        isNonHealSupport -> Triple("Support", Color(0xFF64B5F6), null)
+        else -> Triple("Physical", weaknessTintColor("physical"), CombatElements.PHYSICAL)
     }
     return AbilityCardVisuals(
         primaryLabel = label,
@@ -1790,7 +1832,8 @@ private fun abilityCardVisuals(skill: Skill, weaponElement: String?): AbilityCar
         isSourceArt = isSourceArt,
         isAoE = isAoE,
         breaksGuard = breaksGuard,
-        isNonHealSupport = isNonHealSupport
+        isNonHealSupport = isNonHealSupport,
+        elementKey = elementKey
     )
 }
 

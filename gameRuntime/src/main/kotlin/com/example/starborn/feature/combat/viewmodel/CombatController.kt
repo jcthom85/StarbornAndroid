@@ -28,7 +28,6 @@ import com.example.starborn.domain.combat.CombatSetup
 import com.example.starborn.domain.combat.CombatSide
 import com.example.starborn.domain.combat.CombatState
 import com.example.starborn.domain.combat.ElementalAffinityRules
-import com.example.starborn.domain.combat.ElementalStackRules
 import com.example.starborn.domain.combat.EncounterCoordinator
 import com.example.starborn.domain.combat.Combatant
 import com.example.starborn.domain.combat.CombatantState
@@ -3039,7 +3038,16 @@ class CombatController(
 
     private fun accentForStatus(statusId: String): CombatBannerAccent {
         val element = statusRegistry.definition(statusId)?.tick?.element
-        return accentForElement(element)
+        if (element != null) return accentForElement(element)
+        return when (statusId.trim().lowercase(Locale.getDefault())) {
+            "freeze", "frozen", "ice", "brittle" -> CombatBannerAccent.FREEZE
+            "short", "shock", "shocked", "static", "stun", "stagger", "staggered" -> CombatBannerAccent.SHOCK
+            "burn", "burning", "meltdown" -> CombatBannerAccent.BURN
+            "acid", "erosion", "corrode", "corrosion", "poison" -> CombatBannerAccent.ACID
+            "regen", "regeneration", "heal", "crew_aftercare", "aftercare" -> CombatBannerAccent.HEAL
+            "silence", "silenced", "jammed", "confuse", "confused", "blind", "dazzled", "weak", "discord" -> CombatBannerAccent.SOURCE
+            else -> CombatBannerAccent.DEFAULT
+        }
     }
 
     private fun accentForElement(element: String?): CombatBannerAccent {

@@ -1,5 +1,8 @@
 package com.example.starborn.feature.combat.ui.components
 
+import com.example.starborn.shared.combat.ElementGlyph
+import com.example.starborn.shared.combat.combatAffinityColor
+import com.example.starborn.shared.combat.combatElementColor
 import com.example.starborn.ui.combat.CombatActorCyan
 import com.example.starborn.ui.combat.CombatTargetCorners
 import com.example.starborn.ui.combat.CombatAllyTargetMint
@@ -352,7 +355,8 @@ fun PartyRoster(
                                                 Modifier.align(Alignment.Center).size(portraitSize),
                                                 tag = "opening-ally-${member.id}",
                                                 description = "Can use the opening on ${targets.joinToString()}",
-                                                portrait = true
+                                                portrait = true,
+                                                displace = memberState?.hasTopLeftConditionBadge() == true
                                             )
                                         }
                                         com.example.starborn.ui.combat.AuthoredTargetMarker(combatState, member.id,
@@ -863,7 +867,7 @@ fun EnemyRoster(
                                         coveredStatusIds = coveredStatusIds(enemyState, enemy = true),
                                         modifier = Modifier
                                             .align(Alignment.TopCenter)
-                                            .padding(top = 4.dp)
+                                            .offset(y = (-10).dp)
                                             .zIndex(6f)
                                     )
                                 }
@@ -1516,18 +1520,25 @@ fun EnemyStatusLabel(
             }
             if (isAlive) charges.forEach { EnemyChargeReadout(it, modifier = barModifier, compact = true) }
             if (isAlive) affinities.take(if (compact) 2 else 3).forEach { affinity ->
-                Text(
-                    text = affinity.label,
-                    style = MaterialTheme.typography.labelSmall,
+                Row(
                     modifier = barModifier,
-                    color = when (affinity.tier) {
-                        AffinityTier.WEAKNESS -> Color(0xFFFFD54F)
-                        AffinityTier.VANTAGE -> Color(0xFFA3E1FF)
-                        else -> Color(0xFFD6E0E7)
-                    },
-                    maxLines = if (compact) 2 else 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    ElementGlyph(
+                        element = affinity.element,
+                        tint = combatElementColor(affinity.element),
+                        modifier = Modifier.size(if (compact) 10.dp else 11.dp)
+                    )
+                    Text(
+                        text = affinity.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.weight(1f),
+                        color = combatAffinityColor(affinity.tier),
+                        maxLines = if (compact) 2 else 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

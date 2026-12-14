@@ -23,7 +23,6 @@ import com.example.starborn.domain.combat.CombatSetup
 import com.example.starborn.domain.combat.CombatSide
 import com.example.starborn.domain.combat.CombatState
 import com.example.starborn.domain.combat.ElementalAffinityRules
-import com.example.starborn.domain.combat.ElementalStackRules
 import com.example.starborn.domain.combat.EncounterCoordinator
 import com.example.starborn.domain.combat.Combatant
 import com.example.starborn.domain.combat.CombatantState

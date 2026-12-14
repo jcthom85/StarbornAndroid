@@ -1,13 +1,15 @@
 package com.example.starborn.desktop.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,14 +17,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.starborn.desktop.DesktopAppServices
 import com.example.starborn.domain.combat.ActiveBuff
+import com.example.starborn.domain.combat.CombatClarity
 import com.example.starborn.domain.combat.StatusEffect
+import com.example.starborn.shared.combat.FrequencyWaveformGlyph
+import com.example.starborn.shared.combat.combatStatusColor
+import com.example.starborn.shared.combat.combatStatusIcon
+import com.example.starborn.shared.combat.combatStatusIsDebuff
+import com.example.starborn.shared.combat.combatStatusSummary
+import com.example.starborn.shared.combat.frequencyShiftColor
 
 internal data class StatusEffectInfo(
     val title: String,
@@ -33,105 +41,44 @@ internal data class StatusEffectInfo(
 )
 
 internal fun describeStatus(id: String, services: DesktopAppServices): StatusEffectInfo {
-    val key = id.lowercase()
     val definition = services.statusRegistry.definition(id)
-    val baseName = definition?.displayName ?: definition?.name ?: services.contentName(id)
+    val baseName = CombatClarity.ringStatusLabel(id)
+        ?: definition?.displayName?.takeIf { it.isNotBlank() }
+        ?: definition?.name?.takeIf { it.isNotBlank() }
+        ?: CombatClarity.statusName(id)
 
-    return when {
-        key in setOf("shock", "shocked") -> StatusEffectInfo(
-            title = "SHOCK",
-            summary = "Electrical overload disrupting circuits. Takes 25% increased damage and stability damage from electric attacks.",
-            isDebuff = true,
-            accent = Color(0xFFFFD27F),
-            icon = Icons.Rounded.Bolt
-        )
-        key in setOf("stun", "stunned", "paralyze", "paralyzed") -> StatusEffectInfo(
-            title = "STUNNED",
-            summary = "Action systems locked. Unable to act or fill readiness meter until recovery.",
-            isDebuff = true,
-            accent = Color(0xFFD3A1FF),
-            icon = Icons.Rounded.HourglassTop
-        )
-        key in setOf("burn", "burning", "fire", "ignited") -> StatusEffectInfo(
-            title = "BURNING",
-            summary = "Thermal scorch inflicting ongoing fire damage at the start of each turn.",
-            isDebuff = true,
-            accent = Color(0xFFFF6D55),
-            icon = Icons.Rounded.LocalFireDepartment
-        )
-        key in setOf("erosion", "acid", "corrosion", "corroded") -> StatusEffectInfo(
-            title = "CORROSION",
-            summary = "Acid damage over time. Corrosive Rounds deals 8 damage per turn for 3 turns; Erosion scales with maximum HP.",
-            isDebuff = true,
-            accent = Color(0xFF6AE6A0),
-            icon = Icons.Rounded.Science
-        )
-        key in setOf("regen", "regeneration", "recharge") -> StatusEffectInfo(
-            title = "REGENERATION",
-            summary = "Auxiliary medical nanites or life support active. Restores HP at the start of each turn.",
-            isDebuff = false,
-            accent = Color(0xFF75E8B0),
-            icon = Icons.Rounded.Healing
-        )
-        key in setOf("guard", "shield", "shielded", "barrier", "invulnerable") -> StatusEffectInfo(
-            title = "BARRIER",
-            summary = "Active defense field absorbing incoming kinetic and energy damage.",
-            isDebuff = false,
-            accent = Color(0xFF63E6FF),
-            icon = Icons.Rounded.Shield
-        )
-        key in setOf("target_lock", "locked_on") -> StatusEffectInfo(
-            title = "TARGET LOCK",
-            summary = "Tactical sensors locked onto vulnerabilities. Direct attacks and offensive skills against this target are guaranteed critical hits.",
-            isDebuff = true,
-            accent = Color(0xFFFF5252),
-            icon = Icons.Rounded.GpsFixed
-        )
-        key in setOf("jammed", "jamming") -> StatusEffectInfo(
-            title = "JAMMED",
-            summary = "Communications and fire control scrambled. Special abilities and skills cannot be used.",
-            isDebuff = true,
-            accent = Color(0xFFFFB74D),
-            icon = Icons.Rounded.PortableWifiOff
-        )
-        key in setOf("radiators_exposed") -> StatusEffectInfo(
-            title = "RADIATORS EXPOSED",
-            summary = "Cooling manifolds breached. Vulnerable to amplified damage from all elements.",
-            isDebuff = true,
-            accent = Color(0xFFFF8A65),
-            icon = Icons.Rounded.Warning
-        )
-        key in setOf("stability_broken", "broken") -> StatusEffectInfo(
-            title = "GUARD BROKEN",
-            summary = "Stability depleted. Takes 25% bonus damage from direct hits and cooldowns are extended.",
-            isDebuff = true,
-            accent = Color(0xFFFFC107),
-            icon = Icons.Rounded.HeartBroken
-        )
-        else -> {
-            val isDebuff = definition?.skipReason != null ||
-                (definition?.incomingMultiplier ?: 1.0) > 1.0 ||
-                definition?.blockSkills == true ||
-                (definition?.tick?.mode in setOf("burn", "damage", "erosion", "bleed"))
-
-            val summaryText = buildString {
-                definition?.skipReason?.let { append("Action skipped: $it. ") }
-                definition?.incomingMultiplier?.let { if (it > 1.0) append("+${((it - 1.0) * 100).toInt()}% incoming damage. ") else if (it < 1.0) append("-${((1.0 - it) * 100).toInt()}% incoming damage. ") }
-                definition?.outgoingMultiplier?.let { if (it > 1.0) append("+${((it - 1.0) * 100).toInt()}% outgoing damage. ") else if (it < 1.0) append("-${((1.0 - it) * 100).toInt()}% outgoing damage. ") }
-                if (definition?.blockSkills == true) append("Abilities blocked. ")
-                definition?.tick?.let { append("Inflicts ${it.mode} damage per turn. ") }
-                if (isEmpty()) append("Active combat status modifying battle efficiency.")
-            }
-
-            StatusEffectInfo(
-                title = baseName.uppercase(),
-                summary = summaryText,
-                isDebuff = isDebuff,
-                accent = if (isDebuff) Color(0xFFD3A1FF) else Color(0xFF80E7A0),
-                icon = if (isDebuff) Icons.Rounded.Warning else Icons.Rounded.AutoAwesome
-            )
+    val canonicalSummary = combatStatusSummary(id)
+    val summaryText = canonicalSummary ?: buildString {
+        definition?.skipReason?.let { append("Action skipped: $it. ") }
+        definition?.incomingMultiplier?.let {
+            if (it > 1.0) append("+${((it - 1.0) * 100).toInt()}% incoming damage. ")
+            else if (it < 1.0) append("-${((1.0 - it) * 100).toInt()}% incoming damage. ")
         }
+        definition?.outgoingMultiplier?.let {
+            if (it > 1.0) append("+${((it - 1.0) * 100).toInt()}% outgoing damage. ")
+            else if (it < 1.0) append("-${((1.0 - it) * 100).toInt()}% outgoing damage. ")
+        }
+        if (definition?.blockSkills == true) append("Abilities blocked. ")
+        definition?.tick?.let { append("Inflicts ${it.mode} effect per turn. ") }
+        if (isEmpty()) append("Active combat status modifying battle efficiency.")
+    }.trim()
+
+    val isDebuff = if (canonicalSummary != null) {
+        combatStatusIsDebuff(id)
+    } else {
+        definition?.skipReason != null ||
+            (definition?.incomingMultiplier ?: 1.0) > 1.0 ||
+            definition?.blockSkills == true ||
+            (definition?.tick?.mode in setOf("burn", "damage", "erosion", "bleed"))
     }
+
+    return StatusEffectInfo(
+        title = baseName,
+        summary = summaryText,
+        isDebuff = isDebuff,
+        accent = combatStatusColor(id),
+        icon = combatStatusIcon(id)
+    )
 }
 
 internal data class BuffInfo(
@@ -150,7 +97,7 @@ internal fun describeBuff(buff: ActiveBuff, services: DesktopAppServices): BuffI
         title = "$statName $formattedValue",
         summary = "Combat $statName is $sign by $formattedValue for the duration of this effect.",
         isDebuff = !isPositive,
-        accent = if (isPositive) Color(0xFF80E7A0) else Color(0xFFFF8A80)
+        accent = if (isPositive) Color(0xFF7FE8A8) else Color(0xFFFF8A80)
     )
 }
 
@@ -162,10 +109,13 @@ internal fun DesktopCombatStatusChip(
     modifier: Modifier = Modifier
 ) {
     val info = describeStatus(status.id, services)
-    val tooltipText = "${info.title} [${if (info.isDebuff) "DEBUFF" else "BUFF"}]\n" +
-        "Duration: ${status.remainingTurns} ${if (status.remainingTurns == 1) "turn" else "turns"}" +
+    val tooltipText = "${info.title.uppercase()} [${if (info.isDebuff) "DEBUFF" else "BUFF"}]\n" +
+        "Duration: ${CombatClarity.turns(status.remainingTurns)}" +
         (if (status.stacks > 1) " • ${status.stacks} stacks" else "") + "\n\n" +
         info.summary
+
+    val freqColor = frequencyShiftColor(status.id)
+    val stackSuffix = if (status.stacks > 1) " ×${status.stacks}" else ""
 
     DesktopTooltip(text = tooltipText, accent = info.accent) {
         Surface(
@@ -179,14 +129,22 @@ internal fun DesktopCombatStatusChip(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Icon(
-                    imageVector = info.icon,
-                    contentDescription = null,
-                    tint = info.accent,
-                    modifier = Modifier.size(11.dp)
-                )
+                if (freqColor != null) {
+                    FrequencyWaveformGlyph(
+                        statusId = status.id,
+                        color = freqColor,
+                        modifier = Modifier.size(width = 12.dp, height = 10.dp)
+                    )
+                } else {
+                    Icon(
+                        imageVector = info.icon,
+                        contentDescription = null,
+                        tint = info.accent,
+                        modifier = Modifier.size(11.dp)
+                    )
+                }
                 Text(
-                    text = "${info.title.lowercase().replaceFirstChar { it.uppercase() }} ${status.remainingTurns}t",
+                    text = "${info.title}$stackSuffix ${status.remainingTurns}t",
                     color = Color.White,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -207,7 +165,7 @@ internal fun DesktopCombatBuffChip(
     modifier: Modifier = Modifier
 ) {
     val info = describeBuff(buff, services)
-    val tooltipText = com.example.starborn.domain.combat.CombatClarity.buffLabel(buff)
+    val tooltipText = CombatClarity.buffLabel(buff)
 
     DesktopTooltip(text = tooltipText, accent = info.accent) {
         Surface(
@@ -228,7 +186,7 @@ internal fun DesktopCombatBuffChip(
                     modifier = Modifier.size(11.dp)
                 )
                 Text(
-                    text = com.example.starborn.domain.combat.CombatClarity.compactBuffAmount(buff),
+                    text = CombatClarity.compactBuffAmount(buff),
                     modifier = Modifier.weight(1f, fill = false),
                     color = Color.White,
                     fontSize = 9.sp,
@@ -237,8 +195,13 @@ internal fun DesktopCombatBuffChip(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text("${buff.remainingTurns.coerceAtLeast(0)}t", color = Color.White, fontSize = 9.sp,
-                    fontWeight = FontWeight.SemiBold, fontFamily = LocalStarbornFonts.current.orbitron)
+                Text(
+                    "${buff.remainingTurns.coerceAtLeast(0)}t",
+                    color = Color.White,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = LocalStarbornFonts.current.orbitron
+                )
             }
         }
     }

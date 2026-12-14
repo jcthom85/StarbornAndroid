@@ -179,7 +179,6 @@ import com.example.starborn.domain.combat.CombatOutcome
 import com.example.starborn.domain.combat.CombatState
 import com.example.starborn.domain.combat.ActiveBuff
 import com.example.starborn.domain.combat.StatusEffect
-import com.example.starborn.domain.combat.ElementalStackRules
 import com.example.starborn.domain.leveling.LevelUpSummary
 import com.example.starborn.domain.model.Enemy
 import com.example.starborn.domain.model.Player
@@ -2140,14 +2139,14 @@ private fun bannerIcon(icon: CombatBannerIcon?): ImageVector? =
 private fun bannerAccentColor(accent: CombatBannerAccent, theme: Theme?): Color =
     when (accent) {
         CombatBannerAccent.DEFAULT -> themeColor(theme?.accent, Color(0xFF2D9CFF))
-        CombatBannerAccent.MISS -> Color(0xFFB0BEC5)
-        CombatBannerAccent.HEAL -> Color(0xFF81C784)
-        CombatBannerAccent.BURN -> Color(0xFFFF7043)
-        CombatBannerAccent.FREEZE -> Color(0xFF90CAF9)
-        CombatBannerAccent.SHOCK -> Color(0xFF42A5F5)
-        CombatBannerAccent.ACID -> Color(0xFF81C784)
-        CombatBannerAccent.SOURCE -> Color(0xFFBA68C8)
-        CombatBannerAccent.PHYSICAL -> Color(0xFFFFB74D)
+        CombatBannerAccent.MISS -> com.example.starborn.shared.combat.CombatElementPalette.MISS
+        CombatBannerAccent.HEAL -> com.example.starborn.shared.combat.CombatElementPalette.HEAL
+        CombatBannerAccent.BURN -> com.example.starborn.shared.combat.CombatElementPalette.BURN
+        CombatBannerAccent.FREEZE -> com.example.starborn.shared.combat.CombatElementPalette.FREEZE
+        CombatBannerAccent.SHOCK -> com.example.starborn.shared.combat.CombatElementPalette.SHOCK
+        CombatBannerAccent.ACID -> com.example.starborn.shared.combat.CombatElementPalette.ACID
+        CombatBannerAccent.SOURCE -> com.example.starborn.shared.combat.CombatElementPalette.SOURCE
+        CombatBannerAccent.PHYSICAL -> com.example.starborn.shared.combat.CombatElementPalette.PHYSICAL
         CombatBannerAccent.NOVA -> Color(0xFF7BE4FF)
         CombatBannerAccent.ZEKE -> Color(0xFFFFB74D)
         CombatBannerAccent.ORION -> Color(0xFFB388FF)

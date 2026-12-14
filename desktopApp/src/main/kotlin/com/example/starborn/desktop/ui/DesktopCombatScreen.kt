@@ -195,6 +195,8 @@ private fun DesktopCombatContent(
         critical: Boolean = false,
         isWeakness: Boolean = false,
         isVantage: Boolean = false,
+        isResisted: Boolean = false,
+        isImmune: Boolean = false,
         isBrokenBonus: Boolean = false,
         isGuardBreak: Boolean = false,
         element: String? = null,
@@ -214,6 +216,8 @@ private fun DesktopCombatContent(
             critical = critical,
             isWeakness = isWeakness,
             isVantage = isVantage,
+            isResisted = isResisted,
+            isImmune = isImmune,
             isBrokenBonus = isBrokenBonus,
             isGuardBreak = isGuardBreak,
             element = element,
@@ -251,10 +255,12 @@ private fun DesktopCombatContent(
                             probedElementsByEnemyType[enemyType] = probedElementsByEnemyType[enemyType].orEmpty() + normalizedEl
                         }
                     }
-                    val isVantageHit = !effect.isWeakness && hitElement != null && targetProfile != null &&
-                        ElementalAffinityRules.tierForValue(resistanceValueForElement(targetProfile, hitElement)) == AffinityTier.VANTAGE
+                    val isVantageHit = effect.isVantage || (!effect.isWeakness && hitElement != null && targetProfile != null &&
+                        ElementalAffinityRules.tierForValue(resistanceValueForElement(targetProfile, hitElement)) == AffinityTier.VANTAGE)
                     val tags = listOfNotNull(
-                        "CRITICAL".takeIf { effect.critical },
+                        "IMMUNE".takeIf { effect.isImmune },
+                        "RESISTED".takeIf { effect.isResisted && !effect.isImmune },
+                        "CRITICAL".takeIf { effect.critical && !effect.isImmune },
                         "WEAKNESS".takeIf { effect.isWeakness },
                         "VANTAGE".takeIf { isVantageHit },
                         "BROKEN BONUS".takeIf { effect.isBrokenBonus },
@@ -292,6 +298,8 @@ private fun DesktopCombatContent(
                         critical = effect.critical,
                         isWeakness = effect.isWeakness,
                         isVantage = isVantageHit,
+                        isResisted = effect.isResisted,
+                        isImmune = effect.isImmune,
                         isBrokenBonus = effect.isBrokenBonus,
                         isGuardBreak = effect.isGuardBreak,
                         element = effect.element,
@@ -315,7 +323,14 @@ private fun DesktopCombatContent(
                 }
                 is CombatFxEvent.StatusApplied -> {
                     val label = effect.displayLabel ?: services.contentName(effect.statusId)
-                    showCue(effect.targetId, label, Color(0xFFD3A1FF), AttackLungeStyle.CAST, kind = DesktopCueKind.STATUS, statusId = effect.statusId)
+                    showCue(
+                        target = effect.targetId,
+                        label = label,
+                        color = com.example.starborn.shared.combat.combatStatusColor(effect.statusId),
+                        style = AttackLungeStyle.CAST,
+                        kind = DesktopCueKind.STATUS,
+                        statusId = effect.statusId
+                    )
                     record("${name(effect.targetId)}: $label")
                 }
                 is CombatFxEvent.SupportCue -> {
@@ -572,7 +587,7 @@ private fun DesktopCombatContent(
     }.focusable()) {
         val selectedTarget = if (targetAction != null) targetCandidates.getOrNull(keyboardTarget)?.combatant?.id else null
         val validIds = if (targetAction != null) targetCandidates.map { it.combatant.id }.toSet() else emptySet()
-        val inspectedEnemyId = selectedTarget ?: hoveredEnemyId ?: focusedEnemies.firstOrNull()
+        val inspectedEnemyId = selectedTarget ?: hoveredEnemyId ?: focusedEnemies.firstOrNull() ?: enemies.firstOrNull { it.isAlive }?.combatant?.id
         val context: @Composable () -> Unit = {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -712,69 +727,97 @@ private fun DesktopCombatContent(
                                     Text("Not discovered", color = Color(0xFF91A8B3), fontSize = 12.sp)
                                 } else {
                                     if (weakElements.isNotEmpty()) {
-                                        Text("Weaknesses (2× Stability · -1 CD)", color = Color(0xFF63E6FF), fontSize = 10.sp)
+                                        Text("Weaknesses (2× Stability · -1 CD)", color = com.example.starborn.shared.combat.CombatElementPalette.AFFINITY_WEAKNESS, fontSize = 10.sp)
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             weakElements.forEach { element ->
-                                                Surface(shape = RoundedCornerShape(4.dp), color = combatElementColor(element).copy(alpha = .16f)) {
-                                                    Text(com.example.starborn.feature.combat.presentation.weaknessLabel(element),
-                                                        Modifier.padding(horizontal = 6.dp, vertical = 3.dp), color = combatElementColor(element), fontSize = 12.sp)
+                                                val elemColor = combatElementColor(element)
+                                                Surface(shape = RoundedCornerShape(4.dp), color = elemColor.copy(alpha = .16f), border = BorderStroke(1.dp, elemColor.copy(alpha = 0.55f))) {
+                                                    Row(
+                                                        Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                    ) {
+                                                        com.example.starborn.shared.combat.ElementGlyph(element, Modifier.size(11.dp), elemColor)
+                                                        Text(com.example.starborn.feature.combat.presentation.weaknessLabel(element), color = elemColor, fontSize = 12.sp)
+                                                    }
                                                 }
                                             }
                                         }
                                     }
                                     if (vantageElements.isNotEmpty()) {
-                                        Text("Vantage (1.5× Stability · -1 CD)", color = Color(0xFFFFC857), fontSize = 10.sp)
+                                        Text("Vantage (1.5× Stability · -1 CD)", color = com.example.starborn.shared.combat.CombatElementPalette.AFFINITY_VANTAGE, fontSize = 10.sp)
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             vantageElements.forEach { element ->
+                                                val elemColor = combatElementColor(element)
                                                 Surface(
                                                     shape = RoundedCornerShape(4.dp),
-                                                    color = combatElementColor(element).copy(alpha = .16f),
-                                                    border = BorderStroke(1.dp, Color(0xFFFFC857).copy(alpha = 0.55f))
+                                                    color = elemColor.copy(alpha = .16f),
+                                                    border = BorderStroke(1.dp, com.example.starborn.shared.combat.CombatElementPalette.AFFINITY_VANTAGE.copy(alpha = 0.55f))
                                                 ) {
-                                                    Text(
-                                                        com.example.starborn.feature.combat.presentation.weaknessLabel(element),
+                                                    Row(
                                                         Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                                                        color = combatElementColor(element),
-                                                        fontSize = 12.sp
-                                                    )
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                    ) {
+                                                        com.example.starborn.shared.combat.ElementGlyph(element, Modifier.size(11.dp), elemColor)
+                                                        Text(
+                                                            com.example.starborn.feature.combat.presentation.weaknessLabel(element),
+                                                            color = elemColor,
+                                                            fontSize = 12.sp
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
                                     }
                                     if (resistElements.isNotEmpty()) {
-                                        Text("Resists (Reduced Damage)", color = Color(0xFF90A4AE), fontSize = 10.sp)
+                                        Text("Resists (Reduced Damage)", color = com.example.starborn.shared.combat.CombatElementPalette.AFFINITY_RESIST, fontSize = 10.sp)
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             resistElements.forEach { element ->
+                                                val elemColor = combatElementColor(element)
                                                 Surface(
                                                     shape = RoundedCornerShape(4.dp),
                                                     color = Color(0xFF90A4AE).copy(alpha = 0.14f),
                                                     border = BorderStroke(1.dp, Color(0xFF90A4AE).copy(alpha = 0.4f))
                                                 ) {
-                                                    Text(
-                                                        com.example.starborn.feature.combat.presentation.weaknessLabel(element),
+                                                    Row(
                                                         Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                                                        color = Color(0xFFCFD8DC),
-                                                        fontSize = 12.sp
-                                                    )
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                    ) {
+                                                        com.example.starborn.shared.combat.ElementGlyph(element, Modifier.size(11.dp), elemColor.copy(alpha = 0.72f))
+                                                        Text(
+                                                            com.example.starborn.feature.combat.presentation.weaknessLabel(element),
+                                                            color = Color(0xFFCFD8DC),
+                                                            fontSize = 12.sp
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
                                     }
                                     if (immuneElements.isNotEmpty()) {
-                                        Text("Immunities (No Effect)", color = Color(0xFFEF9A9A), fontSize = 10.sp)
+                                        Text("Immunities (No Effect)", color = com.example.starborn.shared.combat.CombatElementPalette.AFFINITY_IMMUNE, fontSize = 10.sp)
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             immuneElements.forEach { element ->
+                                                val elemColor = combatElementColor(element)
                                                 Surface(
                                                     shape = RoundedCornerShape(4.dp),
                                                     color = Color(0xFFEF9A9A).copy(alpha = 0.14f),
                                                     border = BorderStroke(1.dp, Color(0xFFEF9A9A).copy(alpha = 0.45f))
                                                 ) {
-                                                    Text(
-                                                        com.example.starborn.feature.combat.presentation.weaknessLabel(element),
+                                                    Row(
                                                         Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                                                        color = Color(0xFFFFCDD2),
-                                                        fontSize = 12.sp
-                                                    )
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                    ) {
+                                                        com.example.starborn.shared.combat.ElementGlyph(element, Modifier.size(11.dp), elemColor)
+                                                        Text(
+                                                            com.example.starborn.feature.combat.presentation.weaknessLabel(element),
+                                                            color = Color(0xFFFFCDD2),
+                                                            fontSize = 12.sp
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -842,8 +885,12 @@ private fun DesktopCombatContent(
                         Text("HP ${member.hp}/${member.combatant.stats.maxHp} / Momentum ${member.momentum}", style = MaterialTheme.typography.bodySmall)
                         LinearProgressIndicator(progress = { (meters[member.combatant.id] ?: 0f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
                         member.weaponCharge?.let { Text("Charging: ${it.remainingTurns} turns", color = Color(0xFFFFDE70), style = MaterialTheme.typography.bodySmall) }
-                        member.buffs.forEach { Text(com.example.starborn.domain.combat.CombatClarity.compactBuffLabel(it), style = MaterialTheme.typography.bodySmall) }
-                        member.statusEffects.forEach { Text("${services.contentName(it.id)} (${it.remainingTurns} turns)", style = MaterialTheme.typography.bodySmall) }
+                        if (member.statusEffects.isNotEmpty() || member.buffs.isNotEmpty()) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                member.statusEffects.forEach { DesktopCombatStatusChip(it, services) }
+                                member.buffs.forEach { DesktopCombatBuffChip(it, services) }
+                            }
+                        }
                     }
                     if (targetAction != null) {
                         Text(instruction ?: "Choose a target", color = Color(0xFF63E6FF))
@@ -905,8 +952,15 @@ private fun DesktopCombatContent(
                                             Text(skill.description, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f))
                                             val (weaponElement, onHit) = runtime.weaponInfusionFor(requireNotNull(actorId))
                                             CombatElements.skillLabel(skill, weaponElement)?.let { label ->
-                                                Text(label, color = combatElementColor(CombatElements.forSkill(skill, weaponElement)),
-                                                    style = MaterialTheme.typography.labelMedium)
+                                                val skillEl = CombatElements.forSkill(skill, weaponElement)
+                                                val skillColor = combatElementColor(skillEl)
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                                ) {
+                                                    com.example.starborn.shared.combat.ElementGlyph(skillEl, Modifier.size(12.dp), skillColor)
+                                                    Text(label, color = skillColor, style = MaterialTheme.typography.labelMedium)
+                                                }
                                                 onHit?.let { Text("Weapon on hit · $it", style = MaterialTheme.typography.labelSmall) }
                                             }
                                             CombatElements.brittleHint(skill, weaponElement, runtime.hasBrittleEnemy(), runtime.hasCryoBypass(requireNotNull(actorId)))?.let {

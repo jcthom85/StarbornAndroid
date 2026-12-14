@@ -595,52 +595,13 @@ internal fun DesktopElementalImpactBurst(
     flashesDisabled: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val anim = remember(token) { Animatable(0f) }
-    LaunchedEffect(token) {
-        anim.snapTo(0f)
-        anim.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = if (critical) 280 else 220, easing = FastOutSlowInEasing)
-        )
-    }
-    val t = anim.value
-    val alpha = (1f - t).coerceIn(0f, 1f) * if (flashesDisabled) 0.35f else 1f
-    val ringScale = if (critical) 1.15f else 1f
-    val baseColor = when (element?.trim()?.lowercase(Locale.ROOT)) {
-        "burn", "fire" -> Color(0xFFFF7043)
-        "freeze", "ice", "cryo", "cold" -> Color(0xFF80DEEA)
-        "shock", "lightning", "electric" -> Color(0xFF80D8FF)
-        "acid", "poison", "corrosive", "erosion" -> Color(0xFFAED581)
-        "source", "harmonic", "psychic", "psionic", "void", "aethel", "resonance" -> Color(0xFFBA68C8)
-        else -> if (critical) Color(0xFFFFF59D) else Color(0xFFFFB74D)
-    }
-    val topColor = lerp(baseColor, Color.White, if (critical) 0.35f else 0.2f)
-    Canvas(modifier = modifier.graphicsLayer { this.alpha = alpha }) {
-        val minSize = size.minDimension
-        if (minSize <= 0f) return@Canvas
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val radius = (minSize * 0.16f) * (1f + 0.55f * t) * ringScale
-        val stroke = (minSize * 0.02f).coerceAtLeast(2f)
-        drawCircle(
-            color = topColor.copy(alpha = 0.75f * alpha),
-            radius = radius,
-            center = center,
-            style = Stroke(width = stroke)
-        )
-        val shardLength = minSize * 0.08f * ringScale
-        val angleOffset = t * 0.9f
-        repeat(4) { index ->
-            val angle = angleOffset + index * (PI.toFloat() / 2f)
-            val dir = Offset(cos(angle), sin(angle))
-            drawLine(
-                color = topColor.copy(alpha = 0.55f * alpha),
-                start = center + dir * radius * 0.55f,
-                end = center + dir * (radius * 0.55f + shardLength),
-                strokeWidth = (stroke * 0.6f).coerceAtLeast(1f),
-                cap = StrokeCap.Round
-            )
-        }
-    }
+    com.example.starborn.shared.combat.ElementalImpactBurst(
+        eventKey = token,
+        element = element,
+        critical = critical,
+        flashesDisabled = flashesDisabled,
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -659,10 +620,7 @@ internal fun DesktopStatusImpactFlash(
     val isBlind = normalized == "blind"
     val statusColor = when {
         isBlind -> Color(0xFFE9F5FF)
-        "burn" in normalized || "scorch" in normalized -> Color(0xFFFF8A65)
-        "freeze" in normalized || "chill" in normalized || "cryo" in normalized -> Color(0xFF80DEEA)
-        "shock" in normalized || "stun" in normalized || "jam" in normalized -> Color(0xFFFFE082)
-        "acid" in normalized || "corro" in normalized || "poison" in normalized -> Color(0xFFAED581)
+        !statusId.isNullOrBlank() -> com.example.starborn.shared.combat.combatStatusColor(statusId)
         else -> Color(0xFFD3A1FF)
     }
     val flashScale = if (flashesDisabled) 0.35f else 1f

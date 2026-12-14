@@ -40,9 +40,18 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import com.example.starborn.desktop.DesktopAppServices
+import com.example.starborn.domain.combat.CombatClarity
 import com.example.starborn.domain.combat.CombatantState
 import com.example.starborn.feature.combat.viewmodel.AttackLungeStyle
 import com.example.starborn.data.local.UserSettings
+import com.example.starborn.shared.combat.CombatConditionArt
+import com.example.starborn.shared.combat.CombatConditionOverlay
+import com.example.starborn.shared.combat.EnemyOpeningCue
+import com.example.starborn.shared.combat.FrequencyWaveformGlyph
+import com.example.starborn.shared.combat.LocalConditionFlashesDisabled
+import com.example.starborn.shared.combat.LocalConditionMotionDisabled
+import com.example.starborn.shared.combat.combatStatusColor
+import com.example.starborn.shared.combat.frequencyShiftColor
 
 /** Sprites occupy the scene; status stays immediately below the corresponding target. */
 @Composable
@@ -149,8 +158,9 @@ private fun DesktopBattleFigure(
     val wave by idle.animateFloat(0f, 6.28318f, infiniteRepeatable(tween(3000, easing = LinearEasing)), label = "breathing")
     val phase = (state.combatant.id.hashCode() % 100) / 100f * 6.28318f
     val breath = sin(wave + phase)
-    val shielded = state.statusEffects.any {
-        it.id.lowercase() in setOf("invulnerable", "shield", "guard", "defend", "foundry_titan_barrier")
+    val legacyShielded = state.statusEffects.any {
+        it.id.lowercase() in setOf("invulnerable", "shield", "guard", "defend", "foundry_titan_barrier") &&
+            CombatConditionArt.forStatus(it.id) == null
     }
     val lifeAlpha by animateFloatAsState(if (state.isAlive) 1f else if (enemySide) 0f else .65f, tween(850), label = "knockout")
     val isBroken = enemySide && state.isAlive && state.breakTurns > 0
@@ -220,17 +230,47 @@ Column(Modifier.heightIn(min = if (enemySide) 56.dp else 68.dp).fillMaxWidth().p
             if (!enemySide) Row(Modifier.fillMaxWidth().height(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 repeat(3) { index -> Box(Modifier.weight(1f).fillMaxHeight().background(if (state.momentum > index) Color(0xFF63E6FF) else Color.White.copy(alpha = .12f))) }
             }
-            val notice = when {
-                state.isAlive && enemySide && state.breakTurns > 0 -> "STABILITY BROKEN"
-                intent != null -> intent
-                enemySide && state.statusEffects.any { com.example.starborn.domain.combat.CombatClarity.ringStatusLabel(it.id) != null } ->
-                    state.statusEffects.firstNotNullOf { com.example.starborn.domain.combat.CombatClarity.ringStatusLabel(it.id) }
-                state.weaponCharge != null -> "Charging ${state.weaponCharge?.remainingTurns}"
-                state.statusEffects.isNotEmpty() || state.buffs.isNotEmpty() ->
-                    "${state.statusEffects.size + state.buffs.size} effects"
+            val ringFreqStatus = if (enemySide) {
+                state.statusEffects.firstOrNull { frequencyShiftColor(it.id) != null }
+            } else null
+            val notice: Pair<String, Color>? = when {
+                state.isAlive && enemySide && state.breakTurns > 0 -> "STABILITY BROKEN" to Color(0xFFFF8A80)
+                intent != null -> intent to Color(0xFFFFBB55)
+                ringFreqStatus != null -> (CombatClarity.ringStatusLabel(ringFreqStatus.id) ?: ringFreqStatus.id) to (frequencyShiftColor(ringFreqStatus.id) ?: Color(0xFFFFBB55))
+                enemySide && state.statusEffects.any { CombatClarity.ringStatusLabel(it.id) != null } -> {
+                    val s = state.statusEffects.first { CombatClarity.ringStatusLabel(it.id) != null }
+                    (CombatClarity.ringStatusLabel(s.id) ?: s.id) to combatStatusColor(s.id)
+                }
+                state.weaponCharge != null -> "Charging ${state.weaponCharge?.remainingTurns}" to Color(0xFFFFE066)
+                state.statusEffects.isNotEmpty() -> {
+                    val primary = state.statusEffects.first()
+                    val extra = state.statusEffects.size + state.buffs.size - 1
+                    val label = "${CombatClarity.statusName(primary.id)} ${primary.remainingTurns}t" + if (extra > 0) " (+$extra)" else ""
+                    label to combatStatusColor(primary.id)
+                }
+                state.buffs.isNotEmpty() -> {
+                    val primary = state.buffs.first()
+                    val extra = state.buffs.size - 1
+                    val label = CombatClarity.compactBuffLabel(primary) + if (extra > 0) " (+$extra)" else ""
+                    label to if (primary.effect.value >= 0) Color(0xFF7FE8A8) else Color(0xFFFF8A80)
+                }
                 else -> null
             }
-            notice?.let { Text(it, color = Color(0xFFFFBB55), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            notice?.let { (text, color) ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (ringFreqStatus != null && intent == null && !(enemySide && state.breakTurns > 0)) {
+                        FrequencyWaveformGlyph(
+                            statusId = ringFreqStatus.id,
+                            color = color,
+                            modifier = Modifier.size(width = 12.dp, height = 10.dp)
+                        )
+                    }
+                    Text(text, color = color, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
             val focusLabel = when {
                 targeting && targetLocked && validTarget -> "SELECTED TARGET"
                 !targeting || activeCrew -> actionState
@@ -300,7 +340,25 @@ Column(Modifier.heightIn(min = if (enemySide) 56.dp else 68.dp).fillMaxWidth().p
                     Modifier.matchParentSize().testTag("combat-broken-field-${state.combatant.id}"), flashesDisabled = settings.disableFlashes)
             }
             if (targetLocked) CombatTargetCorners(Modifier.align(Alignment.BottomCenter).width(visibleWidth).height(visibleHeight))
-            if (shielded && state.isAlive) Canvas(Modifier.align(Alignment.Center).size(figureHeight)) {
+            CompositionLocalProvider(
+                LocalConditionFlashesDisabled provides settings.disableFlashes,
+                LocalConditionMotionDisabled provides settings.disableScreenshake
+            ) {
+                CombatConditionOverlay(
+                    actor = state,
+                    log = authoredState?.log.orEmpty(),
+                    modifier = Modifier.align(Alignment.BottomCenter).width(visibleWidth).height(visibleHeight),
+                    face = !enemySide
+                )
+                if (enemySide) {
+                    EnemyOpeningCue(
+                        enemy = state,
+                        followUpId = null,
+                        modifier = Modifier.align(Alignment.BottomCenter).width(visibleWidth).height(visibleHeight)
+                    )
+                }
+            }
+            if (legacyShielded && state.isAlive) Canvas(Modifier.align(Alignment.Center).size(figureHeight)) {
                 val center = Offset(size.width / 2, size.height / 2)
                 val radius = size.minDimension * .47f
                 val shield = Color(0xFF7FE6FF).copy(alpha = if (settings.disableFlashes) .22f else .3f + .12f * breath)

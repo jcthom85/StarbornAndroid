@@ -43,6 +43,8 @@ internal data class DesktopCombatCue(
     val critical: Boolean = false,
     val isWeakness: Boolean = false,
     val isVantage: Boolean = false,
+    val isResisted: Boolean = false,
+    val isImmune: Boolean = false,
     val isBrokenBonus: Boolean = false,
     val isGuardBreak: Boolean = false,
     val element: String? = null,
@@ -51,14 +53,8 @@ internal data class DesktopCombatCue(
     val heroFxStyle: DesktopAttackFxStyle? = null
 )
 
-internal fun combatElementColor(element: String?): Color = when (element?.lowercase()) {
-    "burn", "fire" -> Color(0xFFFF9B68)
-    "freeze", "ice" -> Color(0xFF8DDFFF)
-    "shock", "electric" -> Color(0xFFFFDE70)
-    "acid" -> Color(0xFFB6ED76)
-    "source" -> Color(0xFFD3A1FF)
-    else -> Color(0xFFFFBB55)
-}
+internal fun combatElementColor(element: String?): Color =
+    com.example.starborn.shared.combat.combatElementColor(element)
 
 /** Pulsing energy shockwave and atmospheric radial glow when an ally is ready to act. */
 @Composable
@@ -179,6 +175,7 @@ internal fun DesktopDamageBubble(
 
     val headline = when {
         isMiss -> "MISS!"
+        cue.isImmune -> "IMMUNE"
         cue.amount != null -> if (isHealing) "+${cue.amount}" else "${cue.amount}"
         else -> cue.label.substringBefore(" /")
     }
@@ -218,23 +215,20 @@ internal fun DesktopDamageBubble(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            val calloutText = when {
-                cue.isGuardBreak -> "GUARD BREAK!"
-                cue.isBrokenBonus -> "BROKEN +25%"
-                cue.isWeakness -> "WEAKNESS!"
-                cue.isVantage -> "VANTAGE!"
-                cue.critical -> "CRITICAL!"
+            val affinityCallout = when {
+                isMiss || cue.isImmune -> null
+                cue.isResisted -> "RESISTED" to com.example.starborn.shared.combat.CombatElementPalette.AFFINITY_RESIST
+                cue.isWeakness -> "WEAKNESS!" to com.example.starborn.shared.combat.CombatElementPalette.AFFINITY_WEAKNESS
+                cue.isVantage -> "VANTAGE!" to com.example.starborn.shared.combat.CombatElementPalette.AFFINITY_VANTAGE
                 else -> null
             }
-            if (calloutText != null) {
-                val calloutColor = when {
-                    cue.isGuardBreak -> Color(0xFF64B5F6)
-                    cue.isBrokenBonus -> Color(0xFFFF8A80)
-                    cue.isWeakness -> Color(0xFFFFD54F)
-                    cue.isVantage -> Color(0xFFFFC857)
-                    cue.critical -> Color(0xFFFF8A65)
-                    else -> Color.White
-                }
+            val impactCallout = when {
+                cue.isGuardBreak -> "GUARD BREAK!" to Color(0xFF64B5F6)
+                cue.isBrokenBonus -> "BROKEN +25%" to Color(0xFFFF8A80)
+                cue.critical && !cue.isImmune && !isMiss -> "CRITICAL!" to Color(0xFFFF8A65)
+                else -> null
+            }
+            for ((calloutText, calloutColor) in listOfNotNull(impactCallout, affinityCallout)) {
                 Surface(
                     shape = RoundedCornerShape(4.dp),
                     color = Color.Black.copy(alpha = 0.80f),

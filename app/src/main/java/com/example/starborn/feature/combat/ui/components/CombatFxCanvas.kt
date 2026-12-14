@@ -800,54 +800,13 @@ fun ImpactBurst(
     fx: DamageFxUi,
     modifier: Modifier = Modifier
 ) {
-    val anim = remember { Animatable(0f) }
-    LaunchedEffect(fx.id) {
-        anim.snapTo(0f)
-        anim.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(
-                durationMillis = if (fx.critical) 280 else 220,
-                easing = FastOutSlowInEasing
-            )
-        )
-    }
-    val t = anim.value
-    val alpha = (1f - t).coerceIn(0f, 1f)
-    val ringScale = if (fx.critical) 1.15f else 1f
-    val (topColor, _) = damageNumberColors(fx.element, fx.critical, isHealing = false)
-    Canvas(modifier = modifier.graphicsLayer { this.alpha = alpha }) {
-        val minSize = size.minDimension
-        if (minSize <= 0f) return@Canvas
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val baseRadius = minSize * 0.16f
-        val radius = baseRadius * (1f + 0.55f * t) * ringScale
-        val stroke = (minSize * 0.02f).coerceAtLeast(2f)
-        drawCircle(
-            color = topColor.copy(alpha = 0.75f * alpha),
-            radius = radius,
-            center = center,
-            style = Stroke(width = stroke)
-        )
-        val shardLength = minSize * 0.08f * ringScale
-        val shardStroke = stroke * 0.6f
-        val angleOffset = t * 0.9f
-        repeat(4) { index ->
-            val angle = angleOffset + index * (PI.toFloat() / 2f)
-            val dir = Offset(
-                cos(angle.toDouble()).toFloat(),
-                sin(angle.toDouble()).toFloat()
-            )
-            val start = center + dir * radius * 0.55f
-            val end = center + dir * (radius * 0.55f + shardLength)
-            drawLine(
-                color = topColor.copy(alpha = 0.55f * alpha),
-                start = start,
-                end = end,
-                strokeWidth = shardStroke,
-                cap = StrokeCap.Round
-            )
-        }
-    }
+    com.example.starborn.shared.combat.ElementalImpactBurst(
+        eventKey = fx.id,
+        element = fx.element,
+        critical = fx.critical,
+        flashesDisabled = LocalCombatFlashesDisabled.current,
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -1007,9 +966,9 @@ fun DamageNumberBubble(
         ) {
             val affinity = when {
                 isMiss || isBlocked || fx.isImmune -> null
-                fx.isResisted -> "RESISTED" to Color(0xFFB9C9DD)
-                fx.isWeakness -> "WEAKNESS" to Color(0xFFFFD54F)
-                fx.isVantage -> "VANTAGE" to Color(0xFFA3E1FF)
+                fx.isResisted -> "RESISTED" to com.example.starborn.shared.combat.CombatElementPalette.AFFINITY_RESIST
+                fx.isWeakness -> "WEAKNESS" to com.example.starborn.shared.combat.CombatElementPalette.AFFINITY_WEAKNESS
+                fx.isVantage -> "VANTAGE" to com.example.starborn.shared.combat.CombatElementPalette.AFFINITY_VANTAGE
                 else -> null
             }
             val impact = when {
@@ -1017,7 +976,7 @@ fun DamageNumberBubble(
                 fx.guardDamagePrevented > 0 -> "GUARDED" to Color(0xFFA3E1FF)
                 fx.isGuardBreak -> "GUARD BREAK!" to Color(0xFF64B5F6)
                 fx.isBrokenBonus -> "BROKEN +25%" to Color(0xFFFF8A80)
-                fx.critical && affinity == null && !fx.isImmune -> "CRITICAL!" to Color(0xFFFF8A65)
+                fx.critical && !fx.isImmune && !isMiss && !isBlocked -> "CRITICAL!" to Color(0xFFFF8A65)
                 else -> null
             }
             for ((calloutText, calloutColor) in listOfNotNull(impact, affinity)) {
@@ -1106,38 +1065,8 @@ fun damageNumberColors(
     element: String?,
     critical: Boolean,
     isHealing: Boolean
-): Pair<Color, Color> {
-    if (isHealing) {
-        val base = Color(0xFF81C784)
-        val highlight = if (critical) 0.45f else 0.3f
-        val shadow = if (critical) 0.18f else 0.12f
-        val top = lerp(base, Color.White, highlight)
-        val bottom = lerp(base, Color.Black, shadow)
-        return top to bottom
-    }
-    val normalized = element?.trim()?.lowercase(Locale.getDefault())
-    val base = when (normalized) {
-        "burn", "fire" -> Color(0xFFFF7043)
-        "freeze", "ice", "cryo", "cold" -> Color(0xFF80DEEA)
-        "shock", "lightning" -> Color(0xFF80D8FF)
-        "acid", "poison", "corrosive" -> Color(0xFFAED581)
-        "source", "harmonic", "psychic", "psionic", "void", "aethel", "resonance" -> Color(0xFFBA68C8)
-        "physical", "kinetic" -> null
-        "miss" -> Color(0xFFB0BEC5)
-        "blocked" -> Color(0xFF90CAF9)
-        else -> null
-    }
-    if (base == null) {
-        val top = if (critical) Color(0xFFFFF59D) else Color(0xFFFFB74D)
-        val bottom = if (critical) Color(0xFFFFD740) else Color(0xFFFF7043)
-        return top to bottom
-    }
-    val highlight = if (critical) 0.35f else 0.2f
-    val shadow = if (critical) 0.22f else 0.12f
-    val top = lerp(base, Color.White, highlight)
-    val bottom = lerp(base, Color.Black, shadow)
-    return top to bottom
-}
+): Pair<Color, Color> =
+    com.example.starborn.shared.combat.combatDamageNumberColors(element, critical, isHealing)
 
 private fun seed(id: String): Float = (abs(id.hashCode()) % 100).toFloat()
 
@@ -1222,16 +1151,18 @@ fun StatusPulse(
         alphaAnim.snapTo(1f)
         alphaAnim.animateTo(0f, tween(durationMillis = 600, easing = LinearEasing))
     }
+    val accent = colorForStatus(fx.statusId)
     Surface(
         modifier = modifier.graphicsLayer { alpha = alphaAnim.value },
-        color = Color(0xFF0A1420).copy(alpha = 0.86f),
-        contentColor = Color(0xFF7BE4FF),
+        color = Color(0xFF0A1420).copy(alpha = 0.90f),
+        contentColor = accent,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
         shape = RoundedCornerShape(12.dp)
     ) {
         Text(
             text = fx.displayLabel?.substringBefore(" (") ?: fx.statusId.replace('_', ' '),
             style = MaterialTheme.typography.labelMedium,
-            color = Color(0xFF7BE4FF),
+            color = accent,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             textAlign = TextAlign.Center
         )
@@ -1243,6 +1174,7 @@ fun StatusImpactFlash(
     fx: StatusFxUi,
     modifier: Modifier = Modifier
 ) {
+    val flashesDisabled = LocalCombatFlashesDisabled.current
     val progress = remember { Animatable(0f) }
     LaunchedEffect(fx.id) {
         progress.snapTo(0f)
@@ -1251,32 +1183,35 @@ fun StatusImpactFlash(
     val normalized = fx.statusId.lowercase(Locale.getDefault())
     val isBlind = normalized == "blind"
     val statusColor = if (isBlind) Color(0xFFE9F5FF) else colorForStatus(fx.statusId)
+    val flashScale = if (flashesDisabled) 0.25f else 1f
     Canvas(modifier = modifier) {
         if (size.minDimension <= 0f) return@Canvas
         val t = progress.value.coerceIn(0f, 1f)
-        val fade = 1f - t
+        val fade = (1f - t) * flashScale
         val center = Offset(size.width * 0.5f, size.height * 0.48f)
         val radius = size.minDimension * (0.18f + 0.72f * t)
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = if (isBlind) 0.62f * fade else 0.28f * fade),
-                    statusColor.copy(alpha = if (isBlind) 0.34f * fade else 0.26f * fade),
-                    Color.Transparent
+        if (!flashesDisabled) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = if (isBlind) 0.62f * fade else 0.28f * fade),
+                        statusColor.copy(alpha = if (isBlind) 0.34f * fade else 0.26f * fade),
+                        Color.Transparent
+                    ),
+                    center = center,
+                    radius = radius.coerceAtLeast(1f)
                 ),
-                center = center,
-                radius = radius.coerceAtLeast(1f)
-            ),
-            radius = radius,
-            center = center
-        )
+                radius = radius,
+                center = center
+            )
+        }
         drawCircle(
             color = statusColor.copy(alpha = 0.44f * fade),
             radius = size.minDimension * (0.28f + 0.44f * t),
             center = center,
             style = Stroke(width = size.minDimension * 0.035f)
         )
-        if (isBlind) {
+        if (isBlind && !flashesDisabled) {
             val sweepY = size.height * (0.28f + 0.32f * t)
             drawLine(
                 color = Color.White.copy(alpha = 0.62f * fade),
