@@ -9111,8 +9111,7 @@
     "enemies": [],
     "connections": {
       "south": "foundry_conveyor_belt",
-      "north": "foundry_conveyor_belt_scale_01",
-      "east": "foundry_conveyor_belt_scale_03"
+      "north": "foundry_conveyor_belt_scale_01"
     },
     "pos": [
       0,
@@ -10288,8 +10287,7 @@
     "enemies": [],
     "connections": {
       "north": "orbital_solarium",
-      "west": "orbital_solarium_scale_final",
-      "east": "orbital_solarium_scale_03"
+      "west": "orbital_solarium_scale_final"
     },
     "pos": [
       1,
@@ -19510,8 +19508,7 @@
     "enemies": [],
     "connections": {
       "north": "foundry_waste_intake",
-      "south": "foundry_waste_intake_scale_02",
-      "east": "foundry_waste_intake_scale_final"
+      "south": "foundry_waste_intake_scale_02"
     },
     "pos": [
       2,
@@ -19687,8 +19684,7 @@
     "enemies": [],
     "connections": {
       "south": "foundry_belt_service_walk",
-      "north": "foundry_conveyor_belt_scale_02",
-      "west": "foundry_conveyor_belt_scale_04"
+      "north": "foundry_conveyor_belt_scale_02"
     },
     "pos": [
       0,
@@ -19771,8 +19767,7 @@
     ],
     "connections": {
       "south": "foundry_conveyor_belt_scale_02",
-      "north": "foundry_conveyor_belt_scale_04",
-      "west": "foundry_belt_service_walk"
+      "north": "foundry_conveyor_belt_scale_04"
     },
     "pos": [
       0,
@@ -19848,8 +19843,7 @@
     "enemies": [],
     "connections": {
       "south": "foundry_conveyor_belt_scale_03",
-      "west": "foundry_conveyor_belt_scale_final",
-      "east": "foundry_conveyor_belt_scale_01"
+      "west": "foundry_conveyor_belt_scale_final"
     },
     "pos": [
       0,
@@ -19896,8 +19890,7 @@
     "enemies": [],
     "connections": {
       "north": "foundry_conditioning_chamber",
-      "east": "foundry_conditioning_scale_02",
-      "south": "foundry_conditioning_scale_03"
+      "east": "foundry_conditioning_scale_02"
     },
     "pos": [
       1,
@@ -19964,9 +19957,7 @@
     "enemies": [],
     "connections": {
       "south": "foundry_conditioning_scale_02",
-      "east": "foundry_conditioning_scale_04",
-      "north": "foundry_conditioning_scale_01",
-      "west": "foundry_conditioning_scale_final"
+      "east": "foundry_conditioning_scale_04"
     },
     "pos": [
       2,
@@ -20059,8 +20050,7 @@
     "enemies": [],
     "connections": {
       "north": "foundry_forge_anvil",
-      "east": "foundry_forge_scale_03",
-      "south": "foundry_forge_scale_final"
+      "east": "foundry_forge_scale_03"
     },
     "pos": [
       1,
@@ -20214,8 +20204,7 @@
     "enemies": [],
     "connections": {
       "north": "foundry_power_core",
-      "west": "foundry_power_core_scale_04",
-      "south": "foundry_power_core_scale_final"
+      "west": "foundry_power_core_scale_04"
     },
     "pos": [
       2,
@@ -20289,9 +20278,7 @@
     "enemies": [],
     "connections": {
       "west": "foundry_titan_dock",
-      "north": "foundry_titan_dock_scale_02",
-      "east": "foundry_titan_dock_scale_03",
-      "south": "foundry_titan_dock_scale_final"
+      "north": "foundry_titan_dock_scale_02"
     },
     "pos": [
       4,
@@ -20360,8 +20347,7 @@
     "enemies": [],
     "connections": {
       "south": "foundry_titan_dock_scale_02",
-      "north": "foundry_titan_dock_scale_04",
-      "west": "foundry_titan_dock_scale_01"
+      "north": "foundry_titan_dock_scale_04"
     },
     "pos": [
       4,
@@ -20564,8 +20550,7 @@
     ],
     "connections": {
       "north": "orbital_grand_concourse",
-      "east": "orbital_grand_concourse_scale_04",
-      "west": "orbital_grand_concourse_scale_final"
+      "east": "orbital_grand_concourse_scale_04"
     },
     "pos": [
       1,
@@ -20802,8 +20787,7 @@
     "enemies": [],
     "connections": {
       "east": "orbital_solarium_scale_02",
-      "south": "orbital_solarium_scale_04",
-      "west": "orbital_mirror_walk"
+      "south": "orbital_solarium_scale_04"
     },
     "pos": [
       -2,
@@ -20954,8 +20938,7 @@
     "enemies": [],
     "connections": {
       "north": "orbital_security_hub_scale_01",
-      "west": "orbital_security_hub_scale_03",
-      "east": "orbital_security_hub_scale_final"
+      "west": "orbital_security_hub_scale_03"
     },
     "pos": [
       2,
@@ -21066,8 +21049,7 @@
     "enemies": [],
     "connections": {
       "south": "orbital_service_shaft",
-      "north": "orbital_service_shaft_scale_04",
-      "west": "orbital_service_shaft_scale_final"
+      "north": "orbital_service_shaft_scale_04"
     },
     "pos": [
       3,
@@ -21406,8 +21388,7 @@
     "enemies": [],
     "connections": {
       "south": "deep_anchor_chamber_scale_02",
-      "north": "deep_anchor_chamber_scale_05",
-      "west": "deep_anchor_chamber_scale_07"
+      "north": "deep_anchor_chamber_scale_05"
     },
     "pos": [
       4,
@@ -21499,8 +21480,7 @@
     "enemies": [],
     "connections": {
       "south": "deep_anchor_chamber_scale_05",
-      "west": "deep_anchor_chamber_scale_08",
-      "east": "deep_anchor_chamber_scale_04"
+      "west": "deep_anchor_chamber_scale_08"
     },
     "pos": [
       4,
@@ -21620,8 +21600,7 @@
     "enemies": [],
     "connections": {
       "south": "deep_throne_room",
-      "north": "deep_throne_room_scale_02",
-      "west": "deep_throne_room_scale_04"
+      "north": "deep_throne_room_scale_02"
     },
     "pos": [
       5,
@@ -21660,8 +21639,7 @@
     "enemies": [],
     "connections": {
       "south": "deep_throne_room_scale_01",
-      "north": "deep_throne_room_scale_03",
-      "east": "deep_throne_room_scale_07"
+      "north": "deep_throne_room_scale_03"
     },
     "pos": [
       5,
@@ -21755,8 +21733,7 @@
     ],
     "connections": {
       "south": "deep_throne_room_scale_03",
-      "north": "deep_throne_room_scale_06",
-      "east": "deep_throne_room_scale_01"
+      "north": "deep_throne_room_scale_06"
     },
     "pos": [
       5,
@@ -21846,8 +21823,7 @@
     "enemies": [],
     "connections": {
       "south": "deep_throne_room_scale_06",
-      "east": "deep_tear_scale_01",
-      "west": "deep_throne_room_scale_02"
+      "east": "deep_tear_scale_01"
     },
     "pos": [
       5,
@@ -22112,8 +22088,7 @@
     "connections": {
       "west": "source_campfire",
       "north": "source_campfire_node_scale_02",
-      "east": "source_orion_nightmare",
-      "south": "source_campfire_node_scale_final"
+      "east": "source_orion_nightmare"
     },
     "pos": [
       1,
@@ -22152,8 +22127,7 @@
     "enemies": [],
     "connections": {
       "south": "source_campfire_node_scale_01",
-      "north": "source_campfire_node_scale_03",
-      "east": "source_campfire_node_scale_04"
+      "north": "source_campfire_node_scale_03"
     },
     "pos": [
       1,
@@ -22243,8 +22217,7 @@
     "enemies": [],
     "connections": {
       "south": "source_campfire_node_scale_03",
-      "north": "source_campfire_node_scale_final",
-      "west": "source_campfire_node_scale_02"
+      "north": "source_campfire_node_scale_final"
     },
     "pos": [
       1,
@@ -22717,8 +22690,7 @@
     "enemies": [],
     "connections": {
       "north": "source_echo_mines",
-      "east": "source_echo_mines_node_scale_02",
-      "south": "source_echo_mines_node_scale_04"
+      "east": "source_echo_mines_node_scale_02"
     },
     "pos": [
       -1,
@@ -22760,8 +22732,7 @@
     ],
     "connections": {
       "west": "source_echo_mines_node_scale_01",
-      "north": "source_echo_mines_node_scale_03",
-      "east": "source_echo_mines_node_scale_final"
+      "north": "source_echo_mines_node_scale_03"
     },
     "pos": [
       2,
@@ -22854,8 +22825,7 @@
     "enemies": [],
     "connections": {
       "south": "source_echo_mines_node_scale_03",
-      "west": "source_echo_mines_node_scale_final",
-      "north": "source_echo_mines_node_scale_01"
+      "west": "source_echo_mines_node_scale_final"
     },
     "pos": [
       2,
@@ -22894,8 +22864,7 @@
     "enemies": [],
     "connections": {
       "south": "source_memory_bridge",
-      "north": "source_memory_bridge_node_scale_02",
-      "east": "source_memory_bridge_node_scale_final"
+      "north": "source_memory_bridge_node_scale_02"
     },
     "pos": [
       1,
@@ -23072,8 +23041,7 @@
     "enemies": [],
     "connections": {
       "south": "source_memory_stair",
-      "west": "source_memory_stair_node_scale_02",
-      "north": "source_memory_stair_node_scale_04"
+      "west": "source_memory_stair_node_scale_02"
     },
     "pos": [
       2,
@@ -23192,8 +23160,7 @@
     "enemies": [],
     "connections": {
       "north": "source_memory_stair_node_scale_03",
-      "east": "source_memory_stair_node_scale_final",
-      "south": "source_memory_stair_node_scale_01"
+      "east": "source_memory_stair_node_scale_final"
     },
     "pos": [
       1,
@@ -23297,8 +23264,7 @@
     "enemies": [],
     "connections": {
       "south": "source_spire_thought_node_scale_01",
-      "north": "source_spire_thought_node_scale_03",
-      "west": "source_spire_thought_node_scale_04"
+      "north": "source_spire_thought_node_scale_03"
     },
     "pos": [
       3,
@@ -23395,8 +23361,7 @@
     "enemies": [],
     "connections": {
       "west": "source_spire_thought_node_scale_03",
-      "south": "source_spire_archive",
-      "east": "source_spire_thought_node_scale_02"
+      "south": "source_spire_archive"
     },
     "pos": [
       4,
@@ -23598,8 +23563,7 @@
     "enemies": [],
     "connections": {
       "south": "source_new_world",
-      "east": "source_new_world_node_scale_02",
-      "west": "source_new_world_node_scale_03"
+      "east": "source_new_world_node_scale_02"
     },
     "pos": [
       5,
@@ -23668,8 +23632,7 @@
     "enemies": [],
     "connections": {
       "north": "source_new_world_node_scale_02",
-      "west": "source_new_world_node_scale_final",
-      "east": "source_new_world_node_scale_01"
+      "west": "source_new_world_node_scale_final"
     },
     "pos": [
       6,
@@ -23915,8 +23878,7 @@
     ],
     "connections": {
       "south": "foundry_waste_intake_scale_03",
-      "east": "foundry_intake_overlook",
-      "west": "foundry_waste_intake_scale_01"
+      "east": "foundry_intake_overlook"
     },
     "pos": [
       1,
@@ -24124,8 +24086,7 @@
     ],
     "connections": {
       "south": "foundry_conditioning_scale_04",
-      "west": "foundry_conditioning_observation",
-      "east": "foundry_conditioning_scale_03"
+      "west": "foundry_conditioning_observation"
     },
     "pos": [
       3,
@@ -24213,8 +24174,7 @@
     "enemies": [],
     "connections": {
       "east": "foundry_forge_scale_04",
-      "south": "foundry_forge_control_alcove",
-      "north": "foundry_forge_scale_01"
+      "south": "foundry_forge_control_alcove"
     },
     "pos": [
       0,
@@ -24267,8 +24227,7 @@
     ],
     "connections": {
       "south": "foundry_power_core_scale_04",
-      "east": "foundry_engine_service_ring",
-      "north": "foundry_power_core_scale_01"
+      "east": "foundry_engine_service_ring"
     },
     "pos": [
       1,
@@ -24368,8 +24327,7 @@
     "enemies": [],
     "connections": {
       "south": "foundry_titan_dock_scale_04",
-      "west": "foundry_engine_service_ring",
-      "north": "foundry_titan_dock_scale_01"
+      "west": "foundry_engine_service_ring"
     },
     "pos": [
       4,
@@ -24471,8 +24429,7 @@
     ],
     "connections": {
       "south": "orbital_grand_concourse_scale_05",
-      "west": "orbital_customs_lounge",
-      "east": "orbital_grand_concourse_scale_02"
+      "west": "orbital_customs_lounge"
     },
     "pos": [
       2,
@@ -24599,8 +24556,7 @@
     ],
     "connections": {
       "south": "orbital_security_hub_scale_04",
-      "east": "orbital_surveillance_pit",
-      "west": "orbital_security_hub_scale_02"
+      "east": "orbital_surveillance_pit"
     },
     "pos": [
       0,
@@ -24681,8 +24637,7 @@
     "enemies": [],
     "connections": {
       "south": "orbital_service_shaft_scale_06",
-      "west": "orbital_surveillance_pit",
-      "east": "orbital_service_shaft_scale_02"
+      "west": "orbital_surveillance_pit"
     },
     "pos": [
       3,
@@ -24739,8 +24694,7 @@
     "enemies": [],
     "connections": {
       "south": "source_campfire_node_scale_04",
-      "east": "source_orion_nightmare_node_scale_01",
-      "north": "source_campfire_node_scale_01"
+      "east": "source_orion_nightmare_node_scale_01"
     },
     "pos": [
       1,
@@ -24790,8 +24744,7 @@
     "enemies": [],
     "connections": {
       "east": "source_echo_mines_node_scale_04",
-      "north": "source_echo_patrol",
-      "west": "source_echo_mines_node_scale_02"
+      "north": "source_echo_patrol"
     },
     "pos": [
       1,
@@ -24848,8 +24801,7 @@
     "enemies": [],
     "connections": {
       "east": "source_memory_bridge_node_scale_04",
-      "south": "source_echo_elevator",
-      "west": "source_memory_bridge_node_scale_01"
+      "south": "source_echo_elevator"
     },
     "pos": [
       0,

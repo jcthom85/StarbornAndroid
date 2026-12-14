@@ -40,7 +40,7 @@ class FunAuditReportTest {
         File(reports, "skill-decisions.json").writeText(skill.toString(2))
         File(reports, "skill-decisions.md").writeText(skillMarkdown(skill))
 
-        assertEquals(214, skills.size)
+        assertEquals(215, skills.size)
         assertTrue(skills.any { it.id == "source_glitch_snap" })
         assertTrue(skills.any { it.id == "gathering_silence" })
         assertTrue(skills.any { it.id == "field_weld" })

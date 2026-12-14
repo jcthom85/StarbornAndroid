@@ -1074,7 +1074,8 @@ class LegalRouteCampaignRunnerTest {
             h.buyAtVisibleShop("davids_provisions", "medkit", 1)
             runner.navigateLegalPath("sector9_pod_interior")
             runner.performAction("w2_mq01_stabilize_zeke")
-            assertFalse(h.inventoryService.hasItem("medkit"))
+            assertFalse(h.inventoryService.hasItem("suit_patch_kit"))
+            assertTrue(h.inventoryService.hasItem("medkit"))
             runner.navigateLegalPath("sector9_landing_stream")
             assertTrue("Replacement must let the earned route continue", "w2_mq01" in h.sessionStore.state.value.completedQuests)
             assertTrue("w2_mq02" in h.sessionStore.state.value.activeQuests)
@@ -1694,7 +1695,10 @@ class LegalRouteCampaignRunnerTest {
                 fishing.selectRod(h.fishingService.getAvailableRods().single { it.id == "wooden_rod" })
                 fishing.selectLure(h.fishingService.getAvailableLures().single { it.id == "basic_lure" })
                 h.settle()
-                while ((!h.inventoryService.hasItem("wiring_bundle") || !h.inventoryService.hasItem("circuit_board")) && casts++ < 300) {
+                val initialWiring = h.inventoryService.snapshot().getOrDefault("wiring_bundle", 0)
+                val initialBoard = h.inventoryService.snapshot().getOrDefault("circuit_board", 0)
+                while ((h.inventoryService.snapshot().getOrDefault("wiring_bundle", 0) <= initialWiring ||
+                    h.inventoryService.snapshot().getOrDefault("circuit_board", 0) <= initialBoard) && casts++ < 300) {
                     fishing.startFishing(); h.settle()
                     var ticks = 0
                     while (fishing.uiState.value.fishingState == com.example.starborn.feature.fishing.viewmodel.FishingState.WAITING && ticks++ < 100) {

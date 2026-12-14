@@ -323,6 +323,8 @@ class World2PlaythroughAuditTest {
         assertEquals("astra_cargo_bay", store.state.value.roomId)
         store.setRoom("astra_bridge")
         talk("Astra Navigation", "depart")
+        doAction("w2_mq05_read_guidance")
+        doAction("w2_mq05_commit_descent")
 
         assertTrue("w2_mq05 must be completed", store.state.value.completedQuests.contains("w2_mq05"))
         assertTrue("World 3 Spire unlock milestone achieved", store.state.value.completedMilestones.contains("ms_w2_mq05_complete"))

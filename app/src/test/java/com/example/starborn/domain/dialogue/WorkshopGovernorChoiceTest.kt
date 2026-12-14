@@ -63,7 +63,8 @@ class WorkshopGovernorChoiceTest {
         assertFalse(session.choices().any { it.id == "factory_sweep" })
         session.choose("push_past_limit")
         assertTrue(session.isFinished())
-        assertEquals(1, triggers.count { it == "player_action:w1_mq01_confirm_governor" })
+        val triggerTokens = triggers.flatMap { it.split(',') }.map { it.trim() }
+        assertEquals(1, triggerTokens.count { it == "player_action:w1_mq01_confirm_governor" })
     }
 
     @Test

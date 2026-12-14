@@ -78,7 +78,14 @@ class CampaignEconomyStarvationTest {
             6 to emptyList()
         )
 
-        // Fixed quest credit rewards defined in events.json
+        // Fixed quest credit rewards defined in events.json (including nested on_complete/do rewards)
+        fun sumActionCredits(actions: List<com.example.starborn.domain.model.EventAction>): Int =
+            actions.sumOf { action ->
+                val direct = (action.credits ?: action.reward?.credits ?: 0).coerceAtLeast(0)
+                direct +
+                    sumActionCredits(action.onComplete.orEmpty()) +
+                    sumActionCredits(action.`do`.orEmpty())
+            }
         val questCreditsByWorld = mutableMapOf<Int, Int>()
         for (event in allEvents) {
             val eventWorld = when {
@@ -91,11 +98,9 @@ class CampaignEconomyStarvationTest {
                 else -> 0
             }
             if (eventWorld in 1..6) {
-                for (action in event.actions) {
-                    val amount = action.credits ?: action.reward?.credits ?: 0
-                    if (amount > 0) {
-                        questCreditsByWorld[eventWorld] = (questCreditsByWorld[eventWorld] ?: 0) + amount
-                    }
+                val amount = sumActionCredits(event.actions)
+                if (amount > 0) {
+                    questCreditsByWorld[eventWorld] = (questCreditsByWorld[eventWorld] ?: 0) + amount
                 }
             }
         }

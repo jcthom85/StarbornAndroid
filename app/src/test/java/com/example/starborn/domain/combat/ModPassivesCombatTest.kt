@@ -145,7 +145,10 @@ class ModPassivesCombatTest {
         assertEquals(4, shot.log.filterIsInstance<CombatLogEntry.Damage>().size)
         assertTrue(control.combatants.getValue("a").hp > shot.combatants.getValue("a").hp)
         assertEquals(control.combatants.getValue("a").stability, shot.combatants.getValue("a").stability)
-        assertEquals(dots, shot.combatants.getValue("a").statusEffects)
+        assertEquals(
+            dots,
+            shot.combatants.getValue("a").statusEffects.filterNot { it.id == com.example.starborn.domain.leveling.CrewBuildPrototype.OPENING_STATUS }
+        )
         val nextShot = use(shot.update("gh0st") { copy(momentum = 3, activeCooldowns = emptyMap()) }, headshot)
         assertEquals(1, nextShot.passives().count { it.label == ModPassives.CATALYTIC_TRIGGER })
         assertEquals(5, nextShot.log.filterIsInstance<CombatLogEntry.Damage>().size)

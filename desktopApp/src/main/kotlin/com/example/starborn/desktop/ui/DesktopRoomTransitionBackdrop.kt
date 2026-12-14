@@ -27,12 +27,17 @@ internal fun resolveDesktopWidescreenPath(path: String?, assets: AssetProvider):
     if (path.startsWith("images/rooms/")) {
         val relative = path.removePrefix("images/rooms/")
         val stem = relative.substringBeforeLast('.')
-        return listOf(
-            "images/desktop/rooms/$relative",
-            "images/desktop/rooms/$stem.webp",
-            "images/desktop/rooms/$stem.jpg",
-            "images/desktop/rooms/$stem.png"
-        ).distinct().firstOrNull(assets::exists)
+        val worldDir = relative.substringBefore('/', "")
+        val fileStem = relative.substringAfterLast('/').substringBeforeLast('.')
+        return buildList {
+            if (worldDir.isNotEmpty()) {
+                add("images/desktop/rooms/$worldDir/${fileStem}_revised.webp")
+            }
+            add("images/desktop/rooms/$relative")
+            add("images/desktop/rooms/$stem.webp")
+            add("images/desktop/rooms/$stem.jpg")
+            add("images/desktop/rooms/$stem.png")
+        }.distinct().firstOrNull(assets::exists)
     }
     if (path.startsWith("images/cinematics/")) {
         val fileName = path.substringAfterLast('/')
