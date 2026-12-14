@@ -7,6 +7,42 @@ import com.example.starborn.domain.session.GameSessionState
 data class AstraFacilityEntry(val title: String, val body: String, val action: String? = null)
 data class AstraFacilityUi(val title: String, val entries: List<AstraFacilityEntry>, val recordSection: String? = null)
 
+internal data class AstraPairScene(
+    val id: String,
+    val title: String,
+    val participants: Set<String>,
+    val minChapter: Int,
+    val requiredMilestones: Set<String> = emptySet()
+)
+
+private val astraPairScenes = listOf(
+    AstraPairScene("astra_pair_zeke_orion_w2", "Zeke & Orion", setOf("zeke", "orion"), minChapter = 2),
+    AstraPairScene("astra_pair_zeke_ghost_w3", "Zeke & Gh0st", setOf("zeke", "gh0st"), minChapter = 3),
+    AstraPairScene("astra_pair_orion_ghost_w4", "Orion & Gh0st", setOf("orion", "gh0st"), minChapter = 4),
+    AstraPairScene(
+        "astra_pair_zeke_ghost_rylos_w5",
+        "Zeke & Gh0st · Titan Dock",
+        setOf("zeke", "gh0st"),
+        minChapter = 5,
+        requiredMilestones = setOf("ms_w4_rylos_confronted")
+    ),
+    AstraPairScene("astra_pair_orion_nova_w5", "Orion & Nova · The Chime", setOf("orion", "nova"), minChapter = 5)
+)
+
+internal fun eligibleAstraPairScenes(state: GameSessionState): List<AstraPairScene> {
+    val chapter = state.astraConversationChapter()
+    val party = state.partyMembers.toSet()
+    return astraPairScenes.filter { scene ->
+        chapter >= scene.minChapter &&
+            party.containsAll(scene.participants) &&
+            state.completedMilestones.containsAll(scene.requiredMilestones)
+    }
+}
+
+internal fun isAstraPairHeard(state: GameSessionState, sceneId: String): Boolean =
+    state.roomStates["astra_common_room"]?.get(sceneId) == true ||
+        state.roomStates["astra_quarters"]?.get(sceneId) == true
+
 internal fun GameSessionState.astraConversationChapter(): Int {
     fun done(id: String) = id in completedQuests || "ms_${id}_complete" in completedMilestones
     return when {
@@ -40,7 +76,10 @@ fun astraFacility(
                 val line = "astra_private_${chapter}_$id"
                 AstraFacilityEntry(name, if (heard[line] == true) "Heard" else "Available", line)
             }
-        return AstraFacilityUi("Check on the crew", crew)
+        val pairs = eligibleAstraPairScenes(state).map { scene ->
+            AstraFacilityEntry(scene.title, if (isAstraPairHeard(state, scene.id)) "Heard" else "Available", scene.id)
+        }
+        return AstraFacilityUi("Check on the crew", crew + pairs)
     }
     val owned = state.inventory.mapNotNull { (key, count) ->
         item(key)?.takeIf { count > 0 }?.let { Triple(key, it, count) }

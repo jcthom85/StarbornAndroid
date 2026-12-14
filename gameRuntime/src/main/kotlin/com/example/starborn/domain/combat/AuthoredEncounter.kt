@@ -24,7 +24,9 @@ data class AuthoredEncounterState(
     val remainingUses: Map<String, Map<String, Int>> = emptyMap(),
     val reserveOwners: Map<String, String> = emptyMap(),
     // Linked parts tick with the chassis. Field intel waits for the part's own activation.
-    val shortOnFirstUse: Set<String> = emptySet()
+    val shortOnFirstUse: Set<String> = emptySet(),
+    val activeBossIntel: Set<String> = emptySet(),
+    val triggeredIntelKeys: Set<String> = emptySet()
 )
 
 object AuthoredEncounterRules {
@@ -66,6 +68,8 @@ object AuthoredEncounterRules {
         var runtime = state.authored
         var combatants = state.combatants
         val messages = mutableListOf<CombatLogEntry>()
+        val enteredPhases = mutableSetOf<String>()
+        val interruptedPreparations = mutableListOf<EnemyPreparation>()
         definitions.forEach { (id, definition) ->
             val link = definition.authored?.coordination ?: return@forEach
             val actor = combatants[id] ?: return@forEach
@@ -81,6 +85,7 @@ object AuthoredEncounterRules {
                 combatants = combatants + (id to actor.copy(
                     statusEffects = actor.statusEffects.filterNot { it.id in link.removeStatuses }))
                 messages += CombatLogEntry.TurnSkipped(state.round, id, link.name)
+                enteredPhases += id
             }
         }
         definitions.forEach { (id, definition) ->
@@ -95,6 +100,7 @@ object AuthoredEncounterRules {
                 combatants = combatants + (id to actor.copy(
                     statusEffects = actor.statusEffects.filterNot { it.id in phase.removeStatuses }))
                 messages += CombatLogEntry.TurnSkipped(state.round, id, phase.name)
+                enteredPhases += id
             }
         }
         runtime.preparations.values.forEach { pending ->
@@ -107,12 +113,15 @@ object AuthoredEncounterRules {
                 pending.targetIds.none { state.combatants[it]?.isAlive == true }) {
                 runtime = runtime.copy(preparations = runtime.preparations - pending.actorId,
                     recovery = runtime.recovery + pending.actorId)
-                if (state.outcome == null && state.combatants[pending.actorId]?.isAlive == true)
+                if (state.outcome == null && state.combatants[pending.actorId]?.isAlive == true) {
                     messages += CombatLogEntry.TurnSkipped(state.round, pending.actorId, "${pending.label} interrupted")
+                    interruptedPreparations += pending
+                }
             }
         }
-        return if (runtime == state.authored && combatants == state.combatants && messages.isEmpty()) state
+        val base = if (runtime == state.authored && combatants == state.combatants && messages.isEmpty()) state
         else state.copy(authored = runtime, combatants = combatants, log = state.log + messages)
+        return ExplorationBossIntel.reconcile(base, previous, enteredPhases, interruptedPreparations)
     }
 
     fun nextReserve(owner: String, state: CombatState, definitions: Map<String, Enemy>): String? {

@@ -418,7 +418,8 @@ fun CombatCommandButton(
                     text = badge,
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Black,
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
+                        lineHeight = 12.sp,
                         color = Color(0xFF080D14)
                     )
                 )

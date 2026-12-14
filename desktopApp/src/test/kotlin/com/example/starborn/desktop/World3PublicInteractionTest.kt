@@ -164,7 +164,18 @@ class World3PublicInteractionTest {
         val xp = s.sessionStore.state.value.playerXp
         val seen = mutableListOf<String>()
         finish(s, seen)
-        assertEquals(listOf("thorne_w3_mq14_trap_intro", "vale_w3_mq15_override", "thorne_w3_mq14_trap_vale"), seen)
+        assertEquals(
+            listOf(
+                "thorne_w3_mq14_trap_intro",
+                "vale_w3_mq15_override",
+                "thorne_w3_mq14_trap_vale",
+                "vale_w3_mq15_direct_address",
+                "nova_w3_mq15_answer_vale",
+                "orion_w3_mq15_hear_vale",
+                "vale_w3_mq15_close_channel"
+            ),
+            seen
+        )
         compose.waitUntil(5000) { s.questPresentations.updates.any { it.questId == "w3_mq15" } }
         assertTrue(s.questPresentations.important.isEmpty())
         assertTrue(s.saveManager.saveGame(9, s.sessionStore.state.value))

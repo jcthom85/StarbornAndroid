@@ -226,11 +226,11 @@
     "mining_pistol": 1,
     "nova_flux_liner": 1,
     "cryo_inductor": 1,
-    "scrap_metal": 5,
-    "ration_pack": 15,
-    "medkit": 8,
+    "scrap_metal": 4,
+    "ration_pack": 14,
+    "medkit": 9,
     "mine_access_badge": 1,
-    "wiring_bundle": 4,
+    "wiring_bundle": 3,
     "hydraulic_fluid": 1,
     "heavy_gear": 1,
     "tuning_fork": 1,
@@ -238,6 +238,7 @@
     "armor_plate": 1,
     "zeke_shock_fists": 1,
     "zeke_surge_harness": 1,
+    "battery": 1,
     "warden_keycard": 1,
     "nova_laser_blaster": 1,
     "ghost_signal_cell": 1,
@@ -1521,9 +1522,9 @@
   ],
   "heardRestBanter": [
     "place:launch_lift",
-    "place:sector9_ridge_plateau",
-    "place:spire_skypark_scale_02",
-    "w3:badge"
+    "w2:boots",
+    "w3:badge",
+    "w3:freight"
   ],
-  "lastRestBanterId": "w3:badge"
+  "lastRestBanterId": "w3:freight"
 }

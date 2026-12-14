@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -1071,7 +1072,7 @@ fun CarbonTactileInteractionPrompt(
                                 color = CarbonCinemaDesign.muted.copy(alpha = 0.75f),
                                 textAlign = TextAlign.Center,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 9.5.sp,
+                                    fontSize = 11.sp,
                                     letterSpacing = 1.2.sp
                                 )
                             )
@@ -1687,15 +1688,10 @@ fun CarbonHoldToSkipCapsule(
     }
 
     val semanticLabel = if (sceneId == "intro_prologue") "Skip intro" else "Skip cinematic"
-    Surface(
-        color = CarbonCinemaDesign.gunmetal.copy(alpha = 0.82f),
-        shape = CarbonCinemaDesign.capsuleShape,
-        border = BorderStroke(
-            1.dp,
-            if (skipProgress > 0.02f) CarbonCinemaDesign.brass.copy(alpha = 0.78f)
-            else CarbonCinemaDesign.steelBorder
-        ),
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .semantics {
                 contentDescription = semanticLabel
                 role = Role.Button
@@ -1721,34 +1717,45 @@ fun CarbonHoldToSkipCapsule(
                 }
             }
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .drawWithContent {
-                    if (skipProgress > 0.005f) {
-                        drawRect(
-                            color = CarbonCinemaDesign.brass.copy(alpha = 0.28f),
-                            size = Size(size.width * skipProgress, size.height)
-                        )
-                        drawLine(
-                            color = CarbonCinemaDesign.brass,
-                            start = Offset(0f, size.height - 1.5.dp.toPx()),
-                            end = Offset(size.width * skipProgress, size.height - 1.5.dp.toPx()),
-                            strokeWidth = 2.dp.toPx()
-                        )
-                    }
-                    drawContent()
-                }
-                .padding(horizontal = 12.dp, vertical = 7.dp)
-        ) {
-            Text(
-                text = "HOLD TO SKIP",
-                color = if (skipProgress > 0.02f) CarbonCinemaDesign.ivory else CarbonCinemaDesign.muted,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.4.sp
-                )
+        Surface(
+            color = CarbonCinemaDesign.gunmetal.copy(alpha = 0.82f),
+            shape = CarbonCinemaDesign.capsuleShape,
+            border = BorderStroke(
+                1.dp,
+                if (skipProgress > 0.02f) CarbonCinemaDesign.brass.copy(alpha = 0.78f)
+                else CarbonCinemaDesign.steelBorder
             )
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .drawWithContent {
+                        if (skipProgress > 0.005f) {
+                            drawRect(
+                                color = CarbonCinemaDesign.brass.copy(alpha = 0.28f),
+                                size = Size(size.width * skipProgress, size.height)
+                            )
+                            drawLine(
+                                color = CarbonCinemaDesign.brass,
+                                start = Offset(0f, size.height - 1.5.dp.toPx()),
+                                end = Offset(size.width * skipProgress, size.height - 1.5.dp.toPx()),
+                                strokeWidth = 2.dp.toPx()
+                            )
+                        }
+                        drawContent()
+                    }
+                    .padding(horizontal = 13.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = "HOLD TO SKIP",
+                    color = if (skipProgress > 0.02f) CarbonCinemaDesign.ivory else CarbonCinemaDesign.muted,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.4.sp
+                    )
+                )
+            }
         }
     }
 }

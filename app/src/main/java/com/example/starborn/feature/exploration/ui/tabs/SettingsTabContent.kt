@@ -444,7 +444,7 @@ private fun CompactToggleTile(
                 Text(
                     text = if (checked) "ON" else "OFF",
                     color = if (checked) FieldMenuDesign.mint else FieldMenuDesign.textMuted,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                 )
             }

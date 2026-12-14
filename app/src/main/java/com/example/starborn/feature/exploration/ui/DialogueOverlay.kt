@@ -610,7 +610,7 @@ private fun DialogueChoiceButton(
                     Text(
                         text = "FAVOR",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.6.sp
                         ),

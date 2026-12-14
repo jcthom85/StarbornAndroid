@@ -23,7 +23,8 @@ class RestBanterTest {
             val eligible = RestBanter.eligible(store.state.value, room, "Local shelter.")
             val heard = List(eligible.size) { store.takeRestBanter(room, "Local shelter."); store.state.value.lastRestBanterId }
             assertEquals(room, eligible.map { it.id }.toSet(), heard.toSet())
-            assertEquals("Local copy gets the first turn", "place:$room", heard.first())
+            assertEquals("Companion banter gets the first turn; local copy closes the cycle", "place:$room", heard.last())
+            assertNotEquals("First rest should surface crew banter when companions are present", "place:$room", heard.first())
             store.takeRestBanter(room, "Local shelter.")
             assertNotEquals("No back-to-back repeat at cycle boundary", heard.last(), store.state.value.lastRestBanterId)
         }
@@ -71,9 +72,11 @@ class RestBanterTest {
             onMessage = { popups++ }
         ))
         val actions = listOf(EventAction(type = "rest_party"), EventAction(type = "show_message", message = "Shelter behind the falls."))
-        repeat(3) { manager.performActions(actions) }
-        assertEquals("Shelter behind the falls.", messages.first())
-        assertEquals(3, messages.distinct().size)
+        val total = RestBanter.eligible(store.state.value, "sector9_stream_falls", "Shelter behind the falls.").size
+        repeat(total) { manager.performActions(actions) }
+        assertNotEquals("Shelter behind the falls.", messages.first())
+        assertEquals("Shelter behind the falls.", messages.last())
+        assertEquals(total, messages.distinct().size)
         assertEquals(0, popups)
         assertTrue(store.state.value.completedMilestones.isEmpty())
         assertTrue(store.state.value.completedEvents.isEmpty())

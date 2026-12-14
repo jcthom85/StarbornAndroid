@@ -215,7 +215,9 @@ fun resolveRoomBackground(
 /** Select the composed room plate after applying authored story overrides. */
 fun resolveRoomBackground(ui: ExplorationUiState): String? {
     val background = resolveRoomBackground(ui.currentRoom, ui.roomState, ui.completedMilestones)
-    if (ui.currentRoom?.id != "astra_bridge" || background != "images/rooms/astra/bridge.webp") {
+    if (ui.currentRoom?.id != "astra_bridge" ||
+        background !in setOf("images/rooms/astra/bridge.webp", "images/rooms/astra/upgraded/bridge.webp")
+    ) {
         return background
     }
     val view = when {

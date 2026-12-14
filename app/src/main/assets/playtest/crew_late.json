@@ -4,14 +4,14 @@
   "roomId": "source_campfire",
   "playerId": "nova",
   "playerLevel": 10,
-  "playerXp": 21640,
+  "playerXp": 22017,
   "playerAp": 44,
-  "playerCredits": 4393,
+  "playerCredits": 4566,
   "partyMemberXp": {
-    "nova": 21640,
-    "zeke": 21640,
-    "orion": 21640,
-    "gh0st": 21640
+    "nova": 22017,
+    "zeke": 22017,
+    "orion": 22017,
+    "gh0st": 22017
   },
   "partyMemberLevels": {
     "nova": 10,
@@ -20,10 +20,10 @@
     "gh0st": 10
   },
   "partyMemberHp": {
-    "nova": 354,
+    "nova": 396,
     "zeke": 527,
-    "orion": 381,
-    "gh0st": 243
+    "orion": 408,
+    "gh0st": 368
   },
   "trackedQuestId": "w6_mq26",
   "activeQuests": [
@@ -314,8 +314,8 @@
     "nova_flux_liner": 1,
     "cryo_inductor": 1,
     "scrap_metal": 5,
-    "ration_pack": 15,
-    "medkit": 6,
+    "ration_pack": 14,
+    "medkit": 9,
     "mine_access_badge": 1,
     "wiring_bundle": 5,
     "hydraulic_fluid": 1,
@@ -325,6 +325,7 @@
     "armor_plate": 1,
     "zeke_shock_fists": 1,
     "zeke_surge_harness": 1,
+    "battery": 1,
     "warden_keycard": 1,
     "nova_laser_blaster": 1,
     "ghost_signal_cell": 1,
@@ -346,7 +347,7 @@
     "the_anvil": 1,
     "deep_core_engine": 1,
     "phase_cutter_arrays": 1,
-    "medkit_plus": 12,
+    "medkit_plus": 13,
     "zeke_quake_knuckles": 1,
     "anchor_relic": 1,
     "orbital_glimmer_tonic": 3
@@ -498,11 +499,8 @@
     "foundry_forge_anvil",
     "foundry_belt_service_walk",
     "foundry_conveyor_belt_scale_01",
-    "foundry_conveyor_belt_scale_02",
     "foundry_conveyor_belt_scale_03",
     "foundry_conveyor_belt_scale_04",
-    "foundry_conveyor_belt_scale_final",
-    "foundry_reject_bay",
     "foundry_forge_scale_01",
     "foundry_forge_control_alcove",
     "foundry_power_core",
@@ -1403,8 +1401,7 @@
       "assembly_route_open": true
     },
     "foundry_reject_bay": {
-      "discovered": true,
-      "visited": true
+      "discovered": true
     },
     "foundry_conveyor_belt": {
       "visited": true,
@@ -1429,10 +1426,6 @@
       "discovered": true,
       "pulse_board_read": true
     },
-    "foundry_conveyor_belt_scale_02": {
-      "visited": true,
-      "discovered": true
-    },
     "foundry_conveyor_belt_scale_03": {
       "visited": true,
       "discovered": true,
@@ -1442,10 +1435,6 @@
       "visited": true,
       "discovered": true,
       "paddle_thrown": true
-    },
-    "foundry_conveyor_belt_scale_final": {
-      "visited": true,
-      "discovered": true
     },
     "foundry_forge_scale_01": {
       "visited": true,
@@ -1988,6 +1977,9 @@
     "titan_anchor_cannon": [
       "shock"
     ],
+    "titan_cutting_arm": [
+      "shock"
+    ],
     "titan_missile_battery": [
       "shock"
     ],
@@ -2000,9 +1992,6 @@
     ],
     "customs_screener": [
       "shock"
-    ],
-    "compliance_officer": [
-      "source"
     ],
     "prism_surveyor": [
       "shock"
@@ -2044,11 +2033,11 @@
   ],
   "heardRestBanter": [
     "place:launch_lift",
-    "place:sector9_ridge_plateau",
-    "place:spire_skypark_scale_02",
+    "w2:boots",
     "w3:badge",
-    "place:foundry_forge_control_alcove",
-    "place:orbital_customs_lounge"
+    "w3:freight",
+    "w4:water",
+    "w5:hatch"
   ],
-  "lastRestBanterId": "place:orbital_customs_lounge"
+  "lastRestBanterId": "w5:hatch"
 }

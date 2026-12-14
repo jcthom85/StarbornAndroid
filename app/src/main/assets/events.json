@@ -6770,8 +6770,8 @@
     },
     "conditions": [
       {
-        "type": "quest_active",
-        "quest_id": "w4_mq16"
+        "type": "milestone_not_set",
+        "milestone": "ms_w4_mq20_complete"
       },
       {
         "type": "milestone_not_set",
@@ -6782,10 +6782,35 @@
       {
         "type": "set_milestone",
         "milestone": "ms_w4_compliance_bulletin"
+      }
+    ]
+  },
+  {
+    "id": "w4_compliance_bulletin_scene",
+    "description": "Present vale_w4_compliance_bulletin.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w4_compliance_bulletin_scene"
+    },
+    "repeatable": true,
+    "conditions": [
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w4_mq20_complete"
       },
       {
-        "type": "show_message",
-        "message": "ORBITAL COMPLIANCE: Sector 7 is under audit. Unregistered craft detected. No departures until the anomaly is resolved."
+        "type": "milestone_not_set",
+        "milestone": "ms_w4_compliance_bulletin"
+      },
+      {
+        "type": "in_room",
+        "room_id": "foundry_slag_landing"
+      }
+    ],
+    "actions": [
+      {
+        "type": "start_dialogue",
+        "npc": "line:vale_w4_compliance_bulletin"
       }
     ]
   },
@@ -14675,7 +14700,7 @@
   },
   {
     "id": "find_vhs_tape_01",
-    "description": "Recovers Great Frontier Film 01 from the supply closet stash.",
+    "description": "Recovers Great Frontier Film 01 from the Card Den smuggler lockbox.",
     "trigger": {
       "type": "player_action",
       "action": "find_vhs_tape_01"
@@ -14692,10 +14717,6 @@
         "milestone": "ms_tape_01_found"
       },
       {
-        "type": "set_milestone",
-        "milestone": "ms_w1_pit_storage_looted"
-      },
-      {
         "type": "audio_layer",
         "layer": "ui",
         "cue_id": "sfx_ui_item_pickup",
@@ -14703,7 +14724,7 @@
       },
       {
         "type": "show_message",
-        "message": "Prying up the loose floor panel reveals a hidden contraband stash: Film 01, 'Unpayable Debt,' from The Great Frontier movie collection."
+        "message": "Tucked inside the smuggler lockbox beneath the Card Den booth is a contraband reel: Film 01, 'Unpayable Debt,' from The Great Frontier movie collection."
       }
     ]
   },

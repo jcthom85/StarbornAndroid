@@ -2,6 +2,8 @@ package com.example.starborn.feature.exploration.viewmodel
 
 import com.example.starborn.feature.exploration.presentation.astraConversationChapter
 import com.example.starborn.feature.exploration.presentation.astraFacility
+import com.example.starborn.feature.exploration.presentation.eligibleAstraPairScenes
+import com.example.starborn.feature.exploration.presentation.isAstraPairHeard
 import com.example.starborn.feature.exploration.presentation.resolveRoomDescription
 import com.example.starborn.feature.exploration.presentation.resolveRoomBackground
 import com.example.starborn.feature.exploration.presentation.inspectionReceiptKey
@@ -1949,15 +1951,9 @@ class ExplorationController(
                     val seated = ship.partyMembers.containsAll(listOf("zeke", "orion", "gh0st"))
                     val commonState = ship.roomStates["astra_common_room"].orEmpty()
                     val exchange = "astra_table_$chapter"
-                    val nextPairExchange = buildList {
-                        if (chapter >= 2) add("astra_pair_zeke_orion_w2")
-                        if (chapter >= 3) add("astra_pair_zeke_ghost_w3")
-                        if (chapter >= 4) add("astra_pair_orion_ghost_w4")
-                        if (chapter >= 5 && "ms_w4_rylos_confronted" in ship.completedMilestones) {
-                            add("astra_pair_zeke_ghost_rylos_w5")
-                        }
-                        if (chapter >= 5) add("astra_pair_orion_nova_w5")
-                    }.firstOrNull { commonState[it] != true }
+                    val nextPairExchange = eligibleAstraPairScenes(ship)
+                        .firstOrNull { !isAstraPairHeard(ship, it.id) }
+                        ?.id
                     when {
                         !seated -> startImmediateDialogue("line:astra_table_early")
                         commonState[exchange] != true -> startImmediateDialogue("line:$exchange")
@@ -3424,17 +3420,26 @@ class ExplorationController(
         if (activeDialogueSession !== session) return
         if (nextLine == null) {
             val npcName = activeDialogueNpcName
+            var completedTableOrPairInCommonRoom = false
             if (finishedLine != null && finishedLine.next.isNullOrBlank()) {
                 val exchange = npcName?.removePrefix("line:").orEmpty()
                 when {
                     exchange.startsWith("astra_private_") -> sessionStore.setRoomState("astra_quarters", exchange, true)
-                    exchange.matches(Regex("astra_table_[2-6]")) || exchange.startsWith("astra_pair_") ->
+                    exchange.matches(Regex("astra_table_[2-6]")) || exchange.startsWith("astra_pair_") -> {
                         sessionStore.setRoomState("astra_common_room", exchange, true)
+                        completedTableOrPairInCommonRoom = sessionStore.state.value.roomId == "astra_common_room"
+                    }
                 }
             }
             activeDialogueSession = null
             activeDialogueNpcName = null
             _uiState.update { it.copy(activeDialogue = null, dialogueChoices = emptyList()) }
+            if (completedTableOrPairInCommonRoom) {
+                val latest = sessionStore.state.value
+                if (eligibleAstraPairScenes(latest).any { !isAstraPairHeard(latest, it.id) }) {
+                    postStatus("Two of the crew linger by the central table.")
+                }
+            }
             promptManager.setToastsSuspended(false)
             lastDialogueVoiceCue = null
             if (dialogueMusicActive && !dialogueMusicPersistent) {

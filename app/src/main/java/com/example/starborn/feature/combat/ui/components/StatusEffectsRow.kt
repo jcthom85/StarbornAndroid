@@ -105,7 +105,7 @@ fun EnemyStatusRail(
                     Modifier.padding(horizontal = if (frequencyColor != null) 2.dp else 4.dp),
                     color = frequencyColor ?: Color(0xFFFFC46B),
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = if (frequencyColor != null) 10.sp else 11.sp
+                        fontSize = 11.sp
                     ),
                     maxLines = 1
                 )
@@ -128,8 +128,8 @@ fun EnemyStatusRail(
                         Text(
                             text = "+$overflow",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 9.sp,
-                                lineHeight = 10.sp,
+                                fontSize = 11.sp,
+                                lineHeight = 12.sp,
                                 fontWeight = FontWeight.Bold
                             ),
                             maxLines = 1
@@ -149,13 +149,13 @@ private fun namedEnemyStatus(id: String): String? = when (id) {
 
 @Composable
 fun EnemyStatusPip(chip: StatusChip) {
-    Box(modifier = Modifier.size(width = 29.dp, height = 24.dp).semantics { contentDescription = chip.description }) {
+    Box(modifier = Modifier.size(width = 32.dp, height = 24.dp).semantics { contentDescription = chip.description }) {
         Surface(
             color = chip.tint.copy(alpha = 0.88f),
             contentColor = Color.White,
             shape = CircleShape,
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
-            modifier = Modifier.matchParentSize()
+            modifier = Modifier.size(width = 29.dp, height = 24.dp).align(Alignment.CenterStart)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -169,25 +169,26 @@ fun EnemyStatusPip(chip: StatusChip) {
             color = Color(0xFF05070B).copy(alpha = 0.96f),
             contentColor = Color.White,
             shape = RoundedCornerShape(999.dp),
-            border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.28f)),
+            border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.32f)),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .offset(x = 3.dp, y = 2.dp)
-                .height(12.dp)
-                .widthIn(min = 12.dp)
+                .offset(x = 3.dp, y = 3.dp)
+                .defaultMinSize(minWidth = 15.dp, minHeight = 15.dp)
         ) {
-            Text(
-                text = visibleEffectLabel(chip),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 7.sp,
-                    lineHeight = 8.sp,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = Color.White,
-                maxLines = 1,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 2.dp)
-            )
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = visibleEffectLabel(chip),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.sp,
+                        lineHeight = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = Color.White,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 3.dp)
+                )
+            }
         }
     }
 }
@@ -274,8 +275,8 @@ internal fun CrewStatusIndicators(
                 ) {
                     Text(
                         "+$hiddenCount",
-                        modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                        modifier = Modifier.padding(horizontal = 2.dp, vertical = 1.dp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold),
                         color = Color.White,
                         textAlign = TextAlign.Center
                     )

@@ -64,7 +64,7 @@ class FishingService(
             "spire_runoff" -> "images/rooms/world_3/spire_sewers_passage.webp" to "Rainwater carries neon reflections through the Spire's drains. Something pulls against the current."
             "foundry_cooling_runoff" -> "images/rooms/world_4/foundry_cooling_springs.webp" to "Cooling water steams between the furnace channels. Silver shapes gather beyond the heat."
             "orbital_false_tide" -> "images/rooms/world_5/orbital_solarium.webp" to "An artificial tide moves through the solarium. Its fish follow a rhythm of their own."
-            "singularity_ether_well" -> "images/rooms/world_6/source_new_world_node_scale_final.webp" to "The ether well folds its reflections inward. Give its strange inhabitants room to surge."
+            "singularity_ether_well" -> "images/rooms/world_6/source_campfire.webp" to "The ether pool folds its reflections inward. Give its strange inhabitants room to surge."
             else -> null to "Watch the water for a bite."
         }
         return FishingZone(

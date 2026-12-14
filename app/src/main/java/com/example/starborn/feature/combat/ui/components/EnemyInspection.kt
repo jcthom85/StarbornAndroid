@@ -244,7 +244,7 @@ fun EnemyInspectionSheet(
                                 ) {
                                     IconButton(
                                         onClick = onPreviousEnemy,
-                                        modifier = Modifier.size(40.dp)
+                                        modifier = Modifier.size(48.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.ChevronLeft,
@@ -260,7 +260,7 @@ fun EnemyInspectionSheet(
                                 ) {
                                     IconButton(
                                         onClick = onNextEnemy,
-                                        modifier = Modifier.size(40.dp)
+                                        modifier = Modifier.size(48.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.ChevronRight,

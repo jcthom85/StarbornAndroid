@@ -244,6 +244,10 @@ class World3ReadinessRegressionTest {
         val lines = mutableListOf<String>()
         while (!escalation.isFinished()) { lines += escalation.current()!!.id; escalation.advance() }
         assertTrue("vale_w3_mq15_override" in lines)
+        assertTrue("vale_w3_mq15_direct_address" in lines)
+        assertTrue("nova_w3_mq15_answer_vale" in lines)
+        assertTrue("orion_w3_mq15_hear_vale" in lines)
+        assertTrue("vale_w3_mq15_close_channel" in lines)
         val xp = h.store.state.value.playerXp
         h.act("w3_mq14_take_lens")
         assertEquals(xp, h.store.state.value.playerXp)

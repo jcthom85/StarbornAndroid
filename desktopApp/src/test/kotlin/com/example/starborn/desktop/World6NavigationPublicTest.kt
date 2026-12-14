@@ -120,7 +120,7 @@ class World6NavigationPublicTest {
             }
         }
         walk("source_campfire")
-        assertEquals(65,seen.size); assertEquals(ids,seen); assertEquals(148,edges.size)
+        assertEquals(65,seen.size); assertEquals(ids,seen); assertEquals(rooms.values.sumOf { it.connections.size },edges.size)
     }
 
     @Test fun formerDiagonalSavesUseNewSwipeRoutesWithoutLosingNightmareReturns() = runWith { s ->
@@ -158,7 +158,7 @@ class World6NavigationPublicTest {
         act(s,"w6_mq28_reach_singularity")
         compose.waitUntil(5000) { s.sessionStore.state.value.roomId=="source_memory_stair" }; dismissNarration(s)
         go(s,"west","source_memory_threshold"); go(s,"east","source_memory_stair")
-        blocked(s,"east","Refuse")
+        blocked(s,"east","Visit")
         for (revision in listOf("jed","astra","foundry")) { act(s,"w6_mq29_refuse_${revision}_revision_scene"); finish(s); dismissNarration(s) }
         blocked(s,"east","memory stair")
         act(s,"w6_mq29_climb_stair"); dismissNarration(s)

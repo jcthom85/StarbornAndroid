@@ -217,14 +217,14 @@ class ExplorationViewModelTest {
         method.invoke(viewModel)
         assertEquals(state.partyMemberHp, sessionStore.state.value.partyMemberHp)
 
-        // Authored rest copy must not permanently bypass companion selection, even at full HP.
+        // Companion banter leads on first rest; authored location copy follows once eligible companion lines have played.
         sessionStore.setRoom("sector9_stream_falls")
         val restWithMessage = ExplorationViewModel::class.java.getDeclaredMethod("handleRestParty", String::class.java)
         restWithMessage.isAccessible = true
         restWithMessage.invoke(viewModel, "Shelter behind the falls.")
-        assertEquals("place:sector9_stream_falls", sessionStore.state.value.lastRestBanterId)
-        restWithMessage.invoke(viewModel, "Shelter behind the falls.")
         assertEquals("w2:boots", sessionStore.state.value.lastRestBanterId)
+        restWithMessage.invoke(viewModel, "Shelter behind the falls.")
+        assertEquals("place:sector9_stream_falls", sessionStore.state.value.lastRestBanterId)
         assertEquals(state.partyMemberHp, sessionStore.state.value.partyMemberHp)
     }
 

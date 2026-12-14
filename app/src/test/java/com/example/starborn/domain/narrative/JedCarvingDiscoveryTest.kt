@@ -37,8 +37,11 @@ class JedCarvingDiscoveryTest {
         assertTrue(callback.description.orEmpty().contains("mirror symmetry"))
         assertTrue(callback.description.orEmpty().contains("uneven notch"))
         assertTrue(callback.description.orEmpty().contains("Jed echo"))
-        assertTrue(callback.description.orEmpty().contains("crystalline arcade console"))
-        assertEquals(2, workbench.actions.size)
+        assertFalse(workbench.description.contains("crystalline arcade console"))
+        assertFalse(callback.description.orEmpty().contains("crystalline arcade console"))
+        assertEquals(1, workbench.actions.size)
+        val amphitheater = rooms.single { it.id == "source_spire_thought_node_scale_02" }
+        assertTrue(amphitheater.actions.any { it["discovery_cabinet_id"] == "harmonic_pulse" })
         assertEquals(workbench.description, resolveRoomDescription(workbench, emptyMap(), emptySet(), false))
         val seen = setOf("ms_w1_mq01_netting_checked")
         assertEquals(callback.description, resolveRoomDescription(workbench, emptyMap(), seen, false))

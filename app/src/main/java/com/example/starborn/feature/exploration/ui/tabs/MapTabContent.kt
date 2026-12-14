@@ -60,7 +60,7 @@ fun MapTabContent(
                         Text(
                             text = "NEXT",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 9.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Black,
                                 letterSpacing = 0.8.sp
                             ),

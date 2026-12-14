@@ -26,23 +26,24 @@ object TalentEffects {
         if (Crew.SCOPE in owned && skillId == "gh0st_headshot" && target.hp.toLong() * 4 >= maxHp * 3) bonus += .10
         if (Crew.EXECUTE in owned && singleTargetSkill && target.hp.toLong() * 10 <= maxHp * 3) bonus += .15
         if (Crew.COOL_HEAD in owned && skillId == "gh0st_headshot" && attacker.talentTriggers.getOrDefault(Crew.COOL_HEAD, 0) > 0) bonus += .15
-        if (activeOpeningSourceId(attacker, target) != null) bonus += .10
+        val openingBonus = if (activeOpeningSourceId(attacker, target) != null) .10 else 0.0
         val accessoryBonus = AccessoryPassives.hpBonus(attacker, target)
-        return 1.0 + (bonus.coerceAtMost(.25) + accessoryBonus).coerceAtMost(.35)
+        return 1.0 + (bonus.coerceAtMost(.25) + accessoryBonus).coerceAtMost(.35) + openingBonus
     }
 
     fun stabilityMultiplier(attacker: CombatantState, skillId: String?, target: CombatantState? = null, physical: Boolean = false): Double {
         val owned = attacker.combatant.talents
         var bonus = 0.0
         if (skillId == "nova_arc_tether" && Nova.GROUNDED in owned) bonus += .20
+        if (skillId == "nova_cryo_vent" && Nova.VENT in owned) bonus += .20
         if (skillId == Nova.BREAKER_SKILL && Nova.BREAKER in owned) bonus += .50
         if (skillId == "zeke_shatter_blow" && Crew.FAULT_LINE in owned) bonus += .20
         if (skillId == "orion_prism_lance" && Crew.PRISM_LENS in owned) bonus += .20
         if (skillId == null && Crew.SURGICAL_STRIKE in owned) bonus += .20
         if (physical && Crew.CONTROLLED_DEMOLITION in owned && target?.statusEffects?.any { it.id == "weak" } == true) bonus += .15
-        if (target != null && activeOpeningSourceId(attacker, target) != null) bonus += .15
+        val openingBonus = if (target != null && activeOpeningSourceId(attacker, target) != null) .15 else 0.0
         val accessoryBonus = AccessoryPassives.stabilityBonus(attacker)
-        return 1.0 + (bonus.coerceAtMost(.50) + accessoryBonus).coerceAtMost(.60)
+        return 1.0 + (bonus.coerceAtMost(.50) + accessoryBonus).coerceAtMost(.60) + openingBonus
     }
 
     fun canEmergencyCover(state: CombatState, actorId: String, skillId: String, targetIds: List<String>?): Boolean {
@@ -134,39 +135,93 @@ object TalentEffects {
         )
     }
 
+    private fun restoreActorStability(state: CombatState, actorId: String, amount: Int): CombatState {
+        val cur = state.combatants[actorId] ?: return state
+        if (!cur.isAlive) return state
+        val next = (cur.stability + amount).coerceAtMost(cur.combatant.stats.stability)
+        return if (next == cur.stability) state
+        else state.copy(combatants = state.combatants + (actorId to cur.copy(stability = next)))
+    }
+
     fun afterSkill(before: CombatState, after: CombatState, action: CombatAction.SkillUse, engine: CombatEngine): CombatState {
         val actor = before.combatants[action.actorId] ?: return after
         var working = after
         val owned = actor.combatant.talents
         val skillEntries = after.log.drop(before.log.size)
+        var zekeCreatedOpening = false
+        var novaVentedOpening = false
+        var orionExposedOpening = false
         action.targetIds.distinct().forEach { targetId ->
             val target = before.combatants[targetId] ?: return@forEach
             if (target.combatant.side == actor.combatant.side || after.combatants[targetId]?.isAlive != true) return@forEach
+            val targetDamage = skillEntries.filterIsInstance<CombatLogEntry.Damage>()
+                .filter { it.sourceId == action.actorId && it.targetId == targetId && it.amount > 0 }
+            val landedHit = targetDamage.isNotEmpty()
+            val landedCrit = targetDamage.any { it.critical }
+            val notStatusImmune = target.combatant.stats.statusResistance < 100
             val appliedWeak = skillEntries.any {
                 it is CombatLogEntry.StatusApplied && it.targetId == targetId && it.statusId == "weak"
             }
             val appliedBrittle = skillEntries.any {
                 it is CombatLogEntry.StatusApplied && it.targetId == targetId && it.statusId == "brittle"
             }
-            if (action.skillId == "zeke_shatter_blow" && Crew.OPENING in owned && appliedWeak) {
+            val appliedShock = skillEntries.any {
+                it is CombatLogEntry.StatusApplied && it.targetId == targetId && (it.statusId == "shock" || it.statusId == "short")
+            }
+            // Zeke: innate Crew Opening on Shatter Blow Discord; Crew.OPENING extends to Quake Slam + Braced poise.
+            if (action.skillId == "zeke_shatter_blow" && appliedWeak) {
+                working = applyCrewOpening(working, actor, target)
+                zekeCreatedOpening = true
+            }
+            if (action.skillId == "zeke_quake_slam" && Crew.OPENING in owned && appliedWeak) {
+                working = applyCrewOpening(working, actor, target)
+                zekeCreatedOpening = true
+            }
+            // Nova: innate Crew Opening on landed Arc Tether and Cryo Vent Brittle; Nova.VENT stabilizes Nova.
+            if (action.skillId == "nova_arc_tether" && (appliedShock || (landedHit && notStatusImmune))) {
                 working = applyCrewOpening(working, actor, target)
             }
-            if (action.skillId == "nova_cryo_vent" && Nova.VENT in owned && appliedBrittle) {
+            if (action.skillId == "nova_cryo_vent" && appliedBrittle) {
+                working = applyCrewOpening(working, actor, target)
+                if (Nova.VENT in owned) novaVentedOpening = true
+            }
+            // Gh0st: innate Crew Opening on opening/critical Headshot (>=75% HP or crit) and Discord skills.
+            if (action.skillId == "gh0st_headshot" && landedHit && notStatusImmune &&
+                (target.hp.toLong() * 4 >= target.combatant.stats.maxHp.toLong() * 3 || landedCrit)
+            ) {
                 working = applyCrewOpening(working, actor, target)
             }
-            if (action.skillId == Crew.DISARM_SKILL && Crew.DISARM in owned && appliedWeak) {
+            if (action.skillId in setOf(Crew.DISARM_SKILL, "gh0st_phase_counter") && appliedWeak) {
                 working = applyCrewOpening(working, actor, target)
             }
-            if (action.skillId == "orion_prism_lance" && Crew.SAFE_EXPOSURE in owned && target.statusEffects.none { it.id == "weak" }) {
-                val beforeExposureLogSize = working.log.size
-                working = engine.applyStatus(working, targetId, "weak", if (Crew.STEADY_FIELD in owned) 2 else 1, sourceId = action.actorId)
-                val exposureApplied = working.log.drop(beforeExposureLogSize).any {
-                    it is CombatLogEntry.StatusApplied && it.targetId == targetId && it.statusId == "weak"
+            // Orion: innate Crew Opening on landed Prism Lance and Disruption Pulse; SAFE_EXPOSURE adds Discord + poise.
+            if (action.skillId == "orion_disruption_pulse" && appliedWeak) {
+                working = applyCrewOpening(working, actor, target)
+            }
+            if (action.skillId == "orion_prism_lance") {
+                var exposureApplied = false
+                if (Crew.SAFE_EXPOSURE in owned && target.statusEffects.none { it.id == "weak" }) {
+                    val beforeExposureLogSize = working.log.size
+                    working = engine.applyStatus(working, targetId, "weak", if (Crew.STEADY_FIELD in owned) 2 else 1, sourceId = action.actorId)
+                    exposureApplied = working.log.drop(beforeExposureLogSize).any {
+                        it is CombatLogEntry.StatusApplied && it.targetId == targetId && it.statusId == "weak"
+                    }
                 }
-                if (exposureApplied) {
+                if (exposureApplied || (landedHit && notStatusImmune)) {
                     working = applyCrewOpening(working, actor, target)
+                    if (Crew.SAFE_EXPOSURE in owned) orionExposedOpening = true
                 }
             }
+        }
+        if (zekeCreatedOpening && Crew.OPENING in owned) {
+            working = putStatus(working, action.actorId, "braced", 1, action.actorId, keepLonger = true)
+            working = restoreActorStability(working, action.actorId, 15)
+        }
+        if (novaVentedOpening) {
+            working = restoreActorStability(working, action.actorId, 10)
+        }
+        if (orionExposedOpening) {
+            working = restoreActorStability(working, action.actorId, 15)
         }
         return working
     }
@@ -189,11 +244,9 @@ object TalentEffects {
                 val actorName = actingBefore.combatant.name
                 val isSilenceEncounter = targetId.startsWith("ascended_god") ||
                     targetId.startsWith("silence_")
-                val updatedActor = if (isSilenceEncounter) {
-                    working.combatants[action.actorId]?.let { cur ->
-                        cur.copy(momentum = (cur.momentum + 1).coerceAtMost(3))
-                    }
-                } else null
+                val updatedActor = working.combatants[action.actorId]?.let { cur ->
+                    cur.copy(momentum = (cur.momentum + 1).coerceAtMost(3))
+                }
                 val nextCombatants = buildMap {
                     putAll(working.combatants)
                     put(targetId, target.copy(statusEffects = target.statusEffects.filterNot {
@@ -204,7 +257,7 @@ object TalentEffects {
                 val detail = if (isSilenceEncounter) {
                     "$actorName answered ${sourceName}’s opening — two voices cut through the Silence! (+1 Momentum)"
                 } else {
-                    "$actorName used ${sourceName}’s opening."
+                    "$actorName used ${sourceName}’s opening (+1 Momentum)."
                 }
                 working = working.copy(
                     combatants = nextCombatants,

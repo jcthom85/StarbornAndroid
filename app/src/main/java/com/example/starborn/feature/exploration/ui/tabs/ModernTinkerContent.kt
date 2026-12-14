@@ -582,8 +582,8 @@ private fun ModernTinkerSocket(
                 )
             }
             if (filled) {
-                IconButton(onClick = onClear, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "Remove $label", tint = secondaryText(), modifier = Modifier.size(16.dp))
+                IconButton(onClick = onClear, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Default.Close, contentDescription = "Remove $label", tint = secondaryText(), modifier = Modifier.size(18.dp))
                 }
             }
         }

@@ -468,7 +468,7 @@ private fun InventoryItemsPreview(
                                 ) {
                                     Text(
                                         text = item.effect?.cooldown?.takeIf { it > 0 }?.let { "Cooldown: ${it}T" } ?: "Snack",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
                                         color = Color(0xFFFFCC80),
                                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                                     )
@@ -481,7 +481,7 @@ private fun InventoryItemsPreview(
                                 ) {
                                     Text(
                                         text = "Meal",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
                                         color = Color(0xFFA5D6A7),
                                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                                     )
@@ -501,7 +501,7 @@ private fun InventoryItemsPreview(
                     )
                     IconButton(
                         onClick = { onShowDetails(item) },
-                        modifier = Modifier.size(if (modernMenuRow) 48.dp else 36.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Info,
@@ -788,7 +788,7 @@ fun InventoryItemDetailsContent(
                         Text(
                             text = categoryLabel,
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.7.sp
                             ),
@@ -805,7 +805,7 @@ fun InventoryItemDetailsContent(
                             Text(
                                 text = "MEAL",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.7.sp
                                 ),
@@ -822,7 +822,7 @@ fun InventoryItemDetailsContent(
                             Text(
                                 text = "SNACK",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.7.sp
                                 ),

@@ -117,7 +117,7 @@ fun CombatEncounterHeader(
                 if (onCancelTarget != null) {
                     IconButton(
                         onClick = onCancelTarget,
-                        modifier = Modifier.size(44.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Close,
@@ -126,7 +126,7 @@ fun CombatEncounterHeader(
                         )
                     }
                 } else {
-                    Spacer(Modifier.width(44.dp))
+                    Spacer(Modifier.size(48.dp))
                 }
             }
             Box(

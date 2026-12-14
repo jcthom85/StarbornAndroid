@@ -508,7 +508,7 @@ private fun SkillTreeGrid(
                                     Text(
                                         text = categoryLabel,
                                         color = if (node.category == com.example.starborn.feature.exploration.viewmodel.SkillNodeCategory.KEYSTONE) FieldMenuDesign.gold else FieldMenuDesign.cyan,
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     )
                                     Text(
                                         text = node.name,

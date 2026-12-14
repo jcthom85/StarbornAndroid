@@ -79,7 +79,12 @@ class Hub6CriticalFlowTest {
         val rylos = harness.dialogue.startDialogue("Rylos")
         assertNotNull(rylos)
         assertEquals("rylos_w4_mq20_intro", rylos?.current()?.id)
-        rylos?.advanceUntilFinished()
+        val dockSpeakers = mutableListOf<String>()
+        while (rylos?.isFinished() == false) {
+            rylos.current()?.speaker?.let(dockSpeakers::add)
+            rylos.advance()
+        }
+        assertTrue("Vale cuts into the Titan Dock confrontation", "Vale" in dockSpeakers)
         assertTrue(harness.store.state.value.questTasksCompleted["w4_mq20"].orEmpty().contains("confront_rylos"))
 
         harness.events.handleTrigger(
@@ -138,6 +143,32 @@ class Hub6CriticalFlowTest {
         assertTrue(state.questTasksCompleted["w4_sq20"].orEmpty().containsAll(listOf("map_hazards", "survive_waves", "steal_overclock")))
         assertTrue(state.questTasksCompleted["w4_sq17"].orEmpty().containsAll(listOf("trace_ping", "find_worker", "vent_safe_route")))
         assertTrue(state.questTasksCompleted["w4_sq18"].orEmpty().containsAll(listOf("stop_intake", "salvage_mechs", "build_bypass")))
+    }
+
+    @Test
+    fun slagLandingComplianceBulletinPlaysValeExchangeAndSetsMilestone() {
+        val harness = Hub6Harness()
+        harness.store.setRoom("foundry_slag_landing")
+
+        harness.events.handleTrigger("player_action", EventPayload.Action("w4_compliance_bulletin_scene"))
+        val session = harness.requestedDialogue?.let(harness.dialogue::startDialogueAt)
+        assertNotNull(session)
+        assertEquals("vale_w4_compliance_bulletin", session?.current()?.id)
+        val lineIds = mutableListOf<String>()
+        while (session?.isFinished() == false) {
+            session.current()?.id?.let(lineIds::add)
+            session.advance()
+        }
+        assertEquals(
+            listOf(
+                "vale_w4_compliance_bulletin",
+                "zeke_w4_answer_bulletin",
+                "vale_w4_bulletin_reply",
+                "nova_w4_cut_bulletin"
+            ),
+            lineIds
+        )
+        assertTrue(harness.store.state.value.completedMilestones.contains("ms_w4_compliance_bulletin"))
     }
 
     private class Hub6Harness(initialState: GameSessionState? = null) {

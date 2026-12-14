@@ -118,7 +118,7 @@ internal fun AstraRecreationDialog(
                                                 val earned = tier in game.claimedTiers
                                                 Text(
                                                     text = tier.first().toString(),
-                                                    fontSize = 10.sp,
+                                                    fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = if (earned) tint else Color.White.copy(alpha = 0.22f)
                                                 )

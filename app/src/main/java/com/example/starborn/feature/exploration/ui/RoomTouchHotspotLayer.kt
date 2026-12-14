@@ -170,7 +170,7 @@ fun RoomTouchHotspotOverlay(
                         text = if (committed) "CUTTING POWER" else if (pullProgress > 0.1f) "PULL DOWN" else (entry.hotspot.hint ?: "Pull down"),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp
+                            fontSize = 11.sp
                         ),
                         color = Color.White,
                         modifier = Modifier

@@ -34,7 +34,7 @@ Read optional inspections as you pass. Descriptive memories and passive details 
 
 8. From **Badge Labyrinth**, go **north** to **Quota Altar** (`source_zeke_nightmare_node_scale_02`).
 
-9. At **Quota Altar**, inspect **quota altar**, **red stapler**. These are local details; do not expect a quest reward from every inspection.
+9. At **Quota Altar**, inspect **quota altar**, **red stapler**. These are local details; do not expect a quest reward from every inspection. At **Quota Altar**, use **archive lockbox** to recover Great Frontier **Film 10**, the final collection entry.
 
 10. From **Quota Altar**, go **north** to **Resignation Window** (`source_zeke_nightmare_node_scale_03`).
 
@@ -166,8 +166,6 @@ Read optional inspections as you pass. Descriptive memories and passive details 
 
 70. At **Jed's Echo Bench**, use **jed echo**. Hear Jed’s full lesson after discovering the crooked tool marks. This room control performs the lesson; there is no need to find a permanent Jed companion-talk button.
 
-71. At **Jed's Echo Bench**, use **crystalline arcade console**. Recover its unique component and repair schematic. Check the field kit for repair requirements; repairing and installing the cabinet aboard the Astra are separate from discovering it.
-
 72. From **Jed's Echo Bench**, go **east** to **Manager Patrol Route** (`source_echo_patrol`).
 
 73. At **Manager Patrol Route**, use **open shift gate**. Carry Jed’s lesson onward. Confirm **Jed’s Echo** complete and **Legacy** unlocked (600 quest XP).
@@ -254,8 +252,6 @@ Read optional inspections as you pass. Descriptive memories and passive details 
 
 111. At **Shared Memory Span**, use **campfire promise**. Finish the final crew banter. Confirm the promise task credited before crossing the singularity.
 
-112. At **Shared Memory Span**, use **memory altar box**. Recover Great Frontier **Film 10**, the final collection entry. Check your existing collection for earlier films; this does not award missing films from prior worlds.
-
 113. At **Shared Memory Span**, use **Rest** through **final meal** and save. This is the nearest reusable recovery point for the ascent and finale.
 
 114. From **Shared Memory Span**, go **east** to **Singularity Threshold** (`source_memory_threshold`).
@@ -316,11 +312,11 @@ Read optional inspections as you pass. Descriptive memories and passive details 
 
 140. At **Revision Gallery**, inspect **revision gallery**, **fingerprints**, **liberation blueprint**. These are local details; do not expect a quest reward from every inspection.
 
-141. From **Revision Gallery**, go **north** to **Choir Fracture** (`source_spire_thought_node_scale_02`).
+141. From **Revision Gallery**, go **north** to **Amphitheater of Unruly Pitch** (`source_spire_thought_node_scale_02`).
 
-142. At **Choir Fracture**, inspect **choir fracture**, **out-of-tune laughter**. These are local details; do not expect a quest reward from every inspection.
+142. At **Amphitheater of Unruly Pitch**, inspect **shattered conductor podium**. At **Amphitheater of Unruly Pitch**, use **off-pitch tuning forks** and use **crystalline arcade console** to recover its unique component and repair schematic. Check the field kit for repair requirements; repairing and installing the cabinet aboard the Astra are separate from discovering it.
 
-143. From **Choir Fracture**, go **north** to **Memory Defense Line** (`source_spire_thought_node_scale_03`).
+143. From **Amphitheater of Unruly Pitch**, go **north** to **Memory Defense Line** (`source_spire_thought_node_scale_03`).
 
 144. At **Memory Defense Line**, inspect **defense line**, **patchwork shield**. These are local details; do not expect a quest reward from every inspection.
 
@@ -330,7 +326,7 @@ Read optional inspections as you pass. Descriptive memories and passive details 
 
 147. At **No Throne**, open **unthroned ledger** for Astral Thread, ICE Breaker Cyber Visor. Confirm the one-time contents in inventory.
 
-148. From **No Throne**, go **south** to **Memory Defense Line** (`source_spire_thought_node_scale_03`) → **south** to **Choir Fracture** (`source_spire_thought_node_scale_02`) → **south** to **Revision Gallery** (`source_spire_thought_node_scale_01`) → **south** to **Spire of Thought** (`source_spire_thought`).
+148. From **No Throne**, go **south** to **Memory Defense Line** (`source_spire_thought_node_scale_03`) → **south** to **Amphitheater of Unruly Pitch** (`source_spire_thought_node_scale_02`) → **south** to **Revision Gallery** (`source_spire_thought_node_scale_01`) → **south** to **Spire of Thought** (`source_spire_thought`).
 
 149. From **Spire of Thought**, go **east** to **Impossible Archive** (`source_spire_archive`).
 
@@ -414,7 +410,7 @@ The Nightmare Guard drops **Sunder Seeds** in Memory Defense Arena. Equip them f
 
 185. From **New World**, go **north** to **Diner Booth** (`source_new_world_node_scale_01`) → **north** to **Community Board** (`source_new_world_node_scale_02`) → **north** to **Open Window** (`source_new_world_node_scale_03`) → **north** to **Source Morning Street** (`source_new_world_node_scale_final`).
 
-186. At **Source Morning Street**, use the **Fish** pill for the **ether well** if testing postgame fishing. Record actual catches; no single random catch is required by a story objective.
+186. If testing World 6 fishing, use the **Fish** pill at **The Campfire** (`source_campfire`) for the **ether pool**; no single random catch is required by a story objective.
 
 187. At **Source Morning Street**, use **call astra shuttle**. When finished exploring the postgame shore, use the shuttle terminal for the deliberate return to the Astra. Keep your completed New World save before boarding. This is a room transfer, not an NSEW swipe.
 
@@ -538,8 +534,8 @@ The Nightmare Guard drops **Sunder Seeds** in Memory Defense Arena. Equip them f
 
 - [ ] **Source Morning Street** (`source_new_world_node_scale_final`): **morning provision basket** — Astral Thread, Black Coffee.
 
-- [ ] Great Frontier Film 10 from Shared Memory Span.
-- [ ] Crystalline arcade console component/schematic at Jed’s Echo Bench; repair/install separately.
+- [ ] Great Frontier Film 10 from Quota Altar.
+- [ ] Crystalline arcade console component/schematic at Amphitheater of Unruly Pitch; repair/install separately.
 - [ ] The Key received at reassembly; both final boss receipts; Tune World and credits completion.
 - [ ] All five optional quest rewards retained after save/reload.
 - [ ] Postgame fishing and Astra shuttle checked if testing postgame services.
@@ -653,11 +649,11 @@ Interactions: first shelter, mine checkpoint.
 
 ### Jed's Echo Bench (`source_echo_workbench`)
 
-Jed's old workbench sits under shelter plastic and mine dust. A Jed echo waits beside it. The tools are wrong for this place, but the care in their arrangement is exact. A crystalline arcade console glows beside the bench.
+Jed's old workbench sits under shelter plastic and mine dust. A Jed echo waits beside it. The tools are wrong for this place, but the care in their arrangement is exact.
 
 Exits: west → Echo of the Mines (`source_echo_mines`), east → Manager Patrol Route (`source_echo_patrol`).
 
-Interactions: jed echo, crystalline arcade console.
+Interactions: jed echo.
 
 ### Manager Patrol Route (`source_echo_patrol`)
 
@@ -685,11 +681,11 @@ Interactions: Zeke's anchor, Gh0st's anchor, Orion's anchor, Nova's anchor, unfi
 
 ### Shared Memory Span (`source_memory_bridge_span`)
 
-The bridge forms from launch rail, ridge roots, blue paint, and scorched bench wood. Each step belongs to more than one survivor. A campfire promise hangs in the quiet beside a glowing memory altar box.
+The bridge forms from launch rail, ridge roots, blue paint, and scorched bench wood. Each step belongs to more than one survivor. A campfire promise hangs in the quiet.
 
 Exits: west → Memory Bridge (`source_memory_bridge`), east → Singularity Threshold (`source_memory_threshold`).
 
-Interactions: campfire promise, final meal (service pill), memory altar box.
+Interactions: campfire promise, final meal (service pill).
 
 ### Singularity Threshold (`source_memory_threshold`)
 
@@ -797,11 +793,11 @@ Interactions: badge labyrinth, plastic smile, corporate termination notice.
 
 ### Quota Altar (`source_zeke_nightmare_node_scale_02`)
 
-A quota altar stacks reports high enough to block the ceiling. The red stapler pins every impossible target in place like a holy relic of middle management.
+A quota altar stacks reports high enough to block the ceiling. The red stapler pins every impossible target in place like a holy relic of middle management. A confiscated archive lockbox sits wedged beneath the ledger stack.
 
-Exits: south → Badge Labyrinth (`source_zeke_nightmare_node_scale_01`), north → Resignation Window (`source_zeke_nightmare_node_scale_03`).
+Exits: west → Badge Labyrinth (`source_zeke_nightmare_node_scale_01`), south → Resignation Window (`source_zeke_nightmare_node_scale_03`).
 
-Interactions: quota altar, red stapler.
+Interactions: quota altar, red stapler, archive lockbox.
 
 ### Resignation Window (`source_zeke_nightmare_node_scale_03`)
 
@@ -959,23 +955,23 @@ Interactions: silence step, clean note.
 
 A revision gallery displays better versions of every world: kinder mines, safer wilds, softer cities. A liberation blueprint rests on a thought pedestal. The perfect frames fail wherever real names have worn fingerprints into the glass.
 
-Exits: south → Spire of Thought (`source_spire_thought`), north → Choir Fracture (`source_spire_thought_node_scale_02`).
+Exits: south → Spire of Thought (`source_spire_thought`), north → Amphitheater of Unruly Pitch (`source_spire_thought_node_scale_02`).
 
 Interactions: revision gallery, fingerprints, liberation blueprint.
 
-### Choir Fracture (`source_spire_thought_node_scale_02`)
+### Amphitheater of Unruly Pitch (`source_spire_thought_node_scale_02`)
 
-A choir fracture splits Vale's single note into separate voices arguing, grieving, and laughing out of tune. The out-of-tune laughter damages the Silence more than any weapon.
+Split white marble tiers float open to the twilight Source sky where captive voices broke Vale's monotone. Brass off-pitch tuning forks hum around a shattered conductor podium in stubborn, overlapping intervals. A crystalline arcade console hums in one of the split tiers.
 
-Exits: south → Revision Gallery (`source_spire_thought_node_scale_01`), north → Memory Defense Line (`source_spire_thought_node_scale_03`).
+Exits: south → Revision Gallery (`source_spire_thought_node_scale_01`), north → Memory Defense Line (`source_spire_thought_node_scale_03`), west → No Throne (`source_spire_thought_node_scale_04`).
 
-Interactions: choir fracture, out-of-tune laughter.
+Interactions: shattered conductor podium, off-pitch tuning forks, crystalline arcade console.
 
 ### Memory Defense Line (`source_spire_thought_node_scale_03`)
 
 A memory defense line assembles from Warden armor, Phantom plating, and Ring hard-light. The patchwork shield exposes Vale's last lie: he calls deletion new, but it is built from old cruelty.
 
-Exits: south → Choir Fracture (`source_spire_thought_node_scale_02`), north → No Throne (`source_spire_thought_node_scale_04`).
+Exits: south → Amphitheater of Unruly Pitch (`source_spire_thought_node_scale_02`), north → No Throne (`source_spire_thought_node_scale_04`).
 
 Interactions: defense line, patchwork shield.
 
@@ -1077,11 +1073,11 @@ Interactions: voice orbit, separate tones, chorus harmony seed, echo.
 
 ### Source Morning Street (`source_new_world_node_scale_final`)
 
-A morning street outside the diner carries repair crews, bad jokes, and weather nobody scheduled. A terminal offers to call Astra shuttle. The repair crews and real weather make the ending feel lived in instead of merely won. A morning provision basket sits packed for the journey ahead. The southern street returns past Open Window toward the diner. An ether well ripples beside the street.
+Outside the diner, Elara keeps the receiver tuned to the passage while repair crews trade tools beneath real weather down the lane. A terminal can call Astra shuttle. A morning provision basket sits ready by the ramp. The corner lane leads north to the diner.
 
-Exits: south → Open Window (`source_new_world_node_scale_03`).
+Exits: east → Open Window (`source_new_world_node_scale_03`), north → New World (`source_new_world`).
 
-Interactions: repair crews, real weather, call astra shuttle, ether well (service pill), morning provision basket.
+Interactions: receiver, repair crews, real weather, call astra shuttle, morning provision basket.
 
 ## 18. Review scope and phone acceptance
 

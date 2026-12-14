@@ -15,7 +15,7 @@ object DebugSystemScenarios {
         DebugFishingLocation("spire_runoff", "spire_sewers_passage", "World 3: The Spire"),
         DebugFishingLocation("foundry_cooling_runoff", "foundry_cooling_springs", "World 4: The Foundry"),
         DebugFishingLocation("orbital_false_tide", "orbital_solarium", "World 5: The Void"),
-        DebugFishingLocation("singularity_ether_well", "source_new_world_node_scale_final", "World 6: The Source")
+        DebugFishingLocation("singularity_ether_well", "source_campfire", "World 6: The Source")
     )
 
     val scenarios: List<DebugScenario> = focusedScenarios + fishingLocations.map { location ->

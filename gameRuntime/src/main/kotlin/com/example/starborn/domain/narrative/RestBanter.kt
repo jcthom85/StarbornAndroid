@@ -26,7 +26,8 @@ object RestBanter {
         fun addLine(id: String, text: String, vararg members: String) {
             if (members.all { it in party }) add(Line(id, text))
         }
-        message?.takeIf { it.isNotBlank() }?.let { add(Line("place:$room", it)) }
+        val placeMessage = message?.takeIf { it.isNotBlank() }
+        var appendPlaceAtEnd = true
         when {
             room.startsWith("astra") -> {
                 addLine("astra:tea", "Zeke sets a cup beside Nova. “No sugar?”\n“Still no sugar.”\n“Right. That one’s mine.” He swaps the cups.", "nova", "zeke")
@@ -117,10 +118,16 @@ object RestBanter {
             }
             else -> {
                 // Keep the opening's authored wake-up/shift text; no new humor near Jed's loss.
-                if (isEmpty()) {
+                appendPlaceAtEnd = false
+                if (placeMessage != null) {
+                    add(Line("place:$room", placeMessage))
+                } else {
                     addLine("w1:alarm", "Zeke sets his datapad face down. “I keep thinking I ought to set the shift alarm. Go ahead and sleep, Nova.”", "nova", "zeke")
                 }
             }
+        }
+        if (appendPlaceAtEnd && placeMessage != null) {
+            add(Line("place:$room", placeMessage))
         }
         if (isEmpty()) add(Line("quiet:$room", "Nova settles into the shelter and rests until her breathing steadies."))
     }

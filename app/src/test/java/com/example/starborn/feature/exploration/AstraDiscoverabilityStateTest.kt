@@ -33,7 +33,7 @@ class AstraDiscoverabilityStateTest {
             view.copy(astraBerthRoomId = "sector9_hangar_bay") to "bridge_sector9",
             view.copy(astraBerthRoomId = "orbital_executive_dock") to "bridge_orbital",
             view.copy(astraBerthRoomId = "sector9_hangar_bay", astraTransitTitle = "The Spire") to "bridge_flight",
-            view.copy(currentRoom = rooms.single { it.id == "astra_common_room" }) to "common_room_privacy"
+            view.copy(currentRoom = rooms.single { it.id == "astra_common_room" }) to "upgraded/common_room"
         )
         for ((state, file) in cases) {
             val portrait = "images/rooms/astra/$file.webp"

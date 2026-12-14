@@ -93,7 +93,7 @@ fun GearSelectionDialog(
                     }
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(if (LocalModernFieldMenu.current) 48.dp else 28.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
@@ -113,7 +113,7 @@ fun GearSelectionDialog(
                     ) {
                         Text(
                             text = "CURRENTLY EQUIPPED",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
                             color = Color.White.copy(alpha = 0.6f)
                         )
                         OutlinedButton(
@@ -214,7 +214,7 @@ fun GearSelectionDialog(
                                         }
                                         Text(
                                             text = option.type.uppercase(Locale.getDefault()),
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
                                             color = accentColor.copy(alpha = 0.75f)
                                         )
                                         val comparison = compareMod?.invoke(option.id)
@@ -228,7 +228,7 @@ fun GearSelectionDialog(
                                         option.equipment?.passiveText?.takeIf { it.isNotBlank() }?.let { passive ->
                                             Text(
                                                 text = "★ PASSIVE: $passive",
-                                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
                                                 color = Color(0xFFFFC857),
                                                 maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis
@@ -237,7 +237,7 @@ fun GearSelectionDialog(
                                         itemDetailSummary(option)?.let { effect ->
                                             Text(
                                                 text = effect,
-                                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
+                                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                                                 color = Color.White.copy(alpha = 0.7f),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -267,7 +267,7 @@ fun GearSelectionDialog(
                                                             Text(
                                                                 text = diffText,
                                                                 style = MaterialTheme.typography.labelSmall.copy(
-                                                                    fontSize = 9.sp,
+                                                                    fontSize = 11.sp,
                                                                     fontWeight = FontWeight.Bold
                                                                 ),
                                                                 color = diffColor,
@@ -287,7 +287,7 @@ fun GearSelectionDialog(
                                         ) {
                                             Text(
                                                 text = "EQUIPPED",
-                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 9.sp),
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp),
                                                 color = Color(0xFFFFC857),
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                             )

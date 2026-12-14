@@ -16,6 +16,11 @@ object ExplorationBossIntel {
         val accentKey: String
     )
 
+    const val INTEL_BEAST_PREDATOR_TELL = "w2_predator_tell"
+    const val INTEL_ADMIN_DRONE_GEOMETRY = "w3_drone_geometry"
+    const val INTEL_TITAN_THERMAL_CADENCE = "w4_thermal_cadence"
+    const val INTEL_AVATAR_PURGED_CHECKSUM = "w5_purged_checksum"
+
     private val TITAN_SUBSYSTEM_PREFIXES = setOf(
         "titan_shield_projector",
         "titan_anchor_cannon",
@@ -43,6 +48,7 @@ object ExplorationBossIntel {
             val detail = "Sector 9 intel holds — ${scout.combatant.name} opens The Source Beast for an ally follow-up!"
             val next = state.copy(
                 combatants = state.combatants + (beast.combatant.id to updatedBeast),
+                authored = state.authored.copy(activeBossIntel = state.authored.activeBossIntel + INTEL_BEAST_PREDATOR_TELL),
                 log = state.log + CombatLogEntry.PassiveTriggered(
                     turn = state.round,
                     actorId = scout.combatant.id,
@@ -53,7 +59,7 @@ object ExplorationBossIntel {
             return Result(
                 state = next,
                 bannerPrimary = "SCOUTED: PREDATOR TELL",
-                bannerSecondary = "Sector 9 intel holds — Source Beast starts with an Opening & -20% Stability.",
+                bannerSecondary = "Source Beast starts Opened (-20% Stability) & exposes new Openings on lunges and Frenzy.",
                 accentKey = "ORION"
             )
         }
@@ -82,6 +88,7 @@ object ExplorationBossIntel {
             val detail = "Administrator gains ${CombatClarity.statusName("weak")} and loses 25% Stability. Crew +1 Momentum."
             val next = state.copy(
                 combatants = updatedCombatants,
+                authored = state.authored.copy(activeBossIntel = state.authored.activeBossIntel + INTEL_ADMIN_DRONE_GEOMETRY),
                 log = state.log + CombatLogEntry.PassiveTriggered(
                     turn = state.round,
                     actorId = lead.combatant.id,
@@ -92,7 +99,7 @@ object ExplorationBossIntel {
             return Result(
                 state = next,
                 bannerPrimary = "INTEL: DRONE GEOMETRY",
-                bannerSecondary = detail,
+                bannerSecondary = "$detail Reinforcements & Emergency Mode also enter exposed.",
                 accentKey = "GHOST"
             )
         }
@@ -115,7 +122,10 @@ object ExplorationBossIntel {
             val detail = "First Shield Pulse blocked. Titan parts lose 25% Stability."
             val next = state.copy(
                 combatants = updatedCombatants,
-                authored = state.authored.copy(shortOnFirstUse = state.authored.shortOnFirstUse + projectors),
+                authored = state.authored.copy(
+                    shortOnFirstUse = state.authored.shortOnFirstUse + projectors,
+                    activeBossIntel = state.authored.activeBossIntel + INTEL_TITAN_THERMAL_CADENCE
+                ),
                 log = state.log + CombatLogEntry.PassiveTriggered(
                     turn = state.round,
                     actorId = lead.combatant.id,
@@ -126,7 +136,7 @@ object ExplorationBossIntel {
             return Result(
                 state = next,
                 bannerPrimary = "INTEL: THERMAL CADENCE",
-                bannerSecondary = detail,
+                bannerSecondary = "$detail Breaking parts vents Brittle & Opening onto the chassis.",
                 accentKey = "ZEKE"
             )
         }
@@ -159,6 +169,7 @@ object ExplorationBossIntel {
             val detail = "Purged Backup checksum active — ${jamTarget.combatant.name} starts Jammed & crew starts Shielded!"
             val next = state.copy(
                 combatants = updatedCombatants,
+                authored = state.authored.copy(activeBossIntel = state.authored.activeBossIntel + INTEL_AVATAR_PURGED_CHECKSUM),
                 log = state.log + CombatLogEntry.PassiveTriggered(
                     turn = state.round,
                     actorId = lead.combatant.id,
@@ -169,12 +180,198 @@ object ExplorationBossIntel {
             return Result(
                 state = next,
                 bannerPrimary = "INTEL: PURGED CHECKSUM",
-                bannerSecondary = "Recovered backup active — ${jamTarget.combatant.name} jammed & crew Shielded.",
+                bannerSecondary = "Recovered backup active — ${jamTarget.combatant.name} jammed; interrupting links rebounds Shield & Opening.",
                 accentKey = "SOURCE"
             )
         }
 
         return null
+    }
+
+    /**
+     * Recurring mid-fight counterplay triggered on boss windups, reinforcements, subsystem breaks,
+     * link interruptions, and phase transitions when exploration intel is active.
+     */
+    fun reconcile(
+        state: CombatState,
+        previous: CombatState?,
+        enteredPhases: Set<String>,
+        interruptedPreparations: List<EnemyPreparation>
+    ): CombatState {
+        if (state.outcome != null || state.authored.activeBossIntel.isEmpty()) return state
+        val players = state.combatants.values.filter { it.combatant.side == CombatSide.PLAYER && it.isAlive }
+        if (players.isEmpty()) return state
+
+        var combatants = state.combatants
+        var runtime = state.authored
+        val logs = mutableListOf<CombatLogEntry>()
+
+        // World 2: The Source Beast — expose Opening on windup lunges and <50% HP Frenzy transition.
+        if (INTEL_BEAST_PREDATOR_TELL in runtime.activeBossIntel) {
+            val beast = combatants.values.firstOrNull {
+                it.combatant.side == CombatSide.ENEMY && it.isAlive && it.combatant.id.startsWith("the_beast")
+            }
+            if (beast != null) {
+                val beastId = beast.combatant.id
+                val scout = players.firstOrNull { it.combatant.id == "orion" }
+                    ?: players.firstOrNull { it.combatant.id != "nova" }
+                    ?: players.first()
+                val prep = runtime.preparations[beastId]
+                val newlyWindingUp = prep != null && previous?.authored?.preparations?.get(beastId)?.skillId != prep.skillId
+                if (beastId in enteredPhases) {
+                    val trimmedStab = (beast.stability * 0.85).roundToInt().coerceAtLeast(1)
+                    combatants = combatants + (beastId to beast.copy(
+                        stability = trimmedStab,
+                        statusEffects = putStatus(beast.statusEffects, Crew.OPENING_STATUS, 2, scout.combatant.id)
+                    ))
+                    logs += CombatLogEntry.PassiveTriggered(
+                        turn = state.round,
+                        actorId = scout.combatant.id,
+                        label = "Field Intel",
+                        detail = "Predator overextension — ${scout.combatant.name} marks an Opening as Frenzy begins!"
+                    )
+                } else if (newlyWindingUp && prep != null) {
+                    combatants = combatants + (beastId to beast.copy(
+                        statusEffects = putStatus(beast.statusEffects, Crew.OPENING_STATUS, 2, scout.combatant.id)
+                    ))
+                    logs += CombatLogEntry.PassiveTriggered(
+                        turn = state.round,
+                        actorId = scout.combatant.id,
+                        label = "Field Intel",
+                        detail = "Predator tell spotted — ${scout.combatant.name} exposes an Opening during ${prep.label}!"
+                    )
+                }
+            }
+        }
+
+        // World 3: Administrator — expose newly deployed Interdictors and Emergency Mode frame.
+        if (INTEL_ADMIN_DRONE_GEOMETRY in runtime.activeBossIntel) {
+            val lead = players.firstOrNull { it.combatant.id == "gh0st" } ?: players.first()
+            combatants.values.filter {
+                it.combatant.side == CombatSide.ENEMY && it.isAlive && it.combatant.id.startsWith("administrator_interdictor")
+            }.forEach { drone ->
+                val droneId = drone.combatant.id
+                val triggerKey = "spawn:$droneId"
+                val newlySpawned = (previous != null && droneId !in previous.combatants) || droneId.contains("#reserve")
+                if (newlySpawned && triggerKey !in runtime.triggeredIntelKeys) {
+                    val statuses = putStatus(
+                        putStatus(drone.statusEffects, "weak", 2, lead.combatant.id),
+                        Crew.OPENING_STATUS, 2, lead.combatant.id
+                    )
+                    combatants = combatants + (droneId to drone.copy(statusEffects = statuses))
+                    runtime = runtime.copy(triggeredIntelKeys = runtime.triggeredIntelKeys + triggerKey)
+                    logs += CombatLogEntry.PassiveTriggered(
+                        turn = state.round,
+                        actorId = lead.combatant.id,
+                        label = "Field Intel",
+                        detail = "Drone geometry decoded — ${drone.combatant.name} deploys with ${CombatClarity.statusName("weak")} & Opening!"
+                    )
+                }
+            }
+            val admin = combatants.values.firstOrNull {
+                it.combatant.side == CombatSide.ENEMY && it.isAlive && it.combatant.id.startsWith("administrator_boss")
+            }
+            if (admin != null && admin.combatant.id in enteredPhases) {
+                val adminId = admin.combatant.id
+                val statuses = putStatus(
+                    putStatus(admin.statusEffects, "weak", 2, lead.combatant.id),
+                    Crew.OPENING_STATUS, 2, lead.combatant.id
+                )
+                val nextMap = combatants.toMutableMap()
+                nextMap[adminId] = admin.copy(statusEffects = statuses)
+                players.forEach { ally ->
+                    val cur = nextMap[ally.combatant.id] ?: ally
+                    nextMap[ally.combatant.id] = cur.copy(momentum = (cur.momentum + 1).coerceAtMost(3))
+                }
+                combatants = nextMap
+                logs += CombatLogEntry.PassiveTriggered(
+                    turn = state.round,
+                    actorId = lead.combatant.id,
+                    label = "Field Intel",
+                    detail = "Emergency command frame exposed — Administrator marked with ${CombatClarity.statusName("weak")} & Opening! Crew +1 Momentum."
+                )
+            }
+        }
+
+        // World 4: Titan Walker — thermal backflow onto main chassis when a subsystem breaks/falls or Emergency Power triggers.
+        if (INTEL_TITAN_THERMAL_CADENCE in runtime.activeBossIntel) {
+            val lead = players.firstOrNull { it.combatant.id == "zeke" } ?: players.first()
+            val titan = combatants.values.firstOrNull {
+                it.combatant.side == CombatSide.ENEMY && it.isAlive && it.combatant.id.startsWith("titan_walker_boss")
+            }
+            if (titan != null) {
+                val titanId = titan.combatant.id
+                val brokenOrDownedPart = if (previous == null) null else combatants.values.firstOrNull { part ->
+                    val pid = part.combatant.id
+                    if (TITAN_SUBSYSTEM_PREFIXES.none { pid.startsWith(it) }) return@firstOrNull false
+                    val prevPart = previous.combatants[pid] ?: return@firstOrNull false
+                    (prevPart.breakTurns == 0 && part.breakTurns > 0) || (prevPart.isAlive && !part.isAlive)
+                }
+                if (titanId in enteredPhases) {
+                    val curTitan = combatants.getValue(titanId)
+                    val statuses = putStatus(
+                        putStatus(curTitan.statusEffects, "brittle", 2, lead.combatant.id),
+                        Crew.OPENING_STATUS, 2, lead.combatant.id
+                    )
+                    val liveProjectors = combatants.values.filter {
+                        it.isAlive && it.combatant.id.startsWith("titan_shield_projector")
+                    }.map { it.combatant.id }.toSet()
+                    combatants = combatants + (titanId to curTitan.copy(statusEffects = statuses))
+                    runtime = runtime.copy(shortOnFirstUse = runtime.shortOnFirstUse + liveProjectors)
+                    logs += CombatLogEntry.PassiveTriggered(
+                        turn = state.round,
+                        actorId = lead.combatant.id,
+                        label = "Field Intel",
+                        detail = "Emergency Power thermal spike — Shield Projector shorted & Titan Walker opened with Brittle!"
+                    )
+                } else if (brokenOrDownedPart != null) {
+                    val curTitan = combatants.getValue(titanId)
+                    val statuses = putStatus(
+                        putStatus(curTitan.statusEffects, "brittle", 2, lead.combatant.id),
+                        Crew.OPENING_STATUS, 2, lead.combatant.id
+                    )
+                    combatants = combatants + (titanId to curTitan.copy(statusEffects = statuses))
+                    logs += CombatLogEntry.PassiveTriggered(
+                        turn = state.round,
+                        actorId = lead.combatant.id,
+                        label = "Field Intel",
+                        detail = "Thermal vent backflow — ${brokenOrDownedPart.combatant.name} rupture exposes Titan Walker with Brittle & Opening!"
+                    )
+                }
+            }
+        }
+
+        // World 5: Compliance Avatar — rebound Shield to crew & Opening on Avatar when interrupting links or entering Purge Mode.
+        if (INTEL_AVATAR_PURGED_CHECKSUM in runtime.activeBossIntel) {
+            val lead = players.firstOrNull { it.combatant.id == "nova" } ?: players.first()
+            val avatar = combatants.values.firstOrNull {
+                it.combatant.side == CombatSide.ENEMY && it.isAlive && it.combatant.id.startsWith("compliance_avatar")
+            }
+            val interruptedDirective = interruptedPreparations.any { it.actorId.startsWith("compliance_avatar") }
+            if (avatar != null && (interruptedDirective || avatar.combatant.id in enteredPhases)) {
+                val avatarId = avatar.combatant.id
+                val nextMap = combatants.toMutableMap()
+                nextMap[avatarId] = avatar.copy(
+                    statusEffects = putStatus(avatar.statusEffects, Crew.OPENING_STATUS, 2, lead.combatant.id)
+                )
+                players.forEach { ally ->
+                    val cur = nextMap[ally.combatant.id] ?: ally
+                    nextMap[ally.combatant.id] = cur.copy(
+                        statusEffects = putStatus(cur.statusEffects, "shield", 1, lead.combatant.id)
+                    )
+                }
+                combatants = nextMap
+                logs += CombatLogEntry.PassiveTriggered(
+                    turn = state.round,
+                    actorId = lead.combatant.id,
+                    label = "Field Intel",
+                    detail = "Purged checksum rebound — crew Shielded & ${avatar.combatant.name} opened!"
+                )
+            }
+        }
+
+        return if (combatants == state.combatants && runtime == state.authored && logs.isEmpty()) state
+        else state.copy(combatants = combatants, authored = runtime, log = state.log + logs)
     }
 
     private fun putStatus(

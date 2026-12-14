@@ -2672,7 +2672,7 @@ private fun RoomHeaderPanel(
                         Text(
                             text = sectorLabel.uppercase(Locale.ROOT),
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 9.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = 1.6.sp
                             ),
@@ -2691,7 +2691,7 @@ private fun RoomHeaderPanel(
                                     Text(
                                         text = "HOSTILE",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 8.5.sp,
+                                            fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             letterSpacing = 0.9.sp
                                         ),
@@ -2709,7 +2709,7 @@ private fun RoomHeaderPanel(
                                     Text(
                                         text = "EXIT",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 8.5.sp,
+                                            fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             letterSpacing = 0.9.sp
                                         ),
@@ -4419,7 +4419,7 @@ private fun SimulationDeckDialog(
                     )
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         androidx.compose.material3.Icon(
                             imageVector = Icons.Filled.Close,
@@ -4445,6 +4445,7 @@ private fun SimulationDeckDialog(
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
+                                .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable { selectedCategory = cat },
                             shape = RoundedCornerShape(8.dp),
@@ -4454,17 +4455,18 @@ private fun SimulationDeckDialog(
                                 if (isSelected) Color(0xFF00E5FF) else Color.White.copy(alpha = 0.15f)
                             )
                         ) {
-                            Text(
-                                text = when (cat) {
-                                    "THE RESONANCE CRUCIBLE" -> "CRUCIBLE"
-                                    "APEX BOSS ARCHIVES" -> "APEX BOSS"
-                                    else -> "TRAINING"
-                                },
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = if (isSelected) Color(0xFF00E5FF) else Color.White.copy(alpha = 0.6f),
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(vertical = 8.dp)
-                            )
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
+                                Text(
+                                    text = when (cat) {
+                                        "THE RESONANCE CRUCIBLE" -> "CRUCIBLE"
+                                        "APEX BOSS ARCHIVES" -> "APEX BOSS"
+                                        else -> "TRAINING"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = if (isSelected) Color(0xFF00E5FF) else Color.White.copy(alpha = 0.6f),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
                 }
@@ -4571,7 +4573,7 @@ private fun AstraNavConsoleDialog(
                     IconButton(
                         onClick = onDismiss,
                         enabled = transitTitle == null,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         androidx.compose.material3.Icon(
                             imageVector = Icons.Filled.Close,
@@ -4690,11 +4692,12 @@ private fun TapeDeckDialog(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp
                         ),
-                        color = Color(0xFFFFD54F)
+                        color = Color(0xFFFFD54F),
+                        modifier = Modifier.weight(1f)
                     )
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         androidx.compose.material3.Icon(
                             imageVector = Icons.Filled.Close,
@@ -5252,14 +5255,14 @@ internal fun InteractiveMapPanel(
                         )
                     ) {
                         Row(
-                            modifier = Modifier.heightIn(min = 36.dp).padding(horizontal = 4.dp, vertical = 6.dp),
+                            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 4.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
                             Text(
                                 text = filter.label,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.5.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                 ),
                                 color = if (isSelected) Color.White else FieldMenuDesign.textMuted,
@@ -5272,7 +5275,7 @@ internal fun InteractiveMapPanel(
                                 Text(
                                     text = "$count",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 9.5.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Black
                                     ),
                                     color = if (isSelected) accent else accent.copy(alpha = 0.78f),
@@ -5322,7 +5325,7 @@ internal fun InteractiveMapPanel(
                     ) {
                         Text(
                             text = "$visitedCount / ${cells.size} rooms",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
                             color = Color.White.copy(alpha = 0.85f),
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                         )
@@ -5424,25 +5427,30 @@ internal fun InteractiveMapPanel(
                     InlineMapKeyDot(MapPalette.blocked, "Locked")
                 }
                 if (onOpenMapLegend != null) {
-                    Surface(
+                    Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                             .clip(RoundedCornerShape(999.dp))
-                            .clickable { onOpenMapLegend() },
-                        shape = RoundedCornerShape(999.dp),
-                        color = FieldMenuDesign.panel,
-                        border = BorderStroke(1.dp, FieldMenuDesign.subtleBorder)
+                            .clickable { onOpenMapLegend() }
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = FieldMenuDesign.panel,
+                            border = BorderStroke(1.dp, FieldMenuDesign.subtleBorder)
                         ) {
-                            Icon(Icons.Default.Info, null, Modifier.size(13.dp), tint = MapPalette.gateway)
-                            Text(
-                                "Legend",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-                                color = Color.White.copy(alpha = 0.88f)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(Icons.Default.Info, null, Modifier.size(13.dp), tint = MapPalette.gateway)
+                                Text(
+                                    "Legend",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                                    color = Color.White.copy(alpha = 0.88f)
+                                )
+                            }
                         }
                     }
                 }
@@ -5460,15 +5468,15 @@ private fun MapViewportActionButton(
 ) {
     Surface(
         modifier = Modifier
-            .size(34.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .size(48.dp)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(12.dp),
         color = Color(0xFF061018).copy(alpha = 0.88f),
         border = BorderStroke(1.dp, tint.copy(alpha = 0.35f))
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(17.dp))
+            Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(19.dp))
         }
     }
 }
@@ -5482,7 +5490,7 @@ private fun InlineMapKeyDot(color: Color, label: String) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(color))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
             color = FieldMenuDesign.textMuted,
             maxLines = 1
         )
@@ -6390,7 +6398,7 @@ private fun ServicePresenceChip(
                     Text(
                         text = detail,
                         color = Color.White.copy(alpha = 0.66f),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -7550,7 +7558,7 @@ private fun EnemyClusterNameplate(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = if (tier == EnemyPresentationTier.BOSS) FontWeight.Bold else FontWeight.SemiBold,
                     letterSpacing = 0.35.sp
                 ),
@@ -7566,7 +7574,7 @@ private fun EnemyClusterNameplate(
                     Text(
                         text = groupCount,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         ),
                         color = Color(0xFFFFD8C4)
@@ -9506,15 +9514,23 @@ internal fun IllustratedCinematicOverlay(
             if (advanceRequested) advanceOnce()
         }
     }
+    var titleCardTapReady by remember(stepKey) { mutableStateOf(false) }
+    var titleCardEarlyDismissing by remember(stepKey) { mutableStateOf(false) }
+    LaunchedEffect(stepKey, isAnimatedTitleCard) {
+        if (isAnimatedTitleCard) {
+            delay(2_500L)
+            titleCardTapReady = true
+        }
+    }
     val dimAlpha by animateFloatAsState(
-        targetValue = if (contentDimmed) 0f else 1f,
-        // Dramatic slow ease-in-out dim for the title card; linear for standard panels.
+        targetValue = if (contentDimmed || titleCardEarlyDismissing) 0f else 1f,
+        // Dramatic slow ease-in-out dim for the title card; quick smooth dim on early tap; linear for standard panels.
         animationSpec = tween(
-            durationMillis = fadeOutMs.toInt().coerceAtLeast(1),
-            easing = if (isAnimatedTitleCard) {
-                androidx.compose.animation.core.CubicBezierEasing(0.38f, 0.0f, 0.22f, 1.0f)
-            } else {
-                LinearEasing
+            durationMillis = if (titleCardEarlyDismissing) 550 else fadeOutMs.toInt().coerceAtLeast(1),
+            easing = when {
+                titleCardEarlyDismissing -> FastOutSlowInEasing
+                isAnimatedTitleCard -> androidx.compose.animation.core.CubicBezierEasing(0.38f, 0.0f, 0.22f, 1.0f)
+                else -> LinearEasing
             }
         ),
         label = "illustratedCinematicDim"
@@ -9942,6 +9958,17 @@ internal fun IllustratedCinematicOverlay(
         }
     }
 
+    val triggerTitleCardTapAdvance: () -> Unit = {
+        if (isAnimatedTitleCard && titleCardTapReady && !titleCardEarlyDismissing) {
+            titleCardEarlyDismissing = true
+            Haptics.pulse(appContext, HapticType.TICK)
+            tapAdvanceScope.launch {
+                delay(550L)
+                advanceOnce()
+            }
+        }
+    }
+
     val completeTactileInteraction: () -> Unit = {
         if (!interactionCompleted && interaction != null) {
             interactionCompleted = true
@@ -10198,7 +10225,40 @@ internal fun IllustratedCinematicOverlay(
                 }
             }
 
-        else -> Modifier
+        else -> if (isAnimatedTitleCard) {
+            Modifier
+                .then(
+                    if (!titleCardTapReady) Modifier
+                    else Modifier.semantics {
+                        contentDescription = "Tap to continue cinematic"
+                        onClick(label = "Continue") {
+                            triggerTitleCardTapAdvance()
+                            true
+                        }
+                    }
+                )
+                .pointerInput(stepKey, titleCardTapReady) {
+                    if (!titleCardTapReady) return@pointerInput
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = true)
+                        var releasedCleanly = false
+                        while (true) {
+                            val ev = awaitPointerEvent()
+                            val change = ev.changes.firstOrNull() ?: break
+                            if (change.isConsumed) break
+                            if (ev.changes.none { it.pressed }) {
+                                releasedCleanly = true
+                                break
+                            }
+                        }
+                        if (releasedCleanly) {
+                            triggerTitleCardTapAdvance()
+                        }
+                    }
+                }
+        } else {
+            Modifier
+        }
     }
 
     Box(

@@ -53,7 +53,7 @@ At the workshop checkpoint, after certification and before the Fork/Warden, revi
 2. Inspect **door control panel** while the light is on. This isolates the conduit and opens the exit. If the panel is unavailable, confirm the light is on; do not turn it off yet.
 3. Inspect **cargo netting** and **rusty locker** while the light is on. Use **sleeping shelf** if you want to rest. Resting is optional and restores the party; dismiss its prompt fully.
 4. Go **west** to Pod Row (`pit_L2_corridor`). Inspect **sleeping pods** and **posters**.
-5. Go **west** to Supply Closet (`pit_storage`). Turn on **emergency breaker** before attempting the **loose floor panel**. Inspect the panel for the first VHS tape; also inspect **filter units**. Return **east** to Pod Row.
+5. Go **west** to Supply Closet (`pit_storage`). Turn on **emergency breaker** before attempting the **loose floor panel**. Inspect the panel for the contraband stash; also inspect **filter units**. Return **east** to Pod Row.
 6. Go **south** to Lift Shaft (`pit_shaft`). Inspect **ladder** and **pipe**.
 7. Go **west** to Jed's Bunk (`pit_jed_bunk`). Talk to **Jed** until he has told you to visit the workshop and the conversation ends. Inspect **tool case** for spare supplies and **manuals** for lore.
 8. Jed hands over one kit. **Equip pistol and liner** fits both pieces now. **Later** leaves the gear in your inventory for Menu > Party. Both choices give the same Cryo-Inductor, two Scrap Metal, and Ration Pack.
@@ -98,7 +98,7 @@ Start: Trade Row Gate (`trade_entrance`).
 5. Return **west** to Market Strip, then **north** to Scrapper. Talk through the turn-in: the quest grants **80 XP + 2 Pulse Grenades**, separate from any container contents. Confirm the quest is Completed.
 6. Return **south** to Market Strip. Go **west** to Upper Gantry (`trade_gantry`), inspect every listed action, then return **east**.
 7. Go **south** to Trade Row Gate, then **east** to Recyc Bar (`trade_bar`). Talk to **Miner Bill** and inspect **jukebox** and the other room interactions.
-8. Go **east** to Card Den (`trade_den`), inspect its interactions, then return **west**. Go **south** to Pump Passage (`trade_maint`) and inspect **tuning valve** and any remaining listed actions.
+8. Go **east** to Card Den (`trade_den`), inspect its interactions (including **smuggler lockbox** for the first VHS tape), then return **west**. Go **south** to Pump Passage (`trade_maint`) and inspect **tuning valve** and any remaining listed actions.
 9. From Pump Passage follow the water main **west** into Shared Showers, **west** to Vent Crawl and **north** to the Mess Hall. Notice the wet rag at Pam’s counter. Go **north** into Triage Hall.
 
 **If Scrapper gives ordinary chatter:** check Wake Up Call is complete. If the stash is open but the quest remains active, finish the return conversation rather than reopening the container.
@@ -302,7 +302,7 @@ Use this section to finish every side inspection, cache, and lore interaction. C
 
 - **Exits:** East to Pod Row (`pit_L2_corridor`).
 - **emergency breaker**: Toggle: Flip switch / Flip switch. Leave the relevant light or power on while exploring.
-- **loose floor panel**: Inspect/select this action. One-time until: `ms_tape_01_found`. Authored outcomes (when event gates are met): 1 x Film 01: Unpayable Debt. In-room feedback: The floor panel has already been pried open and emptied.
+- **loose floor panel**: Inspect/select this action. One-time until: `ms_w1_pit_storage_looted`. Authored outcomes (when event gates are met): contraband supply stash. In-room feedback: The floor panel has already been pried open and emptied.
 - **filter units**: Inspect/select this action. In-room feedback: Heavy particulate filters clogged with rock dust.
 
 #### Jed's Bunk (`pit_jed_bunk`)
@@ -486,6 +486,7 @@ Use this section to finish every side inspection, cache, and lore interaction. C
 - **Exits:** West to Recyc Bar (`trade_bar`).
 - **dice table**: Inspect/select this action. Hides after: `ms_w1_trade_den_gambled`. In-room feedback: Miners roll dice across the scratched felt.
 - **card games**: Inspect/select this action. In-room feedback: Holo-cards dealing bad odds with bright, cheerful animations.
+- **smuggler lockbox**: Inspect/select this action. One-time until: `ms_tape_01_found`. Authored outcomes (when event gates are met): 1 x Film 01: Unpayable Debt.
 
 #### Cold Locker (`trade_locker`)
 

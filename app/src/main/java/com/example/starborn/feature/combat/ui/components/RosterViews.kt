@@ -355,7 +355,7 @@ fun PartyRoster(
                                                 modifier = Modifier.align(Alignment.BottomCenter)
                                                     .background(Color(0xFF081823), RoundedCornerShape(4.dp))
                                                     .padding(horizontal = 3.dp),
-                                                color = CombatActorCyan, fontSize = 9.sp, lineHeight = 11.sp,
+                                                color = CombatActorCyan, fontSize = 11.sp, lineHeight = 12.sp,
                                                 fontWeight = FontWeight.Bold, maxLines = 1
                                             )
                                         }

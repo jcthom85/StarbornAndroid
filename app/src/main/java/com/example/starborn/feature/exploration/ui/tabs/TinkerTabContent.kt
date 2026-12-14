@@ -894,7 +894,7 @@ private fun BenchSocket(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = if (LocalModernFieldMenu.current) 11.sp else 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         ),
                         color = if (isActive || isTutorialHighlighted) Color(0xFFFFC857) else accentColor.copy(alpha = 0.8f)
@@ -902,7 +902,7 @@ private fun BenchSocket(
                     if (filled) {
                         IconButton(
                             onClick = onUnslot,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Close,

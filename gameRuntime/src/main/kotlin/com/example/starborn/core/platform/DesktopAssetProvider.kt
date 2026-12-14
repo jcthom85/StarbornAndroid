@@ -49,10 +49,10 @@ class DesktopAssetProvider(
             val override = System.getProperty("starborn.devAssetsDir")?.let(::File)
             if (override != null) return listOf(override)
             if (java.lang.Boolean.getBoolean("starborn.packagedAssets")) return emptyList()
-            return listOf("app/src/main/assets", "world_assets/src/main/assets", "app/src/main/res",
-                "app/src/main/res/drawable-nodpi", "app/src/main/res/raw", "../app/src/main/assets",
-                "../world_assets/src/main/assets", "../app/src/main/res", "../app/src/main/res/drawable-nodpi",
-                "../app/src/main/res/raw").map(::File)
+            return listOf("app/src/main/assets", "world_assets/src/main/assets", "desktopApp/src/main/gameAssets",
+                "app/src/main/res", "app/src/main/res/drawable-nodpi", "app/src/main/res/raw", "../app/src/main/assets",
+                "../world_assets/src/main/assets", "../desktopApp/src/main/gameAssets", "../app/src/main/res",
+                "../app/src/main/res/drawable-nodpi", "../app/src/main/res/raw").map(::File)
         }
     }
 }

@@ -248,4 +248,50 @@ class DesktopCinematicSnapshotTest {
             assertEquals(1, advances)
         } finally { services.close(); directory.deleteRecursively() }
     }
+
+    @Test fun introTitleCardAllowsSingleTapAdvanceAfterTwoPointFiveSeconds() {
+        val directory = Files.createTempDirectory("starborn-title-tap-").toFile()
+        val audio = RecordingAudio()
+        val services = DesktopAppServices(directory, audio)
+        var advances = 0
+        try {
+            val state = CinematicUiState(
+                sceneId = "intro_prologue",
+                title = "The Signal - Twenty Years Earlier",
+                backdrop = CinematicBackdrop.BLACK,
+                presentation = CinematicPresentation.ILLUSTRATED,
+                stepIndex = 10,
+                stepCount = 11,
+                step = CinematicStepUi(
+                    type = CinematicStepType.NARRATION,
+                    speaker = null,
+                    text = "Hold the Stars",
+                    imagePath = "images/cinematics/intro_title_wordmark.webp",
+                    durationSeconds = 29.2,
+                    fadeOutSeconds = 8.2,
+                    advanceMode = CinematicAdvanceMode.AUTO,
+                    captionStyle = CinematicCaptionStyle.NONE,
+                    musicCue = "music_intro_nova_wordmark"
+                )
+            )
+            compose.mainClock.autoAdvance = false
+            compose.setContent { DesktopStarbornTheme { DesktopCinematicOverlay(state, services, { advances++ }, {}) } }
+            compose.mainClock.advanceTimeBy(1_500)
+            compose.onRoot().performMouseInput { click() }
+            compose.mainClock.advanceTimeBy(700)
+            assertEquals("Early taps within the first 2.5s must not clip the title reveal", 0, advances)
+
+            compose.mainClock.advanceTimeBy(450)
+            compose.mainClock.advanceTimeByFrame()
+            compose.onRoot().performMouseInput { click() }
+            compose.waitUntil(3_000) {
+                compose.mainClock.advanceTimeBy(100)
+                advances == 1
+            }
+            assertEquals(1, advances)
+        } finally {
+            services.close()
+            directory.deleteRecursively()
+        }
+    }
 }

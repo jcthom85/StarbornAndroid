@@ -64,32 +64,52 @@ class CrewOpeningInteractionTest {
         state.log.filterIsInstance<CombatLogEntry.Damage>().last { it.sourceId == actorId && it.targetId == targetId }.amount
 
     @Test
-    fun shatterBlowWithTalentCreatesTwoTurnOpeningForAllyAndIncreasesDamageOverNoTalent() {
-        // With zeke_opening_v2
-        val engineWith = newEngine()
-        val procWith = newProcessor(engineWith)
-        val startWith = twoTargetEncounter(engineWith, zekeTalents = setOf(Crew.OPENING))
-        val afterZekeWith = procWith.execute(startWith, CombatAction.SkillUse("zeke", "zeke_shatter_blow", listOf("target_a"))) { CombatReward() }
-        val mark = openingOn(afterZekeWith, "target_a")
-        assertNotNull("Shatter Blow applying weak should create crew_opening", mark)
+    fun shatterBlowCreatesInnateOpeningWithMomentumPayoffAndTalentAddsBracedMastery() {
+        // 1. Innate baseline (0 AP / emptySet talents): Shatter Blow creates 2-turn crew_opening
+        val engineInnate = newEngine()
+        val procInnate = newProcessor(engineInnate)
+        val startInnate = twoTargetEncounter(engineInnate, zekeTalents = emptySet())
+        val afterZekeInnate = procInnate.execute(startInnate, CombatAction.SkillUse("zeke", "zeke_shatter_blow", listOf("target_a"))) { CombatReward() }
+        val mark = openingOn(afterZekeInnate, "target_a")
+        assertNotNull("Innate Shatter Blow applying weak should create crew_opening without talent gate", mark)
         assertEquals("zeke", mark!!.sourceId)
         assertEquals(2, mark.remainingTurns)
-        assertNull("Unrelated target must not receive opening", openingOn(afterZekeWith, "target_b"))
+        assertNull("Unrelated target must not receive opening", openingOn(afterZekeInnate, "target_b"))
 
-        val afterNovaWith = procWith.execute(afterZekeWith, CombatAction.BasicAttack("nova", "target_a")) { CombatReward() }
+        val novaMomentumBefore = afterZekeInnate.combatants.getValue("nova").momentum
+        val afterNovaWith = procInnate.execute(afterZekeInnate, CombatAction.BasicAttack("nova", "target_a")) { CombatReward() }
         val dmgWith = lastDamage(afterNovaWith, "nova", "target_a")
         assertNull("Ally damaging hit must consume crew_opening", openingOn(afterNovaWith, "target_a"))
+        assertTrue(
+            "Consuming a Crew Opening in ordinary fights must grant +1 Momentum",
+            afterNovaWith.combatants.getValue("nova").momentum > novaMomentumBefore
+        )
 
-        // Without zeke_opening_v2 (same seed)
-        val engineWithout = newEngine()
-        val procWithout = newProcessor(engineWithout)
-        val startWithout = twoTargetEncounter(engineWithout, zekeTalents = emptySet())
-        val afterZekeWithout = procWithout.execute(startWithout, CombatAction.SkillUse("zeke", "zeke_shatter_blow", listOf("target_a"))) { CombatReward() }
-        assertNull(openingOn(afterZekeWithout, "target_a"))
-        val afterNovaWithout = procWithout.execute(afterZekeWithout, CombatAction.BasicAttack("nova", "target_a")) { CombatReward() }
+        // Compare against unmarked target (same seed, opening stripped before Nova attacks)
+        val engineUnmarked = newEngine()
+        val procUnmarked = newProcessor(engineUnmarked)
+        val startUnmarked = twoTargetEncounter(engineUnmarked, zekeTalents = emptySet())
+        val afterZekeUnmarked = procUnmarked.execute(startUnmarked, CombatAction.SkillUse("zeke", "zeke_shatter_blow", listOf("target_a"))) { CombatReward() }
+            .let { s ->
+                val stripped = s.combatants.getValue("target_a").let { t ->
+                    t.copy(statusEffects = t.statusEffects.filterNot { it.id == Crew.OPENING_STATUS })
+                }
+                s.copy(combatants = s.combatants + ("target_a" to stripped))
+            }
+        val afterNovaWithout = procUnmarked.execute(afterZekeUnmarked, CombatAction.BasicAttack("nova", "target_a")) { CombatReward() }
         val dmgWithout = lastDamage(afterNovaWithout, "nova", "target_a")
-
         assertTrue("Ally damage with crew_opening ($dmgWith) must exceed without ($dmgWithout)", dmgWith > dmgWithout)
+
+        // 2. Purchasing Crew.OPENING upgrades Zeke with Braced poise & +15 Stability recovery on Opening creation
+        val engineMastery = newEngine()
+        val procMastery = newProcessor(engineMastery)
+        val startMastery = twoTargetEncounter(engineMastery, zekeTalents = setOf(Crew.OPENING)).let { s ->
+            s.copy(combatants = s.combatants + ("zeke" to s.combatants.getValue("zeke").copy(stability = 70)))
+        }
+        val afterMastery = procMastery.execute(startMastery, CombatAction.SkillUse("zeke", "zeke_shatter_blow", listOf("target_a"))) { CombatReward() }
+        val zekeMastery = afterMastery.combatants.getValue("zeke")
+        assertTrue("Crew.OPENING should grant Zeke Braced on creating an Opening", zekeMastery.statusEffects.any { it.id == "braced" })
+        assertEquals(85, zekeMastery.stability)
     }
 
     @Test
@@ -125,21 +145,35 @@ class CrewOpeningInteractionTest {
     }
 
     @Test
-    fun secondApplicationRefreshesDurationAndTalentCapIsRespected() {
+    fun secondApplicationRefreshesDurationAndOpeningBonusStacksAboveSoloTalentCap() {
         val engine = newEngine()
         val proc = newProcessor(engine)
-        // Nova already has Seam (+0.15) + Start (+0.15) = 0.30 -> capped at 0.25
+        // Nova already has Seam (+0.15) + Start (+0.15) = 0.30 -> solo talents capped at 0.25
         val start = twoTargetEncounter(
             engine,
             zekeTalents = setOf(Crew.OPENING),
-            novaTalents = setOf(Nova.SEAM, Nova.START)
+            novaTalents = setOf(Nova.SEAM, Nova.START),
+            targetAStatuses = listOf(StatusEffect("weak", 2))
+        )
+        assertEquals(
+            "Solo HP talents without Crew Opening still respect the 1.25 cap",
+            1.25,
+            TalentEffects.hpMultiplier(start.combatants.getValue("nova"), start.combatants.getValue("target_a")),
+            0.0001
         )
         val marked = proc.execute(start, CombatAction.SkillUse("zeke", "zeke_shatter_blow", listOf("target_a"))) { CombatReward() }
         val mult = TalentEffects.hpMultiplier(
             marked.combatants.getValue("nova"),
             marked.combatants.getValue("target_a")
         )
-        assertEquals("Talent multiplier must respect the 1.25 talent cap", 1.25, mult, 0.0001)
+        assertEquals("Crew Opening +10% must stack above the 1.25 solo talent cap instead of being swallowed", 1.35, mult, 0.0001)
+
+        // Even with Broken Punisher (+0.15 -> 0.35 solo+accessory cap) on a Broken target, Crew Opening adds +0.10 -> 1.45
+        val brokenPunisherNova = marked.combatants.getValue("nova").let { n ->
+            n.copy(combatant = n.combatant.copy(accessoryPassiveId = AccessoryPassives.BROKEN_PUNISHER))
+        }
+        val brokenTarget = marked.combatants.getValue("target_a").copy(breakTurns = 1)
+        assertEquals(1.45, TalentEffects.hpMultiplier(brokenPunisherNova, brokenTarget), 0.0001)
 
         // Second application refreshes duration to 2 without duplicating the status entry
         val reapplied = proc.execute(marked, CombatAction.SkillUse("zeke", "zeke_shatter_blow", listOf("target_a"))) { CombatReward() }
@@ -180,41 +214,48 @@ class CrewOpeningInteractionTest {
         assertNotNull(inspect)
         assertTrue(inspect!!.contains("Zeke made an opening"))
         assertTrue(inspect.contains("Nova can follow up"))
+        assertTrue(inspect.contains("+1 Momentum"))
 
-        // Consuming emits plain-language confirmation and clears cues
+        // Consuming emits plain-language confirmation (+1 Momentum) and clears cues
         val consumed = proc.execute(marked, CombatAction.BasicAttack("nova", "target_a")) { CombatReward() }
         assertTrue(
             consumed.log.filterIsInstance<CombatLogEntry.PassiveTriggered>()
-                .any { it.openingFollowUpTargetId == "target_a" && it.detail == "Nova used Zeke’s opening." }
+                .any { it.openingFollowUpTargetId == "target_a" && it.detail == "Nova used Zeke’s opening (+1 Momentum)." }
         )
         assertNull(com.example.starborn.feature.combat.presentation.openingCueForTarget(consumed, "nova", "target_a"))
         assertNull(com.example.starborn.feature.combat.presentation.inspectOpeningSummary(consumed, "target_a"))
     }
 
     @Test
-    fun allFourHeroesCanCreateCrewOpeningsWithHpAndStabilityPayoff() {
+    fun allFourHeroesCanCreateInnateCrewOpeningsWithoutTalentGate() {
         val engine = newEngine()
         val proc = newProcessor(engine)
-        val nova = Combatant("nova", "Nova", CombatSide.PLAYER, StatBlock(500, 40, 10, 20, 40, 5, 14, stability = 100), talents = setOf(Nova.VENT))
-        val zeke = Combatant("zeke", "Zeke", CombatSide.PLAYER, StatBlock(500, 40, 10, 20, 10, 5, 13, stability = 100), talents = setOf(Crew.OPENING))
-        val orion = Combatant("orion", "Orion", CombatSide.PLAYER, StatBlock(500, 35, 10, 35, 15, 5, 12, stability = 100), talents = setOf(Crew.SAFE_EXPOSURE))
-        val gh0st = Combatant("gh0st", "Gh0st", CombatSide.PLAYER, StatBlock(500, 40, 10, 15, 45, 5, 11, stability = 100), talents = setOf(Crew.DISARM))
+        val nova = Combatant("nova", "Nova", CombatSide.PLAYER, StatBlock(500, 40, 10, 20, 40, 5, 14, stability = 100))
+        val zeke = Combatant("zeke", "Zeke", CombatSide.PLAYER, StatBlock(500, 40, 10, 20, 10, 5, 13, stability = 100))
+        val orion = Combatant("orion", "Orion", CombatSide.PLAYER, StatBlock(500, 35, 10, 35, 15, 5, 12, stability = 100))
+        val gh0st = Combatant("gh0st", "Gh0st", CombatSide.PLAYER, StatBlock(500, 40, 10, 15, 45, 5, 11, stability = 100))
         val targetA = Combatant("target_a", "Construct A", CombatSide.ENEMY, StatBlock(2000, 10, 5, 5, 5, 1, 5, stability = 5000))
         val base = engine.beginEncounter(CombatSetup(listOf(nova, zeke, orion, gh0st), listOf(targetA)))
 
-        // 1. Nova Cryo Vent (Controlled Vent) creates an opening for Zeke/Orion/Gh0st
+        // 1. Nova starter Arc Tether (Shock) and Cryo Vent (Brittle) both create innate Openings
+        val afterArcTether = proc.execute(base, CombatAction.SkillUse("nova", "nova_arc_tether", listOf("target_a"))) { CombatReward() }
+        assertEquals("nova", openingOn(afterArcTether, "target_a")?.sourceId)
         val afterNova = proc.execute(base, CombatAction.SkillUse("nova", "nova_cryo_vent", listOf("target_a"))) { CombatReward() }
         assertEquals("nova", openingOn(afterNova, "target_a")?.sourceId)
         assertEquals(1.15, TalentEffects.stabilityMultiplier(afterNova.combatants.getValue("zeke"), null, afterNova.combatants.getValue("target_a")), 0.0001)
         assertEquals(1.0, TalentEffects.stabilityMultiplier(afterNova.combatants.getValue("nova"), null, afterNova.combatants.getValue("target_a")), 0.0001)
 
-        // 2. Orion Prism Lance (Safe Exposure) creates an opening when target has no Discord
+        // 2. Zeke starter Shatter Blow creates an innate Opening
+        val afterZeke = proc.execute(base, CombatAction.SkillUse("zeke", "zeke_shatter_blow", listOf("target_a"))) { CombatReward() }
+        assertEquals("zeke", openingOn(afterZeke, "target_a")?.sourceId)
+
+        // 3. Orion starter Prism Lance creates an innate Opening even without Safe Exposure
         val afterOrion = proc.execute(base, CombatAction.SkillUse("orion", "orion_prism_lance", listOf("target_a"))) { CombatReward() }
         assertEquals("orion", openingOn(afterOrion, "target_a")?.sourceId)
         assertEquals("Orion’s opening", com.example.starborn.feature.combat.presentation.openingCueForTarget(afterOrion, "gh0st", "target_a"))
 
-        // 3. Gh0st Disarm creates an opening for allies
-        val afterGh0st = proc.execute(base, CombatAction.SkillUse("gh0st", Crew.DISARM_SKILL, listOf("target_a"))) { CombatReward() }
+        // 4. Gh0st starter Headshot creates an innate Opening against healthy (>=75% HP) targets
+        val afterGh0st = proc.execute(base, CombatAction.SkillUse("gh0st", "gh0st_headshot", listOf("target_a"))) { CombatReward() }
         assertEquals("gh0st", openingOn(afterGh0st, "target_a")?.sourceId)
         assertEquals("Gh0st’s opening", com.example.starborn.feature.combat.presentation.openingCueForTarget(afterGh0st, "nova", "target_a"))
     }
@@ -293,10 +334,10 @@ class CrewOpeningInteractionTest {
         assertTrue("Shadow Coil should grant Shield on creating Opening", zekeAfter.statusEffects.any { it.id == "shield" })
         assertTrue("Shadow Coil should grant +4 Speed buff", zekeAfter.buffs.any { it.effect.stat == "speed" && it.effect.value == 4 })
 
-        // Cryo Vent must receive both follow-up rewards even though it replaces Zeke's mark.
+        // Cryo Vent must receive both follow-up rewards (+15 Codex stability) and Nova.VENT (+10 stability) even though it replaces Zeke's mark.
         val chained = proc.execute(afterZeke, CombatAction.SkillUse("nova", "nova_cryo_vent", listOf("ascended_god"))) { CombatReward() }
         assertEquals(2, chained.combatants.getValue("nova").momentum)
-        assertEquals(75, chained.combatants.getValue("nova").stability)
+        assertEquals(85, chained.combatants.getValue("nova").stability)
         assertEquals("nova", openingOn(chained, "ascended_god")?.sourceId)
         val answered = proc.execute(chained, CombatAction.BasicAttack("gh0st", "ascended_god")) { CombatReward() }
         assertNull(openingOn(answered, "ascended_god"))

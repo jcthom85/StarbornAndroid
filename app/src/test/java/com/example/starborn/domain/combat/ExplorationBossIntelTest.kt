@@ -1,6 +1,7 @@
 package com.example.starborn.domain.combat
 
 import com.example.starborn.domain.leveling.CrewBuildPrototype as Crew
+import com.example.starborn.domain.model.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -97,5 +98,134 @@ class ExplorationBossIntelTest {
             assertTrue("$id should start Shielded", result.state.combatants.getValue(id).statusEffects.any { it.id == "shield" })
         }
         assertEquals("INTEL: PURGED CHECKSUM", result.bannerPrimary)
+    }
+
+    @Test
+    fun recurringBossIntelCounterplayFiresAcrossPhasesTelegraphsBreaksAndInterrupts() {
+        val registry = StatusRegistry(listOf(StatusDefinition("jammed", blockSkills = true)))
+
+        // 1. World 2 Beast: windup lunge and <50% HP Frenzy each re-expose a Crew Opening
+        val beastDef = Enemy(
+            id = "the_beast", name = "The Source Beast", hp = 1000, strength = 35, vitality = 15,
+            agility = 20, focus = 20, luck = 10, speed = 12, xpReward = 0, creditReward = 0, drops = emptyList(),
+            authored = AuthoredEnemyPattern(
+                phase = AuthoredEnemyPhase(hpBelow = 0.5, name = "Frenzy", openingSkill = "beast_frenzy_roar", cycle = listOf("beast_frenzy_claw"))
+            )
+        )
+        val w2Start = ExplorationBossIntel.apply(
+            initialState(listOf(hero("nova", "Nova"), hero("orion", "Orion")), listOf(enemy("the_beast", "The Source Beast"))),
+            setOf("ms_w2_beast_tell_studied")
+        )!!.state.let { s ->
+            // Clear initial opening so we observe recurring re-application
+            val cleared = s.combatants.getValue("the_beast").copy(statusEffects = emptyList())
+            s.copy(combatants = s.combatants + ("the_beast" to cleared))
+        }
+        val windingUp = w2Start.copy(
+            authored = w2Start.authored.copy(
+                preparations = mapOf("the_beast" to EnemyPreparation("the_beast", "the_beast", "beast_hunt_claw", listOf("nova"), "Prey marked"))
+            )
+        )
+        val afterWindup = AuthoredEncounterRules.reconcile(windingUp, mapOf("the_beast" to beastDef), registry, w2Start)
+        assertTrue(afterWindup.combatants.getValue("the_beast").statusEffects.any { it.id == Crew.OPENING_STATUS && it.sourceId == "orion" })
+
+        val preFrenzy = afterWindup.let { s ->
+            val lowBeast = s.combatants.getValue("the_beast").copy(hp = 400, statusEffects = emptyList())
+            s.copy(combatants = s.combatants + ("the_beast" to lowBeast))
+        }
+        val afterFrenzy = AuthoredEncounterRules.reconcile(preFrenzy, mapOf("the_beast" to beastDef), registry, afterWindup)
+        assertTrue(afterFrenzy.combatants.getValue("the_beast").statusEffects.any { it.id == Crew.OPENING_STATUS })
+
+        // 2. World 3 Administrator: newly deployed Interdictor & <35% HP Emergency Mode enter exposed
+        val adminDef = Enemy(
+            id = "administrator_boss", name = "Administrator", hp = 1000, strength = 35, vitality = 15,
+            agility = 20, focus = 20, luck = 10, speed = 12, xpReward = 0, creditReward = 0, drops = emptyList(),
+            authored = AuthoredEnemyPattern(
+                phase = AuthoredEnemyPhase(hpBelow = 0.35, name = "Emergency Mode", openingSkill = "spire_open_vents", cycle = listOf("spire_emergency_lattice"))
+            )
+        )
+        val w3Start = ExplorationBossIntel.apply(
+            initialState(listOf(hero("nova", "Nova"), hero("gh0st", "Gh0st")), listOf(enemy("administrator_boss", "Administrator"))),
+            setOf("ms_w3_prototype_bias_scanned")
+        )!!.state
+        val drone = enemy("administrator_interdictor#reserve1@administrator_boss", "Interdictor")
+        val withDrone = w3Start.copy(
+            combatants = w3Start.combatants + (drone.id to CombatantState(drone, drone.stats.maxHp, drone.stats.stability))
+        )
+        val afterDrone = AuthoredEncounterRules.reconcile(withDrone, mapOf("administrator_boss" to adminDef), registry, w3Start)
+        val droneStatuses = afterDrone.combatants.getValue(drone.id).statusEffects.map { it.id }
+        assertTrue("weak" in droneStatuses && Crew.OPENING_STATUS in droneStatuses)
+
+        val lowAdmin = afterDrone.copy(
+            combatants = afterDrone.combatants + (
+                "administrator_boss" to afterDrone.combatants.getValue("administrator_boss").copy(hp = 300, statusEffects = emptyList())
+            )
+        )
+        val afterEmergency = AuthoredEncounterRules.reconcile(lowAdmin, mapOf("administrator_boss" to adminDef), registry, afterDrone)
+        assertTrue(afterEmergency.combatants.getValue("administrator_boss").statusEffects.any { it.id == Crew.OPENING_STATUS })
+        assertEquals(2, afterEmergency.combatants.getValue("gh0st").momentum)
+
+        // 3. World 4 Titan Walker: breaking a subsystem vents Brittle & Opening onto main chassis
+        val titanDef = Enemy(
+            id = "titan_walker_boss", name = "Titan Walker", hp = 1000, strength = 35, vitality = 15,
+            agility = 20, focus = 20, luck = 10, speed = 12, xpReward = 0, creditReward = 0, drops = emptyList(),
+            authored = AuthoredEnemyPattern(
+                phase = AuthoredEnemyPhase(hpBelow = 0.4, name = "Emergency Power", openingSkill = "foundry_titan_cooling", cycle = listOf("foundry_titan_cut"))
+            )
+        )
+        val w4Start = ExplorationBossIntel.apply(
+            initialState(
+                listOf(hero("nova", "Nova"), hero("zeke", "Zeke")),
+                listOf(enemy("titan_walker_boss", "Titan Walker"), enemy("titan_anchor_cannon", "Anchor Cannon"))
+            ),
+            setOf("ms_w4_hazards_mapped")
+        )!!.state
+        val cannonBroken = w4Start.copy(
+            combatants = w4Start.combatants + (
+                "titan_anchor_cannon" to w4Start.combatants.getValue("titan_anchor_cannon").copy(breakTurns = 1)
+            )
+        )
+        val afterBreak = AuthoredEncounterRules.reconcile(cannonBroken, mapOf("titan_walker_boss" to titanDef), registry, w4Start)
+        val titanStatuses = afterBreak.combatants.getValue("titan_walker_boss").statusEffects.map { it.id }
+        assertTrue("brittle" in titanStatuses && Crew.OPENING_STATUS in titanStatuses)
+
+        // 4. World 5 Compliance Avatar: interrupting linked execution rebounds Shield to crew & Opening on Avatar
+        val avatarDef = Enemy(
+            id = "compliance_avatar", name = "Compliance Avatar", hp = 1000, strength = 35, vitality = 15,
+            agility = 20, focus = 20, luck = 10, speed = 12, xpReward = 0, creditReward = 0, drops = emptyList(),
+            authored = AuthoredEnemyPattern(
+                interruptOnDamage = setOf("ring_joint_execution")
+            )
+        )
+        val w5Start = ExplorationBossIntel.apply(
+            initialState(
+                listOf(hero("nova", "Nova"), hero("zeke", "Zeke")),
+                listOf(enemy("compliance_avatar", "Compliance Avatar"), enemy("directive_conductor", "Directive Conductor"))
+            ),
+            setOf("ms_w5_backup_recovered")
+        )!!.state.let { s ->
+            // Strip Round-1 shields and place Avatar in a linked execution windup sourced from Conductor
+            val stripped = s.combatants.mapValues { (_, c) ->
+                if (c.combatant.side == CombatSide.PLAYER) c.copy(statusEffects = emptyList()) else c
+            }
+            s.copy(
+                combatants = stripped,
+                authored = s.authored.copy(
+                    preparations = mapOf(
+                        "compliance_avatar" to EnemyPreparation(
+                            "compliance_avatar", "directive_conductor", "ring_joint_execution", listOf("nova"), "Joint Execution"
+                        )
+                    )
+                )
+            )
+        }
+        val conductorDamaged = w5Start.copy(
+            combatants = w5Start.combatants + (
+                "directive_conductor" to w5Start.combatants.getValue("directive_conductor").copy(hp = 800)
+            )
+        )
+        val afterInterrupt = AuthoredEncounterRules.reconcile(conductorDamaged, mapOf("compliance_avatar" to avatarDef), registry, w5Start)
+        assertTrue(afterInterrupt.combatants.getValue("compliance_avatar").statusEffects.any { it.id == Crew.OPENING_STATUS })
+        assertTrue(afterInterrupt.combatants.getValue("nova").statusEffects.any { it.id == "shield" })
+        assertTrue(afterInterrupt.combatants.getValue("zeke").statusEffects.any { it.id == "shield" })
     }
 }

@@ -138,7 +138,8 @@ class WorldSixDiscoverabilityStateTest {
         val reader = AssetJsonReader(DesktopAssetProvider(), MoshiProvider.instance)
         val rooms = reader.readList<Room>("rooms.json")
         val events = reader.readList<GameEvent>("events.json")
-        val references = mapOf("source_memory_bridge_span" to listOf("campfire promise", "memory altar box"),
+        val references = mapOf("source_memory_bridge_span" to listOf("campfire promise"),
+            "source_zeke_nightmare_node_scale_02" to listOf("archive lockbox"),
             "source_memory_threshold" to listOf("singularity threshold", "names beneath the light"),
             "source_memory_stair" to listOf("aethel grave"), "source_memory_fragments" to listOf("answering chorus"))
         val keys = listOf("ms_w6_aethel_names_traced", "ms_w6_aethel_grave_tuned", "ms_w6_ancestral_grace_unlocked")

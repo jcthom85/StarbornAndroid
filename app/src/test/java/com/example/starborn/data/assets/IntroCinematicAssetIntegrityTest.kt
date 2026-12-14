@@ -157,12 +157,26 @@ class IntroCinematicAssetIntegrityTest {
         }
 
         steps.mapNotNull { it.imagePath }.distinct().forEach { imagePath ->
+            assertTrue("Intro prologue panels should ship as WebP: $imagePath", imagePath.endsWith(".webp"))
             val file = File("../world_assets/src/main/assets/$imagePath")
             // A stub floor, not a quality bar. It was 100 KB when these panels were multi-megabyte
             // PNGs; the pack now ships WebP at roughly a tenth of that, and the title card -- a
             // wordmark on near-black -- compresses hardest of all at ~90 KB. 20 KB still catches a
             // placeholder or a truncated export, which is all this check was ever for.
             assertTrue("Missing cinematic image: $imagePath", file.isFile && file.length() > 20_000L)
+        }
+
+        val epilogueCredits = scenes.single { it.id == "scene_w6_epilogue_credits" }
+        val epilogueSteps = epilogueCredits.steps.orEmpty().filterNotNull()
+        val codaIndex = epilogueSteps.indexOfFirst { it.musicCue == "music_credits_suite_coda" }
+        assertTrue("Epilogue credits must start music_credits_suite_coda", codaIndex >= 0)
+        val creditRollSteps = epilogueSteps.subList(codaIndex, epilogueSteps.size)
+        assertTrue("Credit roll should carry an earned multi-card curtain call", creditRollSteps.size >= 8)
+        assertEquals(42.0, creditRollSteps.sumOf { it.durationSeconds ?: 0.0 }, 0.25)
+        val creditText = creditRollSteps.joinToString("\n") { it.text.orEmpty() }
+        assertTrue("Credit roll must not ship placeholder track title card", !creditText.contains("The Great Frontier"))
+        listOf("Hold the Stars", "Junewire", "Nova Vance", "Zeke", "Orion", "Gh0st").forEach { expected ->
+            assertTrue("Credit roll missing $expected", creditText.contains(expected))
         }
         // Pacing lock. The cold open used to spend 22 of its ~44 seconds on a single still --
         // four consecutive beats on the chime panel -- while the beast reaching the glass, the

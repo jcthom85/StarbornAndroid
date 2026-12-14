@@ -1969,7 +1969,7 @@ internal fun CombatImpactBanner(
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = CombatNameFont,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         letterSpacing = 0.5.sp
                                     ),
                                     color = accent,

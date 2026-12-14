@@ -92,7 +92,7 @@ class World56ReadinessPublicTest {
     @Test fun bothFilmCachesBecomeOrdinaryEmptyProseAndStayEmptyAfterReload() = runWith { s ->
         for ((room, event, item) in listOf(
             Triple("orbital_solarium", "find_vhs_tape_09", "vhs_tape_09"),
-            Triple("source_memory_bridge_span", "find_vhs_tape_10", "vhs_tape_10")
+            Triple("source_zeke_nightmare_node_scale_02", "find_vhs_tape_10", "vhs_tape_10")
         )) {
             restore(s, seed(s, room))
             val label = s.exploration.uiState.value.actions.filterIsInstance<GenericAction>().single { it.actionEvent == event }.name

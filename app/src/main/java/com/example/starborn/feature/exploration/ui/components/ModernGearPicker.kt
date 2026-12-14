@@ -297,7 +297,7 @@ internal fun ModernGearPicker(
                                                                 text = "EQUIPPED",
                                                                 color = FieldMenuDesign.gold,
                                                                 style = MaterialTheme.typography.labelSmall.copy(
-                                                                    fontSize = 9.sp,
+                                                                    fontSize = 11.sp,
                                                                     fontWeight = FontWeight.Bold,
                                                                     letterSpacing = 0.6.sp
                                                                 ),
@@ -317,7 +317,7 @@ internal fun ModernGearPicker(
                                                         ?: slotLabel).uppercase(Locale.getDefault()),
                                                     color = (if (itemIsEquipped) FieldMenuDesign.gold else FieldMenuDesign.cyan).copy(alpha = 0.85f),
                                                     style = MaterialTheme.typography.labelSmall.copy(
-                                                        fontSize = 10.sp,
+                                                        fontSize = 11.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         letterSpacing = 0.7.sp
                                                     ),
@@ -350,7 +350,7 @@ internal fun ModernGearPicker(
                                                         text = "★ PASSIVE",
                                                         color = FieldMenuDesign.gold,
                                                         style = MaterialTheme.typography.labelSmall.copy(
-                                                            fontSize = 9.sp,
+                                                            fontSize = 11.sp,
                                                             fontWeight = FontWeight.Bold,
                                                             letterSpacing = 0.8.sp
                                                         )
@@ -501,7 +501,7 @@ internal fun ModernGearPicker(
                                                     text = "EQUIPPED",
                                                     color = FieldMenuDesign.gold,
                                                     style = MaterialTheme.typography.labelSmall.copy(
-                                                        fontSize = 9.sp,
+                                                        fontSize = 11.sp,
                                                         fontWeight = FontWeight.Bold
                                                     ),
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)

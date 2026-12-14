@@ -584,14 +584,23 @@ fun DesktopIllustratedCinematicOverlay(
             if (advanceRequested) advanceOnce()
         }
     }
+    var titleCardTapReady by remember(stepKey) { mutableStateOf(false) }
+    var titleCardEarlyDismissing by remember(stepKey) { mutableStateOf(false) }
+    LaunchedEffect(stepKey, isAnimatedTitleCard, foreground) {
+        if (foreground && isAnimatedTitleCard) {
+            delay(2_500L)
+            titleCardTapReady = true
+            runCatching { focus.requestFocus() }
+        }
+    }
     val dimAlpha by animateFloatAsState(
-        targetValue = if (contentDimmed) 0f else 1f,
+        targetValue = if (contentDimmed || titleCardEarlyDismissing) 0f else 1f,
         animationSpec = tween(
-            durationMillis = fadeOutMs.toInt().coerceAtLeast(1),
-            easing = if (isAnimatedTitleCard) {
-                CubicBezierEasing(0.38f, 0.0f, 0.22f, 1.0f)
-            } else {
-                LinearEasing
+            durationMillis = if (titleCardEarlyDismissing) 550 else fadeOutMs.toInt().coerceAtLeast(1),
+            easing = when {
+                titleCardEarlyDismissing -> FastOutSlowInEasing
+                isAnimatedTitleCard -> CubicBezierEasing(0.38f, 0.0f, 0.22f, 1.0f)
+                else -> LinearEasing
             }
         ),
         label = "illustratedCinematicDim"
@@ -997,6 +1006,16 @@ fun DesktopIllustratedCinematicOverlay(
         }
     }
 
+    val triggerTitleCardTapAdvance: () -> Unit = {
+        if (isAnimatedTitleCard && titleCardTapReady && !titleCardEarlyDismissing) {
+            titleCardEarlyDismissing = true
+            desktopScope.launch {
+                delay(550L)
+                advanceOnce()
+            }
+        }
+    }
+
     val completeDesktopInteraction: () -> Unit = {
         if (!interactionCompleted && interaction != null) {
             interactionCompleted = true
@@ -1243,7 +1262,46 @@ fun DesktopIllustratedCinematicOverlay(
                 }
             }
 
-        else -> Modifier
+        else -> if (isAnimatedTitleCard) {
+            Modifier
+                .focusRequester(focus)
+                .onPreviewKeyEvent { event ->
+                    if (titleCardTapReady && (event.key == Key.Enter || event.key == Key.Spacebar)) {
+                        if (event.type == KeyEventType.KeyUp) triggerTitleCardTapAdvance()
+                        true
+                    } else false
+                }
+                .focusable()
+                .then(
+                    if (!titleCardTapReady) Modifier
+                    else Modifier.semantics {
+                        contentDescription = "Tap to continue cinematic"
+                        onClick(label = "Continue") {
+                            triggerTitleCardTapAdvance()
+                            true
+                        }
+                    }
+                )
+                .pointerInput(stepKey, titleCardTapReady) {
+                    if (!titleCardTapReady) return@pointerInput
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = true)
+                        var releasedCleanly = false
+                        while (true) {
+                            val ev = awaitPointerEvent()
+                            val change = ev.changes.firstOrNull() ?: break
+                            if (change.isConsumed) break
+                            if (ev.changes.none { it.pressed }) {
+                                releasedCleanly = true
+                                break
+                            }
+                        }
+                        if (releasedCleanly) triggerTitleCardTapAdvance()
+                    }
+                }
+        } else {
+            Modifier
+        }
     }
 
     Box(

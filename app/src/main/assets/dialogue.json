@@ -1594,7 +1594,37 @@
   {
     "id": "thorne_w3_mq14_trap_vale",
     "speaker": "Thorne",
-    "text": "My override\u2019s locked out. He\u2019s taken the guns. The launch controls still answer to me."
+    "text": "My override\u2019s locked out. He\u2019s taken the guns. The launch controls still answer to me.",
+    "next": "vale_w3_mq15_direct_address"
+  },
+  {
+    "id": "vale_w3_mq15_direct_address",
+    "speaker": "Vale",
+    "scripted_only": true,
+    "text": "You\u2019re carrying an instrument built to quiet an entire sector, mechanic, and using it to force doors. Set the Lens back in its cradle. The freight lift is still open if you walk away empty-handed.",
+    "next": "nova_w3_mq15_answer_vale"
+  },
+  {
+    "id": "nova_w3_mq15_answer_vale",
+    "speaker": "Nova",
+    "scripted_only": true,
+    "emote": "angry",
+    "text": "It answered my pulse before it answered your vault. You want it back, come down from the Ring and lift it yourself.",
+    "next": "orion_w3_mq15_hear_vale"
+  },
+  {
+    "id": "orion_w3_mq15_hear_vale",
+    "speaker": "Orion",
+    "scripted_only": true,
+    "emote": "worried",
+    "text": "He isn\u2019t recovering it for Thorne, Nova. Listen to the carrier beneath his voice\u2014he\u2019s already routing the Archive\u2019s channels into a single line.",
+    "next": "vale_w3_mq15_close_channel"
+  },
+  {
+    "id": "vale_w3_mq15_close_channel",
+    "speaker": "Vale",
+    "scripted_only": true,
+    "text": "Four voices talking over an alarm, and you still call it freedom. Administrator\u2014clear the roof."
   },
   {
     "id": "vale_w3_mq15_override",
@@ -1750,8 +1780,32 @@
   {
     "id": "vale_w4_compliance_bulletin",
     "speaker": "Vale",
-    "condition": "quest_active:w4_mq16,milestone_not_set:ms_w4_compliance_bulletin",
-    "text": "Sector 7 is under audit. Unregistered craft detected. No departures until the anomaly is resolved.",
+    "scripted_only": true,
+    "condition": "milestone_not_set:ms_w4_mq20_complete,milestone_not_set:ms_w4_compliance_bulletin",
+    "text": "Sector 7 is under Orbital Compliance audit. Unregistered craft on the outer shelf: your drive signature matches the Spire breach. Cut your reactor and wait for a recovery detail.",
+    "next": "zeke_w4_answer_bulletin"
+  },
+  {
+    "id": "zeke_w4_answer_bulletin",
+    "speaker": "Zeke",
+    "scripted_only": true,
+    "emote": "angry",
+    "text": "You locked your own director out of the roof guns, Vale. Spare us the audit notice\u2014we\u2019re not handing over the ship.",
+    "next": "vale_w4_bulletin_reply"
+  },
+  {
+    "id": "vale_w4_bulletin_reply",
+    "speaker": "Vale",
+    "scripted_only": true,
+    "text": "Clerk Zeke. Years stamping retirement flags at a Pit checkpoint, and you still think one unauthorized signature saves anyone on the line. Every furnace down here burns because no one holds the whole circuit.",
+    "next": "nova_w4_cut_bulletin"
+  },
+  {
+    "id": "nova_w4_cut_bulletin",
+    "speaker": "Nova",
+    "scripted_only": true,
+    "emote": "cool",
+    "text": "Pull the speaker lead, Zeke. Let him audit an empty shelf.",
     "trigger": "player_action:w4_compliance_bulletin"
   },
   {
@@ -1821,6 +1875,43 @@
     "scripted_only": true,
     "text": "Log this under Gh0st.",
     "emote": "cool",
+    "next": "vale_w4_mq20_dock_cut_in"
+  },
+  {
+    "id": "vale_w4_mq20_dock_cut_in",
+    "speaker": "Vale",
+    "scripted_only": true,
+    "text": "[The dock holo-console snaps to Orbital white.] Step back from the register, Commander Rylos. Unit 734 isn\u2019t here for a maintenance log. He came looking for Derivative Subject Elara.",
+    "next": "gh0st_w4_mq20_confront_vale"
+  },
+  {
+    "id": "gh0st_w4_mq20_confront_vale",
+    "speaker": "Gh0st",
+    "scripted_only": true,
+    "emote": "angry",
+    "text": "Keep her name out of your ledger, Vale. Where did you move her tank?",
+    "next": "vale_w4_mq20_elara_answer"
+  },
+  {
+    "id": "vale_w4_mq20_elara_answer",
+    "speaker": "Vale",
+    "scripted_only": true,
+    "text": "Out of Thorne\u2019s market and into the Ring, where nobody can sell her voice by the hour again. Soon neither of you will have to carry what this Foundry made of you.",
+    "next": "zeke_w4_mq20_reject_vale"
+  },
+  {
+    "id": "zeke_w4_mq20_reject_vale",
+    "speaker": "Zeke",
+    "scripted_only": true,
+    "emote": "angry",
+    "text": "You don\u2019t get to seal someone in the dark and call it mercy.",
+    "next": "vale_w4_mq20_titan_order"
+  },
+  {
+    "id": "vale_w4_mq20_titan_order",
+    "speaker": "Vale",
+    "scripted_only": true,
+    "text": "Mercy is finishing a bad design so no one else bleeds on it. Rylos\u2014bring the Titan online, or Compliance logs you alongside them.",
     "trigger": "player_action:w4_mq20_confront_rylos"
   },
   {

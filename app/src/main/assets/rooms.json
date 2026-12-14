@@ -677,8 +677,8 @@
       {
         "name": "loose floor panel",
         "type": "generic",
-        "action_event": "find_vhs_tape_01",
-        "requires_milestone_not_set": "ms_tape_01_found",
+        "action_event": "w1_loot_pit_storage_panel",
+        "requires_milestone_not_set": "ms_w1_pit_storage_looted",
         "condition_unmet_message": "The floor panel has already been pried open and emptied.",
         "show_when_state": "light_on"
       },
@@ -752,7 +752,7 @@
     "env": "mine",
     "title": "Vent Crawl",
     "background_image": "images/rooms/world_1/upgraded/pit_vents.webp",
-    "description": "A low maintenance crawl runs warm beneath the Pit. Spoons and voices carry through the mess hall grates into the maintenance crawl.",
+    "description": "A low maintenance crawl runs warm beneath the Pit. Spoons and voices carry down through the mess hall grates.",
     "description_variants": [
       {
         "requires_milestones": [
@@ -2261,7 +2261,7 @@
     "env": "market",
     "title": "Card Den",
     "background_image": "images/rooms/world_1/upgraded/trade_den.webp",
-    "description": "Miners gather around a scarred dice table in the haze, wagering scrip on card games while an off-shift dealer shuffles metal chits.",
+    "description": "Miners gather around a scarred dice table in the haze, wagering scrip on card games while an off-shift dealer shuffles metal chits. A smuggler lockbox sits wedged beneath the back booth.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -2285,6 +2285,22 @@
         "name": "card games",
         "type": "generic",
         "condition_unmet_message": "Holo-cards dealing bad odds with bright, cheerful animations."
+      },
+      {
+        "name": "smuggler lockbox",
+        "type": "generic",
+        "action_event": "find_vhs_tape_01",
+        "requires_milestone_not_set": "ms_tape_01_found",
+        "hide_when_event_completed": "find_vhs_tape_01",
+        "condition_unmet_message": "A dented metal lockbox stashed under the Card Den booth."
+      }
+    ],
+    "description_variants": [
+      {
+        "description": "Miners gather around a scarred dice table in the haze, wagering scrip on card games while an off-shift dealer shuffles metal chits. An open, empty smuggler lockbox sits beneath the back booth.",
+        "requires_events": [
+          "find_vhs_tape_01"
+        ]
       }
     ],
     "environmental_effects": [
@@ -7711,9 +7727,10 @@
         "name": "compliance bulletin",
         "inspection_completion_milestone": "ms_w4_compliance_bulletin",
         "type": "generic",
-        "action_event": "w4_compliance_bulletin",
+        "action_event": "w4_compliance_bulletin_scene",
         "inspect_after_completion": true,
-        "condition_unmet_message": "The factory PA hisses through layers of heat distortion."
+        "condition_unmet_message": "The factory PA hisses through layers of heat distortion.",
+        "completed_inspection_message": "The PA line sits dead where Zeke pulled the speaker lead. Only Foundry heat static remains."
       }
     ]
   },
@@ -8854,8 +8871,8 @@
             "chance": 0.35
           }
         ],
-        "xp_reward": 220,
-        "credit_reward": 130,
+        "xp_reward": 459,
+        "credit_reward": 251,
         "ap_reward": 0
       }
     ]
@@ -9079,7 +9096,8 @@
     "enemies": [],
     "connections": {
       "south": "foundry_conveyor_belt",
-      "north": "foundry_conveyor_belt_scale_01"
+      "north": "foundry_conveyor_belt_scale_01",
+      "east": "foundry_conveyor_belt_scale_03"
     },
     "pos": [
       0,
@@ -9561,8 +9579,8 @@
             "chance": 0.35
           }
         ],
-        "xp_reward": 210,
-        "credit_reward": 115,
+        "xp_reward": 459,
+        "credit_reward": 230,
         "ap_reward": 0
       },
       {
@@ -9913,8 +9931,8 @@
       {
         "enemy_id": "orbital_fighter",
         "occurrence": 1,
-        "xp_reward": 240,
-        "credit_reward": 140
+        "xp_reward": 617,
+        "credit_reward": 343
       },
       {
         "enemy_id": "orbital_fighter",
@@ -10255,7 +10273,8 @@
     "enemies": [],
     "connections": {
       "north": "orbital_solarium",
-      "west": "orbital_solarium_scale_final"
+      "west": "orbital_solarium_scale_final",
+      "east": "orbital_solarium_scale_03"
     },
     "pos": [
       1,
@@ -10312,8 +10331,8 @@
       {
         "enemy_id": "prism_surveyor",
         "occurrence": 1,
-        "xp_reward": 190,
-        "credit_reward": 100
+        "xp_reward": 567,
+        "credit_reward": 303
       }
     ]
   },
@@ -11358,8 +11377,8 @@
       {
         "enemy_id": "elite_guard",
         "occurrence": 1,
-        "xp_reward": 310,
-        "credit_reward": 220
+        "xp_reward": 926,
+        "credit_reward": 668
       }
     ]
   },
@@ -12042,13 +12061,13 @@
     "weather": "dust",
     "title": "Jed's Echo Bench",
     "background_image": "images/rooms/world_6/source_echo_workbench.webp",
-    "description": "Jed's old workbench sits under shelter plastic and mine dust. A Jed echo waits beside it. The tools are wrong for this place, but the care in their arrangement is exact. A crystalline arcade console glows beside the bench.",
+    "description": "Jed's old workbench sits under shelter plastic and mine dust. [action:Jed echo|Jed’s echo] waits beside it. The tools are wrong for this place, but the care in their arrangement is exact.",
     "description_variants": [
       {
         "requires_milestones": [
           "ms_w1_mq01_netting_checked"
         ],
-        "description": "Jed's old workbench sits under shelter plastic and mine dust. A Jed echo waits beside it. A metal bird rests by the lamp, both wings filed to mirror symmetry—missing the uneven notch where his hand slipped. A crystalline arcade console glows beside the bench."
+        "description": "Jed's old workbench sits under shelter plastic and mine dust. [action:Jed echo|Jed’s echo] waits beside it. A metal bird rests by the lamp, both wings filed to mirror symmetry—missing the uneven notch where his hand slipped."
       }
     ],
     "npcs": [],
@@ -12075,14 +12094,6 @@
         ],
         "condition_unmet_message": "The echo remains polished and silent until Nova follows Jed's real tool marks.",
         "completed_inspection_message": "The repaired lead lies on the bench. Its solder joint holds. Jed’s place beside the lamp is empty."
-      },
-      {
-        "name": "crystalline arcade console",
-        "type": "arcade_discovery",
-        "discovery_cabinet_id": "harmonic_pulse",
-        "discovered_message": "You have recovered the unique component and learned the Harmonic Pulse repair schematic. Repair the cabinet through Menu → Tinker to make it playable from Astra Recreation.",
-        "hide_when_milestone": "ms_arcade_cabinet_06_repaired",
-        "condition_unmet_message": "An ancient crystalline arcade console stands beside the bench. A prismatic phase core hums within its housing."
       }
     ]
   },
@@ -12276,7 +12287,7 @@
     "weather": "resonance",
     "title": "Shared Memory Span",
     "background_image": "images/rooms/world_6/source_memory_bridge_span.webp",
-    "description": "The bridge forms from launch rail, ridge roots, blue paint, and scorched bench wood. Each step belongs to more than one survivor. A campfire promise hangs in the quiet beside a glowing memory altar box.",
+    "description": "The bridge forms from launch rail, ridge roots, blue paint, and scorched bench wood. Each step belongs to more than one survivor. A campfire promise hangs in the quiet.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -12305,21 +12316,6 @@
         "type": "rest_stop",
         "rest_event": "w6_rest_final_meal",
         "message": "The last safe span holds long enough for a final shared meal before the Source takes the words apart."
-      },
-      {
-        "name": "memory altar box",
-        "type": "generic",
-        "action_event": "find_vhs_tape_10",
-        "condition_unmet_message": "A crystal repository glowing with warm pre-collapse harmonics.",
-        "hide_when_event_completed": "find_vhs_tape_10"
-      }
-    ],
-    "description_variants": [
-      {
-        "description": "The bridge forms from launch rail, ridge roots, blue paint, and scorched bench wood. Each step belongs to more than one survivor. A campfire promise hangs in the quiet beside an open, empty memory altar box, its crystal lining still glowing.",
-        "requires_events": [
-          "find_vhs_tape_10"
-        ]
       }
     ]
   },
@@ -12610,7 +12606,7 @@
     "weather": "resonance",
     "title": "Impossible Archive",
     "background_image": "images/rooms/world_6/source_spire_archive.webp",
-    "description": "Shelves of futures turn their pages without wind. A scorched future Astra hull juts from a timeline the crew is still trying to avoid. A spiral gallery climbs north toward the unthroned absence.",
+    "description": "Shelves of futures turn their pages without wind. The scorched hull of a [action:future astra hull|future Astra] juts from a timeline the crew is still trying to avoid. A spiral gallery climbs north toward the unthroned absence.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -16974,7 +16970,7 @@
         "forbidden_milestones": [
           "ms_w2_mq05_complete"
         ],
-        "description": "Amber lights trace the Astra's hull. The Bridge is installed and the cargo ramp is down. Use the launch cradle to board the Astra. The nav console on the Astra Bridge is ready to plot departure."
+        "description": "Amber lights trace the Astra's hull. The Bridge is installed and the cargo ramp is down. The [action:launch cradle|launch cradle’s boarding ramp] stands open to the Astra. The nav console on the Astra Bridge is ready to plot departure."
       },
       {
         "requires_milestones": [
@@ -17900,7 +17896,7 @@
     "env": "neon",
     "title": "Roof Stairwell",
     "background_image": "images/rooms/world_3/spire_the_static_scale_02.webp",
-    "description": "Concrete roof stairs climb past curfew chalk and old burn marks from drone sweeps. The curfew chalk changes every night, but the scorch line never moves.",
+    "description": "Concrete roof stairs climb past curfew chalk and old burn marks from drone sweeps. Those tallies change every night, but the scorch line never moves.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -18264,7 +18260,7 @@
     "env": "neon",
     "title": "Ad Bay",
     "background_image": "images/rooms/world_3/spire_transit_plaza_scale_01.webp",
-    "description": "The ad bay projects a smiling loop of citizens thanking Dominion for clean air. The smiling loop glitches whenever a real worker walks past, and the dead speaker clicks through missing applause. The kiosk is north; the passage continues south into Ticket Shadow.",
+    "description": "The ad bay projects a smiling loop of citizens thanking Dominion for clean air. Its hologram glitches whenever a real worker walks past, and the dead speaker clicks through missing applause. The kiosk is north; the passage continues south into Ticket Shadow.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -18297,7 +18293,7 @@
     "env": "neon",
     "title": "Ticket Shadow",
     "background_image": "images/rooms/world_3/spire_transit_plaza_scale_02.webp",
-    "description": "A ticket shadow behind the fare kiosk keeps commuters out of scanner sight for three blessed seconds. The fare kiosk accepts payment faster than guilt, but its blind spot is real. An unclaimed lost luggage locker stands ajar behind the ticket booth.",
+    "description": "A ticket shadow behind the fare kiosk keeps commuters out of scanner sight for three blessed seconds. The terminal accepts payment faster than guilt, but its blind spot is real. An unclaimed lost luggage locker stands ajar behind the ticket booth.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -18443,7 +18439,7 @@
     "env": "neon",
     "title": "Press Line",
     "background_image": "images/rooms/world_3/spire_laundry_scale_02.webp",
-    "description": "The press line stamps every guest crease to the same perfect angle. A guest crease becomes a social password here, and the heat plate can make cheap cloth look expensive from scanner distance. A parked housekeeping cart holds spare medical supplies beside the presses.",
+    "description": "The press line stamps every guest crease to the same perfect angle. That sharp fold becomes a social password here, and the heat plate can make cheap cloth look expensive from scanner distance. A parked housekeeping cart holds spare medical supplies beside the presses.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -18573,7 +18569,7 @@
     "env": "neon",
     "title": "Registry Pavilion",
     "background_image": "images/rooms/world_3/spire_skypark_scale_02.webp",
-    "description": "A registry pavilion floats over the park with a guest ledger projected in polite gold. The guest ledger shows which false identity can survive the next checkpoint. A pavilion bench cache is tucked beneath the seating.",
+    "description": "A registry pavilion floats over the park with a guest ledger projected in polite gold. Its columns show which false identity can survive the next checkpoint. A pavilion bench cache is tucked beneath the seating.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -18714,7 +18710,7 @@
     "env": "neon",
     "title": "Prism Service Bay",
     "background_image": "images/rooms/world_3/spire_archive_scale_02.webp",
-    "description": "The prism service bay stores a light wrench and replacement lenses for the gallery array. The light wrench proves the holy-looking Archive still needs maintenance. A lens polishing cloth lies on the technician's tray.",
+    "description": "The prism service bay stores a light wrench and replacement lenses for the gallery array. Even the holy-looking Archive still needs ordinary hand tools to stay lit. A lens polishing cloth lies on the technician's tray.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -18800,7 +18796,7 @@
     "env": "neon",
     "title": "Velvet Hall",
     "background_image": "images/rooms/world_3/spire_exec_lounge_scale_01.webp",
-    "description": "A velvet hall swallows footsteps with expensive sound baffles. The sound baffles make every conversation private until someone pays more. Sticky crystallized liquor glazes the tabletop.",
+    "description": "A velvet hall swallows footsteps with expensive sound baffles. They keep every conversation private until someone pays more. Sticky crystallized liquor glazes the tabletop.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -18882,7 +18878,7 @@
     "env": "neon",
     "title": "Blackmail Balcony",
     "background_image": "images/rooms/world_3/spire_exec_lounge_scale_03.webp",
-    "description": "The blackmail balcony angles every table toward a camera seam disguised as decorative brass. The camera seam records everything except ownership.",
+    "description": "The blackmail balcony angles every table toward a camera seam disguised as decorative brass. Its hidden lens records everything except ownership.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -18913,7 +18909,7 @@
     "env": "neon",
     "title": "Ledger Office",
     "background_image": "images/rooms/world_3/spire_exec_lounge_scale_04.webp",
-    "description": "A ledger office behind the lounge safe stores an encrypted ledger under layers of concierge niceties. The encrypted ledger hums with executive panic.",
+    "description": "A ledger office behind the lounge safe stores an encrypted ledger under layers of concierge niceties. Its locked housing hums with executive panic.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -19091,7 +19087,7 @@
     "weather": "storm",
     "title": "Shield Sightline",
     "background_image": "images/rooms/world_3/spire_landing_pad_scale_02.webp",
-    "description": "The shield sightline lines up with a tiny gap shimmer rotating through the storm. The gap shimmer lasts less than a breath.",
+    "description": "The shield sightline lines up with a tiny gap shimmer rotating through the storm. Each opening lasts less than a breath.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -19123,7 +19119,7 @@
     "weather": "storm",
     "title": "Drone Wreck Roof",
     "background_image": "images/rooms/world_3/spire_landing_pad_scale_03.webp",
-    "description": "A drone wreck skids across the roof, its broken rotor still trying to obey a command that no longer matters. The broken rotor twitches whenever the alarm network speaks.",
+    "description": "A drone wreck skids across the roof, its broken rotor still trying to obey a command that no longer matters. Its bent blades twitch whenever the alarm network speaks.",
     "npcs": [],
     "items": [],
     "enemy_flavor": {
@@ -19158,7 +19154,7 @@
     "weather": "storm",
     "title": "Boarding Causeway",
     "background_image": "images/rooms/world_3/spire_landing_pad_scale_04.webp",
-    "description": "The boarding causeway faces the blinking Astra hatch past an avionics crate strapped to the rail. A ladder drops straight to Landing Pad Roof, while an exterior catwalk runs south into the Drone Test Alcove.",
+    "description": "The boarding causeway faces the Astra’s blinking [action:Astra hatch|boarding hatch] past an avionics crate strapped to the rail. A ladder drops straight to Landing Pad Roof, while an exterior catwalk runs south into the Drone Test Alcove.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -19209,7 +19205,7 @@
     "weather": "dust",
     "title": "Ash Survey Point",
     "background_image": "images/rooms/world_4/foundry_obsidian_shelf_scale_01.webp",
-    "description": "An ash survey point overlooks the Astra's landing scorch and a field of black glass. The landing scorch shows how hard the Astra hit, while the survey marker rates the shelf as disposable. A basalt core sample rests on the surveyor's tripod.",
+    "description": "An ash survey point overlooks the Astra's landing scorch and a field of black glass. The vitrified gouge shows how hard the hull hit, while the survey marker rates the shelf as disposable. A basalt core sample rests on the surveyor's tripod.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -19258,7 +19254,7 @@
     "weather": "dust",
     "title": "Heat Shadow Alcove",
     "background_image": "images/rooms/world_4/foundry_obsidian_shelf_scale_02.webp",
-    "description": "A heat shadow alcove hides behind stacked coolant tags fluttering in furnace wind. The coolant tags mark batches diverted from worker safety.",
+    "description": "A heat shadow alcove hides behind stacked coolant tags fluttering in furnace wind. Their stamped codes mark batches diverted from worker safety.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -19345,10 +19341,7 @@
     "description": "A slag ferry hangs from a winch with half its teeth stripped smooth by heat. The winch teeth catch every third crank.",
     "npcs": [],
     "items": [],
-    "enemies": [
-      "slag_golem",
-      "quench_mite"
-    ],
+    "enemies": [],
     "connections": {
       "west": "foundry_slag_river_scale_01",
       "north": "foundry_slag_river_scale_final"
@@ -19368,39 +19361,6 @@
         "name": "winch teeth",
         "type": "generic",
         "condition_unmet_message": "The teeth catch every third crank."
-      }
-    ],
-    "enemy_parties": [
-      [
-        "slag_golem",
-        "quench_mite"
-      ]
-    ],
-    "enemy_instances": [
-      {
-        "enemy_id": "slag_golem",
-        "occurrence": 1,
-        "override_drops": [
-          {
-            "id": "scrap_metal",
-            "chance": 0.8
-          },
-          {
-            "id": "power_cell",
-            "chance": 0.35
-          }
-        ],
-        "xp_reward": 170,
-        "credit_reward": 96,
-        "ap_reward": 0
-      },
-      {
-        "enemy_id": "quench_mite",
-        "occurrence": 1,
-        "override_drops": [],
-        "xp_reward": 170,
-        "credit_reward": 95,
-        "ap_reward": 0
       }
     ]
   },
@@ -19429,7 +19389,7 @@
     "weather": "steam",
     "title": "Mist Basin",
     "background_image": "images/rooms/world_4/foundry_cooling_springs_scale_01.webp",
-    "description": "A mist basin steams under mineral crust thick enough to write in. The mineral crust records every surge in brittle rings. A condensation trap drips steadily into a steel bucket.",
+    "description": "A mist basin steams under mineral crust thick enough to write in. Brittle rings in the salt record every thermal surge. A condensation trap drips steadily into a steel bucket.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -19485,7 +19445,7 @@
     "weather": "steam",
     "title": "Spring Valve Nest",
     "background_image": "images/rooms/world_4/foundry_cooling_springs_scale_03.webp",
-    "description": "A spring valve nest knots pipes around a pressure wheel painted with old handprints. The pressure wheel can lower the heat if it still turns. A worker's coolant pouch hangs from the valve wheel.",
+    "description": "A spring valve nest knots pipes around a pressure wheel painted with old handprints. Its seized stem could still bleed heat off the line if forced. A worker's coolant pouch hangs from the valve wheel.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -19535,7 +19495,8 @@
     "enemies": [],
     "connections": {
       "north": "foundry_waste_intake",
-      "south": "foundry_waste_intake_scale_02"
+      "south": "foundry_waste_intake_scale_02",
+      "east": "foundry_waste_intake_scale_final"
     },
     "pos": [
       2,
@@ -19566,7 +19527,7 @@
     "weather": "gas",
     "title": "Records Shed",
     "background_image": "images/rooms/world_4/foundry_waste_intake_scale_02.webp",
-    "description": "A records shed lists Phantom labels on crates that officially never existed. The Phantom labels use budget codes instead of names.",
+    "description": "A records shed lists Phantom labels on crates that officially never existed. Every manifest entry uses a budget code instead of a name.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -19599,13 +19560,10 @@
     "weather": "gas",
     "title": "Magnet Ramp",
     "background_image": "images/rooms/world_4/foundry_waste_intake_scale_03.webp",
-    "description": "A magnet ramp drags loose filings uphill in glittering streams toward the sorting drums. The loose filings point toward live current under the floor.",
+    "description": "A magnet ramp drags loose filings uphill in glittering streams toward the sorting drums. Every iron shard points toward live current under the floor.",
     "npcs": [],
     "items": [],
-    "enemies": [
-      "slag_golem",
-      "magnet_sifter"
-    ],
+    "enemies": [],
     "connections": {
       "east": "foundry_waste_intake_scale_02",
       "north": "foundry_waste_intake_scale_final"
@@ -19626,39 +19584,6 @@
         "type": "generic",
         "condition_unmet_message": "The filings point toward live current under the floor."
       }
-    ],
-    "enemy_parties": [
-      [
-        "slag_golem",
-        "magnet_sifter"
-      ]
-    ],
-    "enemy_instances": [
-      {
-        "enemy_id": "slag_golem",
-        "occurrence": 1,
-        "override_drops": [
-          {
-            "id": "scrap_metal",
-            "chance": 0.8
-          },
-          {
-            "id": "power_cell",
-            "chance": 0.35
-          }
-        ],
-        "xp_reward": 170,
-        "credit_reward": 96,
-        "ap_reward": 0
-      },
-      {
-        "enemy_id": "magnet_sifter",
-        "occurrence": 1,
-        "override_drops": [],
-        "xp_reward": 169,
-        "credit_reward": 95,
-        "ap_reward": 0
-      }
     ]
   },
   {
@@ -19669,9 +19594,7 @@
     "description": "A decon drain foams with chemical runoff beneath cracked grating. The chemical foam carries metal flakes like stars.",
     "npcs": [],
     "items": [],
-    "enemies": [
-      "quench_mite"
-    ],
+    "enemies": [],
     "connections": {
       "south": "foundry_service_airlock",
       "north": "foundry_service_airlock_scale_04"
@@ -19691,39 +19614,6 @@
         "name": "chemical foam",
         "type": "generic",
         "condition_unmet_message": "The foam carries metal flakes like stars."
-      }
-    ],
-    "enemy_parties": [
-      [
-        "quench_mite",
-        "quench_mite"
-      ]
-    ],
-    "enemy_instances": [
-      {
-        "enemy_id": "quench_mite",
-        "occurrence": 1,
-        "override_drops": [
-          {
-            "id": "power_cell",
-            "chance": 0.4
-          },
-          {
-            "id": "wiring_bundle",
-            "chance": 0.45
-          }
-        ],
-        "xp_reward": 120,
-        "credit_reward": 61,
-        "ap_reward": 0
-      },
-      {
-        "enemy_id": "quench_mite",
-        "occurrence": 2,
-        "override_drops": [],
-        "xp_reward": 119,
-        "credit_reward": 60,
-        "ap_reward": 0
       }
     ]
   },
@@ -19776,13 +19666,14 @@
     "weather": "sparks",
     "title": "Timing Tower",
     "background_image": "images/rooms/world_4/foundry_conveyor_belt_scale_01.webp",
-    "description": "A timing tower ticks above the conveyor, its pulse board turning worker mistakes into production data. The pulse board predicts crush points before they happen. A belt speed dial is locked in place with a security seal. Steps south return to Service Walk; Reject Chute continues north.",
+    "description": "A timing tower ticks above the conveyor, its pulse board turning worker mistakes into production data. Its amber LEDs predict crush points before they happen. A belt speed dial is locked in place with a security seal. Steps south return to Service Walk; Reject Chute continues north.",
     "npcs": [],
     "items": [],
     "enemies": [],
     "connections": {
       "south": "foundry_belt_service_walk",
-      "north": "foundry_conveyor_belt_scale_02"
+      "north": "foundry_conveyor_belt_scale_02",
+      "west": "foundry_conveyor_belt_scale_04"
     },
     "pos": [
       0,
@@ -19824,13 +19715,10 @@
     "weather": "sparks",
     "title": "Reject Chute",
     "background_image": "images/rooms/world_4/foundry_conveyor_belt_scale_02.webp",
-    "description": "A reject chute spits scrap rain into a pit where defective parts keep twitching. The scrap rain hides small parts worth stealing.",
+    "description": "A reject chute spits scrap rain into a pit where defective parts keep twitching. Between the clattering offcuts, intact components still tumble past.",
     "npcs": [],
     "items": [],
-    "enemies": [
-      "welder_bot",
-      "quench_mite"
-    ],
+    "enemies": [],
     "connections": {
       "south": "foundry_conveyor_belt_scale_01",
       "north": "foundry_conveyor_belt_scale_03"
@@ -19851,39 +19739,6 @@
         "type": "generic",
         "condition_unmet_message": "The rain hides small parts worth stealing."
       }
-    ],
-    "enemy_parties": [
-      [
-        "welder_bot",
-        "quench_mite"
-      ]
-    ],
-    "enemy_instances": [
-      {
-        "enemy_id": "welder_bot",
-        "occurrence": 1,
-        "override_drops": [
-          {
-            "id": "scrap_metal",
-            "chance": 0.55
-          },
-          {
-            "id": "power_cell",
-            "chance": 0.25
-          }
-        ],
-        "xp_reward": 125,
-        "credit_reward": 58,
-        "ap_reward": 0
-      },
-      {
-        "enemy_id": "quench_mite",
-        "occurrence": 1,
-        "override_drops": [],
-        "xp_reward": 124,
-        "credit_reward": 58,
-        "ap_reward": 0
-      }
     ]
   },
   {
@@ -19892,7 +19747,7 @@
     "weather": "sparks",
     "title": "Roller Underpass",
     "background_image": "images/rooms/world_4/foundry_conveyor_belt_scale_03.webp",
-    "description": "A roller underpass runs beneath the belt through grease marks and warning paint. The grease marks show where previous crews crawled.",
+    "description": "A roller underpass runs beneath the belt through grease marks and warning paint. Dark handprints along the concrete show where previous crews crawled.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -19901,7 +19756,8 @@
     ],
     "connections": {
       "south": "foundry_conveyor_belt_scale_02",
-      "north": "foundry_conveyor_belt_scale_04"
+      "north": "foundry_conveyor_belt_scale_04",
+      "west": "foundry_belt_service_walk"
     },
     "pos": [
       0,
@@ -19951,8 +19807,8 @@
             "chance": 0.35
           }
         ],
-        "xp_reward": 170,
-        "credit_reward": 96,
+        "xp_reward": 419,
+        "credit_reward": 212,
         "ap_reward": 0
       },
       {
@@ -19971,13 +19827,14 @@
     "weather": "sparks",
     "title": "Control Perch",
     "background_image": "images/rooms/world_4/foundry_conveyor_belt_scale_04.webp",
-    "description": "A control perch hangs over the belt with an override paddle locked behind mesh. The override paddle can pause one section if the mesh comes loose.",
+    "description": "A control perch hangs over the belt with an override paddle locked behind mesh. One hard pull could pause a belt section if the mesh comes loose.",
     "npcs": [],
     "items": [],
     "enemies": [],
     "connections": {
       "south": "foundry_conveyor_belt_scale_03",
-      "west": "foundry_conveyor_belt_scale_final"
+      "west": "foundry_conveyor_belt_scale_final",
+      "east": "foundry_conveyor_belt_scale_01"
     },
     "pos": [
       0,
@@ -20018,13 +19875,14 @@
     "env": "foundry",
     "title": "Heat-Soak Chamber",
     "background_image": "images/rooms/world_4/foundry_conditioning_scale_01.webp",
-    "description": "A heat-soak chamber wraps Phantom frames in orange coils until their armor remembers pain. The orange coils pulse in sequence with the fabrication line. An empty thermal clamp still radiates blistering heat.",
+    "description": "A heat-soak chamber wraps Phantom frames in orange coils until their armor remembers pain. They pulse in heavy sequence with the fabrication line. An empty thermal clamp still radiates blistering heat.",
     "npcs": [],
     "items": [],
     "enemies": [],
     "connections": {
       "north": "foundry_conditioning_chamber",
-      "east": "foundry_conditioning_scale_02"
+      "east": "foundry_conditioning_scale_02",
+      "south": "foundry_conditioning_scale_03"
     },
     "pos": [
       1,
@@ -20054,13 +19912,10 @@
     "env": "foundry",
     "title": "Quench Lane",
     "background_image": "images/rooms/world_4/foundry_conditioning_scale_02.webp",
-    "description": "A quench lane slams prototypes through cold vapor while steam alarms shriek above the track. The steam alarms are calibrated to production loss, not injury.",
+    "description": "A quench lane slams prototypes through cold vapor while steam alarms shriek above the track. Every sensor on the rail is calibrated to production loss, not injury.",
     "npcs": [],
     "items": [],
-    "enemies": [
-      "magma_drone",
-      "quench_mite"
-    ],
+    "enemies": [],
     "connections": {
       "west": "foundry_conditioning_scale_01",
       "north": "foundry_conditioning_scale_03"
@@ -20081,39 +19936,6 @@
         "type": "generic",
         "condition_unmet_message": "The alarms are calibrated to production loss, not injury."
       }
-    ],
-    "enemy_parties": [
-      [
-        "magma_drone",
-        "quench_mite"
-      ]
-    ],
-    "enemy_instances": [
-      {
-        "enemy_id": "magma_drone",
-        "occurrence": 1,
-        "override_drops": [
-          {
-            "id": "power_cell",
-            "chance": 0.4
-          },
-          {
-            "id": "wiring_bundle",
-            "chance": 0.45
-          }
-        ],
-        "xp_reward": 120,
-        "credit_reward": 60,
-        "ap_reward": 0
-      },
-      {
-        "enemy_id": "quench_mite",
-        "occurrence": 1,
-        "override_drops": [],
-        "xp_reward": 119,
-        "credit_reward": 60,
-        "ap_reward": 0
-      }
     ]
   },
   {
@@ -20127,7 +19949,9 @@
     "enemies": [],
     "connections": {
       "south": "foundry_conditioning_scale_02",
-      "east": "foundry_conditioning_scale_04"
+      "east": "foundry_conditioning_scale_04",
+      "north": "foundry_conditioning_scale_01",
+      "west": "foundry_conditioning_scale_final"
     },
     "pos": [
       2,
@@ -20182,7 +20006,7 @@
     "env": "foundry",
     "title": "Calibration Pit",
     "background_image": "images/rooms/world_4/foundry_conditioning_scale_04.webp",
-    "description": "A calibration pit scores each prototype against load marks carved into ceramic floor. The load marks show failures that were recycled into the next batch.",
+    "description": "A calibration pit scores each prototype against load marks carved into ceramic floor. Chipped gouges mark the failures that were melted into the next batch.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -20214,13 +20038,14 @@
     "weather": "sparks",
     "title": "Bellows Walk",
     "background_image": "images/rooms/world_4/foundry_forge_scale_01.webp",
-    "description": "The bellows walk rises beside breath pistons that feed the Forge like lungs. The breath pistons can starve the fire if timed correctly. An iron bellows valve trembles under forced draft.",
+    "description": "The bellows walk rises beside breath pistons that feed the Forge like lungs. Caught mid-stroke, their valves can starve the fire. An iron bellows valve trembles under forced draft.",
     "npcs": [],
     "items": [],
     "enemies": [],
     "connections": {
       "north": "foundry_forge_anvil",
-      "east": "foundry_forge_scale_03"
+      "east": "foundry_forge_scale_03",
+      "south": "foundry_forge_scale_final"
     },
     "pos": [
       1,
@@ -20262,12 +20087,10 @@
     "weather": "sparks",
     "title": "Mold Library",
     "background_image": "images/rooms/world_4/foundry_forge_scale_03.webp",
-    "description": "A mold library stores broken casts for weapons Dominion decided were too expensive for ordinary troops. The broken casts are labeled by casualty forecast.",
+    "description": "A mold library stores broken casts for weapons Dominion decided were too expensive for ordinary troops. Each cracked shell is shelved by casualty forecast.",
     "npcs": [],
     "items": [],
-    "enemies": [
-      "slag_golem"
-    ],
+    "enemies": [],
     "connections": {
       "west": "foundry_forge_scale_01",
       "north": "foundry_forge_scale_04"
@@ -20370,13 +20193,14 @@
     "weather": "sparks",
     "title": "Turbine Balcony",
     "background_image": "images/rooms/world_4/foundry_power_core_scale_01.webp",
-    "description": "A turbine balcony hangs over spin blur so fast the air becomes a wall. The spin blur hides which blades are damaged. A turbine tachometer vibrates violently against its bracket. The stair north returns to Power Core; the maintenance route continues south toward Engine Cradle.",
+    "description": "A turbine balcony hangs over spin blur so fast the air becomes a wall. At full RPM, the damaged blades disappear into the haze. A turbine tachometer vibrates violently against its bracket. The stair north returns to Power Core; the maintenance route continues south toward Engine Cradle.",
     "npcs": [],
     "items": [],
     "enemies": [],
     "connections": {
       "north": "foundry_power_core",
-      "west": "foundry_power_core_scale_04"
+      "west": "foundry_power_core_scale_04",
+      "south": "foundry_power_core_scale_final"
     },
     "pos": [
       2,
@@ -20444,13 +20268,15 @@
     "weather": "sparks",
     "title": "Walker Scaffold",
     "background_image": "images/rooms/world_4/foundry_titan_dock_scale_01.webp",
-    "description": "A walker scaffold wraps the Titan dock in hydraulic scars and fresh weld smoke. The hydraulic scars show where earlier test pilots lost arguments. A weld inspection stencil marks dangerous stress fractures.",
+    "description": "A walker scaffold wraps the Titan dock in hydraulic scars and fresh weld smoke. Deep gouges in the steel mark where earlier test pilots lost arguments. A weld inspection stencil marks dangerous stress fractures.",
     "npcs": [],
     "items": [],
     "enemies": [],
     "connections": {
       "west": "foundry_titan_dock",
-      "north": "foundry_titan_dock_scale_02"
+      "north": "foundry_titan_dock_scale_02",
+      "east": "foundry_titan_dock_scale_03",
+      "south": "foundry_titan_dock_scale_final"
     },
     "pos": [
       4,
@@ -20481,13 +20307,10 @@
     "weather": "sparks",
     "title": "Ammo Lift",
     "background_image": "images/rooms/world_4/foundry_titan_dock_scale_02.webp",
-    "description": "An ammo lift hauls shells past the dock with a chain brake glowing cherry red. The chain brake will fail before the schedule does.",
+    "description": "An ammo lift hauls shells past the dock with a chain brake glowing cherry red. Its smoking links will fail long before the quota does.",
     "npcs": [],
     "items": [],
-    "enemies": [
-      "flame_trooper",
-      "welder_bot"
-    ],
+    "enemies": [],
     "connections": {
       "south": "foundry_titan_dock_scale_01",
       "north": "foundry_titan_dock_scale_03"
@@ -20508,39 +20331,6 @@
         "type": "generic",
         "condition_unmet_message": "The brake will fail before the schedule does."
       }
-    ],
-    "enemy_parties": [
-      [
-        "flame_trooper",
-        "welder_bot"
-      ]
-    ],
-    "enemy_instances": [
-      {
-        "enemy_id": "flame_trooper",
-        "occurrence": 1,
-        "override_drops": [
-          {
-            "id": "scrap_metal",
-            "chance": 0.55
-          },
-          {
-            "id": "power_cell",
-            "chance": 0.25
-          }
-        ],
-        "xp_reward": 125,
-        "credit_reward": 58,
-        "ap_reward": 0
-      },
-      {
-        "enemy_id": "welder_bot",
-        "occurrence": 1,
-        "override_drops": [],
-        "xp_reward": 124,
-        "credit_reward": 57,
-        "ap_reward": 0
-      }
     ]
   },
   {
@@ -20549,13 +20339,14 @@
     "weather": "sparks",
     "title": "Escape Rail",
     "background_image": "images/rooms/world_4/foundry_titan_dock_scale_03.webp",
-    "description": "An escape rail points toward the Astra route, but a cut coupler hangs loose under the track. The cut coupler can be forced if the core surge covers the noise. An emergency med-pouch hangs clipped to the escape rail.",
+    "description": "An escape rail points toward the Astra route, but a cut coupler hangs loose under the track. A hard pry could still seat the latch if a core surge masks the noise. An emergency med-pouch hangs clipped to the escape rail.",
     "npcs": [],
     "items": [],
     "enemies": [],
     "connections": {
       "south": "foundry_titan_dock_scale_02",
-      "north": "foundry_titan_dock_scale_04"
+      "north": "foundry_titan_dock_scale_04",
+      "west": "foundry_titan_dock_scale_01"
     },
     "pos": [
       4,
@@ -20594,7 +20385,7 @@
     "weather": "sparks",
     "title": "Meltdown View",
     "background_image": "images/rooms/world_4/foundry_titan_dock_scale_04.webp",
-    "description": "A meltdown view opens across the core where white fire climbs the walls like weather. The white fire bends toward the stolen engine cradle.",
+    "description": "A meltdown view opens across the core where white fire climbs the walls like weather. Every flare bends inward toward the stolen engine cradle.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -20631,7 +20422,8 @@
     "enemies": [],
     "connections": {
       "east": "orbital_executive_dock",
-      "west": "orbital_executive_dock_scale_04"
+      "west": "orbital_executive_dock_scale_04",
+      "north": "orbital_executive_dock_scale_final"
     },
     "pos": [
       -1,
@@ -20673,10 +20465,7 @@
     "description": "An arrival-light relay sits behind a decorative panel. Its switch is tagged DISPLAY ONLY; the nearby pressure controls have their own sealed circuit.",
     "npcs": [],
     "items": [],
-    "enemies": [
-      "tether_rigger",
-      "null_g_drone"
-    ],
+    "enemies": [],
     "connections": {
       "east": "orbital_executive_dock_scale_02",
       "north": "orbital_executive_dock_scale_05"
@@ -20698,30 +20487,10 @@
         "condition_unmet_message": "The pressure circuit is sealed separately. This local lighting relay cannot seal the dock or replace the Executive Dock airlock console."
       }
     ],
-    "enemy_parties": [
-      [
-        "tether_rigger",
-        "null_g_drone"
-      ]
-    ],
     "enemy_flavor": {
       "tether_rigger": "An interruptible cable reduces a target’s damage briefly, followed by two recovery turns.",
       "null_g_drone": "Prepares a short gravity tether, then releases its clamps. Shock is effective."
-    },
-    "enemy_instances": [
-      {
-        "enemy_id": "tether_rigger",
-        "occurrence": 1,
-        "xp_reward": 234,
-        "credit_reward": 126
-      },
-      {
-        "enemy_id": "null_g_drone",
-        "occurrence": 1,
-        "xp_reward": 143,
-        "credit_reward": 77
-      }
-    ]
+    }
   },
   {
     "id": "orbital_executive_dock_scale_05",
@@ -20780,7 +20549,8 @@
     ],
     "connections": {
       "north": "orbital_grand_concourse",
-      "east": "orbital_grand_concourse_scale_04"
+      "east": "orbital_grand_concourse_scale_04",
+      "west": "orbital_grand_concourse_scale_final"
     },
     "pos": [
       1,
@@ -20941,7 +20711,8 @@
     "enemies": [],
     "connections": {
       "east": "orbital_solarium",
-      "west": "orbital_solarium_scale_02"
+      "west": "orbital_solarium_scale_02",
+      "south": "orbital_solarium_scale_final"
     },
     "pos": [
       0,
@@ -20981,9 +20752,7 @@
     "description": "A condensation channel runs along the outer glass. Beyond it is black space. Mirror mounts on the inner frame show how carefully the garden daylight must be aimed.",
     "npcs": [],
     "items": [],
-    "enemies": [
-      "prism_surveyor"
-    ],
+    "enemies": [],
     "connections": {
       "east": "orbital_solarium_scale_01",
       "west": "orbital_solarium_scale_03"
@@ -21005,7 +20774,6 @@
         "condition_unmet_message": "The mounts expose the hinges behind the false daylight. The garden’s light can be aimed; it is not a natural sun."
       }
     ],
-    "enemy_parties": [],
     "enemy_flavor": {}
   },
   {
@@ -21019,7 +20787,8 @@
     "enemies": [],
     "connections": {
       "east": "orbital_solarium_scale_02",
-      "south": "orbital_solarium_scale_04"
+      "south": "orbital_solarium_scale_04",
+      "west": "orbital_mirror_walk"
     },
     "pos": [
       -2,
@@ -21089,10 +20858,7 @@
     "description": "A dead decorative fountain shares a cabinet with the garden lighting schedule. Both were programmed for visitors who would never ask where the water went.",
     "npcs": [],
     "items": [],
-    "enemies": [
-      "prism_surveyor",
-      "null_g_drone"
-    ],
+    "enemies": [],
     "connections": {
       "north": "orbital_solarium_scale_03",
       "east": "orbital_solarium_scale_final"
@@ -21114,30 +20880,10 @@
         "condition_unmet_message": "The schedule was written around visiting hours. The plants’ needs appear beneath presentation settings."
       }
     ],
-    "enemy_parties": [
-      [
-        "prism_surveyor",
-        "null_g_drone"
-      ]
-    ],
     "enemy_flavor": {
       "prism_surveyor": "Prepares three brief squad damage boosts. Interrupt the alignment or remove the supported attacker.",
       "null_g_drone": "Prepares a short gravity tether, then releases its clamps. Shock is effective."
-    },
-    "enemy_instances": [
-      {
-        "enemy_id": "prism_surveyor",
-        "occurrence": 1,
-        "xp_reward": 197,
-        "credit_reward": 106
-      },
-      {
-        "enemy_id": "null_g_drone",
-        "occurrence": 1,
-        "xp_reward": 180,
-        "credit_reward": 97
-      }
-    ]
+    }
   },
   {
     "id": "orbital_security_hub_scale_01",
@@ -21193,7 +20939,8 @@
     "enemies": [],
     "connections": {
       "north": "orbital_security_hub_scale_01",
-      "west": "orbital_security_hub_scale_03"
+      "west": "orbital_security_hub_scale_03",
+      "east": "orbital_security_hub_scale_final"
     },
     "pos": [
       2,
@@ -21266,10 +21013,7 @@
     "description": "A test relay has been sealed under a clear cover. Beside it, handwritten instructions insist on preserving the original logs before diagnostics.",
     "npcs": [],
     "items": [],
-    "enemies": [
-      "compliance_officer",
-      "prism_surveyor"
-    ],
+    "enemies": [],
     "connections": {
       "east": "orbital_security_hub_scale_03",
       "north": "orbital_security_hub_scale_final"
@@ -21291,30 +21035,10 @@
         "condition_unmet_message": "The handwritten note insists that technicians preserve the original record before testing. The Director redaction checksum is at Security Hub."
       }
     ],
-    "enemy_parties": [
-      [
-        "compliance_officer",
-        "prism_surveyor"
-      ]
-    ],
     "enemy_flavor": {
       "compliance_officer": "Commits to a warned detention sweep, then resets its stance.",
       "prism_surveyor": "Prepares three brief squad damage boosts. Interrupt the alignment or remove the supported attacker."
-    },
-    "enemy_instances": [
-      {
-        "enemy_id": "compliance_officer",
-        "occurrence": 1,
-        "xp_reward": 234,
-        "credit_reward": 126
-      },
-      {
-        "enemy_id": "prism_surveyor",
-        "occurrence": 1,
-        "xp_reward": 143,
-        "credit_reward": 77
-      }
-    ]
+    }
   },
   {
     "id": "orbital_service_shaft_scale_02",
@@ -21324,12 +21048,11 @@
     "description": "A pressure conduit follows the shaft wall beside a row of handholds. Every third handhold has a tether scar worn into its base.",
     "npcs": [],
     "items": [],
-    "enemies": [
-      "tether_rigger"
-    ],
+    "enemies": [],
     "connections": {
       "south": "orbital_service_shaft",
-      "north": "orbital_service_shaft_scale_04"
+      "north": "orbital_service_shaft_scale_04",
+      "west": "orbital_service_shaft_scale_final"
     },
     "pos": [
       3,
@@ -21348,22 +21071,9 @@
         "condition_unmet_message": "A worn groove marks where a tether repeatedly took someone’s weight. The metal remembers the safe route."
       }
     ],
-    "enemy_parties": [
-      [
-        "tether_rigger"
-      ]
-    ],
     "enemy_flavor": {
       "tether_rigger": "An interruptible cable reduces a target’s damage briefly, followed by two recovery turns."
-    },
-    "enemy_instances": [
-      {
-        "enemy_id": "tether_rigger",
-        "occurrence": 1,
-        "xp_reward": 517,
-        "credit_reward": 366
-      }
-    ]
+    }
   },
   {
     "id": "orbital_service_shaft_scale_04",
@@ -21457,8 +21167,8 @@
       {
         "enemy_id": "customs_screener",
         "occurrence": 1,
-        "xp_reward": 222,
-        "credit_reward": 157
+        "xp_reward": 739,
+        "credit_reward": 523
       },
       {
         "enemy_id": "tether_rigger",
@@ -21675,13 +21385,14 @@
     "weather": "resonance",
     "title": "Thaw Gallery",
     "background_image": "images/rooms/world_5/deep_anchor_chamber_scale_04.webp",
-    "description": "A thaw gallery warms just enough for hands to work a release rail without freezing to the metal. Someone installed the release rail behind official paneling; a scratched route leads back along the wall.",
+    "description": "A thaw gallery warms just enough for hands to work a release rail without freezing to the metal. Someone bolted it behind official paneling; a scratched route leads back along the wall.",
     "npcs": [],
     "items": [],
     "enemies": [],
     "connections": {
       "south": "deep_anchor_chamber_scale_02",
-      "north": "deep_anchor_chamber_scale_05"
+      "north": "deep_anchor_chamber_scale_05",
+      "west": "deep_anchor_chamber_scale_07"
     },
     "pos": [
       4,
@@ -21731,10 +21442,7 @@
     "description": "The Living Cable threshold crosses the floor like a vein between Elara and the Ring. Command noise crawls along it, but beneath the static a human signal keeps refusing to flatten.",
     "npcs": [],
     "items": [],
-    "enemies": [
-      "hk_droid",
-      "prism_surveyor"
-    ],
+    "enemies": [],
     "connections": {
       "south": "deep_anchor_chamber_scale_04",
       "north": "deep_anchor_chamber_scale_07"
@@ -21776,7 +21484,8 @@
     "enemies": [],
     "connections": {
       "south": "deep_anchor_chamber_scale_05",
-      "west": "deep_anchor_chamber_scale_08"
+      "west": "deep_anchor_chamber_scale_08",
+      "east": "deep_anchor_chamber_scale_04"
     },
     "pos": [
       4,
@@ -21896,7 +21605,8 @@
     "enemies": [],
     "connections": {
       "south": "deep_throne_room",
-      "north": "deep_throne_room_scale_02"
+      "north": "deep_throne_room_scale_02",
+      "west": "deep_throne_room_scale_04"
     },
     "pos": [
       5,
@@ -21935,7 +21645,8 @@
     "enemies": [],
     "connections": {
       "south": "deep_throne_room_scale_01",
-      "north": "deep_throne_room_scale_03"
+      "north": "deep_throne_room_scale_03",
+      "east": "deep_throne_room_scale_07"
     },
     "pos": [
       5,
@@ -22029,7 +21740,8 @@
     ],
     "connections": {
       "south": "deep_throne_room_scale_03",
-      "north": "deep_throne_room_scale_06"
+      "north": "deep_throne_room_scale_06",
+      "east": "deep_throne_room_scale_01"
     },
     "pos": [
       5,
@@ -22073,10 +21785,7 @@
     "description": "An Avatar gate stands beneath a rotating compliance halo. Each time a gap opens in the hard light, another closes in front of the crew. The narrow passage runs back toward the throne deck.",
     "npcs": [],
     "items": [],
-    "enemies": [
-      "elite_guard",
-      "prism_surveyor"
-    ],
+    "enemies": [],
     "connections": {
       "south": "deep_throne_room_scale_04",
       "north": "deep_throne_room_scale_07"
@@ -22098,30 +21807,10 @@
         "condition_unmet_message": "The halo borrows religious geometry for corporate enforcement."
       }
     ],
-    "enemy_parties": [
-      [
-        "elite_guard",
-        "prism_surveyor"
-      ]
-    ],
     "enemy_flavor": {
       "elite_guard": "Mirror Guard returns half the damage of single-target focus-scaled energy skills and energy firearm shots, capped at a quarter of the attacker’s maximum HP. Physical, melee and area attacks do not reflect. Its shield drops for a warned strike and recovery.",
       "prism_surveyor": "Prepares three brief squad damage boosts. Interrupt the alignment or remove the supported attacker."
-    },
-    "enemy_instances": [
-      {
-        "enemy_id": "elite_guard",
-        "occurrence": 1,
-        "xp_reward": 490,
-        "credit_reward": 356
-      },
-      {
-        "enemy_id": "prism_surveyor",
-        "occurrence": 1,
-        "xp_reward": 126,
-        "credit_reward": 92
-      }
-    ]
+    }
   },
   {
     "id": "deep_throne_room_scale_07",
@@ -22142,7 +21831,8 @@
     "enemies": [],
     "connections": {
       "south": "deep_throne_room_scale_06",
-      "east": "deep_tear_scale_01"
+      "east": "deep_tear_scale_01",
+      "west": "deep_throne_room_scale_02"
     },
     "pos": [
       5,
@@ -22290,7 +21980,7 @@
     "weather": "resonance",
     "title": "Last Bulkhead",
     "background_image": "images/rooms/world_5/deep_tear_scale_05.webp",
-    "description": "The last bulkhead holds one manual wheel between the Ring and the impossible. The manual wheel is hot from people trying to close what cannot close. A hull survival satchel hangs lashed to the manual wheel.",
+    "description": "The last bulkhead holds one manual wheel between the Ring and the impossible. Its rim is still hot from hands trying to close what cannot close. A hull survival satchel hangs lashed to the manual wheel.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -22343,7 +22033,7 @@
     "weather": "resonance",
     "title": "Source Drop",
     "background_image": "images/rooms/world_5/deep_tear_scale_06.webp",
-    "description": "The Source drop waits beyond the hull, filled with falling voices that do not get farther away. The falling voices include names Nova has not learned yet. A pulsing anomaly fracture has crystallized into physical salvage. A west shear fold steps right back onto the Tear's main hull deck, and a reality slipstream also returns to the entrance.",
+    "description": "The Source drop waits beyond the hull, filled with falling voices that do not get farther away. Among them are names Nova has not learned yet. A pulsing anomaly fracture has crystallized into physical salvage. A west shear fold steps right back onto the Tear's main hull deck, and a reality slipstream also returns to the entrance.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -22407,7 +22097,8 @@
     "connections": {
       "west": "source_campfire",
       "north": "source_campfire_node_scale_02",
-      "east": "source_orion_nightmare"
+      "east": "source_orion_nightmare",
+      "south": "source_campfire_node_scale_final"
     },
     "pos": [
       1,
@@ -22446,7 +22137,8 @@
     "enemies": [],
     "connections": {
       "south": "source_campfire_node_scale_01",
-      "north": "source_campfire_node_scale_03"
+      "north": "source_campfire_node_scale_03",
+      "east": "source_campfire_node_scale_04"
     },
     "pos": [
       1,
@@ -22536,7 +22228,8 @@
     "enemies": [],
     "connections": {
       "south": "source_campfire_node_scale_03",
-      "north": "source_campfire_node_scale_final"
+      "north": "source_campfire_node_scale_final",
+      "west": "source_campfire_node_scale_02"
     },
     "pos": [
       1,
@@ -22616,7 +22309,7 @@
     "env": "source",
     "title": "Quota Altar",
     "background_image": "images/rooms/world_6/source_zeke_nightmare_node_scale_02.webp",
-    "description": "A quota altar stacks reports high enough to block the ceiling. The red stapler pins every impossible target in place like a holy relic of middle management.",
+    "description": "A quota altar stacks reports high enough to block the ceiling. The red stapler pins every impossible target in place like a holy relic of middle management. A confiscated archive lockbox sits wedged beneath the ledger stack.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -22639,6 +22332,21 @@
         "name": "red stapler",
         "type": "generic",
         "condition_unmet_message": "The stapler is warm from constant revisions and petty cruelty."
+      },
+      {
+        "name": "archive lockbox",
+        "type": "generic",
+        "action_event": "find_vhs_tape_10",
+        "condition_unmet_message": "A confiscated Dominion archive lockbox stamped 'UNAUTHORIZED MEDIA — HOLD INDEFINITELY.'",
+        "hide_when_event_completed": "find_vhs_tape_10"
+      }
+    ],
+    "description_variants": [
+      {
+        "description": "A quota altar stacks reports high enough to block the ceiling. The red stapler pins every impossible target in place like a holy relic of middle management. An open, empty archive lockbox sits beneath the ledger stack.",
+        "requires_events": [
+          "find_vhs_tape_10"
+        ]
       }
     ]
   },
@@ -22647,7 +22355,7 @@
     "env": "source",
     "title": "Resignation Window",
     "background_image": "images/rooms/world_6/source_zeke_nightmare_node_scale_03.webp",
-    "description": "A resignation window looks out on open sky that the office insists is a motivational poster. The open sky does not need Zeke to earn it. A battered freedom filing case sits marked with Zeke's real employee badge. A west hallway opens directly into Zeke's break room, and a service door leads straight back to the cubicles.",
+    "description": "A resignation window looks out on open sky that the office insists is a motivational poster. Real weather beyond the glass does not need Zeke to earn it. A battered freedom filing case sits marked with Zeke's real employee badge. A west hallway opens directly into Zeke's break room, and a service door leads straight back to the cubicles.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -22696,7 +22404,7 @@
     "env": "source",
     "title": "Order Well",
     "background_image": "images/rooms/world_6/source_gh0st_nightmare_node_scale_01.webp",
-    "description": "An order well drops through layers of command static until every voice sounds like an officer. The command static breaks whenever Elara's clean signal cuts through. Phantom dogtags hang from a command terminal.",
+    "description": "An order well drops through layers of command static until every voice sounds like an officer. That carrier hiss breaks whenever Elara's clean signal cuts through. Phantom dogtags hang from a command terminal.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -22751,7 +22459,7 @@
     "env": "source",
     "title": "Rifle Forest",
     "background_image": "images/rooms/world_6/source_gh0st_nightmare_node_scale_02.webp",
-    "description": "A rifle forest grows from the floor, cold barrels branching like dead trees. The cold barrels lower when Gh0st refuses to mistake obedience for purpose. A [action:tool wrap|canvas tool wrap] hangs from a low branch.",
+    "description": "A rifle forest grows from the floor, cold barrels branching like dead trees. They lower when Gh0st refuses to mistake obedience for purpose. A [action:tool wrap|canvas tool wrap] hangs from a low branch.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -22791,7 +22499,7 @@
     "env": "source",
     "title": "Sister Signal",
     "background_image": "images/rooms/world_6/source_gh0st_nightmare_node_scale_03.webp",
-    "description": "A sister signal glows behind the war noise with a soft waveform no command layer can counterfeit. The soft waveform remembers Elara before the Ring turned her into infrastructure. A pristine sister memory core pulses free of military encryption. A south signal path drops straight to Elara's audio log, while a clean signal pulls back to the nightmare entrance.",
+    "description": "A sister signal glows behind the war noise with a soft waveform no command layer can counterfeit. Its cadence remembers Elara before the Ring turned her into infrastructure. A pristine sister memory core pulses free of military encryption. A south signal path drops straight to Elara's audio log, while a clean signal pulls back to the nightmare entrance.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -22906,7 +22614,7 @@
     "weather": "starfall",
     "title": "Empty Observatory",
     "background_image": "images/rooms/world_6/source_orion_nightmare_node_scale_02.webp",
-    "description": "An empty observatory points a silent lens at a sky with no returning signal. The silent lens focuses on voices under the tide once Orion asks instead of apologizes.",
+    "description": "An empty observatory points a silent lens at a sky with no returning signal. Its glass finally resolves voices under the tide once Orion asks instead of apologizes.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -22994,7 +22702,8 @@
     "enemies": [],
     "connections": {
       "north": "source_echo_mines",
-      "east": "source_echo_mines_node_scale_02"
+      "east": "source_echo_mines_node_scale_02",
+      "south": "source_echo_mines_node_scale_04"
     },
     "pos": [
       -1,
@@ -23036,7 +22745,8 @@
     ],
     "connections": {
       "west": "source_echo_mines_node_scale_01",
-      "north": "source_echo_mines_node_scale_03"
+      "north": "source_echo_mines_node_scale_03",
+      "east": "source_echo_mines_node_scale_final"
     },
     "pos": [
       2,
@@ -23129,7 +22839,8 @@
     "enemies": [],
     "connections": {
       "south": "source_echo_mines_node_scale_03",
-      "west": "source_echo_mines_node_scale_final"
+      "west": "source_echo_mines_node_scale_final",
+      "north": "source_echo_mines_node_scale_01"
     },
     "pos": [
       2,
@@ -23168,7 +22879,8 @@
     "enemies": [],
     "connections": {
       "south": "source_memory_bridge",
-      "north": "source_memory_bridge_node_scale_02"
+      "north": "source_memory_bridge_node_scale_02",
+      "east": "source_memory_bridge_node_scale_final"
     },
     "pos": [
       1,
@@ -23345,7 +23057,8 @@
     "enemies": [],
     "connections": {
       "south": "source_memory_stair",
-      "west": "source_memory_stair_node_scale_02"
+      "west": "source_memory_stair_node_scale_02",
+      "north": "source_memory_stair_node_scale_04"
     },
     "pos": [
       2,
@@ -23464,7 +23177,8 @@
     "enemies": [],
     "connections": {
       "north": "source_memory_stair_node_scale_03",
-      "east": "source_memory_stair_node_scale_final"
+      "east": "source_memory_stair_node_scale_final",
+      "south": "source_memory_stair_node_scale_01"
     },
     "pos": [
       1,
@@ -23562,13 +23276,14 @@
     "weather": "resonance",
     "title": "Amphitheater of Unruly Pitch",
     "background_image": "images/rooms/world_6/source_landmark_unruly_amphitheater.webp",
-    "description": "Split white marble tiers float open to the twilight Source sky where captive voices broke Vale's monotone. Brass off-pitch tuning forks hum around a shattered conductor podium in stubborn, overlapping intervals.",
+    "description": "Split white marble tiers float open to the twilight Source sky where captive voices broke Vale's monotone. Brass off-pitch tuning forks hum around a shattered conductor podium in stubborn, overlapping intervals. A crystalline arcade console hums in one of the split tiers.",
     "npcs": [],
     "items": [],
     "enemies": [],
     "connections": {
       "south": "source_spire_thought_node_scale_01",
-      "north": "source_spire_thought_node_scale_03"
+      "north": "source_spire_thought_node_scale_03",
+      "west": "source_spire_thought_node_scale_04"
     },
     "pos": [
       3,
@@ -23588,6 +23303,14 @@
         "type": "generic",
         "action_event": "w6_landmark_tuning_forks_inspect",
         "hide_when_milestone": "ms_w6_landmark_unruly_amphitheater"
+      },
+      {
+        "name": "crystalline arcade console",
+        "type": "arcade_discovery",
+        "discovery_cabinet_id": "harmonic_pulse",
+        "discovered_message": "You have recovered the unique component and learned the Harmonic Pulse repair schematic. Repair the cabinet through Menu → Tinker to make it playable from Astra Recreation.",
+        "hide_when_milestone": "ms_arcade_cabinet_06_repaired",
+        "condition_unmet_message": "An ancient crystalline arcade console hums in the split marble tier. A prismatic phase core resonates within its housing."
       }
     ],
     "description_variants": [
@@ -23595,7 +23318,7 @@
         "requires_milestones": [
           "ms_w6_landmark_unruly_amphitheater"
         ],
-        "description": "Warm gold and cyan intervals ring between the split marble tiers under the twilight Source sky. The off-pitch tuning forks hum in open chord around the shattered conductor podium."
+        "description": "Warm gold and cyan intervals ring between the split marble tiers under the twilight Source sky. The off-pitch tuning forks hum in open chord around the shattered conductor podium. A crystalline arcade console hums in one of the split tiers."
       }
     ]
   },
@@ -23657,7 +23380,8 @@
     "enemies": [],
     "connections": {
       "west": "source_spire_thought_node_scale_03",
-      "south": "source_spire_archive"
+      "south": "source_spire_archive",
+      "east": "source_spire_thought_node_scale_02"
     },
     "pos": [
       4,
@@ -23723,7 +23447,7 @@
     "weather": "resonance",
     "title": "White Shore",
     "background_image": "images/rooms/world_6/source_center_node_scale_01.webp",
-    "description": "A white shore curves around the Center with a still tide that reflects every voice Vale wants to dissolve. The still tide moves only when someone chooses a self, carrying ocean resonance along the shore.",
+    "description": "A white shore curves around the Center with a still tide that reflects every voice Vale wants to dissolve. The water stirs only when someone chooses a self, carrying ocean resonance along the shore.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -23769,7 +23493,7 @@
     "weather": "resonance",
     "title": "Key Orbit",
     "background_image": "images/rooms/world_6/source_center_node_scale_02.webp",
-    "description": "The Key orbit circles Nova's hand in root sparks that answer to the whole crew. The root sparks brighten after Vale's human shape breaks, pointing toward the larger Silence unfolding above the shore.",
+    "description": "The Key orbit circles Nova's hand in root sparks that answer to the whole crew. They burn brighter after Vale's human shape breaks, pointing toward the larger Silence unfolding above the shore.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -23859,7 +23583,8 @@
     "enemies": [],
     "connections": {
       "south": "source_new_world",
-      "east": "source_new_world_node_scale_02"
+      "east": "source_new_world_node_scale_02",
+      "west": "source_new_world_node_scale_03"
     },
     "pos": [
       5,
@@ -23891,7 +23616,7 @@
     "env": "source",
     "title": "Community Board",
     "background_image": "images/rooms/world_6/source_new_world_node_scale_02.webp",
-    "description": "A community board holds job notices, repair requests, and a beach photo with everyone smiling badly. The beach photo catches Tideglass light on faces that made it home.",
+    "description": "A community board holds job notices, repair requests, and a beach photo with everyone smiling badly. Pinned at eye level, it catches Tideglass light on faces that made it home.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -23928,7 +23653,8 @@
     "enemies": [],
     "connections": {
       "north": "source_new_world_node_scale_02",
-      "west": "source_new_world_node_scale_final"
+      "west": "source_new_world_node_scale_final",
+      "east": "source_new_world_node_scale_01"
     },
     "pos": [
       6,
@@ -23961,7 +23687,7 @@
     "weather": "dust",
     "title": "Foundry Emergency Marker",
     "background_image": "images/rooms/world_4/foundry_obsidian_shelf_scale_final.webp",
-    "description": "An emergency marker blinks above the black glass, its cracked beacon still guiding crews through heat that management calls acceptable. The cracked beacon and shift tally make the landing shelf feel like part of a working disaster. A heat-sealed container rests half-buried in volcanic slag. A south volcanic ledge drops directly to Obsidian Overlook, and an emergency slide shoots straight back to the landing shelf.",
+    "description": "An emergency marker blinks above the black glass, its cracked beacon still guiding crews through heat that management calls acceptable. Chalked onto its base, a shift tally tracks every crew that made it back through the ash. A heat-sealed container rests half-buried in volcanic slag. A south volcanic ledge drops directly to Obsidian Overlook, and an emergency slide shoots straight back to the landing shelf.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -24011,7 +23737,7 @@
     "weather": "dust",
     "title": "Foundry River Control",
     "background_image": "images/rooms/world_4/foundry_slag_river_scale_final.webp",
-    "description": "A river control booth watches slag levels with a burned console and a rescue hook nobody officially issued. The burned console and rescue hook explain how workers survive routes the map calls closed. A heavy smelter toolbox sits bolted beside the sluice valve. A west sluice rail runs onto the Slag Stepping Stones, while a maintenance catwalk shortcuts back to the river entrance.",
+    "description": "A river control booth watches slag levels with a burned console and a rescue hook nobody officially issued. Scratches along the sill mark where crews swung clear when the official routes flooded. A heavy smelter toolbox sits bolted beside the sluice valve. A west sluice rail runs onto the Slag Stepping Stones, while a maintenance catwalk shortcuts back to the river entrance.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -24076,8 +23802,8 @@
             "chance": 0.45
           }
         ],
-        "xp_reward": 120,
-        "credit_reward": 60,
+        "xp_reward": 460,
+        "credit_reward": 251,
         "ap_reward": 0
       },
       {
@@ -24115,7 +23841,7 @@
     "weather": "steam",
     "title": "Foundry Blue Steam Pocket",
     "background_image": "images/rooms/world_4/foundry_cooling_springs_scale_final.webp",
-    "description": "A blue steam pocket gathers under patched pipes, turning heat into a temporary hiding place. The patched pipes and cool residue show the Foundry being fought by its own workers. An insulated coolant reserve hums with frosty condensation. An east service crawlway opens into Lava Tube Bypass, and an overflow drain drops straight back to the springs entrance.",
+    "description": "A blue steam pocket gathers under patched pipes, turning heat into a temporary hiding place. Streaks of cool residue trace the seams where night shifts bled heat off the main line. An insulated coolant reserve hums with frosty condensation. An east service crawlway opens into Lava Tube Bypass, and an overflow drain drops straight back to the springs entrance.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -24165,7 +23891,7 @@
     "weather": "gas",
     "title": "Foundry Sorter Spine",
     "background_image": "images/rooms/world_4/foundry_waste_intake_scale_final.webp",
-    "description": "A sorter spine rattles behind the intake with rejected parts climbing toward another chance at violence. The sorter spine and reject ledger make the waste system feel alive and complicit. A reinforced salvage bin caught against the intake teeth holds uncrushed gear. An east catwalk climbs up to Intake Overlook, and a service ladder drops back to the waste intake entrance.",
+    "description": "A sorter spine rattles behind the intake with rejected parts climbing toward another chance at violence. Beside the chute, a grease-stained reject ledger logs every scrapped chassis by weight instead of serial. A reinforced salvage bin caught against the intake teeth holds uncrushed gear. An east catwalk climbs up to Intake Overlook, and a service ladder drops back to the waste intake entrance.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -24174,7 +23900,8 @@
     ],
     "connections": {
       "south": "foundry_waste_intake_scale_03",
-      "east": "foundry_intake_overlook"
+      "east": "foundry_intake_overlook",
+      "west": "foundry_waste_intake_scale_01"
     },
     "pos": [
       1,
@@ -24239,8 +23966,8 @@
             "chance": 0.45
           }
         ],
-        "xp_reward": 185,
-        "credit_reward": 88,
+        "xp_reward": 524,
+        "credit_reward": 279,
         "ap_reward": 0
       },
       {
@@ -24322,7 +24049,7 @@
     "weather": "sparks",
     "title": "Foundry Belt Nerve",
     "background_image": "images/rooms/world_4/foundry_conveyor_belt_scale_final.webp",
-    "description": "A belt nerve junction pulses beneath the conveyor, matching every crush cycle to a production target. The nerve junction and target counter turn traversal into readable machinery. An assembly cache has been knocked onto an inspection shelf. A south reject chute drops directly into Reject Bay, while a service slide returns to the conveyor floor.",
+    "description": "A belt nerve junction pulses beneath the conveyor, matching every crush cycle to a production target. A red target counter ticks alongside each surge beneath the floor. An assembly cache has been knocked onto an inspection shelf. A south reject chute drops directly into Reject Bay, while a service slide returns to the conveyor floor.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -24382,7 +24109,8 @@
     ],
     "connections": {
       "south": "foundry_conditioning_scale_04",
-      "west": "foundry_conditioning_observation"
+      "west": "foundry_conditioning_observation",
+      "east": "foundry_conditioning_scale_03"
     },
     "pos": [
       3,
@@ -24444,8 +24172,8 @@
             "quantity": 1
           }
         ],
-        "xp_reward": 175,
-        "credit_reward": 90,
+        "xp_reward": 414,
+        "credit_reward": 210,
         "ap_reward": 0
       },
       {
@@ -24464,13 +24192,14 @@
     "weather": "sparks",
     "title": "Foundry Relic Draft",
     "background_image": "images/rooms/world_4/foundry_forge_scale_final.webp",
-    "description": "A relic draft moves through the Forge before the fire does, tugging ash toward the Anvil's old imprint. The relic draft and ash trail make the Forge feel older than Dominion's machinery. A heat-blackened master smith crate sits beside the flue. A south vent gallery drops directly into the Forge Control Alcove, while the flue shortcut drops back to the Forge entrance.",
+    "description": "A relic draft moves through the Forge before the fire does, tugging ash toward the Anvil's old imprint. A pale ash trail curls against the blower intake toward older stonework below. A heat-blackened master smith crate sits beside the flue. A south vent gallery drops directly into the Forge Control Alcove, while the flue shortcut drops back to the Forge entrance.",
     "npcs": [],
     "items": [],
     "enemies": [],
     "connections": {
       "east": "foundry_forge_scale_04",
-      "south": "foundry_forge_control_alcove"
+      "south": "foundry_forge_control_alcove",
+      "north": "foundry_forge_scale_01"
     },
     "pos": [
       0,
@@ -24523,7 +24252,8 @@
     ],
     "connections": {
       "south": "foundry_power_core_scale_04",
-      "east": "foundry_engine_service_ring"
+      "east": "foundry_engine_service_ring",
+      "north": "foundry_power_core_scale_01"
     },
     "pos": [
       1,
@@ -24617,13 +24347,14 @@
     "weather": "sparks",
     "title": "Foundry Last Gantry",
     "background_image": "images/rooms/world_4/foundry_titan_dock_scale_final.webp",
-    "description": "A last gantry shakes over the Titan dock, pointed directly at the escape route. The last gantry and release bolt turn the boss arena into a place built for a desperate exit. A magnetic titan maintenance pod is tethered beneath the crane. A west maintenance beam spans back to the Engine Service Ring, while lower scaffolding drops straight to the Titan dock.",
+    "description": "A last gantry shakes over the Titan dock, pointed directly at the escape route. A sheared release bolt trembles in its housing, ready to drop the locking arm on impact. A magnetic titan maintenance pod is tethered beneath the crane. A west maintenance beam spans back to the Engine Service Ring, while lower scaffolding drops straight to the Titan dock.",
     "npcs": [],
     "items": [],
     "enemies": [],
     "connections": {
       "south": "foundry_titan_dock_scale_04",
-      "west": "foundry_engine_service_ring"
+      "west": "foundry_engine_service_ring",
+      "north": "foundry_titan_dock_scale_01"
     },
     "pos": [
       4,
@@ -24666,13 +24397,14 @@
     "env": "void",
     "title": "Ring Dock Memorial",
     "background_image": "images/rooms/world_5/orbital_executive_dock_scale_final.webp",
-    "description": "A dock memorial projects names over the forced-docking scar, then redacts the staff names first. The dock memorial and redaction pulse show the Ring preserving class even during collapse. An airtight diplomatic courier case floats secured by velcro. An east maintenance passage curves into the Airlock Gallery, while a return chute drops directly to the Executive Dock.",
+    "description": "A dock memorial projects names over the forced-docking scar, then redacts the staff names first. Each redaction pulse wipes another maintenance crew from the glass while executive titles stay lit. An airtight diplomatic courier case floats secured by velcro. An east maintenance passage curves into the Airlock Gallery, while a return chute drops directly to the Executive Dock.",
     "npcs": [],
     "items": [],
     "enemies": [],
     "connections": {
       "west": "orbital_executive_dock_scale_05",
-      "east": "orbital_airlock_gallery"
+      "east": "orbital_airlock_gallery",
+      "south": "orbital_executive_dock_scale_02"
     },
     "pos": [
       -1,
@@ -24715,7 +24447,7 @@
     "env": "void",
     "title": "Ring Courtesy Theater",
     "background_image": "images/rooms/world_5/orbital_grand_concourse_scale_final.webp",
-    "description": "A courtesy theater keeps playing welcome footage to empty chairs while blast shutters grind nearby. The welcome footage and empty chairs make Harmony's politeness feel obscene. A shattered luxury display locker holds untouched luxury goods. A west VIP corridor opens into the Customs Lounge, and an express escalator drops straight back to the Grand Concourse.",
+    "description": "A courtesy theater keeps playing welcome footage to empty chairs while blast shutters grind nearby. Chrome armrests gleam in neat rows while emergency strobes bleed under the projection screen. A shattered luxury display locker holds untouched luxury goods. A west VIP corridor opens into the Customs Lounge, and an express escalator drops straight back to the Grand Concourse.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -24724,7 +24456,8 @@
     ],
     "connections": {
       "south": "orbital_grand_concourse_scale_05",
-      "west": "orbital_customs_lounge"
+      "west": "orbital_customs_lounge",
+      "east": "orbital_grand_concourse_scale_02"
     },
     "pos": [
       2,
@@ -24791,13 +24524,14 @@
     "env": "void",
     "title": "Ring False Tide",
     "background_image": "images/rooms/world_5/orbital_solarium_scale_final.webp",
-    "description": "A false tide laps against the Solarium beach with water pumped through hidden climate veins. The false tide and climate veins make paradise visibly mechanical. A pressurized hydroponic canister sits among dead decorative moss. An east service door leads onto the Mirror Walk, and a recessed stairwell drops straight back to the Solarium.",
+    "description": "A false tide laps against the Solarium beach with water pumped through hidden climate veins. Warm condensation beads along the exposed piping every time the surf resets its loop. A pressurized hydroponic canister sits among dead decorative moss. An east service door leads onto the Mirror Walk, and a recessed stairwell drops straight back to the Solarium.",
     "npcs": [],
     "items": [],
     "enemies": [],
     "connections": {
       "west": "orbital_solarium_scale_04",
-      "east": "orbital_mirror_walk"
+      "east": "orbital_mirror_walk",
+      "north": "orbital_solarium_scale_01"
     },
     "pos": [
       0,
@@ -24840,7 +24574,7 @@
     "env": "void",
     "title": "Ring Threat Cathedral",
     "background_image": "images/rooms/world_5/orbital_security_hub_scale_final.webp",
-    "description": "A threat cathedral stacks surveillance feeds into stained-glass panes of suspicion. The surveillance panes and priority docket turn security into worship. A heavy tactical enforcer armory is recessed into the bulkhead. An east bulkhead door enters the Surveillance Pit, while a deck hatch drops straight back to the Security Hub.",
+    "description": "A threat cathedral stacks camera feeds into [action:surveillance panes|stained-glass panes] of suspicion. At the center lectern, a glowing priority docket ranks citizens by predicted dissent. A heavy tactical enforcer armory is recessed into the bulkhead. An east bulkhead door enters the Surveillance Pit, while a deck hatch drops straight back to the Security Hub.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -24850,7 +24584,8 @@
     ],
     "connections": {
       "south": "orbital_security_hub_scale_04",
-      "east": "orbital_surveillance_pit"
+      "east": "orbital_surveillance_pit",
+      "west": "orbital_security_hub_scale_02"
     },
     "pos": [
       0,
@@ -24903,8 +24638,8 @@
       {
         "enemy_id": "compliance_officer",
         "occurrence": 1,
-        "xp_reward": 148,
-        "credit_reward": 86
+        "xp_reward": 525,
+        "credit_reward": 289
       },
       {
         "enemy_id": "void_turret",
@@ -24925,13 +24660,14 @@
     "env": "void",
     "title": "Ring Drift Chapel",
     "background_image": "images/rooms/world_5/orbital_service_shaft_scale_final.webp",
-    "description": "A drift chapel of tether hooks and emergency blankets floats beside the service shaft. The tether hooks and prayer patch show the workers who made zero-g survivable. An orange EVA engineer pack is clamped to the structural truss. A west zero-g airlock connects directly to the Surveillance Pit, and a tether guide pulls straight back to the Service Shaft.",
+    "description": "A drift chapel of tether hooks and emergency blankets floats beside the service shaft. Stitched into the webbing, a faded prayer patch lists the riggers who held the ring together. An orange EVA engineer pack is clamped to the structural truss. A west zero-g airlock connects directly to the Surveillance Pit, and a tether guide pulls straight back to the Service Shaft.",
     "npcs": [],
     "items": [],
     "enemies": [],
     "connections": {
       "south": "orbital_service_shaft_scale_06",
-      "west": "orbital_surveillance_pit"
+      "west": "orbital_surveillance_pit",
+      "east": "orbital_service_shaft_scale_02"
     },
     "pos": [
       3,
@@ -24988,7 +24724,8 @@
     "enemies": [],
     "connections": {
       "south": "source_campfire_node_scale_04",
-      "east": "source_orion_nightmare_node_scale_01"
+      "east": "source_orion_nightmare_node_scale_01",
+      "north": "source_campfire_node_scale_01"
     },
     "pos": [
       1,
@@ -25038,7 +24775,8 @@
     "enemies": [],
     "connections": {
       "east": "source_echo_mines_node_scale_04",
-      "north": "source_echo_patrol"
+      "north": "source_echo_patrol",
+      "west": "source_echo_mines_node_scale_02"
     },
     "pos": [
       1,
@@ -25095,7 +24833,8 @@
     "enemies": [],
     "connections": {
       "east": "source_memory_bridge_node_scale_04",
-      "south": "source_echo_elevator"
+      "south": "source_echo_elevator",
+      "west": "source_memory_bridge_node_scale_01"
     },
     "pos": [
       0,
@@ -25253,7 +24992,7 @@
     "env": "source",
     "title": "Source Morning Street",
     "background_image": "images/rooms/world_6/source_new_world_node_scale_final.webp",
-    "description": "Outside the diner, Elara keeps the receiver tuned to the passage while repair crews trade tools beneath real weather down the lane. A terminal can call Astra shuttle. A morning provision basket sits ready by the ramp. The corner lane leads north to the diner. An ether well ripples beside the street.",
+    "description": "Outside the diner, Elara keeps the receiver tuned to the passage while repair crews trade tools beneath real weather down the lane. A ramp terminal can [action:call astra shuttle|call the Astra shuttle]. A morning provision basket sits ready by the ramp. The corner lane leads north to the diner.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -25290,12 +25029,6 @@
         "condition_unmet_message": "The Astra shuttle ramp hums softly, ready to ferry the crew back to the ship."
       },
       {
-        "name": "ether well",
-        "type": "fishing",
-        "zone_id": "singularity_ether_well",
-        "condition_unmet_message": "A crystalline well pulses with temporal resonance, its luminous depths harboring elusive chronal creatures."
-      },
-      {
         "name": "morning provision basket",
         "type": "container",
         "state_key": "source_new_world_node_scale_final_cache_opened",
@@ -25322,7 +25055,7 @@
         "requires_milestones": [
           "ms_w6_homecoming_heard"
         ],
-        "description": "Voices come through Elara’s receiver as people find their way home while repair crews trade tools beneath real weather down the lane. A terminal can call Astra shuttle. A morning provision basket sits ready by the ramp. The corner lane leads north to the diner. An ether well ripples beside the street."
+        "description": "Voices come through Elara’s receiver as people find their way home while repair crews trade tools beneath real weather down the lane. A ramp terminal can [action:call astra shuttle|call the Astra shuttle]. A morning provision basket sits ready by the ramp. The corner lane leads north to the diner."
       }
     ]
   },

@@ -20,7 +20,7 @@
     "gh0st": 9
   },
   "partyMemberHp": {
-    "nova": 274,
+    "nova": 338,
     "zeke": 451,
     "orion": 304,
     "gh0st": 314
@@ -279,10 +279,10 @@
     "nova_flux_liner": 1,
     "cryo_inductor": 1,
     "scrap_metal": 5,
-    "ration_pack": 15,
-    "medkit": 6,
+    "ration_pack": 14,
+    "medkit": 9,
     "mine_access_badge": 1,
-    "wiring_bundle": 5,
+    "wiring_bundle": 4,
     "hydraulic_fluid": 1,
     "heavy_gear": 1,
     "tuning_fork": 1,
@@ -290,6 +290,7 @@
     "armor_plate": 1,
     "zeke_shock_fists": 1,
     "zeke_surge_harness": 1,
+    "battery": 1,
     "warden_keycard": 1,
     "nova_laser_blaster": 1,
     "ghost_signal_cell": 1,
@@ -305,7 +306,7 @@
     "gh0st_phaseweave_jacket": 1,
     "vital_signet": 1,
     "the_lens": 1,
-    "power_cell": 8,
+    "power_cell": 7,
     "pure_iron": 4,
     "heat_liner": 1,
     "gh0st_override_key": 1,
@@ -461,11 +462,8 @@
     "foundry_forge_anvil",
     "foundry_belt_service_walk",
     "foundry_conveyor_belt_scale_01",
-    "foundry_conveyor_belt_scale_02",
     "foundry_conveyor_belt_scale_03",
     "foundry_conveyor_belt_scale_04",
-    "foundry_conveyor_belt_scale_final",
-    "foundry_reject_bay",
     "foundry_forge_scale_01",
     "foundry_forge_control_alcove",
     "foundry_power_core",
@@ -1296,8 +1294,7 @@
       "assembly_route_open": true
     },
     "foundry_reject_bay": {
-      "discovered": true,
-      "visited": true
+      "discovered": true
     },
     "foundry_conveyor_belt": {
       "visited": true,
@@ -1322,10 +1319,6 @@
       "discovered": true,
       "pulse_board_read": true
     },
-    "foundry_conveyor_belt_scale_02": {
-      "visited": true,
-      "discovered": true
-    },
     "foundry_conveyor_belt_scale_03": {
       "visited": true,
       "discovered": true,
@@ -1335,10 +1328,6 @@
       "visited": true,
       "discovered": true,
       "paddle_thrown": true
-    },
-    "foundry_conveyor_belt_scale_final": {
-      "visited": true,
-      "discovered": true
     },
     "foundry_forge_scale_01": {
       "visited": true,
@@ -1774,6 +1763,9 @@
     "titan_anchor_cannon": [
       "shock"
     ],
+    "titan_cutting_arm": [
+      "shock"
+    ],
     "titan_missile_battery": [
       "shock"
     ],
@@ -1810,10 +1802,10 @@
   ],
   "heardRestBanter": [
     "place:launch_lift",
-    "place:sector9_ridge_plateau",
-    "place:spire_skypark_scale_02",
+    "w2:boots",
     "w3:badge",
-    "place:foundry_forge_control_alcove"
+    "w3:freight",
+    "w4:water"
   ],
-  "lastRestBanterId": "place:foundry_forge_control_alcove"
+  "lastRestBanterId": "w4:water"
 }

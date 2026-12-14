@@ -854,7 +854,7 @@ class LegalRouteCampaignRunnerTest {
         val reader = AssetJsonReader(DesktopAssetProvider(listOf(assets)), MoshiProvider.instance)
         val rooms = reader.readList<Room>("rooms.json")
         val cases = rooms.filter { room -> room.actions.any { it["discovery_message"] != null } }
-        assertEquals("Every audited later-world container has authored narration", 77, cases.sumOf { room -> room.actions.count { it["discovery_message"] != null } })
+        assertEquals("Every audited later-world container has authored narration", 78, cases.sumOf { room -> room.actions.count { it["discovery_message"] != null } })
         val runtimeSamples = setOf("sector9_stream_wetlands", "sector9_sunken_aethel_vault",
             "spire_black_site_lab", "foundry_subterranean_smelter", "orbital_breached_avionics_lab",
             "source_campfire_node_scale_final")

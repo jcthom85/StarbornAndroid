@@ -389,12 +389,12 @@ fun PartyMemberDetailsContent(
                                 ) {
                                     Text(
                                         text = "HEALTH (HP)",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
                                         color = Color(0xFFFF6B6B)
                                     )
                                     Text(
                                         text = details.hpLabel ?: "HP unavailable",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
                                         color = Color.White.copy(alpha = 0.85f)
                                     )
                                 }
@@ -418,12 +418,12 @@ fun PartyMemberDetailsContent(
                                 ) {
                                     Text(
                                         text = "EXPERIENCE (XP)",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
                                         color = Color(0xFF9D7BFF)
                                     )
                                     Text(
                                         text = details.xpLabel,
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
                                         color = Color.White.copy(alpha = 0.85f)
                                     )
                                 }

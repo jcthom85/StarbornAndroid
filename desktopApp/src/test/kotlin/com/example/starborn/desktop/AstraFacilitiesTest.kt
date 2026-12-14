@@ -33,6 +33,41 @@ class AstraFacilitiesTest {
         assertEquals("astra_private_3_zeke", later.action)
         assertEquals("Available", later.body)
     }
+
+    @Test fun quartersSurfaceCrewPairScenesAndShareCommonRoomHeardState() {
+        val crew = listOf("nova", "zeke", "orion", "gh0st")
+        val w2 = GameSessionState(partyMembers = listOf("nova", "zeke", "orion"))
+        val w2Entries = astraFacility("quarters", w2, { null }).entries
+        assertEquals(
+            listOf("astra_private_2_zeke", "astra_private_2_orion", "astra_pair_zeke_orion_w2"),
+            w2Entries.mapNotNull { it.action }
+        )
+        assertEquals("Available", w2Entries.single { it.action == "astra_pair_zeke_orion_w2" }.body)
+
+        val heardAtTable = w2.copy(roomStates = mapOf("astra_common_room" to mapOf("astra_pair_zeke_orion_w2" to true)))
+        assertEquals(
+            "Heard",
+            astraFacility("quarters", heardAtTable, { null }).entries.single { it.action == "astra_pair_zeke_orion_w2" }.body
+        )
+
+        val w5 = GameSessionState(
+            partyMembers = crew,
+            completedQuests = setOf("w5_mq25"),
+            completedMilestones = setOf("ms_w4_rylos_confronted")
+        )
+        val w5Actions = astraFacility("quarters", w5, { null }).entries.mapNotNull { it.action }
+        assertTrue(
+            w5Actions.containsAll(
+                listOf(
+                    "astra_pair_zeke_orion_w2",
+                    "astra_pair_zeke_ghost_w3",
+                    "astra_pair_orion_ghost_w4",
+                    "astra_pair_zeke_ghost_rylos_w5",
+                    "astra_pair_orion_nova_w5"
+                )
+            )
+        )
+    }
     @Test fun simulationsNeverGrantTheCampaignEncounterRewards() {
         val directory = Files.createTempDirectory("starborn-simulation-rewards").toFile()
         val services = DesktopAppServices(directory, RecordingAudioDriver())
