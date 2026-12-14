@@ -13,10 +13,47 @@ import com.example.starborn.core.platform.AssetProvider
 import com.example.starborn.desktop.DesktopAppServices
 import com.example.starborn.feature.exploration.viewmodel.ExplorationUiState
 
-private fun wideRoomPath(path: String?, assets: AssetProvider): String? {
-    if (path?.startsWith("images/rooms/") != true) return null
-    return path.replaceFirst("images/rooms/", "images/desktop/rooms/").takeIf(assets::exists)
+private val DESKTOP_CINEMATIC_ALIASES = mapOf(
+    "intro_v3_01_breach_hall" to "images/desktop/cinematics/prologue_01_breach_hall.webp",
+    "intro_v3_02_door_buckling" to "images/desktop/cinematics/prologue_02_door_buckling.webp",
+    "intro_v3_04_chime_launch" to "images/desktop/cinematics/prologue_04_chime_launch.webp",
+    "intro_v4_06_stasis_seal" to "images/desktop/cinematics/prologue_06a_stasis_seal.webp",
+    "intro_v5_06_stasis_locked" to "images/desktop/cinematics/prologue_06b_stasis_locked.webp",
+    "w6_ending_morning_v1" to "images/desktop/cinematics/morning.webp"
+)
+
+internal fun resolveDesktopWidescreenPath(path: String?, assets: AssetProvider): String? {
+    if (path.isNullOrBlank()) return null
+    if (path.startsWith("images/rooms/")) {
+        val relative = path.removePrefix("images/rooms/")
+        val stem = relative.substringBeforeLast('.')
+        return listOf(
+            "images/desktop/rooms/$relative",
+            "images/desktop/rooms/$stem.webp",
+            "images/desktop/rooms/$stem.jpg",
+            "images/desktop/rooms/$stem.png"
+        ).distinct().firstOrNull(assets::exists)
+    }
+    if (path.startsWith("images/cinematics/")) {
+        val fileName = path.substringAfterLast('/')
+        val stem = fileName.substringBeforeLast('.')
+        return buildList {
+            add("images/desktop/cinematics/$fileName")
+            add("images/desktop/cinematics/$stem.webp")
+            add("images/desktop/cinematics/$stem.jpg")
+            add("images/desktop/cinematics/$stem.png")
+            DESKTOP_CINEMATIC_ALIASES[stem]?.let(::add)
+            add("images/desktop/cinematics/upgraded/$fileName")
+            add("images/desktop/cinematics/upgraded/$stem.webp")
+            add("images/desktop/cinematics/upgraded/$stem.jpg")
+            add("images/desktop/cinematics/upgraded/$stem.png")
+        }.distinct().firstOrNull(assets::exists)
+    }
+    return null
 }
+
+private fun wideRoomPath(path: String?, assets: AssetProvider): String? =
+    resolveDesktopWidescreenPath(path, assets)
 
 @Composable
 internal fun rememberDesktopRoomPainter(path: String?, assets: AssetProvider) =

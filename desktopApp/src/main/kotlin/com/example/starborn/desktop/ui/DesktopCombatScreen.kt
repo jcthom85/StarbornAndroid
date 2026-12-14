@@ -1208,29 +1208,34 @@ private fun DesktopCombatContent(
             }
         }
         }
-        DesktopPortraitBackdrop(rememberDesktopAssetPainter(runtime.roomBackground, services.assetProvider), null, Modifier.fillMaxSize()) { backdropLayout ->
+        val roomBackdropPainter = rememberDesktopRoomPainter(runtime.roomBackground, services.assetProvider)
+        DesktopPortraitBackdrop(roomBackdropPainter, null, Modifier.fillMaxSize()) { _ ->
             val density = androidx.compose.ui.platform.LocalDensity.current
-            val originalWide = hasThreePanelSpace(backdropLayout, density.density)
+            val hudBackdropLayout = portraitBackdropLayout(
+                androidx.compose.ui.geometry.Size(with(density) { maxWidth.toPx() }, with(density) { maxHeight.toPx() }),
+                androidx.compose.ui.geometry.Size(1088f, 1920f)
+            )
+            val originalWide = hasThreePanelSpace(hudBackdropLayout, density.density)
             val formationCount = battle.authored.formationCapacity.takeIf { it > 0 } ?: enemies.size
             val isCompositeBoss = enemies.isNotEmpty() && enemies.all { member ->
                 runtime.enemies.firstOrNull { it.id == runtime.enemyTypeId(member.combatant.id) }?.composite != null
             }
             val needsLargerStage = isCompositeBoss || formationCount > 3 || formationCount > 1 && runtime.enemies.any { it.combatSize == "massive" }
             val layout = if (originalWide && needsLargerStage) {
-                val stageWidth = maxOf(backdropLayout.center.width, with(density) { (maxWidth - 480.dp).toPx() })
+                val stageWidth = maxOf(hudBackdropLayout.center.width, with(density) { (maxWidth - 480.dp).toPx() })
                 val side = (with(density) { maxWidth.toPx() } - stageWidth) / 2f
                 val h = with(density) { maxHeight.toPx() }
                 PortraitBackdropLayout(
                     androidx.compose.ui.geometry.Rect(side, 0f, side + stageWidth, h),
                     androidx.compose.ui.geometry.Rect(0f, 0f, side, h),
                     androidx.compose.ui.geometry.Rect(side + stageWidth, 0f, with(density) { maxWidth.toPx() }, h))
-            } else backdropLayout
+            } else hudBackdropLayout
             val battlefieldHeight = maxHeight
             val wide = originalWide
             val centerX = if (wide) with(density) { layout.center.left.toDp() } else 0.dp
             val centerWidth = if (wide) with(density) { layout.center.width.toDp() } else maxWidth
             if (!wide || needsLargerStage) {
-                Image(rememberDesktopAssetPainter(runtime.roomBackground, services.assetProvider), null,
+                Image(roomBackdropPainter, null,
                     Modifier.offset(x = centerX).width(centerWidth).fillMaxHeight(), contentScale = ContentScale.Crop)
                 DesktopVignetteOverlay(.3f, Modifier.fillMaxSize(), Color(0xFF030508))
             }

@@ -49,12 +49,7 @@ private fun rememberAssetPainter(path: String?, fallback: ColorPainter, async: B
 @Composable
 private fun rememberCinematicStillPainter(path: String?) = LocalCinematicServices.current.assetProvider.let { assets ->
     val displayPath = remember(assets, path) {
-        if (path != null && path.startsWith("images/cinematics/")) {
-            val widescreen = "images/desktop/cinematics/${path.substringAfterLast('/')}"
-            widescreen.takeIf(assets::exists) ?: path
-        } else {
-            path
-        }
+        resolveDesktopWidescreenPath(path, assets) ?: path
     }
     rememberDesktopAssetPainter(displayPath, assets)
 }
