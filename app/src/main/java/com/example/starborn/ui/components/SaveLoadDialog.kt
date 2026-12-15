@@ -1,6 +1,7 @@
 package com.example.starborn.ui.components
 
-import com.example.starborn.ui.components.maestroTag
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -12,63 +13,70 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material.icons.rounded.Upload
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
 import com.example.starborn.R
 import com.example.starborn.domain.session.GameSessionPersistence
 import com.example.starborn.feature.mainmenu.SaveSlotSummary
 import com.example.starborn.ui.background.rememberAssetPainter
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private val SaveCream = Color(0xFFFDF3D7)
+private val SaveGold = Color(0xFFEBB95C)
+private val SaveSky = Color(0xFF7BD3FF)
+private val SaveAmethyst = Color(0xFFC4B5FD)
+private val SaveMuted = Color(0xFFA9BDD4)
+private val SaveCoral = Color(0xFFF08A7E)
+private val SaveIndigoTop = Color(0xFF0D1829)
+private val SaveIndigoBottom = Color(0xFF070E19)
+private val SaveMoonBorder = Color(0x33D6E8FF)
 
 @Composable
 fun SaveLoadDialog(
@@ -83,7 +91,7 @@ fun SaveLoadDialog(
     borderColor: Color,
     textColor: Color,
     modifier: Modifier = Modifier,
-    modern: Boolean = false,
+    modern: Boolean = true,
     largeTargets: Boolean = false,
     highContrast: Boolean = false,
     confirmLoad: Boolean = false,
@@ -103,10 +111,10 @@ fun SaveLoadDialog(
     val requestLoad: (Int) -> Unit = { if (!effectiveBusy) onLoad(it) }
     val requestDelete: (Int) -> Unit = { if (!effectiveBusy) onDelete(it) }
     val isSave = mode.equals("save", ignoreCase = true)
-    val title = if (isSave) "Save Data" else "Load Data"
-    val kicker = if (isSave) "Choose a slot for your progress." else "Choose a saved game to resume."
+    val title = if (isSave) "Save Game" else "Load Game"
+    val kicker = if (isSave) "Choose a slot to record your progress." else "Tap any saved game to resume."
     val actionLabel = if (isSave) "Save" else "Load"
-    val solidPanel = if (highContrast) Color.Black else if (modern) panelColor else Color(0xFF07111A)
+    val solidPanel = if (highContrast) Color.Black else SaveIndigoBottom
     var confirmAction by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -158,116 +166,134 @@ fun SaveLoadDialog(
         }
     }
 
+    val orderedSlots = remember(slots) {
+        slots.sortedWith(
+            compareBy<SaveSlotSummary> {
+                when {
+                    it.isAutosave -> 0
+                    it.isQuickSave -> 1
+                    else -> 2
+                }
+            }.thenBy { it.slot }
+        )
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .zIndex(20f)
-            .background(Color.Black.copy(alpha = 0.88f)),
+            .background(Color(0xD604080F)),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier
                 .padding(horizontal = 10.dp, vertical = 14.dp)
                 .fillMaxWidth()
-                .fillMaxHeight(0.88f),
+                .fillMaxHeight(0.89f),
             color = solidPanel,
             shape = RoundedCornerShape(22.dp),
-            border = BorderStroke(1.5.dp, if (highContrast) Color.White else accentColor.copy(alpha = 0.55f))
+            border = BorderStroke(1.dp, if (highContrast) Color.White else SaveMoonBorder)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                accentColor.copy(alpha = 0.16f).compositeOver(solidPanel),
-                                panelColor.copy(alpha = 0.18f).compositeOver(solidPanel),
-                                Color(0xFF05080D)
-                            )
-                        )
+                        if (highContrast) {
+                            Brush.verticalGradient(listOf(Color.Black, Color.Black))
+                        } else {
+                            Brush.verticalGradient(listOf(SaveIndigoTop, SaveIndigoBottom))
+                        }
                     )
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(accentColor.copy(alpha = 0.16f))
-                                .border(1.dp, accentColor.copy(alpha = 0.36f), RoundedCornerShape(14.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (isSave) Icons.Rounded.Save else Icons.Rounded.Download,
-                                contentDescription = null,
-                                tint = accentColor,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = title.uppercase(Locale.getDefault()),
-                                color = Color.White,
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                            )
-                            Text(
-                                text = kicker,
-                                color = textColor.copy(alpha = 0.68f),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                    }
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.06f))
-                            .border(1.dp, textColor.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
-                            .semantics { contentDescription = "Close save menu" }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = null,
-                            tint = textColor.copy(alpha = 0.86f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
+                // Top sky-to-gold hairline accent
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(1.dp)
+                        .height(2.5.dp)
                         .background(
                             Brush.horizontalGradient(
-                                colors = listOf(
-                                    accentColor.copy(alpha = 0.72f),
-                                    Color.White.copy(alpha = 0.12f),
-                                    Color.Transparent
-                                )
+                                listOf(Color.Transparent, SaveSky, SaveGold, Color.Transparent)
                             )
                         )
                 )
-                if (effectiveBusy) Text(if (backupBusy) "Transferring backup..." else if (isSave) "Saving..." else "Working...", color = textColor, style = MaterialTheme.typography.bodyMedium)
-                errorMessage?.let { Text(it, color = Color(0xFFFFAA90), style = MaterialTheme.typography.bodyMedium) }
-                backupStatusMessage?.let { Text(it, color = accentColor, style = MaterialTheme.typography.bodySmall) }
+
+                // Sleek Header
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 13.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = title,
+                            color = SaveCream,
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                        )
+                        Text(
+                            text = kicker,
+                            color = SaveMuted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    Surface(
+                        onClick = onDismiss,
+                        shape = CircleShape,
+                        color = Color(0xFF122034),
+                        border = BorderStroke(1.dp, if (highContrast) Color.White else SaveMoonBorder),
+                        modifier = Modifier
+                            .size(if (largeTargets) 46.dp else 38.dp)
+                            .semantics { contentDescription = "Close save menu" }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = null,
+                                tint = textColor,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = if (highContrast) Color.White else Color.White.copy(alpha = 0.08f))
+
+                if (effectiveBusy || errorMessage != null || backupStatusMessage != null) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (effectiveBusy) {
+                            Text(
+                                text = if (backupBusy) "Transferring backup…" else if (isSave) "Saving…" else "Loading…",
+                                color = SaveCream,
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
+                            )
+                        }
+                        errorMessage?.let {
+                            Text(it, color = SaveCoral, style = MaterialTheme.typography.bodySmall)
+                        }
+                        backupStatusMessage?.let {
+                            Text(it, color = SaveSky, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+
+                // Slot List
                 LazyColumn(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
-                    items(slots.sortedWith(compareBy<SaveSlotSummary> { if (it.isAutosave) 0 else if (it.isQuickSave) 1 else 2 }.thenBy { it.slot })) { summary ->
+                    items(orderedSlots, key = { "${it.isAutosave}_${it.isQuickSave}_${it.slot}" }) { summary ->
                         SaveSlotRow(
                             summary = summary,
                             isSave = isSave,
@@ -279,15 +305,16 @@ fun SaveLoadDialog(
                                 }
                             },
                             onLoad = { slot ->
-                                if (confirmLoad) confirmAction = "Load Save Slot $slot?\nCurrent unsaved progress will be replaced." to { requestLoad(slot) }
-                                else requestLoad(slot)
+                                if (confirmLoad) {
+                                    confirmAction = "Load Save Slot $slot?\nCurrent unsaved progress will be replaced." to { requestLoad(slot) }
+                                } else {
+                                    requestLoad(slot)
+                                }
                             },
                             onRequestDelete = { slot, label ->
                                 confirmAction = "$label?\nSaved progress will be permanently erased." to { requestDelete(slot) }
                             },
-                            accent = accentColor,
                             textColor = textColor,
-                            borderColor = borderColor,
                             actionLabel = actionLabel,
                             largeTargets = largeTargets,
                             highContrast = highContrast,
@@ -295,45 +322,78 @@ fun SaveLoadDialog(
                         )
                     }
                 }
-                HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
+
+                // Framed Backup Footer Bar
+                HorizontalDivider(color = if (highContrast) Color.White else Color.White.copy(alpha = 0.09f))
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(if (highContrast) Color.Black else Color(0xF0060C15))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(
-                        onClick = { exportLauncher.launch("starborn_saves_backup.starborn") },
+                    Surface(
+                        onClick = { if (!effectiveBusy) exportLauncher.launch("starborn_saves_backup.starborn") },
                         enabled = !effectiveBusy,
-                        modifier = Modifier.weight(1f)
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xD90F1B2C),
+                        border = BorderStroke(1.dp, if (highContrast) Color.White else SaveMoonBorder),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = if (largeTargets) 48.dp else 40.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Upload,
-                            contentDescription = null,
-                            tint = accentColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = "Export Backup",
-                            color = textColor,
-                            modifier = Modifier.padding(start = 6.dp)
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Upload,
+                                contentDescription = null,
+                                tint = SaveSky,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Export Backup",
+                                color = textColor,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(start = 6.dp)
+                            )
+                        }
                     }
-                    TextButton(
-                        onClick = { importLauncher.launch(arrayOf("*/*")) },
+                    Surface(
+                        onClick = { if (!effectiveBusy) importLauncher.launch(arrayOf("*/*")) },
                         enabled = !effectiveBusy,
-                        modifier = Modifier.weight(1f)
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xD90F1B2C),
+                        border = BorderStroke(1.dp, if (highContrast) Color.White else SaveMoonBorder),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = if (largeTargets) 48.dp else 40.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Download,
-                            contentDescription = null,
-                            tint = accentColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = "Import Backup",
-                            color = textColor,
-                            modifier = Modifier.padding(start = 6.dp)
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Download,
+                                contentDescription = null,
+                                tint = SaveGold,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Import Backup",
+                                color = textColor,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(start = 6.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -346,7 +406,7 @@ fun SaveLoadDialog(
                     Text(
                         text = "Confirm Action",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
+                        color = SaveCream
                     )
                 },
                 text = {
@@ -363,7 +423,7 @@ fun SaveLoadDialog(
                             action()
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFFF5252),
+                            containerColor = Color(0xFFD94A4A),
                             contentColor = Color.White
                         )
                     ) {
@@ -372,14 +432,30 @@ fun SaveLoadDialog(
                 },
                 dismissButton = {
                     TextButton(onClick = { confirmAction = null }) {
-                        Text("Cancel", color = Color.White.copy(alpha = 0.7f))
+                        Text("Cancel", color = SaveMuted)
                     }
                 },
-                containerColor = Color(0xFF141C24),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.border(1.dp, Color(0xFFFF5252).copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+                containerColor = SaveIndigoTop,
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.border(1.dp, SaveCoral.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
             )
         }
+    }
+}
+
+private fun formatSlotAge(savedAtMillis: Long?): String {
+    if (savedAtMillis == null || savedAtMillis <= 0L) return ""
+    val diffMs = (System.currentTimeMillis() - savedAtMillis).coerceAtLeast(0L)
+    val mins = diffMs / 60_000L
+    val hours = diffMs / 3_600_000L
+    val days = diffMs / 86_400_000L
+    return when {
+        mins < 1L -> "Just now"
+        mins < 60L -> "${mins}m ago"
+        hours < 24L -> "${hours}h ago"
+        days == 1L -> "Yesterday"
+        days < 7L -> "${days}d ago"
+        else -> SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(savedAtMillis))
     }
 }
 
@@ -390,9 +466,7 @@ private fun SaveSlotRow(
     onRequestSave: (Int, Boolean) -> Unit,
     onLoad: (Int) -> Unit,
     onRequestDelete: (Int, String) -> Unit,
-    accent: Color,
     textColor: Color,
-    borderColor: Color,
     actionLabel: String,
     largeTargets: Boolean = false,
     highContrast: Boolean = false,
@@ -405,19 +479,80 @@ private fun SaveSlotRow(
     }
     val occupied = summary.state != null && !summary.isEmpty
     val badgeColor = when {
-        summary.isQuickSave -> Color(0xFFFFC857)
-        summary.isAutosave -> Color(0xFF7CE8C8)
-        occupied -> accent
-        else -> textColor.copy(alpha = 0.45f)
+        summary.isAutosave -> SaveSky
+        summary.isQuickSave -> SaveGold
+        occupied -> SaveAmethyst
+        else -> SaveMuted
     }
 
+    // Collapsed 1-line whisper row for empty slots in Load mode
+    if (!occupied && !isSave) {
+        Surface(
+            color = if (highContrast) Color.Black else Color(0x8809101C),
+            shape = RoundedCornerShape(13.dp),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = if (highContrast) 0.4f else 0.09f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 13.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = SaveMuted.copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, SaveMuted.copy(alpha = 0.25f))
+                ) {
+                    Text(
+                        text = slotLabel.uppercase(Locale.getDefault()),
+                        color = SaveMuted.copy(alpha = 0.65f),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.6.sp
+                        ),
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                    )
+                }
+                Text(
+                    text = "Empty slot",
+                    color = SaveMuted.copy(alpha = 0.55f),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+        return
+    }
+
+    val canTapCard = when {
+        busy -> false
+        isSave -> !summary.isAutosave
+        else -> occupied
+    }
+    val onPrimaryAction: () -> Unit = {
+        if (isSave && !summary.isAutosave) {
+            onRequestSave(summary.slot, occupied)
+        } else if (!isSave && occupied) {
+            onLoad(summary.slot)
+        }
+    }
+    val ageLabel = remember(summary.savedAtMillis) { formatSlotAge(summary.savedAtMillis) }
+    val cardBase = if (highContrast) Color.Black else Color(0xFF0A1422)
+
     Surface(
-        tonalElevation = 4.dp,
-        color = if (highContrast) Color.Black else solidSaveSlotCardColor(),
-        shape = RoundedCornerShape(16.dp),
+        onClick = onPrimaryAction,
+        enabled = canTapCard,
+        color = cardBase,
+        shape = RoundedCornerShape(15.dp),
         border = BorderStroke(
-            width = if (occupied) 1.2.dp else 1.dp,
-            color = if (occupied) badgeColor.copy(alpha = 0.48f) else borderColor.copy(alpha = 0.28f)
+            width = if (occupied) 1.dp else 1.dp,
+            color = when {
+                highContrast -> Color.White
+                occupied -> badgeColor.copy(alpha = 0.38f)
+                else -> SaveSky.copy(alpha = 0.30f)
+            }
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -425,152 +560,166 @@ private fun SaveSlotRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(
-                            if (occupied) badgeColor.copy(alpha = 0.12f).compositeOver(Color(0xFF0A141E)) else Color(0xFF0A141E),
-                            Color(0xFF0A141E),
-                            Color(0xFF070B10)
+                    if (highContrast) {
+                        Brush.horizontalGradient(listOf(Color.Black, Color.Black))
+                    } else if (occupied) {
+                        Brush.horizontalGradient(
+                            listOf(
+                                badgeColor.copy(alpha = 0.12f).compositeOver(cardBase),
+                                cardBase,
+                                Color(0xFF080E18)
+                            )
                         )
-                    )
+                    } else {
+                        Brush.horizontalGradient(listOf(Color(0xB80B1524), Color(0xB809111E)))
+                    }
                 )
                 .padding(horizontal = 12.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Left Column: Slot Badge + Title + Subtitle + Party Portraits
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = badgeColor.copy(alpha = if (occupied) 0.16f else 0.08f),
-                        border = BorderStroke(1.dp, badgeColor.copy(alpha = if (occupied) 0.6f else 0.28f))
+                        shape = RoundedCornerShape(999.dp),
+                        color = badgeColor.copy(alpha = if (occupied) 0.15f else 0.10f),
+                        border = BorderStroke(1.dp, badgeColor.copy(alpha = if (occupied) 0.50f else 0.30f))
                     ) {
                         Text(
                             text = slotLabel.uppercase(Locale.getDefault()),
-                            color = if (occupied) badgeColor else textColor.copy(alpha = 0.65f),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = badgeColor,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.6.sp
+                            ),
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                         )
                     }
-                    Text(
-                        text = summary.title,
-                        color = if (occupied) Color.White else textColor.copy(alpha = 0.55f),
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = if (occupied) FontWeight.Bold else FontWeight.Medium
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
+                    if (occupied && ageLabel.isNotBlank()) {
+                        Text(
+                            text = ageLabel,
+                            color = SaveMuted,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    }
                 }
 
-                Text(
-                    text = summary.subtitle,
-                    color = textColor.copy(alpha = if (occupied) 0.76f else 0.45f),
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                if (occupied && summary.partyPortraits.isNotEmpty()) {
-                    SaveSlotPartyStrip(portraits = summary.partyPortraits)
+                if (occupied) {
+                    Text(
+                        text = summary.title,
+                        color = textColor,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (summary.subtitle.isNotBlank()) {
+                        Text(
+                            text = summary.subtitle,
+                            color = SaveMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (summary.partyPortraits.isNotEmpty()) {
+                        SaveSlotPartyStrip(portraits = summary.partyPortraits)
+                    }
+                } else {
+                    Text(
+                        text = "Empty slot — tap to save progress",
+                        color = SaveMuted.copy(alpha = 0.78f),
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
 
-            // Right Column: Primary Save/Load Action + Compact Delete Button
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+            // Right Actions: Sleek Pill CTA + Quiet Circular Trash Button
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val btnHeight = if (largeTargets) 50.dp else 42.dp
-                if (isSave && !summary.isAutosave) {
-                    val isOverwrite = !summary.isEmpty
-                    Button(
-                        onClick = { onRequestSave(summary.slot, isOverwrite) },
+                val pillHeight = if (largeTargets) 44.dp else 34.dp
+                if (isSave && summary.isAutosave) {
+                    Text(
+                        text = "Auto",
+                        color = SaveMuted,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                    )
+                } else if (isSave) {
+                    val pillAccent = if (occupied) SaveGold else SaveSky
+                    Surface(
+                        onClick = { onRequestSave(summary.slot, occupied) },
                         enabled = !busy,
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(
-                            1.5.dp,
-                            if (isOverwrite) Color(0xFFFFC857) else accent
-                        ),
+                        shape = RoundedCornerShape(999.dp),
+                        color = pillAccent.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, pillAccent.copy(alpha = 0.72f)),
                         modifier = Modifier
-                            .widthIn(min = 98.dp)
-                            .heightIn(min = btnHeight)
+                            .heightIn(min = pillHeight)
                             .maestroTag("save-slot-${summary.slot}")
-                            .semantics { contentDescription = "Save $slotLabel" },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF1B4B5A),
-                            contentColor = Color(0xFFF4F7FA),
-                            disabledContainerColor = Color(0xFF061018),
-                            disabledContentColor = textColor.copy(alpha = 0.4f)
-                        )
+                            .semantics { contentDescription = "Save $slotLabel" }
                     ) {
-                        Text(
-                            text = if (summary.isEmpty) actionLabel else "Overwrite",
-                            fontWeight = FontWeight.Bold
-                        )
+                        Box(
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (occupied) "Overwrite" else actionLabel,
+                                color = if (occupied) SaveCream else SaveSky,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold)
+                            )
+                        }
                     }
-                }
-                if (!isSave) {
-                    val canLoad = !summary.isEmpty && !busy
-                    Button(
+                } else if (occupied) {
+                    Surface(
                         onClick = { onLoad(summary.slot) },
-                        enabled = canLoad,
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(
-                            1.5.dp,
-                            if (canLoad) Color(0xFFFFC857) else Color.White.copy(alpha = 0.14f)
-                        ),
+                        enabled = !busy,
+                        shape = RoundedCornerShape(999.dp),
+                        color = SaveGold.copy(alpha = 0.18f),
+                        border = BorderStroke(1.dp, SaveGold.copy(alpha = 0.75f)),
                         modifier = Modifier
-                            .widthIn(min = 98.dp)
-                            .heightIn(min = btnHeight)
+                            .heightIn(min = pillHeight)
                             .maestroTag("load-slot-${summary.slot}")
-                            .semantics { contentDescription = "Load $slotLabel" },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF1B4B5A),
-                            contentColor = Color(0xFFF4F7FA),
-                            disabledContainerColor = Color(0xFF061018),
-                            disabledContentColor = textColor.copy(alpha = 0.35f)
-                        )
+                            .semantics { contentDescription = "Load $slotLabel" }
                     ) {
-                        Text(actionLabel, fontWeight = FontWeight.Bold)
+                        Box(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = actionLabel,
+                                color = SaveCream,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold)
+                            )
+                        }
                     }
                 }
 
-                val deleteEnabled = !summary.isEmpty || summary.isQuickSave || summary.isAutosave
-                if (deleteEnabled) {
+                if (occupied) {
+                    val deleteLabel = if (summary.isAutosave) "Clear Autosave" else "Delete $slotLabel"
                     Surface(
-                        onClick = {
-                            if (!busy) {
-                                val actionText = if (summary.isAutosave) "Clear Autosave" else "Delete $slotLabel"
-                                onRequestDelete(summary.slot, actionText)
-                            }
-                        },
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color(0xFF1A1216),
-                        border = BorderStroke(1.dp, Color(0xFFFF9E8C).copy(alpha = 0.45f))
+                        onClick = { if (!busy) onRequestDelete(summary.slot, deleteLabel) },
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.04f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                        modifier = Modifier
+                            .size(if (largeTargets) 44.dp else 34.dp)
+                            .semantics { contentDescription = deleteLabel }
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
+                        Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.Delete,
                                 contentDescription = null,
-                                tint = Color(0xFFFF9E8C),
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Text(
-                                text = if (summary.isAutosave) "Clear" else "Delete",
-                                color = Color(0xFFFF9E8C),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                                tint = SaveMuted,
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }
@@ -580,58 +729,26 @@ private fun SaveSlotRow(
     }
 }
 
-private fun solidSaveSlotCardColor(): Color = Color(0xFF0A141E)
-
 @Composable
 private fun SaveSlotPartyStrip(
     portraits: List<String>
 ) {
     Row(
-        modifier = Modifier.padding(top = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier.padding(top = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy((-5).dp),
+        verticalAlignment = Alignment.Bottom
     ) {
         portraits.take(MAX_SAVE_SLOT_PORTRAITS).forEach { portrait ->
-            val painter = rememberAssetPainter(portrait, painterResource(R.drawable.main_menu_background))
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(8.dp))
-            ) {
-                Image(
-                    painter = painter,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+            val painter = rememberAssetPainter(portrait, painterResource(R.drawable.inventory_icon))
+            Image(
+                painter = painter,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.BottomCenter,
+                modifier = Modifier.size(32.dp)
+            )
         }
     }
 }
 
 private const val MAX_SAVE_SLOT_PORTRAITS = 4
-
-@Composable
-private fun SaveSlotChip(
-    text: String,
-    accent: Color,
-    textColor: Color,
-    filled: Boolean
-) {
-    val bg = if (filled) accent.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.05f)
-    val fg = if (filled) accent else textColor.copy(alpha = 0.64f)
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(bg)
-            .border(1.dp, fg.copy(alpha = 0.28f), RoundedCornerShape(999.dp))
-            .padding(horizontal = 9.dp, vertical = 4.dp)
-    ) {
-        Text(
-            text = text.uppercase(Locale.getDefault()),
-            color = fg,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
-        )
-    }
-}

@@ -47,9 +47,15 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -117,12 +123,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-private val TitleGold = Color(0xFFFFC857)
+private val TitleCream = Color(0xFFFDF3D7)
+private val TitleGold = Color(0xFFEBB95C)
+private val TitleGoldDeep = Color(0xFFC98F32)
 private val TitleAmber = Color(0xFFFF9F2E)
-private val TitleCyan = Color(0xFF63E6FF)
-private val TitlePanel = Color(0xFF061018)
-private val TitleText = Color(0xFFF7FBFF)
-private val TitleMutedText = Color(0xFFD7EAF4)
+private val TitleCyan = Color(0xFF7BD3FF)
+private val TitlePanel = Color(0xFF091220)
+private val TitleGlass = Color(0xC70B1423)
+private val TitleMoonBorder = Color(0x38D6E8FF)
+private val TitleText = Color(0xFFF4F7FB)
+private val TitleMutedText = Color(0xFFA9BDD4)
 private const val TITLE_LOAD_BLACKOUT_HOLD_MS = 120L
 
 @Composable
@@ -492,10 +502,11 @@ fun MainMenuScreen(
                     .background(
                         Brush.verticalGradient(
                             colorStops = arrayOf(
-                                0f to Color.Black.copy(alpha = 0.18f * bgAlpha),
-                                0.32f to Color.Transparent,
-                                0.62f to Color.Transparent,
-                                1f to Color.Black.copy(alpha = 0.66f * bgAlpha)
+                                0f to Color(0xFF060C16).copy(alpha = 0.22f * bgAlpha),
+                                0.26f to Color.Transparent,
+                                0.64f to Color.Transparent,
+                                0.84f to Color(0xFF070E19).copy(alpha = 0.52f * bgAlpha),
+                                1f to Color(0xFF070E19).copy(alpha = 0.86f * bgAlpha)
                             )
                         )
                     )
@@ -552,28 +563,63 @@ fun MainMenuScreen(
             }
         }
 
-        if (hasPlaytestTools) {
+        // Top-right circular glass utility orbs (Settings + optional Playtest Tools side-by-side)
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .systemBarsPadding()
+                .padding(top = 12.dp, end = 16.dp)
+                .graphicsLayer { alpha = buttonsFadeAlpha.value },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (hasPlaytestTools) {
+                Surface(
+                    onClick = { if (buttonsInteractable) showPlaytestTools = true },
+                    shape = CircleShape,
+                    color = TitlePanel.copy(alpha = 0.72f),
+                    border = BorderStroke(1.dp, TitleCyan.copy(alpha = 0.42f)),
+                    modifier = Modifier
+                        .size(if (userSettings.largeTouchTargets) 48.dp else 42.dp)
+                        .maestroTag("title-playtest-tools")
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.Build,
+                            contentDescription = "Playtest Tools",
+                            tint = TitleCyan,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                }
+            }
             Surface(
-                onClick = { if (buttonsInteractable) showPlaytestTools = true },
-                shape = RoundedCornerShape(12.dp),
-                color = TitlePanel.copy(alpha = 0.78f),
-                border = BorderStroke(1.dp, TitleCyan.copy(alpha = 0.42f)),
+                onClick = { if (buttonsInteractable) showSettings = true },
+                shape = CircleShape,
+                color = TitlePanel.copy(alpha = 0.72f),
+                border = BorderStroke(1.dp, TitleMoonBorder),
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .systemBarsPadding()
-                    .padding(top = 12.dp, end = 16.dp)
-                    .size(44.dp)
-                    .graphicsLayer { alpha = buttonsFadeAlpha.value }
-                    .maestroTag("title-playtest-tools")
+                    .size(if (userSettings.largeTouchTargets) 48.dp else 42.dp)
+                    .maestroTag("title-settings")
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Filled.Build,
-                        contentDescription = "Playtest Tools",
-                        tint = TitleCyan,
-                        modifier = Modifier.size(20.dp)
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = "Settings",
+                        tint = TitleCream,
+                        modifier = Modifier.size(19.dp)
                     )
                 }
+            }
+        }
+
+        val largeFont = LocalDensity.current.fontScale >= 1.4f
+        val newGameLabel = if (newGamePlusUnlocked) "New Game+" else "New Game"
+        val onNewGameClick: () -> Unit = {
+            if (newGamePlusUnlocked) {
+                showNewGameConfirm = true
+            } else {
+                startingGame = true
             }
         }
 
@@ -581,51 +627,73 @@ fun MainMenuScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .systemBarsPadding()
-                .padding(bottom = 34.dp)
+                .padding(bottom = 42.dp)
                 .widthIn(max = 460.dp)
                 .fillMaxWidth()
                 .padding(
-                    start = 30.dp,
-                    top = if (compactHeight) 18.dp else 28.dp,
-                    end = 30.dp,
-                    bottom = if (compactHeight) 22.dp else 34.dp
+                    start = 22.dp,
+                    top = if (compactHeight) 14.dp else 20.dp,
+                    end = 22.dp,
+                    bottom = if (compactHeight) 16.dp else 22.dp
                 )
                 .graphicsLayer {
                     alpha = buttonsFadeAlpha.value
                 },
-            verticalArrangement = Arrangement.spacedBy(13.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (latestSaveSlot != null) {
+                TitleContinueResumeCard(
+                    summary = latestSaveSlot,
+                    enabled = buttonsInteractable,
+                    onClick = { pendingLoadSlot = latestSaveSlot.slot }
+                )
+                if (largeFont) {
+                    StarbornTitleButton(
+                        text = "Load Game",
+                        onClick = { saveLoadMode = "load" },
+                        enabled = buttonsInteractable
+                    )
+                    StarbornTitleButton(
+                        text = newGameLabel,
+                        onClick = onNewGameClick,
+                        enabled = buttonsInteractable
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        StarbornTitleButton(
+                            text = "Load Game",
+                            onClick = { saveLoadMode = "load" },
+                            enabled = buttonsInteractable,
+                            compact = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StarbornTitleButton(
+                            text = newGameLabel,
+                            onClick = onNewGameClick,
+                            enabled = buttonsInteractable,
+                            compact = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            } else {
                 StarbornTitleButton(
-                    text = "Continue",
-                    onClick = { pendingLoadSlot = latestSaveSlot.slot },
+                    text = newGameLabel,
+                    onClick = onNewGameClick,
                     enabled = buttonsInteractable,
                     primary = true
                 )
+                StarbornTitleButton(
+                    text = "Load Game",
+                    onClick = { saveLoadMode = "load" },
+                    enabled = buttonsInteractable,
+                    compact = true
+                )
             }
-            StarbornTitleButton(
-                text = if (newGamePlusUnlocked) "New Game / New Game+" else "New Game",
-                onClick = {
-                    if (newGamePlusUnlocked) {
-                        showNewGameConfirm = true
-                    } else {
-                        startingGame = true
-                    }
-                },
-                enabled = buttonsInteractable,
-                primary = latestSaveSlot == null
-            )
-            StarbornTitleButton(
-                text = "Load Game",
-                onClick = { saveLoadMode = "load" },
-                enabled = buttonsInteractable
-            )
-            StarbornTitleButton(
-                text = "Settings",
-                onClick = { showSettings = true },
-                enabled = buttonsInteractable
-            )
         }
 
         if (showPlaytestTools && hasPlaytestTools) {
@@ -859,10 +927,13 @@ fun MainMenuScreen(
                 },
                 onDismiss = { saveLoadMode = null },
                 onSlotsChanged = { viewModel.refreshSlots() },
-                accentColor = accentColor,
-                panelColor = panelColor,
-                borderColor = borderColor,
-                textColor = textColor
+                accentColor = TitleCyan,
+                panelColor = TitlePanel,
+                borderColor = TitleMoonBorder,
+                textColor = TitleText,
+                modern = true,
+                largeTargets = userSettings.largeTouchTargets,
+                highContrast = userSettings.highContrastMode
             )
         }
 
@@ -1041,71 +1112,94 @@ private fun TitleSettingsDialog(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
                 .heightIn(max = 680.dp),
-            shape = RoundedCornerShape(20.dp),
-            color = Color(0xFF061018),
-            border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.55f))
+            shape = RoundedCornerShape(22.dp),
+            color = TitlePanel,
+            border = BorderStroke(1.dp, TitleMoonBorder)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "SYSTEM CONFIGURATION",
-                            color = accentColor,
-                            style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.9.sp
-                            )
-                        )
-                        Text(
-                            text = "Settings",
-                            color = TitleText,
-                            style = androidx.compose.material3.MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f))
-                    ) {
-                        Text("Close", color = TitleText, fontWeight = FontWeight.Bold)
-                    }
-                }
-                HorizontalDivider(color = Color.White.copy(alpha = 0.14f))
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState())
+                        .height(2.5.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color.Transparent, TitleCyan, TitleGold, Color.Transparent)
+                            )
+                        )
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    SettingsTabContent(
-                        settings = settings,
-                        accentColor = accentColor,
-                        borderColor = borderColor,
-                        showSaveData = false,
-                        onMusicVolumeChange = onMusicVolumeChange,
-                        onSfxVolumeChange = onSfxVolumeChange,
-                        onVoiceVolumeChange = onVoiceVolumeChange,
-                        onToggleTutorials = onToggleTutorials,
-                        onToggleVignette = onToggleVignette,
-                        onToggleHighContrast = onToggleHighContrast,
-                        onToggleLargeTouchTargets = onToggleLargeTouchTargets,
-                        onToggleOneHandedTargeting = onToggleOneHandedTargeting,
-                        onToggleScreenshakeDisabled = onToggleScreenshakeDisabled,
-                        onToggleFlashesDisabled = onToggleFlashesDisabled,
-                        onToggleHapticsDisabled = onToggleHapticsDisabled,
-                        onQuickSave = {},
-                        onSaveGame = {},
-                        onLoadGame = {}
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "SYSTEM CONFIGURATION",
+                                color = TitleCyan,
+                                style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.9.sp
+                                )
+                            )
+                            Text(
+                                text = "Settings",
+                                color = TitleCream,
+                                style = androidx.compose.material3.MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                            )
+                        }
+                        Surface(
+                            onClick = onDismiss,
+                            shape = CircleShape,
+                            color = Color(0xFF122034),
+                            border = BorderStroke(1.dp, TitleMoonBorder),
+                            modifier = Modifier
+                                .size(38.dp)
+                                .semantics { contentDescription = "Close" }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Close",
+                                    tint = TitleText,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        SettingsTabContent(
+                            settings = settings,
+                            accentColor = TitleCyan,
+                            borderColor = borderColor,
+                            showSaveData = false,
+                            onMusicVolumeChange = onMusicVolumeChange,
+                            onSfxVolumeChange = onSfxVolumeChange,
+                            onVoiceVolumeChange = onVoiceVolumeChange,
+                            onToggleTutorials = onToggleTutorials,
+                            onToggleVignette = onToggleVignette,
+                            onToggleHighContrast = onToggleHighContrast,
+                            onToggleLargeTouchTargets = onToggleLargeTouchTargets,
+                            onToggleOneHandedTargeting = onToggleOneHandedTargeting,
+                            onToggleScreenshakeDisabled = onToggleScreenshakeDisabled,
+                            onToggleFlashesDisabled = onToggleFlashesDisabled,
+                            onToggleHapticsDisabled = onToggleHapticsDisabled,
+                            onQuickSave = {},
+                            onSaveGame = {},
+                            onLoadGame = {}
+                        )
+                    }
                 }
             }
         }
@@ -1490,12 +1584,189 @@ private fun StarbornTitleLogo(modifier: Modifier = Modifier) {
     )
 }
 
+private fun formatRelativeSaveAge(savedAtMillis: Long?): String {
+    if (savedAtMillis == null || savedAtMillis <= 0L) return ""
+    val diffMs = (System.currentTimeMillis() - savedAtMillis).coerceAtLeast(0L)
+    val mins = diffMs / 60_000L
+    val hours = diffMs / 3_600_000L
+    val days = diffMs / 86_400_000L
+    return when {
+        mins < 1L -> "Just now"
+        mins < 60L -> "${mins}m ago"
+        hours < 24L -> "${hours}h ago"
+        days == 1L -> "Yesterday"
+        days < 7L -> "${days}d ago"
+        else -> java.text.SimpleDateFormat("MMM d", java.util.Locale.getDefault()).format(java.util.Date(savedAtMillis))
+    }
+}
+
+@Composable
+private fun TitleContinueResumeCard(
+    summary: com.example.starborn.feature.mainmenu.SaveSlotSummary,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val cardScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.98f else 1.0f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "continue_card_scale"
+    )
+    val slotLabel = when {
+        summary.isAutosave -> "AUTOSAVE"
+        summary.isQuickSave -> "QUICKSAVE"
+        else -> "SLOT ${summary.slot}"
+    }
+    val slotTint = when {
+        summary.isAutosave -> TitleCyan
+        summary.isQuickSave -> TitleGold
+        else -> Color(0xFFC4B5FD)
+    }
+    val ageLabel = remember(summary.savedAtMillis) { formatRelativeSaveAge(summary.savedAtMillis) }
+    val shape = RoundedCornerShape(17.dp)
+
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactionSource,
+        shape = shape,
+        color = Color(0xEB0C1524),
+        border = BorderStroke(1.25.dp, TitleGold.copy(alpha = 0.74f)),
+        shadowElevation = 10.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .maestroTag("title-continue")
+            .graphicsLayer {
+                scaleX = cardScale
+                scaleY = cardScale
+            }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            TitleGold.copy(alpha = 0.16f),
+                            Color.Transparent,
+                            TitleCyan.copy(alpha = 0.10f)
+                        )
+                    )
+                )
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Continue",
+                        color = TitleCream,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.15.sp
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = slotTint.copy(alpha = 0.15f),
+                        border = BorderStroke(1.dp, slotTint.copy(alpha = 0.48f))
+                    ) {
+                        Text(
+                            text = slotLabel,
+                            color = slotTint,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.6.sp,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (ageLabel.isNotBlank()) {
+                        Text(
+                            text = ageLabel,
+                            color = TitleGold,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Text(
+                        text = "›",
+                        color = TitleGold,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+            }
+
+            HorizontalDivider(color = TitleCream.copy(alpha = 0.10f))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = summary.title,
+                        color = TitleText,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (summary.subtitle.isNotBlank()) {
+                        Text(
+                            text = summary.subtitle,
+                            color = TitleMutedText,
+                            fontSize = 11.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                if (summary.partyPortraits.isNotEmpty()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy((-6).dp),
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        summary.partyPortraits.take(4).forEach { portrait ->
+                            Image(
+                                painter = rememberAssetPainter(portrait, painterResource(R.drawable.inventory_icon)),
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                alignment = Alignment.BottomCenter,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun StarbornTitleButton(
     text: String,
     onClick: () -> Unit,
     enabled: Boolean,
     primary: Boolean = false,
+    compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -1508,75 +1779,91 @@ private fun StarbornTitleButton(
 
     val buttonModifier = modifier
         .maestroTag(when (text) {
-            "New Game" -> "title-new-game"
+            "New Game", "New Game+" -> "title-new-game"
             "Playtest Scenarios" -> "title-scenarios"
             "Load Game" -> "title-load-game"
             else -> "title-${text.lowercase().replace(' ', '-')}"
         })
         .fillMaxWidth()
-        .height(if (primary) 60.dp else 56.dp)
+        .height(
+            when {
+                primary -> 56.dp
+                compact -> 48.dp
+                else -> 54.dp
+            }
+        )
         .graphicsLayer {
             scaleX = buttonScale
             scaleY = buttonScale
         }
 
     if (primary) {
-        Button(
+        Surface(
             onClick = onClick,
             enabled = enabled,
             interactionSource = interactionSource,
-            shape = RoundedCornerShape(16.dp),
-            elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = 10.dp,
-                pressedElevation = 14.dp,
-                disabledElevation = 10.dp
-            ),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = TitleGold,
-                contentColor = Color(0xFF1B1608),
-                disabledContainerColor = TitleGold,
-                disabledContentColor = Color(0xFF1B1608)
-            ),
+            shape = RoundedCornerShape(15.dp),
+            color = TitleGold,
+            border = BorderStroke(1.dp, TitleCream.copy(alpha = 0.55f)),
+            shadowElevation = 10.dp,
             modifier = buttonModifier
         ) {
-            Text(
-                text = text,
-                fontWeight = FontWeight.Black,
-                fontSize = 19.sp,
-                letterSpacing = 0.sp
-            )
-        }
-    } else {
-        OutlinedButton(
-            onClick = onClick,
-            enabled = enabled,
-            interactionSource = interactionSource,
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.5.dp, TitleCyan.copy(alpha = 0.82f)),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = TitlePanel.copy(alpha = 0.70f),
-                contentColor = TitleText,
-                disabledContainerColor = TitlePanel.copy(alpha = 0.70f),
-                disabledContentColor = TitleText
-            ),
-            modifier = buttonModifier
-                .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(
-                            TitleCyan.copy(alpha = 0.13f),
-                            TitleAmber.copy(alpha = 0.08f),
-                            Color.Transparent
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFFF7D488), TitleGoldDeep)
                         )
                     ),
-                    shape = RoundedCornerShape(16.dp)
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = text,
+                    color = Color(0xFF191206),
+                    fontWeight = FontWeight.Black,
+                    fontSize = 18.sp,
+                    letterSpacing = 0.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+            }
+        }
+    } else {
+        Surface(
+            onClick = onClick,
+            enabled = enabled,
+            interactionSource = interactionSource,
+            shape = RoundedCornerShape(14.dp),
+            color = TitleGlass,
+            border = BorderStroke(1.dp, TitleMoonBorder),
+            modifier = buttonModifier
         ) {
-            Text(
-                text = text,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                letterSpacing = 0.sp
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                TitleCyan.copy(alpha = 0.08f),
+                                Color.Transparent,
+                                TitleGold.copy(alpha = 0.06f)
+                            )
+                        )
+                    )
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = text,
+                    color = TitleText,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = if (compact) 14.5.sp else 16.sp,
+                    letterSpacing = 0.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
