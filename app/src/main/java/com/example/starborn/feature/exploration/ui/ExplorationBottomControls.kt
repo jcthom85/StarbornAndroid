@@ -1,12 +1,24 @@
 package com.example.starborn.feature.exploration.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.starborn.feature.exploration.viewmodel.QuestSummaryUi
 
 /** Transparent space shared by the Menu, south exit, scene entities and notices. */
@@ -27,7 +39,10 @@ internal fun ExplorationBottomControls(
     activeQuestCount: Int = 0,
     accentColor: Color = Color(0xFF7FE6FF),
     onOpenQuestPeek: (() -> Unit)? = null,
-    questNotice: (@Composable () -> Unit)? = null
+    questNotice: (@Composable () -> Unit)? = null,
+    exitLabel: String? = null,
+    exitContentDescription: String? = null,
+    onExit: (() -> Unit)? = null
 ) {
     Box(
         modifier
@@ -39,7 +54,7 @@ internal fun ExplorationBottomControls(
         contentAlignment = Alignment.BottomCenter
     ) {
         Row(
-            modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth(),
+            modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -55,6 +70,61 @@ internal fun ExplorationBottomControls(
                         onClick = onOpenQuestPeek,
                         modifier = Modifier.testTag("exploration-quest-peek-button")
                     )
+                }
+            }
+            if (!exitLabel.isNullOrBlank() && onExit != null) {
+                Surface(
+                    onClick = onExit,
+                    enabled = enabled,
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color(0xEA080F18),
+                    border = BorderStroke(
+                        1.1.dp,
+                        accentColor.copy(alpha = if (enabled) 0.72f else 0.28f)
+                    ),
+                    shadowElevation = 6.dp,
+                    modifier = Modifier
+                        .heightIn(min = 42.dp)
+                        .testTag("exploration-exit-button")
+                        .semantics {
+                            if (!exitContentDescription.isNullOrBlank()) {
+                                contentDescription = exitContentDescription
+                            }
+                        }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        accentColor.copy(alpha = 0.18f),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                            .padding(horizontal = 13.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(
+                            text = "↩",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Black
+                            ),
+                            color = accentColor,
+                            modifier = Modifier.clearAndSetSemantics { }
+                        )
+                        Text(
+                            text = exitLabel,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.25.sp
+                            ),
+                            color = Color(0xFFFFF8EC)
+                        )
+                    }
                 }
             }
             MenuToggleButton(

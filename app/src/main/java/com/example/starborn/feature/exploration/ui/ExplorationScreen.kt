@@ -1340,7 +1340,51 @@ fun ExplorationScreen(
         val hasRoomEntities = visibleNpcs.isNotEmpty() ||
             visibleGroundItems.isNotEmpty() ||
             serviceQuickActions.isNotEmpty() ||
-            uiState.canReturnToHub || (!isRoomDark && travelActions.isNotEmpty())
+            (!isRoomDark && travelActions.isNotEmpty())
+        val isDisembarkingHub = uiState.currentHub?.id == "hub_astra"
+        val gatewayEnabled = !blockingOverlayActive && !importantQuestPopupVisible && !roomTransitionInProgress
+        val seenRoomDescriptions = remember { mutableMapOf<String, String>() }
+        val activeRoomId = uiState.currentRoom?.id
+        val previousSeenDescription = remember(activeRoomId) { activeRoomId?.let { seenRoomDescriptions[it] } }
+        var roomProseCollapsed by remember(activeRoomId) {
+            mutableStateOf(
+                com.example.starborn.ui.exploration.shouldAutoCollapseRoomProse(
+                    roomId = activeRoomId,
+                    description = descriptionForPanel,
+                    isDark = isRoomDark,
+                    previousSeenDescriptionForRoom = previousSeenDescription
+                )
+            )
+        }
+        LaunchedEffect(activeRoomId, descriptionForPanel, isRoomDark) {
+            val id = activeRoomId ?: return@LaunchedEffect
+            val desc = descriptionForPanel?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+            if (isRoomDark) {
+                roomProseCollapsed = false
+                return@LaunchedEffect
+            }
+            val lastRecorded = seenRoomDescriptions[id]
+            if (lastRecorded != null && lastRecorded != desc) {
+                roomProseCollapsed = false
+            }
+            seenRoomDescriptions[id] = desc
+        }
+
+        if (roomSetpiece == null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(240.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color(0xFF05090E).copy(alpha = if (isRoomDark) 0.92f else 0.86f),
+                            0.60f to Color(0xFF05090E).copy(alpha = if (isRoomDark) 0.68f else 0.40f),
+                            1f to Color.Transparent
+                        )
+                    )
+            )
+        }
 
         if (roomSetpiece == null) BoxWithConstraints(
             modifier = Modifier
@@ -1348,7 +1392,7 @@ fun ExplorationScreen(
                 .statusBarsPadding()
             .navigationBarsPadding()
             .padding(bottom = ExplorationControlSpacing.sceneBottomClearance - bossBottomAllowance)
-            .padding(horizontal = 24.dp, vertical = 24.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
             .clipToBounds()
         ) {
             var topHudHeightPx by remember(uiState.currentRoom?.id) { mutableIntStateOf(0) }
@@ -1369,7 +1413,7 @@ fun ExplorationScreen(
                     .fillMaxWidth()
                     .height(96.dp)
             )
-            val minimapSize = 78.dp
+            val minimapSize = 64.dp
             val titleColor = themeColor(activeTheme?.accent, Color(0xFFBEE9FF))
             val warmTitleColor = Color(0xFFFF9F2E)
             if (uiState.currentRoom != null && !uiState.isLoading) {
@@ -1379,14 +1423,14 @@ fun ExplorationScreen(
                     // Keep the bridge windshield above the room controls.
                     .zIndex(2f)
                     .align(if (uiState.currentRoom?.id == "astra_bridge") Alignment.BottomCenter else Alignment.TopCenter)
-                    .fillMaxWidth(0.9f)
+                    .fillMaxWidth()
                     .onSizeChanged { size ->
                         if (uiState.currentRoom?.id != "astra_bridge") {
                             topHudHeightPx = size.height
                         }
                     }
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
                 val currentCell = uiState.minimap?.cells?.firstOrNull { it.isCurrent }
                 val sectorLabel = remember(uiState.currentHub?.title, uiState.currentWorld?.title) {
@@ -1399,6 +1443,8 @@ fun ExplorationScreen(
                     worldId = uiState.currentWorld?.id.orEmpty(),
                     sectorLabel = sectorLabel,
                     isGateway = currentCell?.hubExit != null || currentCell?.nodeExits?.isNotEmpty() == true,
+                    canReturnToHub = uiState.canReturnToHub,
+                    gatewayEnabled = gatewayEnabled,
                     hasHostiles = uiState.enemies.isNotEmpty() && !isRoomDark,
                     roomTitle = uiState.currentRoom?.title ?: "",
                     isDark = isRoomDark,
@@ -1408,6 +1454,7 @@ fun ExplorationScreen(
                     warmTitleColor = warmTitleColor,
                     minimap = uiState.minimap,
                     minimapSize = minimapSize,
+                    onReturnToHub = { viewModel.requestReturnToHub() },
                     onTitleClick = {
                         if (isWeatherLab) {
                             environmentalPreview=true
@@ -1423,7 +1470,7 @@ fun ExplorationScreen(
 
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     RoomDescriptionPanel(
                         currentRoom = currentRoom,
@@ -1437,9 +1484,11 @@ fun ExplorationScreen(
                         borderColor = panelBorderColor,
                         accentColor = actionAccentColor,
                         textColor = roomTextColor,
+                        collapsed = roomProseCollapsed,
+                        onToggleCollapsed = { roomProseCollapsed = !roomProseCollapsed },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 104.dp, max = 280.dp)
+                            .heightIn(max = 260.dp)
                     )
                     if (hasRoomEntities) {
                         RoomEntitySection(
@@ -1450,10 +1499,10 @@ fun ExplorationScreen(
                             groundItems = visibleGroundItems,
                             serviceActions = serviceQuickActions,
                             travelActions = if (isRoomDark) emptyList() else travelActions,
-                            canReturnToHub = uiState.canReturnToHub,
-                            gatewayEnabled = !blockingOverlayActive && !importantQuestPopupVisible && !roomTransitionInProgress,
-                            sectorTitle = if (uiState.currentHub?.id == "hub_astra") "Cargo ramp" else uiState.currentHub?.title,
-                            isDisembarking = uiState.currentHub?.id == "hub_astra",
+                            canReturnToHub = false,
+                            gatewayEnabled = gatewayEnabled,
+                            sectorTitle = if (isDisembarkingHub) "Cargo ramp" else uiState.currentHub?.title,
+                            isDisembarking = isDisembarkingHub,
                             onReturnToHub = { viewModel.requestReturnToHub() },
                             itemDisplayName = { itemId -> viewModel.itemDisplayName(itemId) },
                             itemDetailLabel = { itemId -> viewModel.roomItemDetailLabel(itemId) },
@@ -2230,6 +2279,15 @@ fun ExplorationScreen(
                 uiState.questLogActive.firstOrNull { it.id == uiState.trackedQuestId }
                     ?: uiState.questLogActive.firstOrNull()
             } else null
+            val bottomExitLabel = if (uiState.canReturnToHub) {
+                com.example.starborn.ui.exploration.roomExitPillLabel(isDisembarkingHub)
+            } else null
+            val bottomExitDescription = if (uiState.canReturnToHub) {
+                com.example.starborn.ui.exploration.roomExitAccessibilityLabel(
+                    sectorTitle = uiState.currentHub?.title,
+                    isDisembarking = isDisembarkingHub
+                )
+            } else null
             ExplorationBottomControls(
                 isTutorialBeacon = uiState.isTinkeringTutorialActive || uiState.isGearTutorialActive,
                 onOpenMenu = { openFieldMenuImmediately(null) },
@@ -2238,6 +2296,9 @@ fun ExplorationScreen(
                 activeQuestCount = uiState.questLogActive.size,
                 accentColor = themeColor(activeTheme?.accent, Color(0xFF7FE6FF)),
                 onOpenQuestPeek = { showQuestPeek = true },
+                exitLabel = bottomExitLabel,
+                exitContentDescription = bottomExitDescription,
+                onExit = if (uiState.canReturnToHub) { { viewModel.requestReturnToHub() } } else null,
                 questNotice = if (showDockNotice) {
                     {
                         FieldQuestNotice(
@@ -2598,6 +2659,8 @@ private fun RoomHeaderPanel(
     worldId: String,
     sectorLabel: String,
     isGateway: Boolean,
+    canReturnToHub: Boolean = false,
+    gatewayEnabled: Boolean = true,
     hasHostiles: Boolean,
     roomTitle: String,
     isDark: Boolean,
@@ -2607,6 +2670,7 @@ private fun RoomHeaderPanel(
     warmTitleColor: Color,
     minimap: MinimapUiState?,
     minimapSize: Dp,
+    onReturnToHub: () -> Unit = {},
     onTitleClick: () -> Unit,
     onMapClick: () -> Unit
 ) {
@@ -2619,190 +2683,165 @@ private fun RoomHeaderPanel(
             arrivalProgress.snapTo(1f)
         } else {
             arrivalProgress.snapTo(0f)
-            arrivalProgress.animateTo(1f, animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing))
+            arrivalProgress.animateTo(1f, animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing))
         }
     }
-    val hostilePulseTransition = rememberInfiniteTransition(label = "roomHeaderHostilePulse")
-    val hostilePulse by hostilePulseTransition.animateFloat(
-        initialValue = 0.55f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "hostilePulseAlpha"
-    )
-
-    val shape = RoundedCornerShape(12.dp)
-    val panelColor = Color(0xFF061018).copy(alpha = if (isDark) 0.72f else 0.58f)
-    val borderColor = if (isDark) {
-        Color.White.copy(alpha = 0.20f)
-    } else if (hasHostiles) {
-        Color(0xFFFF746D).copy(alpha = 0.45f)
+    val hostilePulse = if (hasHostiles && !reduceMotion) {
+        val hostilePulseTransition = rememberInfiniteTransition(label = "roomHeaderHostilePulse")
+        val p by hostilePulseTransition.animateFloat(
+            initialValue = 0.55f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "hostilePulseAlpha"
+        )
+        p
     } else {
-        palette.accentTint.copy(alpha = 0.36f)
+        1f
     }
-    val rulePrimary = if (isDark) Color.White.copy(alpha = 0.45f) else palette.titleTint
-    val ruleSecondary = if (isDark) Color.White.copy(alpha = 0.16f) else palette.accentTint
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = shape,
-        color = panelColor,
-        border = BorderStroke(1.dp, borderColor)
+    val tickColor = when {
+        isDark -> Color(0xFF94A3B8).copy(alpha = 0.45f)
+        hasHostiles -> Color(0xFFFF6B6B)
+        else -> palette.titleTint
+    }
+    val breadcrumbClickable = canReturnToHub && gatewayEnabled && !isDark
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            // Subtle world-tinted atmospheric gradient wash + corner tactical bracket ticks
-            Canvas(modifier = Modifier.matchParentSize()) {
-                val tick = 9.dp.toPx()
-                val inset = 4.dp.toPx()
-                val stroke = 1.4.dp.toPx()
-                val bracketColor = (if (isDark) Color.White.copy(alpha = 0.25f) else palette.accentTint.copy(alpha = 0.55f))
-                // Top-left bracket
-                drawLine(bracketColor, Offset(inset, inset), Offset(inset + tick, inset), stroke, StrokeCap.Round)
-                drawLine(bracketColor, Offset(inset, inset), Offset(inset, inset + tick), stroke, StrokeCap.Round)
-                // Bottom-left bracket
-                drawLine(bracketColor, Offset(inset, size.height - inset), Offset(inset + tick, size.height - inset), stroke, StrokeCap.Round)
-                drawLine(bracketColor, Offset(inset, size.height - inset), Offset(inset, size.height - inset - tick), stroke, StrokeCap.Round)
-            }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(
-                                palette.titleTint.copy(alpha = if (isDark) 0.04f else 0.09f),
-                                palette.accentTint.copy(alpha = if (isDark) 0.02f else 0.05f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-                    .padding(start = 15.dp, top = 10.dp, end = 10.dp, bottom = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Column(
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier
-                        .weight(1f)
-                        .clickable { onTitleClick() },
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                        .weight(1f, fill = false)
+                        .then(
+                            if (breadcrumbClickable) {
+                                Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable(onClick = onReturnToHub)
+                                    .semantics { contentDescription = "Exit to $sectorLabel" }
+                                    .padding(vertical = 2.dp, horizontal = 2.dp)
+                            } else Modifier
+                        )
                 ) {
-                    // Diegetic sector eyebrow + subtle status pip (rewarding gateways/threats without shrinking title)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(5.dp)
-                                .graphicsLayer { rotationZ = 45f }
-                                .background(
-                                    if (isDark) Color.White.copy(alpha = 0.45f) else palette.accentTint
-                                )
-                        )
+                    if (breadcrumbClickable) {
                         Text(
-                            text = sectorLabel.uppercase(Locale.ROOT),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 1.6.sp
+                            text = "‹",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Black,
+                                shadow = Shadow(Color(0xF0000000), Offset(0f, 2f), 8f)
                             ),
-                            color = (if (isDark) Color.White.copy(alpha = 0.52f) else palette.accentTint.copy(alpha = 0.85f)),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
+                            color = palette.accentTint
                         )
-                        when {
-                            hasHostiles -> {
-                                Surface(
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = Color(0xFFFF746D).copy(alpha = 0.16f),
-                                    border = BorderStroke(1.dp, Color(0xFFFF746D).copy(alpha = 0.55f * (if (reduceMotion) 1f else hostilePulse)))
-                                ) {
-                                    Text(
-                                        text = "HOSTILE",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 0.9.sp
-                                        ),
-                                        color = Color(0xFFFF8E88),
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)
-                                    )
-                                }
-                            }
-                            isGateway -> {
-                                Surface(
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = palette.accentTint.copy(alpha = 0.14f),
-                                    border = BorderStroke(1.dp, palette.accentTint.copy(alpha = 0.48f))
-                                ) {
-                                    Text(
-                                        text = "EXIT",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 0.9.sp
-                                        ),
-                                        color = palette.accentTint,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)
-                                    )
-                                }
-                            }
-                        }
                     }
-
-                    // Full-presence atmospheric room title on EVERY room with smooth sweep-in
-                    val p = arrivalProgress.value
                     Text(
-                        text = if (obscureTitle) "???" else roomTitle,
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontSize = 24.sp,
-                            lineHeight = 28.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            shadow = Shadow(
-                                color = Color.Black.copy(alpha = 0.72f),
-                                offset = Offset(0f, 1.5f),
-                                blurRadius = 2.5f
-                            )
+                        text = sectorLabel.uppercase(Locale.ROOT),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.45.sp,
+                            shadow = Shadow(Color(0xF0000000), Offset(0f, 2f), 8f)
                         ),
-                        color = if (isDark) Color.White.copy(alpha = 0.92f) else palette.titleTint,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.graphicsLayer {
-                            alpha = 0.45f + 0.55f * p
-                            translationX = (1f - p) * (-14f)
-                        }
-                    )
-
-                    // Sweeping world-tinted signature hairline rule
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(2.dp)
-                            .graphicsLayer {
-                                scaleX = p.coerceAtLeast(0.01f)
-                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
-                            }
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(
-                                        rulePrimary.copy(alpha = if (isDark) 0.42f else 0.85f),
-                                        ruleSecondary.copy(alpha = if (isDark) 0.18f else 0.42f),
-                                        Color.Transparent
-                                    )
-                                )
-                            )
+                        color = if (isDark) Color(0xFF94A3B8) else palette.accentTint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                MinimapWidget(
-                    minimap = minimap,
-                    onLegend = onMapClick,
-                    obscured = isDark,
-                    modifier = Modifier.requiredSize(minimapSize)
-                )
+                if (hasHostiles) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.5.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFFF6B6B).copy(alpha = hostilePulse))
+                    )
+                    Text(
+                        text = "HOSTILE",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.85.sp,
+                            shadow = Shadow(Color(0xF0000000), Offset(0f, 1.5f), 6f)
+                        ),
+                        color = Color(0xFFFF9B96)
+                    )
+                } else if (isDark) {
+                    Text(
+                        text = "· DARK",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.9.sp
+                        ),
+                        color = Color(0xFF94A3B8).copy(alpha = 0.85f)
+                    )
+                }
             }
+
+            val p = arrivalProgress.value
+            Text(
+                text = if (obscureTitle) "???" else roomTitle,
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontSize = 23.sp,
+                    lineHeight = 27.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.15.sp,
+                    shadow = Shadow(
+                        color = Color(0xF0000000),
+                        offset = Offset(0f, 2f),
+                        blurRadius = 11f
+                    )
+                ),
+                color = Color.White.copy(alpha = if (isDark) 0.92f else 1f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .clickable(onClick = onTitleClick)
+                    .graphicsLayer {
+                        alpha = 0.45f + 0.55f * p
+                        translationX = (1f - p) * (-12f)
+                    }
+            )
+
+            Box(
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .width(34.dp)
+                    .height(2.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .graphicsLayer {
+                        scaleX = p.coerceAtLeast(0.01f)
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                    }
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(tickColor, Color.Transparent)
+                        )
+                    )
+            )
         }
+        MinimapWidget(
+            minimap = minimap,
+            onLegend = onMapClick,
+            obscured = isDark,
+            accentColor = palette.accentTint,
+            modifier = Modifier.requiredSize(minimapSize)
+        )
     }
 }
 
@@ -6248,108 +6287,103 @@ internal fun RoomEntitySection(
                 .thenBy { itemDisplayName(it.key).lowercase(Locale.getDefault()) }
         )
     }
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = Color(0xFF050A10).copy(alpha = if (isDark) 0.52f else 0.34f),
-        border = BorderStroke(1.dp, borderColor.copy(alpha = if (isDark) 0.22f else 0.12f))
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 1.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            travelActions.forEach { (action, label) ->
-                OverworldGatewayCard(
-                    sectorTitle = null, isDark = isDark, enabled = gatewayEnabled,
-                    onClick = { onTravel(action) }, routeLabel = label,
-                    routeAccent = accentColor
-                )
-            }
-            if (canReturnToHub) {
-                OverworldGatewayCard(
-                    sectorTitle = sectorTitle,
-                    isDisembarking = isDisembarking,
-                    isDark = isDark,
-                    onClick = onReturnToHub,
-                    enabled = gatewayEnabled
-                )
-            }
-            if (npcs.isNotEmpty()) {
-                PresenceRailRow {
-                    npcs.forEach { npc ->
-                        NpcPresenceChip(
-                            npc = npc,
-                            label = npcPresenceNames[npc.normalizedNpcKey()] ?: npcDisplayLabel(npc),
-                            portraitPath = npcPortraitPaths[npc.normalizedNpcKey()],
-                            offersTrade = npc.normalizedNpcKey() in npcTradeKeys,
-                            accentColor = accentColor,
-                            borderColor = borderColor,
-                            isDark = isDark,
-                            softenEdges = hasLargeEnemy,
-                            onClick = { onNpcClick(npc) }
-                        )
-                    }
+        travelActions.forEach { (action, label) ->
+            OverworldGatewayCard(
+                sectorTitle = null, isDark = isDark, enabled = gatewayEnabled,
+                onClick = { onTravel(action) }, routeLabel = label,
+                routeAccent = accentColor
+            )
+        }
+        if (canReturnToHub) {
+            OverworldGatewayCard(
+                sectorTitle = sectorTitle,
+                isDisembarking = isDisembarking,
+                isDark = isDark,
+                onClick = onReturnToHub,
+                enabled = gatewayEnabled
+            )
+        }
+        if (npcs.isNotEmpty()) {
+            PresenceRailRow {
+                npcs.forEach { npc ->
+                    NpcPresenceChip(
+                        npc = npc,
+                        label = npcPresenceNames[npc.normalizedNpcKey()] ?: npcDisplayLabel(npc),
+                        portraitPath = npcPortraitPaths[npc.normalizedNpcKey()],
+                        offersTrade = npc.normalizedNpcKey() in npcTradeKeys,
+                        accentColor = accentColor,
+                        borderColor = borderColor,
+                        isDark = isDark,
+                        softenEdges = hasLargeEnemy,
+                        onClick = { onNpcClick(npc) }
+                    )
                 }
             }
-            if (serviceActions.isNotEmpty()) {
-                PresenceRailRow {
-                    serviceActions.forEach { action ->
-                        ServicePresenceChip(
-                            action = action,
-                            accentColor = accentColor,
-                            borderColor = borderColor,
-                            isDark = isDark,
-                            onClick = { onAction(action.roomAction) }
-                        )
-                    }
+        }
+        if (serviceActions.isNotEmpty()) {
+            PresenceRailRow {
+                serviceActions.forEach { action ->
+                    ServicePresenceChip(
+                        action = action,
+                        accentColor = accentColor,
+                        borderColor = borderColor,
+                        isDark = isDark,
+                        onClick = { onAction(action.roomAction) }
+                    )
                 }
             }
-            if (itemEntries.isNotEmpty()) {
-                PresenceRailRow {
-                    itemEntries.forEach { (itemId, quantity) ->
-                        FindPresenceChip(
-                            itemId = itemId,
-                            quantity = quantity,
-                            name = itemDisplayName(itemId),
-                            detail = itemDetailLabel(itemId),
-                            isEquipment = itemIsEquipment(itemId),
-                            accentColor = accentColor,
-                            borderColor = borderColor,
-                            isDark = isDark,
-                            onCollectItem = onCollectItem
-                        )
-                    }
-                    if (itemEntries.size > 1) {
-                        Surface(
-                            onClick = onCollectAll,
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFF071018).copy(alpha = if (isDark) 0.86f else 0.72f),
-                            border = BorderStroke(1.dp, accentColor.copy(alpha = if (isDark) 0.62f else 0.50f)),
-                            modifier = Modifier
-                                .widthIn(min = 94.dp, max = 118.dp)
-                                .height(46.dp)
-                                .semantics { contentDescription = "Pick up all nearby items" }
-                        ) {
-                            Box(
-                                modifier = Modifier.background(
-                                    Brush.horizontalGradient(
-                                        colors = listOf(
-                                            accentColor.copy(alpha = if (isDark) 0.20f else 0.15f),
-                                            Color.Transparent
-                                        )
+        }
+        if (itemEntries.isNotEmpty()) {
+            PresenceRailRow {
+                itemEntries.forEach { (itemId, quantity) ->
+                    FindPresenceChip(
+                        itemId = itemId,
+                        quantity = quantity,
+                        name = itemDisplayName(itemId),
+                        detail = itemDetailLabel(itemId),
+                        isEquipment = itemIsEquipment(itemId),
+                        accentColor = accentColor,
+                        borderColor = borderColor,
+                        isDark = isDark,
+                        onCollectItem = onCollectItem
+                    )
+                }
+                if (itemEntries.size > 1) {
+                    Surface(
+                        onClick = onCollectAll,
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF071018).copy(alpha = if (isDark) 0.86f else 0.78f),
+                        border = BorderStroke(1.dp, accentColor.copy(alpha = if (isDark) 0.62f else 0.56f)),
+                        shadowElevation = 4.dp,
+                        modifier = Modifier
+                            .widthIn(min = 94.dp, max = 118.dp)
+                            .height(46.dp)
+                            .semantics { contentDescription = "Pick up all nearby items" }
+                    ) {
+                        Box(
+                            modifier = Modifier.background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(
+                                        accentColor.copy(alpha = if (isDark) 0.20f else 0.15f),
+                                        Color.Transparent
                                     )
-                                ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "Take all",
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
                                 )
-                            }
+                            ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Take all",
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }

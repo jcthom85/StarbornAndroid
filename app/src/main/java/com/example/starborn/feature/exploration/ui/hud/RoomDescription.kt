@@ -56,7 +56,11 @@ import com.example.starborn.domain.model.RoomAction
 import kotlin.math.roundToInt
 import com.example.starborn.feature.exploration.presentation.*
 import com.example.starborn.ui.exploration.actionHighlightAlpha
+import com.example.starborn.ui.exploration.countPendingRoomInspections
 import com.example.starborn.ui.exploration.needsAttention
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 
 private const val ACTION_TAG = "action"
 
@@ -236,7 +240,12 @@ private fun SinglePlanDescription(
     val actionLookup = remember(plan) {
         plan.segments.associateBy { it.id }
     }
-    val bodyStyle = MaterialTheme.typography.bodyLarge.copy(color = defaultColor, textAlign = TextAlign.Start)
+    val bodyStyle = MaterialTheme.typography.bodyLarge.copy(
+        fontSize = 15.sp,
+        lineHeight = 22.5.sp,
+        color = defaultColor,
+        textAlign = TextAlign.Start
+    )
     var textLayout by remember(plan) { mutableStateOf<TextLayoutResult?>(null) }
 
     fun activateSegment(segment: InlineActionSegment) {
@@ -320,9 +329,12 @@ fun RoomDescriptionPanel(
     borderColor: Color,
     accentColor: Color,
     modifier: Modifier = Modifier,
-    animateHighlights: Boolean = true
+    animateHighlights: Boolean = true,
+    collapsed: Boolean = false,
+    onToggleCollapsed: (() -> Unit)? = null
 ) {
-    if (currentRoom == null && description.isNullOrBlank()) return
+    val effectiveText = plan?.description?.takeIf { it.isNotBlank() } ?: description.orEmpty()
+    if (currentRoom == null && effectiveText.isBlank()) return
     val scrollState = rememberScrollState()
     val scrollScope = rememberCoroutineScope()
     LaunchedEffect(currentRoom?.id) {
@@ -342,84 +354,218 @@ fun RoomDescriptionPanel(
         lastRoomId = currentRoom?.id
     }
 
+    val effectiveCollapsed = collapsed && !isDark && onToggleCollapsed != null
+    val pendingInspections = remember(plan) { countPendingRoomInspections(plan) }
+
     val activeBorder = lerp(
-        borderColor.copy(alpha = if (isDark) 0.72f else 0.42f),
-        accentColor.copy(alpha = 0.95f),
+        if (isDark) Color(0x4794A3B8) else accentColor.copy(alpha = 0.34f),
+        accentColor.copy(alpha = 0.92f),
         stateShiftAnim.value
     )
+    val cardBg = Color(0xFF070D15).copy(alpha = if (isDark) 0.84f else 0.72f)
+
+    if (effectiveCollapsed) {
+        val previewLine = remember(effectiveText) {
+            effectiveText.replace('\n', ' ').replace(Regex("\\s+"), " ").trim()
+        }
+        Surface(
+            onClick = onToggleCollapsed,
+            modifier = modifier.maestroTag("room-description-collapsed"),
+            color = Color(0xFF070D15).copy(alpha = 0.72f),
+            shape = RoundedCornerShape(13.dp),
+            border = BorderStroke(1.dp, activeBorder),
+            shadowElevation = 6.dp
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 13.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(2.5.dp)
+                        .height(16.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(accentColor.copy(alpha = 0.90f))
+                )
+                Text(
+                    text = previewLine,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
+                    ),
+                    color = Color(0xFFDCE8F2),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (pendingInspections > 0) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = accentColor.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.48f))
+                    ) {
+                        Text(
+                            text = "$pendingInspections inspect",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            ),
+                            color = accentColor,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = "▾",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    ),
+                    color = accentColor.copy(alpha = 0.85f),
+                    modifier = Modifier.clearAndSetSemantics { }
+                )
+            }
+        }
+        return
+    }
+
+    val isScrollable = scrollState.maxValue != Int.MAX_VALUE && scrollState.maxValue > 0
+    val barStartColor = if (isDark) Color(0xFF94A3B8).copy(alpha = 0.60f) else accentColor.copy(alpha = 0.92f)
 
     Surface(
         modifier = modifier,
-        color = Color(0xFF061018).copy(alpha = if (isDark) 0.76f else 0.50f),
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, activeBorder)
+        color = cardBg,
+        shape = RoundedCornerShape(15.dp),
+        border = BorderStroke(1.dp, activeBorder),
+        shadowElevation = 8.dp
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
                             lerp(
-                                accentColor.copy(alpha = if (isDark) 0.05f else 0.07f),
+                                accentColor.copy(alpha = if (isDark) 0.03f else 0.06f),
                                 accentColor.copy(alpha = 0.18f),
                                 stateShiftAnim.value
                             ),
                             Color.Transparent,
-                            Color.Black.copy(alpha = if (isDark) 0.10f else 0.04f)
+                            Color.Black.copy(alpha = 0.08f)
                         )
                     )
                 )
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(
-                                lerp(Color(0xFFFF9F2E).copy(alpha = 0.50f), accentColor, stateShiftAnim.value),
-                                accentColor.copy(alpha = 0.26f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = false)
+                    .padding(start = 13.dp, top = 13.dp, end = 15.dp, bottom = 13.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(Modifier.fillMaxWidth().padding(bottom = 28.dp).verticalScroll(scrollState).maestroTag("room-description-scroll")) {
-                RoomDescription(
-                    plan = plan,
-                    animateHighlights = animateHighlights,
-                    description = description,
-                    isDark = isDark,
-                    textColor = textColor,
-                    onAction = onAction,
-                    onNpcClick = onNpcClick,
-                    onEnemyClick = onEnemyClick,
-                    accentColor = accentColor,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                        .weight(1f, fill = false),
+                    horizontalArrangement = Arrangement.spacedBy(11.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(2.5.dp)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        lerp(barStartColor, accentColor, stateShiftAnim.value),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    end = if (!isDark && onToggleCollapsed != null) 18.dp else 0.dp,
+                                    bottom = if (isScrollable) 28.dp else 0.dp
+                                )
+                                .verticalScroll(scrollState)
+                                .maestroTag("room-description-scroll")
+                        ) {
+                            RoomDescription(
+                                plan = plan,
+                                animateHighlights = animateHighlights,
+                                description = description,
+                                isDark = isDark,
+                                textColor = textColor,
+                                onAction = onAction,
+                                onNpcClick = onNpcClick,
+                                onEnemyClick = onEnemyClick,
+                                accentColor = accentColor,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        ScrollContinuationCue(
+                            visible = isScrollable && scrollState.viewportSize > 0 && scrollState.canScrollForward,
+                            accentColor = accentColor,
+                            description = "Scroll for more room description",
+                            tag = "room-description-more",
+                            onClick = {
+                                scrollScope.launch {
+                                    scrollState.animateScrollTo(
+                                        (scrollState.value + scrollState.viewportSize * .7f).toInt().coerceAtMost(scrollState.maxValue)
+                                    )
+                                }
+                            },
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        )
+                    }
                 }
-                ScrollContinuationCue(scrollState.maxValue != Int.MAX_VALUE && scrollState.viewportSize > 0 && scrollState.canScrollForward, accentColor,
-                    "Scroll for more room description", "room-description-more",
-                    onClick = { scrollScope.launch {
-                        scrollState.animateScrollTo((scrollState.value + scrollState.viewportSize * .7f).toInt().coerceAtMost(scrollState.maxValue))
-                    } }, modifier = Modifier.align(Alignment.BottomCenter))
+                travelActions.forEach { action ->
+                    Surface(
+                        onClick = { onAction(action) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        color = accentColor.copy(alpha = .12f),
+                        border = BorderStroke(1.dp, accentColor.copy(alpha = .4f))
+                    ) {
+                        Text(
+                            action.name,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            color = accentColor,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
             }
-            travelActions.forEach { action ->
-                Surface(onClick = { onAction(action) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    color = accentColor.copy(alpha = .12f),
-                    border = BorderStroke(1.dp, accentColor.copy(alpha = .4f))) {
-                    Text(action.name, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        color = accentColor, style = MaterialTheme.typography.bodyMedium)
+            if (!isDark && onToggleCollapsed != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 6.dp, bottom = 4.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .semantics { contentDescription = "Collapse room description" }
+                        .clickable(onClick = onToggleCollapsed)
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                        .maestroTag("room-description-collapse"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "▴",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black
+                        ),
+                        color = accentColor.copy(alpha = 0.78f)
+                    )
                 }
             }
         }
