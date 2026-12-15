@@ -23,12 +23,41 @@ import com.example.starborn.feature.exploration.viewmodel.DialogueUi
 import com.example.starborn.ui.theme.StarbornTheme
 import com.squareup.moshi.Types
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
 
 class DialogueTapInstrumentedTest {
     @get:Rule val rule = createComposeRule()
+
+    @Test fun overlappingNovaPortraitLeavesClearanceAboveDialogueText() {
+        var compact by mutableStateOf(false)
+        val message = "The records terminal is beside the armory locker."
+        rule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                StarbornTheme {
+                    DialogueOverlay(
+                        DialogueUi(DialogueLine("portrait-clearance", "Nova", message),
+                            "images/characters/nova_portrait.png", null, skipTypewriter = true),
+                        emptyList(), onAdvance = {}, onChoice = {}, onPlayVoice = {}, compact = compact
+                    )
+                }
+            }
+        }
+        rule.waitUntil(15_000) {
+            rule.onAllNodesWithContentDescription("Nova", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        for (isCompact in listOf(false, true)) {
+            rule.runOnIdle { compact = isCompact }
+            val portrait = rule.onNodeWithContentDescription("Nova", useUnmergedTree = true)
+                .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val text = rule.onNodeWithText(message, useUnmergedTree = true)
+                .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue("Nova's portrait ends before the first line", portrait.bottom < text.top)
+        }
+    }
 
     @Test fun rooftopShieldAndLaunchWordsAreDistinctTouchableActions() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

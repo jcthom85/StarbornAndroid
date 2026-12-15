@@ -21,6 +21,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.ClickableText
@@ -32,6 +34,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -48,7 +52,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -72,7 +75,8 @@ private data class InlineActionHitBox(
     val left: Float,
     val top: Float,
     val right: Float,
-    val bottom: Float
+    val bottom: Float,
+    val baseline: Float
 ) {
     val width: Float get() = (right - left).coerceAtLeast(1f)
     val height: Float get() = (bottom - top).coerceAtLeast(1f)
@@ -118,7 +122,8 @@ private fun buildInlineActionHitBoxes(
                         left = bounds.left,
                         top = bounds.top,
                         right = bounds.right,
-                        bottom = bounds.bottom
+                        bottom = bounds.bottom,
+                        baseline = layout.getLineBaseline(line) - bounds.top
                     )
                 )
             }
@@ -140,8 +145,8 @@ fun RoomDescription(
     highContrast: Boolean = false
 ) {
     val unifiedProseStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = 16.5.sp,
-        lineHeight = 24.sp,
+        fontSize = 18.sp,
+        lineHeight = 26.sp,
         textAlign = TextAlign.Start
     )
     val currentDescription = plan?.description ?: description ?: ""
@@ -211,7 +216,7 @@ private fun SinglePlanDescription(
     val shopAccent = Color(0xFFFFD466)
 
     val cueAlpha = actionHighlightAlpha(plan, animateHighlights)
-    val annotatedText = remember(plan, highlightColor, disabledColor, accentColor, isDark, cueAlpha, highContrast) {
+    val annotatedText = remember(plan, highlightColor, disabledColor, cueAlpha) {
         buildAnnotatedString {
             append(plan.description)
             plan.segments.forEach { segment ->
@@ -238,13 +243,11 @@ private fun SinglePlanDescription(
                     baseColor
                 }
                 val weight = if (isActive) FontWeight.Bold else FontWeight.Normal
-                val decoration = if (highContrast && isActive) TextDecoration.Underline else TextDecoration.None
                 addStyle(
                     SpanStyle(
                         color = resolvedColor,
                         fontWeight = weight,
-                        textDecoration = decoration,
-                        shadow = if (isActive) Shadow(resolvedColor.copy(alpha = 0.28f), Offset.Zero, 8f) else null
+                        shadow = if (isActive) Shadow(resolvedColor.copy(alpha = 0.16f), Offset.Zero, 6f) else null
                     ),
                     start = segment.start,
                     end = segment.end
@@ -262,8 +265,8 @@ private fun SinglePlanDescription(
         plan.segments.associateBy { it.id }
     }
     val bodyStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = 16.5.sp,
-        lineHeight = 24.sp,
+        fontSize = 18.sp,
+        lineHeight = 26.sp,
         color = defaultColor,
         textAlign = TextAlign.Start
     )
@@ -297,6 +300,23 @@ private fun SinglePlanDescription(
             val segment = hitBox.segment
             val label = segment.accessibilityLabel()
             val interactionSource = remember(segment.id, hitBox.line) { MutableInteractionSource() }
+            val pressed by interactionSource.collectIsPressedAsState()
+            val focused by interactionSource.collectIsFocusedAsState()
+            val isActive = !segment.locked && !segment.inspected
+            val underline = when (val target = segment.target) {
+                is InlineActionTarget.Enemy -> enemyAccent
+                is InlineActionTarget.Room -> if (target.action is com.example.starborn.domain.model.ShopAction) shopAccent else highlightColor
+                is InlineActionTarget.Npc -> highlightColor
+            }
+            val sweep = remember(segment.id, hitBox.line) { Animatable(1f) }
+            LaunchedEffect(isActive, animateHighlights) {
+                if (isActive && animateHighlights) {
+                    sweep.snapTo(0f)
+                    sweep.animateTo(1f, tween(560, easing = LinearOutSlowInEasing))
+                } else {
+                    sweep.snapTo(1f)
+                }
+            }
 
             Box(
                 modifier = Modifier
@@ -310,6 +330,27 @@ private fun SinglePlanDescription(
                         width = with(LocalDensity.current) { hitBox.width.toDp() },
                         height = with(LocalDensity.current) { hitBox.height.toDp() }
                     )
+                    .drawBehind {
+                        if (!isActive) return@drawBehind
+                        val engaged = pressed || focused
+                        if (engaged) drawRoundRect(
+                            underline.copy(alpha = 0.24f),
+                            cornerRadius = CornerRadius(3.dp.toPx())
+                        )
+                        val stroke = if (highContrast || engaged) 2.dp.toPx() else 1.dp.toPx()
+                        val y = (hitBox.baseline + 3.dp.toPx()).coerceAtMost(size.height - stroke / 2)
+                        drawLine(underline, Offset(0f, y), Offset(size.width, y), stroke)
+                        if (sweep.value < 1f) {
+                            val x = sweep.value * size.width
+                            val trail = size.width * .18f
+                            drawLine(
+                                lerp(underline, Color.White, .72f),
+                                Offset((x - trail).coerceAtLeast(0f), y),
+                                Offset((x + trail).coerceAtMost(size.width), y),
+                                stroke
+                            )
+                        }
+                    }
                     .maestroTag(when (val target = segment.target) {
                         is InlineActionTarget.Room -> "room-action-${target.action.name}"
                         is InlineActionTarget.Npc -> "npc-${target.name}"

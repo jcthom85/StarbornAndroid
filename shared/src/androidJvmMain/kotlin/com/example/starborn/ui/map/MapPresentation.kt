@@ -602,6 +602,7 @@ fun AreaMapCanvas(
         val minY = visible.minOfOrNull { it.gridY } ?: 0
         val maxY = visible.maxOfOrNull { it.gridY } ?: 0
         val step = if (minimap) size.minDimension / 6.4f else minOf(size.width / (maxX-minX+3), size.height / (maxY-minY+3)).coerceAtMost(58.dp.toPx()) * scale
+        val minimapRouteWidth = (step * .10f).coerceAtMost(1.5.dp.toPx())
         val mid = Offset(size.width/2,size.height/2) + offset
 
         // Tactical blueprint grid & subtle center vignette for full map only
@@ -645,7 +646,7 @@ fun AreaMapCanvas(
                     val vector = (b - a) / (b - a).getDistance().coerceAtLeast(1f)
                     val normal = Offset(-vector.y, vector.x)
                     val gap = step * .12f
-                    val lineWidth = (step * .07f).coerceAtMost(1.5.dp.toPx())
+                    val lineWidth = minimapRouteWidth
                     drawLine(MapPalette.visited.copy(alpha = .55f), a, midpoint - vector * gap, lineWidth)
                     drawLine(MapPalette.visited.copy(alpha = .55f), midpoint + vector * gap, b, lineWidth)
                     drawLine(MapPalette.blocked, midpoint - normal * step * .13f,
@@ -653,7 +654,7 @@ fun AreaMapCanvas(
                 } else {
                     val edgeDim = if (!minimap && highlightedRoomIds != null &&
                         cell.roomId !in highlightedRoomIds && other.roomId !in highlightedRoomIds) 0.22f else 1f
-                    val routeWidth = if (minimap) (step * .07f).coerceAtMost(1.5.dp.toPx()) else 2.2.dp.toPx()
+                    val routeWidth = if (minimap) minimapRouteWidth else 2.2.dp.toPx()
                     if (!minimap && !blocked) {
                         drawLine(MapPalette.gateway.copy(alpha = 0.14f * edgeDim), a, b, routeWidth * 2.4f, StrokeCap.Round)
                     }
@@ -677,7 +678,7 @@ fun AreaMapCanvas(
                     val b = a + delta * (maxOf(size.width, size.height) * 2f / delta.getDistance().coerceAtLeast(1f))
                     val blocked = direction in cell.blockedDirections
                     drawLine(if (blocked) MapPalette.blocked else MapPalette.visited.copy(alpha = .55f),
-                        a, b, (step * .07f).coerceAtMost(1.5.dp.toPx()), StrokeCap.Round,
+                        a, b, minimapRouteWidth, StrokeCap.Round,
                         pathEffect = if (blocked) PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())) else null)
                 }
             }

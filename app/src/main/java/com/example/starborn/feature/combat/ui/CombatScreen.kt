@@ -221,7 +221,6 @@ import com.example.starborn.navigation.CombatResultPayload
 import com.example.starborn.ui.background.rememberAssetPainter
 import com.example.starborn.ui.background.rememberRoomBackgroundPainter
 import com.example.starborn.ui.vfx.WeatherOverlay
-import com.example.starborn.ui.vfx.VignetteOverlay
 import com.example.starborn.ui.vfx.GlowProgressBar
 import com.example.starborn.ui.theme.themeColor
 import kotlinx.coroutines.delay
@@ -1162,12 +1161,6 @@ fun CombatScreen(
                     )
                 }
             }
-            VignetteOverlay(
-                visible = true,
-                modifier = Modifier.fillMaxSize(),
-                intensity = 0.75f,
-                color = Color(0xFF030508)
-            )
             val accentColor = themeColor(viewModel.theme?.accent, Color(0xFF7BE4FF))
             val borderColor = themeColor(viewModel.theme?.border, Color(0xFF5CCBE8))
             val panelColor = themeColor(viewModel.theme?.bg, Color(0xFF061018))

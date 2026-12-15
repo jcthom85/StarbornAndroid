@@ -35,7 +35,7 @@ fun MinimapWidget(
         modifier = modifier
             .semantics(mergeDescendants = true) {}
             .clip(RoundedCornerShape(14.dp))
-            .clickable(enabled = !obscured, onClick = onLegend),
+            .clickable(enabled = !obscured, onClickLabel = "Open area map", onClick = onLegend),
         shape = RoundedCornerShape(14.dp),
         border = BorderStroke(
             1.dp,
@@ -55,7 +55,7 @@ fun MinimapWidget(
                 Text(
                     text = "⤢",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 9.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.ExtraBold
                     ),
                     color = accentColor.copy(alpha = 0.80f),

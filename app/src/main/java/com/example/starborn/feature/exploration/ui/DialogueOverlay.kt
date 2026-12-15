@@ -245,9 +245,11 @@ fun DialogueOverlay(
         choices.isNotEmpty() -> 112.dp
         else -> 130.dp
     }
-    val bustOverlapIntoCard = 10.dp
+    val bustTopOffset = 11.dp
+    val bustOverlapIntoCard = 12.dp
+    val portraitTextClearance = 8.dp
     val cardTopOffset = when {
-        hasPortrait -> (bustSize - bustOverlapIntoCard).coerceAtLeast(62.dp)
+        hasPortrait -> bustTopOffset + bustSize - bustOverlapIntoCard
         !isNarration && speakerLabel.isNotBlank() -> 28.dp
         else -> 0.dp
     }
@@ -345,7 +347,7 @@ fun DialogueOverlay(
                         .fillMaxWidth()
                         .padding(
                             start = 16.dp,
-                            top = if (hasPortrait) 16.dp else 14.dp,
+                            top = if (hasPortrait) bustOverlapIntoCard + portraitTextClearance else 14.dp,
                             end = 16.dp,
                             bottom = if (showContinueChevron) 15.dp else 14.dp
                         ),
@@ -560,7 +562,7 @@ fun DialogueOverlay(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 6.dp)
-                    .offset(y = 11.dp)
+                    .offset(y = bustTopOffset)
                     .zIndex(2f)
             )
         }

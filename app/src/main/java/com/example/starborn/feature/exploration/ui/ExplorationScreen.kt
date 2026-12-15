@@ -1384,7 +1384,7 @@ fun ExplorationScreen(
                     .fillMaxWidth()
                     .height(96.dp)
             )
-            val minimapSize = 64.dp
+            val minimapSize = 84.dp
             val titleColor = themeColor(activeTheme?.accent, Color(0xFFBEE9FF))
             val warmTitleColor = Color(0xFFFF9F2E)
             if (uiState.currentRoom != null && !uiState.isLoading) {
@@ -2723,8 +2723,8 @@ private fun RoomHeaderPanel(
                     Text(
                         text = sectorLabel.uppercase(Locale.ROOT),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 13.sp,
+                            lineHeight = 17.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.9.sp,
                             shadow = Shadow(Color(0xF0000000), Offset(0f, 2f), 8f)
