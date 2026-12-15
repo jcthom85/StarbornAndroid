@@ -83,7 +83,7 @@ class CombatViewModel(
     statusRegistry: StatusRegistry,
     sessionStore: GameSessionStore,
     inventoryService: InventoryService,
-    itemCatalog: ItemCatalog,
+    private val itemCatalog: ItemCatalog,
     levelingManager: LevelingManager,
     progressionData: ProgressionData,
     audioRouter: AudioRouter,
@@ -145,6 +145,7 @@ class CombatViewModel(
     val enemyCombatantIds: List<String> get() = runtime.enemyCombatantIds
     val selectedEnemies: StateFlow<Set<String>> get() = runtime.selectedEnemies
     val lungeActorId: StateFlow<String?> get() = runtime.lungeActorId
+    val lungeActorInProgress: StateFlow<String?> get() = runtime.lungeActorInProgress
     val lungeToken: StateFlow<Long> get() = runtime.lungeToken
     val lungeStyle: StateFlow<AttackLungeStyle> get() = runtime.lungeStyle
     val missLungeActorId: StateFlow<String?> get() = runtime.missLungeActorId
@@ -198,6 +199,8 @@ class CombatViewModel(
     fun skillTargetScopeLabel(skill: Skill) = runtime.skillTargetScopeLabel(skill)
     fun targetRequirementFor(skill: Skill) = runtime.targetRequirementFor(skill)
     fun itemDisplayName(itemId: String) = runtime.itemDisplayName(itemId)
+
+    fun rewardItem(itemId: String): Item? = itemCatalog.findItem(itemId)
     fun registerTimedPromptTap() = runtime.registerTimedPromptTap()
     fun onScreenReady() = runtime.onScreenReady()
     fun playUiClick() = runtime.playUiClick()

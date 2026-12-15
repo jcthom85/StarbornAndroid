@@ -3,6 +3,7 @@ package com.example.starborn.feature.combat.ui.animations
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
@@ -13,6 +14,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+private const val LUNGE_FORWARD_MS = 110
+private const val LUNGE_RETURN_MS = 160
+private const val CAST_PEAK_HOLD_MS = 50
 
 enum class CombatSide {
     PLAYER,
@@ -31,6 +36,7 @@ fun Lungeable(
     distance: Dp = 24.dp,
     axis: LungeAxis = LungeAxis.X,
     directionSign: Float = 1f,
+    holdAtPeak: Boolean = false,
     onFinished: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
@@ -49,14 +55,26 @@ fun Lungeable(
                 return@LaunchedEffect
             }
             val delta = travel * signedDirection
-            offset.animateTo(
-                targetValue = delta,
-                animationSpec = tween(durationMillis = 110, easing = FastOutLinearInEasing)
-            )
-            offset.animateTo(
-                targetValue = 0f,
-                animationSpec = tween(durationMillis = 160, easing = LinearOutSlowInEasing)
-            )
+            if (holdAtPeak) {
+                offset.animateTo(
+                    targetValue = 0f,
+                    animationSpec = keyframes {
+                        durationMillis = LUNGE_FORWARD_MS + LUNGE_RETURN_MS
+                        0f at 0 using FastOutLinearInEasing
+                        delta at LUNGE_FORWARD_MS
+                        delta at (LUNGE_FORWARD_MS + CAST_PEAK_HOLD_MS) using LinearOutSlowInEasing
+                    }
+                )
+            } else {
+                offset.animateTo(
+                    targetValue = delta,
+                    animationSpec = tween(durationMillis = LUNGE_FORWARD_MS, easing = FastOutLinearInEasing)
+                )
+                offset.animateTo(
+                    targetValue = 0f,
+                    animationSpec = tween(durationMillis = LUNGE_RETURN_MS, easing = LinearOutSlowInEasing)
+                )
+            }
             onFinished?.invoke()
         }
     }

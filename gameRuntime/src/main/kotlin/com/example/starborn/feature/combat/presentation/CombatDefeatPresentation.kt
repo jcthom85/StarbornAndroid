@@ -25,7 +25,7 @@ fun combatDefeatPresentation(
         DEFEAT_TUTORIAL_MILESTONE !in session.completedMilestones
     return CombatDefeatPresentation(
         recovery = recovery,
-        continueLabel = if (returnsToCheckpoint) "Return to checkpoint" else "Continue",
+        continueLabel = if (returnsToCheckpoint) "Return to checkpoint" else "Regroup",
         tip = if (showTip) "Before trying again, check your gear and supplies. Guard, Snacks, and elemental weaknesses can turn a fight." else null
     )
 }

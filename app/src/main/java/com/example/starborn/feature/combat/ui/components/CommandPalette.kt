@@ -22,19 +22,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,52 +49,33 @@ import com.example.starborn.domain.inventory.InventoryEntry
 import com.example.starborn.domain.model.Player
 import com.example.starborn.feature.combat.ui.CombatNameFont
 import com.example.starborn.feature.combat.ui.titleCaseName
+import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import com.example.starborn.ui.background.rememberAssetPainter
 import com.example.starborn.ui.dialogs.CombatInlineDrawerFrame
 import com.example.starborn.ui.theme.themeColor
-import com.example.starborn.ui.vfx.GlowProgressBar
 import java.util.Locale
 
 @Composable
-fun TargetInstructionBadge(text: String, modifier: Modifier = Modifier) {
-    val accent = MaterialTheme.colorScheme.secondary.copy(alpha = 0.75f)
+fun TargetInstructionBadge(
+    text: String,
+    modifier: Modifier = Modifier,
+    accent: Color = MaterialTheme.colorScheme.secondary
+) {
+    val shape = RoundedCornerShape(13.dp)
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(
-                color = Color(0xFF0A0C10).copy(alpha = 0.85f),
-                shape = RoundedCornerShape(8.dp)
-            )
-            .padding(vertical = 4.dp)
+        modifier.fillMaxWidth().clip(shape)
+            .background(lerp(Color(0xFF091321), accent, 0.14f))
+            .border(1.dp, accent.copy(alpha = 0.58f), shape)
     ) {
-        Row(
-            modifier = Modifier
-                .padding(start = 12.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .height(32.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(accent)
-            )
-
-            Text(
-                text = text.uppercase(Locale.getDefault()),
-                color = Color.White,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = 14.sp,
-                    fontFamily = CombatNameFont,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.5.sp,
-                    shadow = Shadow(color = Color.Black, offset = Offset(2f, 2f), blurRadius = 2f)
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Box(Modifier.matchParentSize().drawLeftAccent(accent, 4.dp))
+        Text(
+            text.uppercase(Locale.getDefault()),
+            color = Color.White,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = CombatNameFont, fontSize = 13.sp, letterSpacing = 0.6.sp
+            ),
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp)
+        )
     }
 }
 
@@ -100,7 +85,6 @@ fun CommandPalette(
     actor: Player?,
     currentHp: Int,
     maxHp: Int,
-    atbProgress: Float,
     canAttack: Boolean,
     attackTargetsAll: Boolean,
     hasSkills: Boolean,
@@ -109,7 +93,6 @@ fun CommandPalette(
     onSkills: () -> Unit,
     onItems: () -> Unit,
     snackLabel: String,
-    snackPreview: String = "",
     canSnack: Boolean,
     snackCooldown: Int,
     onSnack: () -> Unit,
@@ -119,7 +102,6 @@ fun CommandPalette(
     onInspectEnemy: (() -> Unit)? = null,
     highContrastMode: Boolean,
     largeTouchTargets: Boolean,
-    theme: Theme?,
     targetInstruction: String? = null,
     onCancelTarget: (() -> Unit)? = null,
     momentum: Int = 0,
@@ -134,202 +116,175 @@ fun CommandPalette(
         enter = fadeIn() + slideInVertically(initialOffsetY = { full -> full }),
         exit = fadeOut() + slideOutVertically(targetOffsetY = { full -> full / 2 })
     ) {
-        val portraitPainter = rememberAssetPainter(actor.miniIconPath, painterResource(R.drawable.main_menu_background))
-        val paletteBase = themeColor(theme?.bg, Color(0xFF0F1118))
-        val paletteColor = paletteBase.copy(alpha = if (highContrastMode) 0.96f else 0.90f)
-        val borderColor = themeColor(theme?.border, Color.White.copy(alpha = if (highContrastMode) 0.65f else 0.5f))
-        val accentColor = themeColor(theme?.accent, Color(0xFFFF6A5F))
+        val signature = FieldMenuDesign.signatureColor(actor.id)
         val isTargetMode = !targetInstruction.isNullOrBlank()
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 4.dp)
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            color = Color.Transparent,
+            shape = RoundedCornerShape(20.dp),
+            shadowElevation = 10.dp,
+            border = BorderStroke(1.dp, signature.copy(alpha = if (highContrastMode) 0.78f else 0.45f))
         ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = paletteColor,
-                shape = RoundedCornerShape(16.dp),
-                shadowElevation = 10.dp,
-                tonalElevation = 6.dp,
-                border = BorderStroke(1.25.dp, borderColor)
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(11.dp))
-                                .background(Color(0xFF1C1F24)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Image(
-                                painter = portraitPainter,
-                                contentDescription = actor.name,
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .padding(4.dp),
-                                contentScale = ContentScale.Crop
-                            )
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(1.dp)
-                        ) {
-                            Text(
-                                text = titleCaseName(actor.name),
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = CombatNameFont,
-                                    fontWeight = FontWeight.Medium
-                                ),
-                                color = Color.White
-                            )
-                            Text(
-                                text = "${currentHp.coerceAtLeast(0)}/${maxHp.coerceAtLeast(1)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White.copy(alpha = 0.74f)
-                            )
-                            AtbBar(
-                                progress = atbProgress,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 2.dp)
-                            )
-                        }
-                        if (isTargetMode && onCancelTarget != null) {
-                            TextButton(onClick = onCancelTarget) {
-                                Icon(
-                                    imageVector = Icons.Filled.Close,
-                                    contentDescription = null,
-                                    tint = accentColor
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(text = "Cancel", color = Color.White)
-                            }
-                        } else if (onInspectEnemy != null) {
-                            Surface(
-                                color = Color(0xFF1E2534),
-                                shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(1.dp, borderColor.copy(alpha = 0.55f)),
-                                modifier = Modifier
-                                    .maestroTag("combat-command-inspect")
-                                    .clickable(onClick = onInspectEnemy)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Info,
-                                        contentDescription = "Inspect enemy",
-                                        tint = accentColor,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = "Inspect",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = Color.White
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    if (isTargetMode) {
-                        TargetInstructionBadge(
-                            text = targetInstruction.orEmpty(),
-                            modifier = Modifier.fillMaxWidth()
+            Column(Modifier.background(Brush.verticalGradient(CombatIndigo))) {
+                Box(
+                    Modifier.fillMaxWidth().height(2.5.dp).background(
+                        Brush.horizontalGradient(
+                            0f to Color.Transparent,
+                            0.38f to signature,
+                            0.55f to lerp(signature, Color.White, 0.5f),
+                            0.72f to signature,
+                            1f to Color.Transparent
                         )
+                    )
+                )
+                Column(
+                    Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    CommandDockHeader(
+                        actor, currentHp, maxHp, signature, isTargetMode,
+                        onInspectEnemy, onCancelTarget, largeTouchTargets
+                    )
+                    if (isTargetMode) {
+                        TargetInstructionBadge(targetInstruction.orEmpty(), accent = signature)
                     } else {
                         val overchargeBadge = when (momentum) {
                             1 -> "+25%"
                             2 -> "+50%"
-                            3 -> "MAX"
+                            in 3..Int.MAX_VALUE -> "MAX"
                             else -> null
                         }
-                        val commands = listOf(
-                            CommandEntry(if (attackTargetsAll) "Attack All" else "Attack", Icons.Rounded.Whatshot, canAttack, onAttack),
-                            CommandEntry(
-                                label = "Abilities",
-                                icon = Icons.Rounded.AutoAwesome,
-                                enabled = hasSkills,
-                                onClick = onSkills,
-                                badge = overchargeBadge,
-                                isOvercharged = momentum > 0,
-                                isMaxOvercharge = momentum >= 3
-                            ),
-                            CommandEntry("Guard", Icons.Rounded.Shield, canGuard, onGuard),
-                            CommandEntry("Items", Icons.Rounded.Inventory2, hasItems, onItems),
-                            CommandEntry(snackLabel, Icons.Rounded.Restaurant, canSnack, onSnack, cooldown = snackCooldown),
-                            CommandEntry(retreatLabel, Icons.AutoMirrored.Rounded.ExitToApp, canRetreat, onRetreat)
-                        )
-                        val rows = listOf(commands.take(3), commands.drop(3))
-                        rows.forEach { chunk ->
-                            if (chunk.isNotEmpty()) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    chunk.forEach { entry ->
-                                        CombatCommandButton(
-                                            label = entry.label,
-                                            icon = entry.icon,
-                                            enabled = entry.enabled,
-                                            onClick = entry.onClick,
-                                            largeTouchTargets = largeTouchTargets,
-                                            cooldownRemaining = entry.cooldown,
-                                            badge = entry.badge,
-                                            isOvercharged = entry.isOvercharged,
-                                            isMaxOvercharge = entry.isMaxOvercharge,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                }
-                            }
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            CombatCommandButton(
+                                if (attackTargetsAll) "Attack All" else "Attack",
+                                Icons.Rounded.Whatshot, canAttack, onAttack, largeTouchTargets,
+                                modifier = Modifier.weight(1f), hero = true, attack = true
+                            )
+                            CombatCommandButton(
+                                "Abilities", Icons.Rounded.AutoAwesome, hasSkills, onSkills, largeTouchTargets,
+                                modifier = Modifier.weight(1f), hero = true, badge = overchargeBadge,
+                                overchargeColor = if (momentum >= 3) Color(0xFFFFD700) else signature
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            CombatCommandButton(
+                                "Guard", Icons.Rounded.Shield, canGuard, onGuard, largeTouchTargets,
+                                modifier = Modifier.weight(1f)
+                            )
+                            CombatCommandButton(
+                                "Items", Icons.Rounded.Inventory2, hasItems, onItems, largeTouchTargets,
+                                modifier = Modifier.weight(1f)
+                            )
+                            CombatCommandButton(
+                                snackLabel, Icons.Rounded.Restaurant, canSnack, onSnack, largeTouchTargets,
+                                modifier = Modifier.weight(1f), cooldownRemaining = snackCooldown
+                            )
+                            CombatCommandButton(
+                                retreatLabel, Icons.AutoMirrored.Rounded.ExitToApp, canRetreat, onRetreat,
+                                largeTouchTargets, modifier = Modifier.weight(1f)
+                            )
                         }
                     }
                 }
             }
-            CommandPaletteMarkers(
-                color = accentColor,
-                modifier = Modifier.matchParentSize()
-            )
         }
     }
 }
 
-data class CommandEntry(
-    val label: String,
-    val icon: ImageVector,
-    val enabled: Boolean,
-    val onClick: () -> Unit,
-    val cooldown: Int = 0,
-    val badge: String? = null,
-    val isOvercharged: Boolean = false,
-    val isMaxOvercharge: Boolean = false
-)
+@Composable
+private fun CommandDockHeader(
+    actor: Player,
+    currentHp: Int,
+    maxHp: Int,
+    signature: Color,
+    isTargetMode: Boolean,
+    onInspectEnemy: (() -> Unit)?,
+    onCancelTarget: (() -> Unit)?,
+    largeTouchTargets: Boolean
+) {
+    val hp = currentHp.coerceAtLeast(0)
+    val max = maxHp.coerceAtLeast(1)
+    val ratio = (hp.toFloat() / max).coerceIn(0f, 1f)
+    val hpColor = partyHpColor(hp, max)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        CombatBust(actor.miniIconPath, signature, Modifier.size(46.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    titleCaseName(actor.name), modifier = Modifier.weight(1f).alignByBaseline(),
+                    color = Color.White, fontFamily = CombatNameFont, fontSize = 15.5.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    "HP $hp / $max", modifier = Modifier.alignByBaseline(), color = hpColor,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.sp, fontFeatureSettings = "tnum", fontWeight = FontWeight.Bold
+                    )
+                )
+            }
+            Box(
+                Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.6f))
+                    .border(1.dp, Color.White.copy(alpha = 0.06f), CircleShape)
+            ) {
+                Box(Modifier.fillMaxWidth(ratio).fillMaxHeight().background(hpColor, CircleShape))
+            }
+        }
+        val onClick = if (isTargetMode) onCancelTarget else onInspectEnemy
+        if (onClick != null) {
+            val actionModifier = if (isTargetMode) {
+                Modifier.semantics { contentDescription = "Cancel targeting" }
+            } else {
+                Modifier.maestroTag("combat-command-inspect")
+            }
+            Surface(
+                color = Color(0xFF131E2D),
+                shape = CircleShape,
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                modifier = actionModifier.clickable(role = Role.Button, onClick = onClick)
+            ) {
+                Row(
+                    Modifier.heightIn(min = if (largeTouchTargets) 48.dp else 34.dp).padding(horizontal = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        if (isTargetMode) Icons.Filled.Close else Icons.Rounded.Info,
+                        contentDescription = if (isTargetMode) null else "Inspect enemy",
+                        tint = if (isTargetMode) CombatMuted else signature,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        if (isTargetMode) "Cancel" else "Inspect",
+                        color = Color.White, style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
-fun CombatCommandButton(
+private fun CombatCommandButton(
     label: String,
     icon: ImageVector,
     enabled: Boolean,
     onClick: () -> Unit,
     largeTouchTargets: Boolean,
+    modifier: Modifier = Modifier,
+    hero: Boolean = false,
+    attack: Boolean = false,
     cooldownRemaining: Int = 0,
     badge: String? = null,
-    isOvercharged: Boolean = false,
-    isMaxOvercharge: Boolean = false,
-    modifier: Modifier = Modifier
+    overchargeColor: Color = Color.Transparent
 ) {
-    val minHeight = if (largeTouchTargets) 62.dp else 54.dp
+    val minHeight = when {
+        hero -> if (largeTouchTargets) 64.dp else 58.dp
+        else -> if (largeTouchTargets) 54.dp else 46.dp
+    }
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -343,103 +298,92 @@ fun CombatCommandButton(
         animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessHigh),
         label = "cmd_press_scale"
     )
+    val overcharged = badge != null && enabled
     val background = when {
-        !enabled -> Color(0xFF1B1F29)
-        isPressed -> Color(0xFF28354C)
-        else -> Color(0xFF1E2534)
+        overcharged -> listOf(lerp(Color(0xFF15253A), overchargeColor, 0.24f), Color(0xFF0C1522))
+        attack -> listOf(Color(0xFF232C3A), Color(0xFF121925))
+        hero -> listOf(Color(0xFF1C2A3E), Color(0xFF101A28))
+        else -> listOf(Color(0xFF0E1623).copy(alpha = 0.90f), Color(0xFF0E1623).copy(alpha = 0.90f))
     }
-    val borderStroke = when {
-        !enabled -> null
-        isPressed -> BorderStroke(1.5.dp, Color(0xFF7FE6FF))
-        isMaxOvercharge -> BorderStroke(1.5.dp, Color(0xFFFFD700))
-        isOvercharged -> BorderStroke(1.dp, Color(0xFF00E5FF).copy(alpha = 0.85f))
-        else -> BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
+    val borderColor = when {
+        overcharged -> overchargeColor
+        attack -> CombatCream.copy(alpha = 0.26f)
+        else -> Color.White.copy(alpha = if (hero) 0.16f else 0.09f)
     }
+    val tagLabel = if (cooldownRemaining > 0) "$label (ready in $cooldownRemaining turns)" else label
+    val shape = RoundedCornerShape(if (hero) 15.dp else 12.dp)
     Box(
-        modifier = modifier
-            .widthIn(min = 88.dp)
-            .heightIn(min = minHeight)
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            }
+        modifier.graphicsLayer {
+            scaleX = pressScale
+            scaleY = pressScale
+        }
     ) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = background,
-            border = borderStroke,
-            tonalElevation = if (enabled) 4.dp else 0.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .maestroTag("combat-command-${label.lowercase()}")
-                .alpha(if (enabled) 1f else 0.45f)
+            shape = shape,
+            color = Color.Transparent,
+            border = BorderStroke(if (overcharged) 1.5.dp else 1.dp, borderColor),
+            modifier = Modifier.fillMaxWidth()
+                .shadow(
+                    if (overcharged) 9.dp else 0.dp, shape, clip = false,
+                    ambientColor = overchargeColor, spotColor = overchargeColor
+                )
+                .maestroTag("combat-command-${tagLabel.lowercase()}")
+                .alpha(if (enabled) 1f else 0.42f)
                 .clickable(
-                    enabled = enabled,
-                    onClick = onClick,
-                    interactionSource = interactionSource,
-                    indication = null
+                    enabled = enabled, role = Role.Button, onClick = onClick,
+                    interactionSource = interactionSource, indication = null
                 )
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = minHeight)
-                    .padding(horizontal = 8.dp, vertical = 7.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp)
-                )
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            val contentModifier = Modifier.fillMaxWidth().heightIn(min = minHeight)
+                .background(Brush.verticalGradient(background)).padding(horizontal = 3.dp, vertical = 3.dp)
+            val iconTint = when {
+                overcharged -> overchargeColor
+                hero -> CombatCream
+                else -> CombatMuted
+            }
+            if (hero) {
+                Row(
+                    contentModifier, horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(21.dp))
+                    Text(
+                        label, color = Color.White, fontFamily = CombatNameFont, fontSize = 15.sp,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis
+                    )
+                }
+            } else {
+                Column(
+                    contentModifier, verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
+                    Text(
+                        label, color = CombatMuted, fontSize = 11.sp, lineHeight = 11.sp,
+                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
-        if (badge != null && enabled) {
-            val badgeBg = if (isMaxOvercharge) Color(0xFFFFD700) else Color(0xFF00E5FF)
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 4.dp, end = 6.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(badgeBg)
-                    .padding(horizontal = 4.dp, vertical = 1.dp)
-            ) {
-                Text(
-                    text = badge,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Black,
-                        fontSize = 11.sp,
-                        lineHeight = 12.sp,
-                        color = Color(0xFF080D14)
-                    )
-                )
-            }
+        if (badge != null && overcharged) {
+            Text(
+                badge, color = Color(0xFF080D14),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFeatureSettings = "tnum", fontWeight = FontWeight.Black, lineHeight = 12.sp
+                ),
+                modifier = Modifier.align(Alignment.TopEnd).padding(end = 6.dp).offset(y = (-6).dp)
+                    .background(overchargeColor, CircleShape).padding(horizontal = 6.dp, vertical = 1.dp)
+            )
         }
         if (cooldownRemaining > 0) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color.Black.copy(alpha = 0.6f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = cooldownRemaining.toString(),
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFFD700)
-                    )
-                )
-            }
+            Text(
+                cooldownRemaining.toString(), color = CombatGold,
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 4.dp)
+                    .background(Color(0xFF0A111B), CircleShape).padding(horizontal = 4.dp)
+                    .semantics { contentDescription = "Ready in $cooldownRemaining turns" }
+            )
         }
     }
 }
@@ -824,205 +768,62 @@ private fun combatItemEffectSummary(entry: InventoryEntry): String {
 }
 
 @Composable
-fun ReadyAura(
-    color: Color,
-    modifier: Modifier = Modifier
-) {
-    val transition = rememberInfiniteTransition(label = "ready_aura_transition")
-    val pulse by transition.animateFloat(
-        initialValue = 0.96f,
-        targetValue = 1.10f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 850, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "ready_aura_pulse"
-    )
-    val pingAnim = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        pingAnim.snapTo(0f)
-        pingAnim.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing)
-        )
-    }
-
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        // 1. Initial outward expansion ping shockwave
-        if (pingAnim.value < 1f) {
-            val pingScale = 1f + 0.35f * pingAnim.value
-            val pingAlpha = (1f - pingAnim.value) * 0.8f
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .graphicsLayer {
-                        scaleX = pingScale
-                        scaleY = pingScale
-                        alpha = pingAlpha
-                    }
-                    .clip(CircleShape)
-                    .border(BorderStroke(2.dp, color), CircleShape)
-            )
-        }
-
-        // 2. Outer atmospheric radial corona
-        Canvas(
-            modifier = Modifier
-                .matchParentSize()
-                .graphicsLayer {
-                    scaleX = pulse
-                    scaleY = pulse
-                }
-        ) {
-            val radius = size.minDimension / 2f
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        color.copy(alpha = 0.38f),
-                        color.copy(alpha = 0.16f),
-                        Color.Transparent
-                    ),
-                    center = center,
-                    radius = radius * 1.18f
-                ),
-                radius = radius * 1.18f
-            )
-        }
-
-        // 3. Inner pulsing energy border with luminous sweep gradient
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .graphicsLayer {
-                    scaleX = 0.98f + 0.04f * pulse
-                    scaleY = 0.98f + 0.04f * pulse
-                    alpha = 0.60f + 0.40f * (pulse - 0.96f) / 0.14f
-                }
-                .clip(CircleShape)
-                .background(color.copy(alpha = 0.14f))
-                .border(
-                    BorderStroke(
-                        width = 2.dp,
-                        brush = Brush.sweepGradient(
-                            colors = listOf(
-                                color.copy(alpha = 0.4f),
-                                Color.White.copy(alpha = 0.95f),
-                                color.copy(alpha = 0.9f),
-                                color.copy(alpha = 0.3f),
-                                color.copy(alpha = 0.4f)
-                            )
-                        )
-                    ),
-                    CircleShape
-                )
-        )
-    }
-}
-
-@Composable
 fun AtbBar(
     progress: Float,
     modifier: Modifier = Modifier,
     color: Color = Color(0xFF2D9CFF)
 ) {
-    val clamped = progress.coerceIn(0f, 1f)
-    val ready = clamped >= 0.999f
-    val barTransition = rememberInfiniteTransition(label = "atb_bar_transition")
-    val tipGlow by barTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "atb_tip_glow"
-    )
-    val readyPulse by barTransition.animateFloat(
-        initialValue = 0.6f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "atb_ready_pulse"
-    )
-    val readyFlash = remember { Animatable(0f) }
-    LaunchedEffect(ready) {
-        if (ready) {
-            readyFlash.snapTo(1f)
-            readyFlash.animateTo(0f, tween(durationMillis = 360))
-        } else {
-            readyFlash.snapTo(0f)
-        }
-    }
-    Box(
-        modifier = modifier
-            .height(8.dp)
-            .clip(RoundedCornerShape(999.dp))
-    ) {
-        if (ready) {
-            Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        alpha = 0.55f + 0.35f * readyPulse
-                        scaleX = 1f + 0.04f * readyPulse
-                        scaleY = 1f + 0.04f * readyPulse
-                    }
-            ) {
-                val corner = CornerRadius(size.height, size.height)
-                drawRoundRect(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(
-                            color.copy(alpha = 0.05f),
-                            color.copy(alpha = 0.45f + 0.25f * readyPulse),
-                            color.copy(alpha = 0.05f)
-                        )
-                    ),
-                    size = size,
-                    cornerRadius = corner
-                )
-                drawRoundRect(
-                    color = Color.White.copy(alpha = 0.18f + 0.12f * readyPulse),
-                    size = size,
-                    cornerRadius = corner,
-                    style = Stroke(width = size.height * 0.2f)
-                )
-            }
-        }
-        GlowProgressBar(
-            progress = clamped,
-            modifier = Modifier
-                .fillMaxSize(),
-            trackColor = Color.Black.copy(alpha = 0.45f),
-            glowColor = color.copy(alpha = 0.95f),
-            height = 8.dp,
-            glowWidth = 0.18f
+    Canvas(modifier.height(8.dp)) {
+        val beamHeight = minOf(3.dp.toPx(), size.height)
+        if (size.width <= 0f || beamHeight <= 0f) return@Canvas
+
+        val top = (size.height - beamHeight) / 2f
+        val corner = CornerRadius(beamHeight / 2f, beamHeight / 2f)
+        drawRoundRect(
+            color = Color(0xFF070B12),
+            topLeft = Offset(0f, top),
+            size = Size(size.width, beamHeight),
+            cornerRadius = corner
         )
-        if (clamped > 0f) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val tipX = size.width * clamped
-                drawRoundRect(
-                    color = color.copy(alpha = 0.2f),
-                    topLeft = Offset.Zero,
-                    size = Size(size.width * clamped, size.height),
-                    cornerRadius = CornerRadius(size.height, size.height)
-                )
-                drawCircle(
-                    color = color.copy(alpha = 0.25f + 0.45f * tipGlow),
-                    radius = size.height * 0.75f,
-                    center = Offset(tipX, size.height / 2f)
-                )
-            }
-        }
-        if (readyFlash.value > 0f) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawRoundRect(
-                    color = Color.White.copy(alpha = 0.4f * readyFlash.value),
-                    size = size,
-                    cornerRadius = CornerRadius(size.height, size.height)
-                )
-            }
-        }
+
+        val fillWidth = size.width * progress.coerceIn(0f, 1f)
+        if (fillWidth <= 0f) return@Canvas
+
+        drawRoundRect(
+            brush = Brush.horizontalGradient(
+                colors = listOf(lerp(Color(0xFF0B1320), color, 0.45f), color),
+                endX = fillWidth
+            ),
+            topLeft = Offset(0f, top),
+            size = Size(fillWidth, beamHeight),
+            cornerRadius = corner
+        )
+
+        val tipRadius = minOf(0.85.dp.toPx(), beamHeight / 2f, fillWidth / 2f)
+        val tip = Offset(fillWidth - tipRadius, size.height / 2f)
+        val tipAlpha = (fillWidth / 4.dp.toPx()).coerceIn(0f, 1f)
+        val haloRadius = 3.4.dp.toPx()
+        val tipColor = lerp(color, Color.White, 0.55f)
+        val highlightStart = (tip.x - 18.dp.toPx()).coerceAtLeast(0f)
+        drawLine(
+            brush = Brush.horizontalGradient(
+                colors = listOf(Color.Transparent, tipColor.copy(alpha = 0.75f * tipAlpha)),
+                startX = highlightStart,
+                endX = tip.x
+            ),
+            start = Offset(highlightStart, tip.y),
+            end = tip,
+            strokeWidth = minOf(1.dp.toPx(), beamHeight)
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(color.copy(alpha = 0.48f * tipAlpha), Color.Transparent),
+                center = tip,
+                radius = haloRadius
+            ),
+            radius = haloRadius,
+            center = tip
+        )
+        drawCircle(color = tipColor.copy(alpha = tipAlpha), radius = tipRadius, center = tip)
     }
 }

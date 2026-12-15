@@ -115,7 +115,7 @@ fun SkillsDialog(
     val momentum = viewModel.momentumFor(player.id)
     val (infusedElement, infusedStatus) = viewModel.weaponInfusionFor(player.id)
     var detailSkill by remember(player.id) { mutableStateOf<Skill?>(null) }
-    val useCompactRows = inlineDrawer && skills.size > 2
+    val useCompactRows = inlineDrawer
 
     val drawerBody: @Composable ColumnScope.() -> Unit = {
         val activeDetail = detailSkill

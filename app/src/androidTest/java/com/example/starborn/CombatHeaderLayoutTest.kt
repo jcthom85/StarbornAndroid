@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.unit.Density
@@ -70,7 +71,6 @@ class CombatHeaderLayoutTest {
                             statusText = if (targeting.value) "Choose an enemy" else "Hostile Contact",
                             targetMode = targeting.value,
                             onCancelTarget = if (targeting.value) ({ targeting.value = false }) else null,
-                            theme = null,
                             highContrastMode = false,
                             modifier = Modifier.fillMaxWidth(),
                             actions = { CombatPauseButton({}, null, false, true) }
@@ -84,11 +84,13 @@ class CombatHeaderLayoutTest {
         val pause = compose.onNodeWithContentDescription("Pause & Settings")
         val before = battlefield.fetchSemanticsNode().boundsInRoot
         val pauseBefore = pause.fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithText("ASTRA SIMULATION DECK").assertIsDisplayed()
+        compose.onNodeWithText("Hostile Contact").assertDoesNotExist()
         compose.runOnIdle { targeting.value = true }
-        compose.onNodeWithText("Choose an enemy").assertExists()
-        compose.onNodeWithText("A very long name for a skill").assertExists()
+        compose.onNodeWithText("A VERY LONG NAME FOR A SKILL · Choose an enemy").assertIsDisplayed()
         assertEquals(before, battlefield.fetchSemanticsNode().boundsInRoot)
         assertEquals(pauseBefore, pause.fetchSemanticsNode().boundsInRoot)
-        compose.onNodeWithContentDescription("Cancel targeting").assertExists()
+        compose.onNodeWithContentDescription("Cancel targeting").assertIsDisplayed().performClick()
+        compose.onNodeWithText("ASTRA SIMULATION DECK").assertIsDisplayed()
     }
 }

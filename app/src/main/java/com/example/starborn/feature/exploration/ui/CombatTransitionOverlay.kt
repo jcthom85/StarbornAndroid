@@ -183,8 +183,10 @@ fun CombatTransitionOverlay(
                     Text(
                         text = mainText,
                         style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = CombatNameFont,
                             color = Color.White.copy(alpha = 0.92f),
                             fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.7.sp,
                             lineHeight = 22.sp
                         ),
                         textAlign = TextAlign.Center
@@ -302,14 +304,15 @@ fun CombatTransitionOverlay(
                     val y = cy + sin(u * 22f - phase) * cosWave(u * 7f + phase * 0.4f) * amp * window
                     if (i == 0) wavePath.moveTo(x, y) else wavePath.lineTo(x, y)
                 }
+                val waveOpacity = if (mainText.isNotBlank() && mode != TransitionMode.FULL) 0.34f else 1f
                 drawPath(
                     path = wavePath,
                     brush = Brush.horizontalGradient(
                         colors = listOf(
                             Color.Transparent,
-                            borderColor.copy(alpha = 0.75f),
-                            accentColor.copy(alpha = 0.95f),
-                            borderColor.copy(alpha = 0.75f),
+                            borderColor.copy(alpha = 0.75f * waveOpacity),
+                            accentColor.copy(alpha = 0.95f * waveOpacity),
+                            borderColor.copy(alpha = 0.75f * waveOpacity),
                             Color.Transparent
                         )
                     ),

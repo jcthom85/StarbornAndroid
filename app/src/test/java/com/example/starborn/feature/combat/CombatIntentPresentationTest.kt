@@ -94,7 +94,7 @@ class CombatIntentPresentationTest {
         val enemies = listOf("ascended_god")
         val withoutCheckpoint = combatDefeatPresentation(arrival, enemies, demoMode = false)
         val withCheckpoint = combatDefeatPresentation(arrival.copy(battleCheckpoint = arrival), enemies, demoMode = false)
-        assertEquals("Continue", withoutCheckpoint.continueLabel)
+        assertEquals("Regroup", withoutCheckpoint.continueLabel)
         assertEquals("Return to checkpoint", withCheckpoint.continueLabel)
         assertTrue(withCheckpoint.recovery.contains("Health and supplies"))
     }

@@ -48,8 +48,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -76,9 +79,11 @@ import com.example.starborn.feature.combat.ui.animations.LungeAxis
 import com.example.starborn.feature.combat.ui.animations.Lungeable
 import com.example.starborn.feature.combat.presentation.openingEligibleAllies
 import com.example.starborn.feature.combat.viewmodel.AttackLungeStyle
+import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import com.example.starborn.feature.enemy.EnemyPresentationTier
 import com.example.starborn.feature.enemy.enemyPresentationTier
 import com.example.starborn.ui.background.rememberAssetPainter
+import com.example.starborn.ui.background.rememberCachedAssetPainterOrNull
 import java.util.Locale
 import kotlin.math.*
 import kotlin.random.Random
@@ -119,6 +124,7 @@ fun PartyRoster(
     lungeToken: Long,
     lungeStyle: AttackLungeStyle,
     onLungeFinished: (Long) -> Unit,
+    lungeActorInProgress: String? = null,
     singleRow: Boolean = false,
     compact: Boolean = false,
     modifier: Modifier = Modifier
@@ -153,10 +159,12 @@ fun PartyRoster(
                             val maxHp = memberState?.combatant?.stats?.maxHp ?: member.hp.coerceAtLeast(1)
                             val currentHp = memberState?.hp ?: maxHp
                             val isActive = member.id == activeId
+                            val signature = FieldMenuDesign.signatureColor(member.id)
                             val supportHighlights = supportFx.filter { member.id in it.targetIds }
                             val telegraphHighlights = telegraphFx.filter { member.id in it.targetIds }
                             val cardShape = RoundedCornerShape(22.dp)
                             val isAlive = memberState?.isAlive != false
+                            val highlightedPortrait = isAlive && (isActive || member.id == lungeActorInProgress)
                             val memberLungeToken = if (member.id == lungeActorId) lungeToken else null
                             val executing = memberLungeToken != null && memberLungeToken > 0L && isAlive && combatState.outcome == null
                             val isMissLunge = memberLungeToken != null && lungeStyle == AttackLungeStyle.MISS
@@ -179,24 +187,32 @@ fun PartyRoster(
                             val isShieldedOrCharged = (memberState?.momentum ?: 0) >= 2 ||
                                 statuses.any { isShieldVisualStatus(it.id) }
                             val isCriticalHp = maxHp > 0 && currentHp * 100 <= maxHp * 30
+                            val attackPortraitPath = "images/characters/emotes/${member.id}_angry.png"
                             val portraitPath = when {
                                 !isAlive -> "images/characters/emotes/${member.id}_down.png"
                                 victoryEmotes -> "images/characters/emotes/${member.id}_cool.png"
                                 isMissLunge -> "images/characters/emotes/${member.id}_confident.png"
-                                memberLungeToken != null -> "images/characters/emotes/${member.id}_angry.png"
+                                memberLungeToken != null -> attackPortraitPath
                                 damageFlash > 0.12f || isLostControl -> "images/characters/emotes/${member.id}_gasping.png"
                                 isFrozen -> "images/characters/emotes/${member.id}_worried.png"
                                 telegraphHighlights.isNotEmpty() -> "images/characters/emotes/${member.id}_surprised.png"
                                 isCriticalHp -> "images/characters/emotes/${member.id}_worried.png"
                                 !hasSevereNegative && supportHighlights.isNotEmpty() -> "images/characters/emotes/${member.id}_happy.png"
-                                !hasSevereNegative && (isActive || isShieldedOrCharged) -> "images/characters/emotes/${member.id}_confident.png"
+                                !hasSevereNegative && (highlightedPortrait || isShieldedOrCharged) -> "images/characters/emotes/${member.id}_confident.png"
                                 else -> member.combatIconPath.takeIf { it.isNotBlank() } ?: member.miniIconPath
                             }
                             val basePortrait = rememberAssetPainter(member.combatIconPath.takeIf { it.isNotBlank() } ?: member.miniIconPath,
                                 painterResource(R.drawable.main_menu_background))
-                            val portraitPainter = rememberAssetPainter(portraitPath, basePortrait)
-                            val portraitSize = if (compact) 52.dp else 80.dp
-                            val portraitFrameSize = portraitSize + 8.dp
+                            val attackPortrait = if (highlightedPortrait) {
+                                rememberCachedAssetPainterOrNull(attackPortraitPath)
+                            } else null
+                            val portraitPainter = if (portraitPath == attackPortraitPath) {
+                                attackPortrait ?: basePortrait
+                            } else {
+                                rememberAssetPainter(portraitPath, basePortrait)
+                            }
+                            val crop = if (isAlive && !victoryEmotes) partyPortraitCrop(member.id) else null
+                            val preferredPortraitFrameSize = if (compact) 60.dp else 88.dp
                             val atbProgress = atbMeters[member.id] ?: 0f
                             val readyToAct = atbProgress >= 0.999f
 
@@ -216,20 +232,24 @@ fun PartyRoster(
                             )
                             val suppressLunge = damageFlash > 0f
                             val activeStepY by animateFloatAsState(
-                                targetValue = if (isActive && isAlive) -6f else 0f,
+                                targetValue = if (highlightedPortrait) -6f else 0f,
                                 animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
                                 label = "party_active_step_${member.id}"
                             )
                             val activeScale by animateFloatAsState(
-                                targetValue = if (isActive && isAlive) 1.04f else 1f,
+                                targetValue = if (highlightedPortrait) 1.04f else 1f,
                                 animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
                                 label = "party_active_scale_${member.id}"
                             )
-                            Box(
-                                modifier = interactiveModifier
-                            ) {
+                            BoxWithConstraints(modifier = interactiveModifier) {
+                                // Reserve room for the name and pips in narrow four-card rows.
+                                val portraitFrameSize = minOf(
+                                    preferredPortraitFrameSize, (maxWidth - 90.dp).coerceAtLeast(36.dp)
+                                )
+                                val portraitSize = portraitFrameSize - 8.dp
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)
+                                        .heightIn(min = preferredPortraitFrameSize),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -237,35 +257,6 @@ fun PartyRoster(
                                         modifier = Modifier.size(portraitFrameSize),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        if (readyToAct) {
-                                            ReadyAura(
-                                                color = Color(0xFF4EE7FF),
-                                                modifier = Modifier.matchParentSize()
-                                            )
-                                        }
-                                        if ((isActive || executing) && isAlive) {
-                                            val activePulseTransition = rememberInfiniteTransition(label = "party_active_glow_${member.id}")
-                                            val activeGlowAlpha by activePulseTransition.animateFloat(
-                                                initialValue = 0.7f,
-                                                targetValue = 0.90f,
-                                                animationSpec = infiniteRepeatable(
-                                                    animation = tween(durationMillis = 750, easing = FastOutSlowInEasing),
-                                                    repeatMode = RepeatMode.Reverse
-                                                ),
-                                                label = "active_glow_pulse"
-                                            )
-                                            Box(
-                                                modifier = Modifier
-                                                    .matchParentSize()
-                                                    .clip(CircleShape)
-                                                    .background(Color(0xFF3FE4FF).copy(alpha = 0.16f * activeGlowAlpha))
-                                                    .border(
-                                                        width = 2.5.dp,
-                                                        color = CombatActorCyan.copy(alpha = activeGlowAlpha),
-                                                        shape = CircleShape
-                                                    )
-                                            )
-                                        }
                                         val partyIdleTransition = rememberInfiniteTransition(label = "party_idle_${member.id}")
                                         val partyIdleWave by partyIdleTransition.animateFloat(
                                             initialValue = 0f,
@@ -299,49 +290,73 @@ fun PartyRoster(
                                             distance = lungeDistance,
                                             axis = lungeAxis,
                                             directionSign = lungeDirectionSign,
-                                            modifier = Modifier.size(portraitSize),
+                                            holdAtPeak = lungeStyle == AttackLungeStyle.CAST,
+                                            modifier = Modifier.size(portraitFrameSize),
                                             onFinished = { memberLungeToken?.let(onLungeFinished) }
                                         ) {
                                             Box(
-                                                modifier = Modifier
-                                                    .matchParentSize()
-                                                    .clip(CircleShape)
-                                                    .background(Color(0xFF1C1F24))
-                                                    .graphicsLayer {
-                                                        compositingStrategy = CompositingStrategy.Offscreen
-                                                        val pulse = 1f + 0.06f * hitPulse
-                                                        if (isAlive) {
-                                                            val breath = sin(partyIdleWave)
-                                                            val idleBob = if (isLowHp) breath * 2.8f else breath * 1.5f
-                                                            val breathScaleY = if (isLowHp) 0.024f else 0.012f
-                                                            scaleX = pulse * activeScale * (1f + 0.008f * breath)
-                                                            scaleY = pulse * activeScale * (1f + breathScaleY * breath)
-                                                            translationY = hitRecoilY + idleBob + activeStepY
-                                                            rotationZ = if (isLowHp) (-3.5f + sin(partyIdleWave * 1.5f) * 1.8f) else 0f
-                                                        } else {
-                                                            scaleX = pulse
-                                                            scaleY = pulse
-                                                            translationY = hitRecoilY
-                                                        }
-                                                    },
+                                                modifier = Modifier.matchParentSize().graphicsLayer {
+                                                    val pulse = 1f + 0.06f * hitPulse
+                                                    if (isAlive) {
+                                                        val breath = sin(partyIdleWave)
+                                                        val idleBob = if (isLowHp) breath * 2.8f else breath * 1.5f
+                                                        val breathScaleY = if (isLowHp) 0.024f else 0.012f
+                                                        scaleX = pulse * activeScale * (1f + 0.008f * breath)
+                                                        scaleY = pulse * activeScale * (1f + breathScaleY * breath)
+                                                        translationY = hitRecoilY + idleBob + activeStepY
+                                                        rotationZ = if (isLowHp) (-3.5f + sin(partyIdleWave * 1.5f) * 1.8f) else 0f
+                                                    } else {
+                                                        scaleX = pulse
+                                                        scaleY = pulse
+                                                        translationY = hitRecoilY
+                                                    }
+                                                },
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Image(
-                                                    painter = portraitPainter,
-                                                    contentDescription = member.name + if (!isAlive) ", knocked out" else "",
-                                                    modifier = Modifier.matchParentSize(),
-                                                    contentScale = ContentScale.Crop
-                                                )
-                                                if (statuses.any { isLegacyShieldVisualStatus(it.id) }) {
-                                                    ShieldFieldOverlay(Modifier.matchParentSize().clip(CircleShape))
-                                                }
-                                                if (damageFlash > 0f && !LocalCombatFlashesDisabled.current) {
+                                                if (highlightedPortrait) {
                                                     Box(
-                                                        modifier = Modifier
-                                                            .matchParentSize()
-                                                            .clip(CircleShape)
-                                                            .background(Color.White.copy(alpha = 0.44f * damageFlash))
+                                                        Modifier.matchParentSize().background(
+                                                            Brush.radialGradient(
+                                                                0f to signature.copy(alpha = 0.32f),
+                                                                0.86f to signature.copy(alpha = 0.22f),
+                                                                1f to Color.Transparent
+                                                            ), CircleShape
+                                                        ).border(1.dp, signature.copy(alpha = 0.55f), CircleShape)
                                                     )
+                                                }
+                                                Box(
+                                                    Modifier.size(portraitSize).clip(CircleShape).background(
+                                                        Brush.radialGradient(
+                                                            listOf(
+                                                                if (highlightedPortrait) lerp(Color(0xFF293542), signature, 0.16f)
+                                                                else Color(0xFF303949),
+                                                                Color(0xFF191F29)
+                                                            )
+                                                        )
+                                                    ),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Image(
+                                                        painter = portraitPainter,
+                                                        contentDescription = member.name + if (!isAlive) ", knocked out" else "",
+                                                        modifier = Modifier.matchParentSize().graphicsLayer {
+                                                            if (crop != null) {
+                                                                scaleX = crop.scale
+                                                                scaleY = crop.scale
+                                                                transformOrigin = TransformOrigin(0.5f, crop.pivotY)
+                                                            }
+                                                        },
+                                                        contentScale = ContentScale.Crop
+                                                    )
+                                                    if (statuses.any { isLegacyShieldVisualStatus(it.id) }) {
+                                                        ShieldFieldOverlay(Modifier.matchParentSize())
+                                                    }
+                                                    if (damageFlash > 0f && !LocalCombatFlashesDisabled.current) {
+                                                        Box(
+                                                            Modifier.matchParentSize()
+                                                                .background(Color.White.copy(alpha = 0.44f * damageFlash))
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -389,33 +404,32 @@ fun PartyRoster(
                                         modifier = Modifier.weight(1f),
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        Text(
-                                            text = titleCaseName(member.name) + if (!isAlive) " · KO" else "",
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = CombatNameFont,
-                                                fontWeight = FontWeight.Medium
-                                            ),
-                                            color = Color.White
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = titleCaseName(member.name) + if (!isAlive) " · KO" else "",
+                                                modifier = Modifier.weight(1f, fill = false),
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = CombatNameFont,
+                                                    fontWeight = FontWeight.Medium
+                                                ),
+                                                color = Color.White,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            PartyOverchargePips(memberState?.momentum ?: 0)
+                                        }
                                         AtbBar(
-                                            progress = atbProgress,
+                                            progress = if (isActive) 1f else atbProgress,
+                                            color = if (isActive || atbProgress >= 1f) Color(0xFFFFD36E) else CombatSky,
                                             modifier = Modifier.fillMaxWidth()
                                         )
-                                        StatBar(
-                                            current = currentHp,
-                                            max = maxHp,
-                                            color = Color(0xFFFF5252),
-                                            background = Color.Black.copy(alpha = 0.5f),
-                                            height = 12.dp,
-                                            modifier = Modifier.fillMaxWidth()
-                                                .maestroTag("combat-hp-${member.id}")
-                                                .semantics { contentDescription = "HP $currentHp/$maxHp" }
-                                        )
-                                        MomentumGauge(
-                                            momentum = memberState?.momentum ?: 0,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(top = 2.dp)
+                                        PartyHpBar(
+                                            currentHp = currentHp,
+                                            maxHp = maxHp,
+                                            modifier = Modifier.fillMaxWidth().maestroTag("combat-hp-${member.id}")
                                         )
                                         CrewStatusIndicators(
                                             statuses = statuses,
@@ -446,41 +460,70 @@ fun PartyRoster(
     }
 }
 
-@Composable
-fun MomentumGauge(
-    momentum: Int,
-    modifier: Modifier = Modifier
-) {
-    val isMax = momentum >= 3
-    val infiniteTransition = rememberInfiniteTransition(label = "momentum_pulse")
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.65f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(600, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulseAlpha"
-    )
+private data class PortraitCrop(val scale: Float, val pivotY: Float)
 
+private fun partyPortraitCrop(characterId: String): PortraitCrop? = when (characterId) {
+    "nova" -> PortraitCrop(1.23f, 0.41f)
+    "zeke" -> PortraitCrop(1.20f, 0.33f)
+    "orion" -> PortraitCrop(1.23f, 0.34f)
+    "gh0st", "ghost" -> PortraitCrop(1.26f, 0.46f)
+    else -> null
+}
+
+@Composable
+private fun PartyHpBar(currentHp: Int, maxHp: Int, modifier: Modifier = Modifier) {
+    val hp = "$currentHp/$maxHp"
+    val minHeight = 12.dp
+    val shadowOffset = with(LocalDensity.current) { 1.dp.toPx() }
+    Box(modifier.heightIn(min = minHeight).semantics { contentDescription = "HP $hp" }) {
+        StatBar(
+            current = currentHp,
+            max = maxHp,
+            color = partyHpColor(currentHp, maxHp),
+            background = Color.Black.copy(alpha = 0.5f),
+            height = minHeight,
+            modifier = Modifier.matchParentSize()
+        )
+        Text(
+            text = hp,
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).clearAndSetSemantics {},
+            color = Color.White,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 9.sp,
+                lineHeight = 11.sp,
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = "tnum",
+                shadow = Shadow(Color.Black, Offset(0f, shadowOffset), shadowOffset * 2f)
+            ),
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+@Composable
+private fun PartyOverchargePips(momentum: Int) {
+    val stacks = momentum.coerceIn(0, 3)
+    val isMax = stacks == 3
     Row(
-        modifier = modifier.height(5.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier.semantics {
+            if (stacks > 0) contentDescription = "Overcharge $stacks of 3"
+        },
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        for (i in 1..3) {
-            val filled = momentum >= i
-            val pipColor = when {
-                !filled -> Color.White.copy(alpha = 0.14f)
-                isMax -> Color(0xFFFFD700).copy(alpha = pulseAlpha)
-                else -> Color(0xFF00E5FF)
+        repeat(3) { index ->
+            val color = when {
+                isMax -> Color(0xFFFFD700)
+                index < stacks -> Color(0xFF67E8F9)
+                else -> Color.White.copy(alpha = 0.16f)
             }
             Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(pipColor)
+                Modifier.size(width = 6.dp, height = 3.5.dp)
+                    .background(color, CircleShape)
+                    .then(
+                        if (isMax) Modifier.border(0.5.dp, CombatCream.copy(alpha = 0.65f), CircleShape)
+                        else Modifier
+                    )
             )
         }
     }
@@ -721,29 +764,6 @@ fun EnemyRoster(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                EnemyStatusLabel(
-                                    name = encounterCombatantName(combatState, combatantId) ?: enemy.name,
-                                    currentHp = currentHp,
-                                    maxHp = maxHp,
-                                    currentStability = currentStability,
-                                    maxStability = maxStability,
-                                    breakTurns = enemyState?.breakTurns ?: 0,
-                                    atbProgress = atbProgress,
-                                    isAlive = isAlive,
-                                    isActive = isActive,
-                                    isSelected = isSelected,
-                                    modifier = Modifier.zIndex(2f),
-                                    accentColor = labelBorderColor,
-                                    barWidth = barWidth.coerceAtMost(cardSize),
-                                    affinities = enemyAffinities[combatantId].orEmpty(),
-                                    preparing = combatantId in preparingSourceIds,
-                                    charges = chargesByActor[combatantId].orEmpty(),
-                                    phaseLabel = combatState.authored.phases[combatantId],
-                                    tier = tier,
-                                    compact = compactLabels,
-                                    showAtb = true
-                                )
-                                Spacer(modifier = Modifier.height(labelSpacer))
                                 Box(
                                     modifier = Modifier
                                         .zIndex(1f)
@@ -896,6 +916,29 @@ fun EnemyRoster(
                                             .zIndex(6f)
                                     )
                                 }
+                                Spacer(modifier = Modifier.height(labelSpacer))
+                                EnemyStatusLabel(
+                                    name = encounterCombatantName(combatState, combatantId) ?: enemy.name,
+                                    currentHp = currentHp,
+                                    maxHp = maxHp,
+                                    currentStability = currentStability,
+                                    maxStability = maxStability,
+                                    breakTurns = enemyState?.breakTurns ?: 0,
+                                    atbProgress = atbProgress,
+                                    isAlive = isAlive,
+                                    isActive = isActive,
+                                    isSelected = isSelected,
+                                    modifier = Modifier.zIndex(2f),
+                                    accentColor = labelBorderColor,
+                                    barWidth = barWidth.coerceAtMost(cardSize),
+                                    affinities = enemyAffinities[combatantId].orEmpty(),
+                                    preparing = combatantId in preparingSourceIds,
+                                    charges = chargesByActor[combatantId].orEmpty(),
+                                    phaseLabel = combatState.authored.phases[combatantId],
+                                    tier = tier,
+                                    compact = compactLabels,
+                                    showAtb = true
+                                )
                             }
                         }
                     }
@@ -955,13 +998,7 @@ fun CompositeEnemyRoster(
     val groupOffsetSource = entries.firstOrNull { entry ->
         entry.layout.role?.equals("core", ignoreCase = true) == true
     } ?: entries.firstOrNull()
-    val underSpriteEntries = entries.filter { it.enemy.id in underSpriteIds }
-    val topRowEntriesBase = entries.filterNot { it.enemy.id in underSpriteIds }
-    val topRowEntries = if (compositeGroup == "driller") {
-        topRowEntriesBase.sortedBy { it.layout.offsetX }
-    } else {
-        emptyList()
-    }
+    val inlineReadouts = if (compositeGroup == "driller") entries.sortedBy { it.layout.offsetX } else emptyList()
     val density = LocalDensity.current
     BoxWithConstraints(
         modifier = Modifier
@@ -987,26 +1024,14 @@ fun CompositeEnemyRoster(
         var maxY = 0f
         entries.forEach { entry ->
             val height = baseValue * entry.layout.heightScale
-            val labelReserve = if (entry.enemy.id in underSpriteIds) {
-                baseValue * 0.44f
-            } else {
-                0f
-            }
             val centerY = baseValue * entry.layout.offsetY + groupOffsetYValue
             minY = min(minY, centerY - height / 2f)
-            maxY = max(maxY, centerY + height / 2f + labelReserve)
+            maxY = max(maxY, centerY + height / 2f)
         }
         val padding = baseValue * paddingFactor
         val halfHeight = max(abs(minY), abs(maxY)) + padding
         val compositeWidth = baseSize * ((extentFactorX + paddingFactor) * 2f)
         val compositeHeight = (halfHeight * 2f).dp
-        val underLabelAnchorY = underSpriteEntries.maxOfOrNull { entry ->
-            val partHeight = baseSize * entry.layout.heightScale
-            val partOffsetY = baseSize * entry.layout.offsetY + groupOffsetYDp
-            partOffsetY + partHeight / 2f
-        } ?: 0.dp
-        val underLabelOffsetY = underLabelAnchorY + 42.dp
-        val topLabelOffset = 76.dp
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -1014,31 +1039,6 @@ fun CompositeEnemyRoster(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (topRowEntries.isNotEmpty()) {
-                LazyRow(
-                    modifier = Modifier
-                        .widthIn(max = 1200.dp)
-                        .fillMaxWidth()
-                        .offset(x = groupOffsetXDp, y = topLabelOffset + groupOffsetYDp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp)
-                ) {
-                    items(topRowEntries) { entry ->
-                        CompositePartStatus(
-                            entry = entry,
-                            combatState = combatState,
-                            activeId = activeId,
-                            selectedEnemyIds = selectedEnemyIds,
-                            atbMeters = atbMeters,
-                            labelBorderColor = labelBorderColor,
-                            onEnemyTap = onEnemyTap,
-                            onEnemyLongPress = onEnemyLongPress,
-                            affinities = enemyAffinities[entry.combatantId].orEmpty(),
-                            charges = chargesByActor[entry.combatantId].orEmpty()
-                        )
-                    }
-                }
-            }
             Box(
                 modifier = Modifier.size(compositeWidth, compositeHeight),
                 contentAlignment = Alignment.Center
@@ -1244,26 +1244,16 @@ fun CompositeEnemyRoster(
                         )
                     }
                 }
-                underSpriteEntries.forEach { entry ->
-                    val enemy = entry.enemy
-                    val combatantId = entry.combatantId
-                    val enemyState = combatState.combatants[combatantId]
-                    val isAlive = enemyState?.isAlive != false
-                    val isVisible = isAlive || combatantId in pendingEnemyKnockouts
-                    val partOffsetX = baseSize * entry.layout.offsetX + groupOffsetXDp
-                    val labelOffsetY = underLabelOffsetY
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = isVisible,
-                        enter = fadeIn(animationSpec = tween(180)) +
-                            scaleIn(initialScale = 0.95f, animationSpec = tween(220)),
-                        exit = fadeOut(animationSpec = tween(240)) +
-                            scaleOut(targetScale = 0.9f, animationSpec = tween(260)),
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .offset(x = partOffsetX, y = labelOffsetY)
-                            .zIndex(entry.layout.z + 1.2f),
-                        label = "enemy_part_label_$combatantId"
-                    ) {
+            }
+            if (inlineReadouts.isNotEmpty()) {
+                LazyRow(
+                    modifier = Modifier
+                        .widthIn(max = 1200.dp)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp)
+                ) {
+                    items(inlineReadouts, key = { it.combatantId }) { entry ->
                         CompositePartStatus(
                             entry = entry,
                             combatState = combatState,
@@ -1275,7 +1265,7 @@ fun CompositeEnemyRoster(
                             onEnemyLongPress = onEnemyLongPress,
                             affinities = enemyAffinities[entry.combatantId].orEmpty(),
                             charges = chargesByActor[entry.combatantId].orEmpty(),
-                            showConditionArt = false
+                            showConditionArt = entry.enemy.id !in underSpriteIds
                         )
                     }
                 }

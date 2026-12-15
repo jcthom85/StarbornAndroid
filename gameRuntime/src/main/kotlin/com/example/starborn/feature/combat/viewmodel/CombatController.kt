@@ -229,7 +229,8 @@ class CombatController(
     val weaknessKnowledge = sessionStore.state
     fun enemyTypeId(combatantId: String): String? = enemyDefinitions[combatantId]?.id
     private val _lungeActorId = MutableStateFlow<String?>(null)
-    private var lungePauseActive = false
+    private val _lungeActorInProgress = MutableStateFlow<String?>(null)
+    val lungeActorInProgress: StateFlow<String?> = _lungeActorInProgress.asStateFlow()
     private var lungeIntroJob: Job? = null
     val lungeActorId: StateFlow<String?> = _lungeActorId.asStateFlow()
     private val _lungeToken = MutableStateFlow(0L)
@@ -848,10 +849,8 @@ class CombatController(
         // One visible animation slot owns one pause, even if a newer lunge
         // supersedes it before the UI finishes the previous token.
         lungeIntroJob?.cancel()
-        if (!lungePauseActive) {
-            lungePauseActive = true
-            pauseAtbForAnimation()
-        }
+        if (_lungeActorInProgress.value == null) pauseAtbForAnimation()
+        _lungeActorInProgress.value = actorId
         _lungeToken.value = _lungeToken.value + 1
         val token = _lungeToken.value
         if (introDelayMs > 0L) {
@@ -869,11 +868,11 @@ class CombatController(
     }
 
     fun onLungeFinished(token: Long) {
-        if (_lungeToken.value == token && lungePauseActive) {
+        if (_lungeToken.value == token && _lungeActorInProgress.value != null) {
             lungeIntroJob?.cancel()
             lungeIntroJob = null
-            lungePauseActive = false
             _lungeActorId.value = null
+            _lungeActorInProgress.value = null
             resumeAtbForAnimation()
         }
     }

@@ -4,21 +4,19 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,6 +30,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -44,17 +43,17 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.example.starborn.domain.model.Player
 import com.example.starborn.feature.combat.presentation.CombatDefeatPresentation
-import com.example.starborn.feature.combat.ui.CombatNameFont
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -115,48 +114,68 @@ internal fun CombatDefeatDialog(
                     modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth()
                         .graphicsLayer { alpha = card.value }
                         .semantics { paneTitle = "Defeated" },
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color(0xFF151014),
-                    border = BorderStroke(1.dp, accent.copy(alpha = if (highContrastMode) 0.92f else 0.52f))
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, accent.copy(alpha = if (highContrastMode) 0.92f else 0.44f))
                 ) {
                     Column(
-                        Modifier.background(Brush.verticalGradient(listOf(Color(0xFF30191E), Color.Transparent)))
-                            .verticalScroll(rememberScrollState()).padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                        Modifier.background(Brush.verticalGradient(listOf(Color(0xFF1B1116), Color(0xFF0E090C))))
                     ) {
-                        Text(
-                            text = "Defeated",
-                            modifier = Modifier.semantics { heading() },
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontFamily = CombatNameFont,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = Color.White
+                        Box(
+                            Modifier.fillMaxWidth().height(3.dp).background(
+                                Brush.horizontalGradient(listOf(Color.Transparent, accent, Color.Transparent))
+                            )
                         )
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(accent.copy(alpha = 0.48f)))
-                        OutcomePartyPortraits(party, victory = false, accentColor = accent)
-                        Text(presentation.recovery, color = Color(0xFFF4E9EB), style = MaterialTheme.typography.bodyLarge)
-                        presentation.tip?.let { tip ->
-                            Text(tip, color = Color(0xFFE0C9CD), style = MaterialTheme.typography.bodyMedium)
-                        }
-                        Button(
-                            onClick = { leaving = true },
-                            enabled = ready,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).focusRequester(continueFocus)
-                                .onPreviewKeyEvent { event ->
-                                    if (ready && event.key == Key.ButtonA) {
-                                        if (event.type == KeyEventType.KeyUp) leaving = true
-                                        true
-                                    } else false
-                                }
-                                .testTag("combat-defeat-continue"),
-                            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF251217))
+                        Column(
+                            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(13.dp)
                         ) {
-                            Text(presentation.continueLabel, fontWeight = FontWeight.Bold)
+                            CombatOutcomeHeading("SQUAD DOWN", "Defeated", accent)
+                            OutcomePartyPortraits(party, victory = false, accentColor = accent)
+                            Text(
+                                presentation.recovery, Modifier.fillMaxWidth(),
+                                color = Color(0xFFF4E9EB), style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center
+                            )
+                            presentation.tip?.let { TacticalNote(it, accent) }
+                            CombatOutcomeButton(
+                                label = presentation.continueLabel,
+                                gradient = listOf(Color(0xFFF3A69E), Color(0xFFD8746B)),
+                                textColor = Color(0xFF210E12),
+                                borderColor = Color(0xFFFFD6D2).copy(alpha = 0.45f),
+                                onClick = { leaving = true },
+                                enabled = ready,
+                                modifier = Modifier.focusRequester(continueFocus)
+                                    .onPreviewKeyEvent { event ->
+                                        if (ready && event.key == Key.ButtonA) {
+                                            if (event.type == KeyEventType.KeyUp) leaving = true
+                                            true
+                                        } else false
+                                    }
+                                    .testTag("combat-defeat-continue")
+                            )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TacticalNote(tip: String, accent: Color) {
+    val shape = RoundedCornerShape(13.dp)
+    Box(
+        Modifier.fillMaxWidth().clip(shape).background(accent.copy(alpha = 0.09f))
+            .border(1.dp, accent.copy(alpha = 0.28f), shape)
+    ) {
+        Box(Modifier.matchParentSize().drawLeftAccent(accent, 3.5.dp))
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(
+                "TACTICAL NOTE", color = accent, fontSize = 10.sp,
+                letterSpacing = 0.8.sp, fontWeight = FontWeight.Bold
+            )
+            Text(tip, color = Color(0xFFE8D2D5), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

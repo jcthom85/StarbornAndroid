@@ -18,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -36,6 +37,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,92 +60,60 @@ fun CombatEncounterHeader(
     statusText: String,
     targetMode: Boolean,
     onCancelTarget: (() -> Unit)?,
-    theme: Theme?,
     highContrastMode: Boolean,
     modifier: Modifier = Modifier,
     actions: @Composable (RowScope.() -> Unit)? = null
 ) {
-    val accent = themeColor(theme?.accent, Color(0xFF7BE4FF))
-    val border = themeColor(theme?.border, Color(0xFF5CCBE8))
-    val panel = themeColor(theme?.bg, Color(0xFF061018))
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = panel.copy(alpha = if (highContrastMode) 0.94f else 0.70f),
-        border = BorderStroke(1.dp, border.copy(alpha = if (highContrastMode) 0.72f else 0.46f)),
-        tonalElevation = 4.dp,
-        shadowElevation = 8.dp
+    val cancelTarget = onCancelTarget.takeIf { targetMode }
+    val coral = Color(0xFFF19A92)
+    val title = (locationTitle ?: "Current area").uppercase()
+    val pillColor = if (cancelTarget != null) lerp(CombatMidnight, coral, 0.12f) else CombatMidnight
+    val borderColor = if (cancelTarget != null) {
+        coral.copy(alpha = if (highContrastMode) 0.75f else 0.46f)
+    } else {
+        Color.White.copy(alpha = if (highContrastMode) 0.45f else 0.15f)
+    }
+    Row(
+        modifier = modifier.heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.padding(start = 12.dp, top = 9.dp, end = 12.dp, bottom = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = pillColor.copy(alpha = if (highContrastMode) 0.96f else 0.82f),
+                border = BorderStroke(1.dp, borderColor)
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = locationTitle ?: "Current area",
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        text = if (cancelTarget != null) "$title · $statusText" else title,
+                        modifier = Modifier.weight(1f, fill = false)
+                            .padding(start = 12.dp, end = if (cancelTarget != null) 0.dp else 12.dp, top = 5.dp, bottom = 5.dp)
+                            .horizontalScroll(rememberScrollState()),
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = CombatNameFont,
                             fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
                             letterSpacing = 0.7.sp
                         ),
-                        color = accent.copy(alpha = 0.88f),
+                        color = if (cancelTarget != null) Color(0xFFFFD6D2) else CombatCream,
                         maxLines = 1,
                         softWrap = false
                     )
-                    Text(
-                        text = statusText,
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = CombatNameFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            lineHeight = 17.sp
-                        ),
-                        color = if (targetMode) Color(0xFFFFC8B8) else Color.White,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-                actions?.invoke(this)
-                if (onCancelTarget != null) {
-                    IconButton(
-                        onClick = onCancelTarget,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = "Cancel targeting",
-                            tint = Color(0xFFFFA29D)
-                        )
+                    if (cancelTarget != null) {
+                        IconButton(onClick = cancelTarget, modifier = Modifier.size(48.dp)) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Cancel targeting",
+                                tint = coral,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
-                } else {
-                    Spacer(Modifier.size(48.dp))
                 }
             }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(
-                                accent.copy(alpha = 0.78f),
-                                border.copy(alpha = 0.30f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-            )
         }
+        actions?.invoke(this)
     }
 }
 
@@ -457,13 +427,12 @@ fun CombatPauseButton(
     largeTouchTargets: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val accent = themeColor(theme?.accent, Color(0xFF7BE4FF))
-    val border = themeColor(theme?.border, Color(0xFF5CCBE8))
-    val buttonSize = if (largeTouchTargets) 48.dp else 38.dp
+    val accent = themeColor(theme?.accent, CombatCream)
+    val buttonSize = if (largeTouchTargets) 48.dp else 42.dp
     Surface(
-        shape = RoundedCornerShape(11.dp),
-        color = Color(0xFF0D1B2A).copy(alpha = if (highContrastMode) 0.94f else 0.78f),
-        border = BorderStroke(1.dp, border.copy(alpha = if (highContrastMode) 0.80f else 0.56f)),
+        shape = CircleShape,
+        color = CombatMidnight.copy(alpha = if (highContrastMode) 0.96f else 0.82f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = if (highContrastMode) 0.48f else 0.18f)),
         modifier = modifier
             .size(buttonSize)
             .maestroTag("combat-pause-button")

@@ -50,6 +50,7 @@ class CombatFormationLayoutTest {
             assertTrue(services.startDebugScenario("boss_titan_walker"))
             services.sessionStore.setPartyMembers(BurgQuestDemo.party)
             services.sessionStore.discoverEnemyWeakness("spore_spitter", "burn")
+            services.inventoryService.addItem("medkit", 1)
             vm = CombatViewModelFactory(services, listOf("siren_skimmer", "spore_spitter"), tutorialsEnabled = false)
                 .create(CombatViewModel::class.java)
         }
@@ -70,6 +71,13 @@ class CombatFormationLayoutTest {
                 val ready = queue.get(vm.runtime) as MutableList<String>
                 if ("nova" !in ready) ready.add("nova")
                 vm.selectReadyPlayer("nova")
+                val metersField = CombatController::class.java.getDeclaredField("_atbMeters").apply { isAccessible = true }
+                @Suppress("UNCHECKED_CAST")
+                val meters = metersField.get(vm.runtime) as MutableStateFlow<Map<String, Float>>
+                meters.value = mapOf(
+                    "nova" to 1f, "zeke" to 0.74f, "orion" to 0.52f, "gh0st" to 0.83f,
+                    "siren_skimmer" to 0.63f, "spore_spitter" to 0.84f
+                )
             }
 
             compose.setContent {
@@ -99,7 +107,36 @@ class CombatFormationLayoutTest {
             compose.onNodeWithText("Freeze Weakness").assertDoesNotExist()
             compose.onNodeWithTag("combat-preparation-spore_spitter").assertIsDisplayed()
 
-            val evidence = File(base.getExternalFilesDir(null), "mobile-combat-original-hud.png")
+            val stage = compose.onNodeWithTag("combat-enemies")
+            val crew = compose.onNodeWithTag("combat-party")
+            val actionPanel = compose.onNodeWithTag("combat-action-panel")
+            val stageBounds = stage.fetchSemanticsNode().boundsInRoot
+            val partyBounds = crew.fetchSemanticsNode().boundsInRoot
+            val actionBounds = actionPanel.fetchSemanticsNode().boundsInRoot
+            assertTrue("The stage is above the crew", stageBounds.bottom <= partyBounds.top)
+            assertTrue("The crew is above the command dock", partyBounds.bottom <= actionBounds.top)
+            vm.enemies.map { it.name }.forEach { enemy ->
+                val spriteBounds = compose.onNodeWithContentDescription(enemy, useUnmergedTree = true)
+                    .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                val readoutBounds = compose.onNodeWithTag("enemy-label-name-$enemy", useUnmergedTree = true)
+                    .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                assertTrue("$enemy sprite is above its readout", spriteBounds.bottom <= readoutBounds.top)
+                assertTrue("$enemy readout is above the crew", readoutBounds.bottom <= partyBounds.top)
+            }
+
+            compose.onNodeWithTag("combat-command-abilities").performClick()
+            val closeAbilities = compose.onNodeWithTag("combat-abilities-close").assertIsDisplayed()
+            assertEquals("Abilities must leave the crew in place", partyBounds, crew.fetchSemanticsNode().boundsInRoot)
+            assertEquals(actionBounds, actionPanel.fetchSemanticsNode().boundsInRoot)
+            closeAbilities.performClick()
+            compose.onNodeWithTag("combat-command-attack").assertIsDisplayed()
+            compose.onNodeWithTag("combat-command-items").performClick()
+            compose.onNodeWithTag("combat-items-close").assertIsDisplayed()
+            assertEquals("Items must leave the crew in place", partyBounds, crew.fetchSemanticsNode().boundsInRoot)
+            assertEquals(actionBounds, actionPanel.fetchSemanticsNode().boundsInRoot)
+            compose.onNodeWithTag("combat-items-close").performClick()
+
+            val evidence = File(base.getExternalFilesDir(null), "mobile-combat-dock-below-party.png")
             val screenshot = compose.onRoot().captureToImage().asAndroidBitmap()
             evidence.outputStream().use { screenshot.compress(Bitmap.CompressFormat.PNG, 100, it) }
             screenshot.recycle()
@@ -110,6 +147,9 @@ class CombatFormationLayoutTest {
                 vm.dismissEnemyInspection()
             }
             compose.onNodeWithTag("combat-command-attack").performClick()
+            assertEquals("Targeting must leave the crew in place", partyBounds, crew.fetchSemanticsNode().boundsInRoot)
+            assertEquals("Targeting must leave the battlefield in place", stageBounds, stage.fetchSemanticsNode().boundsInRoot)
+            assertEquals(actionBounds, actionPanel.fetchSemanticsNode().boundsInRoot)
             compose.onNodeWithContentDescription("Cancel targeting").assertIsDisplayed().performClick()
             compose.onNodeWithTag("combat-command-attack").assertIsDisplayed()
 
@@ -227,12 +267,16 @@ class CombatFormationLayoutTest {
                     }
                 }
             }
-            val enemy = compose.onNodeWithContentDescription(vm.enemies.single().name)
+            val enemy = compose.onNodeWithContentDescription(vm.enemies.single().name, useUnmergedTree = true)
+                .assertIsDisplayed()
             val startingBounds = enemy.fetchSemanticsNode().boundsInRoot
             val stage = compose.onNodeWithTag("combat-enemies").fetchSemanticsNode().boundsInRoot
             val name = compose.onNodeWithTag("combat-target-${vm.enemies.single().name}", useUnmergedTree = true)
-            assertTrue("The solo boss's formation starts just below the combat HUD",
-                name.fetchSemanticsNode().boundsInRoot.top - stage.top <= with(compose.density) { 12.dp.toPx() })
+            assertTrue("The solo boss sprite starts just below the combat HUD",
+                startingBounds.top - stage.top <= with(compose.density) { 12.dp.toPx() })
+            val readoutBounds = name.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue("The solo boss readout $readoutBounds is below its sprite $startingBounds",
+                startingBounds.bottom <= readoutBounds.top)
             assertTrue(startingBounds.width > 100f && startingBounds.height > 100f)
             compose.onNode(hasText("Abilities") and hasClickAction()).performClick()
             val closeDrawer = compose.onNodeWithTag("combat-abilities-close").assertIsDisplayed()
