@@ -214,11 +214,16 @@ fun PartyRoster(
                             val crop = if (isAlive && !victoryEmotes) partyPortraitCrop(member.id) else null
                             val preferredPortraitFrameSize = if (compact) 60.dp else 88.dp
                             val atbProgress = atbMeters[member.id] ?: 0f
-                            val readyToAct = atbProgress >= 0.999f
+                            val atbIsFull = isActive || atbProgress >= 1f
+                            val readyToAct = isAlive && !isLostControl && !isFrozen &&
+                                combatState.outcome == null && atbIsFull
 
                             val baseModifier = Modifier.weight(1f, fill = false).width(184.dp)
-                                .semantics { selected = if (allowNonReadySelection) selectedAllyId == member.id else isActive }
-                            val canTap = onMemberTap != null && isAlive && (readyToAct || allowNonReadySelection)
+                                .semantics {
+                                    selected = if (allowNonReadySelection) selectedAllyId == member.id else isActive
+                                    if (readyToAct && !executing) stateDescription = "Ready to act"
+                                }
+                            val canTap = onMemberTap != null && isAlive && (atbIsFull || allowNonReadySelection)
                             val interactiveModifier = if (canTap) {
                                 baseModifier.maestroTag("combat-ready-${member.id}").clickable { onMemberTap(member.id) }
                             } else {
@@ -379,13 +384,18 @@ fun PartyRoster(
                                         if (isAlive && selectedAllyId == member.id) {
                                             CombatTargetCorners(Modifier.matchParentSize(), color = CombatAllyTargetMint)
                                         }
-                                        if (executing) {
+                                        if (executing || readyToAct) {
                                             Text(
-                                                "ACTING",
+                                                if (executing) "ACTING" else "READY",
                                                 modifier = Modifier.align(Alignment.BottomCenter)
-                                                    .background(Color(0xFF081823), RoundedCornerShape(4.dp))
-                                                    .padding(horizontal = 3.dp),
-                                                color = CombatActorCyan, fontSize = 11.sp, lineHeight = 12.sp,
+                                                    .clearAndSetSemantics {}
+                                                    .background(
+                                                        if (executing) Color(0xFF081823) else Color(0xFFFFD36E),
+                                                        RoundedCornerShape(5.dp)
+                                                    )
+                                                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                                                color = if (executing) CombatActorCyan else Color(0xFF241806),
+                                                fontSize = 11.sp, lineHeight = 12.sp,
                                                 fontWeight = FontWeight.Bold, maxLines = 1
                                             )
                                         }
@@ -422,8 +432,8 @@ fun PartyRoster(
                                             PartyOverchargePips(memberState?.momentum ?: 0)
                                         }
                                         AtbBar(
-                                            progress = if (isActive) 1f else atbProgress,
-                                            color = if (isActive || atbProgress >= 1f) Color(0xFFFFD36E) else CombatSky,
+                                            progress = if (readyToAct) 1f else atbProgress,
+                                            color = if (readyToAct) Color(0xFFFFD36E) else CombatSky,
                                             modifier = Modifier.fillMaxWidth()
                                         )
                                         PartyHpBar(

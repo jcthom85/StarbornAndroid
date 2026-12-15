@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -50,7 +51,6 @@ class CombatFormationLayoutTest {
             assertTrue(services.startDebugScenario("boss_titan_walker"))
             services.sessionStore.setPartyMembers(BurgQuestDemo.party)
             services.sessionStore.discoverEnemyWeakness("spore_spitter", "burn")
-            services.inventoryService.addItem("medkit", 1)
             vm = CombatViewModelFactory(services, listOf("siren_skimmer", "spore_spitter"), tutorialsEnabled = false)
                 .create(CombatViewModel::class.java)
         }
@@ -58,6 +58,7 @@ class CombatFormationLayoutTest {
             compose.waitUntil(15_000) { vm.combatState != null }
             instrumentation.runOnMainSync {
                 vm.runtime.setBackgroundPaused(true)
+                services.inventoryService.restore(linkedMapOf("medkit" to 1, "medkit_plus" to 1))
                 val field = CombatController::class.java.getDeclaredField("_state").apply { isAccessible = true }
                 @Suppress("UNCHECKED_CAST")
                 val flow = field.get(vm.runtime) as MutableStateFlow<CombatState?>
@@ -71,11 +72,12 @@ class CombatFormationLayoutTest {
                 val ready = queue.get(vm.runtime) as MutableList<String>
                 if ("nova" !in ready) ready.add("nova")
                 vm.selectReadyPlayer("nova")
+                if ("zeke" !in ready) ready.add("zeke")
                 val metersField = CombatController::class.java.getDeclaredField("_atbMeters").apply { isAccessible = true }
                 @Suppress("UNCHECKED_CAST")
                 val meters = metersField.get(vm.runtime) as MutableStateFlow<Map<String, Float>>
                 meters.value = mapOf(
-                    "nova" to 1f, "zeke" to 0.74f, "orion" to 0.52f, "gh0st" to 0.83f,
+                    "nova" to 1f, "zeke" to 1f, "orion" to 0.52f, "gh0st" to 0.83f,
                     "siren_skimmer" to 0.63f, "spore_spitter" to 0.84f
                 )
             }
@@ -115,6 +117,23 @@ class CombatFormationLayoutTest {
             val actionBounds = actionPanel.fetchSemanticsNode().boundsInRoot
             assertTrue("The stage is above the crew", stageBounds.bottom <= partyBounds.top)
             assertTrue("The crew is above the command dock", partyBounds.bottom <= actionBounds.top)
+            val nova = compose.onNodeWithTag("combat-ready-nova")
+            nova.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Ready to act"))
+            compose.onNodeWithTag("combat-ready-zeke").assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Ready to act")
+            )
+            compose.onNodeWithTag("combat-party-orion").assert(
+                SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription)
+            )
+            nova.performClick()
+            compose.onNodeWithTag("combat-command-attack").assertDoesNotExist()
+            assertEquals(stageBounds, stage.fetchSemanticsNode().boundsInRoot)
+            assertEquals(partyBounds, crew.fetchSemanticsNode().boundsInRoot)
+            assertEquals(actionBounds, actionPanel.fetchSemanticsNode().boundsInRoot)
+            nova.performClick()
+            compose.onNodeWithTag("combat-command-attack").assertIsDisplayed()
+            assertEquals(stageBounds, stage.fetchSemanticsNode().boundsInRoot)
+            assertEquals(partyBounds, crew.fetchSemanticsNode().boundsInRoot)
             vm.enemies.map { it.name }.forEach { enemy ->
                 val spriteBounds = compose.onNodeWithContentDescription(enemy, useUnmergedTree = true)
                     .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
@@ -132,6 +151,8 @@ class CombatFormationLayoutTest {
             compose.onNodeWithTag("combat-command-attack").assertIsDisplayed()
             compose.onNodeWithTag("combat-command-items").performClick()
             compose.onNodeWithTag("combat-items-close").assertIsDisplayed()
+            compose.onNodeWithTag("combat-item-medkit").assertIsDisplayed()
+            compose.onNodeWithTag("combat-item-medkit_plus").assertIsDisplayed()
             assertEquals("Items must leave the crew in place", partyBounds, crew.fetchSemanticsNode().boundsInRoot)
             assertEquals(actionBounds, actionPanel.fetchSemanticsNode().boundsInRoot)
             compose.onNodeWithTag("combat-items-close").performClick()

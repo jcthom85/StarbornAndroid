@@ -471,6 +471,36 @@ fun CombatItemsDialog(
                         )
                     )
                 }
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color(0xFF1E2534),
+                    border = BorderStroke(1.dp, border.copy(alpha = 0.58f)),
+                    modifier = Modifier
+                        .heightIn(min = 42.dp)
+                        .maestroTag("combat-items-close")
+                        .clickable(onClick = onDismiss)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Close",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = CombatNameFont,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White
+                            )
+                        )
+                    }
+                }
             }
 
             Box(
@@ -521,7 +551,7 @@ fun CombatItemsDialog(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    .padding(horizontal = 12.dp, vertical = 7.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -589,47 +619,6 @@ fun CombatItemsDialog(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (items.isEmpty()) "" else "${items.size} ${if (items.size == 1) "item" else "items"}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF93A7B6)
-                )
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFF1E2534),
-                    border = BorderStroke(1.dp, border.copy(alpha = 0.58f)),
-                    modifier = Modifier
-                        .heightIn(min = 42.dp)
-                        .maestroTag("combat-items-close")
-                        .clickable(onClick = onDismiss)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "Close",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = CombatNameFont,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White
-                            )
-                        )
-                    }
-                }
-            }
         }
         return
     }

@@ -15,8 +15,6 @@ import com.example.starborn.ui.haptics.Haptics
 import com.example.starborn.ui.haptics.HapticType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOutBack
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -1268,10 +1266,11 @@ fun CombatScreen(
             val soloBoss = bossFormation && enemies.size == 1 && compositeGroup == null
             val formationPadding = if (compactStage) 10.dp else 20.dp
             val canUseDrawer = menuActor != null && !combatLocked && !menuActorCannotAct
-            // Keep the roster anchored until the acting portrait finishes its return, including cast windup.
-            val planningPanelVisible = canUseDrawer || oneHandedTargetBarVisible || lungeActorInProgress in playerIdSet
             val landscapePanelWidth = (maxWidth * 0.44f).coerceAtMost(420.dp)
-            val actionPanelHeight = (if (largeTouchTargets) 216.dp else 200.dp) +
+            val extraDrawerHeight = if (isMobileLandscape) 60.dp else {
+                ((maxHeight - 660.dp) * 0.45f).coerceIn(0.dp, 110.dp)
+            }
+            val actionPanelHeight = (if (largeTouchTargets) 216.dp else 200.dp) + extraDrawerHeight +
                 ((hudTextScale - 1.15f).coerceAtLeast(0f) * 48).dp
             val formationVerticalBias = when {
                 soloBoss -> 0f
@@ -1574,12 +1573,7 @@ fun CombatScreen(
                 val battlefield: @Composable (Modifier) -> Unit = { modifier ->
                     BoxWithConstraints(modifier.fillMaxWidth()) {
                         // Keep the scene usable on short screens without overlapping the action panel.
-                        val minimumStage = if (multipart) 210.dp else 128.dp
-                        val sceneHeight = if (planningPanelVisible || (isMobileLandscape && multipart)) {
-                            maxOf(maxHeight, minimumStage + partyRosterBottomClearance)
-                        } else {
-                            maxHeight
-                        }
+                        val sceneHeight = maxOf(maxHeight, 44.dp + partyRosterBottomClearance)
                         Column(Modifier.fillMaxWidth().verticalScroll(battleScrollState).height(sceneHeight)) {
                             Column(
                                 modifier = Modifier.fillMaxWidth().weight(1f)
@@ -1594,64 +1588,71 @@ fun CombatScreen(
                                 Box(
                                     modifier = Modifier.fillMaxSize()
                                 ) {
-                                    Column(
-                                        modifier = Modifier.fillMaxSize(),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        com.example.starborn.feature.combat.ui.components.EnemyFormationViewport(
-                                            Modifier.fillMaxWidth().zIndex(1f)
-                                                .weight(1f)
-                                                .testTag("combat-enemies"),
-                                            verticalBias = formationVerticalBias,
-                                            verticalPadding = formationPadding,
-                                            topPadding = if (soloBoss) 4.dp else formationPadding
-                                        ) {
-                                            EnemyRoster(
-                                                enemies = enemies,
-                                                combatantIds = enemyCombatantIds,
-                                                combatState = state,
-                                                activeId = activeId,
-                                                selectedEnemyIds = displayedEnemySelection,
-                                                labelBorderColor = accentColor,
-                                                damageFx = damageFx,
-                                                attackFx = attackHitFx,
-                                                healFx = healFx,
-                                                statusFx = statusFx,
-                                                shieldBreakFx = shieldBreakFx,
+                                    val formation: @Composable () -> Unit = {
+                                        EnemyRoster(
+                                            enemies = enemies,
+                                            combatantIds = enemyCombatantIds,
+                                            combatState = state,
+                                            activeId = activeId,
+                                            selectedEnemyIds = displayedEnemySelection,
+                                            labelBorderColor = accentColor,
+                                            damageFx = damageFx,
+                                            attackFx = attackHitFx,
+                                            healFx = healFx,
+                                            statusFx = statusFx,
+                                            shieldBreakFx = shieldBreakFx,
 
-                                                knockoutFx = knockoutFx,
-                                                telegraphFx = telegraphFx,
-                                                pendingEnemyKnockouts = pendingEnemyKnockouts,
-                                                onEnemyTap = { handleEnemyTap(it) },
-                                                onEnemyLongPress = {
-                                                    if (!combatLocked) {
-                                                        viewModel.inspectEnemy(it)
+                                            knockoutFx = knockoutFx,
+                                            telegraphFx = telegraphFx,
+                                            pendingEnemyKnockouts = pendingEnemyKnockouts,
+                                            onEnemyTap = { handleEnemyTap(it) },
+                                            onEnemyLongPress = {
+                                                if (!combatLocked) {
+                                                    viewModel.inspectEnemy(it)
+                                                }
+                                            },
+                                            atbMeters = atbMeters,
+                                            lungeActorId = lungeActorId,
+                                            lungeToken = lungeToken,
+                                            missLungeActorId = missLungeActorId,
+                                            missLungeToken = missLungeToken,
+                                            onLungeFinished = viewModel::onLungeFinished,
+                                            onMissLungeFinished = viewModel::onMissLungeFinished,
+                                            showTargetPrompt = false,
+                                            lungeStyle = lungeStyle,
+                                            enemyAffinities = enemyAffinities,
+                                            chargesByActor = chargesByActor,
+                                            compactLabels = compactStage || enemies.size > 3
+                                        )
+                                    }
+                                    val multipartReadouts: @Composable () -> Unit = {
+                                        com.example.starborn.feature.combat.ui.components.MultipartEnemyStatus(
+                                            state, orderedMultipartIds, enemies, activeId, displayedEnemySelection, atbMeters, accentColor,
+                                            chargesByActor = chargesByActor,
+                                            enemyAffinities = enemyAffinities,
+                                            onEnemyTap = ::handleEnemyTap,
+                                            onEnemyLongPress = { if (!combatLocked) viewModel.inspectEnemy(it) }
+                                        )
+                                    }
+                                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                                        val fitReadouts = multipart && maxHeight < 180.dp
+                                        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            com.example.starborn.feature.combat.ui.components.EnemyFormationViewport(
+                                                Modifier.fillMaxWidth().weight(1f).testTag("combat-enemies"),
+                                                verticalBias = formationVerticalBias,
+                                                verticalPadding = formationPadding,
+                                                topPadding = if (soloBoss) 4.dp else formationPadding
+                                            ) {
+                                                if (fitReadouts) {
+                                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                        formation()
+                                                        multipartReadouts()
                                                     }
-                                                },
-                                                atbMeters = atbMeters,
-                                                lungeActorId = lungeActorId,
-                                                lungeToken = lungeToken,
-                                                missLungeActorId = missLungeActorId,
-                                                missLungeToken = missLungeToken,
-                                                onLungeFinished = viewModel::onLungeFinished,
-                                                onMissLungeFinished = viewModel::onMissLungeFinished,
-                                                showTargetPrompt = false,
-                                                lungeStyle = lungeStyle,
-                                                enemyAffinities = enemyAffinities,
-                                                chargesByActor = chargesByActor,
-                                                compactLabels = compactStage || enemies.size > 3
-                                            )
-                                        }
-                                        if (multipart) {
-                                            com.example.starborn.feature.combat.ui.components.MultipartEnemyStatus(
-                                                state, orderedMultipartIds, enemies, activeId, displayedEnemySelection, atbMeters, accentColor,
-                                                modifier = Modifier.zIndex(2f),
-                                                chargesByActor = chargesByActor,
-                                                enemyAffinities = enemyAffinities,
-                                                onEnemyTap = ::handleEnemyTap,
-                                                onEnemyLongPress = { if (!combatLocked) viewModel.inspectEnemy(it) }
-                                            )
+                                                } else {
+                                                    formation()
+                                                }
+                                            }
+                                            if (multipart && !fitReadouts) multipartReadouts()
                                         }
                                     }
                                     combatTutorial?.takeUnless { it.showsModal }?.let { tutorial ->
@@ -1706,10 +1707,10 @@ fun CombatScreen(
                     }
                 }
 
-                val actionSlot: @Composable () -> Unit = {
+                val actionSlot: @Composable (Modifier) -> Unit = { modifier ->
+                    // The dock is part of the layout even while its controls are hidden.
                     Box(
-                        Modifier.fillMaxWidth().height(actionPanelHeight)
-                            .clipToBounds().testTag("combat-action-panel"),
+                        modifier.height(actionPanelHeight).clipToBounds().testTag("combat-action-panel"),
                         contentAlignment = Alignment.BottomCenter,
                         content = actions
                     )
@@ -1717,20 +1718,11 @@ fun CombatScreen(
                 if (isMobileLandscape) {
                     Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.Bottom) {
                         battlefield(Modifier.weight(1f).fillMaxHeight())
-                        AnimatedVisibility(
-                            visible = planningPanelVisible,
-                            enter = fadeIn(tween(if (systemReducedMotion) 0 else 150)),
-                            exit = fadeOut(tween(if (systemReducedMotion) 0 else 150)),
-                            modifier = Modifier.width(landscapePanelWidth)
-                        ) { actionSlot() }
+                        actionSlot(Modifier.width(landscapePanelWidth))
                     }
                 } else {
                     battlefield(Modifier.weight(1f))
-                    AnimatedVisibility(
-                        visible = planningPanelVisible,
-                        enter = expandVertically(expandFrom = Alignment.Bottom, animationSpec = tween(if (systemReducedMotion) 0 else 180)),
-                        exit = shrinkVertically(shrinkTowards = Alignment.Bottom, animationSpec = tween(if (systemReducedMotion) 0 else 180))
-                    ) { actionSlot() }
+                    actionSlot(Modifier.fillMaxWidth())
                 }
             }
             }
