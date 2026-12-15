@@ -353,6 +353,9 @@ fun PartyRoster(
                                                         },
                                                         contentScale = ContentScale.Crop
                                                     )
+                                                    if (readyToAct && !executing) {
+                                                        PartyReadySheen(Modifier.matchParentSize())
+                                                    }
                                                     if (statuses.any { isLegacyShieldVisualStatus(it.id) }) {
                                                         ShieldFieldOverlay(Modifier.matchParentSize())
                                                     }
@@ -384,17 +387,17 @@ fun PartyRoster(
                                         if (isAlive && selectedAllyId == member.id) {
                                             CombatTargetCorners(Modifier.matchParentSize(), color = CombatAllyTargetMint)
                                         }
-                                        if (executing || readyToAct) {
+                                        if (executing) {
                                             Text(
-                                                if (executing) "ACTING" else "READY",
+                                                "ACTING",
                                                 modifier = Modifier.align(Alignment.BottomCenter)
                                                     .clearAndSetSemantics {}
                                                     .background(
-                                                        if (executing) Color(0xFF081823) else Color(0xFFFFD36E),
+                                                        Color(0xFF081823),
                                                         RoundedCornerShape(5.dp)
                                                     )
                                                     .padding(horizontal = 5.dp, vertical = 1.dp),
-                                                color = if (executing) CombatActorCyan else Color(0xFF241806),
+                                                color = CombatActorCyan,
                                                 fontSize = 11.sp, lineHeight = 12.sp,
                                                 fontWeight = FontWeight.Bold, maxLines = 1
                                             )
@@ -471,6 +474,37 @@ fun PartyRoster(
 }
 
 private data class PortraitCrop(val scale: Float, val pivotY: Float)
+
+@Composable
+private fun PartyReadySheen(modifier: Modifier = Modifier) {
+    val animate = !LocalCombatFlashesDisabled.current && !LocalConditionMotionDisabled.current
+    val sweep = if (animate) {
+        rememberInfiniteTransition(label = "party_ready").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(760, delayMillis = 1450, easing = LinearEasing)),
+            label = "party_ready_sweep"
+        )
+    } else null
+    val tint = Color(0xFFE2F6FF)
+    Canvas(modifier) {
+        val rim = size.minDimension / 2f - 1.dp.toPx()
+        if (rim <= 0f) return@Canvas
+        drawCircle(tint.copy(alpha = 0.48f), radius = rim, style = Stroke(1.dp.toPx()))
+        val progress = sweep?.value ?: return@Canvas
+        if (progress <= 0f || progress >= 1f) return@Canvas
+        val width = size.width
+        val x = width * (-0.48f + 1.96f * progress)
+        val band = Brush.linearGradient(
+            0f to Color.Transparent,
+            0.5f to tint.copy(alpha = 0.44f),
+            1f to Color.Transparent,
+            start = Offset(x - width * 0.26f, size.height * 0.34f),
+            end = Offset(x + width * 0.26f, size.height * 0.66f)
+        )
+        drawCircle(band, radius = rim, style = Stroke(1.5.dp.toPx()))
+    }
+}
 
 private fun partyPortraitCrop(characterId: String): PortraitCrop? = when (characterId) {
     "nova" -> PortraitCrop(1.23f, 0.41f)
@@ -640,8 +674,8 @@ fun EnemyRoster(
         val boxWidth = this.maxWidth
         val rowSpacing = 14.dp
         val columnSpacing = 12.dp
-        val maxColumnsForSizing = 3
-        val baseCardSize = 200.dp
+        val maxColumnsForSizing = if (totalEnemies == 2) 2 else 3
+        val baseCardSize = if (totalEnemies == 2) 156.dp else 200.dp
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)

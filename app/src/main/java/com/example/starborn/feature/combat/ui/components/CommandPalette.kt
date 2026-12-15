@@ -138,8 +138,8 @@ fun CommandPalette(
                     )
                 )
                 Column(
-                    Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                    Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     CommandDockHeader(
                         actor, currentHp, maxHp, signature, isTargetMode,
@@ -210,7 +210,7 @@ private fun CommandDockHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        CombatBust(actor.miniIconPath, signature, Modifier.size(46.dp))
+        CombatBust(actor.miniIconPath, signature, Modifier.size(if (largeTouchTargets) 46.dp else 38.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -282,7 +282,7 @@ private fun CombatCommandButton(
     overchargeColor: Color = Color.Transparent
 ) {
     val minHeight = when {
-        hero -> if (largeTouchTargets) 64.dp else 58.dp
+        hero -> if (largeTouchTargets) 58.dp else 50.dp
         else -> if (largeTouchTargets) 54.dp else 46.dp
     }
     val interactionSource = remember { MutableInteractionSource() }

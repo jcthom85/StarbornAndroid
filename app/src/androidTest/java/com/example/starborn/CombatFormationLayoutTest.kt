@@ -125,6 +125,7 @@ class CombatFormationLayoutTest {
             compose.onNodeWithTag("combat-party-orion").assert(
                 SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription)
             )
+            compose.onNodeWithText("READY", useUnmergedTree = true).assertDoesNotExist()
             nova.performClick()
             compose.onNodeWithTag("combat-command-attack").assertDoesNotExist()
             assertEquals(stageBounds, stage.fetchSemanticsNode().boundsInRoot)
@@ -146,6 +147,7 @@ class CombatFormationLayoutTest {
             compose.onNodeWithTag("combat-command-abilities").performClick()
             val closeAbilities = compose.onNodeWithTag("combat-abilities-close").assertIsDisplayed()
             assertEquals("Abilities must leave the crew in place", partyBounds, crew.fetchSemanticsNode().boundsInRoot)
+            assertEquals("Abilities must leave the battlefield in place", stageBounds, stage.fetchSemanticsNode().boundsInRoot)
             assertEquals(actionBounds, actionPanel.fetchSemanticsNode().boundsInRoot)
             closeAbilities.performClick()
             compose.onNodeWithTag("combat-command-attack").assertIsDisplayed()
@@ -154,6 +156,7 @@ class CombatFormationLayoutTest {
             compose.onNodeWithTag("combat-item-medkit").assertIsDisplayed()
             compose.onNodeWithTag("combat-item-medkit_plus").assertIsDisplayed()
             assertEquals("Items must leave the crew in place", partyBounds, crew.fetchSemanticsNode().boundsInRoot)
+            assertEquals("Items must leave the battlefield in place", stageBounds, stage.fetchSemanticsNode().boundsInRoot)
             assertEquals(actionBounds, actionPanel.fetchSemanticsNode().boundsInRoot)
             compose.onNodeWithTag("combat-items-close").performClick()
 

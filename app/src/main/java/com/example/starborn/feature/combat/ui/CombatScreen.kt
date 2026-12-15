@@ -1267,11 +1267,13 @@ fun CombatScreen(
             val formationPadding = if (compactStage) 10.dp else 20.dp
             val canUseDrawer = menuActor != null && !combatLocked && !menuActorCannotAct
             val landscapePanelWidth = (maxWidth * 0.44f).coerceAtMost(420.dp)
-            val extraDrawerHeight = if (isMobileLandscape) 60.dp else {
-                ((maxHeight - 660.dp) * 0.45f).coerceIn(0.dp, 110.dp)
-            }
-            val actionPanelHeight = (if (largeTouchTargets) 216.dp else 200.dp) + extraDrawerHeight +
+            val actionPanelHeight = (if (largeTouchTargets) 200.dp else 178.dp) +
                 ((hudTextScale - 1.15f).coerceAtLeast(0f) * 48).dp
+            val drawerHeight = if (isMobileLandscape) {
+                (maxHeight * 0.75f).coerceAtMost(320.dp)
+            } else {
+                (maxHeight * 0.46f).coerceAtMost(380.dp)
+            }
             val formationVerticalBias = when {
                 soloBoss -> 0f
                 bossFormation -> 0.28f
@@ -1495,6 +1497,8 @@ fun CombatScreen(
                             .zIndex(1f)
                     )
                 }
+            }
+            val drawers: @Composable BoxScope.() -> Unit = {
                 AnimatedVisibility(
                     visible = showSkillsDialog.value && canUseDrawer,
                     enter = fadeIn(tween(if (systemReducedMotion) 0 else 150)),
@@ -1527,7 +1531,7 @@ fun CombatScreen(
                             highContrastMode = highContrastMode,
                             listState = actorListState,
                             inlineDrawer = true,
-                            maxDrawerHeight = actionPanelHeight
+                            maxDrawerHeight = drawerHeight
                         )
                     }
                 }
@@ -1548,7 +1552,7 @@ fun CombatScreen(
                             },
                             onDismiss = { showItemsDialog.value = false },
                             inlineDrawer = true,
-                            maxDrawerHeight = actionPanelHeight,
+                            maxDrawerHeight = drawerHeight,
                             actorName = menuActor.name
                         )
                     }
@@ -1725,6 +1729,15 @@ fun CombatScreen(
                     actionSlot(Modifier.fillMaxWidth())
                 }
             }
+            // The drawers overlay the dock so opening a list leaves the formation in place.
+            Box(
+                modifier = Modifier
+                    .align(if (isMobileLandscape) Alignment.BottomEnd else Alignment.BottomCenter)
+                    .statusBarsPadding().navigationBarsPadding().padding(contentPadding)
+                    .then(if (isMobileLandscape) Modifier.width(landscapePanelWidth) else Modifier.fillMaxWidth())
+                    .heightIn(max = drawerHeight),
+                content = drawers
+            )
             }
 
             conditionPreview?.let { preview ->
