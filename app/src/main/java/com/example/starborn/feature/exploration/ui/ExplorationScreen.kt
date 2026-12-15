@@ -154,6 +154,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -292,6 +293,7 @@ import com.example.starborn.domain.theme.defaultWeatherForEnvironment
 import com.example.starborn.domain.tutorial.TutorialEntry
 import com.example.starborn.domain.tutorial.formattedTitle
 import com.example.starborn.ui.background.rememberAssetPainter
+import com.example.starborn.ui.background.rememberCachedAssetPainterOrNull
 import com.example.starborn.ui.components.ItemTargetSelectionDialog
 import com.example.starborn.ui.components.SaveLoadDialog
 import com.example.starborn.ui.components.TargetSelectionOption
@@ -1374,7 +1376,7 @@ fun ExplorationScreen(
             } else {
                 (maxHeight * if (hasRoomEntities) 0.48f else 0.56f).coerceIn(210.dp, 420.dp)
             }
-            val reduceEnemyMotion = uiState.settings.disableFlashes || uiState.settings.disableScreenshake
+            val reduceEnemyMotion = effectiveDisableFlashes || effectiveDisableScreenshake
             ThemeBandOverlay(
                 theme = activeTheme,
                 bandStyle = activeThemeStyle?.bands,
@@ -1503,6 +1505,7 @@ fun ExplorationScreen(
                     hasRoomEntities = hasRoomEntities,
                     availableStageHeight = availableEnemyStageHeight,
                     reduceMotion = reduceEnemyMotion,
+                    canShowDiscoveryGlint = !patrolInteractionBlocked && !uiState.isMenuOverlayVisible && !uiState.isLoading,
                     roomId = uiState.currentRoom?.id,
                     onPartyClick = { enemyId -> if (!approachingCombat) viewModel.engageEnemy(enemyId) },
                     modifier = Modifier
@@ -6698,6 +6701,7 @@ private fun EnemyPartyStrip(
     hasRoomEntities: Boolean,
     availableStageHeight: Dp,
     reduceMotion: Boolean,
+    canShowDiscoveryGlint: Boolean,
     roomId: String?,
     onPartyClick: (String) -> Unit
 ) {
@@ -6862,29 +6866,32 @@ private fun EnemyPartyStrip(
                 val partyAggression = enemyAggression?.takeIf { agg ->
                     matchesAggressionParty(party.id, agg.partyId)
                 }
-                EnemyPartyCluster(
-                    party = if (isBossCluster) party.copy(enemies = party.enemies.sortedByDescending {
-                        enemyPresentationTier(enemyTiers[it]) == EnemyPresentationTier.BOSS
-                    }) else party,
-                    centerBoss = isBossCluster,
-                    enemyTiers = enemyTiers,
-                    enemyIcons = enemyIcons,
-                    partyAggression = partyAggression,
-                    accentColor = accentColor,
-                    isDark = isDark,
-                    reduceMotion = reduceMotion,
-                    memberSize = memberSize,
-                    overlapFraction = explorationEnemyOverlapFraction(party.enemies.size),
-                    transitionDirection = transitionDirection,
-                    transitionOffsetX = transitionOffsetX,
-                    transitionOffsetY = transitionOffsetY,
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .offset(x = xOffset, y = yOffset)
-                        .zIndex(transitionZ)
-                        .width(width),
-                    onEnemyClick = onPartyClick
-                )
+                key(roomId, party.id) {
+                    EnemyPartyCluster(
+                        party = if (isBossCluster) party.copy(enemies = party.enemies.sortedByDescending {
+                            enemyPresentationTier(enemyTiers[it]) == EnemyPresentationTier.BOSS
+                        }) else party,
+                        centerBoss = isBossCluster,
+                        enemyTiers = enemyTiers,
+                        enemyIcons = enemyIcons,
+                        partyAggression = partyAggression,
+                        accentColor = accentColor,
+                        isDark = isDark,
+                        reduceMotion = reduceMotion,
+                        canShowDiscoveryGlint = canShowDiscoveryGlint,
+                        memberSize = memberSize,
+                        overlapFraction = explorationEnemyOverlapFraction(party.enemies.size),
+                        transitionDirection = transitionDirection,
+                        transitionOffsetX = transitionOffsetX,
+                        transitionOffsetY = transitionOffsetY,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .offset(x = xOffset, y = yOffset)
+                            .zIndex(transitionZ)
+                            .width(width),
+                        onEnemyClick = onPartyClick
+                    )
+                }
             }
         }
     }
@@ -6920,6 +6927,7 @@ private fun EnemyPresenceStage(
     hasRoomEntities: Boolean,
     availableStageHeight: Dp,
     reduceMotion: Boolean,
+    canShowDiscoveryGlint: Boolean,
     roomId: String?,
     onPartyClick: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -6938,6 +6946,7 @@ private fun EnemyPresenceStage(
             hasRoomEntities = hasRoomEntities,
             availableStageHeight = availableStageHeight,
             reduceMotion = reduceMotion,
+            canShowDiscoveryGlint = canShowDiscoveryGlint,
             roomId = roomId,
             onPartyClick = onPartyClick
         )
@@ -6956,6 +6965,7 @@ private fun EnemyPartyCluster(
     accentColor: Color,
     isDark: Boolean,
     reduceMotion: Boolean = false,
+    canShowDiscoveryGlint: Boolean,
     memberSize: Dp,
     overlapFraction: Float,
     transitionDirection: String?,
@@ -7119,6 +7129,7 @@ private fun EnemyPartyCluster(
                 accentColor = accentColor,
                 isDark = isDark,
                 reduceMotion = reduceMotion,
+                canShowDiscoveryGlint = canShowDiscoveryGlint,
                 transitionActive = transitionActive,
                 icon = enemyIcons[enemyId],
                 size = if (centerBoss && index > 0) memberSize * 0.52f else memberSize,
@@ -7302,6 +7313,7 @@ private fun EnemyPartyStandee(
     accentColor: Color,
     isDark: Boolean,
     reduceMotion: Boolean = false,
+    canShowDiscoveryGlint: Boolean,
     transitionActive: Boolean,
     icon: EnemyIconUi?,
     size: Dp,
@@ -7345,6 +7357,7 @@ private fun EnemyPartyStandee(
             accentColor = if (isAggressive || aggressionUrgency > 0f) Color(0xFFFF3B30) else accentColor,
             isDark = isDark,
             reduceMotion = reduceMotion,
+            canShowDiscoveryGlint = canShowDiscoveryGlint,
             transitionActive = transitionActive,
             icon = icon,
             iconSize = size,
@@ -7364,6 +7377,7 @@ private fun EnemyPartyLeaderIcon(
     accentColor: Color,
     isDark: Boolean,
     reduceMotion: Boolean = false,
+    canShowDiscoveryGlint: Boolean,
     transitionActive: Boolean,
     icon: EnemyIconUi?,
     iconSize: Dp = 80.dp,
@@ -7372,7 +7386,6 @@ private fun EnemyPartyLeaderIcon(
     aggressionPulse: Float = 1f
 ) {
     val iconPath = icon?.spritePath ?: remember(enemyId) { "images/enemies/${enemyId}_combat.png" }
-    val painter = rememberAssetPainter(iconPath, ColorPainter(Color.Transparent), async = transitionActive)
     val density = LocalDensity.current
     val phaseOffset = remember(instanceKey) {
         (abs(instanceKey.lowercase(Locale.getDefault()).hashCode()) % 1000) / 1000f
@@ -7422,20 +7435,27 @@ private fun EnemyPartyLeaderIcon(
             contentAlignment = Alignment.BottomCenter
         ) {
             val iconModifier = Modifier.fillMaxSize()
+            val discoveryReady = canShowDiscoveryGlint && !transitionActive
             val composite = icon?.composite
             if (composite != null) {
                 CompositeEnemyIcon(
                     composite = composite,
+                    instanceKey = instanceKey,
+                    discoveryReady = discoveryReady,
+                    reduceMotion = reduceMotion,
                     modifier = iconModifier
                 )
             } else {
-                Image(
-                    painter = painter,
-                    contentDescription = enemyId,
-                    modifier = iconModifier,
-                    alignment = Alignment.BottomCenter,
-                    contentScale = ContentScale.Fit
-                )
+                val painter = rememberCachedAssetPainterOrNull(iconPath, async = transitionActive)
+                if (painter != null) {
+                    Image(
+                        painter = painter,
+                        contentDescription = enemyId,
+                        modifier = iconModifier.enemyDiscoveryGlint(instanceKey, discoveryReady, reduceMotion),
+                        alignment = Alignment.BottomCenter,
+                        contentScale = ContentScale.Fit
+                    )
+                }
             }
         }
     }
@@ -7490,12 +7510,16 @@ private fun enemyDisplayLabel(enemyId: String): String = enemyId
 @Composable
 private fun CompositeEnemyIcon(
     composite: EnemyCompositeIconUi,
+    instanceKey: String,
+    discoveryReady: Boolean,
+    reduceMotion: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val parts = composite.parts
+    val parts = remember(composite) { composite.parts.sortedBy { it.z } }
     if (parts.isEmpty()) return
+    val painters = parts.map { part -> rememberCachedAssetPainterOrNull(part.spritePath) }
     BoxWithConstraints(
-        modifier = modifier,
+        modifier = modifier.enemyDiscoveryGlint(instanceKey, discoveryReady && painters.all { it != null }, reduceMotion),
         contentAlignment = Alignment.Center
     ) {
         val paddingFactor = 0.08f
@@ -7522,13 +7546,14 @@ private fun CompositeEnemyIcon(
         val centerX = (minX + maxX) / 2f
         val centerY = (minY + maxY) / 2f
         val bottomShiftY = ((maxHeight - baseSize * spanY) / 2f).coerceAtLeast(0.dp)
-        parts.sortedBy { it.z }.forEach { part ->
+        parts.zip(painters).forEach { (part, painter) ->
+            if (painter == null) return@forEach
             val partWidth = baseSize * part.widthScale
             val partHeight = baseSize * part.heightScale
             val offsetX = baseSize * (part.offsetX + groupOffsetX - centerX)
             val offsetY = baseSize * (part.offsetY + groupOffsetY - centerY) + bottomShiftY
             Image(
-                painter = rememberAssetPainter(part.spritePath, ColorPainter(Color.Transparent), async = true),
+                painter = painter,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
