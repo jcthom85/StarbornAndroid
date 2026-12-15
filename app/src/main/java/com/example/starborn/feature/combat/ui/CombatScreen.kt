@@ -205,6 +205,7 @@ import com.example.starborn.feature.combat.presentation.resolveIncomingThreats
 import com.example.starborn.feature.combat.viewmodel.CombatController
 import com.example.starborn.domain.cinematic.CinematicPlaybackState
 import com.example.starborn.domain.cinematic.CinematicStepType
+import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import com.example.starborn.feature.exploration.ui.CinematicOverlayHost
 import com.example.starborn.feature.exploration.ui.CombatTransitionOverlay
 import com.example.starborn.feature.exploration.ui.TransitionMode
@@ -367,7 +368,7 @@ fun CombatScreen(
     val enemyCombatantIds = viewModel.enemyCombatantIds
     val combatState by viewModel.state.collectAsState(initial = viewModel.combatState)
     BackHandler(enabled = true) {
-        if (combatState?.outcome is CombatOutcome.Defeat) return@BackHandler
+        if (combatState?.outcome != null) return@BackHandler
         if (conditionPreview != null) {
             conditionPreview = null
         } else if (inspectedCrewEffects != null) {
@@ -378,11 +379,14 @@ fun CombatScreen(
             showCombatPause = !showCombatPause
         }
     }
-    inspectedCrewEffects?.takeUnless { combatState?.outcome is CombatOutcome.Defeat }?.let { actorId ->
+    inspectedCrewEffects?.takeIf { combatState?.outcome == null }?.let { actorId ->
         combatState?.combatants?.get(actorId)?.let { actor ->
             StatusDetailsDialog(
                 name = actor.combatant.name,
                 entries = statusChipsFor(actor.statusEffects, actor.buffs),
+                portraitPath = playerParty.firstOrNull { it.id == actorId }?.miniIconPath,
+                accent = FieldMenuDesign.signatureColor(actorId),
+                highContrastMode = highContrastMode,
                 onDismiss = { inspectedCrewEffects = null }
             )
         }
@@ -437,7 +441,7 @@ fun CombatScreen(
 
     val pendingEnemyKnockouts by viewModel.runtime.pendingEnemyKnockouts.collectAsStateWithLifecycle()
     var lastPlayerActionStyle by remember { mutableStateOf<AttackFxStyle?>(null) }
-    var outcomeFx by remember { mutableStateOf<CombatFxEvent.CombatOutcomeFx.OutcomeType?>(null) }
+    var showRetreatOverlay by remember { mutableStateOf(false) }
     var pendingOutcome by remember { mutableStateOf<CombatOutcome?>(null) }
     var pendingVictoryPayload by remember { mutableStateOf<CombatResultPayload?>(null) }
     var victoryDialogStage by remember { mutableStateOf<VictoryDialogStage?>(null) }
@@ -457,7 +461,7 @@ fun CombatScreen(
 
     val outcome = combatState?.outcome
     ReportScreenAwake(!overlayPaused && !showCombatPause && (cinematicPlayback != null || outcome == null))
-    if (outcome != null && pendingOutcome == null) {
+    if (outcome != null && pendingOutcome == null && !isExiting) {
         pendingOutcome = outcome
     }
 
@@ -625,7 +629,7 @@ fun CombatScreen(
                 }
                 is CombatFxEvent.CombatOutcomeFx -> {
                     if (event.outcome == CombatFxEvent.CombatOutcomeFx.OutcomeType.RETREAT) {
-                        outcomeFx = event.outcome
+                        showRetreatOverlay = true
                     }
                 }
                 is CombatFxEvent.SupportCue -> {
@@ -683,7 +687,10 @@ fun CombatScreen(
         val waitMillis = when (resolved) {
             is CombatOutcome.Victory -> 900L
             is CombatOutcome.Defeat -> CombatController.MAX_IMPACT_DELAY_MS + 16L
-            CombatOutcome.Retreat -> 600L
+            CombatOutcome.Retreat -> {
+                showRetreatOverlay = true
+                600L
+            }
         }
         delay(waitMillis)
         if (resolved is CombatOutcome.Victory) {
@@ -694,9 +701,6 @@ fun CombatScreen(
             // Enemy exit fades begin after the last hit releases its death hold.
             delay(400L)
             viewModel.playVictoryMusic()
-            if (viewModel.encounterEnemyIds != listOf("ascended_vale")) {
-                outcomeFx = CombatFxEvent.CombatOutcomeFx.OutcomeType.VICTORY
-            }
         }
         when (resolved) {
             is CombatOutcome.Victory -> {
@@ -733,10 +737,6 @@ fun CombatScreen(
                 isExiting = true
             }
         }
-    }
-
-    if (pendingOutcome == CombatOutcome.Retreat && outcomeFx == null) {
-        outcomeFx = CombatFxEvent.CombatOutcomeFx.OutcomeType.RETREAT
     }
 
     fun completeVictory(payload: CombatResultPayload) {
@@ -1888,12 +1888,8 @@ fun CombatScreen(
                     }
                 )
             }
-            outcomeFx?.let {
-                OutcomeOverlay(
-                    isVictory = it == CombatFxEvent.CombatOutcomeFx.OutcomeType.VICTORY,
-                    party = playerParty,
-                    isSimulation = retreatPolicy.isSimulation
-                )
+            if (showRetreatOverlay) {
+                CombatRetreatOverlay(isSimulation = retreatPolicy.isSimulation)
             }
             timedPromptState?.let { prompt ->
                 TimedPromptOverlay(

@@ -22,8 +22,11 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.starborn.di.AppServices
 import com.example.starborn.domain.combat.CombatLogEntry
+import com.example.starborn.domain.combat.CombatOutcome
+import com.example.starborn.domain.combat.CombatReward
 import com.example.starborn.domain.combat.CombatState
 import com.example.starborn.domain.combat.EnemyPreparation
+import com.example.starborn.domain.leveling.LevelUpSummary
 import com.example.starborn.feature.combat.ui.CombatScreen
 import com.example.starborn.feature.combat.viewmodel.CombatController
 import com.example.starborn.feature.combat.viewmodel.CombatViewModel
@@ -45,6 +48,7 @@ class CombatFormationLayoutTest {
         val base = ApplicationProvider.getApplicationContext<Context>()
         lateinit var services: AppServices
         lateinit var vm: CombatViewModel
+        lateinit var runtimeState: MutableStateFlow<CombatState?>
         var fontScale by mutableFloatStateOf(1f)
         instrumentation.runOnMainSync {
             services = AppServices(IsolatedProgressionContext(base), true)
@@ -62,7 +66,8 @@ class CombatFormationLayoutTest {
                 val field = CombatController::class.java.getDeclaredField("_state").apply { isAccessible = true }
                 @Suppress("UNCHECKED_CAST")
                 val flow = field.get(vm.runtime) as MutableStateFlow<CombatState?>
-                val state = requireNotNull(flow.value)
+                runtimeState = flow
+                val state = requireNotNull(runtimeState.value)
                 val intent = EnemyPreparation("spore_spitter", "spore_spitter", "sector9_spore",
                     listOf("zeke"), "Spore bulb swelling")
                 flow.value = state.copy(authored = state.authored.copy(preparations = mapOf(intent.actorId to intent)))
@@ -181,6 +186,24 @@ class CombatFormationLayoutTest {
             assertEquals("Enlarged text uses two crew rows", 2, crewBounds().map { it.top }.distinct().size)
             compose.onNodeWithTag("combat-command-attack").assertIsDisplayed()
             compose.onNodeWithTag("combat-command-items").assertIsDisplayed()
+
+            compose.runOnIdle {
+                val levelUps = CombatController::class.java.getDeclaredField("pendingLevelUps").apply { isAccessible = true }
+                @Suppress("UNCHECKED_CAST")
+                val summaries = levelUps.get(vm.runtime) as MutableList<LevelUpSummary>
+                summaries += LevelUpSummary("nova", "Nova", levelsGained = 1, newLevel = 3, unlockedSkills = emptyList())
+                runtimeState.value = requireNotNull(runtimeState.value).copy(
+                    outcome = CombatOutcome.Victory(CombatReward(xp = 100))
+                )
+            }
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag("combat-spoils-continue").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Victory!").assertIsDisplayed()
+            compose.onNodeWithText("Hostile contact resolved", useUnmergedTree = true).assertDoesNotExist()
+            compose.onNodeWithTag("combat-spoils-continue").performClick()
+            compose.onNodeWithText("Level Up!").assertIsDisplayed()
+            compose.onNodeWithText("Victory!").assertDoesNotExist()
         } finally {
             instrumentation.runOnMainSync { vm.viewModelScope.cancel(); services.release() }
         }

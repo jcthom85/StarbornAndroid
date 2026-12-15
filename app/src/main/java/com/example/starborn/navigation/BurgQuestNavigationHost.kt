@@ -80,7 +80,7 @@ fun NavigationHost(
 }
 
 internal enum class BurgQuestEnding(val message: String) {
-    VICTORY("Victory! You completed the combat showcase."),
+    VICTORY("You completed the combat showcase."),
     DEFEAT("The crew was defeated. Try again with fresh supplies, or take a breather aboard the Astra."),
     RETREAT("The crew withdrew. Try again with fresh supplies, or take a breather aboard the Astra."),
     FINISHED(BurgQuestDemo.farewell),

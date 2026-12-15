@@ -40,10 +40,14 @@ class CrewStatusIndicatorsTest {
         }
         compose.onNodeWithTag("crew-status-icon", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("crew-status-details", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("2t").assertIsDisplayed()
         compose.onNodeWithTag("crew-effects").performClick()
-        compose.onNodeWithText(statusChipsFor(effects, emptyList()).single().description).assertIsDisplayed()
+        val effect = statusChipsFor(effects, emptyList()).single()
+        compose.onNodeWithText(effect.title).assertIsDisplayed()
+        effect.detail?.let { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithTag("combat-status-close").performClick()
+        compose.onNodeWithTag("combat-status-details").assertDoesNotExist()
         compose.runOnIdle {
-            inspecting.value = false
             covered.value = emptySet()
         }
         compose.onNodeWithTag("crew-status-icon", useUnmergedTree = true).assertIsDisplayed()
@@ -80,9 +84,10 @@ class CrewStatusIndicatorsTest {
         assertFits(1)
         compose.onNodeWithText("+2").assertIsDisplayed()
         row.performClick()
-        compose.onNodeWithText("Nova · Active effects").assertIsDisplayed()
+        compose.onNodeWithText("Active effects").assertIsDisplayed()
+        compose.onNodeWithText("Nova").assertIsDisplayed()
         for (effect in statusChipsFor(effects, emptyList())) {
-            compose.onNodeWithText(effect.description).assertIsDisplayed()
+            compose.onNodeWithText(effect.title).assertIsDisplayed()
         }
     }
 }

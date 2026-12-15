@@ -59,12 +59,14 @@ object CombatClarity {
         return if (baseCooldown > 0 && momentum >= 2) "$label (Overcharge)" else label
     }
 
-    fun buffLabel(buff: ActiveBuff): String = "${bonus(buff.effect.stat, buff.effect.value)} · ${turns(buff.remainingTurns)} left"
+    fun buffLabel(buff: ActiveBuff): String = "${buffAmount(buff)} · ${turns(buff.remainingTurns)} left"
+
+    fun buffAmount(buff: ActiveBuff): String = bonus(buff.effect.stat, buff.effect.value)
 
     fun compactBuffLabel(buff: ActiveBuff): String =
         "${compactBuffAmount(buff)} (${buff.remainingTurns.coerceAtLeast(0)}t)"
 
-    fun compactBuffAmount(buff: ActiveBuff): String = bonus(buff.effect.stat, buff.effect.value).replace("Weapon crit chance", "Crit")
+    fun compactBuffAmount(buff: ActiveBuff): String = buffAmount(buff).replace("Weapon crit chance", "Crit")
 
     private fun bonus(stat: String, value: Int): String = if (stat.lowercase() in setOf("crit_rate", "crit", "crit_chance"))
         "Weapon crit chance ${if (value >= 0) "+" else ""}$value%" else MealRules.bonusLabel(stat, value)

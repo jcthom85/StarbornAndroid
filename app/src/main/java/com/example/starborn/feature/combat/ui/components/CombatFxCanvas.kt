@@ -15,7 +15,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.*
@@ -1243,27 +1242,15 @@ fun StatusImpactFlash(
 }
 
 @Composable
-fun OutcomeOverlay(isVictory: Boolean, party: List<Player>, isSimulation: Boolean = false) {
-    val accentColor = if (isVictory) Color(0xFFFF922B) else Color(0xFF7CD8FF)
-    val eyebrow = when {
-        isVictory -> "Combat Result"
-        isSimulation -> "Astra Simulation"
-        else -> "Tactical Exit"
-    }
-    val title = when {
-        isVictory -> "Victory"
-        isSimulation -> "Simulation Ended"
-        else -> "Retreat"
-    }
-    val subtitle = when {
-        isVictory -> "Hostile contact resolved"
-        isSimulation -> "VR program terminated"
-        else -> "Disengaged from combat"
-    }
+internal fun CombatRetreatOverlay(isSimulation: Boolean) {
+    val accentColor = Color(0xFF7CD8FF)
+    val eyebrow = if (isSimulation) "Astra Simulation" else "Tactical Exit"
+    val title = if (isSimulation) "Simulation Ended" else "Retreat"
+    val subtitle = if (isSimulation) "VR program terminated" else "Disengaged from combat"
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = if (isVictory) 0.62f else 0.52f))
+            .background(Color.Black.copy(alpha = 0.52f))
             .padding(horizontal = 22.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -1305,7 +1292,7 @@ fun OutcomeOverlay(isVictory: Boolean, party: List<Player>, isSimulation: Boolea
                         )
                     }
                     Icon(
-                        imageVector = if (isVictory) Icons.Filled.EmojiEvents else Icons.Rounded.Warning,
+                        imageVector = Icons.Rounded.Warning,
                         contentDescription = null,
                         tint = accentColor,
                         modifier = Modifier.size(30.dp)
@@ -1317,7 +1304,6 @@ fun OutcomeOverlay(isVictory: Boolean, party: List<Player>, isSimulation: Boolea
                         .height(1.2.dp)
                         .background(accentColor.copy(alpha = 0.44f))
                 )
-                if (isVictory) OutcomePartyPortraits(party, victory = true, accentColor = accentColor)
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
