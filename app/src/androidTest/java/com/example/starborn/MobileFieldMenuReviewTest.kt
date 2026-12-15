@@ -172,16 +172,11 @@ class MobileFieldMenuReviewTest {
         val records = compose.onAllNodesWithTag("room-action-cargo records").filter(hasClickAction()).onFirst()
         records.assertIsDisplayed()
         capture("room-text-default")
-        compose.onNodeWithContentDescription("Collapse room description").performClick()
-        compose.onNodeWithTag("room-description-collapsed").assertIsDisplayed()
-        records.assertDoesNotExist()
 
         compose.runOnIdle { services.sessionStore.setRoom("astra_common_room") }
         compose.waitUntil(10_000) { vm.uiState.value.currentRoom?.id == "astra_common_room" }
-        compose.onNodeWithTag("room-description-collapsed").assertDoesNotExist()
         compose.runOnIdle { services.sessionStore.setRoom("astra_cargo_bay") }
         compose.waitUntil(10_000) { vm.uiState.value.currentRoom?.id == "astra_cargo_bay" }
-        compose.onNodeWithTag("room-description-collapsed").assertDoesNotExist()
         compose.runOnIdle { setScale(1.3f) }
         compose.onNodeWithText("THE ASTRA").assertIsDisplayed()
         compose.onNodeWithText("Astra Cargo Bay").assertIsDisplayed()

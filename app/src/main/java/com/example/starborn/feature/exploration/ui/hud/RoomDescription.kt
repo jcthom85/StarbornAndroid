@@ -32,9 +32,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
@@ -134,13 +136,19 @@ fun RoomDescription(
     onEnemyClick: (String) -> Unit,
     accentColor: Color,
     modifier: Modifier = Modifier,
-    animateHighlights: Boolean = true
+    animateHighlights: Boolean = true,
+    highContrast: Boolean = false
 ) {
+    val unifiedProseStyle = MaterialTheme.typography.bodyLarge.copy(
+        fontSize = 16.5.sp,
+        lineHeight = 24.sp,
+        textAlign = TextAlign.Start
+    )
     val currentDescription = plan?.description ?: description ?: ""
     if (currentDescription.isBlank()) {
         Text(
             text = "No description available.",
-            style = MaterialTheme.typography.bodyLarge,
+            style = unifiedProseStyle,
             color = textColor.copy(alpha = 0.92f),
             textAlign = TextAlign.Start,
             modifier = modifier
@@ -161,7 +169,7 @@ fun RoomDescription(
         if (targetPlan == null) {
             Text(
                 text = targetDescription,
-                style = MaterialTheme.typography.bodyLarge,
+                style = unifiedProseStyle,
                 color = textColor,
                 textAlign = TextAlign.Start,
                 modifier = Modifier.fillMaxWidth()
@@ -170,6 +178,7 @@ fun RoomDescription(
             SinglePlanDescription(
                 plan = targetPlan,
                 animateHighlights = animateHighlights,
+                highContrast = highContrast,
                 isDark = isDark,
                 textColor = textColor,
                 accentColor = accentColor,
@@ -192,38 +201,50 @@ private fun SinglePlanDescription(
     onNpcClick: (String) -> Unit,
     onEnemyClick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    animateHighlights: Boolean = true
+    animateHighlights: Boolean = true,
+    highContrast: Boolean = false
 ) {
     val defaultColor = textColor
-    val highlightColor = accentColor.copy(alpha = if (isDark) 0.78f else 0.92f)
-    val disabledColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
-    val enemyAccent = Color(0xFFFF8A80)
+    val highlightColor = accentColor.copy(alpha = if (isDark) 0.85f else 1f)
+    val disabledColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.48f)
+    val enemyAccent = Color(0xFFFF948C)
+    val shopAccent = Color(0xFFFFD466)
 
     val cueAlpha = actionHighlightAlpha(plan, animateHighlights)
-    val annotatedText = remember(plan, highlightColor, disabledColor, accentColor, isDark, cueAlpha) {
+    val annotatedText = remember(plan, highlightColor, disabledColor, accentColor, isDark, cueAlpha, highContrast) {
         buildAnnotatedString {
             append(plan.description)
             plan.segments.forEach { segment ->
                 val target = segment.target
-                val (color, weight, decoration) = when (target) {
-                    is InlineActionTarget.Npc -> Triple(highlightColor, FontWeight.SemiBold, TextDecoration.Underline)
-                    is InlineActionTarget.Enemy -> Triple(enemyAccent, FontWeight.SemiBold, TextDecoration.Underline)
+                val isActive = when (target) {
+                    is InlineActionTarget.Room -> !segment.locked && !segment.inspected
+                    else -> true
+                }
+                val baseColor = when (target) {
+                    is InlineActionTarget.Npc -> highlightColor
+                    is InlineActionTarget.Enemy -> enemyAccent
                     is InlineActionTarget.Room -> {
                         val isShop = target.action is com.example.starborn.domain.model.ShopAction
-                        val clr = if (segment.locked || segment.inspected) disabledColor else if (isShop) Color(0xFFFFCA28) else highlightColor
-                        Triple(clr, if (segment.inspected) FontWeight.Normal else FontWeight.Bold, if (segment.locked) TextDecoration.None else TextDecoration.Underline)
+                        when {
+                            segment.locked || segment.inspected -> disabledColor
+                            isShop -> shopAccent
+                            else -> highlightColor
+                        }
                     }
                 }
-                val backgroundColor = when (target) {
-                    is InlineActionTarget.Npc -> Color.Transparent
-                    else -> Color.Transparent
+                val resolvedColor = if (isActive && segment.needsAttention()) {
+                    lerp(baseColor, Color.White, (cueAlpha * 1.4f).coerceIn(0f, 0.36f))
+                } else {
+                    baseColor
                 }
+                val weight = if (isActive) FontWeight.Bold else FontWeight.Normal
+                val decoration = if (highContrast && isActive) TextDecoration.Underline else TextDecoration.None
                 addStyle(
                     SpanStyle(
-                        color = color,
+                        color = resolvedColor,
                         fontWeight = weight,
                         textDecoration = decoration,
-                        background = if (segment.needsAttention()) accentColor.copy(alpha = cueAlpha) else backgroundColor
+                        shadow = if (isActive) Shadow(resolvedColor.copy(alpha = 0.28f), Offset.Zero, 8f) else null
                     ),
                     start = segment.start,
                     end = segment.end
@@ -241,8 +262,8 @@ private fun SinglePlanDescription(
         plan.segments.associateBy { it.id }
     }
     val bodyStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = 18.sp,
-        lineHeight = 26.sp,
+        fontSize = 16.5.sp,
+        lineHeight = 24.sp,
         color = defaultColor,
         textAlign = TextAlign.Start
     )
@@ -330,8 +351,7 @@ fun RoomDescriptionPanel(
     accentColor: Color,
     modifier: Modifier = Modifier,
     animateHighlights: Boolean = true,
-    collapsed: Boolean = false,
-    onToggleCollapsed: (() -> Unit)? = null
+    highContrast: Boolean = false
 ) {
     val effectiveText = plan?.description?.takeIf { it.isNotBlank() } ?: description.orEmpty()
     if (currentRoom == null && effectiveText.isBlank()) return
@@ -354,84 +374,12 @@ fun RoomDescriptionPanel(
         lastRoomId = currentRoom?.id
     }
 
-    val effectiveCollapsed = collapsed && !isDark && onToggleCollapsed != null
-    val pendingInspections = remember(plan) { countPendingRoomInspections(plan) }
-
     val activeBorder = lerp(
-        if (isDark) Color(0x4794A3B8) else accentColor.copy(alpha = 0.34f),
+        if (isDark) Color(0x4794A3B8) else accentColor.copy(alpha = 0.32f),
         accentColor.copy(alpha = 0.92f),
         stateShiftAnim.value
     )
-    val cardBg = Color(0xFF070D15).copy(alpha = if (isDark) 0.84f else 0.72f)
-
-    if (effectiveCollapsed) {
-        val previewLine = remember(effectiveText) {
-            effectiveText.replace('\n', ' ').replace(Regex("\\s+"), " ").trim()
-        }
-        Surface(
-            onClick = onToggleCollapsed,
-            modifier = modifier.maestroTag("room-description-collapsed"),
-            color = Color(0xFF070D15).copy(alpha = 0.72f),
-            shape = RoundedCornerShape(13.dp),
-            border = BorderStroke(1.dp, activeBorder),
-            shadowElevation = 6.dp
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 13.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(2.5.dp)
-                        .height(16.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(accentColor.copy(alpha = 0.90f))
-                )
-                Text(
-                    text = previewLine,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 15.sp,
-                        lineHeight = 21.sp
-                    ),
-                    color = Color(0xFFDCE8F2),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                if (pendingInspections > 0) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = accentColor.copy(alpha = 0.16f),
-                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.48f))
-                    ) {
-                        Text(
-                            text = "$pendingInspections inspect",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            ),
-                            color = accentColor,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-                Text(
-                    text = "▾",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    ),
-                    color = accentColor.copy(alpha = 0.85f),
-                    modifier = Modifier.clearAndSetSemantics { }
-                )
-            }
-        }
-        return
-    }
-
+    val cardBg = Color(0xFF070D15).copy(alpha = if (isDark) 0.84f else 0.74f)
     val isScrollable = scrollState.maxValue != Int.MAX_VALUE && scrollState.maxValue > 0
     val barStartColor = if (isDark) Color(0xFF94A3B8).copy(alpha = 0.60f) else accentColor.copy(alpha = 0.92f)
 
@@ -462,7 +410,7 @@ fun RoomDescriptionPanel(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 13.dp, top = 13.dp, end = 15.dp, bottom = 13.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
@@ -493,16 +441,14 @@ fun RoomDescriptionPanel(
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .padding(
-                                    end = if (!isDark && onToggleCollapsed != null) 18.dp else 0.dp,
-                                    bottom = if (isScrollable) 28.dp else 0.dp
-                                )
+                                .padding(bottom = if (isScrollable) 28.dp else 0.dp)
                                 .verticalScroll(scrollState)
                                 .maestroTag("room-description-scroll")
                         ) {
                             RoomDescription(
                                 plan = plan,
                                 animateHighlights = animateHighlights,
+                                highContrast = highContrast,
                                 description = description,
                                 isDark = isDark,
                                 textColor = textColor,
@@ -544,28 +490,6 @@ fun RoomDescriptionPanel(
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
-                }
-            }
-            if (!isDark && onToggleCollapsed != null) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 6.dp, bottom = 4.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .semantics { contentDescription = "Collapse room description" }
-                        .clickable(onClick = onToggleCollapsed)
-                        .padding(horizontal = 6.dp, vertical = 4.dp)
-                        .maestroTag("room-description-collapse"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "▴",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = accentColor.copy(alpha = 0.78f)
-                    )
                 }
             }
         }

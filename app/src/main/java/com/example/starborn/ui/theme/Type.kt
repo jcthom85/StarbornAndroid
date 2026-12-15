@@ -18,7 +18,10 @@ private val Oxanium = FontFamily(
 
 private val SourceSans3 = FontFamily(
     Font(R.font.source_sans3_regular, weight = FontWeight.Normal),
-    Font(R.font.source_sans3_medium, weight = FontWeight.Medium)
+    Font(R.font.source_sans3_medium, weight = FontWeight.Medium),
+    Font(R.font.source_sans3_semibold, weight = FontWeight.SemiBold),
+    Font(R.font.source_sans3_bold, weight = FontWeight.Bold),
+    Font(R.font.source_sans3_bold, weight = FontWeight.ExtraBold)
 )
 
 internal val PressStart2P = FontFamily(
@@ -114,8 +117,8 @@ val Typography = Typography(
 )
 
 val MinimapTextStyle = TextStyle(
-    fontFamily = PressStart2P,
-    fontWeight = FontWeight.Normal,
-    fontSize = 12.sp,
-    lineHeight = 16.sp
+    fontFamily = Oxanium,
+    fontWeight = FontWeight.Bold,
+    fontSize = 11.sp,
+    lineHeight = 14.sp
 )

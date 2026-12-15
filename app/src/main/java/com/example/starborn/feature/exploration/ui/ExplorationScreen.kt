@@ -1341,21 +1341,16 @@ fun ExplorationScreen(
             (!isRoomDark && travelActions.isNotEmpty())
         val isDisembarkingHub = uiState.currentHub?.id == "hub_astra"
         val gatewayEnabled = !blockingOverlayActive && !importantQuestPopupVisible && !roomTransitionInProgress
-        val activeRoomId = uiState.currentRoom?.id
-        var roomProseCollapsed by remember(activeRoomId, descriptionForPanel, isRoomDark) {
-            mutableStateOf(false)
-        }
-
         if (roomSetpiece == null) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .height(240.dp)
+                    .height(196.dp)
                     .background(
                         Brush.verticalGradient(
-                            0f to Color(0xFF05090E).copy(alpha = if (isRoomDark) 0.92f else 0.86f),
-                            0.60f to Color(0xFF05090E).copy(alpha = if (isRoomDark) 0.68f else 0.40f),
+                            0f to Color(0xFF05090E).copy(alpha = if (isRoomDark) 0.90f else 0.80f),
+                            0.58f to Color(0xFF05090E).copy(alpha = if (isRoomDark) 0.60f else 0.28f),
                             1f to Color.Transparent
                         )
                     )
@@ -1451,6 +1446,7 @@ fun ExplorationScreen(
                     RoomDescriptionPanel(
                         currentRoom = currentRoom,
                         animateHighlights = !uiState.settings.disableFlashes && !uiState.settings.disableScreenshake,
+                        highContrast = uiState.settings.highContrastMode,
                         description = descriptionForPanel,
                         plan = inlinePlan,
                         isDark = isRoomDark,
@@ -1460,8 +1456,6 @@ fun ExplorationScreen(
                         borderColor = panelBorderColor,
                         accentColor = actionAccentColor,
                         textColor = roomTextColor,
-                        collapsed = roomProseCollapsed,
-                        onToggleCollapsed = { roomProseCollapsed = !roomProseCollapsed },
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 260.dp)
@@ -2729,9 +2723,9 @@ private fun RoomHeaderPanel(
                     Text(
                         text = sectorLabel.uppercase(Locale.ROOT),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 13.sp,
-                            lineHeight = 17.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 11.5.sp,
+                            lineHeight = 15.sp,
+                            fontWeight = FontWeight.Bold,
                             letterSpacing = 0.9.sp,
                             shadow = Shadow(Color(0xF0000000), Offset(0f, 2f), 8f)
                         ),
@@ -2774,9 +2768,9 @@ private fun RoomHeaderPanel(
             Text(
                 text = if (obscureTitle) "???" else roomTitle,
                 style = MaterialTheme.typography.headlineSmall.copy(
-                    fontSize = 28.sp,
-                    lineHeight = 33.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 24.sp,
+                    lineHeight = 28.sp,
+                    fontWeight = FontWeight.Bold,
                     letterSpacing = 0.15.sp,
                     shadow = Shadow(
                         color = Color(0xF0000000),
@@ -5167,66 +5161,68 @@ internal fun MenuToggleButton(
     val accentColor = Color(0xFF7FE6FF)
     val warmColor = Color(0xFFFFC857)
 
-    val pulseTransition = rememberInfiniteTransition(label = "menu_btn_pulse")
-    val pulseAlpha by pulseTransition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(750, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulseAlpha"
-    )
-
     val showBeacon = isTutorialBeacon && !isOpen
+    val pulseAlpha = if (showBeacon) {
+        val pulseTransition = rememberInfiniteTransition(label = "menu_btn_pulse")
+        pulseTransition.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(750, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "pulseAlpha"
+        ).value
+    } else {
+        1f
+    }
 
     Surface(
         modifier = modifier
-            .height(54.dp)
-            .widthIn(min = 106.dp)
+            .height(46.dp)
+            .widthIn(min = 114.dp)
             .semantics { contentDescription = description }
             .graphicsLayer { this.alpha = alpha }
             .clickable(enabled = enabled, onClick = onToggle),
-        shape = RoundedCornerShape(14.dp),
-        color = Color(0xFF061018).copy(alpha = 0.58f),
+        shape = RoundedCornerShape(999.dp),
+        color = Color(0xEB0A1422),
         border = BorderStroke(
-            if (showBeacon) 1.5.dp else 1.dp,
-            if (showBeacon) warmColor.copy(alpha = pulseAlpha) else accentColor.copy(alpha = if (isOpen) 0.86f else 0.48f)
-        )
+            if (showBeacon) 1.5.dp else 1.2.dp,
+            if (showBeacon) warmColor.copy(alpha = pulseAlpha) else accentColor.copy(alpha = if (isOpen) 0.88f else 0.70f)
+        ),
+        shadowElevation = 8.dp
     ) {
         Row(
             modifier = Modifier
-                .height(54.dp)
+                .height(46.dp)
                 .background(
-                    Brush.horizontalGradient(
+                    Brush.verticalGradient(
                         colors = if (showBeacon) {
                             listOf(
                                 warmColor.copy(alpha = 0.22f * pulseAlpha),
-                                accentColor.copy(alpha = 0.10f),
                                 Color.Transparent
                             )
                         } else {
                             listOf(
-                                accentColor.copy(alpha = if (isOpen) 0.18f else 0.10f),
-                                warmColor.copy(alpha = if (isOpen) 0.08f else 0.04f),
+                                accentColor.copy(alpha = if (isOpen) 0.20f else 0.12f),
                                 Color.Transparent
                             )
                         }
                     )
                 )
-                .padding(horizontal = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(horizontal = 18.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Canvas(
                 modifier = Modifier
-                    .size(22.dp)
+                    .size(18.dp)
                     .alpha(if (enabled) 1f else 0.55f)
             ) {
-                val strokeWidth = 2.4.dp.toPx()
-                val startX = size.width * 0.12f
-                val endX = size.width * 0.88f
-                listOf(0.28f, 0.50f, 0.72f).forEach { yFactor ->
+                val strokeWidth = 2.1.dp.toPx()
+                val startX = size.width * 0.10f
+                val endX = size.width * 0.90f
+                listOf(0.26f, 0.50f, 0.74f).forEach { yFactor ->
                     drawLine(
                         color = if (showBeacon) warmColor else accentColor,
                         start = Offset(startX, size.height * yFactor),
@@ -5237,11 +5233,13 @@ internal fun MenuToggleButton(
                 }
             }
             Text(
-                text = "MENU",
-                color = if (showBeacon) warmColor else Color.White.copy(alpha = if (enabled) 0.94f else 0.55f),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 0.sp
+                text = "Menu",
+                color = if (showBeacon) warmColor else Color(0xFFF6FBFF).copy(alpha = if (enabled) 0.96f else 0.55f),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.3.sp
+                )
             )
         }
     }
