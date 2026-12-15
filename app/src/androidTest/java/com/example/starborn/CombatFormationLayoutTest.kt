@@ -115,8 +115,8 @@ class CombatFormationLayoutTest {
             val stageBounds = stage.fetchSemanticsNode().boundsInRoot
             val partyBounds = crew.fetchSemanticsNode().boundsInRoot
             val actionBounds = actionPanel.fetchSemanticsNode().boundsInRoot
-            assertTrue("The stage is above the crew", stageBounds.bottom <= partyBounds.top)
-            assertTrue("The crew is above the command dock", partyBounds.bottom <= actionBounds.top)
+            assertTrue("The stage is above the command dock", stageBounds.bottom <= actionBounds.top)
+            assertTrue("The crew stays below the command dock", actionBounds.bottom <= partyBounds.top)
             val nova = compose.onNodeWithTag("combat-ready-nova")
             nova.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Ready to act"))
             compose.onNodeWithTag("combat-ready-zeke").assert(
@@ -141,7 +141,7 @@ class CombatFormationLayoutTest {
                 val readoutBounds = compose.onNodeWithTag("enemy-label-name-$enemy", useUnmergedTree = true)
                     .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
                 assertTrue("$enemy sprite is above its readout", spriteBounds.bottom <= readoutBounds.top)
-                assertTrue("$enemy readout is above the crew", readoutBounds.bottom <= partyBounds.top)
+                assertTrue("$enemy readout is above the dock", readoutBounds.bottom <= actionBounds.top)
             }
 
             compose.onNodeWithTag("combat-command-abilities").performClick()
@@ -160,7 +160,7 @@ class CombatFormationLayoutTest {
             assertEquals(actionBounds, actionPanel.fetchSemanticsNode().boundsInRoot)
             compose.onNodeWithTag("combat-items-close").performClick()
 
-            val evidence = File(base.getExternalFilesDir(null), "mobile-combat-dock-below-party.png")
+            val evidence = File(base.getExternalFilesDir(null), "mobile-combat-dock-above-party.png")
             val screenshot = compose.onRoot().captureToImage().asAndroidBitmap()
             evidence.outputStream().use { screenshot.compress(Bitmap.CompressFormat.PNG, 100, it) }
             screenshot.recycle()
