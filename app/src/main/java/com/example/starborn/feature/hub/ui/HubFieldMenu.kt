@@ -152,7 +152,7 @@ internal fun HubFieldMenu(
         onDelete = { slot -> scope.launch { viewModel.deleteGame(slot); slots = viewModel.fetchSaveSlots() } },
         onSlotsChanged = { scope.launch { slots = viewModel.fetchSaveSlots() } },
         onDismiss = { if (!busy) mode = null }, accentColor = FieldMenuDesign.cyan, panelColor = FieldMenuDesign.panel,
-        borderColor = FieldMenuDesign.border, textColor = FieldMenuDesign.text, modern = ui.settings.modernFieldMenu,
+        borderColor = FieldMenuDesign.border, textColor = FieldMenuDesign.text, modern = true,
         largeTargets = ui.settings.largeTouchTargets, highContrast = ui.settings.highContrastMode,
         confirmLoad = true, busy = busy, errorMessage = error) }
 }

@@ -18,13 +18,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.starborn.domain.model.Equipment
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
-import com.example.starborn.feature.exploration.ui.menu.LocalModernFieldMenu
 import java.util.Locale
 
 /** Compares item data, rather than predicting final combat stats or mod effects. */
 @Composable
 internal fun EquipmentComparison(candidate: Equipment?, current: Equipment?, currentName: String?) {
-    if (!LocalModernFieldMenu.current || candidate == null) return
+    if (candidate == null) return
     if (current == null) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             candidate.passiveText?.takeIf { it.isNotBlank() }?.let { passive ->

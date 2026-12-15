@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.starborn.feature.exploration.presentation.QuestJournalGrouping
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
-import com.example.starborn.feature.exploration.ui.menu.LocalModernFieldMenu
 import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuLargeTargets
 import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuHighContrast
 import com.example.starborn.feature.exploration.ui.MenuSectionCard
@@ -57,10 +56,9 @@ fun JournalTabContent(
     var page by rememberSaveable { mutableStateOf(QuestJournalPage.ACTIVE) }
     val resolvedTracked = trackedQuest ?: activeQuests.firstOrNull()
 
-    MenuSectionCard(
-        title = "Quest Journal",
-        accentColor = accentColor,
-        borderColor = borderColor
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         QuestJournalToggle(
             current = page,
@@ -70,7 +68,6 @@ fun JournalTabContent(
             activeCount = activeQuests.size,
             completedCount = completedQuests.size
         )
-        Spacer(modifier = Modifier.height(12.dp))
         when (page) {
             QuestJournalPage.ACTIVE -> {
                 ActiveQuestJournalBody(
@@ -97,27 +94,33 @@ fun QuestJournalToggle(
     activeCount: Int? = null,
     completedCount: Int? = null
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(BorderStroke(1.dp, borderColor), RoundedCornerShape(50.dp))
-            .padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(999.dp),
+        color = Color(0xE6060C14),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f))
     ) {
-        JournalToggleButton(
-            label = if (activeCount != null) "Active ($activeCount)" else "Active",
-            selected = current == QuestJournalPage.ACTIVE,
-            accentColor = accentColor,
-            onClick = { onSelect(QuestJournalPage.ACTIVE) },
-            modifier = Modifier.weight(1f)
-        )
-        JournalToggleButton(
-            label = if (completedCount != null) "Completed ($completedCount)" else "Completed",
-            selected = current == QuestJournalPage.COMPLETED,
-            accentColor = accentColor,
-            onClick = { onSelect(QuestJournalPage.COMPLETED) },
-            modifier = Modifier.weight(1f)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            JournalToggleButton(
+                label = if (activeCount != null) "Active ($activeCount)" else "Active",
+                selected = current == QuestJournalPage.ACTIVE,
+                accentColor = accentColor,
+                onClick = { onSelect(QuestJournalPage.ACTIVE) },
+                modifier = Modifier.weight(1f)
+            )
+            JournalToggleButton(
+                label = if (completedCount != null) "Completed ($completedCount)" else "Completed",
+                selected = current == QuestJournalPage.COMPLETED,
+                accentColor = accentColor,
+                onClick = { onSelect(QuestJournalPage.COMPLETED) },
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
@@ -260,23 +263,34 @@ private fun TrackedQuestHeroCard(
             .clip(shape)
             .clickable(onClick = onOpenDetails),
         shape = shape,
-        color = if (LocalModernFieldMenu.current) FieldMenuDesign.panel else Color(0xFF07131E).copy(alpha = 0.85f),
-        border = BorderStroke(1.25.dp, highlight.copy(alpha = 0.65f))
+        color = FieldMenuDesign.panel,
+        border = BorderStroke(1.dp, highlight.copy(alpha = 0.50f))
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(IntrinsicSize.Min)
                 .background(
-                    Brush.verticalGradient(
+                    Brush.horizontalGradient(
                         listOf(
                             highlight.copy(alpha = 0.14f),
                             Color.Transparent
                         )
                     )
                 )
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .fillMaxHeight()
+                    .background(highlight)
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -363,6 +377,7 @@ private fun TrackedQuestHeroCard(
                 )
             }
         }
+        }
     }
 }
 
@@ -391,14 +406,10 @@ private fun ExpandableQuestCard(
             .fillMaxWidth()
             .clip(shape)
             .clickable(onClick = onToggleExpand),
-        color = if (LocalModernFieldMenu.current) FieldMenuDesign.panel else Color(0xFF061018).copy(alpha = 0.58f),
+        color = FieldMenuDesign.panel,
         border = BorderStroke(
             1.dp,
-            if (LocalModernFieldMenu.current) {
-                Color.White.copy(alpha = if (LocalFieldMenuHighContrast.current) 0.65f else if (expanded) 0.28f else 0.12f)
-            } else {
-                borderColor.copy(alpha = 0.38f)
-            }
+            Color.White.copy(alpha = if (LocalFieldMenuHighContrast.current) 0.65f else if (expanded) 0.28f else 0.11f)
         ),
         shape = shape
     ) {
@@ -582,22 +593,24 @@ fun JournalToggleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val background = if (selected) accentColor.copy(alpha = 0.2f) else Color.Transparent
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(40.dp))
+            .clip(RoundedCornerShape(999.dp))
             .clickable { onClick() },
-        color = background,
-        shape = RoundedCornerShape(40.dp)
+        color = if (selected) accentColor.copy(alpha = 0.18f) else Color.Transparent,
+        border = if (selected) BorderStroke(1.dp, accentColor.copy(alpha = 0.55f)) else null,
+        shape = RoundedCornerShape(999.dp)
     ) {
         Box(
-            modifier = Modifier.padding(vertical = 10.dp),
+            modifier = Modifier.padding(vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleSmall,
-                color = if (selected) Color.White else Color.White.copy(alpha = 0.8f)
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
+                ),
+                color = if (selected) accentColor else FieldMenuDesign.textMuted
             )
         }
     }
@@ -615,34 +628,16 @@ private fun QuestListPanel(
     if (quests.isEmpty()) {
         Text(
             text = emptyMessage,
-            color = Color.White.copy(alpha = 0.75f),
+            color = FieldMenuDesign.textMuted,
             style = MaterialTheme.typography.bodyMedium
         )
         return
     }
-    if (LocalModernFieldMenu.current) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            quests.forEach { quest ->
-                key(quest.id) {
-                    QuestJournalRow(quest, accentColor, borderColor, onClick = { onQuestSelected(quest.id) }, tracked = quest.id == trackedQuestId)
-                }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        quests.forEach { quest ->
+            key(quest.id) {
+                QuestJournalRow(quest, accentColor, borderColor, onClick = { onQuestSelected(quest.id) }, tracked = quest.id == trackedQuestId)
             }
-        }
-        return
-    }
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = 360.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        items(quests, key = { it.id }) { quest ->
-            QuestJournalRow(
-                quest = quest,
-                accentColor = accentColor,
-                borderColor = borderColor,
-                onClick = { onQuestSelected(quest.id) }
-            )
         }
     }
 }
@@ -662,8 +657,12 @@ fun QuestJournalRow(
             .fillMaxWidth()
             .clip(shape)
             .clickable { onClick() },
-        color = if (LocalModernFieldMenu.current) FieldMenuDesign.panel else Color(0xFF061018).copy(alpha = 0.58f),
-        border = BorderStroke(1.dp, if (LocalModernFieldMenu.current) { if (tracked) FieldMenuDesign.gold.copy(alpha = .55f) else Color.White.copy(alpha = if (LocalFieldMenuHighContrast.current) .65f else .1f) } else borderColor.copy(alpha = 0.38f)),
+        color = FieldMenuDesign.panel,
+        border = BorderStroke(
+            1.dp,
+            if (tracked) FieldMenuDesign.gold.copy(alpha = 0.55f)
+            else Color.White.copy(alpha = if (LocalFieldMenuHighContrast.current) 0.65f else 0.11f)
+        ),
         shape = shape
     ) {
         Row(
@@ -718,9 +717,7 @@ fun QuestJournalRow(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                val objectives = if (LocalModernFieldMenu.current) {
-                    if (quest.completed) emptyList() else listOfNotNull(quest.currentObjective)
-                } else quest.objectives.take(3)
+                val objectives = if (quest.completed) emptyList() else listOfNotNull(quest.currentObjective)
                 if (objectives.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         objectives.forEach { objective ->
@@ -782,7 +779,7 @@ fun QuestJournalSectionCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        color = if (LocalModernFieldMenu.current) FieldMenuDesign.panel else Color(0xFF061018).copy(alpha = 0.58f),
+        color = FieldMenuDesign.panel,
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
     ) {
         Column(

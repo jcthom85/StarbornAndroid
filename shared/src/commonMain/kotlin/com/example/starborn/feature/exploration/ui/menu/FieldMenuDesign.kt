@@ -4,8 +4,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.staticCompositionLocalOf
 
-/** Default keeps shared components identical for classic menus and other screens. */
-val LocalModernFieldMenu = staticCompositionLocalOf { false }
+/** Modern field menu is now the sole unified menu shell; kept for compatibility with callers/tests. */
+val LocalModernFieldMenu = staticCompositionLocalOf { true }
 val LocalFieldMenuHighContrast = staticCompositionLocalOf { false }
 val LocalFieldMenuLargeTargets = staticCompositionLocalOf { false }
 val LocalFieldMenuReducedMotion = staticCompositionLocalOf { false }
@@ -33,6 +33,15 @@ object FieldMenuDesign {
     val shellRadius = 14.dp
     val cardRadius = 12.dp
     val controlRadius = 10.dp
+
+    /** Per-character signature accent palette matching Bare Rim Dialogue and Skill Tree. */
+    fun signatureColor(characterId: String?): Color = when (characterId?.lowercase()) {
+        "nova" -> Color(0xFF67E8F9)
+        "zeke" -> Color(0xFFFBBF24)
+        "orion" -> Color(0xFF34D399)
+        "gh0st", "ghost" -> Color(0xFFC084FC)
+        else -> cyan
+    }
 }
 
 enum class MenuDetailKind {

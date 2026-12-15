@@ -64,7 +64,6 @@ import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuLargeTarge
 import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuHighContrast
 import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuReducedMotion
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
-import com.example.starborn.feature.exploration.ui.menu.LocalModernFieldMenu
 import com.example.starborn.feature.exploration.ui.MenuSectionCard
 import com.example.starborn.feature.exploration.ui.components.ModernGearPicker
 import com.example.starborn.feature.exploration.ui.components.EquipmentComparison
@@ -79,13 +78,13 @@ import androidx.compose.ui.window.DialogProperties
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private enum class InventoryCarouselPage { SUPPLIES, GEAR, KEY_ITEMS }
-
-private enum class SuppliesFilter(val label: String) {
+private enum class InventoryFilterTab(val label: String) {
     ALL("All"),
     FOOD("Food"),
     FIELD("Field"),
-    CRAFT("Craft")
+    CRAFT("Craft"),
+    KEY_ITEMS("Key Items"),
+    GEAR("Gear")
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -112,166 +111,109 @@ fun InventoryTabContent(
     weaponLoadoutEffects: ((String, String) -> List<String>)? = null,
     isGearTutorialActive: Boolean = false
 ) {
-    var page by rememberSaveable {
-        mutableStateOf(if (isGearTutorialActive) InventoryCarouselPage.GEAR else InventoryCarouselPage.SUPPLIES)
+    var activeTab by rememberSaveable {
+        mutableStateOf(if (isGearTutorialActive) InventoryFilterTab.GEAR else InventoryFilterTab.ALL)
     }
-    val modernMenu = LocalModernFieldMenu.current
     var retainTutorialGear by rememberSaveable { mutableStateOf(isGearTutorialActive) }
     LaunchedEffect(isGearTutorialActive) {
-        if (isGearTutorialActive) retainTutorialGear = true
+        if (isGearTutorialActive) {
+            retainTutorialGear = true
+            activeTab = InventoryFilterTab.GEAR
+        }
     }
-    var suppliesFilter by rememberSaveable { mutableStateOf(SuppliesFilter.ALL) }
-    val rawSupplies = remember(inventoryItems, modernMenu) {
-        inventoryItems.filterNot { it.isKeyItem() || (modernMenu && (it.equipment != null || it.type.lowercase(Locale.ROOT) in setOf("weapon", "armor", "gear", "mod"))) }
+    val rawSupplies = remember(inventoryItems) {
+        inventoryItems.filterNot {
+            it.isKeyItem() || it.equipment != null ||
+                it.type.lowercase(Locale.ROOT) in setOf("weapon", "armor", "gear", "mod")
+        }
     }
-    val supplies = remember(rawSupplies, suppliesFilter) {
-        when (suppliesFilter) {
-            SuppliesFilter.ALL -> rawSupplies
-            SuppliesFilter.FOOD -> rawSupplies.filter {
+    val shownSupplies = remember(rawSupplies, activeTab) {
+        when (activeTab) {
+            InventoryFilterTab.ALL -> rawSupplies
+            InventoryFilterTab.FOOD -> rawSupplies.filter {
                 com.example.starborn.domain.model.classifySupplyCategory(it.id, it.type) ==
                     com.example.starborn.domain.model.SupplyCategory.FOOD
             }
-            SuppliesFilter.FIELD -> rawSupplies.filter {
+            InventoryFilterTab.FIELD -> rawSupplies.filter {
                 com.example.starborn.domain.model.classifySupplyCategory(it.id, it.type) ==
                     com.example.starborn.domain.model.SupplyCategory.FIELD
             }
-            SuppliesFilter.CRAFT -> rawSupplies.filter {
+            InventoryFilterTab.CRAFT -> rawSupplies.filter {
                 com.example.starborn.domain.model.classifySupplyCategory(it.id, it.type) ==
                     com.example.starborn.domain.model.SupplyCategory.CRAFT
             }
+            InventoryFilterTab.KEY_ITEMS, InventoryFilterTab.GEAR -> emptyList()
         }
     }
     val keyItems = remember(inventoryItems) { inventoryItems.filter { it.isKeyItem() } }
-    MenuSectionCard(
-        title = "Inventory Overview",
-        accentColor = accentColor,
-        borderColor = borderColor
+    val visibleTabs = remember(retainTutorialGear) {
+        buildList {
+            add(InventoryFilterTab.ALL)
+            add(InventoryFilterTab.FOOD)
+            add(InventoryFilterTab.FIELD)
+            add(InventoryFilterTab.CRAFT)
+            add(InventoryFilterTab.KEY_ITEMS)
+            if (retainTutorialGear) add(InventoryFilterTab.GEAR)
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        InventoryCarouselToggle(
-            current = page,
-            onSelect = { page = it },
-            accentColor = accentColor,
-            borderColor = borderColor,
-            isGearTutorialActive = isGearTutorialActive,
-            showTutorialGear = retainTutorialGear
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        when (page) {
-            InventoryCarouselPage.SUPPLIES -> {
-                val filterContent: @Composable () -> Unit = {
-                    SuppliesFilter.entries.forEach { filterOption ->
-                        val isSelected = suppliesFilter == filterOption
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (isSelected) accentColor.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.05f),
-                            border = BorderStroke(1.dp, if (isSelected) accentColor else borderColor.copy(alpha = 0.3f)),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(16.dp))
-                                .clickable { suppliesFilter = filterOption }
-                        ) {
-                            Text(
-                                text = filterOption.label,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    fontSize = if (LocalModernFieldMenu.current) 12.sp else 10.sp
-                                ),
-                                color = if (isSelected) Color.White else Color.White.copy(alpha = 0.7f),
-                                modifier = Modifier.heightIn(min = if (LocalModernFieldMenu.current) 44.dp else 0.dp)
-                                    .padding(horizontal = if (LocalModernFieldMenu.current) 10.dp else 8.dp, vertical = if (LocalModernFieldMenu.current) 8.dp else 4.dp)
-                            )
+        // Single sleek pill filter rail (All · Food · Field · Craft · Key Items)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            visibleTabs.forEach { filter ->
+                val selected = activeTab == filter
+                val isBeacon = filter == InventoryFilterTab.GEAR && isGearTutorialActive && !selected
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = when {
+                        selected -> FieldMenuDesign.gold.copy(alpha = 0.18f)
+                        isBeacon -> FieldMenuDesign.cyan.copy(alpha = 0.16f)
+                        else -> Color(0xD10A121E)
+                    },
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = when {
+                            selected -> FieldMenuDesign.gold.copy(alpha = 0.78f)
+                            isBeacon -> FieldMenuDesign.cyan.copy(alpha = 0.75f)
+                            else -> Color.White.copy(alpha = 0.14f)
                         }
-                    }
-                }
-                if (LocalModernFieldMenu.current) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(bottom = 8.dp).selectableGroup(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        SuppliesFilter.entries.forEach { filter ->
-                            val selected = suppliesFilter == filter
-                            val tint = if (selected) FieldMenuDesign.gold else FieldMenuDesign.textMuted
-                            val icon = when (filter) {
-                                SuppliesFilter.ALL -> Icons.Default.Backpack
-                                SuppliesFilter.FOOD -> Icons.Default.Restaurant
-                                SuppliesFilter.FIELD -> Icons.Default.Science
-                                SuppliesFilter.CRAFT -> Icons.Default.Settings
-                            }
-                            Surface(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .selectable(
-                                        selected = selected,
-                                        role = Role.Tab,
-                                        onClick = { suppliesFilter = filter }
-                                    ),
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (selected) FieldMenuDesign.primaryActionFill else FieldMenuDesign.panel,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (selected) FieldMenuDesign.gold.copy(alpha = 0.7f) else FieldMenuDesign.subtleBorder
-                                )
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .heightIn(min = 50.dp)
-                                        .padding(horizontal = 4.dp, vertical = 6.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.height(3.dp))
-                                    Text(
-                                        text = filter.label,
-                                        color = if (selected) FieldMenuDesign.text else tint,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                        ),
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) { filterContent() }
-                }
-                InventoryItemsPreview(
-                    items = supplies,
-                    accentColor = accentColor,
-                    borderColor = borderColor,
-                    emptyMessage = "No supplies found in this category.",
-                    onItemClick = onUseConsumable,
-                    onShowDetails = onShowItemDetails
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                if (!modernMenu) Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val compactCredits = remember(creditsLabel) {
-                        val clean = creditsLabel.replace(Regex("\\s*credits", RegexOption.IGNORE_CASE), "").trim()
-                        "$clean ¢"
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color.Black.copy(alpha = 0.25f),
-                        border = BorderStroke(1.dp, borderColor.copy(alpha = 0.35f))
-                    ) {
-                        Text(
-                            text = compactCredits,
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color(0xFFFFC857),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    ),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .selectable(
+                            selected = selected,
+                            role = Role.Tab,
+                            onClick = { activeTab = filter }
                         )
-                    }
+                ) {
+                    Text(
+                        text = filter.label,
+                        color = when {
+                            selected -> Color(0xFFFFE5B4)
+                            isBeacon -> FieldMenuDesign.cyan
+                            else -> FieldMenuDesign.textMuted
+                        },
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = if (selected || isBeacon) FontWeight.ExtraBold else FontWeight.SemiBold
+                        ),
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
+                        maxLines = 1
+                    )
                 }
             }
-            InventoryCarouselPage.GEAR -> InventoryEquipmentPreview(
+        }
+
+        when (activeTab) {
+            InventoryFilterTab.GEAR -> InventoryEquipmentPreview(
                 inventoryItems = inventoryItems,
                 equippedItems = equippedItems,
                 completedMilestones = completedMilestones,
@@ -290,109 +232,21 @@ fun InventoryTabContent(
                 weaponLoadoutEffects = weaponLoadoutEffects,
                 isGearTutorialActive = isGearTutorialActive
             )
-            InventoryCarouselPage.KEY_ITEMS -> InventoryItemsPreview(
+            InventoryFilterTab.KEY_ITEMS -> InventoryItemsPreview(
                 items = keyItems,
                 accentColor = accentColor,
                 borderColor = borderColor,
                 emptyMessage = "No key items collected yet.",
                 onShowDetails = onShowItemDetails
             )
-        }
-    }
-}
-
-@Composable
-private fun InventoryCarouselToggle(
-    current: InventoryCarouselPage,
-    onSelect: (InventoryCarouselPage) -> Unit,
-    accentColor: Color,
-    borderColor: Color,
-    isGearTutorialActive: Boolean = false,
-    showTutorialGear: Boolean = isGearTutorialActive
-) {
-    val largeText = LocalDensity.current.fontScale >= 1.5f
-    val scrollState = rememberScrollState()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(BorderStroke(1.dp, borderColor.copy(alpha = 0.4f)), RoundedCornerShape(50.dp))
-            .padding(6.dp)
-            .then(if (largeText) Modifier.horizontalScroll(scrollState) else Modifier),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        InventoryCarouselButton(
-            label = "Supplies",
-            selected = current == InventoryCarouselPage.SUPPLIES,
-            onClick = { onSelect(InventoryCarouselPage.SUPPLIES) },
-            accentColor = accentColor,
-            modifier = if (largeText) Modifier.padding(horizontal = 10.dp) else Modifier.weight(1f)
-        )
-        if (!LocalModernFieldMenu.current || showTutorialGear) InventoryCarouselButton(
-            label = "Gear",
-            selected = current == InventoryCarouselPage.GEAR,
-            isTutorialBeacon = isGearTutorialActive && current != InventoryCarouselPage.GEAR,
-            onClick = { onSelect(InventoryCarouselPage.GEAR) },
-            accentColor = accentColor,
-            modifier = if (largeText) Modifier.padding(horizontal = 10.dp) else Modifier.weight(1f)
-        )
-        InventoryCarouselButton(
-            label = "Key Items",
-            selected = current == InventoryCarouselPage.KEY_ITEMS,
-            onClick = { onSelect(InventoryCarouselPage.KEY_ITEMS) },
-            accentColor = accentColor,
-            modifier = if (largeText) Modifier.padding(horizontal = 10.dp) else Modifier.weight(1f)
-        )
-    }
-}
-
-@Composable
-private fun InventoryCarouselButton(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    accentColor: Color,
-    isTutorialBeacon: Boolean = false,
-    modifier: Modifier = Modifier
-) {
-    val background = when {
-        selected -> accentColor.copy(alpha = 0.2f)
-        isTutorialBeacon -> Color(0xFFFFC857).copy(alpha = 0.18f)
-        else -> Color.Transparent
-    }
-    Surface(
-        modifier = modifier
-            .clip(RoundedCornerShape(40.dp))
-            .clickable { onClick() },
-        color = background,
-        shape = RoundedCornerShape(40.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(vertical = 10.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                if (isTutorialBeacon) {
-                    Text(
-                        text = "●",
-                        color = Color(0xFFFFC857),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = when {
-                        selected -> Color.White
-                        isTutorialBeacon -> Color(0xFFFFC857)
-                        else -> Color.White.copy(alpha = 0.8f)
-                    }
-                )
-            }
+            else -> InventoryItemsPreview(
+                items = shownSupplies,
+                accentColor = accentColor,
+                borderColor = borderColor,
+                emptyMessage = "No supplies found in this category.",
+                onItemClick = onUseConsumable,
+                onShowDetails = onShowItemDetails
+            )
         }
     }
 }
@@ -406,121 +260,170 @@ private fun InventoryItemsPreview(
     onItemClick: ((InventoryPreviewItemUi) -> Unit)? = null,
     onShowDetails: (InventoryPreviewItemUi) -> Unit
 ) {
+    val highContrast = LocalFieldMenuHighContrast.current
     if (items.isEmpty()) {
-        Text(
-            text = emptyMessage,
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White.copy(alpha = 0.85f)
-        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = FieldMenuDesign.panel,
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
+        ) {
+            Text(
+                text = emptyMessage,
+                style = MaterialTheme.typography.bodyMedium,
+                color = FieldMenuDesign.textMuted,
+                modifier = Modifier.padding(18.dp)
+            )
+        }
         return
     }
-    val itemRow: @Composable (InventoryPreviewItemUi) -> Unit = { item ->
-            val modernMenuRow = LocalModernFieldMenu.current
-            val isUsable = onItemClick != null && item.effect != null && !item.combatOnly
-            val shape = RoundedCornerShape(18.dp)
-            val iconPainter = rememberItemIconPainter(item.id, item.type)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(shape)
-                    .background(if (isUsable) Color.White.copy(alpha = 0.05f) else Color.Transparent)
-                    .border(BorderStroke(1.dp, borderColor.copy(alpha = 0.35f)), shape)
-                    .clickable(enabled = isUsable || modernMenuRow) {
-                        if (modernMenuRow) onShowDetails(item) else onItemClick?.invoke(item)
-                    }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Image(
-                        painter = iconPainter,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(28.dp)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.forEach { item ->
+            key(item.id) {
+                val isUsable = onItemClick != null && item.effect != null && !item.combatOnly
+                val shape = RoundedCornerShape(14.dp)
+                val iconPainter = rememberItemIconPainter(item.id, item.type)
+                val tileTint = when {
+                    item.isCookedMeal() -> FieldMenuDesign.ember
+                    isUsable -> FieldMenuDesign.mint
+                    item.isKeyItem() -> FieldMenuDesign.gold
+                    else -> accentColor
+                }
+                Surface(
+                    onClick = { onShowDetails(item) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = shape,
+                    color = if (highContrast) Color.Black else FieldMenuDesign.panel,
+                    border = BorderStroke(
+                        1.dp,
+                        if (highContrast) Color.White else Color.White.copy(alpha = 0.11f)
                     )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = item.name,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 11.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(11.dp)
+                    ) {
+                        // Crisp dark square icon tile with compact quantity badge
+                        Box(modifier = Modifier.size(46.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(FieldMenuDesign.deepCard)
+                                    .border(1.dp, tileTint.copy(alpha = 0.42f), RoundedCornerShape(12.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Image(
+                                    painter = iconPainter,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = Color(0xFF09131F),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .offset(x = 3.dp, y = 3.dp)
+                            ) {
+                                Text(
+                                    text = "×${item.quantity}",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 9.5.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    ),
+                                    color = FieldMenuDesign.text,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                )
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = (if (item.combatOnly) "Combat Consumable" else item.type.readableInventoryLabel()),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = if (isUsable) 0.7f else 0.5f)
+                                text = item.name,
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = FieldMenuDesign.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                            if (item.isCombatSnack()) {
-                                Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = Color(0xFFFF9800).copy(alpha = 0.25f),
-                                    border = BorderStroke(0.5.dp, Color(0xFFFFB74D))
+                            val subtitle = item.description?.takeIf { it.isNotBlank() }
+                                ?: (if (item.combatOnly) "Combat consumable" else item.type.readableInventoryLabel())
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = FieldMenuDesign.textMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (item.isCombatSnack() || item.isCookedMeal()) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.padding(top = 2.dp)
                                 ) {
-                                    Text(
-                                        text = item.effect?.cooldown?.takeIf { it > 0 }?.let { "Cooldown: ${it}T" } ?: "Snack",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
-                                        color = Color(0xFFFFCC80),
-                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                                    )
-                                }
-                            } else if (item.isCookedMeal()) {
-                                Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = Color(0xFF4CAF50).copy(alpha = 0.25f),
-                                    border = BorderStroke(0.5.dp, Color(0xFF81C784))
-                                ) {
-                                    Text(
-                                        text = "Meal",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
-                                        color = Color(0xFFA5D6A7),
-                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                                    )
+                                    if (item.isCombatSnack()) {
+                                        Surface(
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = Color(0xFFFF9800).copy(alpha = 0.18f),
+                                            border = BorderStroke(0.5.dp, Color(0xFFFFB74D).copy(alpha = 0.7f))
+                                        ) {
+                                            Text(
+                                                text = item.effect?.cooldown?.takeIf { it > 0 }?.let { "Cooldown ${it}T" } ?: "Snack",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                                color = Color(0xFFFFCC80),
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                            )
+                                        }
+                                    } else if (item.isCookedMeal()) {
+                                        Surface(
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = FieldMenuDesign.cookingActionFill.copy(alpha = 0.7f),
+                                            border = BorderStroke(0.5.dp, FieldMenuDesign.ember.copy(alpha = 0.65f))
+                                        ) {
+                                            Text(
+                                                text = "Party Meal",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                                color = FieldMenuDesign.ember,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
-                    }
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "x${item.quantity}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White
-                    )
-                    IconButton(
-                        onClick = { onShowDetails(item) },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Info,
-                            contentDescription = "Item details",
-                            tint = accentColor.copy(alpha = 0.94f),
-                            modifier = Modifier.size(19.dp)
-                        )
+
+                        if (isUsable) {
+                            Surface(
+                                onClick = { onItemClick?.invoke(item) },
+                                shape = RoundedCornerShape(999.dp),
+                                color = FieldMenuDesign.mint.copy(alpha = 0.16f),
+                                border = BorderStroke(1.dp, FieldMenuDesign.mint.copy(alpha = 0.65f))
+                            ) {
+                                Text(
+                                    text = "Use",
+                                    color = FieldMenuDesign.mint,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = "›",
+                                color = FieldMenuDesign.textMuted,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
+                        }
                     }
                 }
             }
-    }
-    if (LocalModernFieldMenu.current) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items.forEach { item -> key(item.id) { itemRow(item) } }
-        }
-    } else {
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 6.dp)) {
-            items(items, key = { it.id }) { itemRow(it) }
         }
     }
 }
@@ -594,14 +497,12 @@ fun InventoryItemDetailsContent(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = if (LocalModernFieldMenu.current) FieldMenuDesign.panel else Color(0xF0061018),
+        color = FieldMenuDesign.panel,
         border = BorderStroke(
             1.dp,
-            if (highContrast) Color.White
-            else if (LocalModernFieldMenu.current) stageTint.copy(alpha = 0.28f)
-            else accentColor.copy(alpha = 0.48f)
+            if (highContrast) Color.White else stageTint.copy(alpha = 0.28f)
         ),
-        shadowElevation = if (LocalModernFieldMenu.current) 0.dp else 16.dp
+        shadowElevation = 0.dp
     ) {
         Column(
             modifier = Modifier
@@ -1150,15 +1051,13 @@ internal fun InventoryEquipmentPreview(
             }
         }
         partyMembers.forEach { member ->
+            val memberSig = FieldMenuDesign.signatureColor(member.id)
             val portraitPainter = rememberAssetPainter(member.portraitPath, painterResource(R.drawable.main_menu_background))
             Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (LocalModernFieldMenu.current) Modifier else Modifier.border(BorderStroke(1.dp, borderColor.copy(alpha = 0.4f)), RoundedCornerShape(18.dp)))
-                    .padding(if (LocalModernFieldMenu.current) 0.dp else 12.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                if (!LocalModernFieldMenu.current || partyMembers.size > 1) Row(
+                if (partyMembers.size > 1) Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1167,20 +1066,19 @@ internal fun InventoryEquipmentPreview(
                         painter = portraitPainter,
                         contentDescription = "${member.name} portrait",
                         modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .border(1.dp, borderColor.copy(alpha = 0.6f), RoundedCornerShape(14.dp)),
-                        contentScale = ContentScale.Crop
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(12.dp)),
+                        contentScale = ContentScale.Fit
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = member.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = FieldMenuDesign.text
                         )
                     }
                 }
-                val useTwoColumns = LocalModernFieldMenu.current && LocalDensity.current.fontScale < 1.3f
+                val useTwoColumns = LocalDensity.current.fontScale < 1.3f
                 val slotColumns = if (useTwoColumns) 2 else 1
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     slots.chunked(slotColumns).forEach { rowSlots ->
@@ -1243,7 +1141,7 @@ internal fun InventoryEquipmentPreview(
                                     modNames = modNames,
                                     completedMilestones = completedMilestones,
                                     iconRes = iconRes,
-                                    accentColor = accentColor,
+                                    accentColor = memberSig,
                                     borderColor = borderColor,
                                     onSelectSlot = { gearPicker = member.id to normalized },
                                     onSelectMod = { modSlot ->
@@ -1402,8 +1300,8 @@ private fun GearSlotTile(
     onSelectMod: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(16.dp)
-    val background = Color.Black.copy(alpha = 0.2f)
+    val shape = RoundedCornerShape(14.dp)
+    val highContrast = LocalFieldMenuHighContrast.current
     val emptyModHint = emptyModSlotHint(slot, modNames.isNotEmpty(), modsLocked)
     val minHeight = if (modNames.isEmpty() || emptyModHint != null) 76.dp else 108.dp
     Surface(
@@ -1411,14 +1309,21 @@ private fun GearSlotTile(
             .heightIn(min = minHeight)
             .clip(shape)
             .clickable { onSelectSlot() },
-        color = background,
-        border = BorderStroke(if (isTutorialTarget) 2.dp else 1.dp,
-            if (isTutorialTarget) accentColor else if (LocalModernFieldMenu.current) Color.White.copy(alpha = 0.10f) else borderColor.copy(alpha = 0.5f))
+        shape = shape,
+        color = if (highContrast) Color.Black else FieldMenuDesign.panel,
+        border = BorderStroke(
+            if (isTutorialTarget) 2.dp else 1.dp,
+            when {
+                isTutorialTarget -> accentColor
+                highContrast -> Color.White
+                else -> Color.White.copy(alpha = 0.11f)
+            }
+        )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(11.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
@@ -1426,26 +1331,37 @@ private fun GearSlotTile(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Image(
-                    painter = rememberItemIconPainter(equippedItemId, fallbackType = slot, fallbackRes = iconRes),
-                    contentDescription = null,
-                    modifier = Modifier.size(28.dp)
-                )
-                Column(modifier = Modifier.weight(1f)) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(FieldMenuDesign.deepCard)
+                        .border(1.dp, accentColor.copy(alpha = 0.44f), RoundedCornerShape(11.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = rememberItemIconPainter(equippedItemId, fallbackType = slot, fallbackRes = iconRes),
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
-                        text = slotLabel(slot),
-                        style = MaterialTheme.typography.labelLarge,
+                        text = slotLabel(slot).uppercase(Locale.getDefault()),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.6.sp
+                        ),
                         color = accentColor
                     )
                     Text(
                         text = equippedName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (equippedName == "Unequipped" || equippedName == "No weapon equipped") {
-                            accentColor.copy(alpha = 0.65f)
-                        } else if (equippedName == "No armor equipped") {
-                            accentColor.copy(alpha = 0.65f)
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                        color = if (equippedName == "Unequipped" || equippedName == "No weapon equipped" || equippedName == "No armor equipped") {
+                            FieldMenuDesign.textMuted.copy(alpha = 0.72f)
                         } else {
-                            Color.White
+                            FieldMenuDesign.text
                         },
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -1728,105 +1644,18 @@ private fun WeaponSelectionDialog(
     onSelect: (String?) -> Unit,
     onDismiss: () -> Unit
 ) {
-    if (LocalModernFieldMenu.current) {
-        ModernGearPicker(characterName, "Weapon", weapons.map {
+    ModernGearPicker(
+        characterName = characterName,
+        slotLabel = "Weapon",
+        options = weapons.map {
             InventoryPreviewItemUi(it.id, it.name, 1, it.type, it.description, it.effect, it.equipment)
-        }, equippedWeaponId, onSelect, onDismiss, onUnequip = { onSelect(null) }, weaponEffects = weaponEffects)
-        return
-    }
-    val equippedNormalized = remember(equippedWeaponId) { equippedWeaponId?.lowercase(Locale.getDefault()).orEmpty() }
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.92f)
-                .padding(horizontal = 18.dp),
-            color = if (LocalModernFieldMenu.current) FieldMenuDesign.shell else Color(0xFF060C14),
-            border = BorderStroke(1.dp, borderColor.copy(alpha = if (LocalModernFieldMenu.current) 0.16f else 0.7f)),
-            shape = RoundedCornerShape(24.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = if (LocalModernFieldMenu.current) listOf(FieldMenuDesign.shell, FieldMenuDesign.shell) else listOf(Color(0xFF0A1422), Color(0xFF050A11))
-                        )
-                    )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Weapon Loadout",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = Color.White
-                            )
-                            Text(
-                                text = characterName.uppercase(Locale.getDefault()),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White.copy(alpha = 0.6f)
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Close",
-                            tint = Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier
-                                .size(if (LocalModernFieldMenu.current) 48.dp else 24.dp)
-                                .clickable { onDismiss() }
-                                .padding(if (LocalModernFieldMenu.current) 12.dp else 0.dp)
-                        )
-                    }
-
-                    if (weapons.isEmpty()) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "No compatible weapons available. Unequip a weapon from another character to move it.",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = Color.White.copy(alpha = 0.75f),
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                            contentPadding = PaddingValues(bottom = 12.dp)
-                        ) {
-                            items(weapons, key = { it.id }) { weapon ->
-                                val isEquipped = weapon.id.lowercase(Locale.getDefault()) == equippedNormalized
-                                WeaponFeatureCard(
-                                    weapon = weapon,
-                                    currentItem = weapons.firstOrNull { it.id.equals(equippedWeaponId, true) },
-                                    isEquipped = isEquipped,
-                                    weaponEffects = weaponEffects(weapon.id),
-                                    accentColor = accentColor,
-                                    borderColor = borderColor,
-                                    onSelect = { onSelect(weapon.id.takeUnless { isEquipped }) }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+        },
+        equippedId = equippedWeaponId,
+        onSelect = onSelect,
+        onDismiss = onDismiss,
+        onUnequip = { onSelect(null) },
+        weaponEffects = weaponEffects
+    )
 }
 
 @Composable
@@ -1839,300 +1668,15 @@ private fun ArmorSelectionDialog(
     onSelect: (String?) -> Unit,
     onDismiss: () -> Unit
 ) {
-    if (LocalModernFieldMenu.current) {
-        ModernGearPicker(characterName, "Armor", armors.map {
+    ModernGearPicker(
+        characterName = characterName,
+        slotLabel = "Armor",
+        options = armors.map {
             InventoryPreviewItemUi(it.id, it.name, 1, it.type, it.description, it.effect, it.equipment)
-        }, equippedArmorId, onSelect, onDismiss, onUnequip = { onSelect(null) })
-        return
-    }
-    val equippedNormalized = remember(equippedArmorId) { equippedArmorId?.lowercase(Locale.getDefault()).orEmpty() }
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.92f)
-                .padding(horizontal = 18.dp),
-            color = if (LocalModernFieldMenu.current) FieldMenuDesign.shell else Color(0xFF060C14),
-            border = BorderStroke(1.dp, borderColor.copy(alpha = if (LocalModernFieldMenu.current) 0.16f else 0.7f)),
-            shape = RoundedCornerShape(24.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = if (LocalModernFieldMenu.current) listOf(FieldMenuDesign.shell, FieldMenuDesign.shell) else listOf(Color(0xFF0A1422), Color(0xFF050A11))
-                        )
-                    )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Armor Loadout",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = Color.White
-                            )
-                            Text(
-                                text = characterName.uppercase(Locale.getDefault()),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White.copy(alpha = 0.6f)
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Close",
-                            tint = Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier
-                                .size(if (LocalModernFieldMenu.current) 48.dp else 24.dp)
-                                .clickable { onDismiss() }
-                                .padding(if (LocalModernFieldMenu.current) 12.dp else 0.dp)
-                        )
-                    }
-
-                    if (armors.isEmpty()) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "No compatible armor available. Unequip armor from another character to move it.",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = Color.White.copy(alpha = 0.75f),
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                            contentPadding = PaddingValues(bottom = 12.dp)
-                        ) {
-                            items(armors, key = { it.id }) { armor ->
-                                val isEquipped = armor.id.lowercase(Locale.getDefault()) == equippedNormalized
-                                ArmorFeatureCard(
-                                    armor = armor,
-                                    currentItem = armors.firstOrNull { it.id.equals(equippedArmorId, true) },
-                                    isEquipped = isEquipped,
-                                    accentColor = accentColor,
-                                    borderColor = borderColor,
-                                    onSelect = { onSelect(armor.id.takeUnless { isEquipped }) }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WeaponFeatureCard(
-    weapon: Item,
-    currentItem: Item?,
-    isEquipped: Boolean,
-    weaponEffects: List<String>,
-    accentColor: Color,
-    borderColor: Color,
-    onSelect: () -> Unit
-) {
-    val iconRes = remember(weapon.id) { weaponIconRes(weapon) }
-    val abilities = remember(weapon.id, weaponEffects.isEmpty()) {
-        weaponAbilityLines(weapon).filterNot { weaponEffects.isNotEmpty() && (it.startsWith("Element:") || it.startsWith("Status:")) }
-    }
-    val description = weapon.description?.takeIf { it.isNotBlank() } ?: "No description available."
-    val shape = RoundedCornerShape(22.dp)
-    val background = if (LocalModernFieldMenu.current) { if (isEquipped) FieldMenuDesign.elevatedPanel else FieldMenuDesign.panel } else if (isEquipped) accentColor.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.05f)
-    val outline = if (LocalModernFieldMenu.current) { if (isEquipped) FieldMenuDesign.gold else Color.White.copy(alpha = 0.10f) } else if (isEquipped) accentColor else borderColor.copy(alpha = 0.6f)
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .clickable { onSelect() },
-        color = background,
-        border = BorderStroke(1.dp, outline),
-        shape = shape
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.Black.copy(alpha = 0.3f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = rememberItemIconPainter(weapon.id, weapon.type, fallbackRes = iconRes, explicitIconPath = weapon.icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp)
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = weapon.name,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = Color.White
-                    )
-                    if (isEquipped) {
-                        Surface(
-                            color = accentColor.copy(alpha = 0.25f),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text(
-                                text = "UNEQUIP",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = accentColor,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                }
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.8f)
-                )
-                if (!isEquipped) EquipmentComparison(weapon.equipment, currentItem?.equipment, currentItem?.name)
-                weaponEffects.forEach { Text(it, color = accentColor, style = MaterialTheme.typography.labelSmall) }
-                HorizontalDivider(color = borderColor.copy(alpha = 0.4f))
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "Abilities",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = accentColor
-                    )
-                    abilities.forEach { line ->
-                        Text(
-                            text = "• $line",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.78f)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ArmorFeatureCard(
-    armor: Item,
-    currentItem: Item?,
-    isEquipped: Boolean,
-    accentColor: Color,
-    borderColor: Color,
-    onSelect: () -> Unit
-) {
-    val iconRes = remember(armor.id) { armorIconRes(armor) }
-    val abilities = remember(armor.id) { armorAbilityLines(armor) }
-    val description = armor.description?.takeIf { it.isNotBlank() } ?: "No description available."
-    val shape = RoundedCornerShape(22.dp)
-    val background = if (LocalModernFieldMenu.current) { if (isEquipped) FieldMenuDesign.elevatedPanel else FieldMenuDesign.panel } else if (isEquipped) accentColor.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.05f)
-    val outline = if (LocalModernFieldMenu.current) { if (isEquipped) FieldMenuDesign.gold else Color.White.copy(alpha = 0.10f) } else if (isEquipped) accentColor else borderColor.copy(alpha = 0.6f)
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .clickable { onSelect() },
-        color = background,
-        border = BorderStroke(1.dp, outline),
-        shape = shape
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.Black.copy(alpha = 0.3f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = rememberItemIconPainter(armor.id, armor.type, fallbackRes = iconRes, explicitIconPath = armor.icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp)
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = armor.name,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = Color.White
-                    )
-                    if (isEquipped) {
-                        Surface(
-                            color = accentColor.copy(alpha = 0.25f),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text(
-                                text = "UNEQUIP",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = accentColor,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                }
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.8f)
-                )
-                if (!isEquipped) EquipmentComparison(armor.equipment, currentItem?.equipment, currentItem?.name)
-                HorizontalDivider(color = borderColor.copy(alpha = 0.4f))
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "Abilities",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = accentColor
-                    )
-                    abilities.forEach { line ->
-                        Text(
-                            text = "• $line",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.78f)
-                        )
-                    }
-                }
-            }
-        }
-    }
+        },
+        equippedId = equippedArmorId,
+        onSelect = onSelect,
+        onDismiss = onDismiss,
+        onUnequip = { onSelect(null) }
+    )
 }

@@ -155,7 +155,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
-import com.example.starborn.feature.exploration.ui.tabs.TinkeringTutorialOverlay
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
@@ -376,7 +375,6 @@ import com.example.starborn.feature.exploration.ui.tabs.TinkerTabContent
 import com.example.starborn.feature.exploration.ui.tabs.InventoryTabContent
 import com.example.starborn.feature.exploration.ui.tabs.JournalTabContent
 import com.example.starborn.feature.exploration.ui.tabs.MapTabContent
-import com.example.starborn.feature.exploration.ui.tabs.StatsTabContent
 import com.example.starborn.feature.exploration.ui.tabs.SettingsTabContent
 import com.example.starborn.feature.exploration.ui.tabs.QuestJournalRow
 import com.example.starborn.feature.exploration.ui.tabs.QuestJournalSectionCard
@@ -1965,11 +1963,11 @@ fun ExplorationScreen(
                         saveLoadMode = "load"
                     }
                 },
-                onReturnToTitle = if (uiState.settings.modernFieldMenu) ({ viewModel.quickSaveAndReturnToTitle(onReturnToTitle) }) else onReturnToTitle,
+                onReturnToTitle = { viewModel.quickSaveAndReturnToTitle(onReturnToTitle) },
                 partyStatus = uiState.partyStatus,
                 onShowSkillTree = { memberId -> viewModel.openSkillTree(memberId) },
                 onShowDetails = { memberId -> viewModel.openPartyMemberDetails(memberId) },
-                statusMessage = if (uiState.settings.modernFieldMenu) uiState.menuFeedback else uiState.statusMessage,
+                statusMessage = uiState.menuFeedback,
                 trackedQuest = trackedQuest,
                 activeQuests = uiState.questLogActive,
                 completedQuests = uiState.questLogCompleted,
@@ -2109,7 +2107,7 @@ fun ExplorationScreen(
                 panelColor = FieldMenuDesign.panel,
                 borderColor = FieldMenuDesign.border.copy(alpha = 0.45f),
                 textColor = FieldMenuDesign.text,
-                modern = uiState.settings.modernFieldMenu,
+                modern = true,
                 largeTargets = uiState.settings.largeTouchTargets,
                 highContrast = uiState.settings.highContrastMode,
                 confirmLoad = true,
@@ -2866,12 +2864,12 @@ private fun QuestDetailSheet(
             .fillMaxHeight(0.85f),
         shape = RoundedCornerShape(16.dp),
         color = Color(0xF0061018),
-        border = BorderStroke(1.dp, if (embedded && LocalModernFieldMenu.current) Color.White.copy(alpha = .1f) else accentColor.copy(alpha = 0.48f)),
-        shadowElevation = if (embedded && LocalModernFieldMenu.current) 0.dp else 14.dp
+        border = BorderStroke(1.dp, if (embedded) Color.White.copy(alpha = .12f) else accentColor.copy(alpha = 0.48f)),
+        shadowElevation = if (embedded) 0.dp else 14.dp
     ) {
         Column(
             modifier = Modifier
-                .then(if (embedded && LocalModernFieldMenu.current) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
+                .then(if (embedded) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
                 .background(
                     Brush.verticalGradient(
                         listOf(
@@ -2882,7 +2880,7 @@ private fun QuestDetailSheet(
                     )
                 )
                 .padding(18.dp)
-                .then(if (embedded && LocalModernFieldMenu.current) Modifier else Modifier.verticalScroll(scrollState)),
+                .then(if (embedded) Modifier else Modifier.verticalScroll(scrollState)),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
@@ -3356,8 +3354,9 @@ internal fun MenuOverlay(
                         }
                     } else if (detailKind == null) MenuTabContentArea(
                         tab = selectedTab,
-                        modern = settings.modernFieldMenu,
                         selectedMemberId = activePartyId,
+                        onSelectMember = { memberId -> selectedPartyId = memberId },
+                        activeMeal = activeMeal,
                         accentColor = accentColor,
                         borderColor = panelBorder,
                         isCurrentRoomDark = isCurrentRoomDark,
@@ -3458,281 +3457,70 @@ internal fun MenuOverlay(
 
     BackHandler(enabled = detailKind != null) { closeDetail() }
     val cornerRadius = 14.dp
-    val borderWidth = 1.dp
-    val borderColor = panelBorder.copy(alpha = 0.62f)
-    val contentMaxWidth = 860.dp
 
     Surface(
-        modifier = modifier
-            .fillMaxSize()
-            .drawWithContent {
-                drawContent()
-                if (settings.modernFieldMenu) return@drawWithContent
-                val strokeWidth = borderWidth.toPx()
-                val halfStroke = strokeWidth / 2f
-                val left = halfStroke
-                val top = halfStroke
-                val right = size.width - halfStroke
-                val bottom = size.height - halfStroke
-                if (right > left && bottom > top) {
-                    val radiusMax = min(right - left, bottom - top) / 2f
-                    val radius = min(cornerRadius.toPx(), radiusMax).coerceAtLeast(0f)
-                    val path = Path().apply {
-                        moveTo(left, bottom)
-                        lineTo(left, top + radius)
-                        if (radius > 0f) {
-                            arcTo(
-                                rect = Rect(left, top, left + 2 * radius, top + 2 * radius),
-                                startAngleDegrees = 180f,
-                                sweepAngleDegrees = 90f,
-                                forceMoveTo = false
-                            )
-                            lineTo(right - radius, top)
-                            arcTo(
-                                rect = Rect(right - 2 * radius, top, right, top + 2 * radius),
-                                startAngleDegrees = 270f,
-                                sweepAngleDegrees = 90f,
-                                forceMoveTo = false
-                            )
-                        } else {
-                            lineTo(left, top)
-                            lineTo(right, top)
-                        }
-                        lineTo(right, bottom)
-                    }
-                    drawPath(
-                        path = path,
-                        color = borderColor,
-                        style = Stroke(width = strokeWidth)
-                    )
-                }
-            },
+        modifier = modifier.fillMaxSize(),
         shape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius),
         color = panelColor,
         border = null
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            if (settings.modernFieldMenu) {
-                androidx.compose.runtime.CompositionLocalProvider(LocalModernFieldMenu provides true,
-                    LocalFieldMenuHighContrast provides settings.highContrastMode,
-                    LocalFieldMenuLargeTargets provides settings.largeTouchTargets,
-                    com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuReducedMotion provides (settings.disableFlashes || settings.disableScreenshake)) {
-                    ModernFieldMenu(
-                        tab = selectedTab,
-                        detailTitle = detailKind?.let { menuDetailTitle(it, selectedTab) },
-                        party = partyStatus,
-                        selectedMemberId = activePartyId,
-                        credits = when {
-                            detailKind == MenuDetailKind.SKILL_TREE -> "${skillTreeOverlay?.availableAp ?: 0} AP"
-                            selectedTab == MenuTab.INVENTORY && detailKind == null -> creditsLabel
-                            else -> null
-                        },
-                        activeMeal = activeMeal,
-                        scroll = sheetScroll,
-                        tinkerTutorial = isTinkeringTutorialActive,
-                        gearTutorial = isGearTutorialActive,
-                        roomAccent = roomAtmosphere,
-                        statusMessage = statusMessage,
-                        onSelectTab = { tab ->
-                            if (detailKind != null) closeDetail()
-                            menuScope.launch { sheetScroll.scrollTo(0) }
-                            onSelectTab(tab)
-                        },
-                        onSelectMember = { memberId ->
-                            selectedPartyId = memberId
-                            when (detailKind) {
-                                MenuDetailKind.PARTY_MEMBER -> {
-                                    detailId = memberId
-                                    onShowDetails(memberId)
-                                }
-                                MenuDetailKind.SKILL_TREE -> {
-                                    detailId = memberId
-                                    onShowSkillTree(memberId)
-                                }
-                                else -> Unit
-                            }
-                        },
-                        onBack = ::closeDetail,
-                        onSave = onQuickSave,
-                        onClose = { if (detailKind != null) closeDetail(); onClose() },
-                        returnReminderAction = returnReminderAction,
-                        tutorialGuide = {
-                            if (isTinkeringTutorialActive && selectedTab == MenuTab.FIELD_KIT && craftingViewModel != null) {
-                                val craftState by craftingViewModel.uiState.collectAsState()
-                                val step = craftState.tutorialStep
-                                LaunchedEffect(step) {
-                                    if (step != null) onPlayAudio("sfx_hub_node_select")
-                                }
-                            }
-                        },
-                        content = pageContent
-                    )
-                }
-            } else {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(5.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                accentColor.copy(alpha = 0.72f),
-                                warmAccent.copy(alpha = 0.34f),
-                                roomAtmosphere.copy(alpha = 0.06f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                contentAlignment = Alignment.TopCenter
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalModernFieldMenu provides true,
+                LocalFieldMenuHighContrast provides settings.highContrastMode,
+                LocalFieldMenuLargeTargets provides settings.largeTouchTargets,
+                com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuReducedMotion provides (settings.disableFlashes || settings.disableScreenshake)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = contentMaxWidth)
-                        .verticalScroll(sheetScroll),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "FIELD MENU",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = warmAccent.copy(alpha = 0.74f)
-                            )
-                            Text(
-                                text = menuDetailTitle(
-                                    detailKind = detailKind,
-                                    selectedTab = selectedTab
-                                ),
-                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 30.sp, lineHeight = 34.sp),
-                                color = warmAccent
-                            )
+                ModernFieldMenu(
+                    tab = selectedTab,
+                    detailTitle = detailKind?.let { menuDetailTitle(it, selectedTab) },
+                    party = partyStatus,
+                    selectedMemberId = activePartyId,
+                    credits = when {
+                        detailKind == MenuDetailKind.SKILL_TREE -> "${skillTreeOverlay?.availableAp ?: 0} AP"
+                        selectedTab == MenuTab.INVENTORY && detailKind == null -> creditsLabel
+                        else -> null
+                    },
+                    activeMeal = activeMeal,
+                    scroll = sheetScroll,
+                    tinkerTutorial = isTinkeringTutorialActive,
+                    gearTutorial = isGearTutorialActive,
+                    roomAccent = roomAtmosphere,
+                    statusMessage = statusMessage,
+                    onSelectTab = { tab ->
+                        if (detailKind != null) closeDetail()
+                        menuScope.launch { sheetScroll.scrollTo(0) }
+                        onSelectTab(tab)
+                    },
+                    onSelectMember = { memberId ->
+                        selectedPartyId = memberId
+                        when (detailKind) {
+                            MenuDetailKind.PARTY_MEMBER -> {
+                                detailId = memberId
+                                onShowDetails(memberId)
+                            }
+                            MenuDetailKind.SKILL_TREE -> {
+                                detailId = memberId
+                                onShowSkillTree(memberId)
+                            }
+                            else -> Unit
                         }
-                        Surface(
-                            onClick = {
-                                if (detailKind != null) closeDetail()
-                                onClose()
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            color = Color(0xFF061018).copy(alpha = 0.42f),
-                            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Close,
-                                    contentDescription = null,
-                                    tint = accentColor,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = "Close",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = accentColor
-                                )
+                    },
+                    onBack = ::closeDetail,
+                    onSave = onQuickSave,
+                    onClose = { if (detailKind != null) closeDetail(); onClose() },
+                    returnReminderAction = returnReminderAction,
+                    tutorialGuide = {
+                        if (isTinkeringTutorialActive && selectedTab == MenuTab.FIELD_KIT && craftingViewModel != null) {
+                            val craftState by craftingViewModel.uiState.collectAsState()
+                            val step = craftState.tutorialStep
+                            LaunchedEffect(step) {
+                                if (step != null) onPlayAudio("sfx_hub_node_select")
                             }
                         }
-                    }
-
-                    if (detailKind == null) {
-                        returnReminderAction()
-                        MenuTabRow(
-                            selectedTab = selectedTab,
-                            onSelectTab = onSelectTab,
-                            accentColor = accentColor,
-                            borderColor = panelBorder,
-                            isTinkeringTutorialActive = isTinkeringTutorialActive,
-                            isGearTutorialActive = isGearTutorialActive
-                        )
-                    } else {
-                        MenuDetailNavigationBar(
-                            parentLabel = selectedTab.label(),
-                            onBack = ::closeDetail,
-                            accentColor = accentColor
-                        )
-                    }
-
-                    pageContent()
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .widthIn(max = contentMaxWidth)
-                    .navigationBarsPadding()
-                    .padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                    .height(24.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    accentColor.copy(alpha = 0.09f),
-                                    warmAccent.copy(alpha = 0.04f)
-                                )
-                            )
-                        )
+                    },
+                    content = pageContent
                 )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(2.dp)
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    accentColor.copy(alpha = 0.4f),
-                                    Color.Transparent
-                                )
-                            )
-                        )
-                )
-            }
-
-            }
-
-            // SEPARATE POPUP OVERTOP THE ENTIRE FIELD MENU DIALOG
-            if (!settings.modernFieldMenu && isTinkeringTutorialActive && selectedTab == MenuTab.FIELD_KIT && craftingViewModel != null) {
-                val craftState by craftingViewModel.uiState.collectAsState()
-                val currentStep = craftState.tutorialStep
-                LaunchedEffect(currentStep) {
-                    if (currentStep != null) {
-                        onPlayAudio("sfx_hub_node_select")
-                    }
-                }
-                if (craftState.isTutorialActive && currentStep != null) {
-                    TinkeringTutorialOverlay(
-                        step = currentStep,
-                        accentColor = accentColor,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.TopCenter)
-                            .statusBarsPadding()
-                            .padding(top = 16.dp, start = 16.dp, end = 16.dp)
-                            .zIndex(999f)
-                    )
-                }
             }
         }
     }
@@ -3748,33 +3536,6 @@ private fun menuDetailTitle(
     MenuDetailKind.SKILL_TREE -> "Skill Tree"
     MenuDetailKind.MAP_LEGEND -> "Map Legend"
     null -> selectedTab.label()
-}
-
-@Composable
-private fun MenuDetailNavigationBar(
-    parentLabel: String,
-    onBack: () -> Unit,
-    accentColor: Color
-) {
-    Surface(
-        onClick = onBack,
-        shape = RoundedCornerShape(FieldMenuDesign.controlRadius),
-        color = FieldMenuDesign.panel.copy(alpha = 0.72f),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.38f)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text("‹", color = accentColor, style = MaterialTheme.typography.titleLarge)
-            Column {
-                Text("BACK", color = accentColor, style = MaterialTheme.typography.labelSmall)
-                Text(parentLabel, color = FieldMenuDesign.text, style = MaterialTheme.typography.labelLarge)
-            }
-        }
-    }
 }
 
 @Composable
@@ -3802,7 +3563,7 @@ private fun MenuNestedDetailContent(
                 onClose = onBack,
                 onToggleTrack = onToggleQuestTracking,
                 embedded = true,
-                modifier = if (LocalModernFieldMenu.current) Modifier else Modifier.heightIn(max = 700.dp)
+                modifier = Modifier
             )
         } else MenuDetailLoading("Loading quest file…", accentColor)
 
@@ -3830,7 +3591,7 @@ private fun MenuNestedDetailContent(
                 borderColor = borderColor,
                 onUnlockSkill = onUnlockSkill,
                 onResetBuild = { onResetSkillBuild(skillTreeOverlay.characterId) },
-                modifier = if (LocalModernFieldMenu.current) Modifier else Modifier.heightIn(max = 700.dp)
+                modifier = Modifier
             )
         } else MenuDetailLoading("Loading skill tree…", accentColor)
 
@@ -3859,143 +3620,6 @@ private fun MenuDetailLoading(message: String, accentColor: Color) {
             color = FieldMenuDesign.textMuted,
             modifier = Modifier.padding(24.dp)
         )
-    }
-}
-
-@Composable
-private fun MenuTabRow(
-    selectedTab: MenuTab,
-    onSelectTab: (MenuTab) -> Unit,
-    accentColor: Color,
-    borderColor: Color,
-    isTinkeringTutorialActive: Boolean = false,
-    isGearTutorialActive: Boolean = false
-) {
-    val scrollState = rememberScrollState()
-
-    LaunchedEffect(selectedTab) {
-        val tabIndex = selectedTab.ordinal
-        val offset = tabIndex * 220
-        scrollState.animateScrollTo(offset)
-    }
-
-    Row(
-        modifier = Modifier
-            .widthIn(max = 1200.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF061018).copy(alpha = 0.38f))
-            .border(1.dp, accentColor.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
-            .padding(3.dp)
-            .horizontalScroll(scrollState),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        MenuTab.values().forEach { tab ->
-            val isBeacon = (isTinkeringTutorialActive && tab == MenuTab.FIELD_KIT && tab != selectedTab) ||
-                (isGearTutorialActive && tab == MenuTab.INVENTORY && tab != selectedTab)
-            MenuTabChip(
-                tab = tab,
-                isSelected = tab == selectedTab,
-                isTutorialBeacon = isBeacon,
-                accentColor = accentColor,
-                borderColor = borderColor,
-                onSelect = { onSelectTab(tab) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun MenuTabChip(
-    tab: MenuTab,
-    isSelected: Boolean,
-    accentColor: Color,
-    borderColor: Color,
-    isTutorialBeacon: Boolean = false,
-    onSelect: () -> Unit
-) {
-    val pulseTransition = rememberInfiniteTransition(label = "tab_beacon_pulse")
-    val pulseAlpha by pulseTransition.animateFloat(
-        initialValue = 0.4f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(700, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulseAlpha"
-    )
-
-    val background = when {
-        isSelected -> {
-            Brush.horizontalGradient(
-                colors = listOf(
-                    accentColor.copy(alpha = 0.28f),
-                    Color(0xFFFFC857).copy(alpha = 0.12f)
-                )
-            )
-        }
-        isTutorialBeacon -> {
-            Brush.horizontalGradient(
-                colors = listOf(
-                    Color(0xFFFFC857).copy(alpha = 0.25f * pulseAlpha),
-                    Color(0xFFFFC857).copy(alpha = 0.08f)
-                )
-            )
-        }
-        else -> {
-            Brush.horizontalGradient(
-                colors = listOf(Color.Transparent, Color.Transparent)
-            )
-        }
-    }
-
-    val chipBorderColor = when {
-        isSelected -> borderColor.copy(alpha = 0.72f)
-        isTutorialBeacon -> Color(0xFFFFC857).copy(alpha = pulseAlpha)
-        else -> Color.Transparent
-    }
-
-    val contentColor = when {
-        isSelected -> Color.White
-        isTutorialBeacon -> Color(0xFFFFC857)
-        else -> accentColor.copy(alpha = 0.78f)
-    }
-
-    Surface(
-        onClick = onSelect,
-        shape = RoundedCornerShape(9.dp),
-        border = BorderStroke(1.dp, chipBorderColor),
-        color = Color.Transparent
-    ) {
-        Box(
-            modifier = Modifier
-                .background(background)
-                .widthIn(min = 92.dp)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                if (isTutorialBeacon) {
-                    Text(
-                        text = "●",
-                        color = Color(0xFFFFC857),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Text(
-                    text = tab.label(),
-                    color = contentColor,
-                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 18.sp, lineHeight = 22.sp),
-                    fontWeight = if (isSelected || isTutorialBeacon) FontWeight.Bold else FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
     }
 }
 
@@ -4288,8 +3912,9 @@ private fun MenuTabContentArea(
     creditsLabel: String,
     isGearTutorialActive: Boolean = false,
     fishingJournal: List<com.example.starborn.domain.fishing.FishingJournalEntry> = emptyList(),
-    modern: Boolean = false,
-    selectedMemberId: String? = null
+    selectedMemberId: String? = null,
+    onSelectMember: (String) -> Unit = {},
+    activeMeal: com.example.starborn.domain.session.ActiveMealBuff? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         when (tab) {
@@ -4352,13 +3977,17 @@ private fun MenuTabContentArea(
                 onMenuAction = onMenuAction,
                 onOpenMapLegend = onOpenMapLegend,
             )
-            MenuTab.STATS -> if (modern) {
+            MenuTab.STATS -> {
                 val member = partyStatus.members.firstOrNull { it.id == selectedMemberId }
                     ?: partyStatus.members.firstOrNull()
                 ModernPartyPage(
                     member = member,
                     onDetails = onShowDetails,
                     onSkills = onShowSkillTree,
+                    activeMeal = activeMeal,
+                    members = partyStatus.members,
+                    selectedMemberId = selectedMemberId,
+                    onSelectMember = onSelectMember,
                     showEquipmentHint = isGearTutorialActive && member?.id == "nova"
                 ) {
                     InventoryEquipmentPreview(
@@ -4381,14 +4010,6 @@ private fun MenuTabContentArea(
                         isGearTutorialActive = isGearTutorialActive && member?.id == "nova"
                     )
                 }
-            } else {
-                StatsTabContent(
-                partyStatus = partyStatus,
-                accentColor = accentColor,
-                borderColor = borderColor,
-                onShowSkillTree = onShowSkillTree,
-                onShowDetails = onShowDetails
-            )
             }
             MenuTab.SETTINGS -> SettingsTabContent(
                 settings = settings,
@@ -4907,59 +4528,11 @@ fun MenuSectionCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    if (LocalModernFieldMenu.current) {
-        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (title !in setOf("Inventory Overview", "Party Status", "Quest Journal", "Tinkering", "Map")) {
-                Text(title, color = FieldMenuDesign.text, style = MaterialTheme.typography.titleMedium)
-            }
-            content()
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (title !in setOf("Inventory Overview", "Party Status", "Quest Journal", "Tinkering", "Map")) {
+            Text(title, color = FieldMenuDesign.text, style = MaterialTheme.typography.titleMedium)
         }
-        return
-    }
-    Column(modifier = modifier) {
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = Color(0xFF071018).copy(alpha = 0.48f),
-            border = BorderStroke(1.dp, borderColor.copy(alpha = 0.42f)),
-            modifier = Modifier
-                .fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                accentColor.copy(alpha = 0.08f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = title.uppercase(Locale.getDefault()),
-                    color = accentColor.copy(alpha = 0.92f),
-                    style = MaterialTheme.typography.labelLarge
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(
-                                    accentColor.copy(alpha = 0.5f),
-                                    Color(0xFFFFC857).copy(alpha = 0.25f),
-                                    Color.Transparent
-                                )
-                            )
-                        )
-                )
-                content()
-            }
-        }
+        content()
     }
 }
 

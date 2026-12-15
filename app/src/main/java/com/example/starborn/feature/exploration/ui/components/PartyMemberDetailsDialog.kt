@@ -102,7 +102,7 @@ fun PartyMemberDetailsContent(
     showClose: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    if (LocalModernFieldMenu.current && !showClose) {
+    if (!showClose) {
         var inspectedStat by rememberSaveable(details.id) {
             mutableStateOf(details.primaryStats.firstOrNull()?.label)
         }
@@ -301,13 +301,14 @@ fun PartyMemberDetailsContent(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = if (LocalModernFieldMenu.current) FieldMenuDesign.panel else Color(0xFF071018),
-        border = BorderStroke(1.dp, borderColor.copy(alpha = if (LocalModernFieldMenu.current) 0.12f else 0.65f))
+        color = FieldMenuDesign.panel,
+        border = BorderStroke(1.dp, borderColor.copy(alpha = 0.22f))
     ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (LocalModernFieldMenu.current && !showClose) Modifier else Modifier.heightIn(max = 580.dp).verticalScroll(scrollState))
+                    .heightIn(max = 580.dp)
+                    .verticalScroll(scrollState)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {

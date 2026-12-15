@@ -20,7 +20,6 @@ import com.example.starborn.feature.exploration.ui.ThemedMenuButton
 import com.example.starborn.feature.exploration.ui.hud.MinimapWidget
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuLargeTargets
-import com.example.starborn.feature.exploration.ui.menu.LocalModernFieldMenu
 import com.example.starborn.feature.exploration.viewmodel.FullMapUiState
 import com.example.starborn.feature.exploration.viewmodel.MinimapUiState
 
@@ -35,10 +34,9 @@ fun MapTabContent(
     onMenuAction: () -> Unit,
     onOpenMapLegend: () -> Unit
 ) {
-    MenuSectionCard(
-        title = "Map",
-        accentColor = accentColor,
-        borderColor = borderColor
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         objective?.takeIf { it.isNotBlank() }?.let { objText ->
             Surface(
@@ -71,7 +69,7 @@ fun MapTabContent(
                     Text(
                         text = objText,
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (LocalModernFieldMenu.current) FieldMenuDesign.text else Color.White,
+                        color = FieldMenuDesign.text,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -91,7 +89,7 @@ fun MapTabContent(
         } else {
             Text(
                 text = "Survey more rooms in this area to reveal the map.",
-                color = if (LocalModernFieldMenu.current) FieldMenuDesign.textMuted else Color.White.copy(alpha = 0.75f),
+                color = FieldMenuDesign.textMuted,
                 style = MaterialTheme.typography.bodySmall
             )
             minimap?.let {

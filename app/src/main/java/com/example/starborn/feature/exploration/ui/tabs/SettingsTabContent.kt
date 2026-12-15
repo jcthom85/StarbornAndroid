@@ -31,7 +31,6 @@ import com.example.starborn.data.local.UserSettings
 import com.example.starborn.data.local.UserSettingsStore
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuLargeTargets
-import com.example.starborn.feature.exploration.ui.menu.LocalModernFieldMenu
 import com.example.starborn.feature.exploration.viewmodel.SettingsUiState
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -215,9 +214,6 @@ fun SettingsTabContent(
                 add(Triple("Tutorials", settings.tutorialsEnabled, onToggleTutorials))
                 add(Triple("Large Buttons", settings.largeTouchTargets, onToggleLargeTouchTargets))
                 add(Triple("High Contrast", settings.highContrastMode, onToggleHighContrast))
-                onToggleModernFieldMenu?.let { toggle ->
-                    add(Triple("Modern Menu", settings.modernFieldMenu, toggle))
-                }
             }
             val cols = if (largeFont) 1 else 2
             toggles.chunked(cols).forEach { rowItems ->
@@ -459,7 +455,6 @@ private fun SaveDataGrid(
     onLoadGame: () -> Unit,
     onReturnToTitle: (() -> Unit)? = null
 ) {
-    val modern = LocalModernFieldMenu.current
     val largeFont = LocalDensity.current.fontScale >= 1.3f
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -473,10 +468,7 @@ private fun SaveDataGrid(
                     detail = "Quicksave & title screen",
                     icon = Icons.AutoMirrored.Rounded.ExitToApp,
                     accentColor = FieldMenuDesign.ember,
-                    onClick = {
-                        if (!modern) onQuickSave()
-                        onReturnToTitle()
-                    },
+                    onClick = onReturnToTitle,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -493,10 +485,7 @@ private fun SaveDataGrid(
                         detail = "Title screen",
                         icon = Icons.AutoMirrored.Rounded.ExitToApp,
                         accentColor = FieldMenuDesign.ember,
-                        onClick = {
-                            if (!modern) onQuickSave()
-                            onReturnToTitle()
-                        },
+                        onClick = onReturnToTitle,
                         modifier = Modifier.weight(1f)
                     )
                 } else {
