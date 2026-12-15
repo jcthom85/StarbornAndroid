@@ -7,6 +7,8 @@ import android.view.KeyEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -14,6 +16,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.viewModelScope
@@ -26,8 +30,12 @@ import com.example.starborn.domain.combat.CombatOutcome
 import com.example.starborn.domain.combat.CombatReward
 import com.example.starborn.domain.combat.CombatState
 import com.example.starborn.domain.combat.EnemyPreparation
+import com.example.starborn.domain.combat.StatusEffect
 import com.example.starborn.domain.leveling.LevelUpSummary
 import com.example.starborn.feature.combat.ui.CombatScreen
+import com.example.starborn.feature.combat.ui.components.KnockoutFxUi
+import com.example.starborn.feature.combat.ui.components.enemyKnockoutVisual
+import com.example.starborn.shared.combat.BossDeathTheme
 import com.example.starborn.feature.combat.viewmodel.CombatController
 import com.example.starborn.feature.combat.viewmodel.CombatViewModel
 import com.example.starborn.feature.combat.viewmodel.CombatViewModelFactory
@@ -43,6 +51,41 @@ import java.io.File
 class CombatFormationLayoutTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun completedKnockoutKeepsSpriteHiddenWhileTheImpactHoldEnds() {
+        var alive by mutableStateOf(true)
+        var held by mutableStateOf(false)
+        var knockout by mutableStateOf<KnockoutFxUi?>(null)
+        compose.setContent {
+            Box(Modifier.size(80.dp).testTag("stage").background(Color.Black)) {
+                Box(
+                    Modifier.fillMaxSize()
+                        .enemyKnockoutVisual("enemy", alive, alive || held || knockout != null, knockout)
+                        .background(Color.Red)
+                )
+            }
+        }
+        fun centerPixel(): Int {
+            val bitmap = compose.onNodeWithTag("stage").captureToImage().asAndroidBitmap()
+            return bitmap.getPixel(bitmap.width / 2, bitmap.height / 2)
+        }
+        assertEquals(android.graphics.Color.RED, centerPixel())
+        compose.runOnIdle { alive = false; held = true }
+        assertEquals(android.graphics.Color.RED, centerPixel())
+
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle {
+            knockout = KnockoutFxUi("lethal-hit", "enemy", "standard", BossDeathTheme.INDUSTRIAL, 520L)
+        }
+        compose.mainClock.advanceTimeBy(600L)
+        assertEquals(android.graphics.Color.BLACK, centerPixel())
+        compose.runOnIdle { knockout = null }
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals(android.graphics.Color.BLACK, centerPixel())
+        compose.runOnIdle { held = false }
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals(android.graphics.Color.BLACK, centerPixel())
+    }
+
     @Test fun phoneHudKeepsTheOriginalCommandsAndShowsKnownWeakness() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val base = ApplicationProvider.getApplicationContext<Context>()
@@ -50,6 +93,7 @@ class CombatFormationLayoutTest {
         lateinit var vm: CombatViewModel
         lateinit var runtimeState: MutableStateFlow<CombatState?>
         var fontScale by mutableFloatStateOf(1f)
+        var suppressFlashes by mutableStateOf(true)
         instrumentation.runOnMainSync {
             services = AppServices(IsolatedProgressionContext(base), true)
             assertTrue(services.startDebugScenario("boss_titan_walker"))
@@ -94,7 +138,7 @@ class CombatFormationLayoutTest {
                         Box(Modifier.fillMaxSize()) {
                             CombatScreen(
                                 rememberNavController(), vm, services.audioCuePlayer,
-                                suppressFlashes = true, suppressScreenshake = true,
+                                suppressFlashes = suppressFlashes, suppressScreenshake = true,
                                 highContrastMode = false, largeTouchTargets = false,
                                 showCombatActionText = true, overlayPaused = true
                             )
@@ -169,6 +213,39 @@ class CombatFormationLayoutTest {
             val screenshot = compose.onRoot().captureToImage().asAndroidBitmap()
             evidence.outputStream().use { screenshot.compress(Bitmap.CompressFormat.PNG, 100, it) }
             screenshot.recycle()
+
+            val beforeEffects = runtimeState.value!!
+            val conditions = mapOf(
+                "nova" to listOf(StatusEffect("guard", 2), StatusEffect("burn", 3)),
+                "zeke" to listOf(StatusEffect("regen", 3), StatusEffect("marked", 1))
+            )
+            compose.mainClock.autoAdvance = false
+            try {
+                compose.runOnIdle {
+                    suppressFlashes = false
+                    runtimeState.value = beforeEffects.copy(
+                        combatants = beforeEffects.combatants.mapValues { (id, actor) ->
+                            conditions[id]?.let { actor.copy(statusEffects = it) } ?: actor
+                        }
+                    )
+                }
+                compose.mainClock.advanceTimeBy(1_900L)
+                listOf("nova-guard", "nova-meltdown", "zeke-regen", "zeke-marked").forEach { effect ->
+                    compose.onNodeWithTag("condition-art-$effect", useUnmergedTree = true).assertIsDisplayed()
+                }
+                nova.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Ready to act"))
+                listOf("1t", "2t").forEach { turns -> compose.onNodeWithText(turns).assertIsDisplayed() }
+                val readyPortraits = File(base.getExternalFilesDir(null), "portrait-readiness-with-effects.png")
+                val readyScreenshot = compose.onRoot().captureToImage().asAndroidBitmap()
+                readyPortraits.outputStream().use { readyScreenshot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                readyScreenshot.recycle()
+            } finally {
+                compose.mainClock.autoAdvance = true
+                compose.runOnIdle {
+                    suppressFlashes = true
+                    runtimeState.value = beforeEffects
+                }
+            }
 
             compose.onNodeWithTag("combat-command-inspect").performClick()
             compose.runOnIdle {

@@ -353,9 +353,6 @@ fun PartyRoster(
                                                         },
                                                         contentScale = ContentScale.Crop
                                                     )
-                                                    if (readyToAct && !executing) {
-                                                        PartyReadySheen(Modifier.matchParentSize())
-                                                    }
                                                     if (statuses.any { isLegacyShieldVisualStatus(it.id) }) {
                                                         ShieldFieldOverlay(Modifier.matchParentSize())
                                                     }
@@ -366,21 +363,24 @@ fun PartyRoster(
                                                         )
                                                     }
                                                 }
+                                                CombatConditionOverlay(
+                                                    memberState, combatState.log,
+                                                    Modifier.size(portraitSize),
+                                                    face = true
+                                                )
+                                                openingTargets[member.id]?.let { targets ->
+                                                    CrewOpeningCue(
+                                                        Modifier.size(portraitSize),
+                                                        tag = "opening-ally-${member.id}",
+                                                        description = "Can use the opening on ${targets.joinToString()}",
+                                                        portrait = true,
+                                                        displace = memberState?.hasTopLeftConditionBadge() == true
+                                                    )
+                                                }
+                                                if (readyToAct && !executing) {
+                                                    PartyReadySheen(Modifier.size(portraitFrameSize - 4.dp))
+                                                }
                                             }
-                                        }
-                                        CombatConditionOverlay(
-                                            memberState, combatState.log,
-                                            Modifier.align(Alignment.Center).size(portraitSize),
-                                            face = true
-                                        )
-                                        openingTargets[member.id]?.let { targets ->
-                                            CrewOpeningCue(
-                                                Modifier.align(Alignment.Center).size(portraitSize),
-                                                tag = "opening-ally-${member.id}",
-                                                description = "Can use the opening on ${targets.joinToString()}",
-                                                portrait = true,
-                                                displace = memberState?.hasTopLeftConditionBadge() == true
-                                            )
                                         }
                                         com.example.starborn.ui.combat.AuthoredTargetMarker(combatState, member.id,
                                             Modifier.matchParentSize())
@@ -715,29 +715,8 @@ fun EnemyRoster(
                         val isSelected = combatantId in selectedEnemyIds
                         val isAlive = index >= 0 && enemyState?.isAlive != false
                         val telegraphHighlights = telegraphFx.filter { combatantId in it.targetIds }
-                        val isVisible = isAlive || combatantId in pendingEnemyKnockouts
                         val activeKnockout = knockoutFx.firstOrNull { it.targetId == combatantId }
-                        val knockoutProgress = remember(activeKnockout?.id) { Animatable(0f) }
-                        LaunchedEffect(activeKnockout?.id) {
-                            if (activeKnockout != null) {
-                                knockoutProgress.snapTo(0f)
-                                knockoutProgress.animateTo(
-                                    1f,
-                                    tween(activeKnockout.durationMs.toInt().coerceAtLeast(200), easing = LinearEasing)
-                                )
-                            } else {
-                                knockoutProgress.snapTo(0f)
-                            }
-                        }
-                        val koTransform = if (activeKnockout != null) {
-                            com.example.starborn.shared.combat.knockoutSpriteTransform(
-                                tier = activeKnockout.tier,
-                                progress = knockoutProgress.value,
-                                suppressScreenshake = com.example.starborn.shared.combat.LocalConditionMotionDisabled.current
-                            )
-                        } else null
-                        val visibilityAlpha by animateFloatAsState(if (isVisible) 1f else 0f, tween(360), label = "enemy visibility")
-                        val visibilityScale by animateFloatAsState(if (isVisible) 1f else .65f, tween(420), label = "enemy collapse")
+                        val isVisible = isAlive || combatantId in pendingEnemyKnockouts || activeKnockout != null
                         val tier = enemyPresentationTier(enemy.tier)
                         val flash = rememberDamageFlash(combatantId, combatState.log)
                         val hitPulse = rememberHitPulse(combatantId, combatState.log)
@@ -795,15 +774,11 @@ fun EnemyRoster(
                             )
 
                         // Keep the measured slot after collapse; animation must not reflow the formation.
-                        Box(modifier = cardModifier.graphicsLayer {
-                            alpha = visibilityAlpha * (koTransform?.alpha ?: 1f)
-                            scaleX = visibilityScale * (koTransform?.scaleX ?: 1f)
-                            scaleY = visibilityScale * (koTransform?.scaleY ?: 1f)
-                            if (koTransform != null) {
-                                translationX += with(density) { koTransform.offsetXDp.dp.toPx() }
-                                translationY += with(density) { koTransform.offsetYDp.dp.toPx() }
-                            }
-                        }.then(if (!isVisible) Modifier.clearAndSetSemantics {} else Modifier)) {
+                        Box(
+                            modifier = cardModifier
+                                .enemyKnockoutVisual(combatantId, isAlive, isVisible, activeKnockout)
+                                .then(if (!isVisible) Modifier.clearAndSetSemantics {} else Modifier)
+                        ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -1095,7 +1070,8 @@ fun CompositeEnemyRoster(
                     val isSelected = combatantId in selectedEnemyIds
                     val telegraphHighlights = telegraphFx.filter { combatantId in it.targetIds }
                     val isAlive = enemyState?.isAlive != false
-                    val isVisible = isAlive || combatantId in pendingEnemyKnockouts
+                    val activePartKnockout = knockoutFx.firstOrNull { it.targetId == combatantId }
+                    val isVisible = isAlive || combatantId in pendingEnemyKnockouts || activePartKnockout != null
                     val flash = rememberDamageFlash(combatantId, combatState.log)
                     val hitPulse = rememberHitPulse(combatantId, combatState.log)
                     val hitRecoilY = rememberHitRecoil(
@@ -1148,14 +1124,10 @@ fun CompositeEnemyRoster(
                             onClick = { if (isAlive) onEnemyTap(combatantId) },
                             onLongClick = { if (isAlive) onEnemyLongPress(combatantId) }
                         )
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = isVisible,
-                        enter = fadeIn(animationSpec = tween(220)) +
-                            scaleIn(initialScale = 0.92f, animationSpec = tween(260)),
-                        exit = fadeOut(animationSpec = tween(360)) +
-                            scaleOut(targetScale = 0.65f, animationSpec = tween(420)),
-                        modifier = partModifier,
-                        label = "enemy_part_$combatantId"
+                    Box(
+                        modifier = partModifier
+                            .enemyKnockoutVisual(combatantId, isAlive, isVisible, activePartKnockout)
+                            .then(if (!isVisible) Modifier.clearAndSetSemantics {} else Modifier)
                     ) {
                         val idleTransition = rememberInfiniteTransition(label = "enemy_idle_part_$combatantId")
                         val idlePhase = remember(combatantId) { Random.nextFloat() * (2f * Math.PI).toFloat() }
@@ -1266,7 +1238,6 @@ fun CompositeEnemyRoster(
                             if (isAlive && combatantId in preparingSourceIds) {
                                 AuthoredSourceMarker(combatantId, Modifier.matchParentSize())
                             }
-                            val activePartKnockout = knockoutFx.firstOrNull { it.targetId == combatantId }
                             CombatFxOverlay(
                                 damageFx = damageFx.filter { it.targetId == combatantId },
                                 attackFx = attackFx.filter { it.targetId == combatantId },
@@ -1374,6 +1345,49 @@ fun CompositePartStatus(
                 .offset(y = 18.dp)
                 .zIndex(2f)
         )
+    }
+}
+
+@Composable
+internal fun Modifier.enemyKnockoutVisual(
+    combatantId: String,
+    isAlive: Boolean,
+    isVisible: Boolean,
+    knockout: KnockoutFxUi?
+): Modifier {
+    var playedKnockout by remember(combatantId) { mutableStateOf(false) }
+    SideEffect {
+        if (knockout != null) playedKnockout = true
+        else if (isAlive) playedKnockout = false
+    }
+    val progress = remember(knockout?.id) { Animatable(0f) }
+    LaunchedEffect(knockout?.id) {
+        if (knockout != null) {
+            progress.animateTo(1f, tween(knockout.durationMs.toInt().coerceAtLeast(200), easing = LinearEasing))
+        }
+    }
+    val visibilityAlpha by animateFloatAsState(if (isVisible) 1f else 0f, tween(360), label = "enemy visibility")
+    val visibilityScale by animateFloatAsState(if (isVisible) 1f else .65f, tween(420), label = "enemy collapse")
+    val suppressMotion = LocalConditionMotionDisabled.current
+    val density = LocalDensity.current
+    return graphicsLayer {
+        if (knockout != null) {
+            val transform = com.example.starborn.shared.combat.knockoutSpriteTransform(
+                tier = knockout.tier,
+                progress = progress.value,
+                suppressScreenshake = suppressMotion
+            )
+            alpha = transform.alpha
+            scaleX = transform.scaleX
+            scaleY = transform.scaleY
+            translationX = with(density) { transform.offsetXDp.dp.toPx() }
+            translationY = with(density) { transform.offsetYDp.dp.toPx() }
+        } else {
+            // A completed knockout must never reveal the untransformed sprite again.
+            alpha = if (!isAlive && playedKnockout) 0f else visibilityAlpha
+            scaleX = visibilityScale
+            scaleY = visibilityScale
+        }
     }
 }
 

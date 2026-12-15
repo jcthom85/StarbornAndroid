@@ -1390,10 +1390,11 @@ class CombatViewModelTest {
             assertEquals(3, hits.size)
             assertEquals(listOf(false, true), hits.filter { it.sourceId == "nova" }.map { it.targetDefeated })
             assertFalse(hits.single { it.sourceId == "status_meltdown" }.targetDefeated)
-            assertEquals(listOf(CombatFxEvent.Knockout(target)), fx.filterIsInstance<CombatFxEvent.Knockout>())
+            val knockout = fx.filterIsInstance<CombatFxEvent.Knockout>().single()
+            assertEquals(target, knockout.targetId)
             assertEquals(setOf(target), vm.pendingEnemyKnockouts.value)
 
-            testScheduler.advanceTimeBy(CombatFxEvent.ATTACK_IMPACT_DURATION_MS)
+            testScheduler.advanceTimeBy(knockout.durationMs)
             runCurrent()
             assertTrue(vm.pendingEnemyKnockouts.value.isEmpty())
         } finally {

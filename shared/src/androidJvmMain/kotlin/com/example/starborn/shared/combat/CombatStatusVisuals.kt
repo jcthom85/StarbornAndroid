@@ -780,15 +780,28 @@ private fun DrawScope.drawOpenSeam(arrival: Float, activity: Float, face: Boolea
 }
 
 private fun DrawScope.drawMarked(effect: CombatConditionArt, arrival: Float, face: Boolean, displace: Boolean) {
-    // Larger, dark-backed targeting reticle (Marked) vs clamped tether anchor (Tethered).
     val g = ConditionGeometry(this, face)
     val accent = effect.accent
     val dark = Color(0xFF2B111E)
+    val portraitMarked = face && effect == CombatConditionArt.MARKED
     val center = g.point(
-        if (face) .75f else .69f,
-        if (displace) .34f else if (face) .68f else .60f
+        when {
+            portraitMarked && !displace -> .81f
+            face -> .75f
+            else -> .69f
+        },
+        when {
+            displace -> .34f
+            portraitMarked -> .75f
+            face -> .68f
+            else -> .60f
+        }
     )
-    val unit = (size.minDimension * .17f).coerceAtMost(25.dp.toPx())
+    val unit = if (portraitMarked) {
+        (size.minDimension * .125f).coerceAtMost(18.dp.toPx())
+    } else {
+        (size.minDimension * .17f).coerceAtMost(25.dp.toPx())
+    }
     val boxHalf = unit * .96f
     drawRoundRect(
         color = dark.copy(alpha = .92f),
