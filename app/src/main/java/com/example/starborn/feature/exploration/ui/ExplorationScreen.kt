@@ -17,14 +17,22 @@ import com.example.starborn.feature.exploration.ui.tabs.*
 import com.example.starborn.feature.exploration.ui.hud.*
 import com.example.starborn.feature.exploration.presentation.*
 import com.example.starborn.feature.enemy.EnemyPresentationTier
-import com.example.starborn.feature.enemy.enemyPresentationTier
-import com.example.starborn.feature.enemy.explorationEnemySpriteScale
+import com.example.starborn.feature.enemy.aggressionCountdownLabel
 import com.example.starborn.feature.enemy.enemyGroupCountLabel
+import com.example.starborn.feature.enemy.enemyPresentationTier
+import com.example.starborn.feature.enemy.explorationEnemyClusterWidthDp
+import com.example.starborn.feature.enemy.explorationEnemyClusterWidthFactor
+import com.example.starborn.feature.enemy.explorationEnemyMemberSizeDp
+import com.example.starborn.feature.enemy.explorationEnemyOverlapFraction
+import com.example.starborn.feature.enemy.explorationEnemySpriteScale
+import com.example.starborn.feature.enemy.matchesAggressionParty
+import com.example.starborn.feature.enemy.resolveRowHorizontalOffsets
 import com.example.starborn.ui.combat.BossGold
 import com.example.starborn.ui.combat.EliteAmber
 import com.example.starborn.ui.combat.EnemyTierBadge
 import com.example.starborn.domain.movement.EnemyAggressionState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.lerp as lerpColor
 
 import androidx.annotation.DrawableRes
@@ -1334,7 +1342,7 @@ fun ExplorationScreen(
             serviceQuickActions.isNotEmpty() ||
             uiState.canReturnToHub || (!isRoomDark && travelActions.isNotEmpty())
 
-        if (roomSetpiece == null) Box(
+        if (roomSetpiece == null) BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
@@ -1343,6 +1351,15 @@ fun ExplorationScreen(
             .padding(horizontal = 24.dp, vertical = 24.dp)
             .clipToBounds()
         ) {
+            var topHudHeightPx by remember(uiState.currentRoom?.id) { mutableIntStateOf(0) }
+            val density = LocalDensity.current
+            val topHudHeightDp = with(density) { topHudHeightPx.toDp() }
+            val availableEnemyStageHeight = if (topHudHeightPx > 0 && uiState.currentRoom?.id != "astra_bridge") {
+                (maxHeight - topHudHeightDp - 8.dp).coerceIn(190.dp, 420.dp)
+            } else {
+                (maxHeight * if (hasRoomEntities) 0.48f else 0.56f).coerceIn(210.dp, 420.dp)
+            }
+            val reduceEnemyMotion = uiState.settings.disableFlashes || uiState.settings.disableScreenshake
             ThemeBandOverlay(
                 theme = activeTheme,
                 bandStyle = activeThemeStyle?.bands,
@@ -1363,6 +1380,11 @@ fun ExplorationScreen(
                     .zIndex(2f)
                     .align(if (uiState.currentRoom?.id == "astra_bridge") Alignment.BottomCenter else Alignment.TopCenter)
                     .fillMaxWidth(0.9f)
+                    .onSizeChanged { size ->
+                        if (uiState.currentRoom?.id != "astra_bridge") {
+                            topHudHeightPx = size.height
+                        }
+                    }
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -1459,18 +1481,21 @@ fun ExplorationScreen(
                     enemyAggression = if (!patrolInteractionBlocked) uiState.enemyAggression else null,
                     accentColor = actionAccentColor,
                     isDark = isRoomDark,
+                    hasRoomEntities = hasRoomEntities,
+                    availableStageHeight = availableEnemyStageHeight,
+                    reduceMotion = reduceEnemyMotion,
                     roomId = uiState.currentRoom?.id,
                     onPartyClick = { enemyId -> if (!approachingCombat) viewModel.engageEnemy(enemyId) },
                     modifier = Modifier
                         .zIndex(1f)
                         .graphicsLayer {
+                            transformOrigin = TransformOrigin(0.5f, 1f)
                             scaleX = hostileApproachScale
                             scaleY = hostileApproachScale
                         }
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .heightIn(min = 250.dp, max = 410.dp)
-                        .padding(horizontal = 4.dp)
+                        .heightIn(min = 190.dp, max = availableEnemyStageHeight)
                 )
             }
 
@@ -1493,13 +1518,17 @@ fun ExplorationScreen(
                             )
                         }
                     }
-                    com.example.starborn.ui.exploration.PatrolWarning(
-                        aggression,
-                        Modifier
-                            .zIndex(4f)
-                            .align(Alignment.TopCenter)
-                            .padding(top = 84.dp, start = 16.dp, end = 16.dp)
-                    )
+                    val aggressivePartyVisibleOnStage = !isRoomDark &&
+                        uiState.visualEnemyParties.any { matchesAggressionParty(it.id, aggression.partyId) }
+                    if (!aggressivePartyVisibleOnStage) {
+                        com.example.starborn.ui.exploration.PatrolWarning(
+                            aggression,
+                            Modifier
+                                .zIndex(4f)
+                                .align(Alignment.TopCenter)
+                                .padding(top = 84.dp, start = 16.dp, end = 16.dp)
+                        )
+                    }
                 } else {
                     uiState.enemyMovementNotice?.let { notice ->
                         Surface(
@@ -7072,6 +7101,8 @@ private fun EnemyFlavorBlock(
     }
 }
 
+private val EnemyNameplateReserveHeight = 30.dp
+
 @Composable
 private fun EnemyPartyStrip(
     visualParties: List<VisualEnemyParty>,
@@ -7080,6 +7111,9 @@ private fun EnemyPartyStrip(
     enemyAggression: EnemyAggressionState?,
     accentColor: Color,
     isDark: Boolean,
+    hasRoomEntities: Boolean,
+    availableStageHeight: Dp,
+    reduceMotion: Boolean,
     roomId: String?,
     onPartyClick: (String) -> Unit
 ) {
@@ -7087,33 +7121,8 @@ private fun EnemyPartyStrip(
 
     BoxWithConstraints(modifier = Modifier.widthIn(max = 1200.dp).fillMaxWidth()) {
         val stageWidth = maxWidth
-        val baseMemberSize = when {
-            stageWidth < 380.dp -> 160.dp
-            stageWidth < 520.dp -> 185.dp
-            else -> 210.dp
-        }
         val soloBossParty = visualParties.singleOrNull()?.takeIf { party ->
             party.enemies.any { enemyPresentationTier(enemyTiers[it]) == EnemyPresentationTier.BOSS }
-        }
-        val largeBossSize = if (soloBossParty != null) {
-            minOf(stageWidth * if (soloBossParty.enemies.size == 1) 0.78f else 0.70f, 320.dp)
-        } else {
-            baseMemberSize
-        }
-        val laneRise = (baseMemberSize * 0.72f).coerceAtLeast(88.dp)
-        fun overlapFor(members: Int): Float = when {
-            members >= 4 -> 0.42f
-            members == 3 -> 0.36f
-            members == 2 -> 0.28f
-            else -> 0f
-        }
-        fun clusterWidthFactor(members: List<String>): Float {
-            val count = members.size.coerceAtLeast(1)
-            val overlap = overlapFor(count)
-            return 1f + (count - 1) * (1f - overlap)
-        }
-        fun clusterWidth(members: List<String>, memberSize: Dp): Dp {
-            return memberSize * clusterWidthFactor(members)
         }
 
         val slotAssignments = remember(roomId) { mutableMapOf<String, Int>() }
@@ -7153,7 +7162,76 @@ private fun EnemyPartyStrip(
                 Triple(party, slot, slotIndex)
             }
         }
-        val stageHeight = maxOf(baseMemberSize + laneRise, largeBossSize) + 28.dp
+
+        val rowFactorSums = placements
+            .groupBy { it.second.row }
+            .values
+            .map { rowEntries ->
+                rowEntries.sumOf { (party, _, _) ->
+                    explorationEnemyClusterWidthFactor(party.enemies.size).toDouble()
+                }.toFloat()
+            }
+        val maxSingleFactor = placements.maxOfOrNull { (party, _, _) ->
+            explorationEnemyClusterWidthFactor(party.enemies.size)
+        } ?: 1f
+        val highestTierPresent = placements.maxOfOrNull { (party, _, _) ->
+            party.enemies.maxOfOrNull { enemyPresentationTier(enemyTiers[it]) } ?: EnemyPresentationTier.STANDARD
+        } ?: EnemyPresentationTier.STANDARD
+
+        val baseMemberSize = explorationEnemyMemberSizeDp(
+            stageWidthDp = stageWidth.value,
+            partyCount = placements.size,
+            isSoloBoss = false,
+            leadTier = highestTierPresent,
+            hasRoomEntities = hasRoomEntities,
+            availableHeightDp = availableStageHeight.value,
+            rowClusterWidthFactorSums = rowFactorSums,
+            maxSingleClusterWidthFactor = maxSingleFactor
+        ).dp
+        val largeBossSize = if (soloBossParty != null) {
+            explorationEnemyMemberSizeDp(
+                stageWidthDp = stageWidth.value,
+                partyCount = 1,
+                isSoloBoss = true,
+                soloBossMemberCount = soloBossParty.enemies.size,
+                leadTier = EnemyPresentationTier.BOSS,
+                hasRoomEntities = hasRoomEntities,
+                availableHeightDp = availableStageHeight.value
+            ).dp
+        } else {
+            baseMemberSize
+        }
+
+        val hasBackRow = placements.any { it.second.row > 0 }
+        val laneRise = (baseMemberSize * 0.62f).coerceAtLeast(78.dp)
+        val stageHeight = (
+            maxOf(
+                baseMemberSize + if (hasBackRow) laneRise else 0.dp,
+                largeBossSize
+            ) + EnemyNameplateReserveHeight + 6.dp
+        ).coerceAtMost(availableStageHeight)
+
+        val resolvedOffsetsByPartyId = remember(placements, stageWidth, baseMemberSize, largeBossSize, soloBossParty) {
+            val map = mutableMapOf<String, Dp>()
+            placements.groupBy { it.second.row }.values.forEach { rowEntries ->
+                val widths = rowEntries.map { (party, _, _) ->
+                    val memberSz = if (party == soloBossParty) largeBossSize else baseMemberSize
+                    explorationEnemyClusterWidthDp(party.enemies.size, memberSz.value, isSoloBoss = party == soloBossParty)
+                }
+                val centers = rowEntries.map { (_, slot, _) -> slot.centerFraction }
+                val offsets = resolveRowHorizontalOffsets(
+                    widths = widths,
+                    centerFractions = centers,
+                    stageWidthDp = stageWidth.value,
+                    edgePaddingDp = 4f,
+                    minGapDp = 8f
+                )
+                rowEntries.forEachIndexed { i, (party, _, _) ->
+                    map[party.id] = offsets[i].dp
+                }
+            }
+            map
+        }
 
         Box(
             modifier = Modifier
@@ -7164,13 +7242,18 @@ private fun EnemyPartyStrip(
             val renderPlacements = placements.sortedWith(
                 compareBy<Triple<VisualEnemyParty, EnemyPartySlot, Int>> { (party, _, _) ->
                     if (party.enteringFrom != null || party.leavingTo != null) 0 else 1
-                }.thenBy { (_, _, slotIndex) -> slotIndex }
+                }.thenBy { (_, slot, _) -> -slot.row }
+                    .thenBy { (_, _, slotIndex) -> slotIndex }
             )
             renderPlacements.forEach { (party, slot, slotIndex) ->
-                val memberSize = if (party == soloBossParty) largeBossSize else baseMemberSize
-                val width = if (party == soloBossParty) memberSize else clusterWidth(party.enemies, memberSize)
-                val centerX = stageWidth * slot.centerFraction
-                val xOffset = centerX - (width / 2f)
+                val isBossCluster = party == soloBossParty
+                val memberSize = if (isBossCluster) largeBossSize else baseMemberSize
+                val width = explorationEnemyClusterWidthDp(
+                    memberCount = party.enemies.size,
+                    memberSizeDp = memberSize.value,
+                    isSoloBoss = isBossCluster
+                ).dp
+                val xOffset = resolvedOffsetsByPartyId[party.id] ?: ((stageWidth - width) / 2f).coerceAtLeast(0.dp)
                 val yOffset = -laneRise * slot.row
                 val offscreenPadding = 72.dp
                 fun transitionOffsetX(direction: String?): Float = when (direction) {
@@ -7180,7 +7263,7 @@ private fun EnemyPartyStrip(
                 }
                 fun transitionOffsetY(direction: String?): Float = when (direction) {
                     "north" -> -(stageHeight + yOffset + offscreenPadding).value
-                    "south" -> (memberSize + 28.dp - yOffset + offscreenPadding).value
+                    "south" -> (memberSize + EnemyNameplateReserveHeight - yOffset + offscreenPadding).value
                     "east", "west" -> 0f
                     else -> if (slot.row == 0) 36f else -36f
                 }
@@ -7190,23 +7273,24 @@ private fun EnemyPartyStrip(
                 val transitionZ = if (party.enteringFrom != null || party.leavingTo != null) {
                     0f
                 } else {
-                    (ENEMY_PARTY_SLOTS.size - slotIndex + 10).toFloat()
+                    (ENEMY_PARTY_SLOTS.size - slotIndex + (if (slot.row == 0) 14 else 6)).toFloat()
                 }
                 val partyAggression = enemyAggression?.takeIf { agg ->
-                    party.id == "moving_${agg.partyId}" || party.id == agg.partyId
+                    matchesAggressionParty(party.id, agg.partyId)
                 }
                 EnemyPartyCluster(
-                    party = if (party == soloBossParty) party.copy(enemies = party.enemies.sortedByDescending {
+                    party = if (isBossCluster) party.copy(enemies = party.enemies.sortedByDescending {
                         enemyPresentationTier(enemyTiers[it]) == EnemyPresentationTier.BOSS
                     }) else party,
-                    centerBoss = party == soloBossParty,
+                    centerBoss = isBossCluster,
                     enemyTiers = enemyTiers,
                     enemyIcons = enemyIcons,
                     partyAggression = partyAggression,
                     accentColor = accentColor,
                     isDark = isDark,
+                    reduceMotion = reduceMotion,
                     memberSize = memberSize,
-                    overlapFraction = overlapFor(party.enemies.size),
+                    overlapFraction = explorationEnemyOverlapFraction(party.enemies.size),
                     transitionDirection = transitionDirection,
                     transitionOffsetX = transitionOffsetX,
                     transitionOffsetY = transitionOffsetY,
@@ -7228,11 +7312,11 @@ private data class EnemyPartySlot(
 )
 
 private val ENEMY_PARTY_SLOTS = listOf(
-    EnemyPartySlot(centerFraction = 0.30f, row = 0),
-    EnemyPartySlot(centerFraction = 0.70f, row = 0),
-    EnemyPartySlot(centerFraction = 1f / 6f, row = 1),
+    EnemyPartySlot(centerFraction = 0.26f, row = 0),
+    EnemyPartySlot(centerFraction = 0.74f, row = 0),
+    EnemyPartySlot(centerFraction = 0.18f, row = 1),
     EnemyPartySlot(centerFraction = 0.50f, row = 1),
-    EnemyPartySlot(centerFraction = 5f / 6f, row = 1)
+    EnemyPartySlot(centerFraction = 0.82f, row = 1)
 )
 
 private fun preferredEnemyPartySlot(party: VisualEnemyParty): Int {
@@ -7249,6 +7333,9 @@ private fun EnemyPresenceStage(
     enemyAggression: EnemyAggressionState?,
     accentColor: Color,
     isDark: Boolean,
+    hasRoomEntities: Boolean,
+    availableStageHeight: Dp,
+    reduceMotion: Boolean,
     roomId: String?,
     onPartyClick: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -7257,27 +7344,23 @@ private fun EnemyPresenceStage(
         modifier = modifier,
         contentAlignment = Alignment.BottomCenter
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp),
-            contentAlignment = Alignment.BottomCenter
-        ) {
-            EnemyPartyStrip(
-                visualParties = visualParties,
-                enemyTiers = enemyTiers,
-                enemyIcons = enemyIcons,
-                enemyAggression = enemyAggression,
-                accentColor = accentColor,
-                isDark = isDark,
-                roomId = roomId,
-                onPartyClick = onPartyClick
-            )
-        }
+        EnemyPartyStrip(
+            visualParties = visualParties,
+            enemyTiers = enemyTiers,
+            enemyIcons = enemyIcons,
+            enemyAggression = enemyAggression,
+            accentColor = accentColor,
+            isDark = isDark,
+            hasRoomEntities = hasRoomEntities,
+            availableStageHeight = availableStageHeight,
+            reduceMotion = reduceMotion,
+            roomId = roomId,
+            onPartyClick = onPartyClick
+        )
     }
 }
 
-private val EnemyPresenceShadowDrop = 0.dp
+private val EnemyPresenceShadowDrop = 3.dp
 
 @Composable
 private fun EnemyPartyCluster(
@@ -7288,6 +7371,7 @@ private fun EnemyPartyCluster(
     partyAggression: EnemyAggressionState? = null,
     accentColor: Color,
     isDark: Boolean,
+    reduceMotion: Boolean = false,
     memberSize: Dp,
     overlapFraction: Float,
     transitionDirection: String?,
@@ -7305,10 +7389,10 @@ private fun EnemyPartyCluster(
     } ?: 0f
     val aggressionUrgency by animateFloatAsState(
         targetValue = rawUrgency,
-        animationSpec = tween(durationMillis = 250, easing = LinearEasing),
+        animationSpec = tween(durationMillis = if (reduceMotion) 0 else 250, easing = LinearEasing),
         label = "partyAggroUrgency-${party.id}"
     )
-    val motionCycle = if (transitionActive) {
+    val motionCycle = if (transitionActive || reduceMotion) {
         0f
     } else {
         val motion = rememberInfiniteTransition(label = "hostilesMotion-${party.id}")
@@ -7334,33 +7418,35 @@ private fun EnemyPartyCluster(
     ) }
     val animAlpha = remember(party.id) { androidx.compose.animation.core.Animatable(1f) }
 
-    LaunchedEffect(party.enteringFrom, party.leavingTo, transitionOffsetX, transitionOffsetY) {
+    LaunchedEffect(party.enteringFrom, party.leavingTo, transitionOffsetX, transitionOffsetY, reduceMotion) {
         when {
             party.leavingTo != null -> {
                 animAlpha.snapTo(1f)
-                val wiggleSpeed = 52
-                if (verticalWiggle) {
-                    animY.animateTo(-10f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
-                    animY.animateTo(10f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
-                    animY.animateTo(-5f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
-                    animY.animateTo(5f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
-                    animY.animateTo(0f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
-                } else {
-                    animX.animateTo(-10f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
-                    animX.animateTo(10f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
-                    animX.animateTo(-5f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
-                    animX.animateTo(5f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
-                    animX.animateTo(0f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
+                if (!reduceMotion) {
+                    val wiggleSpeed = 52
+                    if (verticalWiggle) {
+                        animY.animateTo(-10f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
+                        animY.animateTo(10f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
+                        animY.animateTo(-5f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
+                        animY.animateTo(5f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
+                        animY.animateTo(0f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
+                    } else {
+                        animX.animateTo(-10f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
+                        animX.animateTo(10f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
+                        animX.animateTo(-5f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
+                        animX.animateTo(5f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
+                        animX.animateTo(0f, animationSpec = tween(wiggleSpeed, easing = androidx.compose.animation.core.LinearEasing))
+                    }
                 }
                 coroutineScope {
                     launch {
-                        animX.animateTo(transitionOffsetX, animationSpec = tween(520, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+                        animX.animateTo(transitionOffsetX, animationSpec = tween(if (reduceMotion) 260 else 520, easing = androidx.compose.animation.core.FastOutLinearInEasing))
                     }
                     launch {
-                        animY.animateTo(transitionOffsetY, animationSpec = tween(520, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+                        animY.animateTo(transitionOffsetY, animationSpec = tween(if (reduceMotion) 260 else 520, easing = androidx.compose.animation.core.FastOutLinearInEasing))
                     }
                     launch {
-                        animAlpha.animateTo(0f, animationSpec = tween(420, delayMillis = 80, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+                        animAlpha.animateTo(0f, animationSpec = tween(if (reduceMotion) 220 else 420, delayMillis = if (reduceMotion) 0 else 80, easing = androidx.compose.animation.core.FastOutLinearInEasing))
                     }
                 }
             }
@@ -7370,10 +7456,10 @@ private fun EnemyPartyCluster(
                 animY.snapTo(transitionOffsetY)
                 coroutineScope {
                     launch {
-                        animX.animateTo(0f, animationSpec = tween(460, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+                        animX.animateTo(0f, animationSpec = tween(if (reduceMotion) 240 else 460, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
                     }
                     launch {
-                        animY.animateTo(0f, animationSpec = tween(460, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+                        animY.animateTo(0f, animationSpec = tween(if (reduceMotion) 240 else 460, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
                     }
                 }
             }
@@ -7385,15 +7471,15 @@ private fun EnemyPartyCluster(
         }
     }
 
-    val aggroSwell = 1f + aggressionUrgency * 0.09f
-    val clusterAggressivePulse = if ((party.isAggressive || aggressionUrgency > 0f) && !transitionActive) {
+    val aggroSwell = if (reduceMotion) 1f else 1f + aggressionUrgency * 0.08f
+    val clusterAggressivePulse = if ((party.isAggressive || aggressionUrgency > 0f) && !transitionActive && !reduceMotion) {
         val pulseTransition = rememberInfiniteTransition(label = "clusterAggroPulse-${party.id}")
         val pulse by pulseTransition.animateFloat(
-            initialValue = 0.45f,
+            initialValue = 0.52f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
                 animation = tween(
-                    durationMillis = if (aggressionUrgency > 0.6f) 340 else 760,
+                    durationMillis = if (aggressionUrgency > 0.6f) 340 else 720,
                     easing = FastOutSlowInEasing
                 ),
                 repeatMode = RepeatMode.Reverse
@@ -7407,7 +7493,9 @@ private fun EnemyPartyCluster(
 
     Box(
         modifier = modifier
+            .height(memberSize + EnemyNameplateReserveHeight)
             .graphicsLayer {
+                transformOrigin = TransformOrigin(0.5f, 1f)
                 translationX = animX.value * density.density
                 translationY = animY.value * density.density
                 scaleX = aggroSwell
@@ -7423,19 +7511,19 @@ private fun EnemyPartyCluster(
             val isLeft = index % 2 == 1
             val offsetX = when {
                 centerBoss && index == 0 -> 0.dp
-                centerBoss -> memberSize * (if (isLeft) 0.38f else -0.38f) * step
-                memberCount == 2 -> memberSize * (if (index == 0) -0.22f else 0.26f)
+                centerBoss -> memberSize * (if (isLeft) 0.36f else -0.36f) * step
+                memberCount == 2 -> memberSize * (if (index == 0) -0.20f else 0.24f)
                 index == 0 -> 0.dp
-                else -> memberSize * (if (isLeft) -0.36f else 0.36f) * (spreadFactor / 0.64f) * step
+                else -> memberSize * (if (isLeft) -0.34f else 0.34f) * (spreadFactor / 0.64f) * step
             }
             val offsetY = when {
                 centerBoss || index == 0 -> 0.dp
-                memberCount == 2 -> (-12).dp
-                else -> (-14).dp * step
+                memberCount == 2 -> (-10).dp
+                else -> (-12).dp * step
             }
             val scale = when {
                 centerBoss || index == 0 -> 1f
-                memberCount == 2 -> 0.87f
+                memberCount == 2 -> 0.86f
                 else -> (1f - 0.12f * step).coerceAtLeast(0.76f)
             }
 
@@ -7446,6 +7534,7 @@ private fun EnemyPartyCluster(
                 motionCycle = motionCycle,
                 accentColor = accentColor,
                 isDark = isDark,
+                reduceMotion = reduceMotion,
                 transitionActive = transitionActive,
                 icon = enemyIcons[enemyId],
                 size = if (centerBoss && index > 0) memberSize * 0.52f else memberSize,
@@ -7453,9 +7542,11 @@ private fun EnemyPartyCluster(
                 aggressionUrgency = if (index == 0) aggressionUrgency else 0f,
                 aggressivePulse = clusterAggressivePulse,
                 modifier = Modifier
+                    .align(Alignment.BottomCenter)
                     .zIndex(if (centerBoss) index.toFloat() else (party.enemies.size - index).toFloat())
-                    .offset(x = offsetX, y = offsetY)
+                    .offset(x = offsetX, y = offsetY - EnemyNameplateReserveHeight + 2.dp)
                     .graphicsLayer {
+                        transformOrigin = TransformOrigin(0.5f, 1f)
                         scaleX = scale
                         scaleY = scale
                     },
@@ -7472,14 +7563,14 @@ private fun EnemyPartyCluster(
                 tier = enemyPresentationTier(enemyTiers[leaderId]),
                 groupCount = enemyGroupCountLabel(party.enemies),
                 isAggressive = party.isAggressive,
+                remainingAggressionMs = partyAggression?.remainingMs,
                 aggressionUrgency = aggressionUrgency,
                 aggressivePulse = clusterAggressivePulse,
                 accentColor = accentColor,
                 onClick = { onEnemyClick(leaderId) },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .zIndex(party.enemies.size + 2f)
-                    .offset(y = 2.dp)
+                    .zIndex(party.enemies.size + 4f)
             )
         }
     }
@@ -7491,97 +7582,128 @@ private fun EnemyClusterNameplate(
     tier: EnemyPresentationTier,
     groupCount: String?,
     isAggressive: Boolean,
+    remainingAggressionMs: Long?,
     aggressionUrgency: Float,
     aggressivePulse: Float,
     accentColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val aggroColor = lerpColor(Color(0xFFF59E0B), Color(0xFFEF4444), aggressionUrgency)
+    val aggroActive = remainingAggressionMs != null || aggressionUrgency > 0f
+    val aggroColor = lerpColor(Color(0xFFF59E0B), Color(0xFFFF5757), aggressionUrgency)
     val lineAccent = when {
-        aggressionUrgency > 0f -> aggroColor.copy(alpha = (0.55f + 0.45f * aggressivePulse).coerceIn(0f, 1f))
-        isAggressive -> Color(0xFFFF6B6B).copy(alpha = (0.45f + 0.40f * aggressivePulse).coerceIn(0f, 1f))
-        tier == EnemyPresentationTier.BOSS -> BossGold.copy(alpha = 0.80f)
-        tier == EnemyPresentationTier.ELITE -> EliteAmber.copy(alpha = 0.72f)
-        else -> accentColor.copy(alpha = 0.42f)
+        aggroActive -> aggroColor.copy(alpha = (0.72f + 0.28f * aggressivePulse).coerceIn(0f, 1f))
+        isAggressive -> Color(0xFFFF6B6B).copy(alpha = (0.62f + 0.38f * aggressivePulse).coerceIn(0f, 1f))
+        tier == EnemyPresentationTier.BOSS -> BossGold.copy(alpha = 0.92f)
+        tier == EnemyPresentationTier.ELITE -> EliteAmber.copy(alpha = 0.88f)
+        else -> accentColor.copy(alpha = 0.62f)
     }
     val plateColor = when {
-        aggressionUrgency > 0f -> Color(0xCC240B10)
-        isAggressive -> Color(0xC41D0D11)
-        tier == EnemyPresentationTier.BOSS -> Color(0xCC181207)
-        else -> Color(0xBC091018)
+        aggroActive -> Color(0xEB260A0F)
+        isAggressive -> Color(0xE81E0B10)
+        tier == EnemyPresentationTier.BOSS -> Color(0xEB1C1408)
+        else -> Color(0xE6080E16)
     }
 
-    Box(
+    Surface(
         modifier = modifier
-            .widthIn(max = 224.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(
-                Brush.horizontalGradient(
-                    0f to plateColor.copy(alpha = 0.55f),
-                    0.12f to plateColor,
-                    0.88f to plateColor,
-                    1f to plateColor.copy(alpha = 0.55f)
-                )
-            )
-            .border(
-                width = if (tier == EnemyPresentationTier.BOSS || aggressionUrgency > 0f) 1.dp else 0.75.dp,
-                brush = Brush.horizontalGradient(
-                    0f to Color.Transparent,
-                    0.18f to lineAccent,
-                    0.82f to lineAccent,
-                    1f to Color.Transparent
-                ),
-                shape = RoundedCornerShape(6.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        contentAlignment = Alignment.Center
+            .widthIn(max = 228.dp)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(999.dp),
+        color = plateColor,
+        border = BorderStroke(
+            width = if (tier == EnemyPresentationTier.BOSS || aggroActive) 1.25.dp else 1.dp,
+            color = lineAccent
+        ),
+        shadowElevation = 5.dp
     ) {
         Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            when {
-                tier == EnemyPresentationTier.BOSS || tier == EnemyPresentationTier.ELITE -> {
-                    EnemyTierBadge(tier)
-                }
-                aggressionUrgency > 0f || isAggressive -> {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(aggroColor.copy(alpha = aggressivePulse))
+            if (tier == EnemyPresentationTier.BOSS || tier == EnemyPresentationTier.ELITE) {
+                val isBoss = tier == EnemyPresentationTier.BOSS
+                val chipColor = if (isBoss) BossGold else EliteAmber
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(chipColor.copy(alpha = 0.22f))
+                        .border(0.75.dp, chipColor.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
+                        .semantics { contentDescription = if (isBoss) "Boss enemy" else "Elite enemy" }
+                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                ) {
+                    Text(
+                        text = if (isBoss) "BOSS" else "ELITE",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.45.sp
+                        ),
+                        color = if (isBoss) Color(0xFFFFE599) else Color(0xFFFCD34D)
                     )
                 }
+            }
+            if (isAggressive && remainingAggressionMs == null) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFEF4444).copy(alpha = aggressivePulse))
+                )
             }
             Text(
                 text = displayName,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 11.sp,
                     fontWeight = if (tier == EnemyPresentationTier.BOSS) FontWeight.Bold else FontWeight.SemiBold,
-                    letterSpacing = 0.35.sp
+                    letterSpacing = 0.3.sp
                 ),
-                color = if (tier == EnemyPresentationTier.BOSS) Color(0xFFFFF3CC) else Color(0xFFF2F6FA)
+                color = if (tier == EnemyPresentationTier.BOSS) Color(0xFFFFF3CC) else Color(0xFFF4F8FC)
             )
             if (groupCount != null) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(lineAccent.copy(alpha = 0.24f))
-                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .padding(horizontal = 5.dp, vertical = 0.5.dp)
                 ) {
                     Text(
                         text = groupCount,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.ExtraBold
                         ),
                         color = Color(0xFFFFD8C4)
                     )
                 }
+            }
+            if (remainingAggressionMs != null) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color(0xFFDC2626).copy(alpha = (0.78f + 0.22f * aggressivePulse).coerceIn(0f, 1f)))
+                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                ) {
+                    Text(
+                        text = aggressionCountdownLabel(remainingAggressionMs),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.3.sp
+                        ),
+                        color = Color.White
+                    )
+                }
+            } else {
+                Text(
+                    text = "⚔",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    color = lineAccent.copy(alpha = 0.92f)
+                )
             }
         }
     }
@@ -7595,6 +7717,7 @@ private fun EnemyPartyStandee(
     motionCycle: Float,
     accentColor: Color,
     isDark: Boolean,
+    reduceMotion: Boolean = false,
     transitionActive: Boolean,
     icon: EnemyIconUi?,
     size: Dp,
@@ -7607,17 +7730,17 @@ private fun EnemyPartyStandee(
     val interactionSource = remember(instanceKey) { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.94f else 1f,
-        animationSpec = tween(durationMillis = 90, easing = FastOutSlowInEasing),
+        targetValue = if (isPressed) 0.95f else 1f,
+        animationSpec = tween(durationMillis = if (reduceMotion) 0 else 90, easing = FastOutSlowInEasing),
         label = "standeePress-$instanceKey"
     )
     val displayName = icon?.displayName?.takeIf { it.isNotBlank() } ?: enemyDisplayLabel(enemyId)
 
     Box(
         modifier = modifier
-            .width(size)
-            .height(size + 24.dp)
+            .size(size)
             .graphicsLayer {
+                transformOrigin = TransformOrigin(0.5f, 1f)
                 scaleX = pressScale
                 scaleY = pressScale
             }
@@ -7637,9 +7760,11 @@ private fun EnemyPartyStandee(
             motionCycle = motionCycle,
             accentColor = if (isAggressive || aggressionUrgency > 0f) Color(0xFFFF3B30) else accentColor,
             isDark = isDark,
+            reduceMotion = reduceMotion,
             transitionActive = transitionActive,
             icon = icon,
             iconSize = size,
+            isAggressive = isAggressive,
             aggressionUrgency = aggressionUrgency,
             aggressionPulse = aggressivePulse
         )
@@ -7654,9 +7779,11 @@ private fun EnemyPartyLeaderIcon(
     motionCycle: Float,
     accentColor: Color,
     isDark: Boolean,
+    reduceMotion: Boolean = false,
     transitionActive: Boolean,
     icon: EnemyIconUi?,
     iconSize: Dp = 80.dp,
+    isAggressive: Boolean = false,
     aggressionUrgency: Float = 0f,
     aggressionPulse: Float = 1f
 ) {
@@ -7667,47 +7794,50 @@ private fun EnemyPartyLeaderIcon(
         (abs(instanceKey.lowercase(Locale.getDefault()).hashCode()) % 1000) / 1000f
     }
     val t = (motionCycle + phaseOffset) % 1f
-    val wave = if (transitionActive) 0f else kotlin.math.sin(t * Math.PI * 2.0).toFloat()
+    val wave = if (transitionActive || reduceMotion) 0f else kotlin.math.sin(t * Math.PI * 2.0).toFloat()
     val bobAmplitude = when {
-        aggressionUrgency > 0f -> 2.8.dp
-        isDark -> 1.2.dp
-        else -> 2.0.dp
+        aggressionUrgency > 0f -> 2.4.dp
+        isDark -> 1.0.dp
+        else -> 1.8.dp
     }
     val bobPx = with(density) { bobAmplitude.toPx() } * wave
-    val scale = 1f + (if (isDark) 0.012f else 0.02f) * wave
+    val breatheScale = 1f + (if (isDark) 0.01f else 0.016f) * wave
     val spriteScale = explorationEnemySpriteScale(tier)
+    val shadowRingColor = when {
+        aggressionUrgency > 0f -> lerpColor(Color(0xFFF59E0B), Color(0xFFEF4444), aggressionUrgency)
+            .copy(alpha = (0.45f + 0.50f * aggressionUrgency) * aggressionPulse)
+        isAggressive -> Color(0xFFEF4444).copy(alpha = 0.50f * aggressionPulse)
+        tier == EnemyPresentationTier.BOSS -> BossGold.copy(alpha = 0.50f)
+        else -> null
+    }
     Box(
         modifier = Modifier.size(iconSize),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.BottomCenter
     ) {
         if (!transitionActive) {
             EnemyPresenceShadow(
                 isDark = isDark,
-                threatRingColor = if (aggressionUrgency > 0f) {
-                    lerpColor(Color(0xFFF59E0B), Color(0xFFEF4444), aggressionUrgency)
-                        .copy(alpha = (0.35f + 0.55f * aggressionUrgency) * aggressionPulse)
-                } else null,
+                threatRingColor = shadowRingColor,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .offset(y = EnemyPresenceShadowDrop)
-                    .width(iconSize * 0.72f)
-                    .height(iconSize * 0.18f)
+                    .width(iconSize * 0.78f)
+                    .height(maxOf(16.dp, iconSize * 0.15f))
             )
         }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(4.dp)
+                .padding(start = 3.dp, end = 3.dp, top = 4.dp, bottom = 3.dp)
                 .graphicsLayer {
+                    transformOrigin = TransformOrigin(0.5f, 1f)
                     translationY = bobPx
-                    scaleX = scale * spriteScale
-                    scaleY = scale * spriteScale
+                    scaleX = breatheScale * spriteScale
+                    scaleY = breatheScale * spriteScale
                 },
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.BottomCenter
         ) {
-            val iconModifier = Modifier
-                .fillMaxSize()
-                .padding(8.dp)
+            val iconModifier = Modifier.fillMaxSize()
             val composite = icon?.composite
             if (composite != null) {
                 CompositeEnemyIcon(
@@ -7719,6 +7849,7 @@ private fun EnemyPartyLeaderIcon(
                     painter = painter,
                     contentDescription = enemyId,
                     modifier = iconModifier,
+                    alignment = Alignment.BottomCenter,
                     contentScale = ContentScale.Fit
                 )
             }
@@ -7734,21 +7865,27 @@ private fun EnemyPresenceShadow(
 ) {
     Canvas(modifier = modifier) {
         drawOval(
-            color = Color.Black.copy(alpha = if (isDark) 0.52f else 0.34f),
-            topLeft = Offset(size.width * 0.08f, size.height * 0.18f),
-            size = Size(size.width * 0.84f, size.height * 0.58f)
-        )
-        drawOval(
-            color = Color.Black.copy(alpha = if (isDark) 0.26f else 0.16f),
+            color = Color.Black.copy(alpha = if (isDark) 0.34f else 0.24f),
             topLeft = Offset.Zero,
             size = size
         )
+        drawOval(
+            color = Color.Black.copy(alpha = if (isDark) 0.68f else 0.54f),
+            topLeft = Offset(size.width * 0.10f, size.height * 0.16f),
+            size = Size(size.width * 0.80f, size.height * 0.64f)
+        )
         if (threatRingColor != null) {
+            drawOval(
+                color = threatRingColor.copy(alpha = (threatRingColor.alpha * 0.35f).coerceIn(0f, 1f)),
+                topLeft = Offset(size.width * 0.01f, size.height * 0.02f),
+                size = Size(size.width * 0.98f, size.height * 0.96f),
+                style = Stroke(width = size.height * 0.24f)
+            )
             drawOval(
                 color = threatRingColor,
                 topLeft = Offset(size.width * 0.03f, size.height * 0.06f),
                 size = Size(size.width * 0.94f, size.height * 0.88f),
-                style = Stroke(width = size.height * 0.14f)
+                style = Stroke(width = size.height * 0.13f)
             )
         }
     }
@@ -7777,7 +7914,7 @@ private fun CompositeEnemyIcon(
         modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
-        val paddingFactor = 0.12f
+        val paddingFactor = 0.08f
         val groupOffsetX = composite.groupOffsetX
         val groupOffsetY = composite.groupOffsetY
         val minX = parts.minOf { part ->
@@ -7800,11 +7937,12 @@ private fun CompositeEnemyIcon(
         )
         val centerX = (minX + maxX) / 2f
         val centerY = (minY + maxY) / 2f
+        val bottomShiftY = ((maxHeight - baseSize * spanY) / 2f).coerceAtLeast(0.dp)
         parts.sortedBy { it.z }.forEach { part ->
             val partWidth = baseSize * part.widthScale
             val partHeight = baseSize * part.heightScale
             val offsetX = baseSize * (part.offsetX + groupOffsetX - centerX)
-            val offsetY = baseSize * (part.offsetY + groupOffsetY - centerY)
+            val offsetY = baseSize * (part.offsetY + groupOffsetY - centerY) + bottomShiftY
             Image(
                 painter = rememberAssetPainter(part.spritePath, ColorPainter(Color.Transparent), async = true),
                 contentDescription = null,
