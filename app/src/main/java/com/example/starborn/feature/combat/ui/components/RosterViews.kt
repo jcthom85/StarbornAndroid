@@ -493,19 +493,21 @@ private fun PartyReadySheen(modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val rim = size.minDimension / 2f - 1.dp.toPx()
         if (rim <= 0f) return@Canvas
-        drawCircle(tint.copy(alpha = 0.48f), radius = rim, style = Stroke(1.dp.toPx()))
+        drawCircle(Color(0xE8071019), radius = rim, style = Stroke(4.5.dp.toPx()))
+        drawCircle(CombatSky.copy(alpha = 0.36f), radius = rim, style = Stroke(3.5.dp.toPx()))
+        drawCircle(tint.copy(alpha = 0.94f), radius = rim, style = Stroke(2.dp.toPx()))
         val progress = sweep?.value ?: return@Canvas
         if (progress <= 0f || progress >= 1f) return@Canvas
         val width = size.width
         val x = width * (-0.48f + 1.96f * progress)
         val band = Brush.linearGradient(
             0f to Color.Transparent,
-            0.5f to tint.copy(alpha = 0.44f),
+            0.5f to Color.White.copy(alpha = 0.85f),
             1f to Color.Transparent,
             start = Offset(x - width * 0.26f, size.height * 0.34f),
             end = Offset(x + width * 0.26f, size.height * 0.66f)
         )
-        drawCircle(band, radius = rim, style = Stroke(1.5.dp.toPx()))
+        drawCircle(band, radius = rim, style = Stroke(3.dp.toPx()))
     }
 }
 
