@@ -127,6 +127,7 @@ fun PartyRoster(
     lungeActorInProgress: String? = null,
     singleRow: Boolean = false,
     compact: Boolean = false,
+    highlightedThreatTargets: List<String> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     if (party.isEmpty()) return
@@ -382,8 +383,10 @@ fun PartyRoster(
                                                 }
                                             }
                                         }
-                                        com.example.starborn.ui.combat.AuthoredTargetMarker(combatState, member.id,
-                                            Modifier.matchParentSize())
+                                        com.example.starborn.ui.combat.AuthoredTargetMarker(
+                                            combatState, member.id, Modifier.matchParentSize(),
+                                            highlighted = member.id in highlightedThreatTargets
+                                        )
                                         if (isAlive && selectedAllyId == member.id) {
                                             CombatTargetCorners(Modifier.matchParentSize(), color = CombatAllyTargetMint)
                                         }
@@ -603,7 +606,8 @@ fun EnemyRoster(
     lungeStyle: AttackLungeStyle = AttackLungeStyle.MELEE,
     enemyAffinities: Map<String, List<KnownAffinityUi>> = emptyMap(),
     chargesByActor: Map<String, List<EnemyChargeUi>> = emptyMap(),
-    compactLabels: Boolean = false
+    compactLabels: Boolean = false,
+    highlightedThreatSource: String? = null
 ) {
     val preparingSourceIds = remember(combatState.authored.preparations) {
         combatState.authored.preparations.values.map { it.sourceId }.toSet()
@@ -640,7 +644,8 @@ fun EnemyRoster(
             showTargetPrompt = showTargetPrompt,
             lungeStyle = lungeStyle,
             enemyAffinities = enemyAffinities,
-            chargesByActor = chargesByActor
+            chargesByActor = chargesByActor,
+            highlightedThreatSource = highlightedThreatSource
         )
         return
     }
@@ -911,7 +916,10 @@ fun EnemyRoster(
                                         CombatTargetCorners(Modifier.align(Alignment.Center).size(targetSize))
                                     }
                                     if (isAlive && combatantId in preparingSourceIds) {
-                                        AuthoredSourceMarker(combatantId, Modifier.align(Alignment.Center).size(drawnSpriteSize))
+                                        AuthoredSourceMarker(
+                                            combatantId, Modifier.align(Alignment.Center).size(drawnSpriteSize),
+                                            highlighted = highlightedThreatSource == combatantId
+                                        )
                                     }
                                     CombatFxOverlay(
                                         damageFx = damageFx.filter { it.targetId == combatantId },
@@ -996,7 +1004,8 @@ fun CompositeEnemyRoster(
     showTargetPrompt: Boolean = false,
     lungeStyle: AttackLungeStyle = AttackLungeStyle.MELEE,
     enemyAffinities: Map<String, List<KnownAffinityUi>> = emptyMap(),
-    chargesByActor: Map<String, List<EnemyChargeUi>> = emptyMap()
+    chargesByActor: Map<String, List<EnemyChargeUi>> = emptyMap(),
+    highlightedThreatSource: String? = null
 ) {
     val preparingSourceIds = remember(combatState.authored.preparations) {
         combatState.authored.preparations.values.map { it.sourceId }.toSet()
@@ -1236,7 +1245,10 @@ fun CompositeEnemyRoster(
                                 CombatTargetCorners(Modifier.matchParentSize())
                             }
                             if (isAlive && combatantId in preparingSourceIds) {
-                                AuthoredSourceMarker(combatantId, Modifier.matchParentSize())
+                                AuthoredSourceMarker(
+                                    combatantId, Modifier.matchParentSize(),
+                                    highlighted = highlightedThreatSource == combatantId
+                                )
                             }
                             CombatFxOverlay(
                                 damageFx = damageFx.filter { it.targetId == combatantId },

@@ -51,6 +51,95 @@ import java.io.File
 class CombatFormationLayoutTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun samplerWarningRevealsInterruptHintWithoutMovingTheBattlefield() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        lateinit var services: AppServices
+        lateinit var vm: CombatViewModel
+        instrumentation.runOnMainSync {
+            services = AppServices(IsolatedProgressionContext(base), isBurgQuestSession = true)
+            assertTrue(services.startDebugScenario("burgfest_combat"))
+            vm = CombatViewModelFactory(services, BurgQuestDemo.enemies("burgfest_combat"), tutorialsEnabled = false)
+                .create(CombatViewModel::class.java)
+        }
+        try {
+            compose.waitUntil(15_000) { vm.combatState != null }
+            val field = CombatController::class.java.getDeclaredField("_state").apply { isAccessible = true }
+            @Suppress("UNCHECKED_CAST")
+            val runtimeState = field.get(vm.runtime) as MutableStateFlow<CombatState?>
+            val preparation = EnemyPreparation(
+                "spore_spitter", "spore_spitter", "sector9_spore", listOf("zeke"), "Spore bulb swelling"
+            )
+            fun prepare(pending: Boolean) {
+                val state = requireNotNull(runtimeState.value)
+                runtimeState.value = state.copy(authored = state.authored.copy(
+                    preparations = if (pending) mapOf(preparation.actorId to preparation) else emptyMap()
+                ))
+            }
+            instrumentation.runOnMainSync {
+                vm.runtime.setBackgroundPaused(true)
+                prepare(false)
+                val queue = CombatController::class.java.getDeclaredField("readyQueue").apply { isAccessible = true }
+                @Suppress("UNCHECKED_CAST")
+                val ready = queue.get(vm.runtime) as MutableList<String>
+                if ("nova" !in ready) ready.add("nova")
+                vm.selectReadyPlayer("nova")
+            }
+            compose.setContent {
+                StarbornTheme {
+                    CombatScreen(
+                        rememberNavController(), vm, services.audioCuePlayer,
+                        suppressFlashes = true, suppressScreenshake = true,
+                        highContrastMode = false, largeTouchTargets = false,
+                        showCombatActionText = true, overlayPaused = true, demoMode = true
+                    )
+                }
+            }
+            val stage = compose.onNodeWithTag("combat-enemies")
+            val stageBounds = stage.fetchSemanticsNode().boundsInRoot
+            val warning = compose.onNodeWithTag("combat-preparation-spore_spitter")
+            val hint = compose.onNodeWithText("Break or disable Spore-Spitter", ignoreCase = true, useUnmergedTree = true)
+            fun capture(name: String) {
+                val screenshot = compose.onRoot().captureToImage().asAndroidBitmap()
+                File(base.getExternalFilesDir(null), "sampler-warning-$name.png").outputStream().use {
+                    screenshot.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
+                screenshot.recycle()
+            }
+            compose.runOnIdle { prepare(true) }
+            val warningBounds = warning.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            compose.onNodeWithTag("combat-threat-source-spore_spitter", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("combat-threat-target-zeke", useUnmergedTree = true).assertIsDisplayed()
+            hint.assertIsDisplayed()
+            val hintLayout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            hint.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) {
+                it(hintLayout)
+            }
+            capture("first")
+            val measuredHint = hintLayout.single()
+            assertFalse("The interrupt hint fits on one line", measuredHint.isLineEllipsized(0))
+            assertTrue("The hint is fully inside the warning slot",
+                hint.fetchSemanticsNode().boundsInRoot.height >= measuredHint.getLineBottom(0) - 1f)
+            compose.runOnIdle { prepare(false) }
+            warning.assertDoesNotExist()
+            compose.runOnIdle { prepare(true) }
+            warning.assertIsDisplayed()
+            hint.assertDoesNotExist()
+            capture("repeat")
+            warning.performClick()
+            hint.assertIsDisplayed()
+            assertEquals(warningBounds, warning.fetchSemanticsNode().boundsInRoot)
+            assertEquals(stageBounds, stage.fetchSemanticsNode().boundsInRoot)
+            compose.runOnIdle {
+                assertEquals(setOf("spore_spitter"), vm.selectedEnemies.value)
+                assertNull(vm.inspectedEnemyId.value)
+            }
+            capture("tapped")
+        } finally {
+            instrumentation.runOnMainSync { vm.viewModelScope.cancel(); services.release() }
+        }
+    }
+
     @Test fun completedKnockoutKeepsSpriteHiddenWhileTheImpactHoldEnds() {
         var alive by mutableStateOf(true)
         var held by mutableStateOf(false)

@@ -502,14 +502,13 @@ class AuthoredEncounterPresentationTest {
                 warning.performTouchInput { click() }
                 compose.runOnIdle {
                     assertTrue("Warning selects the component", "titan_missile_battery" in vm.selectedEnemies.value)
-                    assertEquals("titan_missile_battery", vm.inspectedEnemyId.value)
-                    vm.dismissEnemyInspection()
+                    assertNull("The hint stays visible on the battlefield", vm.inspectedEnemyId.value)
                 }
                 compose.onNodeWithTag("combat-command-abilities").performTouchInput { click() }
                 warning.assertIsDisplayed().performTouchInput { click() }
                 compose.runOnIdle {
-                    assertEquals("titan_missile_battery", vm.inspectedEnemyId.value)
-                    vm.dismissEnemyInspection()
+                    assertEquals(setOf("titan_missile_battery"), vm.selectedEnemies.value)
+                    assertNull(vm.inspectedEnemyId.value)
                 }
                 compose.onNodeWithTag("combat-abilities-close").performClick()
                 compose.runOnIdle { vm.dismissActionMenu("nova") }

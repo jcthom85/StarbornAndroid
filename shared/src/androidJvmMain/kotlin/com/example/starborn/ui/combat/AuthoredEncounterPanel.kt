@@ -3,6 +3,7 @@ package com.example.starborn.ui.combat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -16,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -80,7 +83,10 @@ fun AuthoredEncounterPanel(
 @Composable
 fun AuthoredEncounterPanel(
     threats: List<IncomingThreatUi>,
-    onTarget: (String) -> Unit,
+    hintActors: Set<String>,
+    focusedActor: String?,
+    onTarget: (IncomingThreatUi) -> Unit,
+    onInspect: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (threats.isEmpty()) return
@@ -89,17 +95,94 @@ fun AuthoredEncounterPanel(
         val cardWidth = when {
             threats.size == 1 -> maxWidth
             maxWidth >= 560.dp -> (maxWidth - 6.dp) / 2
-            else -> maxWidth - 22.dp
+            else -> (maxWidth - 22.dp).coerceAtLeast(0.dp)
         }
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             threats.forEach { threat ->
-                EncounterThreatCard(threat, onTarget, modifier = Modifier.width(cardWidth).heightIn(min = 48.dp))
+                val focused = focusedActor == threat.actorId
+                val hint = threat.counterHint.takeIf { threat.actorId in hintActors }
+                Surface(
+                    Modifier.width(cardWidth).fillMaxHeight()
+                        .combinedClickable(
+                            onClickLabel = "Show interrupt hint",
+                            onLongClickLabel = "Inspect ${threat.sourceName}",
+                            onClick = { onTarget(threat) },
+                            onLongClick = { onInspect(threat.sourceId) }
+                        )
+                        .testTag("combat-preparation-${threat.actorId}")
+                        .semantics {
+                            contentDescription = listOfNotNull(threat.targetLine, threat.actionLabel, hint).joinToString(". ")
+                        },
+                    color = Color(0xF2111B25),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, ThreatCoral.copy(alpha = if (focused) .85f else .55f))
+                ) {
+                    Column(
+                        Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
+                    ) {
+                        val title = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                        val detail = MaterialTheme.typography.labelSmall
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            ThreatDiamond()
+                            Text(threat.sourceName, Modifier.weight(1f, fill = false), color = ThreatCoral,
+                                style = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("→", color = ThreatCoral, style = title)
+                            ThreatDiamond()
+                            Text(threat.targetSummary, Modifier.weight(1f, fill = false), color = Color.White,
+                                style = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(
+                                threat.actionLabel, Modifier.weight(1f, fill = false), color = Color(0xFFF2DDD7),
+                                style = detail.copy(fontWeight = FontWeight.SemiBold),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis
+                            )
+                            if (hint != null) {
+                                Text("·", color = ThreatCoral, style = detail)
+                                Text(
+                                    hint, Modifier.widthIn(max = cardWidth * .64f), color = Color(0xFFCEDAE1),
+                                    style = detail, maxLines = 1, overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun ThreatDiamond() {
+    Canvas(Modifier.size(10.dp)) { drawThreatDiamond(center, 3.dp.toPx()) }
+}
+
+private fun DrawScope.drawThreatDiamond(center: Offset, radius: Float) {
+    val diamond = Path().apply {
+        moveTo(center.x, center.y - radius)
+        lineTo(center.x + radius, center.y)
+        lineTo(center.x, center.y + radius)
+        lineTo(center.x - radius, center.y)
+        close()
+    }
+    drawPath(diamond, ThreatCoral, style = Stroke(1.dp.toPx()))
+    drawCircle(ThreatCoral, radius * .22f, center)
+}
+
+private fun DrawScope.drawThreatMarker(center: Offset, highlighted: Boolean) {
+    val halfSize = 6.5.dp.toPx()
+    drawRoundRect(
+        color = if (highlighted) Color(0xFF653237) else Color(0xF5191017),
+        topLeft = center - Offset(halfSize, halfSize),
+        size = androidx.compose.ui.geometry.Size(halfSize * 2f, halfSize * 2f),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx())
+    )
+    if (highlighted) drawCircle(ThreatCoral.copy(alpha = .20f), 8.dp.toPx(), center)
+    drawThreatDiamond(center, 4.dp.toPx())
 }
 
 @Composable
@@ -224,7 +307,7 @@ fun EnemyChargeReadout(charge: EnemyChargeUi, modifier: Modifier = Modifier, com
 
 /** Static reticle corners identify the threatened portrait without changing its layout or scale. */
 @Composable
-fun AuthoredTargetMarker(state: CombatState?, id: String, modifier: Modifier = Modifier) {
+fun AuthoredTargetMarker(state: CombatState?, id: String, modifier: Modifier = Modifier, highlighted: Boolean = false) {
     if (!hasAuthoredPreparation(state) || state?.combatants?.get(id)?.isAlive != true ||
         state.authored.preparations.values.none { id in it.targetIds }) return
     Canvas(modifier.testTag("combat-threat-target-$id").semantics { contentDescription = "Targeted attack preparing" }) {
@@ -234,13 +317,13 @@ fun AuthoredTargetMarker(state: CombatState?, id: String, modifier: Modifier = M
             drawLine(ThreatCoral, Offset(x,y), Offset(x+if(right) -arm else arm,y),stroke)
             drawLine(ThreatCoral, Offset(x,y), Offset(x,y+if(bottom) -arm else arm),stroke)
         }
-        drawCircle(ThreatCoral, 3.dp.toPx(), Offset(size.width/2,inset+2.dp.toPx()), style = Stroke(1.5.dp.toPx()))
+        drawThreatMarker(Offset(size.width / 2, inset + 2.dp.toPx()), highlighted)
     }
 }
 
 /** Coral reticle ties the attacker on the battlefield to the warning card. */
 @Composable
-fun AuthoredSourceMarker(id: String, modifier: Modifier = Modifier) {
+fun AuthoredSourceMarker(id: String, modifier: Modifier = Modifier, highlighted: Boolean = false) {
     Canvas(modifier.testTag("combat-threat-source-$id")
         .semantics { contentDescription = "Preparing an attack" }) {
         val stroke = 2.dp.toPx()
@@ -252,7 +335,7 @@ fun AuthoredSourceMarker(id: String, modifier: Modifier = Modifier) {
             drawLine(ThreatCoral, Offset(x, inset + arm), Offset(x, inset), stroke)
             drawLine(ThreatCoral, Offset(x, inset), Offset(endX, inset), stroke)
         }
-        drawCircle(ThreatCoral, 4.dp.toPx(), Offset(size.width / 2, inset), style = Stroke(stroke))
+        drawThreatMarker(Offset(size.width / 2, inset), highlighted)
     }
 }
 

@@ -201,6 +201,7 @@ import com.example.starborn.feature.combat.ui.components.*
 import com.example.starborn.feature.combat.presentation.encounterPhase
 import com.example.starborn.feature.combat.presentation.enemyCharges
 import com.example.starborn.feature.combat.presentation.combatDefeatPresentation
+import com.example.starborn.feature.combat.presentation.IncomingThreatUi
 import com.example.starborn.feature.combat.presentation.resolveIncomingThreats
 import com.example.starborn.feature.combat.viewmodel.CombatController
 import com.example.starborn.domain.cinematic.CinematicPlaybackState
@@ -1280,21 +1281,46 @@ fun CombatScreen(
                 else -> 0.5f
             }
             val hitStopZoom = if (hitStopActive && !effectiveSuppressScreenshake) 1.012f else 1f
-            val showWarningTargets: (String) -> Unit = { id ->
-                if (!combatLocked && incomingThreats.any { it.sourceId == id }) {
-                    if (pendingTargetRequest != null && pendingTargets.any { it.combatant.id == id }) {
-                        focusPendingTarget(id)
-                    } else {
-                        viewModel.inspectEnemy(id)
+            val threatMoves = incomingThreats.associate { threat ->
+                threat.actorId to state.authored.preparations.getValue(threat.actorId).skillId
+            }
+            val seenThreatMoves = remember(viewModel) { mutableSetOf<String>() }
+            var firstUseHints by remember(viewModel) { mutableStateOf(emptyMap<String, String>()) }
+            var focusedWarning by remember(viewModel) { mutableStateOf<Pair<String, String>?>(null) }
+            LaunchedEffect(threatMoves) {
+                val ongoingHints = firstUseHints.filter { (actor, move) -> threatMoves[actor] == move }
+                val newHints = threatMoves.filterValues { seenThreatMoves.add(it) }
+                firstUseHints = ongoingHints + newHints
+                focusedWarning?.let { (actor, move) ->
+                    if (threatMoves[actor] != move) focusedWarning = null
+                }
+            }
+            val focusedActor = focusedWarning?.takeIf { (actor, move) -> threatMoves[actor] == move }?.first
+            val focusedPreparation = state.authored.preparations[focusedActor]
+            val hintActors = firstUseHints.filter { (actor, move) -> threatMoves[actor] == move }.keys + listOfNotNull(focusedActor)
+            val showWarningTargets: (IncomingThreatUi) -> Unit = { threat ->
+                val move = threatMoves[threat.actorId]
+                if (!combatLocked && move != null) {
+                    focusedWarning = threat.actorId to move
+                    if (pendingTargetRequest == null) {
+                        viewModel.focusEnemyTarget(threat.sourceId)
+                    } else if (pendingTargets.any { it.combatant.id == threat.sourceId }) {
+                        focusPendingTarget(threat.sourceId)
                     }
                 }
+            }
+            val warnings: @Composable (List<IncomingThreatUi>) -> Unit = { threats ->
+                com.example.starborn.ui.combat.AuthoredEncounterPanel(
+                    threats, hintActors, focusedActor, showWarningTargets,
+                    onInspect = { if (!combatLocked) viewModel.inspectEnemy(it) }
+                )
             }
             val notices: @Composable () -> Unit = {
                 val noticeAnimation = tween<Float>(if (systemReducedMotion) 0 else 150)
                 if (reserveWarningSlot) {
                     Box(Modifier.fillMaxWidth().height(warningHeight), contentAlignment = Alignment.Center) {
                         Crossfade(incomingThreats, animationSpec = noticeAnimation, label = "incoming combat warning") { threats ->
-                            com.example.starborn.ui.combat.AuthoredEncounterPanel(threats, showWarningTargets)
+                            warnings(threats)
                         }
                     }
                 }
@@ -1312,7 +1338,7 @@ fun CombatScreen(
                         label = "combat notice"
                     ) { threats ->
                         if (threats.isNotEmpty()) {
-                            com.example.starborn.ui.combat.AuthoredEncounterPanel(threats, showWarningTargets)
+                            warnings(threats)
                         } else {
                             Row(
                                 Modifier.fillMaxSize(),
@@ -1630,7 +1656,8 @@ fun CombatScreen(
                                     lungeStyle = lungeStyle,
                                     enemyAffinities = enemyAffinities,
                                     chargesByActor = chargesByActor,
-                                    compactLabels = compactStage || enemies.size > 3
+                                    compactLabels = compactStage || enemies.size > 3,
+                                    highlightedThreatSource = focusedPreparation?.sourceId
                                 )
                             }
                             val multipartReadouts: @Composable () -> Unit = {
@@ -1726,6 +1753,7 @@ fun CombatScreen(
                                 lungeActorInProgress = lungeActorInProgress,
                                 singleRow = crewSingleRow,
                                 compact = compactCrew,
+                                highlightedThreatTargets = focusedPreparation?.targetIds.orEmpty(),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .onSizeChanged { partyRosterHeightPx = it.height }
