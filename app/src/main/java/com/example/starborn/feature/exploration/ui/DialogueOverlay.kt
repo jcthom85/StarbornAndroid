@@ -194,7 +194,7 @@ fun DialogueOverlay(
     val portraitPath = remember(dialogue.portrait) {
         dialogue.portrait?.takeIf { it.isNotBlank() }
     }
-    val loadedPortraitPainter = rememberCachedAssetPainterOrNull(portraitPath, async = true)
+    val loadedPortraitPainter = rememberCachedAssetPainterOrNull(portraitPath, trimTransparentPadding = true)
     var lastPortraitSpeaker by remember { mutableStateOf<String?>(null) }
     var lastLoadedPortraitPainter by remember { mutableStateOf<Painter?>(null) }
     val speakerLabel = (dialogue.displaySpeaker ?: line.speaker).trim()

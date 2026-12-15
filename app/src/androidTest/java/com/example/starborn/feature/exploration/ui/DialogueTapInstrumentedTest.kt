@@ -3,6 +3,7 @@ package com.example.starborn.feature.exploration.ui
 import androidx.compose.foundation.layout.*
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.foundation.background
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,31 +32,50 @@ import java.io.File
 class DialogueTapInstrumentedTest {
     @get:Rule val rule = createComposeRule()
 
-    @Test fun overlappingNovaPortraitLeavesClearanceAboveDialogueText() {
+    @Test fun overlappingPortraitsShareABaselineAndClearDialogueText() {
+        val portraits = listOf(
+            "Nova" to "images/characters/nova_portrait.png",
+            "Jed" to "images/npcs/jed_portrait_v2.webp",
+            "Nova" to "images/characters/emotes/nova_crying.png"
+        )
+        var portraitIndex by mutableIntStateOf(0)
         var compact by mutableStateOf(false)
-        val message = "The records terminal is beside the armory locker."
+        val message = "The lift is just past the workshop. We can take it down to the yard."
         rule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
                 StarbornTheme {
-                    DialogueOverlay(
-                        DialogueUi(DialogueLine("portrait-clearance", "Nova", message),
-                            "images/characters/nova_portrait.png", null, skipTypewriter = true),
-                        emptyList(), onAdvance = {}, onChoice = {}, onPlayVoice = {}, compact = compact
-                    )
+                    val (speaker, asset) = portraits[portraitIndex]
+                    Box(Modifier.fillMaxSize().background(Color(0xFF0D1320)), contentAlignment = Alignment.Center) {
+                        key(asset) {
+                            DialogueOverlay(
+                                DialogueUi(DialogueLine("portrait-clearance", speaker, message),
+                                    asset, null, skipTypewriter = true),
+                                emptyList(), onAdvance = {}, onChoice = {}, onPlayVoice = {}, compact = compact
+                            )
+                        }
+                    }
                 }
             }
         }
-        rule.waitUntil(15_000) {
-            rule.onAllNodesWithContentDescription("Nova", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-        }
         for (isCompact in listOf(false, true)) {
             rule.runOnIdle { compact = isCompact }
-            val portrait = rule.onNodeWithContentDescription("Nova", useUnmergedTree = true)
-                .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            val text = rule.onNodeWithText(message, useUnmergedTree = true)
-                .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            assertTrue("Nova's portrait ends before the first line", portrait.bottom < text.top)
+            var firstBaseline: Float? = null
+            for ((index, entry) in portraits.withIndex()) {
+                val (speaker, _) = entry
+                rule.runOnIdle { portraitIndex = index }
+                rule.waitUntil(15_000) {
+                    rule.onAllNodesWithContentDescription(speaker, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                }
+                val portrait = rule.onNodeWithContentDescription(speaker, useUnmergedTree = true)
+                    .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                val text = rule.onNodeWithText(message, useUnmergedTree = true)
+                    .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                assertTrue("$speaker's portrait ends before the first line", portrait.bottom < text.top)
+                firstBaseline?.let { assertEquals(it, portrait.bottom, 1f) }
+                firstBaseline = portrait.bottom
+                if (!isCompact && index < 2) capture("dialogue-portrait-${speaker.lowercase()}.png")
+            }
         }
     }
 
