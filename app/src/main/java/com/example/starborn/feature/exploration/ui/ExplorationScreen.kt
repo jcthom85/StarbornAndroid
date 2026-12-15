@@ -2731,13 +2731,14 @@ private fun RoomHeaderPanel(
                     Text(
                         text = sectorLabel.uppercase(Locale.ROOT),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.5.sp,
+                            fontSize = 13.sp,
+                            lineHeight = 17.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.45.sp,
+                            letterSpacing = 0.9.sp,
                             shadow = Shadow(Color(0xF0000000), Offset(0f, 2f), 8f)
                         ),
                         color = if (isDark) Color(0xFF94A3B8) else palette.accentTint,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -2775,8 +2776,8 @@ private fun RoomHeaderPanel(
             Text(
                 text = if (obscureTitle) "???" else roomTitle,
                 style = MaterialTheme.typography.headlineSmall.copy(
-                    fontSize = 23.sp,
-                    lineHeight = 27.sp,
+                    fontSize = 28.sp,
+                    lineHeight = 33.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.15.sp,
                     shadow = Shadow(

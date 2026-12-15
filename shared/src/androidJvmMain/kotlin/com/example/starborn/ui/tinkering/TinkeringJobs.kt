@@ -41,6 +41,7 @@ fun TinkeringJobs(
     focusedRecipeId: String?,
     onClearFocus: () -> Unit,
     onLoadAssembly: (String) -> Unit,
+    onSelectFilter: ((TinkeringFilter) -> Unit)? = null,
     largeTouchTargets: Boolean = false,
     highContrast: Boolean = false,
     compare: @Composable (List<ModSlotComparison>) -> Unit,
@@ -56,6 +57,11 @@ fun TinkeringJobs(
     }
 
     val jobs = remember(state.learnedRecipes, state.lockedRecipes, state.inventory, state.filter) { state.workbenchJobs() }
+    val allJobs = remember(state.learnedRecipes, state.lockedRecipes, state.inventory) {
+        state.copy(filter = TinkeringFilter.ALL).workbenchJobs()
+    }
+    val hasRepairs = remember(allJobs) { allJobs.any { it.category == "repair" } }
+    val hasGear = remember(allJobs) { allJobs.any { it.category != "repair" } }
     val readyCount = jobs.count { it.canCraft }
     var onlyCraftable by rememberSaveable { mutableStateOf(false) }
     val focused = state.learnedRecipes.firstOrNull { it.id == focusedRecipeId }
@@ -89,6 +95,45 @@ fun TinkeringJobs(
                     contentPadding = PaddingValues(horizontal = 6.dp)
                 ) {
                     Text("Manual assembly", color = Palette.cyan, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            if (onSelectFilter != null && ((hasRepairs && hasGear) || state.filter != TinkeringFilter.ALL)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    TinkeringFilter.entries.forEach { category ->
+                        val selected = state.filter == category
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onSelectFilter(category) },
+                            label = {
+                                Text(
+                                    text = when (category) {
+                                        TinkeringFilter.ALL -> "All types"
+                                        TinkeringFilter.REPAIR -> "Repairs"
+                                        TinkeringFilter.GEAR -> "Gear & mods"
+                                    },
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            },
+                            modifier = Modifier
+                                .heightIn(min = if (largeTouchTargets) 44.dp else 36.dp)
+                                .testTag("tinker-filter-${category.name.lowercase()}"),
+                            shape = RoundedCornerShape(999.dp),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = Palette.subtleBorder,
+                                selectedBorderColor = Palette.gold.copy(alpha = 0.72f)
+                            ),
+                            colors = FilterChipDefaults.filterChipColors(
+                                labelColor = muted,
+                                selectedLabelColor = Palette.gold,
+                                selectedContainerColor = Palette.gold.copy(alpha = 0.14f)
+                            )
+                        )
+                    }
                 }
             }
         }

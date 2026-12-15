@@ -241,8 +241,8 @@ private fun SinglePlanDescription(
         plan.segments.associateBy { it.id }
     }
     val bodyStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = 15.sp,
-        lineHeight = 22.5.sp,
+        fontSize = 18.sp,
+        lineHeight = 26.sp,
         color = defaultColor,
         textAlign = TextAlign.Start
     )
@@ -393,8 +393,8 @@ fun RoomDescriptionPanel(
                 Text(
                     text = previewLine,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp
+                        fontSize = 15.sp,
+                        lineHeight = 21.sp
                     ),
                     color = Color(0xFFDCE8F2),
                     maxLines = 1,

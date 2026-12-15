@@ -126,10 +126,12 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
     var highlightedBenchPartId by rememberSaveable(socket, query) { mutableStateOf<String?>(null) }
     val activeBenchOptions = if (socket == -1) state.baseItemIds else state.componentOptions[state.bench.mainItemId].orEmpty()
     val activeBenchMaterials = state.inventory.filter { it.quantity > 0 && it.id in activeBenchOptions && it.name.contains(query, true) }
-    val matchingLocked = state.lockedRecipes.filter { it.name.contains(query, true) }
+    val matchingLocked = state.lockedRecipes.filter { it.matchesTinkeringFilter(state.filter) && it.name.contains(query, true) }
     val relevantLocked = matchingLocked.filter { it.isRelevantDiscovery }
     val visibleLocked = if (query.isNotBlank() || showAllClues || relevantLocked.isEmpty()) matchingLocked else relevantLocked
-    val visibleSchematics = state.learnedRecipes.filter { it.name.contains(query, true) }.sortedBy { it.name } + visibleLocked
+    val visibleSchematics = state.learnedRecipes
+        .filter { it.matchesTinkeringFilter(state.filter) && it.name.contains(query, true) }
+        .sortedBy { it.name } + visibleLocked
     val selectedSchematic = visibleSchematics.firstOrNull { it.id == recipeId } ?: visibleSchematics.firstOrNull()
 
     fun openWorkbench(recipe: TinkeringRecipeUi) {
@@ -317,6 +319,7 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                             query = ""
                             manual = true
                         },
+                        onSelectFilter = runtime::setFilter,
                         largeTouchTargets = settings.largeTouchTargets,
                         highContrast = settings.highContrastMode,
                         itemArt = { id, artModifier -> DesktopMenuItemArt(services, catalog[id], artModifier) },
@@ -436,6 +439,36 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
             })
             }
             "Schematics" -> {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    TinkeringFilter.entries.forEach { category ->
+                        val selected = state.filter == category
+                        FilterChip(
+                            selected = selected,
+                            onClick = { runtime.setFilter(category) },
+                            modifier = Modifier.desktopPointerHover(),
+                            label = {
+                                Text(
+                                    when (category) {
+                                        TinkeringFilter.ALL -> "All"
+                                        TinkeringFilter.REPAIR -> "Repairs"
+                                        TinkeringFilter.GEAR -> "Gear & mods"
+                                    }
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                labelColor = FieldMenuDesign.textMuted,
+                                selectedLabelColor = FieldMenuDesign.gold,
+                                selectedContainerColor = FieldMenuDesign.gold.copy(alpha = 0.14f)
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = FieldMenuDesign.subtleBorder,
+                                selectedBorderColor = FieldMenuDesign.gold.copy(alpha = 0.65f)
+                            )
+                        )
+                    }
+                }
                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Find a schematic") }, singleLine = true)
                 val hiddenClueCount = matchingLocked.size - visibleLocked.size
                 val selected = selectedSchematic

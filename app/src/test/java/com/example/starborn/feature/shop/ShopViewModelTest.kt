@@ -332,6 +332,68 @@ class ShopViewModelTest {
         assertTrue(refreshedPlating.upgradeChips.any { it.label == "Equipped · Nova" })
     }
 
+    @Test
+    fun sidegradeGearOffersEquipWithoutUpgradeHighlightAndPreservesReflectiveSellMethod() = runTest(dispatcher) {
+        val currentArmor = Item(
+            id = "current_armor",
+            name = "Current Coat",
+            type = "armor",
+            value = 100,
+            buyPrice = 120,
+            equipment = com.example.starborn.domain.model.Equipment(
+                slot = "armor",
+                defense = 6,
+                passiveText = "+10% Shock Resistance"
+            )
+        )
+        val sidegradeArmor = Item(
+            id = "sidegrade_armor",
+            name = "Thermal Coat",
+            type = "armor",
+            value = 100,
+            buyPrice = 130,
+            equipment = com.example.starborn.domain.model.Equipment(
+                slot = "armor",
+                defense = 5,
+                hpBonus = 15,
+                passiveText = "+15% Burn Resistance"
+            )
+        )
+        val catalog = FakeItemCatalog(mapOf(currentArmor.id to currentArmor, sidegradeArmor.id to sidegradeArmor))
+        val inventory = InventoryService(catalog).apply {
+            loadItems()
+            addItem(currentArmor.id, 1)
+        }
+        val store = GameSessionStore().apply {
+            addCredits(500)
+            setPartyMembers(listOf("nova"))
+            setInventory(inventory.snapshot())
+            setEquippedArmor("nova", currentArmor.id)
+        }
+        val shop = ShopDefinition(
+            id = "sidegrade_shop",
+            name = "Sidegrade Stock",
+            sells = ShopSells(items = listOf(sidegradeArmor.id)),
+            buys = ShopBuys(acceptTypes = listOf("armor"))
+        )
+        val vm = ShopViewModel(shop.id, FakeShopCatalog(mapOf(shop.id to shop)), catalog, inventory, store)
+        advanceUntilIdle()
+
+        val ui = vm.uiState.value.itemsForSale.single()
+        assertEquals("nova", ui.recommendedEquipCharacterId)
+        assertFalse(ui.recommendedEquipIsUpgrade)
+
+        val sellMethod = ShopController::class.java.getDeclaredMethod(
+            "buildSellItems",
+            ShopDefinition::class.java,
+            List::class.java
+        ).apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val sellList = sellMethod.invoke(vm.runtime, shop, inventory.state.value) as List<SellItemUi>
+        assertEquals(1, sellList.size)
+        assertFalse(sellList.single().canSell)
+    }
+
     private class FakeItemCatalog(
         private val items: Map<String, Item>
     ) : ItemCatalog {

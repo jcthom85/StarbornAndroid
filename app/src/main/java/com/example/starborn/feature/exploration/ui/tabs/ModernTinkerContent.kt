@@ -249,67 +249,13 @@ internal fun ModernTinkerWorkbench(
             }
         }
 
-        // 2. Quick-Load Ready Blueprints Strip (when not in tutorial)
-        if (tutorialStep == null && recipes.isNotEmpty()) {
-            val ready = recipes.filter { it.canCraft }.take(3)
-            TinkerPanel {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "Ready to build",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = FieldMenuDesign.text
-                    )
-                    if (ready.isNotEmpty()) {
-                        Text(
-                            "Tap to load sockets",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = FieldMenuDesign.mint
-                        )
-                    }
-                }
-                if (ready.isEmpty()) {
-                    Text(
-                        "Slot a Base item below (like Scrap Metal, Ballistic Weave, Focusing Lens, or Vial of Venom) to discover mods and gadgets, or check Schematics.",
-                        color = secondaryText(),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                } else {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        ready.forEach { recipe ->
-                            Surface(
-                                onClick = { onLoad(recipe.id) },
-                                shape = RoundedCornerShape(10.dp),
-                                color = FieldMenuDesign.primaryActionFill,
-                                border = BorderStroke(1.dp, FieldMenuDesign.mint.copy(alpha = 0.6f))
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = recipe.name,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = FieldMenuDesign.text
-                                    )
-                                    Text(
-                                        text = "Load →",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = FieldMenuDesign.mint
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        // 2. Concise Manual Assembly hint (when empty and not in tutorial)
+        if (tutorialStep == null && bench.mainItemId == null) {
+            Text(
+                text = "Combine a Base item with compatible components to experiment or discover new schematics.",
+                color = secondaryText(),
+                style = MaterialTheme.typography.bodySmall
+            )
         }
 
         // 3. Synthesis Chamber (Sockets grouped together so they never jump apart!)
@@ -745,7 +691,14 @@ internal fun ModernTinkerSchematics(
         shown.forEach { recipe ->
             key(recipe.id) {
                 val expanded = selectedRecipeId == recipe.id
-                TinkerPanel(borderColor = if (expanded) FieldMenuDesign.gold else null) {
+                val statusColor = if (recipe.canCraft) FieldMenuDesign.mint else secondaryText()
+                TinkerPanel(
+                    borderColor = when {
+                        expanded -> FieldMenuDesign.gold
+                        recipe.canCraft -> FieldMenuDesign.mint.copy(alpha = 0.42f)
+                        else -> null
+                    }
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -772,7 +725,10 @@ internal fun ModernTinkerSchematics(
                                 Text(
                                     text = recipe.name + if (recipe.isNew) "  · NEW" else "",
                                     color = FieldMenuDesign.text,
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    modifier = Modifier.weight(1f, fill = false),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             Text(
@@ -783,9 +739,27 @@ internal fun ModernTinkerSchematics(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = statusColor.copy(alpha = if (recipe.canCraft) 0.16f else 0.08f),
+                            border = BorderStroke(
+                                1.dp,
+                                statusColor.copy(alpha = if (recipe.canCraft) 0.58f else 0.28f)
+                            )
+                        ) {
+                            Text(
+                                text = if (recipe.canCraft) "READY" else "PARTS",
+                                color = statusColor,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                     if (expanded) {
                         TinkerRequirements(recipe.ingredients)
+                        if (recipe.equipmentComparison.isNotEmpty()) {
+                            ModComparisonPanel(recipe.equipmentComparison)
+                        }
                         recipe.description?.takeIf { it.isNotBlank() }?.let {
                             Text(it, color = secondaryText(), style = MaterialTheme.typography.bodySmall)
                         }

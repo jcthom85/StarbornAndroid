@@ -164,13 +164,14 @@ class MobileFieldMenuReviewTest {
 
     }
 
-    @Test fun revisitingARoomKeepsItsInlineActionVisibleAndTappable() = reviewExploration("astra_cargo_bay") { services, vm, _ ->
+    @Test fun revisitingARoomKeepsItsInlineActionVisibleAndTappable() = reviewExploration("astra_cargo_bay") { services, vm, setScale ->
         compose.waitUntil(10_000) {
             vm.uiState.value.currentRoom?.id == "astra_cargo_bay" &&
                 vm.uiState.value.actions.any { it.name == "cargo records" }
         }
         val records = compose.onAllNodesWithTag("room-action-cargo records").filter(hasClickAction()).onFirst()
         records.assertIsDisplayed()
+        capture("room-text-default")
         compose.onNodeWithContentDescription("Collapse room description").performClick()
         compose.onNodeWithTag("room-description-collapsed").assertIsDisplayed()
         records.assertDoesNotExist()
@@ -181,6 +182,10 @@ class MobileFieldMenuReviewTest {
         compose.runOnIdle { services.sessionStore.setRoom("astra_cargo_bay") }
         compose.waitUntil(10_000) { vm.uiState.value.currentRoom?.id == "astra_cargo_bay" }
         compose.onNodeWithTag("room-description-collapsed").assertDoesNotExist()
+        compose.runOnIdle { setScale(1.3f) }
+        compose.onNodeWithText("THE ASTRA").assertIsDisplayed()
+        compose.onNodeWithText("Astra Cargo Bay").assertIsDisplayed()
+        capture("room-text-large")
         records.assertIsDisplayed().performClick()
         compose.onNodeWithText("Cargo Records").assertIsDisplayed()
     }

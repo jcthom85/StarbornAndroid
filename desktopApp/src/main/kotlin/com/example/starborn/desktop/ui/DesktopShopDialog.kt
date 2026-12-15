@@ -487,22 +487,45 @@ fun DesktopShopDialog(
                 val offer = pendingEquip
                 if (offer != null && !showChatTab && ui.activeTab == ShopTab.BUY) {
                     val character = requireNotNull(offer.recommendedEquipCharacterId)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    val bannerAccent = if (offer.recommendedEquipIsUpgrade) Color(0xFF34D399) else Color(0xFF63E6FF)
+                    val bannerBg = if (offer.recommendedEquipIsUpgrade) Color(0xF0081F1D) else Color(0xF0091B29)
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = bannerBg,
+                        border = BorderStroke(1.dp, bannerAccent.copy(alpha = 0.68f)),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Bought ${offer.name}", color = Color(0xFFBAF7DB), modifier = Modifier.weight(1f))
-                        Button(
-                            onClick = {
-                                runtime.equipPurchasedItem(offer.id, character)
-                                pendingEquip = null
-                            },
-                            modifier = Modifier.testTag("shop-equip")
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Equip on ${offer.recommendedEquipCharacterName}")
+                            Text(
+                                text = "Bought ${offer.name}",
+                                color = Color(0xFFECFDF5),
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Button(
+                                onClick = {
+                                    runtime.equipPurchasedItem(offer.id, character)
+                                    pendingEquip = null
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = bannerAccent,
+                                    contentColor = Color(0xFF061B16)
+                                ),
+                                modifier = Modifier.desktopPointerHover().testTag("shop-equip")
+                            ) {
+                                Text("Equip on ${offer.recommendedEquipCharacterName}", fontWeight = FontWeight.Bold)
+                            }
+                            TextButton(
+                                onClick = { pendingEquip = null },
+                                modifier = Modifier.desktopPointerHover()
+                            ) { Text("Dismiss", color = Color(0xFF94A3B8)) }
                         }
-                        TextButton(onClick = { pendingEquip = null }) { Text("Dismiss") }
                     }
                 }
 
@@ -695,19 +718,25 @@ private fun ShopBuyItemCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    val iconPath = itemUi.iconPath
-                    if (!iconPath.isNullOrBlank()) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFF07111A),
-                            border = BorderStroke(1.dp, Color(0xFF284D6B)),
-                            modifier = Modifier.size(40.dp)
-                        ) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0xFF07111A),
+                        border = BorderStroke(1.dp, Color(0xFF284D6B)),
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        val iconPath = itemUi.iconPath
+                        if (!iconPath.isNullOrBlank()) {
                             Image(
                                 painter = rememberDesktopAssetPainter(iconPath, services.assetProvider),
                                 contentDescription = itemUi.name,
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier.padding(4.dp)
+                            )
+                        } else {
+                            DesktopMenuItemArt(
+                                services = services,
+                                item = realItem,
+                                modifier = Modifier.fillMaxSize().padding(4.dp)
                             )
                         }
                     }
@@ -959,19 +988,25 @@ private fun ShopSellItemCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    val sellIconPath = sellUi.iconPath
-                    if (!sellIconPath.isNullOrBlank()) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFF07111A),
-                            border = BorderStroke(1.dp, Color(0xFF284D6B)),
-                            modifier = Modifier.size(38.dp)
-                        ) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0xFF07111A),
+                        border = BorderStroke(1.dp, Color(0xFF284D6B)),
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        val sellIconPath = sellUi.iconPath
+                        if (!sellIconPath.isNullOrBlank()) {
                             Image(
                                 painter = rememberDesktopAssetPainter(sellIconPath, services.assetProvider),
                                 contentDescription = sellUi.name,
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier.padding(4.dp)
+                            )
+                        } else {
+                            DesktopMenuItemArt(
+                                services = services,
+                                item = realItem,
+                                modifier = Modifier.fillMaxSize().padding(4.dp)
                             )
                         }
                     }

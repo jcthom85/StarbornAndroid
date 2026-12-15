@@ -79,7 +79,8 @@ data class ShopItemUi(
     val stackable: Boolean = true,
     val upgradeChips: List<ShopUpgradeChipUi> = emptyList(),
     val recommendedEquipCharacterId: String? = null,
-    val recommendedEquipCharacterName: String? = null
+    val recommendedEquipCharacterName: String? = null,
+    val recommendedEquipIsUpgrade: Boolean = false
 )
 
 data class SellItemUi(
@@ -264,10 +265,17 @@ class ShopController(
                 stackable = stackable,
                 upgradeChips = comparison.chips,
                 recommendedEquipCharacterId = comparison.recommendedCharacterId,
-                recommendedEquipCharacterName = comparison.recommendedCharacterId?.let(::shopCharacterDisplayName)
+                recommendedEquipCharacterName = comparison.recommendedCharacterId?.let(::shopCharacterDisplayName),
+                recommendedEquipIsUpgrade = comparison.recommendedIsUpgrade
             )
         }.distinctBy { it.id }
     }
+
+    @Suppress("unused") // Invoked reflectively by CampaignSystemsRouteAudit
+    private fun buildSellItems(
+        shop: ShopDefinition,
+        inventory: List<InventoryEntry>
+    ): List<SellItemUi> = buildSellItems(shop, inventory, latestSessionState)
 
     private fun buildSellItems(
         shop: ShopDefinition,
@@ -348,7 +356,14 @@ class ShopController(
 
     private data class ShopUpgradeEvaluation(
         val chips: List<ShopUpgradeChipUi> = emptyList(),
-        val recommendedCharacterId: String? = null
+        val recommendedCharacterId: String? = null,
+        val recommendedIsUpgrade: Boolean = false
+    )
+
+    private data class MemberGearComparison(
+        val memberId: String,
+        val chip: ShopUpgradeChipUi,
+        val canEquipSidegrade: Boolean
     )
 
     private fun evaluateShopItemUpgrades(item: Item, state: GameSessionState): ShopUpgradeEvaluation {
@@ -372,7 +387,13 @@ class ShopController(
                 "armor" -> state.equippedArmors[memberId]
                 else -> PartyCombatStats.equippedItemId(state.equippedItems, memberId, slot)
             }
-            if (currentId == item.id) return@mapNotNull memberId to ShopUpgradeChipUi("Equipped · $name", false)
+            if (currentId == item.id) {
+                return@mapNotNull MemberGearComparison(
+                    memberId = memberId,
+                    chip = ShopUpgradeChipUi("Equipped · $name", false),
+                    canEquipSidegrade = false
+                )
+            }
 
             val current = currentId?.let(itemCatalog::findItem)?.equipment
             val currentStats = shopEquipmentStats(current)
@@ -380,6 +401,7 @@ class ShopController(
                 stats.getOrDefault(stat, 0.0) - currentStats.getOrDefault(stat, 0.0)
             }.filterValues { it != 0.0 }
             val improvement = deltas.values.any { it > 0 } && deltas.values.none { it < 0 }
+            val hasPositiveDelta = deltas.values.any { it > 0 }
             val passiveChanged = item.equipment?.passiveId != current?.passiveId ||
                 item.equipment?.passiveText != current?.passiveText
             val summary = formatShopStats(deltas).ifBlank {
@@ -392,16 +414,27 @@ class ShopController(
             val accessoryInUse = slot == "accessory" && item.id in state.equippedItems.values
             val replacesPassive = passiveChanged && (!current?.passiveId.isNullOrBlank() || !current?.passiveText.isNullOrBlank())
             val upgrade = !accessoryInUse && !replacesPassive && (currentId == null || improvement)
-            memberId to ShopUpgradeChipUi("$name: $summary", upgrade)
+            val sidegrade = !accessoryInUse && (hasPositiveDelta || passiveChanged)
+            MemberGearComparison(
+                memberId = memberId,
+                chip = ShopUpgradeChipUi("$name: $summary", upgrade),
+                canEquipSidegrade = sidegrade
+            )
         }
-        val ordered = comparisons.sortedByDescending { it.second.isUpgrade }
-        val equipped = ordered.firstOrNull { it.second.label.startsWith("Equipped · ") }
+        val ordered = comparisons.sortedByDescending { it.chip.isUpgrade }
+        val equipped = ordered.firstOrNull { it.chip.label.startsWith("Equipped · ") }
         val visible = (ordered.take(1) + listOfNotNull(equipped) + ordered).distinct().take(2)
-        val chips = visible.map { it.second }.ifEmpty {
+        val chips = visible.map { it.chip }.ifEmpty {
             if (item.type == "fishing_rod") emptyList()
             else listOf(ShopUpgradeChipUi("No compatible crew", false))
         }
-        return ShopUpgradeEvaluation(chips, ordered.firstOrNull { it.second.isUpgrade }?.first)
+        val bestUpgrade = ordered.firstOrNull { it.chip.isUpgrade }
+        val bestSidegrade = if (bestUpgrade == null) ordered.firstOrNull { it.canEquipSidegrade } else null
+        return ShopUpgradeEvaluation(
+            chips = chips,
+            recommendedCharacterId = bestUpgrade?.memberId ?: bestSidegrade?.memberId,
+            recommendedIsUpgrade = bestUpgrade != null
+        )
     }
 
     private fun findEquippedOwnerLabel(itemId: String, state: GameSessionState): String? {

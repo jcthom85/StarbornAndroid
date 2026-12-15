@@ -79,6 +79,7 @@ import com.example.starborn.feature.common.ui.StationBackground
 import com.example.starborn.feature.exploration.ui.components.rememberItemIconPainter
 import com.example.starborn.feature.shop.SellItemUi
 import com.example.starborn.feature.shop.ShopDialogueLineUi
+import com.example.starborn.feature.shop.ShopDialogueTopicUi
 import com.example.starborn.feature.shop.ShopItemCategory
 import com.example.starborn.feature.shop.ShopItemUi
 import com.example.starborn.feature.shop.ShopTab
@@ -118,6 +119,10 @@ fun ShopRoute(
         onBuy = viewModel::buyItem,
         onSell = viewModel::sellItem,
         onEquipPurchased = viewModel::equipPurchasedItem,
+        onSelectTopic = { topicId ->
+            onPlayAudio("confirm")
+            viewModel.playSmalltalk(topicId)
+        },
         onTabSelected = { tab ->
             if (tab != state.activeTab) onPlayAudio("tab_switch")
             viewModel.switchTab(tab)
@@ -144,7 +149,8 @@ private data class PendingEquipBanner(
     val itemId: String,
     val itemName: String,
     val characterId: String,
-    val characterName: String
+    val characterName: String,
+    val isUpgrade: Boolean
 )
 
 @Composable
@@ -177,6 +183,7 @@ private fun ShopScreen(
     onBuy: (String, Int) -> Boolean,
     onSell: (String, Int) -> Unit,
     onEquipPurchased: (String, String) -> Boolean,
+    onSelectTopic: (String) -> Unit,
     onTabSelected: (ShopTab) -> Unit,
     onBack: () -> Unit,
     highContrastMode: Boolean,
@@ -204,8 +211,12 @@ private fun ShopScreen(
     var pendingBulkSale by remember { mutableStateOf<String?>(null) }
     var equipBanner by remember { mutableStateOf<PendingEquipBanner?>(null) }
 
-    val presentCategories = remember(state.itemsForSale) {
-        val cats = state.itemsForSale.map { it.category }.toSet()
+    val presentCategories = remember(state.activeTab, state.itemsForSale, state.sellInventory) {
+        val cats = if (state.activeTab == ShopTab.BUY) {
+            state.itemsForSale.map { it.category }.toSet()
+        } else {
+            state.sellInventory.map { it.category }.toSet()
+        }
         buildList {
             add(ShopItemCategory.ALL)
             if (ShopItemCategory.GEAR in cats) add(ShopItemCategory.GEAR)
@@ -222,8 +233,16 @@ private fun ShopScreen(
         if (selectedCategory == ShopItemCategory.ALL) state.itemsForSale
         else state.itemsForSale.filter { it.category == selectedCategory }
     }
+    val filteredSell = remember(state.sellInventory, selectedCategory) {
+        if (selectedCategory == ShopItemCategory.ALL) state.sellInventory
+        else state.sellInventory.filter { it.category == selectedCategory }
+    }
     val stockListState = rememberLazyListState()
-    LaunchedEffect(selectedCategory) { stockListState.scrollToItem(0) }
+    val sellListState = rememberLazyListState()
+    LaunchedEffect(selectedCategory, state.activeTab) {
+        stockListState.scrollToItem(0)
+        sellListState.scrollToItem(0)
+    }
 
     fun executeBuy(item: ShopItemUi, quantity: Int) {
         if (!onBuy(item.id, quantity)) return
@@ -234,7 +253,8 @@ private fun ShopScreen(
                 itemId = item.id,
                 itemName = item.name,
                 characterId = recCharId,
-                characterName = recCharName
+                characterName = recCharName,
+                isUpgrade = item.recommendedEquipIsUpgrade
             )
         } else {
             null
@@ -329,8 +349,12 @@ private fun ShopScreen(
                                 colors = colors
                             )
                         }
-                        state.activeTab == ShopTab.SELL && state.sellInventory.isEmpty() -> {
-                            ShopEmptyState(message = "You have nothing to sell.", colors = colors)
+                        state.activeTab == ShopTab.SELL && filteredSell.isEmpty() -> {
+                            ShopEmptyState(
+                                message = if (selectedCategory == ShopItemCategory.ALL) "You have nothing to sell."
+                                else "No ${selectedCategory.label.lowercase()} to sell.",
+                                colors = colors
+                            )
                         }
                         state.activeTab == ShopTab.BUY -> {
                             LazyColumn(
@@ -354,11 +378,12 @@ private fun ShopScreen(
                         }
                         else -> {
                             LazyColumn(
+                                state = sellListState,
                                 modifier = Modifier.fillMaxSize().testTag("shop-sell-list"),
                                 verticalArrangement = Arrangement.spacedBy(9.dp),
                                 contentPadding = PaddingValues(bottom = 14.dp)
                             ) {
-                                items(state.sellInventory, key = { it.id }) { item ->
+                                items(filteredSell, key = { it.id }) { item ->
                                     SellItemCard(
                                         item = item,
                                         onQuickSell = { onSell(item.id, 1) },
@@ -379,10 +404,13 @@ private fun ShopScreen(
                     exit = fadeOut() + slideOutVertically { it / 2 }
                 ) {
                     equipBanner?.let { banner ->
+                        val bannerAccent = if (banner.isUpgrade) Color(0xFF34D399) else colors.accentAlt
+                        val bannerBg = if (banner.isUpgrade) Color(0xF0081F1D) else Color(0xF0081A26)
+                        val bannerGlow = if (banner.isUpgrade) Color(0x3310B981) else Color(0x2E38BDF8)
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = Color(0xF0081F1D),
-                            border = BorderStroke(1.dp, Color(0xFF34D399).copy(alpha = 0.72f)),
+                            color = bannerBg,
+                            border = BorderStroke(1.dp, bannerAccent.copy(alpha = 0.72f)),
                             shadowElevation = 6.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -391,7 +419,7 @@ private fun ShopScreen(
                                     .fillMaxWidth()
                                     .background(
                                         Brush.horizontalGradient(
-                                            listOf(Color(0x3310B981), Color.Transparent)
+                                            listOf(bannerGlow, Color.Transparent)
                                         )
                                     )
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -414,7 +442,7 @@ private fun ShopScreen(
                                     shape = RoundedCornerShape(999.dp),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xFF34D399),
+                                        containerColor = bannerAccent,
                                         contentColor = Color(0xFF052016)
                                     ),
                                     modifier = Modifier.heightIn(min = 34.dp)
@@ -440,11 +468,15 @@ private fun ShopScreen(
                     }
                 }
 
-                // 4. Standard Compact Bare Rim Dialogue Box for merchant personality
+                // 4. Standard Compact Bare Rim Dialogue Box + Merchant Smalltalk Pills
                 ShopDialogueBar(
                     lines = state.conversationLog,
+                    topics = state.smalltalkTopics,
                     shopName = state.shopName,
                     portraitPath = state.portraitPath,
+                    colors = colors,
+                    largeTouchTargets = largeTouchTargets,
+                    onSelectTopic = onSelectTopic,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -634,7 +666,9 @@ private fun ShopFilterBar(
                 }
             }
         }
-        if (activeTab == ShopTab.BUY && presentCategories.size > 2) {
+        if (presentCategories.size > 2) {
+            val activeAccent = if (activeTab == ShopTab.SELL) colors.accentAlt else colors.accent
+            val activeText = if (activeTab == ShopTab.SELL) Color(0xFFCFFAFE) else Color(0xFFFFE5B4)
             Row(
                 modifier = Modifier
                     .weight(1f)
@@ -647,10 +681,10 @@ private fun ShopFilterBar(
                     Surface(
                         onClick = { onCategorySelected(category) },
                         shape = RoundedCornerShape(999.dp),
-                        color = if (selected) colors.accent.copy(alpha = 0.18f) else Color(0xB8080E18),
+                        color = if (selected) activeAccent.copy(alpha = 0.18f) else Color(0xB8080E18),
                         border = BorderStroke(
                             1.dp,
-                            if (selected) colors.accent.copy(alpha = 0.78f) else Color.White.copy(alpha = 0.14f)
+                            if (selected) activeAccent.copy(alpha = 0.78f) else Color.White.copy(alpha = 0.14f)
                         ),
                         modifier = Modifier.heightIn(min = pillHeight)
                     ) {
@@ -663,7 +697,7 @@ private fun ShopFilterBar(
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
                                 ),
-                                color = if (selected) Color(0xFFFFE5B4) else colors.textSecondary
+                                color = if (selected) activeText else colors.textSecondary
                             )
                         }
                     }
@@ -1159,27 +1193,91 @@ private fun SellItemCard(
 @Composable
 private fun ShopDialogueBar(
     lines: List<ShopDialogueLineUi>,
+    topics: List<ShopDialogueTopicUi>,
     shopName: String,
     portraitPath: String?,
+    colors: ShopColors,
+    largeTouchTargets: Boolean,
+    onSelectTopic: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val line = lines.lastOrNull() ?: return
-    val speaker = line.speaker?.takeIf { it.isNotBlank() } ?: shopName.ifBlank { "Shopkeeper" }
-    com.example.starborn.feature.exploration.ui.DialogueOverlay(
-        dialogue = com.example.starborn.feature.exploration.viewmodel.DialogueUi(
-            com.example.starborn.domain.model.DialogueLine(id = line.id, speaker = speaker, text = line.text),
-            portrait = portraitPath,
-            voiceCue = null,
-            skipTypewriter = true
-        ),
-        choices = emptyList(),
-        onAdvance = {},
-        onChoice = {},
-        onPlayVoice = {},
-        canDismissByTap = false,
-        compact = true,
-        modifier = modifier
-    )
+    if (lines.isEmpty() && topics.isEmpty()) return
+    var lineIndex by remember(lines) { mutableIntStateOf(0) }
+    var activeTopicId by remember { mutableStateOf<String?>(null) }
+    val safeIndex = lineIndex.coerceIn(0, (lines.lastIndex).coerceAtLeast(0))
+    val line = lines.getOrNull(safeIndex)
+    val hasMoreLines = line != null && safeIndex < lines.lastIndex
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (line != null) {
+            val speaker = line.speaker?.takeIf { it.isNotBlank() } ?: shopName.ifBlank { "Shopkeeper" }
+            com.example.starborn.feature.exploration.ui.DialogueOverlay(
+                dialogue = com.example.starborn.feature.exploration.viewmodel.DialogueUi(
+                    com.example.starborn.domain.model.DialogueLine(id = line.id, speaker = speaker, text = line.text),
+                    portrait = portraitPath,
+                    voiceCue = null,
+                    skipTypewriter = true
+                ),
+                choices = emptyList(),
+                onAdvance = {
+                    if (hasMoreLines) lineIndex += 1
+                },
+                onChoice = {},
+                onPlayVoice = {},
+                canDismissByTap = hasMoreLines,
+                compact = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        if (topics.isNotEmpty()) {
+            val topicHeight = if (largeTouchTargets) 36.dp else 30.dp
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                topics.forEach { topic ->
+                    val selected = activeTopicId == topic.id
+                    Surface(
+                        onClick = {
+                            activeTopicId = topic.id
+                            onSelectTopic(topic.id)
+                        },
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (selected) colors.accentAlt.copy(alpha = 0.18f) else Color(0xCC0A1320),
+                        border = BorderStroke(
+                            1.dp,
+                            if (selected) colors.accentAlt.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.16f)
+                        ),
+                        modifier = Modifier
+                            .heightIn(min = topicHeight)
+                            .testTag("shop-topic-${topic.id}")
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = topic.label,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 11.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
+                                ),
+                                color = if (selected) Color(0xFFCFFAFE) else colors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
