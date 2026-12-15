@@ -42,10 +42,27 @@ internal fun DesktopMenuSkillsContent(services: DesktopAppServices, tree: SkillT
         text = { Text("Refund ${tree.respecRefund} AP and clear this character's build choices.") },
         confirmButton = { TextButton(onClick = { confirmRespec = false; services.exploration.resetPrototypeBuild(tree.characterId) }) { Text("Respec Character") } },
         dismissButton = { TextButton(onClick = { confirmRespec = false }) { Text("Cancel") } })
+    val signatureAccent = remember(tree.characterId) {
+        when (tree.characterId.trim().lowercase()) {
+            "nova" -> Color(0xFF67E8F9)
+            "zeke" -> Color(0xFFFBBF24)
+            "orion" -> Color(0xFF34D399)
+            "gh0st", "ghost" -> Color(0xFFC084FC)
+            else -> FieldMenuDesign.cyan
+        }
+    }
     var branchId by rememberSaveable(tree.characterId) { mutableStateOf(tree.branches.firstOrNull()?.id) }
     val branch = tree.branches.firstOrNull { it.id == branchId } ?: tree.branches.firstOrNull()
+    val defaultNodeId = remember(branch) {
+        branch?.nodes
+            ?.sortedWith(compareBy({ it.row }, { it.column }))
+            ?.firstOrNull { it.status.canPurchase }?.id
+            ?: branch?.nodes?.firstOrNull()?.id
+    }
     var selectedId by rememberSaveable(tree.characterId, branchId) { mutableStateOf<String?>(null) }
-    val selected = branch?.nodes?.firstOrNull { it.id == selectedId } ?: branch?.nodes?.firstOrNull()
+    val selected = branch?.nodes?.firstOrNull { it.id == selectedId }
+        ?: branch?.nodes?.firstOrNull { it.id == defaultNodeId }
+        ?: branch?.nodes?.firstOrNull()
     val horizontal = rememberScrollState()
     val vertical = rememberScrollState()
     val density = androidx.compose.ui.platform.LocalDensity.current.density
@@ -111,6 +128,7 @@ internal fun DesktopMenuSkillsContent(services: DesktopAppServices, tree: SkillT
                     val isCurrent = entry.id == branch?.id
                     val unlockedCount = entry.nodes.count { it.status.unlocked }
                     val totalCount = entry.nodes.size
+                    val hasReady = entry.nodes.any { it.status.canPurchase }
                     FilterChip(
                         selected = isCurrent,
                         onClick = { branchId = entry.id },
@@ -118,11 +136,23 @@ internal fun DesktopMenuSkillsContent(services: DesktopAppServices, tree: SkillT
                         leadingIcon = {
                             if (unlockedCount == totalCount && totalCount > 0) {
                                 Icon(Icons.Default.CheckCircle, null, Modifier.size(14.dp), tint = FieldMenuDesign.gold)
+                            } else if (hasReady) {
+                                Box(Modifier.size(7.dp).clip(CircleShape).background(FieldMenuDesign.gold))
                             }
                         },
                         label = {
                             Text("${entry.title} ($unlockedCount/$totalCount)")
-                        }
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = signatureAccent.copy(alpha = 0.16f),
+                            selectedLabelColor = FieldMenuDesign.text
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = isCurrent,
+                            borderColor = if (hasReady) FieldMenuDesign.gold.copy(alpha = 0.45f) else FieldMenuDesign.subtleBorder,
+                            selectedBorderColor = signatureAccent.copy(alpha = 0.78f)
+                        )
                     )
                 }
             }
@@ -146,11 +176,6 @@ internal fun DesktopMenuSkillsContent(services: DesktopAppServices, tree: SkillT
                         )
                     }
                 }
-                Text(
-                    "${tree.apInvested} AP Invested",
-                    color = FieldMenuDesign.textMuted,
-                    style = MaterialTheme.typography.labelMedium
-                )
             }
         }
 
@@ -188,25 +213,46 @@ internal fun DesktopMenuSkillsContent(services: DesktopAppServices, tree: SkillT
                         true
                     }
                 ) {
-                    Box(Modifier.fillMaxSize()) {
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val viewportWidth = maxWidth - 12.dp
+                        val nodes = branch?.nodes.orEmpty()
+                        val minRow = nodes.minOfOrNull { it.row } ?: 0
+                        val minCol = nodes.minOfOrNull { it.column } ?: 0
+                        val rows = (nodes.maxOfOrNull { it.row } ?: 0) - minRow + 1
+                        val cols = (nodes.maxOfOrNull { it.column } ?: 0) - minCol + 1
+                        val graphWidth = (cols * COL_STEP_DP + 40).dp
+                        val graphHeight = (rows * ROW_STEP_DP + 40).dp
+                        val centeredWidth = maxOf(graphWidth, viewportWidth)
+                        val horizontalPad = ((centeredWidth - graphWidth) / 2).coerceAtLeast(0.dp)
+
+                        // Subtle starlight constellation dot grid
+                        Canvas(Modifier.fillMaxSize()) {
+                            val step = 28.dp.toPx()
+                            val dotColor = signatureAccent.copy(alpha = 0.08f)
+                            var x = step / 2f
+                            while (x < size.width) {
+                                var y = step / 2f
+                                while (y < size.height) {
+                                    drawCircle(dotColor, radius = 1.dp.toPx(), center = Offset(x, y))
+                                    y += step
+                                }
+                                x += step
+                            }
+                        }
+
                         Box(
                             Modifier.fillMaxSize()
                                 .padding(end = 12.dp, bottom = 12.dp)
                                 .horizontalScroll(horizontal)
                                 .verticalScroll(vertical)
                         ) {
-                            val nodes = branch?.nodes.orEmpty()
-                            val minRow = nodes.minOfOrNull { it.row } ?: 0
-                            val minCol = nodes.minOfOrNull { it.column } ?: 0
-                            val rows = (nodes.maxOfOrNull { it.row } ?: 0) - minRow + 1
-                            val cols = (nodes.maxOfOrNull { it.column } ?: 0) - minCol + 1
-
-                            Box(Modifier.size((cols * COL_STEP_DP + 40).dp, (rows * ROW_STEP_DP + 40).dp)) {
+                            Box(Modifier.size(centeredWidth, graphHeight)) {
                                 // Connecting dependency lines
                                 Canvas(Modifier.fillMaxSize()) {
                                     val byId = nodes.associateBy { it.id }
+                                    val hPadPx = horizontalPad.toPx()
                                     fun center(row: Int, col: Int) = Offset(
-                                        ((col - minCol) * COL_STEP_DP + (NODE_WIDTH_DP / 2) + 20).dp.toPx(),
+                                        hPadPx + ((col - minCol) * COL_STEP_DP + (NODE_WIDTH_DP / 2) + 20).dp.toPx(),
                                         ((row - minRow) * ROW_STEP_DP + (NODE_HEIGHT_DP / 2) + 20).dp.toPx()
                                     )
                                     nodes.forEach { node ->
@@ -215,13 +261,13 @@ internal fun DesktopMenuSkillsContent(services: DesktopAppServices, tree: SkillT
                                                 val isUnlocked = parent.status.unlocked && node.status.unlocked
                                                 val isAvailable = parent.status.unlocked && node.status.canPurchase
                                                 val lineColor = when {
-                                                    isUnlocked -> FieldMenuDesign.gold.copy(alpha = 0.85f)
-                                                    isAvailable -> FieldMenuDesign.cyan.copy(alpha = 0.65f)
-                                                    else -> FieldMenuDesign.cyan.copy(alpha = 0.15f)
+                                                    isUnlocked -> signatureAccent.copy(alpha = 0.88f)
+                                                    isAvailable -> FieldMenuDesign.gold.copy(alpha = 0.78f)
+                                                    else -> signatureAccent.copy(alpha = 0.16f)
                                                 }
                                                 val strokeWidth = when {
                                                     isUnlocked -> 3.dp.toPx()
-                                                    isAvailable -> 2.dp.toPx()
+                                                    isAvailable -> 2.2.dp.toPx()
                                                     else -> 1.5.dp.toPx()
                                                 }
                                                 val start = center(parent.row, parent.column)
@@ -247,20 +293,20 @@ internal fun DesktopMenuSkillsContent(services: DesktopAppServices, tree: SkillT
                                 nodes.forEach { node ->
                                     val isSelected = selected?.id == node.id
                                     val statusColor = when {
-                                        node.status.unlocked -> FieldMenuDesign.gold
-                                        node.status.canPurchase -> FieldMenuDesign.cyan
+                                        node.status.unlocked -> signatureAccent
+                                        node.status.canPurchase -> FieldMenuDesign.gold
                                         else -> FieldMenuDesign.textMuted
                                     }
                                     val categoryColor = when (node.category) {
                                         SkillNodeCategory.KEYSTONE -> FieldMenuDesign.gold
-                                        SkillNodeCategory.PERK -> FieldMenuDesign.cyan
+                                        SkillNodeCategory.PERK -> signatureAccent
                                         SkillNodeCategory.STAT -> Color(0xFF8DD7BD)
                                     }
 
                                     Box(
                                         modifier = Modifier
                                             .offset(
-                                                ((node.column - minCol) * COL_STEP_DP + 20).dp,
+                                                horizontalPad + ((node.column - minCol) * COL_STEP_DP + 20).dp,
                                                 ((node.row - minRow) * ROW_STEP_DP + 20).dp
                                             )
                                             .size(NODE_WIDTH_DP.dp, NODE_HEIGHT_DP.dp)

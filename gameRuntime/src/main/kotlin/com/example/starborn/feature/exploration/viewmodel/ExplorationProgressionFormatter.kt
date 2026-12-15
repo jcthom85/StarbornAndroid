@@ -205,7 +205,7 @@ fun buildSkillTreeOverlayUi(
                 status = status,
                 description = desc,
                 requirements = node.requires.orEmpty().mapNotNull { requirementId ->
-                    val label = nodesById[requirementId]?.name ?: requirementId.humanizeId()
+                    val label = nodesById[requirementId]?.name ?: formatSkillRequirementLabel(requirementId)
                     SkillTreeRequirementUi(id = requirementId, label = label)
                 },
                 category = category,
@@ -255,6 +255,12 @@ private fun formatSkillNodeDescription(effect: SkillNodeEffect?): String? {
         else -> null
     }
     return description?.ifBlank { null }
+}
+
+private fun formatSkillRequirementLabel(requirementId: String): String {
+    val normalized = requirementId.trim().lowercase(Locale.ROOT)
+    com.example.starborn.feature.shop.ShopController.formatShopMilestoneLabel(normalized)?.let { return it }
+    return requirementId.humanizeId()
 }
 
 private fun String.humanizeId(): String =
