@@ -1368,7 +1368,7 @@ fun CombatScreen(
                 }
             }
             val header: @Composable () -> Unit = {
-                val fallbackTargetRequest = pendingTargetRequest.takeUnless { commandPaletteVisible }
+                val fallbackTargetRequest = pendingTargetRequest.takeUnless { commandPaletteVisible || oneHandedTargetBarVisible }
                 CombatEncounterHeader(
                     locationTitle = when (val request = fallbackTargetRequest) {
                         PendingTargetRequest.Attack -> "Attack"
@@ -1516,7 +1516,6 @@ fun CombatScreen(
                         onPrevious = { cyclePendingTarget(-1) },
                         onNext = { cyclePendingTarget(1) },
                         onCancel = { clearPendingRequest() },
-                        theme = viewModel.theme,
                         highContrastMode = highContrastMode,
                         modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 420.dp)
                             .fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)

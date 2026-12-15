@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -78,7 +79,8 @@ internal fun CombatOutcomeButton(
     borderColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    maxLines: Int = Int.MAX_VALUE
 ) {
     Button(
         onClick = onClick,
@@ -105,7 +107,9 @@ internal fun CombatOutcomeButton(
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontFamily = CombatNameFont, fontWeight = FontWeight.Bold, fontSize = 15.sp
                 ),
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                maxLines = maxLines,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

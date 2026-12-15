@@ -56,6 +56,7 @@ class CombatFormationLayoutTest {
         val base = ApplicationProvider.getApplicationContext<Context>()
         lateinit var services: AppServices
         lateinit var vm: CombatViewModel
+        var oneHanded by mutableStateOf(false)
         instrumentation.runOnMainSync {
             services = AppServices(IsolatedProgressionContext(base), isBurgQuestSession = true)
             assertTrue(services.startDebugScenario("burgfest_combat"))
@@ -91,7 +92,8 @@ class CombatFormationLayoutTest {
                         rememberNavController(), vm, services.audioCuePlayer,
                         suppressFlashes = true, suppressScreenshake = true,
                         highContrastMode = false, largeTouchTargets = false,
-                        showCombatActionText = true, overlayPaused = true, demoMode = true
+                        showCombatActionText = true, overlayPaused = true, demoMode = true,
+                        oneHandedTargeting = oneHanded
                     )
                 }
             }
@@ -135,6 +137,20 @@ class CombatFormationLayoutTest {
                 assertNull(vm.inspectedEnemyId.value)
             }
             capture("tapped")
+            compose.runOnIdle { oneHanded = true }
+            compose.onNodeWithTag("combat-command-attack").performClick()
+            val targetPanel = compose.onNodeWithTag("combat-enemy-target-bar").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Cancel targeting").assertDoesNotExist()
+            compose.onNodeWithTag("combat-confirm-enemy-target").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Next enemy").performClick()
+            compose.onNode(
+                hasText("Siren Skimmer") and hasAnyAncestor(hasTestTag("combat-enemy-target-bar")),
+                useUnmergedTree = true
+            ).assertIsDisplayed()
+            assertEquals(stageBounds, stage.fetchSemanticsNode().boundsInRoot)
+            capture("one-handed-target")
+            compose.onNodeWithContentDescription("Cancel target selection").performClick()
+            targetPanel.assertDoesNotExist()
         } finally {
             instrumentation.runOnMainSync { vm.viewModelScope.cancel(); services.release() }
         }
