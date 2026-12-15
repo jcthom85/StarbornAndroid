@@ -66,8 +66,7 @@ class DesktopPresentationParityTest {
             compose.mainClock.advanceTimeBy(32)
             compose.waitForIdle()
             assertTrue(revealed)
-            compose.onNodeWithText("Voice").performClick()
-            assertEquals("jed_voice", voice)
+            compose.onNodeWithText("Voice").assertDoesNotExist()
             compose.onNodeWithText("I'll check it.", substring = true).performClick()
             assertEquals("accept", choice)
         } finally { services.close(); directory.deleteRecursively() }

@@ -2,44 +2,39 @@ package com.example.starborn.feature.exploration.ui
 
 import com.example.starborn.ui.components.maestroTag
 import androidx.activity.compose.BackHandler
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.VolumeUp
 import com.example.starborn.shared.ui.typewriterText
+import com.example.starborn.ui.dialogue.DialoguePresentationKind
+import com.example.starborn.ui.dialogue.DialogueSpeakerPalette
+import com.example.starborn.ui.dialogue.formatDialogueText
+import com.example.starborn.ui.dialogue.resolveDialogueSpeakerPalette
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,43 +45,44 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.shape.RoundedCornerShape
-import com.example.starborn.R
-import com.example.starborn.ui.background.rememberCachedAssetPainterOrNull
-import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.zIndex
 import com.example.starborn.feature.exploration.viewmodel.DialogueChoiceUi
 import com.example.starborn.feature.exploration.viewmodel.DialogueUi
+import com.example.starborn.ui.background.rememberCachedAssetPainterOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -104,33 +100,39 @@ fun DialogueOverlay(
     revealAllRequest: Int = 0,
     canDismissByTap: Boolean = true,
     onDismiss: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     val line = dialogue.line
-    val fullText = remember(line.text) { line.text.replace('[', ' ').replace(']', ' ').trim() }
+    val formatted = remember(line.text) { formatDialogueText(line.text) }
+    val fullText = formatted.displayText
     val textScroll = rememberScrollState()
     val choiceScroll = rememberScrollState()
-    val cueClearancePx = with(LocalDensity.current) { 28.dp.roundToPx() }
-    val scrollScope = androidx.compose.runtime.rememberCoroutineScope()
-    var textLayout by remember(line.id, fullText) { androidx.compose.runtime.mutableStateOf<TextLayoutResult?>(null) }
+    val density = LocalDensity.current
+    val cueClearancePx = with(density) { 28.dp.roundToPx() }
+    val scrollScope = rememberCoroutineScope()
+    var textLayout by remember(line.id, fullText) { mutableStateOf<TextLayoutResult?>(null) }
     var textViewportHeight by remember { mutableIntStateOf(0) }
     LaunchedEffect(line.id, fullText) {
         textScroll.scrollTo(0)
         choiceScroll.scrollTo(0)
     }
-    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val context = LocalContext.current.applicationContext
     val settingsStore = remember(context) { com.example.starborn.data.local.UserSettingsStore(context) }
     val userSettings by settingsStore.settings.collectAsState(
         initial = com.example.starborn.data.local.UserSettings()
     )
+    val reduceMotion = userSettings.disableScreenshake || userSettings.disableFlashes
     val effectiveTextSpeed = userSettings.textSpeed.coerceIn(0.5f, 4f)
     val instantText = dialogue.skipTypewriter || effectiveTextSpeed >= 3.5f
     var revealedCount by remember(line.id, fullText, instantText) {
         mutableIntStateOf(if (instantText) fullText.length else 0)
     }
-    val textEntrance = remember(line.id, fullText, instantText) { Animatable(if (instantText) 1f else 0f) }
-    LaunchedEffect(line.id, fullText, instantText) {
-        if (!instantText) {
+    val textEntrance = remember(line.id, fullText, instantText, reduceMotion) {
+        Animatable(if (instantText || reduceMotion) 1f else 0f)
+    }
+    LaunchedEffect(line.id, fullText, instantText, reduceMotion) {
+        if (!instantText && !reduceMotion) {
             textEntrance.animateTo(1f, tween(durationMillis = 120))
         }
     }
@@ -138,24 +140,34 @@ fun DialogueOverlay(
     val displayedText = fullText.take(revealedCount.coerceIn(0, fullText.length))
     val lastVisibleCharacter = displayedText.indexOfLast { !it.isWhitespace() }
     val showTextCue = textScroll.canScrollForward && textViewportHeight > 0 &&
-        lastVisibleCharacter >= 0 && textLayout?.let { layout ->
-            layout.getLineBottom(layout.getLineForOffset(lastVisibleCharacter)) > textScroll.value + textViewportHeight + 1f
+        textScroll.value < textScroll.maxValue - cueClearancePx &&
+        lastVisibleCharacter >= 0 &&
+        textLayout?.let { layout ->
+            val offset = lastVisibleCharacter.coerceAtMost((layout.layoutInput.text.length - 1).coerceAtLeast(0))
+            layout.getLineBottom(layout.getLineForOffset(offset)) > textViewportHeight + textScroll.value
         } == true
     val voiceProfile = remember(line.speaker) { DialogueVoiceProfile.forSpeaker(line.speaker) }
     val latestOnPlayMurmur by rememberUpdatedState(onPlayMurmur)
     val latestOnRevealFinished by rememberUpdatedState(onRevealFinished)
+    val latestTextSpeed by rememberUpdatedState(effectiveTextSpeed)
 
-    val latestOnAdvance by rememberUpdatedState(onAdvance)
-    LaunchedEffect(line.id, fullText, voiceProfile, instantText, effectiveTextSpeed) {
-        if (instantText) {
+    val handleDismiss = onDismiss ?: if (canDismissByTap && choices.isEmpty()) onAdvance else null
+    if (handleDismiss != null) {
+        BackHandler(enabled = true) {
+            if (!revealFinished) {
+                revealedCount = fullText.length
+            } else {
+                handleDismiss()
+            }
+        }
+    }
+
+    LaunchedEffect(line.id, fullText, voiceProfile, instantText) {
+        if (instantText || fullText.isBlank()) {
             revealedCount = fullText.length
             return@LaunchedEffect
         }
         revealedCount = 0
-        if (fullText.isBlank()) {
-            revealedCount = fullText.length
-            return@LaunchedEffect
-        }
         val random = Random(line.id.hashCode())
         for (index in fullText.indices) {
             if (revealedCount >= fullText.length) return@LaunchedEffect
@@ -164,17 +176,14 @@ fun DialogueOverlay(
             if (voiceProfile != DialogueVoiceProfile.NONE && shouldPlayMurmur(fullText, index)) {
                 latestOnPlayMurmur(voiceProfile.randomCue(random), voiceProfile.randomPitch(random))
             }
-            delay((revealDelayMs(char) / effectiveTextSpeed).toLong().coerceAtLeast(4L))
+            val scaledDelay = (revealDelayMs(char) / latestTextSpeed).toLong().coerceAtLeast(6L)
+            delay(scaledDelay)
         }
     }
 
-    LaunchedEffect(line.id, revealFinished, userSettings.autoAdvanceDialogue, choices.isEmpty(), canDismissByTap) {
+    LaunchedEffect(line.id, revealFinished) {
         if (revealFinished) {
             latestOnRevealFinished()
-            if (userSettings.autoAdvanceDialogue && choices.isEmpty() && canDismissByTap) {
-                delay(1350L)
-                latestOnAdvance()
-            }
         }
     }
 
@@ -188,7 +197,8 @@ fun DialogueOverlay(
     val loadedPortraitPainter = rememberCachedAssetPainterOrNull(portraitPath, async = true)
     var lastPortraitSpeaker by remember { mutableStateOf<String?>(null) }
     var lastLoadedPortraitPainter by remember { mutableStateOf<Painter?>(null) }
-    val currentSpeakerKey = (dialogue.displaySpeaker ?: line.speaker).trim().lowercase()
+    val speakerLabel = (dialogue.displaySpeaker ?: line.speaker).trim()
+    val currentSpeakerKey = speakerLabel.lowercase(Locale.ROOT)
     if (loadedPortraitPainter != null) {
         lastPortraitSpeaker = currentSpeakerKey
         lastLoadedPortraitPainter = loadedPortraitPainter
@@ -197,10 +207,15 @@ fun DialogueOverlay(
         lastLoadedPortraitPainter = null
     }
     val portraitPainter = loadedPortraitPainter ?: lastLoadedPortraitPainter
+    val hasPortrait = portraitPath != null
 
-    val accentColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
-    val outlineColor = accentColor.copy(alpha = 0.55f)
-    val surfaceColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f)
+    val palette = remember(speakerLabel, hasPortrait) {
+        resolveDialogueSpeakerPalette(speaker = speakerLabel, hasPortrait = hasPortrait)
+    }
+    val accentColor = palette.accent
+    val isTerminal = palette.kind == DialoguePresentationKind.TERMINAL
+    val isNarration = palette.kind == DialoguePresentationKind.NARRATION
+
     val tapToAdvanceAllowed = canDismissByTap && (choices.isEmpty() || !revealFinished)
     val tapInteraction = remember { MutableInteractionSource() }
     val containerModifier = Modifier
@@ -223,295 +238,464 @@ fun DialogueOverlay(
                 base
             }
         }
-    val hasVoice = !dialogue.voiceCue.isNullOrBlank()
-    val maximumCardHeight = (LocalConfiguration.current.screenHeightDp.dp - 160.dp).coerceAtLeast(240.dp)
+
+    val bustSize: Dp = when {
+        !hasPortrait -> 0.dp
+        compact -> 84.dp
+        choices.isNotEmpty() -> 112.dp
+        else -> 130.dp
+    }
+    val bustOverlapIntoCard = 10.dp
+    val cardTopOffset = when {
+        hasPortrait -> (bustSize - bustOverlapIntoCard).coerceAtLeast(62.dp)
+        !isNarration && speakerLabel.isNotBlank() -> 28.dp
+        else -> 0.dp
+    }
+    val maximumCardHeight = (LocalConfiguration.current.screenHeightDp.dp - cardTopOffset - 132.dp)
+        .coerceAtLeast(210.dp)
+
+    val showContinueChevron = revealFinished && choices.isEmpty() && canDismissByTap && !compact
+    val continueBounceY = if (showContinueChevron && !reduceMotion) {
+        val transition = rememberInfiniteTransition(label = "dialogueContinuePulse")
+        val y by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 3f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1050, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "dialogueContinueBounceY"
+        )
+        y
+    } else {
+        0f
+    }
+    val continueAlpha = if (showContinueChevron && !reduceMotion) {
+        0.62f + (continueBounceY / 3f) * 0.38f
+    } else if (showContinueChevron) {
+        0.92f
+    } else {
+        0f
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(16.dp)
+            .padding(horizontal = if (compact) 0.dp else 10.dp, vertical = 2.dp)
     ) {
+        // Bare Rim Speaker Name perched directly above the top rim of the card (no pill, no Replay button)
+        if (!isNarration && speakerLabel.isNotBlank()) {
+            BareRimSpeakerHeader(
+                speaker = speakerLabel,
+                palette = palette,
+                startPadding = if (hasPortrait) bustSize + 10.dp else 10.dp,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .padding(top = (cardTopOffset - 27.dp).coerceAtLeast(0.dp), end = 10.dp)
+                    .zIndex(1f)
+            )
+        }
+
+        // Main Dialogue Card
         Surface(
-            modifier = containerModifier,
-            color = surfaceColor,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = 8.dp,
-            tonalElevation = 2.dp,
-            border = BorderStroke(1.2.dp, outlineColor),
-            shape = RoundedCornerShape(18.dp)
+            modifier = containerModifier
+                .padding(top = cardTopOffset)
+                .zIndex(1f),
+            color = Color.Transparent,
+            contentColor = Color(0xFFF5F8FC),
+            shadowElevation = if (compact) 4.dp else 12.dp,
+            border = BorderStroke(1.2.dp, accentColor.copy(alpha = 0.50f)),
+            shape = RoundedCornerShape(if (isTerminal) 16.dp else 18.dp)
         ) {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(
-                                accentColor.copy(alpha = 0.09f),
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.14f)
-                            )
+                            colors = listOf(palette.bgTop, palette.bgBottom)
                         )
                     )
                     .heightIn(max = maximumCardHeight)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (portraitPath != null) PortraitCard(portraitPainter,
-                        dialogue.displaySpeaker ?: line.speaker, accentColor)
-                    SpeakerName(dialogue.displaySpeaker ?: line.speaker, accentColor, Modifier.weight(1f))
-                    if (hasVoice) VoicePulseChip(
-                        onClick = { onPlayVoice(dialogue.voiceCue.orEmpty()) }, accentColor = accentColor)
-                }
+                // Restrained glowing accent rim along top edge of card
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .fillMaxWidth()
+                        .padding(
+                            start = if (hasPortrait) bustSize + 8.dp else 16.dp,
+                            end = 18.dp
+                        )
+                        .height(2.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    accentColor.copy(alpha = 0.90f),
+                                    palette.secondary.copy(alpha = 0.42f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
 
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .heightIn(max = 240.dp)
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(
+                            start = 16.dp,
+                            top = if (hasPortrait) 16.dp else 14.dp,
+                            end = 16.dp,
+                            bottom = if (showContinueChevron) 15.dp else 14.dp
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .width(2.dp)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(accentColor.copy(alpha = 0.7f))
-                    )
-                    Box(Modifier.weight(1f).heightIn(max = 240.dp)) {
-                        Box(Modifier.fillMaxWidth().onSizeChanged { textViewportHeight = it.height }
-                            .verticalScroll(textScroll)
-                            .padding(bottom = if (textLayout?.size?.height?.let { it > textViewportHeight } == true) 28.dp else 0.dp)
-                            .pointerInput(fullText, revealFinished) {
-                                if (!revealFinished) awaitEachGesture {
-                                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                                    var moved = false
-                                    var event = awaitPointerEvent(PointerEventPass.Initial)
-                                    while (true) {
-                                        if (event.changes.any { (it.position - down.position).getDistance() > viewConfiguration.touchSlop }) moved = true
-                                        if (event.changes.none { it.pressed }) break
-                                        event = awaitPointerEvent(PointerEventPass.Initial)
-                                    }
-                                    if (!moved) {
-                                        event.changes.forEach { it.consume() }
-                                        revealedCount = fullText.length
-                                    }
-                                }
-                            }
-                        ) {
-                        Text(
-                            text = typewriterText(buildAnnotatedString {
-                                append(fullText)
-                                // Keep narration distinct from speech without displaying authoring brackets.
-                                val leadingSpace = line.text.length - line.text.trimStart().length
-                                val offset = leadingSpace + if (line.text.trimStart().startsWith("[")) 1 else 0
-                                Regex("\\[[^\\]]+]").findAll(line.text).forEach { match ->
-                                    val start = (match.range.first - offset).coerceIn(0, length)
-                                    val end = (match.range.last + 1 - offset).coerceIn(start, length)
-                                    addStyle(SpanStyle(fontStyle = FontStyle.Italic,
-                                        color = accentColor.copy(alpha = .85f)), start, end)
-                                }
-                            }, displayedText.length),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Left,
-                            modifier = Modifier.graphicsLayer { alpha = textEntrance.value },
-                            onTextLayout = { textLayout = it }
-                        )
-                        }
-                        ScrollContinuationCue(showTextCue, accentColor, "Scroll for more dialogue", "dialogue-more-text",
-                            onClick = { scrollScope.launch {
-                                textScroll.animateScrollTo((textScroll.value + textViewportHeight * .7f).toInt().coerceAtMost(textScroll.maxValue))
-                            } }, modifier = Modifier.align(Alignment.BottomCenter))
-                    }
-                }
-
-                if (choices.isNotEmpty()) {
-                    val choiceViewportMaxHeight = 280.dp
-                    Box(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = choiceViewportMaxHeight)) {
-                    Column(
-                        modifier = Modifier
-                            .heightIn(max = choiceViewportMaxHeight)
-                            .verticalScroll(choiceScroll)
-                            .padding(bottom = if (choiceScroll.maxValue > 0 && choiceScroll.maxValue != Int.MAX_VALUE) 28.dp else 0.dp)
-                            .alpha(if (revealFinished) 1f else 0f)
-                            .then(
-                                if (revealFinished) Modifier
-                                else Modifier.clearAndSetSemantics { }
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .heightIn(max = if (compact) 110.dp else 240.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onSizeChanged { textViewportHeight = it.height }
+                                .verticalScroll(textScroll)
+                                .padding(
+                                    end = if (showContinueChevron) 16.dp else 0.dp,
+                                    bottom = if (textLayout?.size?.height?.let { it > textViewportHeight } == true) 28.dp else 0.dp
+                                )
+                                .pointerInput(fullText, revealFinished) {
+                                    if (!revealFinished) awaitEachGesture {
+                                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                        var moved = false
+                                        var event = awaitPointerEvent(PointerEventPass.Initial)
+                                        while (true) {
+                                            if (event.changes.any { (it.position - down.position).getDistance() > viewConfiguration.touchSlop }) moved = true
+                                            if (event.changes.none { it.pressed }) break
+                                            event = awaitPointerEvent(PointerEventPass.Initial)
+                                        }
+                                        if (!moved) {
+                                            event.changes.forEach { it.consume() }
+                                            revealedCount = fullText.length
+                                        }
+                                    }
+                                }
                         ) {
-                            val choiceSectionHeading = remember(dialogue.choiceHeading, dialogue.isTopicHub, dialogue.isPuzzleChoice) {
-                                val raw = dialogue.choiceHeading
-                                    ?: if (dialogue.isTopicHub) "Conversation topics"
-                                    else if (dialogue.isPuzzleChoice) "Choose a setting"
-                                    else "Choose a response"
-                                raw.uppercase(Locale.getDefault())
+                            val annotated = remember(formatted, accentColor) {
+                                buildAnnotatedString {
+                                    append(formatted.displayText)
+                                    formatted.italicRanges.forEach { range ->
+                                        val start = range.first.coerceIn(0, length)
+                                        val end = (range.last + 1).coerceIn(start, length)
+                                        if (start < end) {
+                                            addStyle(
+                                                SpanStyle(
+                                                    fontStyle = FontStyle.Italic,
+                                                    color = accentColor.copy(alpha = 0.88f),
+                                                    fontSize = 13.5.sp
+                                                ),
+                                                start,
+                                                end
+                                            )
+                                        }
+                                    }
+                                }
                             }
                             Text(
-                                text = choiceSectionHeading,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.0.sp
+                                text = typewriterText(annotated, displayedText.length),
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = if (isTerminal) 14.sp else 15.5.sp,
+                                    lineHeight = if (isTerminal) 21.sp else 23.sp,
+                                    fontFamily = if (isTerminal) FontFamily.Monospace else FontFamily.Default,
+                                    fontStyle = if (isNarration) FontStyle.Italic else FontStyle.Normal
                                 ),
-                                color = accentColor.copy(alpha = 0.88f)
+                                color = if (isTerminal) Color(0xFFE6FFF6) else Color(0xFFF5F8FC),
+                                textAlign = TextAlign.Left,
+                                modifier = Modifier.graphicsLayer { alpha = textEntrance.value },
+                                onTextLayout = { textLayout = it }
                             )
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(1.dp)
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            listOf(accentColor.copy(alpha = 0.35f), Color.Transparent)
-                                        )
+                        }
+                        ScrollContinuationCue(
+                            visible = showTextCue,
+                            accentColor = accentColor,
+                            description = "Scroll for more dialogue",
+                            tag = "dialogue-more-text",
+                            onClick = {
+                                scrollScope.launch {
+                                    textScroll.animateScrollTo(
+                                        (textScroll.value + textViewportHeight * 0.7f).toInt().coerceAtMost(textScroll.maxValue)
                                     )
-                            )
-                        }
-                        choices.forEach { choice ->
-                            val parsed = remember(choice.label) { parseChoiceLabel(choice.label) }
-                            DialogueChoiceButton(
-                                choice = choice,
-                                parsed = parsed,
-                                onChoice = onChoice,
-                                accentColor = accentColor,
-                                enabled = revealFinished
-                            )
-                        }
+                                }
+                            },
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        )
                     }
-                    ScrollContinuationCue(revealFinished && choiceScroll.maxValue != Int.MAX_VALUE && choiceScroll.viewportSize > 0 && choiceScroll.value < choiceScroll.maxValue - cueClearancePx - 1, accentColor,
-                        "Scroll for more responses", "dialogue-more-responses",
-                        onClick = { scrollScope.launch {
-                            choiceScroll.animateScrollTo((choiceScroll.value + choiceScroll.viewportSize * .7f).toInt().coerceAtMost(choiceScroll.maxValue))
-                        } }, modifier = Modifier.align(Alignment.BottomCenter))
+
+                    if (choices.isNotEmpty()) {
+                        val choiceViewportMaxHeight = 290.dp
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f, fill = false)
+                                .heightIn(max = choiceViewportMaxHeight)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .heightIn(max = choiceViewportMaxHeight)
+                                    .verticalScroll(choiceScroll)
+                                    .padding(bottom = if (choiceScroll.maxValue > 0 && choiceScroll.maxValue != Int.MAX_VALUE) 28.dp else 0.dp)
+                                    .alpha(if (revealFinished) 1f else 0f)
+                                    .then(
+                                        if (revealFinished) Modifier
+                                        else Modifier.clearAndSetSemantics { }
+                                    ),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 1.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    val choiceSectionHeading = remember(dialogue.choiceHeading, dialogue.isTopicHub, dialogue.isPuzzleChoice, isTerminal) {
+                                        val raw = dialogue.choiceHeading
+                                            ?: if (isTerminal) "Terminal options"
+                                            else if (dialogue.isTopicHub) "Conversation topics"
+                                            else if (dialogue.isPuzzleChoice) "Choose a setting"
+                                            else "Choose a response"
+                                        raw.uppercase(Locale.getDefault())
+                                    }
+                                    Text(
+                                        text = choiceSectionHeading,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            letterSpacing = 1.15.sp
+                                        ),
+                                        color = accentColor.copy(alpha = 0.85f)
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(1.dp)
+                                            .background(
+                                                Brush.horizontalGradient(
+                                                    listOf(accentColor.copy(alpha = 0.36f), Color.Transparent)
+                                                )
+                                            )
+                                    )
+                                }
+                                choices.forEach { choice ->
+                                    val parsed = remember(choice.label) { parseChoiceLabel(choice.label) }
+                                    DialogueChoiceButton(
+                                        choice = choice,
+                                        parsed = parsed,
+                                        onChoice = onChoice,
+                                        accentColor = accentColor,
+                                        enabled = revealFinished
+                                    )
+                                }
+                            }
+                            ScrollContinuationCue(
+                                visible = revealFinished &&
+                                    choiceScroll.maxValue != Int.MAX_VALUE &&
+                                    choiceScroll.viewportSize > 0 &&
+                                    choiceScroll.value < choiceScroll.maxValue - cueClearancePx - 1,
+                                accentColor = accentColor,
+                                description = "Scroll for more responses",
+                                tag = "dialogue-more-responses",
+                                onClick = {
+                                    scrollScope.launch {
+                                        choiceScroll.animateScrollTo(
+                                            (choiceScroll.value + choiceScroll.viewportSize * 0.7f).toInt().coerceAtMost(choiceScroll.maxValue)
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.align(Alignment.BottomCenter)
+                            )
+                        }
                     }
                 }
-            }
-        }
 
-    }
-}
-
-@Composable
-private fun SpeakerName(
-    name: String,
-    accentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Text(
-        text = name,
-        modifier = modifier,
-        style = MaterialTheme.typography.titleMedium.copy(fontSize = 22.sp),
-        fontWeight = FontWeight.Bold,
-        color = accentColor.copy(alpha = 0.9f),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-    )
-}
-
-@Composable
-private fun VoicePulseChip(
-    onClick: () -> Unit,
-    accentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    val transition = rememberInfiniteTransition(label = "voicePulse")
-    val pulse by transition.animateFloat(
-        initialValue = 0.2f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "voicePulseAlpha"
-    )
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(999.dp),
-        color = accentColor.copy(alpha = 0.06f),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
-        modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Canvas(modifier = Modifier.size(width = 18.dp, height = 12.dp)) {
-                val barWidth = size.width / 5f
-                val gaps = barWidth / 2f
-                val base = size.height * 0.35f
-                val heights = listOf(0.6f, 1f, 0.7f)
-                heights.forEachIndexed { index, mult ->
-                    val x = index * (barWidth + gaps)
-                    val barHeight = base + size.height * 0.45f * mult * pulse
-                    drawRoundRect(
-                        color = accentColor.copy(alpha = 0.9f),
-                        topLeft = Offset(x, size.height - barHeight),
-                        size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
-                        cornerRadius = CornerRadius(barWidth, barWidth)
+                // Understated pulsing chevron signaling ready-to-continue
+                if (showContinueChevron) {
+                    Text(
+                        text = "▾",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            shadow = Shadow(
+                                color = accentColor.copy(alpha = 0.75f),
+                                offset = Offset.Zero,
+                                blurRadius = 10f
+                            )
+                        ),
+                        color = accentColor,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 12.dp, bottom = 8.dp)
+                            .graphicsLayer {
+                                translationY = continueBounceY * density.density
+                                alpha = continueAlpha
+                            }
+                            .clearAndSetSemantics { }
                     )
                 }
             }
-            Text(
-                text = "Voice",
-                style = MaterialTheme.typography.labelSmall,
-                color = accentColor
+        }
+
+        // Unboxed Floating Transparent Character Bust rising freely over top-left corner of the card
+        if (hasPortrait) {
+            FloatingPortraitBust(
+                painter = portraitPainter,
+                speakerKey = currentSpeakerKey,
+                portraitKey = portraitPath.orEmpty(),
+                speakerContentDescription = speakerLabel,
+                palette = palette,
+                bustSize = bustSize,
+                reduceMotion = reduceMotion,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 6.dp)
+                    .zIndex(2f)
             )
         }
     }
 }
 
-
 @Composable
-private fun PortraitCard(
-    painter: Painter?,
+private fun BareRimSpeakerHeader(
     speaker: String,
-    accentColor: Color,
+    palette: DialogueSpeakerPalette,
+    startPadding: Dp,
     modifier: Modifier = Modifier
 ) {
-    val portraitScale = remember { androidx.compose.animation.core.Animatable(0.92f) }
-    LaunchedEffect(painter) {
-        if (painter == null) return@LaunchedEffect
-        portraitScale.snapTo(0.92f)
-        portraitScale.animateTo(
-            targetValue = 1.0f,
-            animationSpec = androidx.compose.animation.core.spring(
-                dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
-                stiffness = androidx.compose.animation.core.Spring.StiffnessLow
+    val isTerminal = palette.kind == DialoguePresentationKind.TERMINAL
+    Row(
+        modifier = modifier.padding(start = startPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (isTerminal && !palette.eyebrow.isNullOrBlank()) {
+            Text(
+                text = "▸ ${palette.eyebrow}",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.3.sp,
+                    shadow = Shadow(
+                        color = Color(0xF0000000),
+                        offset = Offset(0f, 2f),
+                        blurRadius = 8f
+                    )
+                ),
+                color = palette.accent
             )
+        }
+        Text(
+            text = speaker,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = if (isTerminal) 15.sp else 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.45.sp,
+                shadow = Shadow(
+                    color = Color(0xF2000000),
+                    offset = Offset(0f, 2.5f),
+                    blurRadius = 11f
+                )
+            ),
+            color = if (isTerminal) Color(0xFFECFFF8) else Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            palette.accent.copy(alpha = 0.65f),
+                            Color.Transparent
+                        )
+                    )
+                )
         )
     }
+}
 
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = Color(0xFF0A141E),
-        tonalElevation = 1.dp,
-        shadowElevation = 4.dp,
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
+@Composable
+private fun FloatingPortraitBust(
+    painter: Painter?,
+    speakerKey: String,
+    portraitKey: String,
+    speakerContentDescription: String,
+    palette: DialogueSpeakerPalette,
+    bustSize: Dp,
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    var previousSpeakerKey by remember { mutableStateOf<String?>(null) }
+    val slideX = remember { Animatable(0f) }
+    val fadeAlpha = remember { Animatable(1f) }
+
+    LaunchedEffect(speakerKey, portraitKey, reduceMotion) {
+        if (reduceMotion) {
+            slideX.snapTo(0f)
+            fadeAlpha.snapTo(1f)
+            previousSpeakerKey = speakerKey
+            return@LaunchedEffect
+        }
+        val speakerChanged = previousSpeakerKey != null && previousSpeakerKey != speakerKey
+        previousSpeakerKey = speakerKey
+        if (speakerChanged) {
+            slideX.snapTo(-12f)
+            fadeAlpha.snapTo(0f)
+            launch { slideX.animateTo(0f, tween(220, easing = FastOutSlowInEasing)) }
+            launch { fadeAlpha.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
+        } else {
+            slideX.snapTo(0f)
+            fadeAlpha.snapTo(0.45f)
+            fadeAlpha.animateTo(1f, tween(150, easing = FastOutSlowInEasing))
+        }
+    }
+
+    Box(
         modifier = modifier
-            .size(PortraitSize)
+            .size(bustSize)
             .graphicsLayer {
-                scaleX = portraitScale.value
-                scaleY = portraitScale.value
-            }
+                translationX = slideX.value * density.density
+                alpha = fadeAlpha.value
+            },
+        contentAlignment = Alignment.BottomCenter
     ) {
+        // Soft shoulder-level ambient halo behind the transparent bust
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 10.dp)
+                .size(width = bustSize * 0.86f, height = bustSize * 0.56f)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(palette.glow, Color.Transparent)
+                    )
+                )
+        )
         if (painter != null) {
             Image(
                 painter = painter,
-                contentDescription = speaker,
-                contentScale = ContentScale.Crop
+                contentDescription = speakerContentDescription,
+                alignment = Alignment.BottomCenter,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(bustSize)
             )
         }
     }
 }
-
 
 @Composable
 private fun DialogueChoiceButton(
@@ -521,26 +705,26 @@ private fun DialogueChoiceButton(
     accentColor: Color,
     enabled: Boolean
 ) {
-    val favorGold = Color(0xFFFFC857)
+    val favorGold = Color(0xFFFFD166)
     val isFavor = choice.isFavorOrReward && !choice.isVisited && !choice.isExit
     val isVisited = choice.isVisited && !choice.isExit
     val tint = when {
-        choice.isExit -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+        choice.isExit -> Color.White.copy(alpha = 0.48f)
         isFavor -> favorGold
-        isVisited -> accentColor.copy(alpha = 0.50f)
+        isVisited -> accentColor.copy(alpha = 0.52f)
         else -> accentColor
     }
     val containerColor = when {
-        choice.isExit -> Color.Transparent
-        isFavor -> favorGold.copy(alpha = 0.13f)
-        isVisited -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f)
-        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.52f)
+        choice.isExit -> Color.White.copy(alpha = 0.02f)
+        isFavor -> favorGold.copy(alpha = 0.14f)
+        isVisited -> Color.White.copy(alpha = 0.04f)
+        else -> Color.White.copy(alpha = 0.06f)
     }
     val borderColor = when {
-        choice.isExit -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f)
-        isFavor -> favorGold.copy(alpha = 0.58f)
+        choice.isExit -> Color.White.copy(alpha = 0.14f)
+        isFavor -> favorGold.copy(alpha = 0.62f)
         isVisited -> accentColor.copy(alpha = 0.16f)
-        else -> accentColor.copy(alpha = 0.34f)
+        else -> accentColor.copy(alpha = 0.38f)
     }
     val leadingGlyph = when {
         choice.isExit -> "←"
@@ -548,17 +732,19 @@ private fun DialogueChoiceButton(
         else -> "▸"
     }
     val textColor = when {
-        choice.isExit -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
-        isVisited -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f)
-        else -> MaterialTheme.colorScheme.onSurface
+        choice.isExit -> Color.White.copy(alpha = 0.64f)
+        isVisited -> Color.White.copy(alpha = 0.54f)
+        else -> Color(0xFFF5F8FC)
     }
+    val visibleTags = remember(parsed.tags) { parsed.tags.filter { it != ChoiceTag.ACTION } }
+
     Surface(
         onClick = { onChoice(choice.id) },
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
         color = containerColor,
         border = BorderStroke(if (isFavor) 1.2.dp else 1.dp, borderColor),
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(11.dp)
     ) {
         Row(
             modifier = Modifier
@@ -567,62 +753,41 @@ private fun DialogueChoiceButton(
                     if (!choice.isExit) {
                         Modifier.background(
                             Brush.horizontalGradient(
-                                listOf(tint.copy(alpha = if (isFavor) 0.14f else 0.08f), Color.Transparent)
+                                listOf(tint.copy(alpha = if (isFavor) 0.14f else 0.09f), Color.Transparent)
                             )
                         )
                     } else Modifier
                 )
-                .padding(horizontal = 13.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 9.5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Text(
                 text = leadingGlyph,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                 color = tint
             )
-            Column(
+            Text(
+                text = parsed.text,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                Text(
-                    text = parsed.text,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontWeight = if (isFavor) FontWeight.SemiBold else FontWeight.Normal,
-                        fontStyle = if (ChoiceTag.ACTION in parsed.tags) FontStyle.Italic else FontStyle.Normal
-                    ),
-                    color = textColor
-                )
-                if (parsed.tags.any { it != ChoiceTag.ACTION }) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        parsed.tags.filter { it != ChoiceTag.ACTION }.forEach { tag ->
-                            ChoiceTagChip(tag)
-                        }
-                    }
-                }
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 14.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = if (isFavor) FontWeight.SemiBold else FontWeight.Medium,
+                    fontStyle = if (ChoiceTag.ACTION in parsed.tags) FontStyle.Italic else FontStyle.Normal
+                ),
+                color = textColor
+            )
+            visibleTags.forEach { tag ->
+                ChoiceTagMicroBadge(tag)
             }
-            if (isFavor && parsed.tags.none { it == ChoiceTag.QUEST || it == ChoiceTag.SHOP }) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = favorGold.copy(alpha = 0.16f),
-                    border = BorderStroke(1.dp, favorGold.copy(alpha = 0.55f))
-                ) {
-                    Text(
-                        text = "FAVOR",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.6.sp
-                        ),
-                        color = favorGold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
+            if (isFavor && visibleTags.none { it == ChoiceTag.QUEST || it == ChoiceTag.SHOP }) {
+                ChoiceMicroPill(label = "FAVOR", color = favorGold)
             } else if (isVisited) {
                 Text(
                     text = "✓",
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = accentColor.copy(alpha = 0.60f)
+                    color = accentColor.copy(alpha = 0.58f)
                 )
             }
         }
@@ -630,23 +795,35 @@ private fun DialogueChoiceButton(
 }
 
 @Composable
-private fun ChoiceTagChip(tag: ChoiceTag) {
+private fun ChoiceTagMicroBadge(tag: ChoiceTag) {
     val (label, color) = when (tag) {
-        ChoiceTag.ACTION -> "Action" to Color(0xFFB9DCD5)
-        ChoiceTag.QUEST -> "Quest" to Color(0xFF43A047)
-        ChoiceTag.TUTORIAL -> "Tutorial" to Color(0xFF1E88E5)
-        ChoiceTag.MILESTONE -> "Milestone" to Color(0xFF7E57C2)
-        ChoiceTag.SHOP -> "🛒 Shop" to Color(0xFFFFB300)
+        ChoiceTag.ACTION -> "ACTION" to Color(0xFFB9DCD5)
+        ChoiceTag.QUEST -> "QUEST" to Color(0xFF4ADE80)
+        ChoiceTag.TUTORIAL -> "GUIDE" to Color(0xFF60A5FA)
+        ChoiceTag.MILESTONE -> "STORY" to Color(0xFFC084FC)
+        ChoiceTag.SHOP -> "SHOP" to Color(0xFFFBBF24)
     }
-    AssistChip(
-        onClick = {},
-        enabled = false,
-        label = { Text(label) },
-        colors = AssistChipDefaults.assistChipColors(
-            disabledContainerColor = color.copy(alpha = 0.18f),
-            disabledLabelColor = color
+    ChoiceMicroPill(label = label, color = color)
+}
+
+@Composable
+private fun ChoiceMicroPill(label: String, color: Color) {
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = color.copy(alpha = 0.18f),
+        border = BorderStroke(0.9.dp, color.copy(alpha = 0.62f))
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 9.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.6.sp
+            ),
+            color = color,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)
         )
-    )
+    }
 }
 
 private data class ParsedChoiceLabel(
@@ -791,5 +968,3 @@ private fun revealDelayMs(char: Char): Long = when (char) {
     ',', ';', ':' -> 55L
     else -> 26L
 }
-
-private val PortraitSize = 64.dp

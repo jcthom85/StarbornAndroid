@@ -870,7 +870,8 @@ private fun ShopDialogueBar(
         dialogue = com.example.starborn.feature.exploration.viewmodel.DialogueUi(
             com.example.starborn.domain.model.DialogueLine(id = line.id, speaker = speaker, text = line.text),
             portrait = portraitPath, voiceCue = null),
-        choices = emptyList(), onAdvance = {}, onChoice = {}, onPlayVoice = {}, modifier = modifier)
+        choices = emptyList(), onAdvance = {}, onChoice = {}, onPlayVoice = {},
+        canDismissByTap = false, compact = true, modifier = modifier)
 }
 
 @Composable

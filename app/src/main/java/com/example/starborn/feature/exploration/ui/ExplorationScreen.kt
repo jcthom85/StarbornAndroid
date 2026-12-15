@@ -1836,7 +1836,7 @@ fun ExplorationScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp)
+                    .padding(bottom = 18.dp)
                     .zIndex(50f)
             )
         }
@@ -9131,7 +9131,7 @@ fun CinematicOverlay(
                 },
                 modifier = Modifier
                     .navigationBarsPadding()
-                    .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp)
+                    .padding(bottom = 18.dp)
             )
         }
         return

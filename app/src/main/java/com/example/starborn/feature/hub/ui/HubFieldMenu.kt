@@ -121,7 +121,7 @@ internal fun HubFieldMenu(
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .72f)).clickable(
             interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}) {
             DialogueOverlay(dialogue, ui.dialogueChoices, viewModel::advanceDialogue, viewModel::onDialogueChoiceSelected,
-                viewModel::onDialogueVoiceRequested, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
+                viewModel::onDialogueVoiceRequested, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp))
         }
     }
     modMove?.let { request ->
