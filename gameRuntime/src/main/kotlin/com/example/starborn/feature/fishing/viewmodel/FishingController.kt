@@ -49,6 +49,10 @@ class FishingController(
     private var fight: FishingFight? = null
     private var paused = false
     private var lastWarningMs = -2_000L
+    private var waitingTargetMs = 0L
+    private var waitingElapsedMs = 0L
+    private var lastTwitchMs = -2_000L
+    private var pendingQuickStrike = false
 
     init {
         loadFishingData()
@@ -196,6 +200,26 @@ class FishingController(
         updateReelState()
     }
 
+    fun twitchLure(): Boolean {
+        if (paused || _uiState.value.fishingState != FishingState.WAITING) return false
+        if (waitingElapsedMs - lastTwitchMs < TWITCH_COOLDOWN_MS) return false
+        lastTwitchMs = waitingElapsedMs
+        val floorTarget = waitingElapsedMs + TWITCH_MIN_REMAINING_MS
+        if (waitingTargetMs > floorTarget) {
+            waitingTargetMs = (waitingTargetMs - TWITCH_SHAVE_MS).coerceAtLeast(floorTarget)
+        }
+        _uiState.update { state ->
+            state.copy(
+                waitingState = state.waitingState?.copy(
+                    targetMs = waitingTargetMs,
+                    twitchCount = (state.waitingState.twitchCount + 1)
+                )
+            )
+        }
+        viewModelScope.launch { _events.emit(FishingEvent.SurfaceSplash) }
+        return true
+    }
+
     fun cancelWaiting() {
         cancelFishing()
     }
@@ -205,7 +229,11 @@ class FishingController(
         hookJob?.cancel()
         reelJob?.cancel()
         val targetMs = random.nextLong(MIN_BITE_DELAY_MS, MAX_BITE_DELAY_MS)
-        val initial = FishingWaitingState(elapsedMs = 0, targetMs = targetMs)
+        waitingTargetMs = targetMs
+        waitingElapsedMs = 0L
+        lastTwitchMs = -TWITCH_COOLDOWN_MS
+        pendingQuickStrike = false
+        val initial = FishingWaitingState(elapsedMs = 0, targetMs = targetMs, twitchCount = 0)
         _uiState.update {
             it.copy(
                 fishingState = FishingState.WAITING,
@@ -218,16 +246,17 @@ class FishingController(
         }
         waitingJob = viewModelScope.launch {
             var elapsed = 0L
-            while (isActive && elapsed < targetMs) {
+            while (isActive && elapsed < waitingTargetMs) {
                 delay(WAIT_TICK_MS)
                 if (paused) continue
                 elapsed += WAIT_TICK_MS
-                val nibbleWindow = targetMs - elapsed <= NIBBLE_WINDOW_MS
+                waitingElapsedMs = elapsed
+                val nibbleWindow = waitingTargetMs - elapsed <= NIBBLE_WINDOW_MS
                 if (nibbleWindow && elapsed % (NIBBLE_INTERVAL_MS) == 0L) {
                     _events.emit(FishingEvent.Nibble)
                 }
                 _uiState.update { state ->
-                    state.copy(waitingState = state.waitingState?.copy(elapsedMs = elapsed))
+                    state.copy(waitingState = state.waitingState?.copy(elapsedMs = elapsed, targetMs = waitingTargetMs))
                 }
             }
             if (isActive) {
@@ -275,6 +304,9 @@ class FishingController(
 
     private fun attemptHook() {
         if (_uiState.value.fishingState != FishingState.HOOKSET) return
+        val hook = _uiState.value.hookState
+        pendingQuickStrike = hook != null && !hook.practiceHook &&
+            hook.timeRemainingMs >= (HOOK_WINDOW_MS * QUICK_STRIKE_REMAINING_FRAC).toLong()
         fishingService.markHookBriefing()
         _uiState.update { it.copy(needsHookBriefing = false) }
         if (_uiState.value.needsReelBriefing) {
@@ -297,7 +329,18 @@ class FishingController(
             failHook("You lowered your rod.")
             return
         }
-        fight = FishingFight(encounter.behavior, rod, salvage = !encounter.catch.isNativeFish(), random = random)
+        val isQuickStrike = pendingQuickStrike
+        pendingQuickStrike = false
+        fight = FishingFight(
+            encounter.behavior,
+            rod,
+            salvage = !encounter.catch.isNativeFish(),
+            random = random,
+            initialProgressBonus = if (isQuickStrike) QUICK_STRIKE_PROGRESS_BONUS else 0f
+        )
+        if (isQuickStrike) {
+            viewModelScope.launch { _events.emit(FishingEvent.SurfaceSplash) }
+        }
         isReeling = false
         lastWarningMs = -2_000L
         val fishName = fishingService.catchDisplayName(encounter.catch.itemId)
@@ -313,7 +356,9 @@ class FishingController(
                     fishName = fishName,
                     behavior = encounter.behavior,
                     salvage = !encounter.catch.isNativeFish(),
-                    fishItemId = encounter.catch.itemId.takeIf { encounter.catch.isNativeFish() }
+                    fishItemId = encounter.catch.itemId.takeIf { encounter.catch.isNativeFish() },
+                    perfectStrike = isQuickStrike,
+                    inSweetSpot = fight!!.inSweetSpot
                 )
             )
         }
@@ -374,7 +419,8 @@ class FishingController(
                     isReeling = isReeling,
                     phase = fight?.phase ?: FishingFightPhase.CALM,
                     staminaRemaining = fight?.staminaRemaining ?: 1f,
-                    elapsedMs = fight?.elapsedMs ?: 0L
+                    elapsedMs = fight?.elapsedMs ?: 0L,
+                    inSweetSpot = fight?.inSweetSpot == true
                 )
             )
         }
@@ -454,5 +500,10 @@ class FishingController(
         private const val HOOK_WINDOW_MS = 2_400L
         private const val HOOK_TICK_MS = 100L
         private const val REEL_TICK_MS = FishingFight.TICK_MS
+        private const val QUICK_STRIKE_REMAINING_FRAC = 0.55f
+        private const val QUICK_STRIKE_PROGRESS_BONUS = 0.14f
+        private const val TWITCH_COOLDOWN_MS = 1_000L
+        private const val TWITCH_SHAVE_MS = 450L
+        private const val TWITCH_MIN_REMAINING_MS = 650L
     }
 }

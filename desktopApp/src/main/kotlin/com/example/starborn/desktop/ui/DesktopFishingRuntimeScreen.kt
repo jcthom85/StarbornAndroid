@@ -64,6 +64,11 @@ private fun fishingBasinBackdrop(state: FishingUiState) = rememberDesktopAssetPa
 ).takeUnless { it is ColorPainter }
 
 @Composable
+private fun fishingLureSprite(state: FishingUiState) = rememberDesktopAssetPainter(
+    itemIconAssetPath(state.selectedLure?.id), fishingAssets, Color.Transparent
+).takeUnless { it is ColorPainter }
+
+@Composable
 private fun FishingCatchPortrait(itemId: String, modifier: Modifier) {
     Image(
         painter = rememberDesktopAssetPainter(itemIconAssetPath(itemId), fishingAssets, Color.Transparent),
@@ -825,7 +830,8 @@ private fun FishingWaitingView(
                     onHook = {},
                     showHeaderText = false,
                     showTelemetryFooter = false,
-                    waterBackdrop = fishingBasinBackdrop(state)
+                    waterBackdrop = fishingBasinBackdrop(state),
+                    lurePainter = fishingLureSprite(state)
                 )
             }
 
@@ -911,7 +917,8 @@ private fun FishingHooksetView(
                     onHook = onHook,
                     showHeaderText = false,
                     showTelemetryFooter = false,
-                    waterBackdrop = fishingBasinBackdrop(state)
+                    waterBackdrop = fishingBasinBackdrop(state),
+                    lurePainter = fishingLureSprite(state)
                 )
             }
 
@@ -1127,7 +1134,8 @@ private fun FishingReelingCockpit(
                     fishPainter = rememberDesktopAssetPainter(
                         fishingFishSpritePath(state.reelState?.fishItemId), fishingAssets, Color.Transparent
                     ).takeUnless { it is ColorPainter },
-                    waterBackdrop = fishingBasinBackdrop(state)
+                    waterBackdrop = fishingBasinBackdrop(state),
+                    lurePainter = fishingLureSprite(state)
                 )
             }
 
@@ -1246,7 +1254,7 @@ private fun FishingResultView(
                         fontWeight = FontWeight.Bold,
                         fontSize = 22.sp
                     )
-                    if (catch.cleanCatch) Text("Clean catch", color = gold, fontSize = 14.sp)
+                    if (catch.cleanCatch) Text("CLEAN CATCH!", color = gold, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
                     TextButton(onClick = { showDetails = true }) {
                         Text("Details", color = gold)
                     }

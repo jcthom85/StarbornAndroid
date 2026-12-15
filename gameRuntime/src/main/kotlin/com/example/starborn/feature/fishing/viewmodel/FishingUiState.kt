@@ -46,7 +46,8 @@ enum class FishingState {
 
 data class FishingWaitingState(
     val elapsedMs: Long,
-    val targetMs: Long
+    val targetMs: Long,
+    val twitchCount: Int = 0
 )
 
 data class FishingHookState(
@@ -66,5 +67,7 @@ data class FishingReelState(
     val staminaRemaining: Float = 1f,
     val salvage: Boolean = false,
     val elapsedMs: Long = 0L,
-    val fishItemId: String? = null
+    val fishItemId: String? = null,
+    val perfectStrike: Boolean = false,
+    val inSweetSpot: Boolean = false
 )

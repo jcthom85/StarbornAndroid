@@ -48,6 +48,7 @@ class FishingViewModel(
     fun onHookButtonPressed() = runtime.onHookButtonPressed()
     fun onReelPressed() = runtime.onReelPressed()
     fun onReelReleased() = runtime.onReelReleased()
+    fun twitchLure(): Boolean = runtime.twitchLure()
     fun cancelWaiting() = runtime.cancelWaiting()
     override fun onCleared() { runtime.close() }
 }

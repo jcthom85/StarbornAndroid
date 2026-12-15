@@ -13,8 +13,14 @@ enum class FishingFightPhase(val instruction: String) {
 }
 
 /** Fixed-step, deterministic fight. Equipment adds forgiveness without removing fish tells. */
-class FishingFight(private val behavior: FishBehaviorDefinition?, rod: FishingRod, val salvage: Boolean = false, private val random: Random = Random.Default) {
-    var progress = 0.2f
+class FishingFight(
+    private val behavior: FishBehaviorDefinition?,
+    rod: FishingRod,
+    val salvage: Boolean = false,
+    private val random: Random = Random.Default,
+    initialProgressBonus: Float = 0f
+) {
+    var progress = (0.2f + initialProgressBonus.coerceIn(0f, 0.25f)).coerceIn(0.2f, 0.45f)
         private set
     var tension = 0.15f
         private set
@@ -26,6 +32,9 @@ class FishingFight(private val behavior: FishBehaviorDefinition?, rod: FishingRo
         private set
     var staminaRemaining = 1f
         private set
+    val inSweetSpot: Boolean
+        get() = !salvage && phase in setOf(FishingFightPhase.CALM, FishingFightPhase.PULL, FishingFightPhase.RECOVERY) &&
+            tension in SWEET_SPOT_MIN..SWEET_SPOT_MAX
     private var surgeTicks = 0
     private var protectedSurgeTicks = 0
     private var effortMs = 0L
@@ -118,7 +127,8 @@ class FishingFight(private val behavior: FishBehaviorDefinition?, rod: FishingRo
                 FishingFightPhase.WARNING -> 0.006f
                 FishingFightPhase.SURGE -> -0.004f
             }
-            progress += gain * (1f + power * 0.18f + fatigue * 0.25f) / (1f + strength * 0.18f)
+            val sweetSpotBoost = if (inSweetSpot && gain > 0f) 1.22f else 1f
+            progress += gain * sweetSpotBoost * (1f + power * 0.18f + fatigue * 0.25f) / (1f + strength * 0.18f)
             val load = when (phase) {
                 FishingFightPhase.CALM, FishingFightPhase.RECOVERY -> 0.007f
                 FishingFightPhase.PULL -> 0.021f
@@ -136,5 +146,9 @@ class FishingFight(private val behavior: FishBehaviorDefinition?, rod: FishingRo
         peakTension = maxOf(peakTension, tension)
     }
 
-    companion object { const val TICK_MS = 120L }
+    companion object {
+        const val TICK_MS = 120L
+        const val SWEET_SPOT_MIN = 0.50f
+        const val SWEET_SPOT_MAX = 0.74f
+    }
 }
