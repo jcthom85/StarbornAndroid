@@ -86,8 +86,7 @@ fun IngredientRequirementRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     SourceIcon(sources.first(), accent)
-                    Text(sources.first().name, Modifier.weight(1f).padding(vertical = 6.dp),
-                        color = accent, style = MaterialTheme.typography.bodySmall)
+                    SourceName(sources.first(), accent, colors.muted, Modifier.weight(1f).padding(vertical = 6.dp))
                     if (sources.size > 1) {
                         TextButton(
                             onClick = { showAll = true },
@@ -128,11 +127,11 @@ fun TinkeringIngredientRows(requirements: List<TinkeringRequirementStatus>, acce
 }
 
 @Composable
-private fun IngredientSourcesDialog(
+internal fun IngredientSourcesDialog(
     ingredient: String,
     sources: List<IngredientSource>,
     accent: Color,
-    colors: IngredientRowColors,
+    colors: IngredientRowColors = IngredientRowColors.Field,
     onDismiss: () -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -148,16 +147,30 @@ private fun IngredientSourcesDialog(
                     IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "Close sources", tint = colors.muted) }
                 }
                 Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
+                    if (sources.isEmpty()) {
+                        Text("No known sources yet.", color = colors.text, style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(vertical = 6.dp))
+                    }
                     sources.forEach { source ->
                         Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             SourceIcon(source, accent)
-                            Text(source.name, color = colors.text, style = MaterialTheme.typography.bodyMedium)
+                            SourceName(source, colors.text, colors.muted)
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SourceName(source: IngredientSource, text: Color, muted: Color, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(source.name, color = text, style = MaterialTheme.typography.bodyMedium)
+        source.offWorldTitle?.let { title ->
+            Text(title, color = muted, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

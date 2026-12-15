@@ -125,7 +125,10 @@ class DesktopAppServices(
         craftingDataSource, inventoryService, sessionStore,
         characters = { characterDefinitions },
         skillNodes = worldDataSource::loadSkillNodes,
-        statuses = statusRegistry
+        statuses = statusRegistry,
+        ingredientSources = com.example.starborn.domain.crafting.IngredientSourceLookup(
+            worldDataSource, fishingDataSource, shopRepository, itemRepository
+        )
     )
     private val schematicNames by lazy { craftingDataSource.loadTinkeringRecipes().associate { it.id to it.name } }
     fun contentName(id: String): String = statusRegistry.definition(id)?.let { it.displayName ?: it.name }

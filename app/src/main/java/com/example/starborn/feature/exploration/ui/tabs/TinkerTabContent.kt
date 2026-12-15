@@ -15,6 +15,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -44,6 +48,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -53,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.example.starborn.feature.exploration.ui.menu.LocalModernFieldMenu
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import com.example.starborn.R
+import com.example.starborn.domain.crafting.CraftingOutcome
 import com.example.starborn.feature.crafting.CraftingViewModel
 import com.example.starborn.feature.crafting.TinkeringBenchState
 import com.example.starborn.feature.crafting.TinkeringFilter
@@ -60,6 +66,7 @@ import com.example.starborn.feature.crafting.TinkeringItemChoice
 import com.example.starborn.feature.crafting.TinkeringRecipeUi
 import com.example.starborn.feature.crafting.TinkeringRequirementStatus
 import com.example.starborn.feature.crafting.TinkeringTutorialStep
+import com.example.starborn.feature.crafting.matchesTinkeringFilter
 import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuLargeTargets
 import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuHighContrast
 import com.example.starborn.feature.exploration.ui.MenuSectionCard
@@ -71,6 +78,7 @@ enum class ActiveBenchSlot { BASE, COMPONENT_1, COMPONENT_2 }
 
 val LocalTinkeringMusicSession = staticCompositionLocalOf<(() -> (() -> Unit))?> { null }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TinkerTabContent(
     craftingViewModel: CraftingViewModel,
@@ -78,14 +86,22 @@ fun TinkerTabContent(
     borderColor: Color,
     onTutorialStepChanged: ((TinkeringTutorialStep) -> Unit)? = null,
     onPlayAudio: (String) -> Unit = {},
-    fishingJournal: List<com.example.starborn.domain.fishing.FishingJournalEntry> = emptyList()
+    fishingJournal: List<com.example.starborn.domain.fishing.FishingJournalEntry> = emptyList(),
+    onCrafted: (CraftingOutcome.Success) -> Unit = {}
 ) {
     val state by craftingViewModel.uiState.collectAsState()
     var mode by rememberSaveable { mutableStateOf(TinkerTabMode.WORKBENCH) }
     var manual by rememberSaveable { mutableStateOf(false) }
+    var focusedRecipeId by rememberSaveable { mutableStateOf<String?>(null) }
     var activeSlot by remember { mutableStateOf(ActiveBenchSlot.BASE) }
     val shownTutorialSteps = remember { mutableSetOf<TinkeringTutorialStep>() }
     val musicSession = LocalTinkeringMusicSession.current
+    val latestOnCrafted by rememberUpdatedState(onCrafted)
+    val controls = remember { BringIntoViewRequester() }
+    LaunchedEffect(mode, manual, focusedRecipeId) {
+        withFrameNanos { }
+        controls.bringIntoView()
+    }
 
     DisposableEffect(musicSession) {
         val restore = musicSession?.invoke()
@@ -109,7 +125,10 @@ fun TinkerTabContent(
     }
 
     LaunchedEffect(craftingViewModel) {
-        craftingViewModel.craftResults.collect { onPlayAudio("tinkering_ratchet") }
+        craftingViewModel.craftResults.collect {
+            onPlayAudio("tinkering_ratchet")
+            latestOnCrafted(it)
+        }
     }
     LaunchedEffect(craftingViewModel) {
         craftingViewModel.messages.collect { message ->
@@ -144,9 +163,10 @@ fun TinkerTabContent(
                 current = mode,
                 onSelect = { mode = it },
                 accentColor = accentColor,
-                borderColor = borderColor
+                borderColor = borderColor,
+                modifier = Modifier.bringIntoViewRequester(controls)
             )
-            if (state.totalSchematicCount > 0 && mode != TinkerTabMode.GUIDE) {
+            if (state.totalSchematicCount > 0 && mode == TinkerTabMode.SCHEMATICS) {
                 Text(
                     text = if (state.isMasterMachinistUnlocked) {
                         "Master Machinist (${state.learnedSchematicCount}/${state.totalSchematicCount} schematics) · +25% Gadget Masterwork · +1 Scrap"
@@ -174,7 +194,13 @@ fun TinkerTabContent(
                     }
                 }
             }
-            if (state.schematicChoices.isNotEmpty()) {
+            if (state.schematicChoices.isNotEmpty() && mode == TinkerTabMode.WORKBENCH && !state.isTutorialActive) {
+                TextButton(
+                    onClick = { mode = TinkerTabMode.SCHEMATICS },
+                    modifier = Modifier.heightIn(min = if (LocalFieldMenuLargeTargets.current) 56.dp else 48.dp)
+                ) { Text("Learn schematics · ${state.schematicChoices.size}", color = FieldMenuDesign.cyan) }
+            }
+            if (state.schematicChoices.isNotEmpty() && mode == TinkerTabMode.SCHEMATICS) {
                 Surface(color = FieldMenuDesign.elevatedPanel, shape = RoundedCornerShape(12.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Found schematics", color = FieldMenuDesign.text, style = MaterialTheme.typography.titleSmall)
@@ -190,9 +216,26 @@ fun TinkerTabContent(
                     }
                 }
             }
-            when (mode) {
+            if (state.isLoading) {
+                Text("Loading schematics…", color = FieldMenuDesign.textMuted)
+            } else when (mode) {
                 TinkerTabMode.WORKBENCH -> {
-                    TinkeringJobs(state, manual, { manual = !manual }, { mode = TinkerTabMode.SCHEMATICS }, { craftingViewModel.craft(it) }, compare = { ModComparisonPanel(it) }) { id, artModifier ->
+                    TinkeringJobs(
+                        state = state,
+                        manual = manual,
+                        onToggleManual = { manual = !manual },
+                        onCraft = craftingViewModel::craft,
+                        focusedRecipeId = focusedRecipeId,
+                        onClearFocus = { focusedRecipeId = null },
+                        onLoadAssembly = { recipeId ->
+                            craftingViewModel.autoFill(recipeId)
+                            activeSlot = ActiveBenchSlot.BASE
+                            manual = true
+                        },
+                        largeTouchTargets = LocalFieldMenuLargeTargets.current,
+                        highContrast = LocalFieldMenuHighContrast.current,
+                        compare = { ModComparisonPanel(it) }
+                    ) { id, artModifier ->
                         Image(rememberItemIconPainter(id, fallbackType = "component"), null, artModifier)
                     }
                     if (manual || state.isTutorialActive) WorkbenchTerminalView(
@@ -267,22 +310,35 @@ fun TinkerTabContent(
                     )
                 }
                 TinkerTabMode.SCHEMATICS -> {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TinkeringFilter.entries.forEach { filter ->
+                            FilterChip(
+                                selected = state.filter == filter,
+                                onClick = { craftingViewModel.setFilter(filter) },
+                                label = { Text(when (filter) {
+                                    TinkeringFilter.ALL -> "All"
+                                    TinkeringFilter.REPAIR -> "Repairs"
+                                    TinkeringFilter.GEAR -> "Gear & mods"
+                                }) },
+                                modifier = Modifier.heightIn(min = if (LocalFieldMenuLargeTargets.current) 56.dp else 48.dp),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    labelColor = FieldMenuDesign.text,
+                                    selectedLabelColor = FieldMenuDesign.cyan,
+                                    selectedContainerColor = FieldMenuDesign.cyan.copy(alpha = 0.14f)
+                                )
+                            )
+                        }
+                    }
                     SchematicsCatalogPanel(
-                        recipes = state.learnedRecipes,
-                        lockedRecipes = state.lockedRecipes,
+                        recipes = state.learnedRecipes.filter { it.matchesTinkeringFilter(state.filter) },
+                        lockedRecipes = state.lockedRecipes.filter { it.matchesTinkeringFilter(state.filter) },
                         accentColor = accentColor,
                         borderColor = borderColor,
-                        onLoadRecipe = { recipeId ->
-                            craftingViewModel.autoFill(recipeId)
-                            activeSlot = ActiveBenchSlot.BASE
-                            manual = true
+                        onOpenWorkbench = { recipeId ->
+                            craftingViewModel.markSchematicViewed(recipeId)
+                            focusedRecipeId = recipeId
+                            manual = false
                             mode = TinkerTabMode.WORKBENCH
-                        },
-                        onCraftDirect = { recipeId ->
-                            craftingViewModel.craft(recipeId)
-                        },
-                        onCraftBatch = { recipeId, batch ->
-                            craftingViewModel.craft(recipeId, batch)
                         },
                         onViewed = craftingViewModel::markSchematicViewed
                     )
@@ -374,45 +430,39 @@ private fun TinkerModeToggle(
     current: TinkerTabMode,
     onSelect: (TinkerTabMode) -> Unit,
     accentColor: Color,
-    borderColor: Color
+    borderColor: Color,
+    modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = Modifier
+    BoxWithConstraints(
+        modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFF081420).copy(alpha = 0.6f))
-            .border(1.dp, borderColor.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(FieldMenuDesign.deepCard)
+            .border(1.dp, borderColor.copy(alpha = 0.40f), RoundedCornerShape(10.dp))
+            .padding(4.dp)
     ) {
-        TinkerModeButton(
-            label = "Tinker",
-            selected = current == TinkerTabMode.WORKBENCH,
-            accentColor = accentColor,
-            onClick = { onSelect(TinkerTabMode.WORKBENCH) },
-            modifier = Modifier.weight(1f)
+        val scrollTabs = maxWidth < 312.dp || LocalDensity.current.fontScale >= 1.25f
+        val tabs = listOf(
+            TinkerTabMode.WORKBENCH to "Workbench",
+            TinkerTabMode.SCHEMATICS to "Schematics",
+            TinkerTabMode.SCRAP to "Scrap",
+            TinkerTabMode.GUIDE to "Guide"
         )
-        TinkerModeButton(
-            label = "Schematics",
-            selected = current == TinkerTabMode.SCHEMATICS,
-            accentColor = accentColor,
-            onClick = { onSelect(TinkerTabMode.SCHEMATICS) },
-            modifier = Modifier.weight(1.38f)
-        )
-        TinkerModeButton(
-            label = "Scrap",
-            selected = current == TinkerTabMode.SCRAP,
-            accentColor = accentColor,
-            onClick = { onSelect(TinkerTabMode.SCRAP) },
-            modifier = Modifier.weight(1f)
-        )
-        TinkerModeButton(
-            label = "Guide",
-            selected = current == TinkerTabMode.GUIDE,
-            accentColor = accentColor,
-            onClick = { onSelect(TinkerTabMode.GUIDE) },
-            modifier = Modifier.weight(1f)
-        )
+        Row(
+            modifier = if (scrollTabs) Modifier.horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            tabs.forEach { (mode, title) ->
+                val fills = if (mode == TinkerTabMode.WORKBENCH || mode == TinkerTabMode.SCHEMATICS) 1.32f else 1f
+                TinkerModeButton(
+                    label = title,
+                    selected = current == mode,
+                    accentColor = accentColor,
+                    onClick = { onSelect(mode) },
+                    modifier = if (scrollTabs) Modifier.widthIn(min = 62.dp) else Modifier.weight(fills)
+                )
+            }
+        }
     }
 }
 
@@ -1101,13 +1151,11 @@ private fun SchematicsCatalogPanel(
     lockedRecipes: List<TinkeringRecipeUi>,
     accentColor: Color,
     borderColor: Color,
-    onLoadRecipe: (String) -> Unit,
-    onCraftDirect: (String) -> Unit,
-    onViewed: (String) -> Unit,
-    onCraftBatch: ((String, Int) -> Unit)? = null
+    onOpenWorkbench: (String) -> Unit,
+    onViewed: (String) -> Unit
 ) {
     if (LocalModernFieldMenu.current) {
-        ModernTinkerSchematics(recipes, lockedRecipes, onLoadRecipe, onCraftDirect, onViewed, onCraftBatch)
+        ModernTinkerSchematics(recipes, lockedRecipes, onOpenWorkbench, onViewed)
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1142,8 +1190,7 @@ private fun SchematicsCatalogPanel(
                         recipe = recipe,
                         accentColor = accentColor,
                         borderColor = borderColor,
-                        onLoad = { onLoadRecipe(recipe.id) },
-                        onCraftDirect = { onCraftDirect(recipe.id) }
+                        onOpenWorkbench = { onOpenWorkbench(recipe.id) }
                     )
 
             }
@@ -1236,26 +1283,8 @@ private fun BlueprintRecipeCard(
     recipe: TinkeringRecipeUi,
     accentColor: Color,
     borderColor: Color,
-    onLoad: () -> Unit,
-    onCraftDirect: () -> Unit
+    onOpenWorkbench: () -> Unit
 ) {
-    if (LocalModernFieldMenu.current) {
-        Surface(Modifier.fillMaxWidth(), color = FieldMenuDesign.panel, shape = RoundedCornerShape(12.dp)) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(recipe.name, color = FieldMenuDesign.text, style = MaterialTheme.typography.titleMedium)
-                recipe.description?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, color = FieldMenuDesign.textMuted, style = MaterialTheme.typography.bodySmall)
-                }
-                TinkeringIngredientRows(recipe.ingredients)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onLoad, modifier = Modifier.weight(1f).heightIn(min = if (LocalFieldMenuLargeTargets.current) 56.dp else 48.dp)) { Text("Load recipe") }
-                    Button(onClick = onCraftDirect, enabled = recipe.canCraft,
-                        modifier = Modifier.weight(1f).heightIn(min = if (LocalFieldMenuLargeTargets.current) 56.dp else 48.dp)) { Text("Craft") }
-                }
-            }
-        }
-        return
-    }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(8.dp),
@@ -1294,31 +1323,8 @@ private fun BlueprintRecipeCard(
                     }
                 }
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedButton(
-                    onClick = onLoad,
-                    shape = RoundedCornerShape(6.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    modifier = Modifier.heightIn(min = if (LocalModernFieldMenu.current) { if (LocalFieldMenuLargeTargets.current) 56.dp else 48.dp } else 28.dp)
-                ) {
-                    Text(text = "Socket", style = MaterialTheme.typography.labelSmall.copy(fontSize = if (LocalModernFieldMenu.current) 12.sp else 10.sp))
-                }
-                Button(
-                    onClick = onCraftDirect,
-                    enabled = recipe.canCraft,
-                    shape = RoundedCornerShape(6.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = accentColor,
-                        contentColor = Color.Black,
-                        disabledContainerColor = Color.White.copy(alpha = 0.08f),
-                        disabledContentColor = Color.White.copy(alpha = 0.3f)
-                    ),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    modifier = Modifier.heightIn(min = if (LocalModernFieldMenu.current) { if (LocalFieldMenuLargeTargets.current) 56.dp else 48.dp } else 28.dp)
-                ) {
-                    Text(text = "Craft", style = MaterialTheme.typography.labelSmall.copy(fontSize = if (LocalModernFieldMenu.current) 12.sp else 10.sp, fontWeight = FontWeight.Bold))
-                }
+            TextButton(onClick = onOpenWorkbench, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("Open in Workbench", color = accentColor)
             }
         }
     }

@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -96,12 +97,16 @@ fun DesktopAuthoredDialogueOverlay(
     onRevealFinished: () -> Unit = {},
     revealAllRequest: Int = 0,
     canDismissByTap: Boolean = true,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     val line = dialogue.line
     val formatted = remember(line.text) { formatDialogueText(line.text) }
     val fullText = formatted.displayText
-    var revealedCount by remember(line.id, fullText) { mutableIntStateOf(0) }
+    val instantText = compact && dialogue.skipTypewriter
+    var revealedCount by remember(line.id, fullText, instantText) {
+        mutableIntStateOf(if (instantText) fullText.length else 0)
+    }
     val settings by services.userSettingsStore.settings.collectAsState(initial = com.example.starborn.data.local.UserSettings())
     val reduceMotion = settings.disableScreenshake || settings.disableFlashes
     val textSpeed = settings.textSpeed
@@ -118,12 +123,12 @@ fun DesktopAuthoredDialogueOverlay(
     val latestOnPlayMurmurWithPitch by rememberUpdatedState(onPlayMurmurWithPitch)
     val latestOnRevealFinished by rememberUpdatedState(onRevealFinished)
 
-    LaunchedEffect(line.id, fullText, voiceProfile, textSpeed) {
-        revealedCount = 0
-        if (fullText.isBlank() || textSpeed <= 0f) {
+    LaunchedEffect(line.id, fullText, voiceProfile, textSpeed, instantText) {
+        if (instantText || fullText.isBlank() || textSpeed <= 0f) {
             revealedCount = fullText.length
             return@LaunchedEffect
         }
+        revealedCount = 0
         val random = Random(line.id.hashCode())
         for (index in fullText.indices) {
             if (revealedCount >= fullText.length) return@LaunchedEffect
@@ -197,6 +202,7 @@ fun DesktopAuthoredDialogueOverlay(
 
     val bustSize: Dp = when {
         !hasPortrait -> 0.dp
+        compact -> 80.dp
         choices.isNotEmpty() -> 118.dp
         else -> 136.dp
     }
@@ -235,7 +241,7 @@ fun DesktopAuthoredDialogueOverlay(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .padding(horizontal = if (compact) 0.dp else 12.dp, vertical = 4.dp)
     ) {
         // Bare Rim Speaker Name perched above top rim of the card (no pill, no Replay button)
         if (!isNarration && speakerLabel.isNotBlank()) {
@@ -257,7 +263,7 @@ fun DesktopAuthoredDialogueOverlay(
                 .zIndex(1f),
             color = Color.Transparent,
             contentColor = Color(0xFFF5F8FC),
-            shadowElevation = 10.dp,
+            shadowElevation = if (compact) 4.dp else 10.dp,
             border = BorderStroke(1.2.dp, accentColor.copy(alpha = 0.50f)),
             shape = RoundedCornerShape(if (isTerminal) 16.dp else 18.dp)
         ) {
@@ -306,7 +312,7 @@ fun DesktopAuthoredDialogueOverlay(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 240.dp)
+                            .heightIn(max = if (compact) 100.dp else 240.dp)
                     ) {
                         val annotated = remember(formatted, accentColor) {
                             buildAnnotatedString {
@@ -470,6 +476,7 @@ fun DesktopAuthoredDialogueOverlay(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 8.dp)
+                    .offset(y = 11.dp)
                     .zIndex(2f)
             )
         }

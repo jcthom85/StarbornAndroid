@@ -1437,6 +1437,17 @@ fun EnemyStatusLabel(
         else -> baseAccent.copy(alpha = 0.4f)
     }
     val isBroken = breakTurns > 0
+    val visibleAffinities = remember(affinities, compact) {
+        affinities.sortedBy {
+            when (it.tier) {
+                AffinityTier.WEAKNESS -> 0
+                AffinityTier.VANTAGE -> 1
+                AffinityTier.IMMUNE -> 2
+                AffinityTier.RESIST -> 3
+                AffinityTier.NEUTRAL -> 4
+            }
+        }.take(if (compact) 2 else 3)
+    }
     val displayedStability = remember { Animatable(currentStability.toFloat()) }
     LaunchedEffect(currentStability, maxStability, breakTurns) {
         val target = if (isBroken) 0f else currentStability.toFloat()
@@ -1546,7 +1557,7 @@ fun EnemyStatusLabel(
                 }
             }
             if (isAlive) charges.forEach { EnemyChargeReadout(it, modifier = barModifier, compact = true) }
-            if (isAlive) affinities.take(if (compact) 2 else 3).forEach { affinity ->
+            if (isAlive) visibleAffinities.forEach { affinity ->
                 Row(
                     modifier = barModifier,
                     verticalAlignment = Alignment.CenterVertically,

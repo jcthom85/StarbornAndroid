@@ -26,18 +26,23 @@ fun tinkeringActionLabel(category: String?, method: String?, resultId: String?, 
     return if (batch > 1) "$action ×$batch" else action
 }
 
-fun TinkeringUiState.workbenchJobs(): List<TinkeringRecipeUi> =
-    (learnedRecipes + lockedRecipes.filter { it.category == "repair" && (it.isRelevantDiscovery || it.canCraft) })
-        .filter {
-            when (filter) {
-                TinkeringFilter.ALL -> true
-                TinkeringFilter.REPAIR -> it.category == "repair"
-                TinkeringFilter.GEAR -> it.category != "repair"
-            }
+fun TinkeringRecipeUi.matchesTinkeringFilter(filter: TinkeringFilter): Boolean = when (filter) {
+    TinkeringFilter.ALL -> true
+    TinkeringFilter.REPAIR -> category == "repair"
+    TinkeringFilter.GEAR -> category != "repair"
+}
+
+fun TinkeringUiState.workbenchJobs(): List<TinkeringRecipeUi> {
+    val owned = inventory.filter { it.quantity > 0 }.mapTo(mutableSetOf()) { it.id }
+    val repairs = lockedRecipes.filter { it.category == "repair" && (it.isRelevantDiscovery || it.canCraft) }
+    return (learnedRecipes + repairs)
+        .filter { recipe ->
+            recipe.matchesTinkeringFilter(filter) &&
+                (recipe.category != "repair" || recipe.canCraft || recipe.isRelevantDiscovery || recipe.base in owned)
         }
-        .filter { it.canCraft || it.category == "repair" && it.isRelevantDiscovery }
-        .sortedWith(compareByDescending<TinkeringRecipeUi> { it.category == "repair" }.thenByDescending { it.canCraft })
-        .take(3)
+        .sortedWith(compareByDescending<TinkeringRecipeUi> { it.canCraft }
+            .thenByDescending { it.category == "repair" })
+}
 
 fun TinkeringItemChoice.scrapSummary(): String =
     if (spareQuantity == 1) "Last spare" else "$spareQuantity spares"

@@ -31,6 +31,15 @@ class DesktopTinkerSnapshotTest {
             services.inventoryService.addItem("scrap_metal", 5)
             services.inventoryService.addItem("wiring_bundle", 2)
             services.sessionStore.setInventory(services.inventoryService.snapshot())
+            services.craftingService.learnSchematic("mod_cryo_bypass")
+            services.craftingService.learnSchematic("craft_nova_caliper_carbine")
+            val state = services.sessionStore.state.value
+            services.sessionStore.restore(state.copy(
+                worldId = "world_2",
+                completedQuests = state.completedQuests + "w4_mq20",
+                completedMilestones = state.completedMilestones + "ms_w2_mq05_complete",
+                roomStates = state.roomStates + ("orbital_customs_lounge" to mapOf("ingredient_shop:orbital_dispensary" to true))
+            ))
 
             val recipes = services.craftingService.tinkeringRecipes
             assertTrue("Tinkering recipes must be loaded from recipes_tinkering.json", recipes.isNotEmpty())
@@ -53,6 +62,19 @@ class DesktopTinkerSnapshotTest {
                 )
             }
             composeTestRule.waitForIdle()
+            composeTestRule.onNodeWithTag("tinker-job-craft-repair_deep_mine_cabinet").assertIsEnabled()
+            composeTestRule.onNodeWithTag("tinker-job-craft-mod_cryo_bypass").assertIsNotEnabled()
+            composeTestRule.onNodeWithTag("tinker-job-source-craft_nova_caliper_carbine-Composite Plate")
+                .performScrollTo().performClick()
+            composeTestRule.onNodeWithText("Zenith Automated Commissary").assertIsDisplayed()
+            composeTestRule.onNodeWithText("The Void").assertIsDisplayed()
+            composeTestRule.onNodeWithContentDescription("Close sources").performClick()
+            composeTestRule.onNodeWithTag("tinker-job-source-mod_cryo_bypass-Focusing Lens")
+                .performScrollTo().performClick()
+            composeTestRule.onNodeWithText("No known sources yet.").assertIsDisplayed()
+            composeTestRule.onNodeWithContentDescription("Close sources").performClick()
+            composeTestRule.onNodeWithText("Craftable now", substring = true).performScrollTo().performClick()
+            composeTestRule.onNodeWithTag("tinker-job-mod_cryo_bypass").assertDoesNotExist()
 
             val artifactsDir = File("build/reports/desktop/screenshots")
             artifactsDir.mkdirs()

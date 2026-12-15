@@ -163,9 +163,11 @@ class DesktopCraftingFishingFlowTest {
                 services.exploration.requestEquipInventoryMod("weapon_mod1", "power_lens_mk_i", "nova"))
             compose.onNodeWithText("Schematics").performClick()
             compose.onNodeWithText("Find a schematic").performTextInput(recipe.name)
-            compose.onNodeWithText("Compare equipment").performScrollTo().performClick()
-            compose.onNodeWithText("Focus -2", substring = true).assertExists()
             capture("tinkering-schematics-compact")
+            compose.onNodeWithTag("tinker-job-craft-${recipe.id}").assertDoesNotExist()
+            compose.onNodeWithText("Open in Workbench").performScrollTo().performClick()
+            compose.onNodeWithTag("tinker-job-compare-${recipe.id}").performScrollTo().performClick()
+            compose.onNodeWithText("Focus -2", substring = true).assertExists()
         } finally { services.close(); directory.deleteRecursively() }
     }
 

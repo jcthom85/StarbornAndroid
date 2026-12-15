@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,20 +30,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.starborn.desktop.DesktopAppServices
 import com.example.starborn.desktop.ui.arcade.DesktopArcadeKeys
-import com.example.starborn.domain.inventory.GearRules
+import com.example.starborn.domain.model.DialogueLine
 import com.example.starborn.domain.model.Item
+import com.example.starborn.feature.exploration.viewmodel.DialogueUi
 import com.example.starborn.feature.shop.*
 import kotlinx.coroutines.delay
 import java.awt.event.KeyEvent
-import java.util.Locale
-
-private enum class ShopCategoryFilter(val label: String) {
-    ALL("All"),
-    WEAPONS("Weapons"),
-    ARMOR("Armor & Mods"),
-    CONSUMABLES("Consumables"),
-    MATERIALS("Materials")
-}
 
 @Composable
 fun DesktopShopDialog(
@@ -70,8 +62,10 @@ fun DesktopShopDialog(
     val session by services.sessionStore.state.collectAsState()
     val fonts = LocalStarbornFonts.current
 
-    var selectedCategory by remember { mutableStateOf(ShopCategoryFilter.ALL) }
-    var searchQuery by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf(ShopItemCategory.ALL) }
+    var pendingEquip by remember { mutableStateOf<ShopItemUi?>(null) }
+    var bulkPurchaseId by remember { mutableStateOf<String?>(null) }
+    var bulkSaleId by remember { mutableStateOf<String?>(null) }
     var activeMessage by remember { mutableStateOf<String?>(null) }
     var showChatTab by remember { mutableStateOf(false) }
 
@@ -85,6 +79,7 @@ fun DesktopShopDialog(
             val cueName = when {
                 msg.startsWith("Redeemed ") -> "sfx_arcade_coin_insert"
                 msg.startsWith("Purchased ") || msg.startsWith("Sold ") -> "shop_transaction"
+                msg.startsWith("Equipped ") -> "equip_item"
                 else -> "error"
             }
             cue(cueName)
@@ -104,40 +99,37 @@ fun DesktopShopDialog(
 
     val activeCharacter = session.partyMembers.firstOrNull() ?: "nova"
 
-    fun matchesCategory(filter: ShopCategoryFilter, item: Item?): Boolean {
-        if (filter == ShopCategoryFilter.ALL || item == null) return true
-        val type = item.type.lowercase(Locale.ROOT)
-        val cat = item.categoryOverride?.lowercase(Locale.ROOT) ?: type
-        return when (filter) {
-            ShopCategoryFilter.WEAPONS -> type == "weapon" || cat == "weapon"
-            ShopCategoryFilter.ARMOR -> type in listOf("armor", "mod", "accessory") || cat in listOf("armor", "mod", "accessory")
-            ShopCategoryFilter.CONSUMABLES -> type in listOf("consumable", "ingredient", "food", "potion") || cat in listOf("consumable", "ingredient")
-            ShopCategoryFilter.MATERIALS -> type in listOf("component", "material", "scrap", "ore", "junk") || cat in listOf("component", "material")
-            else -> true
-        }
+    val filteredBuyItems = remember(ui.itemsForSale, selectedCategory) {
+        ui.itemsForSale.filter { selectedCategory == ShopItemCategory.ALL || it.category == selectedCategory }
     }
-
-    val filteredBuyItems = remember(ui.itemsForSale, selectedCategory, searchQuery, catalogMap) {
-        ui.itemsForSale.filter { itemUi ->
-            val realItem = catalogMap[itemUi.id]
-            matchesCategory(selectedCategory, realItem) &&
-                (searchQuery.isBlank() || itemUi.name.contains(searchQuery, ignoreCase = true))
-        }
+    val filteredSellItems = remember(ui.sellInventory, selectedCategory) {
+        ui.sellInventory.filter { selectedCategory == ShopItemCategory.ALL || it.category == selectedCategory }
     }
-    val filteredSellItems = remember(ui.sellInventory, selectedCategory, searchQuery, catalogMap) {
-        ui.sellInventory.filter { sellUi ->
-            val realItem = catalogMap[sellUi.id]
-            matchesCategory(selectedCategory, realItem) &&
-                (searchQuery.isBlank() || sellUi.name.contains(searchQuery, ignoreCase = true))
-        }
-    }
-    var selectedItemIndex by remember(ui.activeTab, selectedCategory, searchQuery, showChatTab) { mutableIntStateOf(0) }
+    var selectedItemIndex by remember(ui.activeTab, selectedCategory, showChatTab) { mutableIntStateOf(0) }
     val buyListState = rememberLazyListState()
     val sellListState = rememberLazyListState()
+    LaunchedEffect(selectedCategory) {
+        buyListState.scrollToItem(0)
+        sellListState.scrollToItem(0)
+    }
+
+    val bulkPurchase = ui.itemsForSale.firstOrNull { it.id == bulkPurchaseId && it.maxQuantity > 0 }
+    val bulkSale = ui.sellInventory.firstOrNull { it.id == bulkSaleId && it.canSell }
+    LaunchedEffect(bulkPurchaseId, bulkPurchase) {
+        if (bulkPurchase == null) bulkPurchaseId = null
+    }
+    LaunchedEffect(bulkSaleId, bulkSale) {
+        if (bulkSale == null) bulkSaleId = null
+    }
+    fun buy(item: ShopItemUi, quantity: Int) {
+        if (runtime.buyItem(item.id, quantity)) {
+            pendingEquip = item.takeIf { it.recommendedEquipCharacterId != null }
+        }
+    }
 
     // Keyboard navigation
     DesktopArcadeKeys { keyCode, pressed ->
-        if (pressed) {
+        if (pressed && bulkPurchaseId == null && bulkSaleId == null) {
             when (keyCode) {
                 KeyEvent.VK_1 -> {
                     val changed = showChatTab || ui.activeTab != ShopTab.BUY
@@ -145,7 +137,7 @@ fun DesktopShopDialog(
                     runtime.switchTab(ShopTab.BUY)
                     if (changed) cue("tab_switch")
                 }
-                KeyEvent.VK_2 -> {
+                KeyEvent.VK_2 -> if (ui.allowSell) {
                     val changed = showChatTab || ui.activeTab != ShopTab.SELL
                     showChatTab = false
                     runtime.switchTab(ShopTab.SELL)
@@ -159,12 +151,12 @@ fun DesktopShopDialog(
                     }
                 }
                 KeyEvent.VK_Q, KeyEvent.VK_OPEN_BRACKET -> if (!showChatTab) {
-                    val filters = ShopCategoryFilter.entries
+                    val filters = ShopItemCategory.entries
                     selectedCategory = filters[(selectedCategory.ordinal - 1 + filters.size) % filters.size]
                     cue("action_inspect")
                 }
                 KeyEvent.VK_E, KeyEvent.VK_CLOSE_BRACKET -> if (!showChatTab) {
-                    val filters = ShopCategoryFilter.entries
+                    val filters = ShopItemCategory.entries
                     selectedCategory = filters[(selectedCategory.ordinal + 1) % filters.size]
                     cue("action_inspect")
                 }
@@ -190,7 +182,7 @@ fun DesktopShopDialog(
                     if (ui.activeTab == ShopTab.BUY) {
                         val item = filteredBuyItems.getOrNull(selectedItemIndex.coerceIn(0, (filteredBuyItems.size - 1).coerceAtLeast(0)))
                         if (item != null && !item.locked && item.canAfford && item.maxQuantity > 0) {
-                            runtime.buyItem(item.id, 1)
+                            buy(item, 1)
                         }
                     } else {
                         val sell = filteredSellItems.getOrNull(selectedItemIndex.coerceIn(0, (filteredSellItems.size - 1).coerceAtLeast(0)))
@@ -204,6 +196,10 @@ fun DesktopShopDialog(
                 }
             }
         }
+    }
+
+    LaunchedEffect(ui.activeTab, showChatTab) {
+        if (ui.activeTab != ShopTab.BUY || showChatTab) pendingEquip = null
     }
 
     fun resolveEquippedItem(candidate: Item): Item? {
@@ -246,55 +242,13 @@ fun DesktopShopDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // Dealer Avatar & Shop Name
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        val portraitPainter = rememberDesktopAssetPainter(
-                            ui.portraitPath,
-                            services.assetProvider,
-                            fallbackColor = Color(0xFF10283B)
-                        )
-
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xFF10283B),
-                            border = BorderStroke(1.5.dp, Color(0xFF63E6FF)),
-                            modifier = Modifier.size(46.dp)
-                        ) {
-                            if (!ui.portraitPath.isNullOrBlank()) {
-                                Image(
-                                    painter = portraitPainter,
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                                )
-                            } else {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text("🏪", fontSize = 20.sp)
-                                }
-                            }
-                        }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = ui.shopName.ifBlank { "Vendor Terminal" },
-                                color = Color.White,
-                                fontFamily = fonts.orbitron,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp,
-                                letterSpacing = 0.5.sp
-                            )
-                            Text(
-                                text = ui.conversationLog.lastOrNull()?.text ?: "Sector Commerce & Logistics Terminal",
-                                color = Color(0xFF8FB0C4),
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
+                    Text(
+                        text = ui.shopName.ifBlank { "Shop" },
+                        color = Color.White,
+                        fontFamily = fonts.orbitron,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp
+                    )
 
                     // Credits Balance & Close Button
                     Row(
@@ -312,7 +266,7 @@ fun DesktopShopDialog(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = "🪙 %,d CREDITS".format(ui.credits),
+                                    text = "◈ %,d %s".format(ui.credits, ui.currencyLabel.uppercase()),
                                     color = Color(0xFFFFD54F),
                                     fontFamily = fonts.orbitron,
                                     fontWeight = FontWeight.Bold,
@@ -351,17 +305,19 @@ fun DesktopShopDialog(
                             }
                         )
 
-                        TabButton(
-                            label = "SELL [2]",
-                            count = ui.sellInventory.size,
-                            isSelected = !showChatTab && ui.activeTab == ShopTab.SELL,
-                            onClick = {
-                                val changed = showChatTab || ui.activeTab != ShopTab.SELL
-                                showChatTab = false
-                                runtime.switchTab(ShopTab.SELL)
-                                if (changed) cue("tab_switch")
-                            }
-                        )
+                        if (ui.allowSell) {
+                            TabButton(
+                                label = "SELL [2]",
+                                count = ui.sellInventory.size,
+                                isSelected = !showChatTab && ui.activeTab == ShopTab.SELL,
+                                onClick = {
+                                    val changed = showChatTab || ui.activeTab != ShopTab.SELL
+                                    showChatTab = false
+                                    runtime.switchTab(ShopTab.SELL)
+                                    if (changed) cue("tab_switch")
+                                }
+                            )
+                        }
 
                         if (ui.smalltalkTopics.isNotEmpty()) {
                             TabButton(
@@ -380,7 +336,7 @@ fun DesktopShopDialog(
                     // Category Filter Chips (when in Buy or Sell view)
                     if (!showChatTab) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ShopCategoryFilter.entries.forEach { filter ->
+                            ShopItemCategory.entries.forEach { filter ->
                                 val selected = selectedCategory == filter
                                 Surface(
                                     shape = RoundedCornerShape(4.dp),
@@ -448,7 +404,7 @@ fun DesktopShopDialog(
                                 Box(Modifier.fillMaxSize()) {
                                     LazyColumn(
                                         state = buyListState,
-                                        modifier = Modifier.fillMaxSize().padding(end = 10.dp),
+                                        modifier = Modifier.fillMaxSize().padding(end = 10.dp).testTag("shop-buy-list"),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         itemsIndexed(filteredBuyItems, key = { _, it -> it.id }) { index, itemUi ->
@@ -459,18 +415,18 @@ fun DesktopShopDialog(
                                                 itemUi = itemUi,
                                                 realItem = realItem,
                                                 equippedItem = equipped,
+                                                currencyShortLabel = ui.currencyShortLabel,
+                                                buyLabel = if (ui.isTokenCurrency) "Redeem" else "Buy",
                                                 services = services,
                                                 isSelected = index == selectedItemIndex.coerceIn(0, filteredBuyItems.lastIndex),
                                                 onSelect = { selectedItemIndex = index },
                                                 onBuyOne = {
                                                     selectedItemIndex = index
-                                                    runtime.buyItem(itemUi.id, 1)
+                                                    buy(itemUi, 1)
                                                 },
-                                                onBuyMax = {
+                                                onRequestBulk = {
                                                     selectedItemIndex = index
-                                                    if (itemUi.maxQuantity > 1) {
-                                                        runtime.buyItem(itemUi.id, itemUi.maxQuantity)
-                                                    }
+                                                    bulkPurchaseId = itemUi.id
                                                 }
                                             )
                                         }
@@ -492,7 +448,7 @@ fun DesktopShopDialog(
                                 Box(Modifier.fillMaxSize()) {
                                     LazyColumn(
                                         state = sellListState,
-                                        modifier = Modifier.fillMaxSize().padding(end = 10.dp),
+                                        modifier = Modifier.fillMaxSize().padding(end = 10.dp).testTag("shop-sell-list"),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         itemsIndexed(filteredSellItems, key = { _, it -> it.id }) { index, sellUi ->
@@ -508,11 +464,9 @@ fun DesktopShopDialog(
                                                     selectedItemIndex = index
                                                     runtime.sellItem(sellUi.id, 1)
                                                 },
-                                                onSellAll = {
+                                                onRequestBulk = {
                                                     selectedItemIndex = index
-                                                    if (sellUi.quantity > 1) {
-                                                        runtime.sellItem(sellUi.id, sellUi.quantity)
-                                                    }
+                                                    bulkSaleId = sellUi.id
                                                 }
                                             )
                                         }
@@ -530,51 +484,126 @@ fun DesktopShopDialog(
                     }
                 }
 
-                // Transaction Toast & Key Legend Strip
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    // Transaction feedback message
-                    AnimatedVisibility(
-                        visible = activeMessage != null,
-                        enter = fadeIn(),
-                        exit = fadeOut()
+                val offer = pendingEquip
+                if (offer != null && !showChatTab && ui.activeTab == ShopTab.BUY) {
+                    val character = requireNotNull(offer.recommendedEquipCharacterId)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = Color(0x3300FF9D),
-                            border = BorderStroke(1.dp, Color(0xFF00FF9D).copy(alpha = 0.7f))
+                        Text("Bought ${offer.name}", color = Color(0xFFBAF7DB), modifier = Modifier.weight(1f))
+                        Button(
+                            onClick = {
+                                runtime.equipPurchasedItem(offer.id, character)
+                                pendingEquip = null
+                            },
+                            modifier = Modifier.testTag("shop-equip")
                         ) {
-                            Text(
-                                text = "✓ ${activeMessage.orEmpty()}",
-                                color = Color(0xFF00FF9D),
-                                fontFamily = fonts.orbitron,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
+                            Text("Equip on ${offer.recommendedEquipCharacterName}")
                         }
+                        TextButton(onClick = { pendingEquip = null }) { Text("Dismiss") }
                     }
+                }
 
-                    if (activeMessage == null) {
-                        Spacer(Modifier.width(1.dp))
-                    }
+                AnimatedVisibility(visible = activeMessage != null, enter = fadeIn(), exit = fadeOut()) {
+                    val message = activeMessage.orEmpty()
+                    val success = message.startsWith("Purchased ") || message.startsWith("Redeemed ") ||
+                        message.startsWith("Sold ") || message.startsWith("Equipped ")
+                    Text(
+                        text = message,
+                        color = if (success) Color(0xFFBAF7DB) else Color(0xFFFFAE9E),
+                        fontSize = 12.sp
+                    )
+                }
 
-                    // Key Guide
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DesktopKeyBadge("1", "Buy")
-                        DesktopKeyBadge("2", "Sell")
-                        if (ui.smalltalkTopics.isNotEmpty()) {
-                            DesktopKeyBadge("3", "Chat")
-                        }
-                        DesktopKeyBadge("Esc", "Exit")
-                    }
+                val line = ui.conversationLog.lastOrNull()
+                if (line != null) {
+                    DesktopAuthoredDialogueOverlay(
+                        services = services,
+                        dialogue = DialogueUi(
+                            line = DialogueLine(id = line.id, speaker = line.speaker ?: ui.shopName, text = line.text),
+                            portrait = ui.portraitPath,
+                            voiceCue = null,
+                            skipTypewriter = true
+                        ),
+                        choices = emptyList(),
+                        onAdvance = {},
+                        onChoice = {},
+                        onPlayVoice = {},
+                        canDismissByTap = false,
+                        modifier = Modifier.testTag("shop-merchant-dialogue"),
+                        compact = true
+                    )
                 }
             }
         }
     }
+
+    bulkPurchase?.let { item ->
+        val verb = if (ui.isTokenCurrency) "Redeem" else "Buy"
+        ShopQuantityDialog(
+            title = "$verb ${item.name}",
+            verb = verb,
+            price = item.price,
+            currency = ui.currencyShortLabel,
+            maximum = item.maxQuantity,
+            onDismiss = { bulkPurchaseId = null },
+            onConfirm = { quantity ->
+                buy(item, quantity)
+                bulkPurchaseId = null
+            }
+        )
+    }
+    bulkSale?.let { item ->
+        ShopQuantityDialog(
+            title = "Sell ${item.name}",
+            verb = "Sell",
+            price = item.price,
+            currency = ui.currencyShortLabel,
+            maximum = item.quantity,
+            onDismiss = { bulkSaleId = null },
+            onConfirm = { quantity ->
+                runtime.sellItem(item.id, quantity)
+                bulkSaleId = null
+            }
+        )
+    }
+}
+
+@Composable
+private fun ShopQuantityDialog(
+    title: String,
+    verb: String,
+    price: Int,
+    currency: String,
+    maximum: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit
+) {
+    var quantity by remember(title, maximum) { mutableIntStateOf(minOf(2, maximum)) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("$price $currency each · Max $maximum")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { quantity-- }, enabled = quantity > 1) { Text("−") }
+                    Text(quantity.toString(), modifier = Modifier.padding(horizontal = 12.dp))
+                    OutlinedButton(onClick = { quantity++ }, enabled = quantity < maximum) { Text("+") }
+                    TextButton(onClick = { quantity = maximum }) { Text("Max") }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(quantity) },
+                modifier = Modifier.testTag("shop-confirm-quantity")
+            ) { Text("$verb ×$quantity · ${quantity.toLong() * price} $currency") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 @Composable
@@ -628,11 +657,13 @@ private fun ShopBuyItemCard(
     itemUi: ShopItemUi,
     realItem: Item?,
     equippedItem: Item?,
+    currencyShortLabel: String,
+    buyLabel: String,
     services: DesktopAppServices,
     isSelected: Boolean = false,
     onSelect: () -> Unit = {},
     onBuyOne: () -> Unit,
-    onBuyMax: () -> Unit
+    onRequestBulk: () -> Unit
 ) {
     val fonts = LocalStarbornFonts.current
     val isEquipment = realItem?.equipment != null || realItem?.type in listOf("weapon", "armor", "mod", "accessory")
@@ -658,70 +689,127 @@ private fun ShopBuyItemCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Item Identity & Description
-                Column(
+                // Item Icon + Identity & Description
+                Row(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = itemUi.name,
-                            color = if (itemUi.locked) Color(0xFF7897AC) else Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.5.sp
-                        )
-
-                        if (itemUi.rotating) {
-                            Surface(
-                                shape = RoundedCornerShape(3.dp),
-                                color = Color(0x33FFD54F),
-                                border = BorderStroke(1.dp, Color(0xFFFFD54F).copy(alpha = 0.5f))
-                            ) {
-                                Text(
-                                    text = "★ ROTATING",
-                                    color = Color(0xFFFFD54F),
-                                    fontFamily = fonts.orbitron,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                                )
-                            }
-                        }
-
-                        realItem?.categoryOverride?.let { cat ->
-                            Surface(
-                                shape = RoundedCornerShape(3.dp),
-                                color = Color(0x2263E6FF)
-                            ) {
-                                Text(
-                                    text = cat.uppercase(),
-                                    color = Color(0xFF63E6FF),
-                                    fontFamily = fonts.orbitron,
-                                    fontSize = 9.sp,
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                                )
-                            }
+                    val iconPath = itemUi.iconPath
+                    if (!iconPath.isNullOrBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color(0xFF07111A),
+                            border = BorderStroke(1.dp, Color(0xFF284D6B)),
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Image(
+                                painter = rememberDesktopAssetPainter(iconPath, services.assetProvider),
+                                contentDescription = itemUi.name,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.padding(4.dp)
+                            )
                         }
                     }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = itemUi.name,
+                                color = if (itemUi.locked) Color(0xFF7897AC) else Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.5.sp
+                            )
 
-                    if (itemUi.locked) {
-                        Text(
-                            text = itemUi.lockedMessage ?: "Milestone Locked",
-                            color = Color(0xFFFF9800),
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    } else {
-                        Text(
-                            text = itemUi.description ?: "Standard issue equipment.",
-                            color = Color(0xFF90B1C4),
-                            fontSize = 11.5.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                            if (itemUi.ownedCount > 0) {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = Color(0xFF16324A)
+                                ) {
+                                    Text(
+                                        text = "×${itemUi.ownedCount}",
+                                        color = Color(0xFFB7E4FF),
+                                        fontSize = 9.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                    )
+                                }
+                            }
+
+                            if (itemUi.rotating) {
+                                Surface(
+                                    shape = RoundedCornerShape(3.dp),
+                                    color = Color(0x33FFD54F),
+                                    border = BorderStroke(1.dp, Color(0xFFFFD54F).copy(alpha = 0.5f))
+                                ) {
+                                    Text(
+                                        text = "★ ROTATING",
+                                        color = Color(0xFFFFD54F),
+                                        fontFamily = fonts.orbitron,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                    )
+                                }
+                            }
+
+                            realItem?.categoryOverride?.let { cat ->
+                                Surface(
+                                    shape = RoundedCornerShape(3.dp),
+                                    color = Color(0x2263E6FF)
+                                ) {
+                                    Text(
+                                        text = cat.uppercase(),
+                                        color = Color(0xFF63E6FF),
+                                        fontFamily = fonts.orbitron,
+                                        fontSize = 9.sp,
+                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (itemUi.locked) {
+                            Text(
+                                text = itemUi.lockedMessage ?: "Milestone Locked",
+                                color = Color(0xFFFF9800),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        } else {
+                            Text(
+                                text = itemUi.description ?: "Standard issue equipment.",
+                                color = Color(0xFF90B1C4),
+                                fontSize = 11.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (itemUi.upgradeChips.isNotEmpty()) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    itemUi.upgradeChips.forEach { chip ->
+                                        val chipColor = if (chip.isUpgrade) Color(0xFF34D399) else Color(0xFF94A3B8)
+                                        Surface(
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = chipColor.copy(alpha = if (chip.isUpgrade) 0.16f else 0.08f),
+                                            border = BorderStroke(1.dp, chipColor.copy(alpha = if (chip.isUpgrade) 0.48f else 0.24f))
+                                        ) {
+                                            Text(
+                                                text = if (chip.isUpgrade) "${chip.label} ▲" else chip.label,
+                                                color = if (chip.isUpgrade) Color(0xFF6EE7B7) else Color(0xFF9CB0C4),
+                                                fontSize = 9.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -737,7 +825,7 @@ private fun ShopBuyItemCard(
                         border = BorderStroke(1.dp, if (itemUi.canAfford) Color(0xFF63E6FF).copy(alpha = 0.5f) else Color(0xFFFF5252).copy(alpha = 0.5f))
                     ) {
                         Text(
-                            text = "%,d CR".format(itemUi.price),
+                            text = "%,d %s".format(itemUi.price, currencyShortLabel),
                             color = if (itemUi.canAfford) Color(0xFF63E6FF) else Color(0xFFFF5252),
                             fontFamily = fonts.orbitron,
                             fontWeight = FontWeight.Bold,
@@ -761,7 +849,7 @@ private fun ShopBuyItemCard(
                         modifier = Modifier.height(34.dp).testTag("buy-button-${itemUi.id}")
                     ) {
                         Text(
-                            text = "Buy 1",
+                            text = "$buyLabel 1",
                             fontFamily = fonts.orbitron,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
@@ -769,16 +857,16 @@ private fun ShopBuyItemCard(
                     }
 
                     // Buy Max (if player can afford multiple)
-                    if (itemUi.maxQuantity > 1) {
+                    if (itemUi.stackable && itemUi.maxQuantity > 1) {
                         OutlinedButton(
-                            onClick = onBuyMax,
+                            onClick = onRequestBulk,
                             shape = RoundedCornerShape(6.dp),
                             border = BorderStroke(1.dp, Color(0xFF63E6FF).copy(alpha = 0.5f)),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            modifier = Modifier.height(34.dp).testTag("buy-max-button-${itemUi.id}")
+                            modifier = Modifier.height(34.dp).testTag("buy-bulk-button-${itemUi.id}")
                         ) {
                             Text(
-                                text = "Max (${itemUi.maxQuantity})",
+                                text = "×N",
                                 color = Color(0xFF63E6FF),
                                 fontFamily = fonts.orbitron,
                                 fontSize = 10.sp,
@@ -830,7 +918,7 @@ private fun ShopSellItemCard(
     isSelected: Boolean = false,
     onSelect: () -> Unit = {},
     onSellOne: () -> Unit,
-    onSellAll: () -> Unit
+    onRequestBulk: () -> Unit
 ) {
     val fonts = LocalStarbornFonts.current
 
@@ -865,51 +953,89 @@ private fun ShopSellItemCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Item Identity & Cargo Count
-                Column(
+                // Item Icon + Identity & Cargo Count
+                Row(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = sellUi.name,
-                            color = if (sellUi.canSell) Color.White else Color(0xFF7897AC),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.5.sp
-                        )
-
+                    val sellIconPath = sellUi.iconPath
+                    if (!sellIconPath.isNullOrBlank()) {
                         Surface(
-                            shape = RoundedCornerShape(3.dp),
-                            color = Color(0xFF16324A)
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color(0xFF07111A),
+                            border = BorderStroke(1.dp, Color(0xFF284D6B)),
+                            modifier = Modifier.size(38.dp)
                         ) {
-                            Text(
-                                text = "×${sellUi.quantity} IN CARGO",
-                                color = Color(0xFF63E6FF),
-                                fontFamily = fonts.orbitron,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            Image(
+                                painter = rememberDesktopAssetPainter(sellIconPath, services.assetProvider),
+                                contentDescription = sellUi.name,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.padding(4.dp)
                             )
                         }
                     }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = sellUi.name,
+                                color = if (sellUi.canSell) Color.White else Color(0xFF7897AC),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.5.sp
+                            )
 
-                    if (!sellUi.canSell) {
-                        Text(
-                            text = sellUi.reason ?: "Unsellable",
-                            color = Color(0xFFFF9800),
-                            fontSize = 11.5.sp
-                        )
-                    } else {
-                        Text(
-                            text = sellUi.description ?: "Inventory cargo.",
-                            color = Color(0xFF90B1C4),
-                            fontSize = 11.5.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                            Surface(
+                                shape = RoundedCornerShape(3.dp),
+                                color = Color(0xFF16324A)
+                            ) {
+                                Text(
+                                    text = "×${sellUi.ownedCount} IN CARGO",
+                                    color = Color(0xFF63E6FF),
+                                    fontFamily = fonts.orbitron,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                )
+                            }
+
+                            sellUi.equippedBy?.let { owner ->
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = Color(0x24FBBF24),
+                                    border = BorderStroke(1.dp, Color(0x66FBBF24))
+                                ) {
+                                    Text(
+                                        text = "EQUIPPED · ${owner.uppercase()}",
+                                        color = Color(0xFFFCD34D),
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (!sellUi.canSell) {
+                            Text(
+                                text = sellUi.reason ?: "Unsellable",
+                                color = Color(0xFFFF9800),
+                                fontSize = 11.5.sp
+                            )
+                        } else {
+                            Text(
+                                text = sellUi.description ?: "Inventory cargo.",
+                                color = Color(0xFF90B1C4),
+                                fontSize = 11.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
 
@@ -956,19 +1082,16 @@ private fun ShopSellItemCard(
                         )
                     }
 
-                    // Sell All
-                    if (sellUi.quantity > 1) {
-                        val totalEarnings = sellUi.price * sellUi.quantity
+                    if (sellUi.canSell && sellUi.quantity > 1) {
                         OutlinedButton(
-                            onClick = onSellAll,
-                            enabled = sellUi.canSell,
+                            onClick = onRequestBulk,
                             shape = RoundedCornerShape(6.dp),
                             border = BorderStroke(1.dp, Color(0xFF00FF9D).copy(alpha = 0.5f)),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            modifier = Modifier.height(34.dp).testTag("sell-all-button-${sellUi.id}")
+                            modifier = Modifier.height(34.dp).testTag("sell-bulk-button-${sellUi.id}")
                         ) {
                             Text(
-                                text = "All (+%,d CR)".format(totalEarnings),
+                                text = "×N",
                                 color = Color(0xFF00FF9D),
                                 fontFamily = fonts.orbitron,
                                 fontSize = 10.sp,

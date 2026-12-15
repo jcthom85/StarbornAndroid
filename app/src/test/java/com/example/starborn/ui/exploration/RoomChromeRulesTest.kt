@@ -5,8 +5,6 @@ import com.example.starborn.feature.exploration.presentation.InlineActionPlan
 import com.example.starborn.feature.exploration.presentation.InlineActionSegment
 import com.example.starborn.feature.exploration.presentation.InlineActionTarget
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RoomChromeRulesTest {
@@ -17,15 +15,6 @@ class RoomChromeRulesTest {
         assertEquals("Disembark", roomExitPillLabel(isDisembarking = true))
         assertEquals("Exit to Homestead Quarter", roomExitAccessibilityLabel("Homestead Quarter", isDisembarking = false))
         assertEquals("Disembark from the Astra", roomExitAccessibilityLabel("Cargo ramp", isDisembarking = true))
-    }
-
-    @Test
-    fun `prose auto-collapses only on unchanged revisited lit rooms`() {
-        val prose = "Ore belts clatter overhead."
-        assertFalse(shouldAutoCollapseRoomProse("mine_conveyor", prose, isDark = false, previousSeenDescriptionForRoom = null))
-        assertTrue(shouldAutoCollapseRoomProse("mine_conveyor", prose, isDark = false, previousSeenDescriptionForRoom = prose))
-        assertFalse(shouldAutoCollapseRoomProse("mine_conveyor", "The ore belt is now silent.", isDark = false, previousSeenDescriptionForRoom = prose))
-        assertFalse(shouldAutoCollapseRoomProse("mine_conveyor", prose, isDark = true, previousSeenDescriptionForRoom = prose))
     }
 
     @Test

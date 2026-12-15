@@ -10,7 +10,7 @@ import com.example.starborn.domain.session.GameSessionState
 import com.example.starborn.domain.shop.ShopCatalog
 import com.example.starborn.domain.shop.shopStockGate
 
-data class IngredientSource(val name: String, val worldId: String, val kind: Kind) {
+data class IngredientSource(val name: String, val worldId: String, val kind: Kind, val offWorldTitle: String? = null) {
     enum class Kind { FISHING, SHOP }
 }
 
@@ -44,9 +44,12 @@ class IngredientSourceLookup(
     private val waters by lazy { locations.filter { it.first == "fishing" }.map { it.second }.distinctBy { it.id } }
     private val stores by lazy { locations.filter { it.first == "shop" }.map { it.second } }
     private val catches by lazy { fishing.loadFishingData().zones }
+    private val worldTitles by lazy { worlds.loadWorlds().associate { it.id to it.title } }
 
     fun knownSources(itemId: String, state: GameSessionState): List<IngredientSource> {
         val item = items.findItem(itemId) ?: return emptyList()
+        fun source(name: String, worldId: String, kind: IngredientSource.Kind): IngredientSource =
+            IngredientSource(name, worldId, kind, worldTitles[worldId].takeIf { worldId != state.worldId })
         val reachable = buildSet {
             state.worldId?.let(::add)
             if (state.worldId == AstraTravel.WORLD_ID || AstraTravel.BOARDING_MILESTONE in state.completedMilestones) {
@@ -59,7 +62,7 @@ class IngredientSourceLookup(
                 if (water.worldId !in reachable ||
                     state.roomStates[fishingJournalKey(water.id)]?.get("caught:${item.id}") != true ||
                     catches[water.id].orEmpty().none { it.itemId == item.id && it.weight > 0 }) continue
-                add(IngredientSource(fishingZoneName(water.id), water.worldId, IngredientSource.Kind.FISHING))
+                add(source(fishingZoneName(water.id), water.worldId, IngredientSource.Kind.FISHING))
             }
             for (store in stores) {
                 if (store.worldId !in reachable ||
@@ -67,10 +70,11 @@ class IngredientSourceLookup(
                 val shop = shops.shopById(store.id) ?: continue
                 if (shop.sells.items.none { items.findItem(it)?.id == item.id } ||
                     shopStockGate(shop, item, items)?.milestones.orEmpty().any { it !in state.completedMilestones }) continue
-                add(IngredientSource(shop.name, store.worldId, IngredientSource.Kind.SHOP))
+                add(source(shop.name, store.worldId, IngredientSource.Kind.SHOP))
             }
         }
-        return sources.sortedWith(compareBy({ it.worldId != state.worldId }, { it.name })).distinctBy { it.name }
+        return sources.sortedWith(compareBy({ it.worldId != state.worldId }, { it.name }))
+            .distinctBy { it.worldId to it.name }
     }
 }
 

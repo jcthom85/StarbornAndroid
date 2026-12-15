@@ -560,6 +560,7 @@ fun DialogueOverlay(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 6.dp)
+                    .offset(y = 11.dp)
                     .zIndex(2f)
             )
         }

@@ -41,6 +41,7 @@ class DesktopShopFlowTest {
             // Assert Shop Title and credits balance
             composeTestRule.onNodeWithText("Mechanic's Wares").assertExists()
             composeTestRule.onNodeWithText("CREDITS", substring = true).assertExists()
+            composeTestRule.onNodeWithTag("shop-merchant-dialogue").assertIsDisplayed()
 
             // Verify wares in Buy tab
             composeTestRule.onNodeWithTag("shop-item-medkit").assertExists()
@@ -55,12 +56,19 @@ class DesktopShopFlowTest {
             val afterBuyCredits = services.sessionStore.state.value.playerCredits
             assertTrue("Credits should decrease after purchase", afterBuyCredits < initialCredits)
             assertTrue("Medkit should be in inventory", services.inventoryService.hasItem("medkit", 1))
+            val boughtCount = services.inventoryService.snapshot().getValue("medkit")
+            composeTestRule.onNodeWithTag("buy-bulk-button-medkit").performClick()
+            composeTestRule.onNodeWithTag("shop-confirm-quantity").performClick()
+            val afterBulkBuyCredits = services.sessionStore.state.value.playerCredits
+            assertEquals(boughtCount + 2, services.inventoryService.snapshot()["medkit"])
+            assertEquals(afterBuyCredits - 2 * (initialCredits - afterBuyCredits), afterBulkBuyCredits)
 
             // Switch to SELL tab
             composeTestRule.onNodeWithText("SELL", substring = true).performClick()
 
             // Verify Scrap Metal is listed in Sell tab
-            composeTestRule.onNodeWithTag("sell-item-scrap_metal").assertExists()
+            composeTestRule.onNodeWithTag("shop-sell-list").performScrollToKey("scrap_metal")
+            composeTestRule.onNodeWithTag("sell-item-scrap_metal").assertIsDisplayed()
 
             // Sell 1 Scrap Metal
             composeTestRule.onNodeWithTag("sell-button-scrap_metal").performClick()
@@ -68,8 +76,12 @@ class DesktopShopFlowTest {
             // Confirm credits increased and scrap metal quantity decreased
             composeTestRule.waitForIdle()
             val afterSellCredits = services.sessionStore.state.value.playerCredits
-            assertTrue("Credits should increase after sale", afterSellCredits > afterBuyCredits)
+            assertTrue("Credits should increase after sale", afterSellCredits > afterBulkBuyCredits)
             assertEquals(4, services.inventoryService.snapshot()["scrap_metal"] ?: 0)
+
+            composeTestRule.onNodeWithTag("sell-bulk-button-scrap_metal").performClick()
+            composeTestRule.onNodeWithTag("shop-confirm-quantity").performClick()
+            assertEquals(2, services.inventoryService.snapshot()["scrap_metal"])
 
             // Switch to CHAT tab
             composeTestRule.onNodeWithText("CHAT", substring = true).performClick()
@@ -80,6 +92,35 @@ class DesktopShopFlowTest {
             assertTrue("Shop dialog should call onDismiss", dismissed)
         } finally {
             tempSaveDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun weaponPurchaseOffersEquipAndReservesTheEquippedCopy() {
+        val directory = kotlin.io.path.createTempDirectory("starborn_shop_gear").toFile()
+        try {
+            val services = DesktopAppServices(saveDirectory = directory)
+            assertTrue(services.startNewGame())
+            services.sessionStore.addCredits(2_000)
+
+            composeTestRule.setContent {
+                DesktopStarbornTheme(services) {
+                    DesktopShopDialog(services, "weapon_shop", onDismiss = {})
+                }
+            }
+
+            val weapon = "nova_laser_blaster"
+            composeTestRule.onNodeWithTag("shop-equip").assertDoesNotExist()
+            composeTestRule.onNodeWithTag("buy-bulk-button-$weapon").assertDoesNotExist()
+            composeTestRule.onNodeWithTag("buy-button-$weapon").performClick()
+            composeTestRule.onNodeWithTag("shop-equip").assertIsDisplayed().performClick()
+            assertEquals(weapon, services.sessionStore.state.value.equippedWeapons["nova"])
+
+            composeTestRule.onNodeWithText("SELL [2]").performClick()
+            composeTestRule.onNodeWithTag("shop-sell-list").performScrollToKey(weapon)
+            composeTestRule.onNodeWithTag("sell-button-$weapon").assertIsNotEnabled()
+        } finally {
+            directory.deleteRecursively()
         }
     }
 }

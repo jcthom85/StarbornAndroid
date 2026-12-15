@@ -2,6 +2,7 @@ package com.example.starborn.desktop.ui
 
 import com.example.starborn.ui.tinkering.TinkeringBuildReveal
 import com.example.starborn.ui.tinkering.TinkeringJobs
+import com.example.starborn.ui.crafting.TinkeringIngredientRows
 import androidx.compose.foundation.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -19,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.starborn.data.local.UserSettings
 import com.example.starborn.desktop.DesktopAppServices
 import com.example.starborn.desktop.hasCue
 import com.example.starborn.feature.crafting.*
@@ -30,6 +32,7 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
     val catalog = remember(services) { services.itemRepository.allItems().associateBy { it.id } }
     val runtime = remember(services) { CraftingController(services.craftingService, services.inventoryService, services.sessionStore, scope) }
     val state by runtime.uiState.collectAsState()
+    val settings by services.userSettingsStore.settings.collectAsState(initial = UserSettings())
     val resultFocus = remember { BringIntoViewRequester() }
     var detailSize by remember { mutableStateOf(IntSize.Zero) }
     var page by rememberSaveable { mutableStateOf("Workbench") }
@@ -39,6 +42,8 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
     var scrapId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingScrap by remember { mutableStateOf<TinkeringItemChoice?>(null) }
     var recipeId by rememberSaveable { mutableStateOf<String?>(null) }
+    var focusedRecipeId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showAllClues by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(runtime) { runtime.craftResults.collect {
         services.exploration.onTinkeringCrafted(it.itemId)
         services.audioDriver.executeAll(services.audioRouter.commandsForUi("tinkering_ratchet"))
@@ -121,6 +126,20 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
     var highlightedBenchPartId by rememberSaveable(socket, query) { mutableStateOf<String?>(null) }
     val activeBenchOptions = if (socket == -1) state.baseItemIds else state.componentOptions[state.bench.mainItemId].orEmpty()
     val activeBenchMaterials = state.inventory.filter { it.quantity > 0 && it.id in activeBenchOptions && it.name.contains(query, true) }
+    val matchingLocked = state.lockedRecipes.filter { it.name.contains(query, true) }
+    val relevantLocked = matchingLocked.filter { it.isRelevantDiscovery }
+    val visibleLocked = if (query.isNotBlank() || showAllClues || relevantLocked.isEmpty()) matchingLocked else relevantLocked
+    val visibleSchematics = state.learnedRecipes.filter { it.name.contains(query, true) }.sortedBy { it.name } + visibleLocked
+    val selectedSchematic = visibleSchematics.firstOrNull { it.id == recipeId } ?: visibleSchematics.firstOrNull()
+
+    fun openWorkbench(recipe: TinkeringRecipeUi) {
+        runtime.markSchematicViewed(recipe.id)
+        focusedRecipeId = recipe.id
+        manual = false
+        query = ""
+        page = "Workbench"
+    }
+
     Column(
         Modifier.fillMaxSize().onKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown || event.isAltPressed || event.isCtrlPressed || event.isMetaPressed) {
@@ -141,12 +160,12 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                 Key.DirectionLeft, Key.DirectionRight -> {
                     val step = if (event.key == Key.DirectionLeft) -1 else 1
                     when (page) {
-                        "Workbench" -> {
+                        "Workbench" -> if (manual || state.isTutorialActive) {
                             val sockets = if (state.tutorialStep != null) listOf(-1, 0) else listOf(-1, 0, 1)
                             val cur = sockets.indexOf(socket).coerceAtLeast(0)
                             socket = sockets[(cur + step + sockets.size) % sockets.size]
                             true
-                        }
+                        } else false
                         "Guide" -> {
                             guideSection = if (guideSection == "provisions") "catches" else "provisions"
                             true
@@ -157,7 +176,7 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                 Key.DirectionUp, Key.DirectionDown -> {
                     val step = if (event.key == Key.DirectionUp) -1 else 1
                     when (page) {
-                        "Workbench" -> if (activeBenchMaterials.isNotEmpty()) {
+                        "Workbench" -> if ((manual || state.isTutorialActive) && activeBenchMaterials.isNotEmpty()) {
                             val cur = activeBenchMaterials.indexOfFirst { it.id == highlightedBenchPartId }.coerceAtLeast(0)
                             highlightedBenchPartId = activeBenchMaterials[(cur + step + activeBenchMaterials.size) % activeBenchMaterials.size].id
                             true
@@ -168,11 +187,9 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                             true
                         } else false
                         "Schematics" -> {
-                            val allVisible = state.learnedRecipes.filter { it.name.contains(query, true) } +
-                                state.lockedRecipes.filter { it.name.contains(query, true) }
-                            if (allVisible.isNotEmpty()) {
-                                val cur = allVisible.indexOfFirst { it.id == recipeId }.coerceAtLeast(0)
-                                recipeId = allVisible[(cur + step + allVisible.size) % allVisible.size].id
+                            if (visibleSchematics.isNotEmpty()) {
+                                val current = visibleSchematics.indexOfFirst { it.id == selectedSchematic?.id }.coerceAtLeast(0)
+                                recipeId = visibleSchematics[(current + step + visibleSchematics.size) % visibleSchematics.size].id
                                 true
                             } else false
                         }
@@ -185,7 +202,7 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                     }
                 }
                 Key.One -> {
-                    if (page == "Workbench" && state.bench.canCraftSelection) {
+                    if (page == "Workbench" && (manual || state.isTutorialActive) && state.bench.canCraftSelection) {
                         runtime.craftFromBench(1)
                         true
                     } else false
@@ -198,7 +215,7 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                             if (target != null) runtime.scrap(target.id)
                             true
                         }
-                        page == "Workbench" -> {
+                        page == "Workbench" && (manual || state.isTutorialActive) -> {
                             val chosen = activeBenchMaterials.firstOrNull { it.id == highlightedBenchPartId }
                                 ?: activeBenchMaterials.firstOrNull()
                             if (chosen != null) {
@@ -215,10 +232,9 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                             } else false
                         }
                         page == "Schematics" -> {
-                            val learned = state.learnedRecipes.filter { it.name.contains(query, true) }
-                            val target = learned.firstOrNull { it.id == recipeId } ?: learned.firstOrNull()
-                            if (target != null && target.canCraft) {
-                                runtime.craft(target.id, 1)
+                            val target = selectedSchematic
+                            if (target?.learned == true) {
+                                openWorkbench(target)
                                 true
                             } else false
                         }
@@ -238,7 +254,26 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            listOf("Workbench", "Schematics", "Scrap", "Guide").forEach { tab -> FilterChip(page == tab, onClick = { page = tab; query = "" }, modifier = Modifier.desktopPointerHover(), label = { Text(tab) }) }
+            pages.forEach { tab ->
+                val selected = page == tab
+                FilterChip(
+                    selected = selected,
+                    onClick = { page = tab; query = "" },
+                    modifier = Modifier.desktopPointerHover(),
+                    label = { Text(tab) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        labelColor = FieldMenuDesign.textMuted,
+                        selectedLabelColor = FieldMenuDesign.text,
+                        selectedContainerColor = FieldMenuDesign.cyan.copy(alpha = 0.16f)
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = selected,
+                        borderColor = FieldMenuDesign.subtleBorder,
+                        selectedBorderColor = FieldMenuDesign.cyan.copy(alpha = 0.65f)
+                    )
+                )
+            }
             if (state.totalSchematicCount > 0 && page != "Guide") {
                 Spacer(Modifier.weight(1f))
                 Text(
@@ -270,13 +305,26 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
             "Workbench" -> if (!manual && !state.isTutorialActive) {
                 DesktopMenuScrollPane(Modifier.weight(1f).fillMaxWidth()) {
                     TinkeringJobs(
-                        state, manual, { manual = true }, { page = "Schematics"; query = "" },
-                        { runtime.craft(it) }, itemArt = { id, artModifier -> DesktopMenuItemArt(services, catalog[id], artModifier) },
+                        state = state,
+                        manual = false,
+                        onToggleManual = { manual = true },
+                        onCraft = runtime::craft,
+                        focusedRecipeId = focusedRecipeId,
+                        onClearFocus = { focusedRecipeId = null },
+                        onLoadAssembly = { id ->
+                            runtime.autoFill(id)
+                            socket = -1
+                            query = ""
+                            manual = true
+                        },
+                        largeTouchTargets = settings.largeTouchTargets,
+                        highContrast = settings.highContrastMode,
+                        itemArt = { id, artModifier -> DesktopMenuItemArt(services, catalog[id], artModifier) },
                         compare = { DesktopModComparison(it) }
                     )
                 }
             } else {
-                if (!state.isTutorialActive) TextButton(onClick = { manual = false; query = "" }) { Text("Back to jobs") }
+                if (!state.isTutorialActive) TextButton(onClick = { manual = false; query = "" }) { Text("Back to builds") }
                 DesktopStationPanes(Modifier.weight(1f), stackBelow = 500.dp, primary = { paneModifier ->
                 Column(paneModifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(if (socket == -1) "Base items" else "Compatible components", style = MaterialTheme.typography.titleMedium)
@@ -388,20 +436,15 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
             })
             }
             "Schematics" -> {
-                var showAllClues by rememberSaveable { mutableStateOf(false) }
                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Find a schematic") }, singleLine = true)
-                val matchingLocked = state.lockedRecipes.filter { it.name.contains(query, true) }
-                val relevantLocked = matchingLocked.filter { it.isRelevantDiscovery }
-                val visibleLocked = if (query.isNotBlank() || showAllClues || relevantLocked.isEmpty()) matchingLocked else relevantLocked
-                val hiddenClueCount = (matchingLocked.size - visibleLocked.size).coerceAtLeast(0)
-                val recipes = state.learnedRecipes.filter { it.name.contains(query, true) } + visibleLocked
-                val selected = recipes.firstOrNull { it.id == recipeId } ?: recipes.firstOrNull()
+                val hiddenClueCount = matchingLocked.size - visibleLocked.size
+                val selected = selectedSchematic
                 LaunchedEffect(selected?.id) { selected?.takeIf { it.learned }?.let { runtime.markSchematicViewed(it.id) } }
                 DesktopStationPanes(Modifier.weight(1f), stackBelow = 500.dp, primary = { paneModifier ->
                     LazyColumn(paneModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(state.schematicChoices, key = { "found-${it.id}" }) { item -> OutlinedButton(onClick = { runtime.learnFoundSchematic(item.id) }) { Text("Learn ${item.name}") } }
-                        if (recipes.isEmpty()) item { Text("No matching schematics.") }
-                        items(recipes, key = { it.id }) { recipe ->
+                        if (visibleSchematics.isEmpty()) item { Text("No matching schematics.") }
+                        items(visibleSchematics, key = { it.id }) { recipe ->
                             Surface(onClick = { recipeId = recipe.id }, color = if (recipe.id == selected?.id) FieldMenuDesign.elevatedPanel else FieldMenuDesign.panel, shape = RoundedCornerShape(4.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(14.dp)) { Text(recipe.name); Text(if (recipe.learned) "Learned" else "Undiscovered", color = FieldMenuDesign.textMuted) }
                             }
@@ -419,57 +462,18 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                     selected?.let { recipe -> Column(paneModifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         DesktopMenuSection(recipe.name)
                         if (recipe.learned) {
-                            var schematicBatch by rememberSaveable(recipe.id) { mutableIntStateOf(1) }
-                            val schematicMaterials = recipe.ingredients.filterNot { it.label.startsWith("Tool: ") }
-                            fun canAffordSchematicBatch(n: Int): Boolean = recipe.canCraft && schematicMaterials.all { it.available >= it.required * n }
-                            if (schematicBatch > 1 && !canAffordSchematicBatch(schematicBatch)) schematicBatch = 1
-                            val effectiveSchematicBatch = if (recipe.isBatchable) schematicBatch else 1
                             DesktopMenuItemArt(services, catalog[recipe.resultId], Modifier.size(48.dp))
                             Text(tinkeringEffectSummary(recipe))
-                            if (recipe.isBatchable) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                    Text("Batch:", style = MaterialTheme.typography.labelMedium, color = FieldMenuDesign.textMuted)
-                                    listOf(1, 2, 3, 5).forEach { count ->
-                                        val enabled = count == 1 || canAffordSchematicBatch(count)
-                                        FilterChip(
-                                            selected = effectiveSchematicBatch == count,
-                                            onClick = { schematicBatch = count },
-                                            enabled = enabled,
-                                            modifier = Modifier.desktopPointerHover(enabled),
-                                            label = { Text("×$count") }
-                                        )
-                                    }
-                                }
-                            }
                             Text("Materials · owned / required", style = MaterialTheme.typography.titleSmall)
-                            schematicMaterials.forEach { requirement ->
-                                val scaled = requirement.required * effectiveSchematicBatch
-                                Row(Modifier.fillMaxWidth()) {
-                                    Text(requirement.label, Modifier.weight(1f))
-                                    Text("${requirement.available} / $scaled", color =
-                                        if (requirement.available >= scaled) FieldMenuDesign.textMuted else FieldMenuDesign.gold)
-                                }
-                            }
-                            val tools = recipe.ingredients.filter { it.label.startsWith("Tool: ") }
-                            if (tools.isNotEmpty()) Text("Reusable tools: " + tools.joinToString { it.label.removePrefix("Tool: ") +
-                                if (it.available < it.required) " (missing)" else " ✓" })
-                            Text(tinkeringAvailability(recipe), color = if (recipe.canCraft) FieldMenuDesign.cyan else FieldMenuDesign.gold)
+                            TinkeringIngredientRows(recipe.ingredients)
                             recipe.sharedCookingNotes.forEach { note ->
                                 Text(note, color = FieldMenuDesign.ember, style = MaterialTheme.typography.labelMedium)
                             }
-                            val canSynthesize = recipe.canCraft && canAffordSchematicBatch(effectiveSchematicBatch)
-                            Button(onClick = { runtime.craft(recipe.id, effectiveSchematicBatch) }, enabled = canSynthesize,
-                                colors = ButtonDefaults.buttonColors(disabledContainerColor = FieldMenuDesign.elevatedPanel,
-                                    disabledContentColor = FieldMenuDesign.textMuted)) {
-                                Text(tinkeringActionLabel(recipe.category, recipe.method, recipe.resultId, effectiveSchematicBatch))
-                            }
                             var notes by remember(recipe.id) { mutableStateOf(false) }
                             TextButton(onClick = { notes = !notes }) { Text(if (notes) "Hide assembly notes" else "Assembly notes") }
-                            if (notes) { recipe.description?.let { Text(it) }; Text(recipe.resultSummary) }
-                            if (recipe.equipmentComparison.isNotEmpty()) {
-                                var comparison by remember(recipe.id) { mutableStateOf(false) }
-                                TextButton(onClick = { comparison = !comparison }) { Text(if (comparison) "Hide equipment comparison" else "Compare equipment") }
-                                if (comparison) DesktopModComparison(recipe.equipmentComparison)
+                            if (notes) recipe.description?.let { Text(it) }
+                            OutlinedButton(onClick = { openWorkbench(recipe) }) {
+                                Text("Open in Workbench")
                             }
                         } else Text(recipe.discoveryHint ?: "Find its schematic")
                     } }

@@ -1,9 +1,12 @@
 package com.example.starborn.feature.shop
 
-import com.example.starborn.domain.inventory.InventoryEntry
+import com.example.starborn.domain.combat.PartyCombatStats
 import com.example.starborn.domain.crafting.ingredientShopVisitKey
+import com.example.starborn.domain.inventory.GearRules
+import com.example.starborn.domain.inventory.InventoryEntry
 import com.example.starborn.domain.inventory.InventoryService
 import com.example.starborn.domain.inventory.ItemCatalog
+import com.example.starborn.domain.model.Equipment
 import com.example.starborn.domain.model.Item
 import com.example.starborn.domain.model.ShopDefinition
 import com.example.starborn.domain.model.ShopGate
@@ -20,6 +23,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -27,6 +31,18 @@ enum class ShopTab {
     BUY,
     SELL
 }
+
+enum class ShopItemCategory(val label: String) {
+    ALL("All"),
+    GEAR("Gear"),
+    MODS("Mods"),
+    SUPPLIES("Supplies")
+}
+
+data class ShopUpgradeChipUi(
+    val label: String,
+    val isUpgrade: Boolean
+)
 
 data class ShopUiState(
     val isLoading: Boolean = true,
@@ -55,7 +71,15 @@ data class ShopItemUi(
     val lockedMessage: String?,
     val maxQuantity: Int,
     val rotating: Boolean = false,
-    val passiveText: String? = null
+    val passiveText: String? = null,
+    val category: ShopItemCategory = ShopItemCategory.SUPPLIES,
+    val itemType: String = "",
+    val iconPath: String? = null,
+    val ownedCount: Int = 0,
+    val stackable: Boolean = true,
+    val upgradeChips: List<ShopUpgradeChipUi> = emptyList(),
+    val recommendedEquipCharacterId: String? = null,
+    val recommendedEquipCharacterName: String? = null
 )
 
 data class SellItemUi(
@@ -65,7 +89,12 @@ data class SellItemUi(
     val quantity: Int,
     val price: Int,
     val canSell: Boolean,
-    val reason: String?
+    val reason: String?,
+    val itemType: String = "",
+    val iconPath: String? = null,
+    val equippedBy: String? = null,
+    val category: ShopItemCategory = ShopItemCategory.SUPPLIES,
+    val ownedCount: Int = quantity
 )
 
  data class ShopDialogueTopicUi(
@@ -99,7 +128,6 @@ class ShopController(
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
-    private var rotatingItems: Set<String> = emptySet()
     private var definition: ShopDefinition? = null
     private var latestSessionState: GameSessionState = sessionStore.state.value
     private var latestInventory: List<InventoryEntry> = inventoryService.state.value
@@ -186,10 +214,9 @@ class ShopController(
         latestInventory = inventory
         val shop = definition ?: return
         val rotationSelection = selectRotatingItems(shop)
-        rotatingItems = rotationSelection
         val balance = availableCurrency(shop, session, inventory)
-        val items = buildItems(shop, session, rotationSelection, balance)
-        val sellItems = if (!shop.currencyItemId.isNullOrBlank()) emptyList() else buildSellItems(shop, inventory)
+        val items = buildItems(shop, session, rotationSelection, balance, inventory)
+        val sellItems = if (!shop.currencyItemId.isNullOrBlank()) emptyList() else buildSellItems(shop, inventory, session)
         _uiState.update {
             it.copy(
                 credits = balance,
@@ -203,16 +230,22 @@ class ShopController(
         shop: ShopDefinition,
         state: GameSessionState,
         rotating: Set<String>,
-        balance: Int
+        balance: Int,
+        inventory: List<InventoryEntry>
     ): List<ShopItemUi> {
         val orderedIds = (shop.sells.items + rotating).distinct()
         if (orderedIds.isEmpty()) return emptyList()
+        val ownedCounts = inventory.associate { it.item.id to it.quantity }
         return orderedIds.mapNotNull { idOrAlias ->
             val item = itemCatalog.findItem(idOrAlias) ?: return@mapNotNull null
             val gate = shopStockGate(shop, item, itemCatalog)
             val locked = gate?.milestones?.any { it !in state.completedMilestones } == true
             val lockedMessage = if (locked) formatLockedMessage(gate, state) else null
             val price = priceFor(item, shop)
+            val category = classifyShopItemCategory(item)
+            val stackable = category == ShopItemCategory.SUPPLIES
+            val owned = ownedCounts[item.id] ?: 0
+            val comparison = evaluateShopItemUpgrades(item, state)
             ShopItemUi(
                 id = item.id,
                 name = item.name,
@@ -221,16 +254,25 @@ class ShopController(
                 canAfford = !locked && balance >= price,
                 locked = locked,
                 lockedMessage = lockedMessage,
-                maxQuantity = if (locked || price <= 0) 0 else balance / price,
+                maxQuantity = if (locked) 0 else minOf(balance / price, Int.MAX_VALUE - owned),
                 rotating = rotating.contains(idOrAlias),
-                passiveText = item.equipment?.passiveText?.takeIf { it.isNotBlank() }
+                passiveText = item.equipment?.passiveText?.takeIf { it.isNotBlank() },
+                category = category,
+                itemType = item.type,
+                iconPath = item.resolvedIconAssetPath(),
+                ownedCount = owned,
+                stackable = stackable,
+                upgradeChips = comparison.chips,
+                recommendedEquipCharacterId = comparison.recommendedCharacterId,
+                recommendedEquipCharacterName = comparison.recommendedCharacterId?.let(::shopCharacterDisplayName)
             )
-        }
+        }.distinctBy { it.id }
     }
 
     private fun buildSellItems(
         shop: ShopDefinition,
-        inventory: List<InventoryEntry>
+        inventory: List<InventoryEntry>,
+        state: GameSessionState
     ): List<SellItemUi> {
         if (inventory.isEmpty()) return emptyList()
         val markdown = shop.pricing?.buyMarkdown ?: DEFAULT_BUY_MARKDOWN
@@ -240,16 +282,16 @@ class ShopController(
             val price = max(1, (basePrice * markdown).roundToInt())
             val isBlacklisted = shop.buys?.blacklist?.any { it.equals(item.id, ignoreCase = true) || it.equals(item.name, ignoreCase = true) } == true
             val typeAllowed = shop.buys?.acceptTypes.isNullOrEmpty() || shop.buys?.acceptTypes?.any { it.equals(item.type, ignoreCase = true) } == true
-            val state = sessionStore.state.value
             val reserved = (state.equippedItems.values + state.equippedWeapons.values + state.equippedArmors.values).count { it == item.id }
             val available = (entry.quantity - reserved).coerceAtLeast(0)
+            val equippedOwner = if (available <= 0) findEquippedOwnerLabel(item.id, state) else null
             val isQuestOrKeyItem = item.unsellable ||
                 item.type.equals("quest", ignoreCase = true) ||
                 item.type.equals("key_item", ignoreCase = true) ||
                 item.categoryOverride.equals("quest", ignoreCase = true)
             val canSell = available > 0 && !isQuestOrKeyItem && !isBlacklisted && typeAllowed && price > 0
             val reason = when {
-                available <= 0 -> "All copies are equipped."
+                available <= 0 -> if (equippedOwner != null) "Equipped by $equippedOwner." else "All copies are equipped."
                 item.unsellable -> "Cannot sell this item."
                 isQuestOrKeyItem -> "Cannot sell quest items."
                 isBlacklisted -> "Dealer won't take this."
@@ -264,41 +306,148 @@ class ShopController(
                 quantity = available,
                 price = price,
                 canSell = canSell,
-                reason = reason
+                reason = reason,
+                itemType = item.type,
+                iconPath = item.resolvedIconAssetPath(),
+                equippedBy = equippedOwner,
+                category = classifyShopItemCategory(item),
+                ownedCount = entry.quantity
             )
         }.sortedBy { it.name }
     }
 
-    fun buyItem(itemId: String, quantity: Int) {
+    fun equipPurchasedItem(itemId: String, characterId: String): Boolean {
+        val item = itemCatalog.findItem(itemId) ?: return false
+        val state = sessionStore.state.value
+        val owner = characterId.trim().lowercase(Locale.ROOT)
+        val slot = shopGearSlot(item, owner)
+        if (owner !in shopCrew(state) || slot == null || !inventoryService.hasItem(item.id)) {
+            emitMessage("Can't equip ${item.name} right now.")
+            return false
+        }
+        val equipped = when (slot) {
+            "weapon" -> sessionStore.setEquippedWeapon(owner, item.id)
+            "armor" -> sessionStore.setEquippedArmor(owner, item.id)
+            else -> {
+                // Accessory assignment is unique by item ID. Leave other crew members' gear in place.
+                val wornElsewhere = state.equippedItems.any { (key, id) ->
+                    id == item.id && key != "$owner:accessory"
+                }
+                if (!wornElsewhere) sessionStore.setEquippedItem(slot, item.id, owner)
+                !wornElsewhere
+            }
+        }
+        if (!equipped) {
+            emitMessage("No free copy of ${item.name} to equip.")
+            return false
+        }
+        emitMessage("Equipped ${item.name} on ${shopCharacterDisplayName(owner)}.")
+        refreshState(sessionStore.state.value, inventoryService.state.value)
+        return true
+    }
+
+    private data class ShopUpgradeEvaluation(
+        val chips: List<ShopUpgradeChipUi> = emptyList(),
+        val recommendedCharacterId: String? = null
+    )
+
+    private fun evaluateShopItemUpgrades(item: Item, state: GameSessionState): ShopUpgradeEvaluation {
+        val stats = shopEquipmentStats(item.equipment)
+        when (classifyShopItemCategory(item)) {
+            ShopItemCategory.SUPPLIES -> return ShopUpgradeEvaluation()
+            ShopItemCategory.MODS -> {
+                val summary = formatShopStats(stats)
+                return ShopUpgradeEvaluation(
+                    chips = if (summary.isBlank()) emptyList() else listOf(ShopUpgradeChipUi(summary, false))
+                )
+            }
+            else -> Unit
+        }
+
+        val comparisons = shopCrew(state).mapNotNull { memberId ->
+            val slot = shopGearSlot(item, memberId) ?: return@mapNotNull null
+            val name = shopCharacterDisplayName(memberId)
+            val currentId = when (slot) {
+                "weapon" -> state.equippedWeapons[memberId]
+                "armor" -> state.equippedArmors[memberId]
+                else -> PartyCombatStats.equippedItemId(state.equippedItems, memberId, slot)
+            }
+            if (currentId == item.id) return@mapNotNull memberId to ShopUpgradeChipUi("Equipped · $name", false)
+
+            val current = currentId?.let(itemCatalog::findItem)?.equipment
+            val currentStats = shopEquipmentStats(current)
+            val deltas = (stats.keys + currentStats.keys).associateWith { stat ->
+                stats.getOrDefault(stat, 0.0) - currentStats.getOrDefault(stat, 0.0)
+            }.filterValues { it != 0.0 }
+            val improvement = deltas.values.any { it > 0 } && deltas.values.none { it < 0 }
+            val passiveChanged = item.equipment?.passiveId != current?.passiveId ||
+                item.equipment?.passiveText != current?.passiveText
+            val summary = formatShopStats(deltas).ifBlank {
+                when {
+                    currentId == null -> "Empty slot"
+                    passiveChanged -> "Different passive"
+                    else -> "No stat change"
+                }
+            }
+            val accessoryInUse = slot == "accessory" && item.id in state.equippedItems.values
+            val replacesPassive = passiveChanged && (!current?.passiveId.isNullOrBlank() || !current?.passiveText.isNullOrBlank())
+            val upgrade = !accessoryInUse && !replacesPassive && (currentId == null || improvement)
+            memberId to ShopUpgradeChipUi("$name: $summary", upgrade)
+        }
+        val ordered = comparisons.sortedByDescending { it.second.isUpgrade }
+        val equipped = ordered.firstOrNull { it.second.label.startsWith("Equipped · ") }
+        val visible = (ordered.take(1) + listOfNotNull(equipped) + ordered).distinct().take(2)
+        val chips = visible.map { it.second }.ifEmpty {
+            if (item.type == "fishing_rod") emptyList()
+            else listOf(ShopUpgradeChipUi("No compatible crew", false))
+        }
+        return ShopUpgradeEvaluation(chips, ordered.firstOrNull { it.second.isUpgrade }?.first)
+    }
+
+    private fun findEquippedOwnerLabel(itemId: String, state: GameSessionState): String? {
+        state.equippedWeapons.entries.firstOrNull { it.value == itemId }?.key?.let {
+            return shopCharacterDisplayName(it)
+        }
+        state.equippedArmors.entries.firstOrNull { it.value == itemId }?.key?.let {
+            return shopCharacterDisplayName(it)
+        }
+        state.equippedItems.entries.firstOrNull { it.value == itemId }?.key?.let { key ->
+            val owner = key.substringBefore(':', missingDelimiterValue = "")
+            if (owner.isNotBlank()) return shopCharacterDisplayName(owner)
+        }
+        return null
+    }
+
+    fun buyItem(itemId: String, quantity: Int): Boolean {
         if (quantity <= 0) {
             emitMessage("Choose at least one item to purchase.")
-            return
+            return false
         }
-        val shop = definition ?: return
+        val shop = definition ?: return false
         val state = sessionStore.state.value
         val item = itemCatalog.findItem(itemId)
         if (item == null) {
             emitMessage("That item is no longer available.")
-            return
+            return false
         }
         val stocked = (shop.sells.items + selectRotatingItems(shop)).any {
             itemCatalog.findItem(it)?.id == item.id
         }
         if (!stocked) {
             emitMessage("That item is no longer available.")
-            return
+            return false
         }
         val gate = shopStockGate(shop, item, itemCatalog)
         if (gate?.milestones?.any { it !in state.completedMilestones } == true) {
             emitMessage("${item.name} isn't available yet.")
-            return
+            return false
         }
         val price = priceFor(item, shop)
         val total = price.toLong() * quantity
         val owned = inventoryService.snapshot()[item.id] ?: 0
         if (total > Int.MAX_VALUE || owned.toLong() + quantity > Int.MAX_VALUE) {
             emitMessage("That purchase is too large.")
-            return
+            return false
         }
         val totalCost = total.toInt()
         val currencyItemId = shop.currencyItemId?.takeIf { it.isNotBlank() }
@@ -306,24 +455,25 @@ class ShopController(
             val currencyName = (shop.currencyLabel?.takeIf { it.isNotBlank() } ?: "tokens").lowercase()
             if (!inventoryService.consumeItems(mapOf(currencyItemId to totalCost))) {
                 emitMessage("Not enough $currencyName for that redemption.")
-                return
+                return false
             }
             inventoryService.addItem(item.id, quantity)
             val label = if (quantity == 1) item.name else "${item.name} x$quantity"
             emitMessage("Redeemed $label for $totalCost $currencyName.")
             sessionStore.setInventory(inventoryService.snapshot())
             refreshState(sessionStore.state.value, inventoryService.state.value)
-            return
+            return true
         }
         if (!sessionStore.spendCredits(totalCost)) {
             emitMessage("Not enough credits for that purchase.")
-            return
+            return false
         }
         inventoryService.addItem(item.id, quantity)
         val label = if (quantity == 1) item.name else "${item.name} x$quantity"
         emitMessage("Purchased $label for $totalCost credits.")
         sessionStore.setInventory(inventoryService.snapshot())
         refreshState(sessionStore.state.value, inventoryService.state.value)
+        return true
     }
 
     private fun selectRotatingItems(shop: ShopDefinition): Set<String> {
@@ -372,7 +522,7 @@ class ShopController(
             emitMessage("You only have ${entry.quantity} in stock.")
             return
         }
-        val sellUi = buildSellItems(shop, listOf(entry)).firstOrNull()
+        val sellUi = buildSellItems(shop, listOf(entry), sessionStore.state.value).firstOrNull()
         if (sellUi == null || !sellUi.canSell) {
             emitMessage(sellUi?.reason ?: "Dealer won't buy that.")
             return
@@ -460,3 +610,82 @@ private fun ShopDialogueLine.toUi(id: String): ShopDialogueLineUi = ShopDialogue
     text = text,
     voiceCue = voiceCue
 )
+
+private fun classifyShopItemCategory(item: Item): ShopItemCategory {
+    val type = item.type.trim().lowercase(Locale.ROOT)
+    val slot = item.equipment?.slot?.trim()?.lowercase(Locale.ROOT).orEmpty()
+    return when {
+        type == "mod" || slot.contains("mod") -> ShopItemCategory.MODS
+        slot in setOf("weapon", "armor", "accessory") ||
+            type in setOf("weapon", "armor", "gear", "accessory", "fishing_rod") ||
+            GearRules.isWeaponType(type) ||
+            GearRules.isArmorType(type) -> ShopItemCategory.GEAR
+        else -> ShopItemCategory.SUPPLIES
+    }
+}
+
+private fun shopCharacterDisplayName(characterId: String): String = when (characterId.trim().lowercase(Locale.ROOT)) {
+    "nova" -> "Nova"
+    "zeke" -> "Zeke"
+    "orion" -> "Orion"
+    "gh0st", "ghost" -> "Gh0st"
+    else -> characterId.trim().replaceFirstChar { it.uppercase(Locale.ROOT) }
+}
+
+private fun shopCrew(state: GameSessionState): List<String> =
+    state.partyMembers.ifEmpty { listOfNotNull(state.playerId) }
+        .map { it.trim().lowercase(Locale.ROOT) }
+        .filter { it.isNotBlank() && it != "ollie" }
+        .distinct()
+
+private fun shopGearSlot(item: Item, characterId: String): String? =
+    listOf("weapon", "armor", "accessory").firstOrNull { slot ->
+        GearRules.matchesSlot(item.equipment, slot, characterId, item.type)
+    }
+
+private fun shopEquipmentStats(equipment: Equipment?): Map<String, Double> {
+    if (equipment == null) return emptyMap()
+    val stats = linkedMapOf<String, Double>()
+    fun add(label: String, value: Number?) {
+        if (value == null || value.toDouble() == 0.0) return
+        stats[label] = stats.getOrDefault(label, 0.0) + value.toDouble()
+    }
+    equipment.damageMin?.let { min ->
+        add("Avg DMG", (min + (equipment.damageMax ?: min)) / 2.0)
+    }
+    add("DEF", equipment.defense)
+    add("HP", equipment.hpBonus)
+    add("ACC", equipment.accuracy)
+    add("CRIT", equipment.critRate)
+    equipment.statMods.orEmpty().forEach { (key, value) ->
+        val normalized = key.trim().lowercase(Locale.ROOT)
+        val label = when (normalized) {
+            "str", "strength", "atk", "attack" -> "STR"
+            "def", "defense", "armor", "damage_reduction", "dr", "flat_defense" -> "DEF"
+            "vit", "vitality" -> "VIT"
+            "agi", "agility" -> "AGI"
+            "foc", "focus", "int", "psi", "tech" -> "FOC"
+            "lck", "luck" -> "LUCK"
+            "spd", "speed" -> "SPD"
+            "stab", "stability" -> "STAB"
+            "acc", "accuracy" -> "ACC"
+            "eva", "evasion" -> "EVA"
+            "crit", "crit_chance", "crit_rate" -> "CRIT"
+            else -> normalized.uppercase(Locale.ROOT)
+        }
+        add(label, value)
+    }
+    return stats
+}
+
+private fun formatShopStats(stats: Map<String, Double>): String {
+    val first = stats.entries.take(1)
+    val opposite = first.firstOrNull()?.let { leading ->
+        stats.entries.firstOrNull { it.value * leading.value < 0 }
+    }
+    val visible = if (opposite == null) stats.entries.take(2) else first + opposite
+    return visible.joinToString(" · ") { (label, value) ->
+        val amount = String.format(Locale.ROOT, "%+.2f", value).trimEnd('0').trimEnd('.')
+        "$label $amount"
+    }
+}

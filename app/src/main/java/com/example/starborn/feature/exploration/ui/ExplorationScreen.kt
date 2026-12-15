@@ -1343,31 +1343,9 @@ fun ExplorationScreen(
             (!isRoomDark && travelActions.isNotEmpty())
         val isDisembarkingHub = uiState.currentHub?.id == "hub_astra"
         val gatewayEnabled = !blockingOverlayActive && !importantQuestPopupVisible && !roomTransitionInProgress
-        val seenRoomDescriptions = remember { mutableMapOf<String, String>() }
         val activeRoomId = uiState.currentRoom?.id
-        val previousSeenDescription = remember(activeRoomId) { activeRoomId?.let { seenRoomDescriptions[it] } }
-        var roomProseCollapsed by remember(activeRoomId) {
-            mutableStateOf(
-                com.example.starborn.ui.exploration.shouldAutoCollapseRoomProse(
-                    roomId = activeRoomId,
-                    description = descriptionForPanel,
-                    isDark = isRoomDark,
-                    previousSeenDescriptionForRoom = previousSeenDescription
-                )
-            )
-        }
-        LaunchedEffect(activeRoomId, descriptionForPanel, isRoomDark) {
-            val id = activeRoomId ?: return@LaunchedEffect
-            val desc = descriptionForPanel?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
-            if (isRoomDark) {
-                roomProseCollapsed = false
-                return@LaunchedEffect
-            }
-            val lastRecorded = seenRoomDescriptions[id]
-            if (lastRecorded != null && lastRecorded != desc) {
-                roomProseCollapsed = false
-            }
-            seenRoomDescriptions[id] = desc
+        var roomProseCollapsed by remember(activeRoomId, descriptionForPanel, isRoomDark) {
+            mutableStateOf(false)
         }
 
         if (roomSetpiece == null) {

@@ -35,6 +35,7 @@ import com.example.starborn.feature.exploration.ui.menu.LocalModernFieldMenu
 import com.example.starborn.feature.exploration.ui.tabs.TinkerTabContent
 import com.example.starborn.ui.theme.StarbornTheme
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -72,8 +73,11 @@ class IngredientSourcesInstrumentedTest {
     }
 
     @Test fun tinkerShowsHintsInTheCurrentMenuAtLargeTextSize() {
-        val fixture = Fixture(emptyMap())
-        fixture.crafting.learnSchematic("craft_nova_caliper_carbine")
+        val recipe = "craft_nova_caliper_carbine"
+        val grenade = "gadget_pulse_grenade"
+        val fixture = Fixture(mapOf("battery" to 2, "scrap_metal" to 2, "wiring_bundle" to 2))
+        fixture.crafting.learnSchematic(recipe)
+        fixture.crafting.learnSchematic(grenade)
         val viewModel = CraftingViewModel(fixture.crafting, fixture.inventory, fixture.store)
         try {
             compose.setContent {
@@ -87,9 +91,24 @@ class IngredientSourcesInstrumentedTest {
                     }
                 }
             }
-            compose.onNodeWithText("Schematics").performClick()
+            val plate = "tinker-job-source-$recipe-Composite Plate"
+            compose.onNodeWithTag(plate).performScrollTo().performClick()
+            compose.onNodeWithTag("ingredient-sources").assertIsDisplayed()
+            compose.onNodeWithText("Zenith Automated Commissary").assertIsDisplayed()
+            compose.onNodeWithText("The Void").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Close sources").performClick()
+
+            compose.onNodeWithTag("tinker-job-quantity-$grenade").performScrollTo().performClick()
+            compose.onNodeWithTag("tinker-job-quantity-$grenade-2").performClick()
+            compose.onNodeWithTag("tinker-job-craft-$grenade").performScrollTo().performClick()
+            compose.onNodeWithTag("tinkering-result").assertIsDisplayed()
+            compose.runOnIdle { assertEquals(2, fixture.inventory.snapshot()["pulse_grenade"]) }
+            compose.onNodeWithText("Done").performClick()
+
+            compose.onNodeWithText("Schematics").performScrollTo().performClick()
             compose.onNodeWithText("Find a schematic").performTextInput("Caliper")
             compose.onNodeWithText("Assemble Caliper Carbine", substring = true).performClick()
+            compose.onNodeWithTag("tinker-job-craft-$recipe").assertDoesNotExist()
             compose.onNodeWithTag("ingredient-source-Wiring Bundle").performScrollTo().performClick()
             compose.onNodeWithText("Canopy Tide Pools").assertIsDisplayed()
             compose.onNodeWithText("Colony Drain Pool").assertDoesNotExist()
@@ -102,6 +121,18 @@ class IngredientSourcesInstrumentedTest {
             compose.onNodeWithText("Zenith Automated Commissary").assertIsDisplayed()
             compose.onNodeWithText("Canopy Tide Pools").assertDoesNotExist()
             compose.onNodeWithTag("ingredient-more-Composite Plate").assertDoesNotExist()
+            compose.onNodeWithText("Open in Workbench").performScrollTo().performClick()
+            compose.onNodeWithTag("tinker-job-craft-$recipe").assertIsNotEnabled()
+            compose.onNodeWithTag("tinker-job-$grenade").assertDoesNotExist()
+            compose.onNodeWithTag("tinker-job-source-$recipe-Wiring Bundle").performScrollTo().performClick()
+            compose.onNodeWithText("Canopy Tide Pools").assertIsDisplayed()
+            compose.onNodeWithText("Sector 9").assertDoesNotExist()
+            compose.onNodeWithText("Colony Drain Pool").assertIsDisplayed()
+            compose.onNodeWithText("The Mines").assertIsDisplayed()
+            capture("tinker-workbench-sources-large-text.png", compose.onNodeWithTag("ingredient-sources"))
+            compose.onNodeWithContentDescription("Close sources").performClick()
+            compose.onNodeWithText("Load assembly").performScrollTo().performClick()
+            compose.onNodeWithText("Assembly").performScrollTo().assertIsDisplayed()
         } finally {
             viewModel.runtime.close()
         }

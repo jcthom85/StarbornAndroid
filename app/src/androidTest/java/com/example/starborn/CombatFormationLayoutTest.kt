@@ -6,9 +6,13 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.viewModelScope
@@ -18,6 +22,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.starborn.di.AppServices
 import com.example.starborn.domain.combat.CombatLogEntry
 import com.example.starborn.domain.combat.CombatState
+import com.example.starborn.domain.combat.EnemyPreparation
 import com.example.starborn.feature.combat.ui.CombatScreen
 import com.example.starborn.feature.combat.viewmodel.CombatController
 import com.example.starborn.feature.combat.viewmodel.CombatViewModel
@@ -33,6 +38,89 @@ import java.io.File
 
 class CombatFormationLayoutTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun phoneHudKeepsTheOriginalCommandsAndShowsKnownWeakness() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        lateinit var services: AppServices
+        lateinit var vm: CombatViewModel
+        var fontScale by mutableFloatStateOf(1f)
+        instrumentation.runOnMainSync {
+            services = AppServices(IsolatedProgressionContext(base), true)
+            assertTrue(services.startDebugScenario("boss_titan_walker"))
+            services.sessionStore.setPartyMembers(BurgQuestDemo.party)
+            services.sessionStore.discoverEnemyWeakness("spore_spitter", "burn")
+            vm = CombatViewModelFactory(services, listOf("siren_skimmer", "spore_spitter"), tutorialsEnabled = false)
+                .create(CombatViewModel::class.java)
+        }
+        try {
+            compose.waitUntil(15_000) { vm.combatState != null }
+            instrumentation.runOnMainSync {
+                vm.runtime.setBackgroundPaused(true)
+                val field = CombatController::class.java.getDeclaredField("_state").apply { isAccessible = true }
+                @Suppress("UNCHECKED_CAST")
+                val flow = field.get(vm.runtime) as MutableStateFlow<CombatState?>
+                val state = requireNotNull(flow.value)
+                val intent = EnemyPreparation("spore_spitter", "spore_spitter", "sector9_spore",
+                    listOf("zeke"), "Spore bulb swelling")
+                flow.value = state.copy(authored = state.authored.copy(preparations = mapOf(intent.actorId to intent)))
+
+                val queue = CombatController::class.java.getDeclaredField("readyQueue").apply { isAccessible = true }
+                @Suppress("UNCHECKED_CAST")
+                val ready = queue.get(vm.runtime) as MutableList<String>
+                if ("nova" !in ready) ready.add("nova")
+                vm.selectReadyPlayer("nova")
+            }
+
+            compose.setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                    StarbornTheme {
+                        Box(Modifier.fillMaxSize()) {
+                            CombatScreen(
+                                rememberNavController(), vm, services.audioCuePlayer,
+                                suppressFlashes = true, suppressScreenshake = true,
+                                highContrastMode = false, largeTouchTargets = false,
+                                showCombatActionText = true, overlayPaused = true
+                            )
+                        }
+                    }
+                }
+            }
+
+            fun crewBounds() = vm.playerParty.map { member ->
+                compose.onNode(hasTestTag("combat-party-${member.id}") or hasTestTag("combat-ready-${member.id}"))
+                    .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            }
+            assertEquals("The crew keeps its original two-row layout", 2, crewBounds().map { it.top }.distinct().size)
+            compose.onNodeWithTag("combat-command-attack").assertIsDisplayed()
+            compose.onNodeWithTag("combat-command-abilities").assertIsDisplayed()
+            compose.onNodeWithText("Burn Weakness", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithText("Freeze Weakness").assertDoesNotExist()
+            compose.onNodeWithTag("combat-preparation-spore_spitter").assertIsDisplayed()
+
+            val evidence = File(base.getExternalFilesDir(null), "mobile-combat-original-hud.png")
+            val screenshot = compose.onRoot().captureToImage().asAndroidBitmap()
+            evidence.outputStream().use { screenshot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            screenshot.recycle()
+
+            compose.onNodeWithTag("combat-command-inspect").performClick()
+            compose.runOnIdle {
+                assertNotNull(vm.inspectedEnemyId.value)
+                vm.dismissEnemyInspection()
+            }
+            compose.onNodeWithTag("combat-command-attack").performClick()
+            compose.onNodeWithContentDescription("Cancel targeting").assertIsDisplayed().performClick()
+            compose.onNodeWithTag("combat-command-attack").assertIsDisplayed()
+
+            compose.runOnIdle { fontScale = 1.3f }
+            assertEquals("Enlarged text uses two crew rows", 2, crewBounds().map { it.top }.distinct().size)
+            compose.onNodeWithTag("combat-command-attack").assertIsDisplayed()
+            compose.onNodeWithTag("combat-command-items").assertIsDisplayed()
+        } finally {
+            instrumentation.runOnMainSync { vm.viewModelScope.cancel(); services.release() }
+        }
+    }
 
     @Test fun oneHandedAndKeyboardControlsChooseTheAllyForAMedkit() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

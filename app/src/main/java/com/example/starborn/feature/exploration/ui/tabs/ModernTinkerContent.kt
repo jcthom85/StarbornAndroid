@@ -391,6 +391,11 @@ internal fun ModernTinkerWorkbench(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Image(
+                            painter = rememberItemIconPainter(preview.resultId, fallbackType = "component"),
+                            contentDescription = null,
+                            modifier = Modifier.padding(end = 10.dp).size(46.dp)
+                        )
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = if (preview.learned) "BLUEPRINT OUTPUT" else "★ NEW DISCOVERY",
@@ -699,10 +704,8 @@ private fun TinkerBatchRow(
 internal fun ModernTinkerSchematics(
     recipes: List<TinkeringRecipeUi>,
     unknown: List<TinkeringRecipeUi>,
-    onLoad: (String) -> Unit,
-    onCraft: (String) -> Unit,
-    onViewed: (String) -> Unit = {},
-    onCraftBatch: ((String, Int) -> Unit)? = null
+    onOpenWorkbench: (String) -> Unit,
+    onViewed: (String) -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var showDiscoveries by rememberSaveable { mutableStateOf(false) }
@@ -731,7 +734,7 @@ internal fun ModernTinkerSchematics(
         }
         val shown = recipes
             .filter { it.name.contains(query.trim(), ignoreCase = true) }
-            .sortedByDescending { it.canCraft }
+            .sortedBy { it.name }
         if (shown.isEmpty() && recipes.isNotEmpty()) {
             Text(
                 text = "No learned schematic matches your search.",
@@ -742,13 +745,7 @@ internal fun ModernTinkerSchematics(
         shown.forEach { recipe ->
             key(recipe.id) {
                 val expanded = selectedRecipeId == recipe.id
-                TinkerPanel(
-                    borderColor = when {
-                        expanded -> FieldMenuDesign.gold
-                        recipe.canCraft -> FieldMenuDesign.mint.copy(alpha = 0.45f)
-                        else -> null
-                    }
-                ) {
+                TinkerPanel(borderColor = if (expanded) FieldMenuDesign.gold else null) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -762,6 +759,11 @@ internal fun ModernTinkerSchematics(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        Image(
+                            painter = rememberItemIconPainter(recipe.resultId, fallbackType = "component"),
+                            contentDescription = null,
+                            modifier = Modifier.size(40.dp)
+                        )
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -781,113 +783,20 @@ internal fun ModernTinkerSchematics(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = (if (recipe.canCraft) FieldMenuDesign.mint else FieldMenuDesign.coral).copy(alpha = 0.15f),
-                            border = BorderStroke(
-                                1.dp,
-                                (if (recipe.canCraft) FieldMenuDesign.mint else FieldMenuDesign.coral).copy(alpha = 0.55f)
-                            )
-                        ) {
-                            Text(
-                                text = if (recipe.canCraft) "READY" else "NEED PARTS",
-                                color = if (recipe.canCraft) FieldMenuDesign.mint else FieldMenuDesign.coral,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                            )
-                        }
                     }
-
-                    var recipeBatch by rememberSaveable(recipe.id) { mutableIntStateOf(1) }
-                    val recipeMaterials = recipe.ingredients.filterNot { it.label.startsWith("Tool: ") }
-                    fun canAffordRecipeBatch(n: Int): Boolean = recipe.canCraft && recipeMaterials.all { it.available >= it.required * n }
-                    if (recipeBatch > 1 && !canAffordRecipeBatch(recipeBatch)) recipeBatch = 1
-                    val effectiveRecipeBatch = if (recipe.isBatchable) recipeBatch else 1
-                    val scaledRecipeIngredients = if (effectiveRecipeBatch > 1) {
-                        recipe.ingredients.map { req ->
-                            if (req.label.startsWith("Tool: ")) req else req.copy(required = req.required * effectiveRecipeBatch)
-                        }
-                    } else recipe.ingredients
-
-                    if (recipe.isBatchable) {
-                        TinkerBatchRow(
-                            selectedBatch = effectiveRecipeBatch,
-                            canAfford = ::canAffordRecipeBatch,
-                            onSelect = { recipeBatch = it }
-                        )
-                    }
-
-                    // Always show scannable ingredient pills + availability reason
-                    TinkerRequirements(scaledRecipeIngredients)
-                    Text(
-                        text = tinkeringAvailability(recipe),
-                        color = if (recipe.canCraft) FieldMenuDesign.mint else FieldMenuDesign.coral,
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
-                    )
-
-                    if (recipe.sharedCookingNotes.isNotEmpty()) {
-                        recipe.sharedCookingNotes.forEach { note ->
-                            Text(
-                                text = note,
-                                color = FieldMenuDesign.ember,
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
-                    }
-
                     if (expanded) {
+                        TinkerRequirements(recipe.ingredients)
                         recipe.description?.takeIf { it.isNotBlank() }?.let {
                             Text(it, color = secondaryText(), style = MaterialTheme.typography.bodySmall)
                         }
-                        if (recipe.equipmentComparison.isNotEmpty()) {
-                            ModComparisonPanel(recipe.equipmentComparison)
+                        recipe.sharedCookingNotes.forEach { note ->
+                            Text(note, color = FieldMenuDesign.ember, style = MaterialTheme.typography.labelSmall)
                         }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
                         OutlinedButton(
-                            onClick = { onLoad(recipe.id) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = actionHeight()),
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, FieldMenuDesign.cyan.copy(alpha = 0.55f)),
+                            onClick = { onOpenWorkbench(recipe.id) },
+                            modifier = Modifier.heightIn(min = actionHeight()),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = FieldMenuDesign.text)
-                        ) {
-                            Text("Load into workbench")
-                        }
-                        Button(
-                            onClick = {
-                                if (effectiveRecipeBatch > 1 && onCraftBatch != null) {
-                                    onCraftBatch(recipe.id, effectiveRecipeBatch)
-                                } else {
-                                    onCraft(recipe.id)
-                                }
-                            },
-                            enabled = recipe.canCraft && canAffordRecipeBatch(effectiveRecipeBatch),
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(
-                                1.5.dp,
-                                if (recipe.canCraft) FieldMenuDesign.gold else FieldMenuDesign.subtleBorder
-                            ),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = FieldMenuDesign.primaryActionFill,
-                                contentColor = FieldMenuDesign.text,
-                                disabledContainerColor = FieldMenuDesign.deepCard,
-                                disabledContentColor = secondaryText()
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = actionHeight())
-                        ) {
-                            Text(
-                                text = tinkeringActionLabel(recipe.category, recipe.method, recipe.resultId, effectiveRecipeBatch),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                        ) { Text("Open in Workbench") }
                     }
                 }
             }

@@ -211,13 +211,16 @@ class AuthoredEncounterPresentationTest {
                 }
                 compose.mainClock.autoAdvance = true
                 compose.waitUntil(10_000) {
-                    vm.combatState?.log.orEmpty().filterIsInstance<CombatLogEntry.ActionQueued>()
-                        .any { (it.action as? CombatAction.SkillUse)?.let { use ->
+                    val log = vm.combatState?.log.orEmpty()
+                    val queued = log.indexOfFirst { entry ->
+                        ((entry as? CombatLogEntry.ActionQueued)?.action as? CombatAction.SkillUse)?.let { use ->
                             use.actorId == lead && use.skillId == skill
-                        } == true }
+                        } == true
+                    }
+                    queued >= 0 && log.drop(queued + 1).any { entry ->
+                        entry is CombatLogEntry.Damage && entry.sourceId == lead && entry.amount > 0
+                    }
                 }
-                val log = requireNotNull(vm.combatState).log
-                assertTrue(log.filterIsInstance<CombatLogEntry.Damage>().any { it.sourceId == lead && it.amount > 0 })
             }
         } finally {
             compose.mainClock.autoAdvance = true

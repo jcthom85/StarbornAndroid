@@ -75,7 +75,7 @@ class TinkeringWorkbenchInstrumentedTest {
                     )
                 }
             }
-            compose.onNodeWithText("Base").performScrollTo().performClick()
+            compose.onNodeWithText("Base item").performScrollTo().performClick()
             compose.onNodeWithText(items.getValue("cryo_inductor").name).performClick()
             compose.onNodeWithText("Component 1").performScrollTo().performClick()
             compose.onNodeWithText("Scrap Metal").performClick()
@@ -91,15 +91,17 @@ class TinkeringWorkbenchInstrumentedTest {
             grip.performClick()
             compose.waitUntil(5_000) { inventory.hasItem("ergonomic_grip") }
             compose.onNodeWithText("Compare & equip").performClick()
-            compose.onNodeWithText("Accuracy 96.2% → 98.2%", substring = true).assertExists()
-            compose.onNodeWithText("Crit 6.6% → 8.6%", substring = true).assertExists()
-            compose.onNodeWithText("Weapon damage · Physical").assertExists()
+            val resultDialog = hasAnyAncestor(hasTestTag("tinkering-result"))
+            compose.onNode(hasText("Accuracy 96.2% → 98.2%", substring = true) and resultDialog).assertExists()
+            compose.onNode(hasText("Crit 6.6% → 8.6%", substring = true) and resultDialog).assertExists()
+            compose.onNode(hasText("Weapon damage · Physical") and resultDialog).assertExists()
             capture("tinkering-mod-comparison-android.png", compose.onNodeWithTag("tinkering-result"))
-            compose.onNodeWithText("Nova · Weapon mod 1").performScrollTo().performClick()
+            compose.onNode(hasText("Nova · Weapon mod 1") and resultDialog and hasClickAction())
+                .performScrollTo().performClick()
             assertEquals("ergonomic_grip", store.state.value.equippedItems["nova:weapon_mod1"])
             assertFalse(inventory.hasItem("scrap_metal"))
 
-            compose.onNodeWithText("Salvage").performClick()
+            compose.onNodeWithText("Scrap").performScrollTo().performClick()
             val scrap = compose.onAllNodesWithText("Scrap one").onFirst()
             scrap.performScrollTo().performClick()
             compose.onNodeWithText("Keep item").performClick()

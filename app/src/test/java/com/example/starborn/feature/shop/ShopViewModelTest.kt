@@ -23,6 +23,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -102,7 +103,7 @@ class ShopViewModelTest {
 
     @Test
     fun buyItemConsumesCreditsAndAddsInventory() = runTest(dispatcher) {
-        viewModel.buyItem(MEDKIT_ID, 2)
+        assertTrue(viewModel.buyItem(MEDKIT_ID, 2))
         advanceUntilIdle()
 
         assertEquals(200, sessionStore.state.value.playerCredits)
@@ -136,13 +137,13 @@ class ShopViewModelTest {
     }
 
     @Test fun unstockedCatalogItemCannotBePurchased() = runTest(dispatcher) {
-        viewModel.buyItem(RELIC_ID, 1)
+        assertFalse(viewModel.buyItem(RELIC_ID, 1))
         assertEquals(500, sessionStore.state.value.playerCredits)
         assertTrue(inventoryService.snapshot().isEmpty())
     }
 
     @Test fun overflowingPurchaseDoesNotGrantFreeItems() = runTest(dispatcher) {
-        viewModel.buyItem(MEDKIT_ID, Int.MAX_VALUE)
+        assertFalse(viewModel.buyItem(MEDKIT_ID, Int.MAX_VALUE))
         assertEquals(500, sessionStore.state.value.playerCredits)
         assertTrue(inventoryService.snapshot().isEmpty())
     }
@@ -244,6 +245,91 @@ class ShopViewModelTest {
         advanceUntilIdle()
         assertEquals(5, inventory.snapshot()[tokenItem.id])
         assertEquals(1, inventory.snapshot()[prizeItem.id])
+    }
+
+    @Test
+    fun gearItemsExposeCategoryIconsUpgradeDiffsAndOneTapEquip() = runTest(dispatcher) {
+        val basicJacket = Item(
+            id = "basic_jacket",
+            name = "Workwear Jacket",
+            type = "armor",
+            value = 40,
+            buyPrice = 60,
+            equipment = com.example.starborn.domain.model.Equipment(slot = "armor", defense = 2)
+        )
+        val plating = Item(
+            id = "armor_plating_mk_i",
+            name = "Armor Plating Mk I",
+            type = "armor",
+            value = 100,
+            buyPrice = 140,
+            equipment = com.example.starborn.domain.model.Equipment(
+                slot = "armor",
+                defense = 6,
+                passiveText = "+10% Shock Resistance"
+            )
+        )
+        val meshMod = Item(
+            id = "ablative_mesh",
+            name = "Ablative Mesh",
+            type = "mod",
+            value = 90,
+            buyPrice = 115,
+            equipment = com.example.starborn.domain.model.Equipment(slot = "armor_mod1", defense = 2)
+        )
+        val catalog = FakeItemCatalog(
+            mapOf(
+                basicJacket.id to basicJacket,
+                plating.id to plating,
+                meshMod.id to meshMod
+            )
+        )
+        val inventory = InventoryService(catalog).apply {
+            loadItems()
+            addItem(basicJacket.id, 1)
+        }
+        val store = GameSessionStore().apply {
+            addCredits(400)
+            setPartyMembers(listOf("nova", "zeke"))
+            setInventory(inventory.snapshot())
+            setEquippedArmor("nova", basicJacket.id)
+        }
+        val shop = ShopDefinition(
+            id = "jeds_stock",
+            name = "Jed's Spare Stock",
+            portrait = "images/npcs/jed_portrait_v2.webp",
+            sells = ShopSells(items = listOf(plating.id, meshMod.id)),
+            buys = ShopBuys(acceptTypes = listOf("armor", "mod"))
+        )
+        val vm = ShopViewModel(shop.id, FakeShopCatalog(mapOf(shop.id to shop)), catalog, inventory, store)
+        advanceUntilIdle()
+
+        val platingUi = vm.uiState.value.itemsForSale.first { it.id == plating.id }
+        assertEquals(ShopItemCategory.GEAR, platingUi.category)
+        assertEquals(false, platingUi.stackable)
+        assertEquals("images/items/armor_plating_mk_i.webp", platingUi.iconPath)
+        assertEquals(0, platingUi.ownedCount)
+        assertTrue(platingUi.upgradeChips.any { it.isUpgrade && it.label.contains("DEF +4") })
+        assertEquals("nova", platingUi.recommendedEquipCharacterId)
+
+        val modUi = vm.uiState.value.itemsForSale.first { it.id == meshMod.id }
+        assertEquals(ShopItemCategory.MODS, modUi.category)
+        assertEquals(false, modUi.stackable)
+
+        val sellJacket = vm.uiState.value.sellInventory.first { it.id == basicJacket.id }
+        assertEquals(false, sellJacket.canSell)
+        assertEquals("Nova", sellJacket.equippedBy)
+
+        assertTrue(vm.buyItem(plating.id, 1))
+        assertFalse(vm.equipPurchasedItem(plating.id, "orion"))
+        advanceUntilIdle()
+        assertTrue(vm.equipPurchasedItem(plating.id, "nova"))
+        advanceUntilIdle()
+
+        assertEquals(plating.id, store.state.value.equippedArmors["nova"])
+        val refreshedPlating = vm.uiState.value.itemsForSale.first { it.id == plating.id }
+        assertEquals(1, refreshedPlating.ownedCount)
+        assertTrue(refreshedPlating.upgradeChips.any { it.label == "Equipped · Nova" })
     }
 
     private class FakeItemCatalog(

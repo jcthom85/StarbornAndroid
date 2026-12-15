@@ -658,6 +658,7 @@ internal fun CampaignNavigationHost(
                 highContrastMode = userSettings.highContrastMode,
                 largeTouchTargets = userSettings.largeTouchTargets,
                 theme = environmentThemeState.theme,
+                fishingJournal = services.fishingService.getJournal(),
                 onPlayAudio = { cue ->
                     services.audioCuePlayer.execute(services.audioRouter.commandsForUi(cue))
                 }

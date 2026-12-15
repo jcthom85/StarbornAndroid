@@ -84,8 +84,8 @@ data class TinkeringRecipeUi(
     val equipmentComparison: List<ModSlotComparison> = emptyList(),
     val isRelevantDiscovery: Boolean = false,
     val isNew: Boolean = false,
-    val isBatchable: Boolean = false,
-    val sharedCookingNotes: List<String> = emptyList()
+    val sharedCookingNotes: List<String> = emptyList(),
+    val maxCraftableBatch: Int = if (canCraft) 1 else 0
 )
 
 data class TinkeringBenchState(
@@ -593,7 +593,8 @@ class CraftingController(
             TinkeringRequirementStatus(
                 label = "Tool: ${inventoryService.itemDetail(tool)?.name ?: tool}",
                 required = 1,
-                available = inventoryQuantity(tool).coerceAtMost(1)
+                available = inventoryQuantity(tool).coerceAtMost(1),
+                sources = if (showSources) craftingService.knownIngredientSources(tool) else emptyList()
             )
         }
         return ingredientStatuses + toolStatuses
@@ -609,8 +610,16 @@ class CraftingController(
         }?.quantity ?: 0
     }
 
-    private fun TinkeringRecipe.toUi(learned: Boolean): TinkeringRecipeUi =
-        TinkeringRecipeUi(
+    private fun TinkeringRecipe.toUi(learned: Boolean): TinkeringRecipeUi {
+        val isRelevantDiscovery = craftingService.isTinkeringDiscoveryRelevant(this)
+        val canCraft = craftingService.canCraft(this)
+        val isBatchable = craftingService.isBatchableTinkering(this)
+        val maxBatch = when {
+            !canCraft -> 0
+            isBatchable -> (5 downTo 2).firstOrNull { craftingService.canCraft(this, it) } ?: 1
+            else -> 1
+        }
+        return TinkeringRecipeUi(
             id = id,
             name = name,
             description = (listOfNotNull(description) + craftingService.usesFor(result)).joinToString("\n"),
@@ -618,19 +627,20 @@ class CraftingController(
             method = method,
             base = base,
             components = components,
-            ingredients = requirementStatuses(this, showSources = learned),
+            ingredients = requirementStatuses(this, showSources = learned || category == "repair" && isRelevantDiscovery),
             resultId = result,
-            canCraft = craftingService.canCraft(this),
+            canCraft = canCraft,
             learned = learned,
             resultSummary = craftingService.resultSummary(this),
             equipmentComparison = craftingService.equipmentComparison(result),
             requiresSchematic = requiresSchematic,
             discoveryHint = discoveryHint,
             isNew = learned && id !in sessionStore.state.value.viewedSchematics,
-            isRelevantDiscovery = craftingService.isTinkeringDiscoveryRelevant(this),
-            isBatchable = craftingService.isBatchableTinkering(this),
-            sharedCookingNotes = craftingService.sharedCookingNotes(this)
+            isRelevantDiscovery = isRelevantDiscovery,
+            sharedCookingNotes = craftingService.sharedCookingNotes(this),
+            maxCraftableBatch = maxBatch
         )
+    }
 
 }
 

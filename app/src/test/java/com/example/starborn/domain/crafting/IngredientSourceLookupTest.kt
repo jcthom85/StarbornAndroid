@@ -47,6 +47,7 @@ class IngredientSourceLookupTest {
         val afterBoarding = store.state.value.copy(completedMilestones = setOf("ms_w2_mq05_complete"))
         assertEquals(listOf("Canopy Tide Pools", "Colony Drain Pool"),
             lookup.knownSources("raw_glowfish", afterBoarding).map { it.name })
+        assertEquals(listOf(null, "The Mines"), lookup.knownSources("raw_glowfish", afterBoarding).map { it.offWorldTitle })
         val inSpire = afterBoarding.copy(
             worldId = "world_3",
             roomStates = afterBoarding.roomStates + ("fishing_journal:spire_runoff" to mapOf("caught:raw_glowfish" to true))
@@ -75,6 +76,9 @@ class IngredientSourceLookupTest {
             assertTrue(shop.uiState.value.itemsForSale.any { it.id == "composite_plate" && !it.locked })
             assertEquals(listOf("Zenith Automated Commissary"),
                 lookup.knownSources("composite_plate", store.state.value).map { it.name })
+            val elsewhere = store.state.value.copy(worldId = "world_2",
+                completedQuests = setOf("w4_mq20"), completedMilestones = setOf("ms_w2_mq05_complete"))
+            assertEquals("The Void", lookup.knownSources("composite_plate", elsewhere).single().offWorldTitle)
             assertTrue(lookup.knownSources("orion_lifeline_focus", store.state.value).isEmpty())
             store.setMilestone("ms_w5_mq21_complete")
             assertEquals(listOf("Zenith Automated Commissary"),

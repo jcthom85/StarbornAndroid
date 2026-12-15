@@ -100,6 +100,43 @@ class MobileFieldMenuReviewTest {
         capture("1.3-attributes-nova")
     }
 
+    @Test fun tinkeringMenuFiltersBuildsAndShowsModChangesBeforeCrafting() = reviewExploration { services, vm, setScale ->
+        val ready = listOf("gear_salvage_lure", "mod_ergonomic_grip_1", "mod_armor_plating_1", "gadget_pulse_grenade")
+        val missing = "mod_cryo_bypass"
+        compose.runOnIdle {
+            services.inventoryService.restore(mapOf(
+                "basic_lure" to 1, "ballistic_weave" to 1, "scrap_metal" to 6,
+                "wiring_bundle" to 2, "battery" to 1, "nova_laser_blaster" to 1
+            ))
+            services.sessionStore.setMilestone("ms_w1_mq01_cryo_repaired")
+            services.sessionStore.setMilestone("ms_w1_mq01_complete")
+            services.sessionStore.setPartyMembers(listOf("nova"))
+            services.sessionStore.setInventory(services.inventoryService.snapshot())
+            assertTrue(services.sessionStore.setEquippedWeapon("nova", "nova_laser_blaster"))
+            (ready + missing).forEach(services.craftingService::learnSchematic)
+            vm.openMenuOverlay(MenuTab.STATS)
+        }
+        compose.onNodeWithText("Tinker").performClick()
+        compose.onNodeWithTag("tinker-job-craft-$missing").assertIsNotEnabled()
+        compose.onNodeWithText("Craftable now", substring = true).assertIsDisplayed().performClick()
+        compose.onNodeWithTag("tinker-job-$missing").assertDoesNotExist()
+        ready.forEach { id -> compose.onNodeWithTag("tinker-job-craft-$id").assertIsEnabled() }
+        capture("tinkering-menu-builds")
+
+        val grip = "mod_ergonomic_grip_1"
+        compose.onNodeWithTag("tinker-job-$grip").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Accuracy 96.2% → 98.2%").assertIsDisplayed()
+        capture("tinkering-menu-inline-comparison")
+        compose.onNodeWithTag("tinker-job-compare-$grip").performScrollTo().performClick()
+        compose.onNodeWithTag("mod-comparison-target").performScrollTo().assertIsDisplayed()
+
+        compose.runOnIdle { setScale(1.3f) }
+        compose.onNodeWithTag("tinker-job-craft-$grip").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithTag("tinkering-result").assertIsDisplayed()
+        assertEquals(1, services.inventoryService.snapshot()["ergonomic_grip"])
+        capture("tinkering-menu-result-large-text")
+    }
+
     @Test fun astraRecordsAndCrewPickerAtLargeText() = reviewExploration("astra_cargo_bay") { services, vm, setScale ->
         compose.runOnIdle { setScale(1.3f) }
         compose.waitUntil(10000) { vm.uiState.value.actions.any { it.name == "cargo records" } }
@@ -125,6 +162,27 @@ class MobileFieldMenuReviewTest {
             compose.onNodeWithText(title).assertDoesNotExist()
         }
 
+    }
+
+    @Test fun revisitingARoomKeepsItsInlineActionVisibleAndTappable() = reviewExploration("astra_cargo_bay") { services, vm, _ ->
+        compose.waitUntil(10_000) {
+            vm.uiState.value.currentRoom?.id == "astra_cargo_bay" &&
+                vm.uiState.value.actions.any { it.name == "cargo records" }
+        }
+        val records = compose.onAllNodesWithTag("room-action-cargo records").filter(hasClickAction()).onFirst()
+        records.assertIsDisplayed()
+        compose.onNodeWithContentDescription("Collapse room description").performClick()
+        compose.onNodeWithTag("room-description-collapsed").assertIsDisplayed()
+        records.assertDoesNotExist()
+
+        compose.runOnIdle { services.sessionStore.setRoom("astra_common_room") }
+        compose.waitUntil(10_000) { vm.uiState.value.currentRoom?.id == "astra_common_room" }
+        compose.onNodeWithTag("room-description-collapsed").assertDoesNotExist()
+        compose.runOnIdle { services.sessionStore.setRoom("astra_cargo_bay") }
+        compose.waitUntil(10_000) { vm.uiState.value.currentRoom?.id == "astra_cargo_bay" }
+        compose.onNodeWithTag("room-description-collapsed").assertDoesNotExist()
+        records.assertIsDisplayed().performClick()
+        compose.onNodeWithText("Cargo Records").assertIsDisplayed()
     }
 
     @Test fun astraRoomLinksOpenTheArcadeAndFilmDeckDirectly() = reviewExploration("astra_simulation_deck") { services, vm, _ ->
@@ -191,7 +249,8 @@ class MobileFieldMenuReviewTest {
                 compose.onNodeWithText("Component 2").assertDoesNotExist()
                 if (current == TinkeringTutorialStep.SYNTHESIZE) {
                     compose.onNodeWithText("Functional Cryo-Inductor").assertIsDisplayed()
-                    compose.onNodeWithText("Repair", useUnmergedTree = true).performScrollTo().assertIsDisplayed().assertIsEnabled()
+                    compose.onNodeWithText("Repair Cryo-Inductor")
+                        .performScrollTo().assertIsDisplayed().assertIsEnabled()
                 }
                 capture("${font}-repair-${current.name}")
             }

@@ -11,6 +11,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.example.starborn.domain.combat.AffinityTier
+import com.example.starborn.feature.combat.presentation.KnownAffinityUi
 import com.example.starborn.feature.combat.ui.components.EnemyStatusLabel
 import com.example.starborn.feature.enemy.EnemyPresentationTier
 import org.junit.Assert.*
@@ -33,8 +35,14 @@ class EnemyCardReadabilityTest {
                 com.example.starborn.ui.theme.StarbornTheme {
                     Row(Modifier.width(350.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         examples.forEach { (name, tier) ->
+                            val affinities = if (name == "Echo Borer") listOf(
+                                KnownAffinityUi("freeze", AffinityTier.RESIST),
+                                KnownAffinityUi("physical", AffinityTier.NEUTRAL),
+                                KnownAffinityUi("acid", AffinityTier.IMMUNE),
+                                KnownAffinityUi("burn", AffinityTier.WEAKNESS)
+                            ) else emptyList()
                             EnemyStatusLabel(name, 425, 1200, 40, 100, 0, .5f, true, false, false,
-                                Color.Cyan, 90.dp, tier = tier)
+                                Color.Cyan, 90.dp, affinities = affinities, tier = tier)
                         }
                     }
                 }
@@ -44,6 +52,8 @@ class EnemyCardReadabilityTest {
             compose.runOnIdle { scale = fontScale }
             compose.onNodeWithContentDescription("Elite enemy", useUnmergedTree = true).assertIsDisplayed()
             compose.onNodeWithContentDescription("Boss enemy", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithText("Burn Weakness", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithText("Physical Neutral", useUnmergedTree = true).assertDoesNotExist()
             for (name in examples.keys) {
                 val title = mutableListOf<TextLayoutResult>()
                 compose.onNodeWithTag("enemy-label-name-$name", useUnmergedTree = true)
