@@ -12,7 +12,8 @@ data class CombatDefeatPresentation(val recovery: String, val continueLabel: Str
 fun combatDefeatPresentation(
     session: GameSessionState,
     enemyIds: List<String>,
-    demoMode: Boolean
+    demoMode: Boolean,
+    tutorialsEnabled: Boolean = true
 ): CombatDefeatPresentation {
     val returnsToCheckpoint = !demoMode && session.silenceRetryCheckpoint(enemyIds) != null
     val recovery = when {
@@ -21,7 +22,7 @@ fun combatDefeatPresentation(
         session.roomId == "astra_simulation_deck" -> "The simulation is over. Return to the deck to regroup."
         else -> "The crew will regroup here and recover some health."
     }
-    val showTip = !demoMode && session.roomId != "astra_simulation_deck" &&
+    val showTip = tutorialsEnabled && !demoMode && session.roomId != "astra_simulation_deck" &&
         DEFEAT_TUTORIAL_MILESTONE !in session.completedMilestones
     return CombatDefeatPresentation(
         recovery = recovery,

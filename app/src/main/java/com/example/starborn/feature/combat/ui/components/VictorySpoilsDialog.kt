@@ -87,7 +87,7 @@ fun VictoryDialog(
                     verticalArrangement = Arrangement.spacedBy(13.dp)
                 ) {
                     CombatOutcomeHeading(eyebrow, title, CombatGold)
-                    val contentModifier = Modifier.fillMaxWidth().heightIn(max = 340.dp).weight(1f, fill = false)
+                    val contentModifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).weight(1f, fill = false)
                     when (stage) {
                         VictoryDialogStage.SPOILS -> VictorySpoilsContent(
                             payload, party, itemNameResolver, itemResolver, contentModifier

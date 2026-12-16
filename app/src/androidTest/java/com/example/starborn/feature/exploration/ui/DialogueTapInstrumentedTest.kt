@@ -208,6 +208,23 @@ class DialogueTapInstrumentedTest {
         rule.onNodeWithTag("room-description-more").assertDoesNotExist()
     }
 
+    @Test fun transitioningFromLongToShortRoomNeverFlashesMoreCue() {
+        var long by mutableStateOf(true)
+        rule.mainClock.autoAdvance = false
+        rule.setContent { StarbornTheme { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            RoomDescriptionPanel(null, if (long) "Rain drums against the glass.\n".repeat(24) else "A quiet room.", null,
+                isDark = false, textColor = Color.White, onAction = {}, onNpcClick = {}, onEnemyClick = {},
+                borderColor = Color.Cyan, accentColor = Color.Cyan, modifier = Modifier.width(330.dp).heightIn(max = 220.dp))
+        } } }
+        rule.mainClock.advanceTimeBy(400)
+        rule.onNodeWithTag("room-description-more").assertIsDisplayed()
+        rule.runOnIdle { long = false }
+        repeat(10) {
+            rule.mainClock.advanceTimeBy(40)
+            rule.onNodeWithTag("room-description-more").assertDoesNotExist()
+        }
+    }
+
     private fun capture(name: String) {
         val image = rule.onRoot().captureToImage().asAndroidBitmap()
         val file = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, name)

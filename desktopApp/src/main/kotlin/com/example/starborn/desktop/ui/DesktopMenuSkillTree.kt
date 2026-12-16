@@ -102,7 +102,7 @@ internal fun DesktopMenuSkillsContent(services: DesktopAppServices, tree: SkillT
                         Box(Modifier.background(FieldMenuDesign.cyan.copy(alpha = 0.2f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) {
                             Text("NEW", color = FieldMenuDesign.cyan, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
                         }
-                        Text("[Field] Tutorial", color = FieldMenuDesign.cyan, style = MaterialTheme.typography.labelMedium)
+                        Text("Ability Guide", color = FieldMenuDesign.cyan, style = MaterialTheme.typography.labelMedium)
                     }
                     Text(guide, color = FieldMenuDesign.text, style = MaterialTheme.typography.bodyMedium)
                 }

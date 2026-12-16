@@ -312,7 +312,6 @@ class DesktopAppServices(
         if (!startNewGame()) return false
         val seed = com.example.starborn.domain.session.GameBootstrap.newGamePlus(worldDataSource.loadCharacters(), itemRepository.allItems().toList(), previous)
         inventoryBridge.restore(seed.migrateOpeningNarrativeState().migrateCrewProgressionState())
-        sessionStore.resetTutorialProgress()
         sessionStore.resetQuestProgress()
         questRuntimeManager.resetAll()
         sessionStore.startQuest(com.example.starborn.domain.session.GameBootstrap.startingQuest, track = true)
@@ -327,7 +326,7 @@ class DesktopAppServices(
         resetExploration()
         resetSessionMusic()
         lastAutosaveAt = System.currentTimeMillis()
-        promptManager.dismissCurrent()
+        promptManager.discardMatching { true }
         tutorialManager.cancelAllScheduled()
         milestoneManager.clearHistory()
 
@@ -457,7 +456,7 @@ class DesktopAppServices(
         if (resetRuntime) resetExploration()
         sessionActive = false
         lastAutosaveAt = System.currentTimeMillis()
-        promptManager.dismissCurrent()
+        promptManager.discardMatching { true }
         tutorialManager.cancelAllScheduled()
         inventoryBridge.restore(loaded)
         if (explorationInstance != null) recoverMissedJedReward()
@@ -489,6 +488,18 @@ class DesktopAppServices(
                     lastAutosaveAt = System.currentTimeMillis()
                 }
             }
+        }
+    }
+
+    suspend fun setTutorialsEnabled(enabled: Boolean) {
+        val activeExploration = explorationInstance
+        if (activeExploration != null) {
+            activeExploration.updateTutorialsEnabled(enabled)
+        } else {
+            if (!enabled) {
+                tutorialManager.cancelAllTutorials()
+            }
+            userSettingsStore.setTutorialsEnabled(enabled)
         }
     }
 

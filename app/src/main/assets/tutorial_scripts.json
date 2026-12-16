@@ -35,8 +35,9 @@
     "id": "bag_basics",
     "steps": [
       {
-        "message": "Use the Supplies, Gear, and Key Items tabs across the top to inspect items, equip weapons and armor, or use consumables.",
-        "context": "Inventory"
+        "key": "bag_basics",
+        "message": "Filter your pack by Food, Field, Craft, or Key Items. Tap any item to inspect it or use consumables between fights.",
+        "context": "Items"
       }
     ]
   },
@@ -85,7 +86,7 @@
         "context": "Combat"
       },
       {
-        "message": "Debuffs are temporary. Guard, use a Snack, or switch tactics while they fade; focus controller enemies before they stack more pressure.",
+        "message": "Debuffs are temporary. Guard, heal, or switch tactics while they fade; focus controller enemies before they stack more pressure.",
         "context": "Combat",
         "delay_ms": 2200
       }

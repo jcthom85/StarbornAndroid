@@ -423,7 +423,7 @@ fun SkillTreeContent(
                             )
                         }
                         Text(
-                            "[Field] Tutorial",
+                            "Ability Guide",
                             color = FieldMenuDesign.cyan,
                             style = MaterialTheme.typography.labelMedium
                         )

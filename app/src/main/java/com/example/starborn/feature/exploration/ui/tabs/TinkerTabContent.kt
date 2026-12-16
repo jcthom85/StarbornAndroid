@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.starborn.domain.crafting.CraftingOutcome
@@ -376,6 +377,7 @@ private fun TinkerModeToggle(
                     selected = current == mode,
                     accentColor = accentColor,
                     onClick = { onSelect(mode) },
+                    horizontalPadding = if (scrollTabs) 10.dp else 4.dp,
                     modifier = if (scrollTabs) Modifier.widthIn(min = 62.dp) else Modifier.weight(fills)
                 )
             }
@@ -389,6 +391,7 @@ private fun TinkerModeButton(
     selected: Boolean,
     accentColor: Color,
     onClick: () -> Unit,
+    horizontalPadding: Dp = 4.dp,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -403,7 +406,7 @@ private fun TinkerModeButton(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 4.dp),
+                .padding(horizontal = horizontalPadding),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -417,38 +420,6 @@ private fun TinkerModeButton(
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis
             )
-        }
-    }
-}
-
-@Composable
-fun TinkeringTutorialOverlay(
-    step: TinkeringTutorialStep,
-    accentColor: Color = Color(0xFF7BE8FF),
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth().widthIn(max = 560.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = FieldMenuDesign.panel,
-        border = BorderStroke(1.5.dp, FieldMenuDesign.cyan)
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .background(FieldMenuDesign.cyan.copy(alpha = 0.2f), RoundedCornerShape(4.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text("NEW", color = FieldMenuDesign.cyan, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                    }
-                    Text("[Field] Tutorial", color = accentColor, style = MaterialTheme.typography.labelMedium)
-                }
-                Text(if (step == TinkeringTutorialStep.COMPLETE) "Complete" else "Step ${step.ordinal + 1} of 3", style = MaterialTheme.typography.labelSmall)
-            }
-            if (step == TinkeringTutorialStep.SLOT_BASE) Text("Repair the Cryo-Inductor", style = MaterialTheme.typography.titleSmall)
-            Text(com.example.starborn.feature.crafting.tinkeringTutorialInstruction(step), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

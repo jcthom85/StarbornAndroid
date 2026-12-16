@@ -4,6 +4,7 @@ import com.example.starborn.feature.feedback.SendFeedbackButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ExitToApp
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -404,8 +406,14 @@ private fun CompactToggleTile(
 ) {
     val minH = if (LocalFieldMenuLargeTargets.current) 54.dp else 46.dp
     Surface(
-        onClick = { onCheckedChange(!checked) },
-        modifier = modifier.heightIn(min = minH),
+        modifier = modifier
+            .heightIn(min = minH)
+            .clip(RoundedCornerShape(10.dp))
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange
+            ),
         shape = RoundedCornerShape(10.dp),
         color = if (checked) FieldMenuDesign.primaryActionFill.copy(alpha = 0.7f) else FieldMenuDesign.deepCard,
         border = BorderStroke(

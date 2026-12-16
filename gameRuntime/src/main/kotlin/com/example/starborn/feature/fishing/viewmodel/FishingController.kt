@@ -26,7 +26,8 @@ class FishingController(
     private val fishingService: FishingService,
     private val zoneId: String,
     private val random: Random = Random.Default,
-    parentScope: kotlinx.coroutines.CoroutineScope
+    parentScope: kotlinx.coroutines.CoroutineScope,
+    tutorialsEnabled: Boolean = true
 ) : AutoCloseable {
     private val ownedJob = kotlinx.coroutines.SupervisorJob(parentScope.coroutineContext[kotlinx.coroutines.Job])
     val viewModelScope = kotlinx.coroutines.CoroutineScope(parentScope.coroutineContext + ownedJob)
@@ -38,6 +39,19 @@ class FishingController(
 
     private val _events = MutableSharedFlow<FishingEvent>()
     val events: SharedFlow<FishingEvent> = _events.asSharedFlow()
+
+    private var tutorialsEnabled: Boolean = tutorialsEnabled
+
+    fun setTutorialsEnabled(enabled: Boolean) {
+        if (tutorialsEnabled == enabled) return
+        tutorialsEnabled = enabled
+        _uiState.update {
+            it.copy(
+                needsReelBriefing = enabled && !fishingService.hasReelBriefing(),
+                needsHookBriefing = enabled && !fishingService.hasHookBriefing()
+            )
+        }
+    }
 
     private var gyroAvailable: Boolean = false
 
@@ -71,8 +85,8 @@ class FishingController(
                     selectedRod = fishingService.preferredRod(),
                     selectedLure = fishingService.preferredLure(zoneId),
                     journal = fishingService.getJournal(),
-                    needsReelBriefing = !fishingService.hasReelBriefing(),
-                    needsHookBriefing = !fishingService.hasHookBriefing()
+                    needsReelBriefing = tutorialsEnabled && !fishingService.hasReelBriefing(),
+                    needsHookBriefing = tutorialsEnabled && !fishingService.hasHookBriefing()
                 )
             }
         }

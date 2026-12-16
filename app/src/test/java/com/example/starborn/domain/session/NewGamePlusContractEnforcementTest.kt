@@ -80,7 +80,6 @@ class NewGamePlusContractEnforcementTest {
         val seedState = GameBootstrap.newGamePlus(emptyList(), emptyList(), previousSession)
         val store = GameSessionStore()
         store.restore(seedState.migrateOpeningNarrativeState())
-        store.resetTutorialProgress()
         store.resetQuestProgress()
         store.startQuest("w1_mq01", track = true)
         store.setQuestStage("w1_mq01", "wake_in_the_pit")
@@ -104,6 +103,12 @@ class NewGamePlusContractEnforcementTest {
         assertEquals("w1_mq01", ngPlusState.trackedQuestId)
         assertEquals("wake_in_the_pit", ngPlusState.questStageById["w1_mq01"])
         assertTrue("Completed quests must be empty in NG+", ngPlusState.completedQuests.isEmpty())
+        assertTrue(
+            "NG+ keeps tutorials marked completed by default",
+            "movement" in ngPlusState.tutorialCompleted &&
+                "combat_basics_loader" in ngPlusState.tutorialCompleted &&
+                "tut_tinker_open_menu_shown" in ngPlusState.completedMilestones
+        )
 
         // Progression carry-overs must be intact
         assertEquals("Level 28 carried over", 28, ngPlusState.playerLevel)

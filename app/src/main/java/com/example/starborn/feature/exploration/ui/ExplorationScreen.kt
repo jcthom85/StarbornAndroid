@@ -418,6 +418,9 @@ fun ExplorationScreen(
     returnReminderMenuAction: (@Composable (Boolean) -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(craftingViewModel, uiState.settings.tutorialsEnabled) {
+        craftingViewModel?.setTutorialsEnabled(uiState.settings.tutorialsEnabled)
+    }
     val roomSetpiece = roomSetpiecePresentation(uiState)
     val bossBottomAllowance = if ("administrator_boss" in
         uiState.visualEnemyParties.singleOrNull()?.enemies.orEmpty()) 28.dp else 0.dp
@@ -616,18 +619,38 @@ fun ExplorationScreen(
         }
     }
 
+    var deferredCraftItemId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(uiState.isMenuOverlayVisible) {
         if (!uiState.isMenuOverlayVisible) {
             pendingMealReplacement = null
             replacingMeal = false
             pendingInventoryItem = null
             showInventoryTargetDialog = false
+            deferredCraftItemId?.let { pendingId ->
+                deferredCraftItemId = null
+                viewModel.onTinkeringCrafted(pendingId)
+            }
         }
     }
 
     LaunchedEffect(craftingViewModel) {
         craftingViewModel?.craftResults?.collect { outcome ->
-            viewModel.onTinkeringCrafted(outcome.itemId)
+            val itemId = outcome.itemId
+            if (itemId.equals("functional_cryo_inductor", ignoreCase = true) &&
+                craftingViewModel.uiState.value.finishedBuild?.itemId.equals(itemId, ignoreCase = true)
+            ) {
+                deferredCraftItemId = itemId
+            } else {
+                viewModel.onTinkeringCrafted(itemId)
+            }
+        }
+    }
+    LaunchedEffect(craftingViewModel) {
+        craftingViewModel?.buildDismissed?.collect { dismissedId ->
+            if (deferredCraftItemId.equals(dismissedId, ignoreCase = true)) {
+                deferredCraftItemId = null
+                viewModel.onTinkeringCrafted(dismissedId)
+            }
         }
     }
 
@@ -1359,6 +1382,8 @@ fun ExplorationScreen(
             )
         }
 
+        var topHudHeightPx by remember(uiState.currentRoom?.id) { mutableIntStateOf(0) }
+        val hudDensity = LocalDensity.current
         if (roomSetpiece == null) BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
@@ -1368,8 +1393,7 @@ fun ExplorationScreen(
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .clipToBounds()
         ) {
-            var topHudHeightPx by remember(uiState.currentRoom?.id) { mutableIntStateOf(0) }
-            val density = LocalDensity.current
+            val density = hudDensity
             val topHudHeightDp = with(density) { topHudHeightPx.toDp() }
             val availableEnemyStageHeight = if (topHudHeightPx > 0 && uiState.currentRoom?.id != "astra_bridge") {
                 (maxHeight - topHudHeightDp - 8.dp).coerceIn(190.dp, 420.dp)
@@ -2479,7 +2503,7 @@ fun ExplorationScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp)
+                    .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp)
                     .zIndex(200f)
             )
         }
@@ -2571,12 +2595,18 @@ fun ExplorationScreen(
                 onCopy={clipboard.setText(androidx.compose.ui.text.AnnotatedString(it))},onClose={environmentalPreview=false})
         }
         if (roomSetpiece == null && (!blockingOverlayActive || uiState.activeDialogue != null) && !showInventoryTargetDialog && saveLoadMode == null) {
+            val directionTopClearance = if (topHudHeightPx > 0 && uiState.currentRoom?.id != "astra_bridge") {
+                (with(hudDensity) { topHudHeightPx.toDp() } + 8.dp).coerceIn(112.dp, 460.dp)
+            } else {
+                112.dp
+            }
             DirectionIndicatorsOverlay(
                 indicators = uiState.directionIndicators,
                 enabled = !blockingOverlayActive && !importantQuestPopupVisible && !roomTransitionInProgress,
                 onTravel = { direction ->
                     if (!roomTransitionInProgress) viewModel.travel(direction)
                 },
+                topClearance = directionTopClearance,
                 bottomClearance = ExplorationControlSpacing.southExitBottomClearance,
                 modifier = Modifier
                     .align(Alignment.Center)

@@ -134,6 +134,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CoroutineScope
@@ -211,6 +212,7 @@ internal class SystemTutorialCoordinator(
             val played = tutorialManager.playScript(
                 scriptId = normalizedScene,
                 allowDuplicates = false,
+                fallbackContext = context,
                 onComplete = onComplete
             )
             if (played) return true
@@ -529,10 +531,10 @@ class ExplorationController(
             },
             onSystemTutorial = { sceneId, context, delayMs, done ->
                 val handled = systemTutorialCoordinator.play(sceneId, context, delayMs) { done() }
-                emitEvent(ExplorationEvent.TutorialRequested(sceneId, context))
-                if (!handled) {
-                    done()
+                if (handled) {
+                    emitEvent(ExplorationEvent.TutorialRequested(sceneId, context))
                 }
+                handled
             },
             onMilestoneSet = { milestone ->
                 if (milestone == "ms_game_complete") sessionStore.setRoomState("source_center", "ending_complete", true)
@@ -629,10 +631,16 @@ class ExplorationController(
         isVignetteEnabled = newVignette
         tutorialsEnabled = newTutorialsEnabled
         if (!tutorialsEnabled) {
+            tutorialManager.cancelAllTutorials()
             promptManager.discardMatching { it.id == com.example.starborn.domain.tutorial.NovaProgressionTutorial.FIRST_AP }
         } else {
             scheduleNovaBuildTutorial(sessionStore.state.value)
         }
+        val currentSession = sessionStore.state.value
+        val tinkeringTutorialActive = tutorialsEnabled &&
+            "ms_w1_mq01_workshop_briefed" in currentSession.completedMilestones &&
+            "ms_w1_mq01_cryo_repaired" !in currentSession.completedMilestones
+        val gearTutorialActive = tutorialsEnabled && OpeningEquipmentGuide.needsGuidance(currentSession)
         _uiState.update { state ->
             state.copy(
                 settings = state.settings.copy(
@@ -649,8 +657,10 @@ class ExplorationController(
                     disableFlashes = settings.disableFlashes,
                     disableHaptics = settings.disableHaptics
                 ),
+                isTinkeringTutorialActive = tinkeringTutorialActive,
+                isGearTutorialActive = gearTutorialActive,
                 skillTreeOverlay = state.skillTreeOverlay?.copy(tutorialGuide =
-                    com.example.starborn.domain.tutorial.NovaProgressionTutorial.treeGuide(sessionStore.state.value, tutorialsEnabled))
+                    com.example.starborn.domain.tutorial.NovaProgressionTutorial.treeGuide(currentSession, tutorialsEnabled))
             )
         }
         if (musicChanged || sfxChanged || voiceChanged) {
@@ -790,6 +800,9 @@ class ExplorationController(
         viewModelScope.coroutineContext[Job]?.cancel()
         promptManager.setPresentationBlocked("exploration-scene", false)
         promptManager.setPresentationBlocked("field-menu", false)
+        promptManager.setPresentationBlocked("narration", false)
+        promptManager.setPresentationBlocked("room-action", false)
+        promptManager.setPresentationBlocked("glade-play", false)
         promptManager.setToastsSuspended(false)
     }
 
@@ -993,6 +1006,8 @@ class ExplorationController(
     private fun resolveRoomMusicOverride(roomId: String?, hubNodeId: String?, session: GameSessionState): String? =
         when {
             roomId == "astra_bridge" && firstAstraDepartureInFlight(session) -> "music_zeke_theme"
+            isWorld1LockdownActive(session) && hubNodeId in setOf("echo_chamber", "launch_bay") ->
+                "music_w1_launch_escape"
             hubNodeId == "admin_gate" && "ms_w1_mq02_complete" in session.completedMilestones ->
                 "music_w1_logistics_explore"
             else -> null
@@ -2294,7 +2309,12 @@ class ExplorationController(
                 val isTinkeringTutActive = tutorialsEnabled &&
                     "ms_w1_mq01_workshop_briefed" in newState.completedMilestones &&
                     "ms_w1_mq01_cryo_repaired" !in newState.completedMilestones
-                if (isTinkeringTutActive && "tut_tinker_open_menu_shown" !in newState.completedMilestones) {
+                if ("ms_w1_mq01_cryo_repaired" in newState.completedMilestones) {
+                    promptManager.discardMatching { it.id == "tut_tinker_open_menu" }
+                    if (!tutorialManager.hasCompleted("tut_tinker_open_menu")) {
+                        tutorialManager.markCompleted("tut_tinker_open_menu")
+                    }
+                } else if (isTinkeringTutActive && "tut_tinker_open_menu_shown" !in newState.completedMilestones) {
                     sessionStore.setMilestone("tut_tinker_open_menu_shown")
                     promptManager.enqueue(
                         TutorialPrompt(
@@ -2685,6 +2705,12 @@ class ExplorationController(
 
     private fun loadInitialState() {
         viewModelScope.launch(dispatchers.io) {
+            val initialUserSettings = runCatching { userSettingsStore.settings.first() }.getOrElse { UserSettings() }
+            userMusicVolume = initialUserSettings.musicVolume.coerceIn(0f, 1f)
+            userSfxVolume = initialUserSettings.sfxVolume.coerceIn(0f, 1f)
+            userVoiceVolume = initialUserSettings.voiceVolume.coerceIn(0f, 1f)
+            isVignetteEnabled = initialUserSettings.vignetteEnabled
+            tutorialsEnabled = initialUserSettings.tutorialsEnabled
             val existingState = sessionStore.state.value
             val preselectedWorldId = existingState.worldId
             val preselectedHubId = existingState.hubId
@@ -2846,7 +2872,9 @@ class ExplorationController(
                 markVisited(it.id)
                 markDiscovered(it)
             }
-            if (preselectedRoomId.isNullOrBlank() && !resumingOnHub) {
+            if (preselectedRoomId.isNullOrBlank() && !resumingOnHub &&
+                "ms_master_protocol_active" !in existingState.completedMilestones
+            ) {
                 sessionStore.resetTutorialProgress()
             }
             acknowledgedMilestones.clear()
@@ -2959,8 +2987,19 @@ class ExplorationController(
                         sfxVolume = userSfxVolume,
                         voiceVolume = userVoiceVolume,
                         vignetteEnabled = isVignetteEnabled,
-                        tutorialsEnabled = tutorialsEnabled
+                        tutorialsEnabled = tutorialsEnabled,
+                        highContrastMode = initialUserSettings.highContrastMode,
+                        modernFieldMenu = initialUserSettings.modernFieldMenu,
+                        largeTouchTargets = initialUserSettings.largeTouchTargets,
+                        oneHandedTargeting = initialUserSettings.oneHandedTargeting,
+                        disableScreenshake = initialUserSettings.disableScreenshake,
+                        disableFlashes = initialUserSettings.disableFlashes,
+                        disableHaptics = initialUserSettings.disableHaptics
                     ),
+                    isTinkeringTutorialActive = tutorialsEnabled &&
+                        "ms_w1_mq01_workshop_briefed" in sessionState.completedMilestones &&
+                        "ms_w1_mq01_cryo_repaired" !in sessionState.completedMilestones,
+                    isGearTutorialActive = tutorialsEnabled && OpeningEquipmentGuide.needsGuidance(sessionState),
                     inventoryPreview = buildPreviewFromSnapshot(sessionState.inventory),
                     equippedItems = sessionState.equippedItems,
                     equippedWeapons = sessionState.equippedWeapons,
@@ -3061,7 +3100,6 @@ class ExplorationController(
         }
         darkRoomEntryDirection.remove(currentRoom.id)
         sessionStore.markTutorialCompleted("swipe_move")
-        tutorialManager.cancel("swipe_hint")
 
         val sessionState = sessionStore.state.value
         val nextActions = parseActions(nextRoom)
@@ -4658,12 +4696,25 @@ class ExplorationController(
     fun updateTutorialsEnabled(enabled: Boolean) {
         if (tutorialsEnabled == enabled) return
         tutorialsEnabled = enabled
+        val currentSession = sessionStore.state.value
+        val tinkeringTutorialActive = enabled &&
+            "ms_w1_mq01_workshop_briefed" in currentSession.completedMilestones &&
+            "ms_w1_mq01_cryo_repaired" !in currentSession.completedMilestones
+        val gearTutorialActive = enabled && OpeningEquipmentGuide.needsGuidance(currentSession)
         _uiState.update { state ->
-            state.copy(settings = state.settings.copy(tutorialsEnabled = enabled),
-                isGearTutorialActive = enabled && OpeningEquipmentGuide.needsGuidance(sessionStore.state.value))
+            state.copy(
+                settings = state.settings.copy(tutorialsEnabled = enabled),
+                isTinkeringTutorialActive = tinkeringTutorialActive,
+                isGearTutorialActive = gearTutorialActive,
+                skillTreeOverlay = state.skillTreeOverlay?.copy(tutorialGuide =
+                    com.example.starborn.domain.tutorial.NovaProgressionTutorial.treeGuide(currentSession, enabled))
+            )
         }
         if (!enabled) {
             tutorialManager.cancelAllTutorials()
+            promptManager.discardMatching { it.id == com.example.starborn.domain.tutorial.NovaProgressionTutorial.FIRST_AP }
+        } else {
+            scheduleNovaBuildTutorial(currentSession)
         }
         viewModelScope.launch(dispatchers.io) {
             userSettingsStore.setTutorialsEnabled(enabled)
@@ -4672,7 +4723,7 @@ class ExplorationController(
 
     private fun maybeShowInventoryTutorial(tab: MenuTab) {
         if (!tutorialsEnabled) return
-        if (tab != MenuTab.INVENTORY && !(tab == MenuTab.STATS && _uiState.value.settings.modernFieldMenu)) return
+        if (tab != MenuTab.INVENTORY) return
         val session = sessionStore.state.value
         val receivedStarterSupplies =
             "ms_w1_mq01_jed_talked" in session.completedMilestones ||
@@ -4682,18 +4733,10 @@ class ExplorationController(
             maybeShowGearTutorial()
             return
         }
-        if (_uiState.value.settings.modernFieldMenu) {
-            tutorialManager.showOnce(key = BAG_TUTORIAL_ID, context = "Items",
-                message = "Browse Supplies and Key Items in Items. Tap an info icon to inspect an item, or use consumables between fights.",
-                onDismiss = {
-                    tutorialManager.markCompleted(BAG_TUTORIAL_ID)
-                    maybeShowGearTutorial()
-                })
-            return
-        }
         val scheduled = tutorialManager.playScript(
             scriptId = BAG_TUTORIAL_ID,
-            allowDuplicates = false
+            allowDuplicates = false,
+            fallbackContext = "Items"
         ) {
             tutorialManager.markCompleted(BAG_TUTORIAL_ID)
             maybeShowGearTutorial()
@@ -4702,8 +4745,8 @@ class ExplorationController(
             tutorialManager.showOnce(
                 entry = TutorialEntry(
                     key = BAG_TUTORIAL_ID,
-                    context = "Inventory",
-                    message = "Use the Supplies, Gear, and Key Items tabs across the top to inspect items, equip weapons and armor, or use consumables."
+                    context = "Items",
+                    message = "Filter your pack by Food, Field, Craft, or Key Items. Tap any item to inspect it or use consumables between fights."
                 ),
                 allowDuplicates = false,
                 onDismiss = {
@@ -5374,8 +5417,6 @@ class ExplorationController(
 
     private fun handleRoomEntryTutorials(room: Room) {
         if (!tutorialsEnabled) return
-        tutorialManager.cancel("light_switch_hint")
-        tutorialManager.cancel("swipe_hint")
         tutorialManager.markRoomVisited(room.id)
     }
 

@@ -1278,84 +1278,148 @@ class CombatViewModelTest {
     }
 
     @Test
-    fun faultedLoaderTutorialGuidesArcTetherWeaknessAndPreventsSkipping() = runTest(dispatcher) {
-        val fixture = createLoaderTutorialViewModel()
-        val viewModel = fixture.viewModel
+    fun faultedLoaderTutorialGuidesJedPrybarPinAndNovaArcTetherDuoSpotlight() = runTest(dispatcher) {
+        val jedId = com.example.starborn.domain.combat.GuestCombatants.JED_ID
+        val prybarPinId = com.example.starborn.domain.combat.GuestCombatants.PRYBAR_PIN_SKILL
+        for (inspected in listOf(false, true)) {
+            val fixture = createLoaderTutorialViewModel(
+                withGuestJed = true,
+                loaderInspected = inspected
+            )
+            val viewModel = fixture.viewModel
+            try {
+                val tutorialState = viewModel.combatTutorial.value
+                assertNotNull(tutorialState)
+                assertEquals(CombatTutorialStep.BRIEF, tutorialState?.step)
+                assertEquals(CombatTutorialType.LOADER_WEAKNESS, tutorialState?.tutorialType)
+                assertEquals(inspected, tutorialState?.loaderInspected)
+                assertTrue(tutorialState?.hasGuestJed == true)
+                assertFalse(tutorialState?.canSkip == true)
 
+                val copy = com.example.starborn.feature.combat.presentation.CombatTutorialCopy.message(tutorialState!!)
+                assertTrue("Brief should mention Prybar Pin / Crew Opening", "Prybar Pin" in copy && "Crew Opening" in copy)
+                assertTrue("Brief should mention Shock", "Shock" in copy)
+                if (inspected) {
+                    assertTrue("Inspected brief should mention diagnostic strip", "Diagnostic strip" in copy)
+                }
+
+                // Jed's opening banner stays deferred until the player dismisses the brief modal
+                assertNull(viewModel.combatBanner.value)
+
+                // Beat 1: Engaging primes Jed at 100% ATB and gates onto Jed -> Abilities -> Prybar Pin
+                viewModel.onCombatTutorialContinue()
+                assertEquals(CombatTutorialStep.SELECT_JED_SKILL, viewModel.combatTutorial.value?.step)
+                assertEquals(jedId, viewModel.combatTutorial.value?.expectedActorId)
+                assertEquals("JED AT THE SHUTTER", viewModel.combatBanner.value?.primary)
+                assertEquals(1f, viewModel.atbMeters.value[jedId] ?: 0f, 0.001f)
+
+                // Selecting Nova during Jed's beat is blocked
+                viewModel.selectReadyPlayer("nova")
+                assertEquals(CombatTutorialStep.SELECT_JED_SKILL, viewModel.combatTutorial.value?.step)
+
+                // Select Jed -> Abilities -> Prybar Pin -> Faulted Loader
+                viewModel.selectReadyPlayer(jedId)
+                assertEquals(CombatTutorialStep.CHOOSE_JED_SKILLS, viewModel.combatTutorial.value?.step)
+                assertFalse(viewModel.isCombatTutorialCommandEnabled("Attack"))
+                assertTrue(viewModel.isCombatTutorialCommandEnabled("Abilities"))
+                assertTrue(viewModel.onCombatTutorialCommand("Abilities"))
+                assertEquals(CombatTutorialStep.CHOOSE_PRYBAR_PIN, viewModel.combatTutorial.value?.step)
+                assertEquals(prybarPinId, viewModel.combatTutorial.value?.expectedSkillId)
+                assertFalse(viewModel.onCombatTutorialSkillSelected(com.example.starborn.domain.combat.GuestCombatants.STEADY_HAND_SKILL))
+                assertTrue(viewModel.onCombatTutorialSkillSelected(prybarPinId))
+                assertEquals(CombatTutorialStep.TARGET_PRYBAR_PIN, viewModel.combatTutorial.value?.step)
+
+                val prybarPin = viewModel.skillsForPlayer(jedId).first { it.id == prybarPinId }
+                viewModel.useSkill(prybarPin, listOf("faulted_loader"))
+                assertEquals(CombatTutorialStep.AWAIT_JED_PIN, viewModel.combatTutorial.value?.step)
+                runCurrent(); testScheduler.advanceTimeBy(1500); runCurrent()
+
+                // Beat 1 payoff: Crew Opening modal explains Jed's opening and leads into Nova's turn
+                assertEquals(CombatTutorialStep.BLOCKED_EXPLANATION, viewModel.combatTutorial.value?.step)
+                val openingCopy = com.example.starborn.feature.combat.presentation.CombatTutorialCopy.message(viewModel.combatTutorial.value!!)
+                assertTrue("Opening modal should mention Crew Opening and Arc Tether", "Crew Opening" in openingCopy && "Arc Tether" in openingCopy)
+
+                // Beat 2: Continuing primes Nova at 100% ATB -> Abilities -> Arc Tether -> Faulted Loader
+                viewModel.onCombatTutorialContinue()
+                assertEquals(CombatTutorialStep.SELECT_NOVA_SKILL, viewModel.combatTutorial.value?.step)
+                assertEquals("nova", viewModel.combatTutorial.value?.expectedActorId)
+                assertEquals(1f, viewModel.atbMeters.value["nova"] ?: 0f, 0.001f)
+
+                viewModel.selectReadyPlayer("nova")
+                assertEquals(CombatTutorialStep.CHOOSE_SKILLS, viewModel.combatTutorial.value?.step)
+                assertTrue(viewModel.onCombatTutorialCommand("Abilities"))
+                assertEquals(CombatTutorialStep.CHOOSE_HYDRAULIC_KICK, viewModel.combatTutorial.value?.step)
+                assertEquals(COMBAT_LOADER_SKILL_ID, viewModel.combatTutorial.value?.expectedSkillId)
+                assertTrue(viewModel.onCombatTutorialSkillSelected(COMBAT_LOADER_SKILL_ID))
+                assertEquals(CombatTutorialStep.TARGET_HYDRAULIC_KICK, viewModel.combatTutorial.value?.step)
+
+                val arcTether = viewModel.skillsForPlayer("nova").first { it.id == COMBAT_LOADER_SKILL_ID }
+                viewModel.useSkill(arcTether, listOf("faulted_loader"))
+                assertEquals(CombatTutorialStep.AWAIT_SHIELD_BREAK, viewModel.combatTutorial.value?.step)
+                runCurrent(); testScheduler.advanceTimeBy(3000); runCurrent()
+
+                // Beat 2 payoff: wrap-up modal completes tutorial and opens all commands
+                assertEquals(CombatTutorialStep.SUCCESS, viewModel.combatTutorial.value?.step)
+                viewModel.onCombatTutorialContinue()
+                assertNull(viewModel.combatTutorial.value)
+                assertTrue(COMBAT_LOADER_TUTORIAL_ID in fixture.sessionStore.state.value.tutorialCompleted)
+                assertTrue(viewModel.isCombatTutorialCommandEnabled("Attack"))
+                assertTrue(viewModel.isCombatTutorialCommandEnabled("Abilities"))
+                assertTrue(viewModel.isCombatTutorialCommandEnabled("Guard"))
+            } finally {
+                viewModel.close()
+            }
+        }
+    }
+
+    @Test
+    fun adminSecurityLockdownBulwarkUsesSingleBriefWithoutInflatingHpOrFreezingZeke() = runTest(dispatcher) {
+        val fixture = createHeavyLiftingTutorialViewModel(
+            roomId = "admin_security",
+            unlockHydraulicKickInitially = false,
+            tutorialsEnabled = true
+        )
+        val vm = fixture.viewModel
         try {
-            val tutorialState = viewModel.combatTutorial.value
-            assertNotNull(tutorialState)
-            assertEquals(CombatTutorialStep.BRIEF, tutorialState?.step)
-            assertEquals(CombatTutorialType.LOADER_WEAKNESS, tutorialState?.tutorialType)
-            assertFalse(tutorialState?.canSkip == true)
+            assertTrue("Hydraulic Kick should unlock for Bulwark encounter", COMBAT_TUTORIAL_SKILL_ID in fixture.sessionStore.state.value.unlockedSkills)
+            val tutorial = vm.combatTutorial.value
+            assertNotNull(tutorial)
+            assertEquals(CombatTutorialStep.BRIEF, tutorial?.step)
+            assertTrue(tutorial?.isAdminLockdown == true)
+            val message = com.example.starborn.feature.combat.presentation.CombatTutorialCopy.message(tutorial!!)
+            assertTrue("Should name Lockdown Bulwark", "Lockdown Bulwark" in message)
+            assertFalse("Should not call it Shield Trainer", "Shield Trainer" in message)
+            val bulwark = vm.state.value?.combatants?.get("acoustic_bulwark")
+            val adminMaxHpWithTutorials = bulwark?.combatant?.stats?.maxHp
+            assertTrue("Should not inflate Lockdown Bulwark HP to 240", (adminMaxHpWithTutorials ?: 0) < 240)
+            assertTrue("Should not force artificial 99-turn invulnerable", bulwark?.statusEffects.orEmpty().none { it.id == "invulnerable" })
 
-            // Verify skipping does not bypass the mandatory loader tutorial
-            viewModel.skipCombatTutorial()
-            assertEquals(CombatTutorialStep.BRIEF, viewModel.combatTutorial.value?.step)
+            vm.onCombatTutorialContinue()
+            assertNull(vm.combatTutorial.value)
+            assertTrue(COMBAT_BASICS_TUTORIAL_ID in fixture.sessionStore.state.value.tutorialCompleted)
 
-            // Continue to select Nova for basic Attack first
-            viewModel.onCombatTutorialContinue()
-            assertEquals(CombatTutorialStep.SELECT_NOVA_ATTACK, viewModel.combatTutorial.value?.step)
-            assertFalse(viewModel.isCombatTutorialCommandEnabled("Attack"))
-            assertFalse(viewModel.isCombatTutorialCommandEnabled("Retreat"))
-
-            viewModel.selectReadyPlayer("nova")
-            assertEquals(CombatTutorialStep.CHOOSE_ATTACK, viewModel.combatTutorial.value?.step)
-            assertTrue(viewModel.isCombatTutorialCommandEnabled("Attack"))
-            assertFalse(viewModel.isCombatTutorialCommandEnabled("Skills"))
-            assertTrue(viewModel.onCombatTutorialCommand("Attack"))
-            assertEquals(CombatTutorialStep.TARGET_BASIC_ATTACK, viewModel.combatTutorial.value?.step)
-            viewModel.playerAttack("faulted_loader")
-            assertEquals(CombatTutorialStep.AWAIT_BASIC_RESULT, viewModel.combatTutorial.value?.step)
-            runCurrent(); testScheduler.advanceTimeBy(1100); runCurrent()
-            assertEquals(CombatTutorialStep.BLOCKED_EXPLANATION, viewModel.combatTutorial.value?.step)
-
-            // Continue after Momentum explanation -> select Nova for Arc Tether
-            viewModel.onCombatTutorialContinue()
-            assertEquals(CombatTutorialStep.SELECT_NOVA_SKILL, viewModel.combatTutorial.value?.step)
-            assertFalse(viewModel.isCombatTutorialCommandEnabled("Attack"))
-            assertFalse(viewModel.isCombatTutorialCommandEnabled("Retreat"))
-
-            // Select Nova -> Open action menu
-            viewModel.selectReadyPlayer("nova")
-            assertEquals(CombatTutorialStep.CHOOSE_SKILLS, viewModel.combatTutorial.value?.step)
-            assertFalse(viewModel.isCombatTutorialCommandEnabled("Attack"))
-            assertTrue(viewModel.isCombatTutorialCommandEnabled("Skills"))
-
-            // Select Skills / Abilities
-            assertTrue(viewModel.onCombatTutorialCommand("Skills"))
-            assertEquals(CombatTutorialStep.CHOOSE_HYDRAULIC_KICK, viewModel.combatTutorial.value?.step)
-            assertEquals(COMBAT_LOADER_SKILL_ID, viewModel.combatTutorial.value?.expectedSkillId)
-
-            // Dismissing skills dialog returns to CHOOSE_SKILLS step
-            viewModel.onCombatTutorialSkillDialogDismissed()
-            assertEquals(CombatTutorialStep.CHOOSE_SKILLS, viewModel.combatTutorial.value?.step)
-            assertTrue(viewModel.onCombatTutorialCommand("Skills"))
-
-            // Selecting Arc Tether proceeds to targeting Faulted Loader
-            assertTrue(viewModel.onCombatTutorialSkillSelected(COMBAT_LOADER_SKILL_ID))
-            assertEquals(CombatTutorialStep.TARGET_HYDRAULIC_KICK, viewModel.combatTutorial.value?.step)
-            assertTrue(viewModel.isCombatTutorialTargetEnabled("faulted_loader"))
-
-            // Cancelling target returns to CHOOSE_SKILLS
-            viewModel.onCombatTutorialTargetCancelled()
-            assertEquals(CombatTutorialStep.CHOOSE_SKILLS, viewModel.combatTutorial.value?.step)
-            assertTrue(viewModel.onCombatTutorialCommand("Skills"))
-            assertTrue(viewModel.onCombatTutorialSkillSelected(COMBAT_LOADER_SKILL_ID))
-
-            // Cast Arc Tether
-            val arcTether = viewModel.skillsForPlayer("nova").first { it.id == COMBAT_LOADER_SKILL_ID }
-            viewModel.useSkill(arcTether, listOf("faulted_loader"))
-
-            // Leave the hit visible before the SUCCESS modal.
-            assertEquals(CombatTutorialStep.AWAIT_SHIELD_BREAK, viewModel.combatTutorial.value?.step)
-            runCurrent(); testScheduler.advanceTimeBy(3000); runCurrent()
-            assertEquals(CombatTutorialStep.SUCCESS, viewModel.combatTutorial.value?.step)
-            viewModel.onCombatTutorialContinue()
-            assertNull(viewModel.combatTutorial.value)
-            assertTrue(COMBAT_LOADER_TUTORIAL_ID in fixture.sessionStore.state.value.tutorialCompleted)
+            // Also verify Hydraulic Kick unlocks and enemy HP is identical when tutorials are OFF
+            val disabledFixture = createHeavyLiftingTutorialViewModel(
+                roomId = "admin_security",
+                unlockHydraulicKickInitially = false,
+                tutorialsEnabled = false
+            )
+            try {
+                assertNull(disabledFixture.viewModel.combatTutorial.value)
+                assertEquals(
+                    "Tutorials toggle must not change Lockdown Bulwark maxHp",
+                    adminMaxHpWithTutorials,
+                    disabledFixture.viewModel.state.value?.combatants?.get("acoustic_bulwark")?.combatant?.stats?.maxHp
+                )
+                assertTrue(
+                    "Hydraulic Kick must unlock regardless of tutorialsEnabled",
+                    COMBAT_TUTORIAL_SKILL_ID in disabledFixture.sessionStore.state.value.unlockedSkills
+                )
+            } finally {
+                disabledFixture.viewModel.close()
+            }
         } finally {
-            viewModel.close()
+            vm.close()
         }
     }
 
@@ -1805,7 +1869,11 @@ class CombatViewModelTest {
         val sessionStore: GameSessionStore
     )
 
-    private fun createHeavyLiftingTutorialViewModel(): TutorialFixture {
+    private fun createHeavyLiftingTutorialViewModel(
+        roomId: String = "workshop_dock",
+        unlockHydraulicKickInitially: Boolean = true,
+        tutorialsEnabled: Boolean = true
+    ): TutorialFixture {
         val player = Player(
             id = "nova",
             name = "Nova",
@@ -1894,10 +1962,12 @@ class CombatViewModelTest {
             )
         )
         val sessionStore = GameSessionStore().apply {
-            setRoom("workshop_dock")
+            setRoom(roomId)
             startQuest("w1_sq03", track = true)
             setQuestStage("w1_sq03", "guard_break_training")
-            unlockSkill(COMBAT_TUTORIAL_SKILL_ID)
+            if (unlockHydraulicKickInitially) {
+                unlockSkill(COMBAT_TUTORIAL_SKILL_ID)
+            }
         }
         val inventoryService = InventoryService(FakeItemCatalog()).apply { loadItems() }
         val themeRepository = mock<ThemeRepository> {
@@ -1918,13 +1988,17 @@ class CombatViewModelTest {
             environmentThemeManager = EnvironmentThemeManager(themeRepository),
             encounterCoordinator = EncounterCoordinator(),
             enemyIds = listOf(enemy.id),
-            tutorialsEnabled = true,
+            tutorialsEnabled = tutorialsEnabled,
             elapsedRealtime = { 1_000L }
         )
         return TutorialFixture(viewModel, sessionStore)
     }
 
-    private fun createLoaderTutorialViewModel(): TutorialFixture {
+    private fun createLoaderTutorialViewModel(
+        withGuestJed: Boolean = false,
+        loaderInspected: Boolean = false,
+        tutorialsEnabled: Boolean = true
+    ): TutorialFixture {
         val player = Player(
             id = "nova",
             name = "Nova",
@@ -2009,6 +2083,8 @@ class CombatViewModelTest {
             setRoom("workshop_yard")
             startQuest("w1_mq01", track = true)
             unlockSkill(COMBAT_LOADER_SKILL_ID)
+            if (withGuestJed) setMilestone("ms_w1_mq01_jed_talked")
+            if (loaderInspected) setMilestone("ms_w1_mq01_loader_inspected")
         }
         val inventoryService = InventoryService(FakeItemCatalog()).apply { loadItems() }
         val themeRepository = mock<ThemeRepository> {
@@ -2029,7 +2105,7 @@ class CombatViewModelTest {
             environmentThemeManager = EnvironmentThemeManager(themeRepository),
             encounterCoordinator = EncounterCoordinator(),
             enemyIds = listOf(enemy.id),
-            tutorialsEnabled = true,
+            tutorialsEnabled = tutorialsEnabled,
             elapsedRealtime = { 1_000L },
             random = object : CombatRandom {
                 override fun nextDouble(from: Double, until: Double): Double = from + (until - from) / 2

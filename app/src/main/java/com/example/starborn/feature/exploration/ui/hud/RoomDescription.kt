@@ -4,6 +4,7 @@ import com.example.starborn.ui.components.maestroTag
 import com.example.starborn.feature.exploration.ui.ScrollContinuationCue
 import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -13,6 +14,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -142,7 +144,8 @@ fun RoomDescription(
     accentColor: Color,
     modifier: Modifier = Modifier,
     animateHighlights: Boolean = true,
-    highContrast: Boolean = false
+    highContrast: Boolean = false,
+    onTransitionStateChanged: (Boolean) -> Unit = {}
 ) {
     val unifiedProseStyle = MaterialTheme.typography.bodyLarge.copy(
         fontSize = 18.sp,
@@ -151,6 +154,7 @@ fun RoomDescription(
     )
     val currentDescription = plan?.description ?: description ?: ""
     if (currentDescription.isBlank()) {
+        SideEffect { onTransitionStateChanged(false) }
         Text(
             text = "No description available.",
             style = unifiedProseStyle,
@@ -161,14 +165,20 @@ fun RoomDescription(
         return
     }
 
-    AnimatedContent(
+    val transition = updateTransition(
         targetState = plan to currentDescription,
+        label = "roomDescriptionTransition"
+    )
+    val isTransitioning = transition.currentState != transition.targetState
+    SideEffect { onTransitionStateChanged(isTransitioning) }
+
+    transition.AnimatedContent(
         transitionSpec = {
-            (fadeIn(animationSpec = tween(220, easing = LinearOutSlowInEasing)) +
+            ((fadeIn(animationSpec = tween(220, easing = LinearOutSlowInEasing)) +
                 slideInVertically(animationSpec = tween(220, easing = LinearOutSlowInEasing)) { it / 14 })
-                .togetherWith(fadeOut(animationSpec = tween(150, easing = FastOutLinearInEasing)))
+                .togetherWith(fadeOut(animationSpec = tween(150, easing = FastOutLinearInEasing))))
+                .using(SizeTransform(clip = true) { _, _ -> tween(150, easing = FastOutSlowInEasing) })
         },
-        label = "roomDescriptionTransition",
         modifier = modifier
     ) { (targetPlan, targetDescription) ->
         if (targetPlan == null) {
@@ -396,9 +406,10 @@ fun RoomDescriptionPanel(
 ) {
     val effectiveText = plan?.description?.takeIf { it.isNotBlank() } ?: description.orEmpty()
     if (currentRoom == null && effectiveText.isBlank()) return
-    val scrollState = rememberScrollState()
+    val scrollState = key(currentRoom?.id) { rememberScrollState() }
     val scrollScope = rememberCoroutineScope()
-    LaunchedEffect(currentRoom?.id) {
+    var descriptionTransitioning by remember(currentRoom?.id, effectiveText) { mutableStateOf(true) }
+    LaunchedEffect(currentRoom?.id, effectiveText) {
         scrollState.scrollTo(0)
     }
 
@@ -421,7 +432,8 @@ fun RoomDescriptionPanel(
         stateShiftAnim.value
     )
     val cardBg = Color(0xFF070D15).copy(alpha = if (isDark) 0.84f else 0.74f)
-    val isScrollable = scrollState.maxValue != Int.MAX_VALUE && scrollState.maxValue > 0
+    val overflowSlopPx = with(LocalDensity.current) { 6.dp.roundToPx() }
+    val isScrollable = scrollState.maxValue != Int.MAX_VALUE && scrollState.maxValue > overflowSlopPx
     val barStartColor = if (isDark) Color(0xFF94A3B8).copy(alpha = 0.60f) else accentColor.copy(alpha = 0.92f)
 
     Surface(
@@ -482,8 +494,8 @@ fun RoomDescriptionPanel(
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .padding(bottom = if (isScrollable) 28.dp else 0.dp)
                                 .verticalScroll(scrollState)
+                                .padding(bottom = if (isScrollable) 28.dp else 0.dp)
                                 .maestroTag("room-description-scroll")
                         ) {
                             RoomDescription(
@@ -497,11 +509,12 @@ fun RoomDescriptionPanel(
                                 onNpcClick = onNpcClick,
                                 onEnemyClick = onEnemyClick,
                                 accentColor = accentColor,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                onTransitionStateChanged = { descriptionTransitioning = it }
                             )
                         }
                         ScrollContinuationCue(
-                            visible = isScrollable && scrollState.viewportSize > 0 && scrollState.canScrollForward,
+                            visible = !descriptionTransitioning && isScrollable && scrollState.viewportSize > 0 && scrollState.canScrollForward,
                             accentColor = accentColor,
                             description = "Scroll for more room description",
                             tag = "room-description-more",

@@ -26,6 +26,20 @@ class TutorialRuntimeManagerTest {
         assertEquals("Tutorial", TutorialEntry(key = null, context = null, message = "Help").formattedTitle())
     }
 
+    @Test fun playScriptPreservesAuthoredStepTitleAndFallbackContext() = runTest(dispatcher) {
+        val scripts = TutorialScriptRepository(com.example.starborn.data.assets.AssetJsonReader(
+            com.example.starborn.core.platform.DesktopAssetProvider(),
+            com.example.starborn.core.MoshiProvider.instance
+        ))
+        val prompts = UIPromptManager()
+        val manager = TutorialRuntimeManager(GameSessionStore(), prompts, scripts, backgroundScope)
+        assertTrue(manager.playScript("fishing_basics", fallbackContext = "Fallback"))
+        val current = prompts.state.value.current as TutorialPrompt
+        assertEquals("Tide Fishing", current.entry.metadata["title"])
+        assertEquals("Tide Fishing Tutorial", current.entry.formattedTitle())
+        assertEquals("Tide Pools", current.entry.context)
+    }
+
 
     private val dispatcher = StandardTestDispatcher()
 

@@ -57,7 +57,7 @@ import com.example.starborn.feature.combat.ui.CombatNameFont
 import com.example.starborn.feature.combat.viewmodel.CombatFxEvent
 import com.example.starborn.feature.combat.viewmodel.CombatController.TimedPromptState
 import com.example.starborn.feature.combat.viewmodel.CombatController.TimedWindowType
-import com.example.starborn.ui.background.rememberAssetPainter
+import com.example.starborn.ui.background.rememberCachedAssetPainterOrNull
 import com.example.starborn.ui.theme.themeColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -1327,20 +1327,24 @@ internal fun OutcomePartyPortraits(party: List<Player>, victory: Boolean, accent
                 border = BorderStroke(1.dp, accentColor.copy(alpha = 0.36f))
             ) {
                 Box {
-                    Image(
-                        painter = rememberAssetPainter(
-                            "images/characters/emotes/${player.id}_${emote}.png",
-                            painterResource(R.drawable.main_menu_background)
-                        ),
-                        contentDescription = player.name,
-                        modifier = Modifier.matchParentSize().graphicsLayer {
-                            if (victory) {
-                                scaleX = 1.18f
-                                scaleY = 1.18f
-                            }
-                        },
-                        contentScale = ContentScale.Crop
+                    val emotePainter = rememberCachedAssetPainterOrNull(
+                        "images/characters/emotes/${player.id}_${emote}.png"
+                    ) ?: rememberCachedAssetPainterOrNull(
+                        player.miniIconPath ?: "images/characters/${player.id}_portrait.png"
                     )
+                    if (emotePainter != null) {
+                        Image(
+                            painter = emotePainter,
+                            contentDescription = player.name,
+                            modifier = Modifier.matchParentSize().graphicsLayer {
+                                if (victory) {
+                                    scaleX = 1.18f
+                                    scaleY = 1.18f
+                                }
+                            },
+                            contentScale = ContentScale.Crop
+                        )
+                    }
                     Box(
                         Modifier.matchParentSize().background(
                             Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.36f)))

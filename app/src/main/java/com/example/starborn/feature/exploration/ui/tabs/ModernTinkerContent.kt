@@ -150,20 +150,24 @@ internal fun ModernTinkerWorkbench(
                                 )
                             ) {
                                 Row(
-                                    Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Image(
                                         rememberItemIconPainter(item.id, fallbackType = item.id),
                                         contentDescription = null,
-                                        modifier = Modifier.size(28.dp)
+                                        modifier = Modifier.size(24.dp)
                                     )
                                     Text(
                                         text = item.name,
                                         modifier = Modifier.weight(1f),
                                         color = if (isTutItem) FieldMenuDesign.gold else FieldMenuDesign.text,
-                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontSize = 12.sp,
+                                            lineHeight = 15.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        ),
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -176,7 +180,7 @@ internal fun ModernTinkerWorkbench(
                                             text = "×${item.quantity}",
                                             color = FieldMenuDesign.cyan,
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                                         )
                                     }
                                 }

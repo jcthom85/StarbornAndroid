@@ -27,21 +27,29 @@ class CombatTutorialTracker(
     private val setCombatTutorial: (CombatTutorialState?) -> Unit,
     private val tryProcessEnemyTurns: () -> Unit,
     private val isAtbPaused: () -> Boolean,
-    private val primeTutorialTurn: () -> Unit
+    private val primeTutorialTurn: (String) -> Unit,
+    private val hasGuestJed: () -> Boolean = { false }
 ) {
     fun onCombatTutorialContinue() {
         val current = getCombatTutorial() ?: return
         when (current.step) {
             CombatTutorialStep.BRIEF -> {
-                if (current.tutorialType == CombatTutorialType.LOADER_WEAKNESS && current.loaderInspected) {
-                    completeCombatTutorial()
-                } else {
-                    primeTutorialTurn()
-                    setCombatTutorialStep(CombatTutorialStep.SELECT_NOVA_ATTACK)
+                when {
+                    current.tutorialType == CombatTutorialType.LOADER_WEAKNESS && current.hasGuestJed -> {
+                        primeTutorialTurn(com.example.starborn.domain.combat.GuestCombatants.JED_ID)
+                        setCombatTutorialStep(CombatTutorialStep.SELECT_JED_SKILL)
+                    }
+                    current.tutorialType == CombatTutorialType.LOADER_WEAKNESS || current.isAdminLockdown -> {
+                        completeCombatTutorial()
+                    }
+                    else -> {
+                        primeTutorialTurn(COMBAT_TUTORIAL_PLAYER_ID)
+                        setCombatTutorialStep(CombatTutorialStep.SELECT_NOVA_ATTACK)
+                    }
                 }
             }
             CombatTutorialStep.BLOCKED_EXPLANATION -> {
-                primeTutorialTurn()
+                primeTutorialTurn(COMBAT_TUTORIAL_PLAYER_ID)
                 setCombatTutorialStep(CombatTutorialStep.SELECT_NOVA_SKILL)
             }
             CombatTutorialStep.SUCCESS -> completeCombatTutorial()
@@ -83,10 +91,22 @@ class CombatTutorialTracker(
                     step = CombatTutorialStep.BRIEF,
                     targetId = targetId,
                     tutorialType = CombatTutorialType.LOADER_WEAKNESS,
-                    loaderInspected = inspected
+                    loaderInspected = inspected,
+                    hasGuestJed = hasGuestJed()
                 )
             )
             sessionStore.markTutorialSeen(COMBAT_LOADER_TUTORIAL_ID)
+            return state
+        } else if (currentRoomId.equals("admin_security", ignoreCase = true)) {
+            setCombatTutorial(
+                CombatTutorialState(
+                    step = CombatTutorialStep.BRIEF,
+                    targetId = targetId,
+                    tutorialType = CombatTutorialType.BULWARK_GUARD_BREAK,
+                    isAdminLockdown = true
+                )
+            )
+            sessionStore.markTutorialSeen(COMBAT_BASICS_TUTORIAL_ID)
             return state
         } else {
             if (COMBAT_TUTORIAL_SKILL_ID !in sessionStore.state.value.unlockedSkills) {
@@ -147,6 +167,11 @@ class CombatTutorialTracker(
                 true
             }
             (command.equals("Skills", ignoreCase = true) || command.equals("Abilities", ignoreCase = true)) &&
+                tutorial.step == CombatTutorialStep.CHOOSE_JED_SKILLS -> {
+                setCombatTutorialStep(CombatTutorialStep.CHOOSE_PRYBAR_PIN)
+                true
+            }
+            (command.equals("Skills", ignoreCase = true) || command.equals("Abilities", ignoreCase = true)) &&
                 tutorial.step == CombatTutorialStep.CHOOSE_SKILLS -> {
                 setCombatTutorialStep(CombatTutorialStep.CHOOSE_HYDRAULIC_KICK)
                 true
@@ -157,25 +182,31 @@ class CombatTutorialTracker(
 
     fun onCombatTutorialSkillSelected(skillId: String): Boolean {
         val tutorial = getCombatTutorial() ?: return true
-        if (tutorial.step != CombatTutorialStep.CHOOSE_HYDRAULIC_KICK) return false
-        val expectedSkill = if (tutorial.tutorialType == CombatTutorialType.LOADER_WEAKNESS) {
-            COMBAT_LOADER_SKILL_ID
+        if (!tutorial.isSkillSelectionStep) return false
+        if (skillId != tutorial.expectedSkillId) return false
+        val nextStep = if (tutorial.step == CombatTutorialStep.CHOOSE_PRYBAR_PIN) {
+            CombatTutorialStep.TARGET_PRYBAR_PIN
         } else {
-            COMBAT_TUTORIAL_SKILL_ID
+            CombatTutorialStep.TARGET_HYDRAULIC_KICK
         }
-        if (skillId != expectedSkill) return false
-        setCombatTutorialStep(CombatTutorialStep.TARGET_HYDRAULIC_KICK)
+        setCombatTutorialStep(nextStep)
         return true
     }
 
     fun onCombatTutorialSkillDialogDismissed() {
-        if (getCombatTutorial()?.step == CombatTutorialStep.CHOOSE_HYDRAULIC_KICK) {
-            setCombatTutorialStep(CombatTutorialStep.CHOOSE_SKILLS)
+        when (getCombatTutorial()?.step) {
+            CombatTutorialStep.CHOOSE_PRYBAR_PIN ->
+                setCombatTutorialStep(CombatTutorialStep.CHOOSE_JED_SKILLS)
+            CombatTutorialStep.CHOOSE_HYDRAULIC_KICK ->
+                setCombatTutorialStep(CombatTutorialStep.CHOOSE_SKILLS)
+            else -> Unit
         }
     }
 
     fun onCombatTutorialTargetCancelled() {
         when (getCombatTutorial()?.step) {
+            CombatTutorialStep.TARGET_PRYBAR_PIN ->
+                setCombatTutorialStep(CombatTutorialStep.CHOOSE_JED_SKILLS)
             CombatTutorialStep.TARGET_BASIC_ATTACK ->
                 setCombatTutorialStep(CombatTutorialStep.CHOOSE_ATTACK)
             CombatTutorialStep.TARGET_HYDRAULIC_KICK ->
@@ -188,6 +219,7 @@ class CombatTutorialTracker(
         val step = getCombatTutorial()?.step ?: return true
         return when (step) {
             CombatTutorialStep.CHOOSE_ATTACK -> command.equals("Attack", ignoreCase = true)
+            CombatTutorialStep.CHOOSE_JED_SKILLS,
             CombatTutorialStep.CHOOSE_SKILLS -> command.equals("Skills", ignoreCase = true) || command.equals("Abilities", ignoreCase = true)
             else -> false
         }
@@ -195,9 +227,6 @@ class CombatTutorialTracker(
 
     fun isCombatTutorialTargetEnabled(targetId: String): Boolean {
         val tutorial = getCombatTutorial() ?: return true
-        return targetId == tutorial.targetId && (
-            tutorial.step == CombatTutorialStep.TARGET_BASIC_ATTACK ||
-                tutorial.step == CombatTutorialStep.TARGET_HYDRAULIC_KICK
-            )
+        return targetId == tutorial.targetId && tutorial.isTargetStep
     }
 }

@@ -1040,6 +1040,18 @@ fun CombatScreen(
                             }
                             Key.ButtonA, Key.Enter, Key.Spacebar -> {
                                 when {
+                                    combatTutorial?.showsModal == true -> {
+                                        viewModel.onCombatTutorialContinue()
+                                        return@onKeyEvent true
+                                    }
+                                    buildHint != null -> {
+                                        viewModel.dismissBuildHint()
+                                        return@onKeyEvent true
+                                    }
+                                    combatTutorial?.isSelectActorStep == true -> {
+                                        viewModel.selectReadyPlayer(combatTutorial!!.expectedActorId)
+                                        return@onKeyEvent true
+                                    }
                                     pendingVictoryPayload != null -> {
                                         advanceVictoryDialog()
                                         return@onKeyEvent true
@@ -1056,7 +1068,7 @@ fun CombatScreen(
                                         return@onKeyEvent true
                                     }
                                     menuActor != null && !combatLocked && !menuActorCannotAct -> {
-                                        if (viewModel.isCombatTutorialCommandEnabled("Attack")) {
+                                        if (viewModel.onCombatTutorialCommand("Attack")) {
                                             requestTarget(PendingTargetRequest.Attack)
                                             return@onKeyEvent true
                                         }
@@ -1065,10 +1077,14 @@ fun CombatScreen(
                             }
                             Key.ButtonX -> {
                                 if (menuActor != null && !combatLocked && !menuActorCannotAct && menuActorSkills.isNotEmpty()) {
-                                    if (viewModel.isCombatTutorialCommandEnabled("Abilities")) {
-                                        val next = !showSkillsDialog.value
-                                        showSkillsDialog.value = next
-                                        if (next) showItemsDialog.value = false else viewModel.onCombatTutorialSkillDialogDismissed()
+                                    if (showSkillsDialog.value) {
+                                        showSkillsDialog.value = false
+                                        viewModel.onCombatTutorialSkillDialogDismissed()
+                                        return@onKeyEvent true
+                                    }
+                                    if (viewModel.onCombatTutorialCommand("Abilities")) {
+                                        showSkillsDialog.value = true
+                                        showItemsDialog.value = false
                                         pendingTargetRequest = null
                                         pendingInstruction = null
                                         return@onKeyEvent true
@@ -1526,7 +1542,7 @@ fun CombatScreen(
                     if (menuActor != null) {
                         val tutorial = combatTutorial
                         val tutorialSkillId = tutorial
-                            ?.takeIf { it.step == CombatTutorialStep.CHOOSE_HYDRAULIC_KICK }
+                            ?.takeIf { it.isSkillSelectionStep }
                             ?.expectedSkillId
                         val actorListState = skillListStatesByActor.getOrPut(menuActor.id) {
                             androidx.compose.foundation.lazy.LazyListState()
@@ -1928,7 +1944,6 @@ fun CombatScreen(
                     onSkip = viewModel::skipCombatTutorial,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(contentPadding)
                         .zIndex(22f)
                 )
             }
@@ -1983,7 +1998,6 @@ fun CombatScreen(
                     onDismiss = viewModel::dismissBuildHint,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(contentPadding)
                         .zIndex(22f)
                 )
             }
@@ -2048,7 +2062,12 @@ fun CombatScreen(
 
     if (defeatReady) {
         CombatDefeatDialog(
-            presentation = combatDefeatPresentation(environmentSession, viewModel.encounterEnemyIds, demoMode),
+            presentation = combatDefeatPresentation(
+                session = environmentSession,
+                enemyIds = viewModel.encounterEnemyIds,
+                demoMode = demoMode,
+                tutorialsEnabled = persistedEnvironmentSettings.tutorialsEnabled
+            ),
             party = playerParty,
             highContrastMode = highContrastMode,
             reducedMotion = systemReducedMotion,

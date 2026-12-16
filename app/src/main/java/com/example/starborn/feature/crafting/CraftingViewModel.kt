@@ -27,6 +27,7 @@ class CraftingViewModel(
     val uiState get() = runtime.uiState
     val messages get() = runtime.messages
     val craftResults get() = runtime.craftResults
+    val buildDismissed get() = runtime.buildDismissed
     fun equipmentComparison(itemId: String) = craftingService.equipmentComparison(itemId)
     fun weaponLoadoutEffects(owner: String, weaponId: String) = craftingService.weaponLoadoutEffects(owner, weaponId)
     fun dismissFeedback() = runtime.dismissFeedback()
@@ -42,6 +43,7 @@ class CraftingViewModel(
     fun selectMain(itemId: String?) = runtime.selectMain(itemId)
     fun selectComponent(slot: Int, itemId: String?) = runtime.selectComponent(slot, itemId)
     fun scrap(itemId: String) = runtime.scrap(itemId)
+    fun setTutorialsEnabled(enabled: Boolean) = runtime.setTutorialsEnabled(enabled)
     override fun onCleared() { runtime.close() }
 }
 

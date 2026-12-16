@@ -155,6 +155,17 @@ class CraftingController(
     private val _craftResults = MutableSharedFlow<CraftingOutcome.Success>()
     val craftResults: SharedFlow<CraftingOutcome.Success> = _craftResults.asSharedFlow()
 
+    private val _buildDismissed = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val buildDismissed: SharedFlow<String> = _buildDismissed.asSharedFlow()
+
+    private var tutorialsEnabled: Boolean = true
+
+    fun setTutorialsEnabled(enabled: Boolean) {
+        if (tutorialsEnabled == enabled) return
+        tutorialsEnabled = enabled
+        refreshState()
+    }
+
     init {
         refreshState()
         observeInventory()
@@ -178,6 +189,10 @@ class CraftingController(
     }
 
     private fun evaluateTutorialStep(bench: TinkeringBenchState): Pair<Boolean, TinkeringTutorialStep?> {
+        if (!tutorialsEnabled) return false to null
+        if (_uiState.value.finishedBuild?.itemId.equals("functional_cryo_inductor", ignoreCase = true)) {
+            return false to null
+        }
         val session = sessionStore.state.value
         val isTutorial = "ms_w1_mq01_workshop_briefed" in session.completedMilestones &&
             "ms_w1_mq01_cryo_repaired" !in session.completedMilestones
@@ -186,7 +201,7 @@ class CraftingController(
                 bench.mainItemId != "cryo_inductor" -> TinkeringTutorialStep.SLOT_BASE
                 !bench.componentIds.contains("scrap_metal") -> TinkeringTutorialStep.SLOT_COMPONENT
                 bench.canCraftSelection -> TinkeringTutorialStep.SYNTHESIZE
-                else -> TinkeringTutorialStep.SLOT_BASE
+                else -> null
             }
         } else {
             null
@@ -311,7 +326,11 @@ class CraftingController(
     }
 
     fun dismissBuild() {
+        val dismissedItemId = _uiState.value.finishedBuild?.itemId
         _uiState.update { it.copy(finishedBuild = null) }
+        if (!dismissedItemId.isNullOrBlank()) {
+            _buildDismissed.tryEmit(dismissedItemId)
+        }
     }
 
     fun equipBuiltMod(target: ModLocation, source: ModLocation? = null): ModEquipResult {

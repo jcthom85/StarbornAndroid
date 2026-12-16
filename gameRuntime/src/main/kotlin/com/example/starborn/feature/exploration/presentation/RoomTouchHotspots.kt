@@ -110,7 +110,7 @@ object RoomTouchHotspots {
             artPathSuffix = "cinematics/w1_cutter_surge_arc_v1_workshop.webp",
             actionName = "Cut bench power",
             actionEvent = "w1_mq01_cut_test_power",
-            bounds = NormalizedRect(left = 0.42f, top = 0.29f, right = 0.60f, bottom = 0.46f),
+            bounds = NormalizedRect(left = 0.42f, top = 0.27f, right = 0.61f, bottom = 0.45f),
             interactionKind = HotspotInteractionKind.PULL_DOWN,
             label = "Pull cutoff lever to cut bench power",
             hint = "Pull down or tap",

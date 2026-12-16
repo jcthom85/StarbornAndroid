@@ -53,6 +53,9 @@ internal fun HubFieldMenu(
         }
     }
     LaunchedEffect(craftingViewModel) { craftingViewModel.craftResults.collect { viewModel.onTinkeringCrafted(it.itemId) } }
+    LaunchedEffect(craftingViewModel, ui.settings.tutorialsEnabled) {
+        craftingViewModel.setTutorialsEnabled(ui.settings.tutorialsEnabled)
+    }
     fun close() { viewModel.closeMenuOverlay(); onDismiss() }
     BackHandler { if (mode != null && !busy) mode = null else if (mode == null) close() }
     fun use(item: InventoryPreviewItemUi, replacement: Boolean) {

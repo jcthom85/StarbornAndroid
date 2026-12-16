@@ -514,7 +514,7 @@ private fun DesktopCombatContent(
                 val skills = runtime.activePlayerSkills()
                 if (numKeyIndex in skills.indices) {
                     val skill = skills[numKeyIndex]
-                    if (runtime.canUseSkill(requireNotNull(actorId), skill) && (tutorial?.step != CombatTutorialStep.CHOOSE_HYDRAULIC_KICK || skill.id == tutorial?.expectedSkillId)) {
+                    if (runtime.canUseSkill(requireNotNull(actorId), skill) && (tutorial?.isSkillSelectionStep != true || skill.id == tutorial?.expectedSkillId)) {
                         if (runtime.onCombatTutorialSkillSelected(skill.id)) {
                             chooseTarget(runtime.targetRequirementFor(skill), "Choose a target for ${skill.name}") { target ->
                                 runtime.useSkill(skill, target?.let(::listOf))
@@ -556,7 +556,7 @@ private fun DesktopCombatContent(
                         true
                     }
                     combatAction == DesktopAction.COMBAT_LOG -> {
-                        if (timedPrompt == null) showLog = true
+                        if (timedPrompt == null && tutorial?.showsModal != true && buildHint == null) showLog = true
                         true
                     }
                     combatAction == DesktopAction.COMBAT_RETREAT -> {
@@ -572,6 +572,9 @@ private fun DesktopCombatContent(
                     event.key == Key.Spacebar -> {
                         if (timedPrompt != null) {
                             runtime.registerTimedPromptTap()
+                            true
+                        } else if (tutorial?.isSelectActorStep == true && actorId == null) {
+                            tutorial?.expectedActorId?.let(runtime::selectReadyPlayer)
                             true
                         } else if (targetAction != null && targetCandidates.isNotEmpty()) {
                             targetAction?.invoke(targetCandidates[keyboardTarget.coerceIn(0, targetCandidates.lastIndex)].combatant.id)
@@ -589,13 +592,17 @@ private fun DesktopCombatContent(
                         } else false
                     }
                     event.key == Key.Enter -> {
-                        if (targetAction != null && targetCandidates.isNotEmpty()) {
+                        if (tutorial?.isSelectActorStep == true && actorId == null) {
+                            tutorial?.expectedActorId?.let(runtime::selectReadyPlayer)
+                            true
+                        } else if (targetAction != null && targetCandidates.isNotEmpty()) {
                             targetAction?.invoke(targetCandidates[keyboardTarget.coerceIn(0, targetCandidates.lastIndex)].combatant.id)
                             true
                         } else false
                     }
                     event.key == Key.Tab -> {
-                        if (targetAction != null && targetCandidates.isNotEmpty()) {
+                        if (tutorial?.showsModal == true || buildHint != null) true
+                        else if (targetAction != null && targetCandidates.isNotEmpty()) {
                             val delta = if (event.isShiftPressed) -1 else 1
                             keyboardTarget = Math.floorMod(keyboardTarget + delta, targetCandidates.size)
                             services.audioDriver.executeAll(services.audioRouter.commandsForUi("click"))
@@ -939,7 +946,7 @@ private fun DesktopCombatContent(
                             item { Text("Cooldowns count this character's turns.", style = MaterialTheme.typography.bodySmall) }
                             if (runtime.activePlayerSkills().isEmpty()) item { Text("No abilities available") }
                             itemsIndexed(runtime.activePlayerSkills(), key = { _, it -> it.id }) { index, skill ->
-                                val canUse = runtime.canUseSkill(requireNotNull(actorId), skill) && (tutorial?.step != CombatTutorialStep.CHOOSE_HYDRAULIC_KICK || skill.id == tutorial?.expectedSkillId)
+                                val canUse = runtime.canUseSkill(requireNotNull(actorId), skill) && (tutorial?.isSkillSelectionStep != true || skill.id == tutorial?.expectedSkillId)
                                 val keyGlyph = if (index < 9) "[${index + 1}]" else ""
                                 DesktopRichTooltip(
                                     tooltip = {
@@ -1431,6 +1438,12 @@ DesktopBattleFormation(party, services, Modifier.fillMaxWidth().weight(if (wide)
                     OutlinedButton(onClick = { compactContext = !compactContext; compactCommands = false }) { Text("Battle") }
                     OutlinedButton(onClick = { compactCommands = !compactCommands; compactContext = false }) { Text("Commands") }
                 }
+                tutorial?.takeIf { !it.showsModal }?.let { training ->
+                    Box(Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 16.dp).widthIn(max = 520.dp)) {
+                        DesktopCombatTutorialOverlay(training, Color(0xFF7BE4FF), settings.highContrastMode,
+                            runtime::onCombatTutorialContinue, runtime::skipCombatTutorial)
+                    }
+                }
                 if (compactCommands || compactContext) {
                     Box(Modifier.align(Alignment.CenterEnd).padding(top = 64.dp, bottom = 12.dp, end = 12.dp)
                         .width(280.dp).fillMaxHeight(.85f)) {
@@ -1480,13 +1493,21 @@ DesktopBattleFormation(party, services, Modifier.fillMaxWidth().weight(if (wide)
         buildHint?.let { hint ->
             AlertDialog(onDismissRequest = runtime::dismissBuildHint,
                     modifier = Modifier.informationAcknowledgement(runtime::dismissBuildHint),
-                title = { Text(hint.context ?: "Nova's build") }, text = { Text(hint.message) },
+                title = { Text(hint.context ?: "Nova's build") },
+                text = { Text(hint.message.adaptInputVocabularyForDesktop(bindings)) },
                 confirmButton = { TextButton(onClick = runtime::dismissBuildHint) { Text("Got it") } })
         }
         victoryPayload?.let { payload ->
             DesktopVictoryDialog(services, payload,
                 itemNameResolver = { services.itemRepository.findItem(it)?.name ?: services.contentName(it) },
-                portraitById = runtime.playerParty.associate { it.id to "images/characters/emotes/${it.id}_cool.png" },
+                portraitById = runtime.playerParty.associate { member ->
+                    val coolPath = "images/characters/emotes/${member.id}_cool.png"
+                    member.id to if (hasDesktopAsset(coolPath, services.assetProvider)) {
+                        coolPath
+                    } else {
+                        member.combatIconPath.takeIf { it.isNotBlank() } ?: member.miniIconPath
+                    }
+                },
                 highContrastMode = settings.highContrastMode, onContinue = { onVictory(payload) }, largeTouchTargets = settings.largeTouchTargets)
         } ?: run {
             (battle.outcome as? CombatOutcome.Victory)?.let { victory ->
@@ -1525,16 +1546,34 @@ DesktopBattleFormation(party, services, Modifier.fillMaxWidth().weight(if (wide)
         }
         battle.outcome?.takeUnless { it is CombatOutcome.Victory }?.let { outcome ->
             val isSimulation = runtime.retreatPolicy().isSimulation
-            LaunchedEffect(outcome) {
-                kotlinx.coroutines.delay(if (outcome is CombatOutcome.Defeat) 750L else 600L)
-                if (outcome is CombatOutcome.Defeat) onDefeat() else onFlee()
+            val defeatSession by services.sessionStore.state.collectAsState()
+            val defeatPresentation = if (outcome is CombatOutcome.Defeat) {
+                com.example.starborn.feature.combat.presentation.combatDefeatPresentation(
+                    session = defeatSession,
+                    enemyIds = runtime.encounterEnemyIds,
+                    demoMode = false,
+                    tutorialsEnabled = settings.tutorialsEnabled
+                )
+            } else null
+            val finishDefeat = {
+                if (defeatPresentation?.tip != null) {
+                    services.sessionStore.setMilestone(com.example.starborn.feature.combat.presentation.DEFEAT_TUTORIAL_MILESTONE)
+                }
+                onDefeat()
+            }
+            LaunchedEffect(outcome, defeatPresentation?.tip) {
+                if (outcome !is CombatOutcome.Defeat || defeatPresentation?.tip == null) {
+                    kotlinx.coroutines.delay(if (outcome is CombatOutcome.Defeat) 750L else 600L)
+                    if (outcome is CombatOutcome.Defeat) finishDefeat() else onFlee()
+                }
             }
             DesktopCombatOutcomeOverlay(
                 outcome = outcome,
                 party = party,
                 services = services,
-                onContinue = if (outcome is CombatOutcome.Defeat) onDefeat else onFlee,
-                isSimulation = isSimulation
+                onContinue = if (outcome is CombatOutcome.Defeat) finishDefeat else onFlee,
+                isSimulation = isSimulation,
+                defeatPresentation = defeatPresentation
             )
         }
     }

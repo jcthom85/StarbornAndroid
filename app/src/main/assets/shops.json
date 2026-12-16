@@ -890,7 +890,7 @@
   },
   "astra_armory": {
     "name": "Astra Armory & Requisition",
-    "portrait": "images/portraits/astra_armory.webp",
+    "portrait": "images/npcs/astra_armory_portrait_v2.webp",
     "greeting": "Crew armory locker online. Requisitioned weapons, suits, and field gear scale with your sector clearance.",
     "pricing": {
       "sell_markup": 1.2,

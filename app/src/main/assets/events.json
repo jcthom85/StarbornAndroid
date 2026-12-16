@@ -543,7 +543,7 @@
       {
         "type": "audio_layer",
         "layer": "ui",
-        "cue_id": "sfx_door_unlock",
+        "cue_id": "sfx_bunk_door_open",
         "fade_ms": 0
       },
       {
@@ -1288,6 +1288,10 @@
     },
     "conditions": [
       {
+        "type": "milestone_set",
+        "milestone": "ms_w1_mq01_complete"
+      },
+      {
         "type": "tutorial_not_completed",
         "tutorial_id": "mod_slots_basics"
       }
@@ -1363,10 +1367,6 @@
       "room": "mine_landing"
     },
     "conditions": [
-      {
-        "type": "quest_active",
-        "quest_id": "w1_mq03"
-      },
       {
         "type": "tutorial_not_completed",
         "tutorial_id": "dark_rooms_basics"
@@ -2761,6 +2761,12 @@
         "layer": "stinger",
         "cue_id": "sfx_security_lockdown",
         "fade_ms": 0
+      },
+      {
+        "type": "audio_layer",
+        "layer": "music",
+        "cue_id": "music_w1_launch_escape",
+        "fade_ms": 600
       },
       {
         "type": "start_quest",
@@ -13653,6 +13659,28 @@
     "actions": []
   },
   {
+    "id": "astra_living_quarters_rest_tutorial",
+    "description": "Explains resting aboard the Astra upon first entering the Living Quarters.",
+    "trigger": {
+      "type": "enter_room",
+      "room": "astra_living_quarters"
+    },
+    "conditions": [
+      {
+        "type": "tutorial_not_completed",
+        "tutorial_id": "rest_recovery"
+      }
+    ],
+    "repeatable": false,
+    "actions": [
+      {
+        "type": "system_tutorial",
+        "scene_id": "rest_recovery",
+        "context": "Astra Quarters"
+      }
+    ]
+  },
+  {
     "id": "astra_rest_party",
     "description": "Restores the active party aboard the Astra.",
     "trigger": {
@@ -13661,11 +13689,6 @@
     },
     "repeatable": true,
     "actions": [
-      {
-        "type": "system_tutorial",
-        "scene_id": "rest_recovery",
-        "context": "Astra Quarters"
-      },
       {
         "type": "rest_party"
       },

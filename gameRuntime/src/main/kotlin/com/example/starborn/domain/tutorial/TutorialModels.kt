@@ -21,6 +21,7 @@ data class TutorialRuntimeState(
 @JsonClass(generateAdapter = true)
 data class TutorialScriptStep(
     val key: String? = null,
+    val title: String? = null,
     val message: String,
     val context: String? = null,
     val metadata: Map<String, String> = emptyMap(),

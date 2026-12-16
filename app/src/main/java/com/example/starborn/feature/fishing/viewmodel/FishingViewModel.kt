@@ -27,9 +27,16 @@ import kotlinx.coroutines.launch
 class FishingViewModel(
     private val fishingService: FishingService,
     private val zoneId: String,
-    private val random: Random = Random.Default
+    private val random: Random = Random.Default,
+    tutorialsEnabled: Boolean = true
 ) : ViewModel() {
-    val runtime = FishingController(fishingService, zoneId, random, parentScope = viewModelScope)
+    val runtime = FishingController(
+        fishingService = fishingService,
+        zoneId = zoneId,
+        random = random,
+        parentScope = viewModelScope,
+        tutorialsEnabled = tutorialsEnabled
+    )
     val uiState get() = runtime.uiState
     val events get() = runtime.events
     fun catchDisplayName(itemId: String): String = runtime.catchDisplayName(itemId)

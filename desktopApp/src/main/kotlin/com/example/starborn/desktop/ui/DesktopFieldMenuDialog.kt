@@ -1,6 +1,7 @@
 package com.example.starborn.desktop.ui
 
 import com.example.starborn.domain.model.actionKey
+import com.example.starborn.domain.prompt.isFieldMenuInstruction
 
 import androidx.compose.animation.core.*
 import androidx.compose.animation.AnimatedVisibility
@@ -341,6 +342,14 @@ private fun DesktopFieldMenuBody(
                         }
                     }
                 }
+            }
+            ui.prompt?.takeIf { it.isFieldMenuInstruction() }?.let { prompt ->
+                DesktopExplorationPromptBanner(
+                    services = services,
+                    prompt = prompt,
+                    onDismiss = { runtime.dismissPrompt(prompt.id) },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = 20.dp)
+                )
             }
         }
     }

@@ -84,11 +84,12 @@ internal fun DesktopRuntimeGearContent(services: DesktopAppServices, characterId
                 }
             }
         } }, confirmButton = { TextButton(onClick = { detailsOpen = false }) { Text("Close") } })
+    val explorationUi by services.exploration.uiState.collectAsState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val short = maxHeight < 440.dp
     val narrow = maxWidth < 820.dp
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (character == "nova" && services.exploration.uiState.value.isGearTutorialActive) {
+        if (character == "nova" && explorationUi.isGearTutorialActive) {
             Text(com.example.starborn.domain.tutorial.OpeningEquipmentGuide.instruction(session), color = FieldMenuDesign.gold)
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -1034,7 +1034,7 @@ internal fun InventoryEquipmentPreview(
                             ) {
                                 Text("NEW", color = FieldMenuDesign.cyan, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
                             }
-                            Text("[Field] Tutorial", color = accentColor, style = MaterialTheme.typography.labelMedium)
+                            Text("Equipment Guide", color = accentColor, style = MaterialTheme.typography.labelMedium)
                         }
                         Text(
                             text = if (weaponEquipped) "Step 2 of 2" else "Step 1 of 2",

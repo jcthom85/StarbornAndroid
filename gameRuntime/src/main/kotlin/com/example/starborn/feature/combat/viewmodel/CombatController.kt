@@ -208,8 +208,11 @@ class CombatController(
     }
     private fun showZekeHint(key: String, title: String, message: String) {
         val session = sessionStore.state.value
+        val zekeJoined = "ms_w1_zeke_recruited" in session.completedMilestones ||
+            "ms_w1_mq04_complete" in session.completedMilestones ||
+            "zeke" in session.partyMembers
         if (!tutorialsEnabled || session.worldId != "world_1" || _combatTutorial.value != null || _buildHint.value != null ||
-            "ms_w1_mq04_complete" !in session.completedMilestones || key in session.tutorialCompleted ||
+            !zekeJoined || key in session.tutorialCompleted ||
             "party_basics" in session.tutorialCompleted) return
         _buildHint.value = com.example.starborn.domain.tutorial.TutorialEntry(key, title, message)
     }
@@ -437,6 +440,13 @@ class CombatController(
 
         val currentRoomId = sessionSnapshot.roomId
         encounterRoomId = currentRoomId
+        if ((currentRoomId.equals("admin_security", ignoreCase = true) ||
+                currentRoomId.equals(COMBAT_TUTORIAL_ROOM_ID, ignoreCase = true)) &&
+            COMBAT_TUTORIAL_ENEMY_ID in encounterEnemyIdList &&
+            COMBAT_TUTORIAL_SKILL_ID !in sessionStore.state.value.unlockedSkills
+        ) {
+            sessionStore.unlockSkill(COMBAT_TUTORIAL_SKILL_ID)
+        }
         preSimulationInventory = if (currentRoomId == CombatRetreatRules.SIMULATION_DECK_ROOM_ID) {
             inventoryService.snapshot()
         } else {
@@ -515,8 +525,10 @@ class CombatController(
             itemLookup = { itemId -> itemCatalog.findItem(itemId) },
             forcePhysicalHit = { attackerId, targetId ->
                 val tutorial = _combatTutorial.value
-                tutorial?.step == CombatTutorialStep.AWAIT_BASIC_RESULT &&
-                    attackerId == COMBAT_TUTORIAL_PLAYER_ID &&
+                (tutorial?.step == CombatTutorialStep.AWAIT_BASIC_RESULT ||
+                    tutorial?.step == CombatTutorialStep.AWAIT_JED_PIN ||
+                    tutorial?.step == CombatTutorialStep.AWAIT_SHIELD_BREAK) &&
+                    attackerId == tutorial.expectedActorId &&
                     targetId == tutorial.targetId
             }
         )
@@ -543,7 +555,8 @@ class CombatController(
             setCombatTutorial = { _combatTutorial.value = it },
             tryProcessEnemyTurns = ::tryProcessEnemyTurns,
             isAtbPaused = ::isAtbPaused,
-            primeTutorialTurn = ::primeTutorialTurn
+            primeTutorialTurn = ::primeTutorialTurn,
+            hasGuestJed = { com.example.starborn.domain.combat.GuestCombatants.JED_ID in guestPartyIds }
         )
 
         initializeEnemyBrains()
@@ -629,15 +642,8 @@ class CombatController(
                         importance = CombatBannerImportance.IMPORTANT
                     )
                 }
-                com.example.starborn.domain.combat.GuestCombatants.JED_ID in guestPartyIds -> {
-                    _combatBanner.value = CombatBannerMessage(
-                        id = UUID.randomUUID().toString(),
-                        primary = "JED AT THE SHUTTER",
-                        secondary = "“Wait till my Prybar Pin jams its arm—then hit the Crew Opening!”",
-                        accent = CombatBannerAccent.ZEKE,
-                        icon = CombatBannerIcon.STATUS,
-                        importance = CombatBannerImportance.IMPORTANT
-                    )
+                com.example.starborn.domain.combat.GuestCombatants.JED_ID in guestPartyIds && _combatTutorial.value == null -> {
+                    postJedOpeningBanner()
                 }
                 encounterIsAmbush -> {
                     _combatBanner.value = CombatBannerMessage(
@@ -676,7 +682,8 @@ class CombatController(
         val tutorial = _combatTutorial.value
         if (tutorial != null) {
             if (tutorial.step != CombatTutorialStep.TARGET_BASIC_ATTACK) return
-            if (attackerId != COMBAT_TUTORIAL_PLAYER_ID || targetIdOverride != tutorial.targetId) return
+            val allEnemyWeapon = basicAttackTargetsAllEnemies(attackerId)
+            if (attackerId != COMBAT_TUTORIAL_PLAYER_ID || (!allEnemyWeapon && targetIdOverride != tutorial.targetId)) return
             tutorialTracker.setCombatTutorialStep(CombatTutorialStep.AWAIT_BASIC_RESULT)
         }
         val snapshot = _state.value ?: return
@@ -708,19 +715,21 @@ class CombatController(
         val tutorial = _combatTutorial.value
         if (tutorial != null) {
             val targetId = explicitTargets?.singleOrNull()
-            if (tutorial.step != CombatTutorialStep.TARGET_HYDRAULIC_KICK) return
-            val expectedSkill = if (tutorial.tutorialType == CombatTutorialType.LOADER_WEAKNESS) {
-                COMBAT_LOADER_SKILL_ID
-            } else {
-                COMBAT_TUTORIAL_SKILL_ID
-            }
-            if (attackerId != COMBAT_TUTORIAL_PLAYER_ID ||
-                skill.id != expectedSkill ||
+            val validTargetStep = tutorial.step == CombatTutorialStep.TARGET_PRYBAR_PIN ||
+                tutorial.step == CombatTutorialStep.TARGET_HYDRAULIC_KICK
+            if (!validTargetStep) return
+            if (attackerId != tutorial.expectedActorId ||
+                skill.id != tutorial.expectedSkillId ||
                 targetId != tutorial.targetId
             ) {
                 return
             }
-            tutorialTracker.setCombatTutorialStep(CombatTutorialStep.AWAIT_SHIELD_BREAK)
+            val nextStep = if (tutorial.step == CombatTutorialStep.TARGET_PRYBAR_PIN) {
+                CombatTutorialStep.AWAIT_JED_PIN
+            } else {
+                CombatTutorialStep.AWAIT_SHIELD_BREAK
+            }
+            tutorialTracker.setCombatTutorialStep(nextStep)
         }
         if (!canUseSkill(attackerId, skill)) {
             playUiCue("error")
@@ -1083,9 +1092,7 @@ class CombatController(
         clearCombatBanner()
         val tutorial = _combatTutorial.value
         if (tutorial != null) {
-            val validStep = tutorial.step == CombatTutorialStep.SELECT_NOVA_ATTACK ||
-                tutorial.step == CombatTutorialStep.SELECT_NOVA_SKILL
-            if (!validStep || actorId != COMBAT_TUTORIAL_PLAYER_ID) return
+            if (!tutorial.isSelectActorStep || actorId != tutorial.expectedActorId) return
         }
         val state = _state.value ?: return
         if (actorId !in playerIdList) return
@@ -1102,6 +1109,7 @@ class CombatController(
         setAwaitingAction(actorId)
         _inspectedEnemyId.value = null // The action-menu pause now owns planning.
         when (tutorial?.step) {
+            CombatTutorialStep.SELECT_JED_SKILL -> tutorialTracker.setCombatTutorialStep(CombatTutorialStep.CHOOSE_JED_SKILLS)
             CombatTutorialStep.SELECT_NOVA_ATTACK -> tutorialTracker.setCombatTutorialStep(CombatTutorialStep.CHOOSE_ATTACK)
             CombatTutorialStep.SELECT_NOVA_SKILL -> tutorialTracker.setCombatTutorialStep(CombatTutorialStep.CHOOSE_SKILLS)
             else -> Unit
@@ -1115,8 +1123,26 @@ class CombatController(
         clearAwaitingAction(actorId)
     }
 
+    private fun postJedOpeningBanner() {
+        _combatBanner.value = CombatBannerMessage(
+            id = UUID.randomUUID().toString(),
+            primary = "JED AT THE SHUTTER",
+            secondary = "“Wait till my Prybar Pin jams its arm—then hit the Crew Opening!”",
+            accent = CombatBannerAccent.ZEKE,
+            icon = CombatBannerIcon.STATUS,
+            importance = CombatBannerImportance.IMPORTANT
+        )
+    }
+
     fun onCombatTutorialContinue() {
+        val before = _combatTutorial.value
         tutorialTracker.onCombatTutorialContinue()
+        if (before?.step == CombatTutorialStep.BRIEF &&
+            before.tutorialType == CombatTutorialType.LOADER_WEAKNESS &&
+            com.example.starborn.domain.combat.GuestCombatants.JED_ID in guestPartyIds
+        ) {
+            postJedOpeningBanner()
+        }
     }
 
     fun skipCombatTutorial() {
@@ -1241,13 +1267,20 @@ class CombatController(
 
 
 
-    private fun primeTutorialTurn() {
+    private fun primeTutorialTurn(actorId: String) {
         val state = _state.value ?: return
-        val nova = state.combatants[COMBAT_TUTORIAL_PLAYER_ID] ?: return
-        if (!nova.isAlive || state.outcome != null) return
-        readyQueue.remove(COMBAT_TUTORIAL_PLAYER_ID)
-        readyQueue.add(0, COMBAT_TUTORIAL_PLAYER_ID)
-        _atbMeters.update { meters -> meters + (COMBAT_TUTORIAL_PLAYER_ID to 1f) }
+        val actor = state.combatants[actorId] ?: return
+        if (!actor.isAlive || state.outcome != null) return
+        readyQueue.removeAll { it in playerIdList }
+        readyQueue.add(0, actorId)
+        _atbMeters.update { meters ->
+            val updated = meters.toMutableMap()
+            updated[actorId] = 1f
+            if (actorId == com.example.starborn.domain.combat.GuestCombatants.JED_ID && "nova" in updated) {
+                updated["nova"] = (updated["nova"] ?: 0.68f).coerceAtMost(0.78f)
+            }
+            updated
+        }
         setAwaitingAction(null)
         updateActiveActorFromQueue(state)
     }
@@ -2024,13 +2057,22 @@ class CombatController(
                         emitShieldBreak(entry.targetId, effectDelayMs)
                     }
                     val tutorial = _combatTutorial.value
-                    if (tutorial?.step == CombatTutorialStep.AWAIT_SHIELD_BREAK &&
+                    if (tutorial?.step == CombatTutorialStep.AWAIT_JED_PIN &&
+                        entry.sourceId == com.example.starborn.domain.combat.GuestCombatants.JED_ID &&
+                        entry.targetId == tutorial.targetId
+                    ) {
+                        if (targetDefeated) {
+                            tutorialTracker.completeCombatTutorial()
+                        } else {
+                            scheduleTutorialExplanation(tutorial, CombatTutorialStep.BLOCKED_EXPLANATION, effectDelayMs)
+                        }
+                    } else if (tutorial?.step == CombatTutorialStep.AWAIT_SHIELD_BREAK &&
                         entry.sourceId == COMBAT_TUTORIAL_PLAYER_ID &&
                         entry.targetId == tutorial.targetId
                     ) {
                         if (targetDefeated && tutorial.tutorialType == CombatTutorialType.LOADER_WEAKNESS) {
                             tutorialTracker.completeCombatTutorial()
-                        } else {
+                        } else if (tutorial.tutorialType == CombatTutorialType.LOADER_WEAKNESS || isGuardBroken || targetDefeated) {
                             scheduleTutorialExplanation(tutorial, CombatTutorialStep.SUCCESS, effectDelayMs)
                         }
                     }
@@ -2516,6 +2558,12 @@ class CombatController(
             val isFriendly = combatant.side == CombatSide.PLAYER || combatant.side == CombatSide.ALLY
             val seed = when {
                 encounterRoomId == "launch_checkpoint" && combatant.id == "zeke" -> 1.0
+                encounterRoomId == "workshop_yard" && !encounterIsAmbush &&
+                    com.example.starborn.domain.combat.GuestCombatants.JED_ID in guestPartyIds &&
+                    combatant.id == com.example.starborn.domain.combat.GuestCombatants.JED_ID -> 0.88
+                encounterRoomId == "workshop_yard" && !encounterIsAmbush &&
+                    com.example.starborn.domain.combat.GuestCombatants.JED_ID in guestPartyIds &&
+                    combatant.id == "nova" -> 0.68
                 encounterIsAmbush && isFriendly -> random.nextDouble(0.10, 0.25)
                 encounterIsAmbush && !isFriendly -> random.nextDouble(0.78, 0.95)
                 encounterIsPreemptive && isFriendly -> random.nextDouble(0.75, 0.92)

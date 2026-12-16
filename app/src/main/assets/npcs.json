@@ -6,6 +6,17 @@
     "role": "Mentor",
     "description": "A gruff tinkerer who keeps Nova fed, patched, and supplied with parts Dominion says do not exist.",
     "portrait": "images/npcs/jed_portrait_v2.webp",
+    "emotes": {
+      "confident": "images/characters/emotes/jed_confident.png",
+      "angry": "images/characters/emotes/jed_angry.png",
+      "gasping": "images/characters/emotes/jed_gasping.png",
+      "surprised": "images/characters/emotes/jed_surprised.png",
+      "worried": "images/characters/emotes/jed_worried.png",
+      "happy": "images/characters/emotes/jed_happy.png",
+      "cool": "images/characters/emotes/jed_cool.png",
+      "down": "images/characters/emotes/jed_down.png",
+      "sad": "images/characters/emotes/jed_sad.png"
+    },
     "dialogue": {},
     "interactions": [
       {
@@ -88,7 +99,13 @@
         "type": "talk",
         "dialogue_id": "bogs_default_talk"
       }
-    ]
+    ],
+    "emotes": {
+      "angry": "images/characters/emotes/boggs_angry.png",
+      "confident": "images/characters/emotes/boggs_confident.png",
+      "surprised": "images/characters/emotes/boggs_surprised.png",
+      "worried": "images/characters/emotes/boggs_worried.png"
+    }
   },
   {
     "id": "guard_hank",
@@ -276,7 +293,13 @@
         "type": "talk",
         "dialogue_id": "thorne_w5_mq22_intro"
       }
-    ]
+    ],
+    "emotes": {
+      "confident": "images/characters/emotes/thorne_confident.png",
+      "angry": "images/characters/emotes/thorne_angry.png",
+      "worried": "images/characters/emotes/thorne_worried.png",
+      "surprised": "images/characters/emotes/thorne_surprised.png"
+    }
   },
   {
     "id": "maintenance_bot",
@@ -310,7 +333,14 @@
         "type": "talk",
         "dialogue_id": "elara_w5_mq24_reunion"
       }
-    ]
+    ],
+    "emotes": {
+      "sad": "images/characters/emotes/elara_sad.png",
+      "worried": "images/characters/emotes/elara_worried.png",
+      "happy": "images/characters/emotes/elara_happy.png",
+      "surprised": "images/characters/emotes/elara_surprised.png",
+      "crying": "images/characters/emotes/elara_crying.png"
+    }
   },
   {
     "id": "vale",
@@ -329,7 +359,14 @@
         "type": "talk",
         "dialogue_id": "vale_w5_mq25_soloist"
       }
-    ]
+    ],
+    "emotes": {
+      "confident": "images/characters/emotes/vale_confident.png",
+      "angry": "images/characters/emotes/vale_angry.png",
+      "surprised": "images/characters/emotes/vale_surprised.png",
+      "worried": "images/characters/emotes/vale_worried.png",
+      "cool": "images/characters/emotes/vale_cool.png"
+    }
   },
   {
     "id": "sentinel_3",
@@ -834,7 +871,13 @@
         "type": "talk",
         "dialogue_id": "director_vance_default_talk"
       }
-    ]
+    ],
+    "emotes": {
+      "confident": "images/characters/emotes/sorrell_confident.png",
+      "angry": "images/characters/emotes/sorrell_angry.png",
+      "surprised": "images/characters/emotes/sorrell_surprised.png",
+      "worried": "images/characters/emotes/sorrell_worried.png"
+    }
   },
   {
     "id": "dr_lyra",

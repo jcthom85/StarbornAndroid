@@ -458,7 +458,6 @@ class EventManager(
                             executeOnComplete(action)
                         }
                     }
-                    true
                 }
                 "audio_layer" -> {
                     val command = AudioLayerCommandSpec(
@@ -713,7 +712,7 @@ data class EventHooks(
     val onQuestFailed: (questId: String?, reason: String?) -> Unit = { _, _ -> },
     val onBeginNode: (roomId: String?) -> Unit = {},
     val onStartDialogue: (npcName: String) -> Unit = {},
-    val onSystemTutorial: (sceneId: String?, context: String?, delayMs: Long, onComplete: () -> Unit) -> Unit = { _, _, _, done -> done() },
+    val onSystemTutorial: (sceneId: String?, context: String?, delayMs: Long, onComplete: () -> Unit) -> Boolean = { _, _, _, done -> done(); true },
     val onNarration: (message: String, tapToDismiss: Boolean) -> Unit = { _, _ -> },
     val onSpawnGroundItem: (roomId: String?, itemId: String, quantity: Int) -> Unit = { _, _, _ -> },
     val onUnlockRoomSearch: (roomId: String?, note: String?) -> Unit = { _, _ -> },

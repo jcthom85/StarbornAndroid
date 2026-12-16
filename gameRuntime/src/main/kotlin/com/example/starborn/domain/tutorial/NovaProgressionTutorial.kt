@@ -9,7 +9,7 @@ object NovaProgressionTutorial {
     const val FIRST_AP = "tut_nova_first_ap_v1"
     const val GROUNDED = "tut_nova_grounded_combat_v1"
     const val STEPS = "tut_nova_steps_combat_v1"
-    const val TREE_MESSAGE = "Grounded Wire (Saboteur): Arc Tether deals more stability damage. Quiet Steps (Improviser): +1 Speed helps Nova act sooner.\n\nSelect a node to read its effect, then Unlock to spend AP. Perks activate automatically; new attacks appear in Abilities. You can buy from both paths or save AP."
+    const val TREE_MESSAGE = "Grounded Wire (Saboteur): Arc Tether deals more stability damage. Quiet Steps (Improviser): +3 Speed helps Nova act sooner.\n\nSelect a node to read its effect, then Unlock to spend AP. Perks activate automatically; new attacks appear in Abilities. You can buy from both paths or save AP."
 
     fun firstAp(session: GameSessionState, enabled: Boolean): TutorialEntry? =
         if (enabled && Nova.isEnabled(session) && session.playerAp > 0 && session.purchasedSkillNodes.isEmpty() &&
@@ -35,7 +35,7 @@ object NovaProgressionTutorial {
                     "That Arc Tether hit dealt 20% more stability damage thanks to Grounded Wire. Stability is the enemy's guard: empty it to cause Break and make follow-up hits stronger. This perk adds no HP damage or extra Shock duration.")
             Nova.STEPS in nova.combatant.talents && STEPS !in session.tutorialCompleted ->
                 TutorialEntry(STEPS, "Quiet Steps at work",
-                    "Quiet Steps gives Nova +1 Speed. Speed fills her action gauge faster, helping her reach her next turn sooner. It's always active: there's no ability to equip or extra button to press.")
+                    "Quiet Steps gives Nova +3 Speed. Speed fills her action gauge faster, helping her reach her next turn sooner. It's always active: there's no ability to equip or extra button to press.")
             else -> null
         }
     }

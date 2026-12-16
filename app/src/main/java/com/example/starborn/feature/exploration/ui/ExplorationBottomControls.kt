@@ -53,87 +53,100 @@ internal fun ExplorationBottomControls(
             .testTag("exploration-bottom-controls"),
         contentAlignment = Alignment.BottomCenter
     ) {
-        Row(
+        Column(
             modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (questNotice != null) {
+            if (questNotice != null) {
+                Box(
+                    modifier = Modifier
+                        .widthIn(max = 420.dp)
+                        .fillMaxWidth()
+                ) {
                     questNotice()
-                } else if (trackedQuest != null && onOpenQuestPeek != null) {
-                    QuestPeekIconButton(
-                        quest = trackedQuest,
-                        activeQuestCount = activeQuestCount,
-                        accentColor = accentColor,
-                        enabled = enabled,
-                        onClick = onOpenQuestPeek,
-                        modifier = Modifier.testTag("exploration-quest-peek-button")
-                    )
                 }
             }
-            MenuToggleButton(
-                isOpen = false,
-                onToggle = onOpenMenu,
-                enabled = enabled,
-                isTutorialBeacon = isTutorialBeacon,
-                modifier = Modifier.testTag("exploration-menu-button")
-            )
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                if (!exitLabel.isNullOrBlank() && onExit != null) {
-                    Surface(
-                        onClick = onExit,
-                        enabled = enabled,
-                        shape = RoundedCornerShape(999.dp),
-                        color = Color(0xE0080F18),
-                        border = BorderStroke(
-                            1.1.dp,
-                            accentColor.copy(alpha = if (enabled) 0.54f else 0.24f)
-                        ),
-                        shadowElevation = 6.dp,
-                        modifier = Modifier
-                            .height(46.dp)
-                            .testTag("exploration-exit-button")
-                            .semantics {
-                                if (!exitContentDescription.isNullOrBlank()) {
-                                    contentDescription = exitContentDescription
-                                }
-                            }
-                    ) {
-                        Row(
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (trackedQuest != null && onOpenQuestPeek != null) {
+                        QuestPeekIconButton(
+                            quest = trackedQuest,
+                            activeQuestCount = activeQuestCount,
+                            accentColor = accentColor,
+                            enabled = enabled,
+                            onClick = onOpenQuestPeek,
+                            modifier = Modifier.testTag("exploration-quest-peek-button")
+                        )
+                    }
+                }
+                MenuToggleButton(
+                    isOpen = false,
+                    onToggle = onOpenMenu,
+                    enabled = enabled,
+                    isTutorialBeacon = isTutorialBeacon,
+                    modifier = Modifier.testTag("exploration-menu-button")
+                )
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    if (!exitLabel.isNullOrBlank() && onExit != null) {
+                        Surface(
+                            onClick = onExit,
+                            enabled = enabled,
+                            shape = RoundedCornerShape(999.dp),
+                            color = Color(0xE0080F18),
+                            border = BorderStroke(
+                                1.1.dp,
+                                accentColor.copy(alpha = if (enabled) 0.54f else 0.24f)
+                            ),
+                            shadowElevation = 6.dp,
                             modifier = Modifier
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            accentColor.copy(alpha = 0.14f),
-                                            Color.Transparent
+                                .height(46.dp)
+                                .testTag("exploration-exit-button")
+                                .semantics {
+                                    if (!exitContentDescription.isNullOrBlank()) {
+                                        contentDescription = exitContentDescription
+                                    }
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(
+                                                accentColor.copy(alpha = 0.14f),
+                                                Color.Transparent
+                                            )
                                         )
                                     )
+                                    .padding(horizontal = 13.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(
+                                    text = "↩",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = accentColor,
+                                    modifier = Modifier.clearAndSetSemantics { }
                                 )
-                                .padding(horizontal = 13.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Text(
-                                text = "↩",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                color = accentColor,
-                                modifier = Modifier.clearAndSetSemantics { }
-                            )
-                            Text(
-                                text = exitLabel,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.2.sp
-                                ),
-                                color = Color(0xFFFFF8EC),
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                            )
+                                Text(
+                                    text = exitLabel,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.2.sp
+                                    ),
+                                    color = Color(0xFFFFF8EC),
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }

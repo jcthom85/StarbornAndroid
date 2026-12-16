@@ -20,6 +20,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,6 +34,7 @@ import com.example.starborn.desktop.DesktopAppServices
 import com.example.starborn.domain.combat.CombatOutcome
 import com.example.starborn.domain.combat.CombatState
 import com.example.starborn.domain.combat.CombatantState
+import com.example.starborn.feature.combat.presentation.CombatDefeatPresentation
 import com.example.starborn.feature.combat.presentation.CombatTutorialCopy
 import com.example.starborn.feature.combat.viewmodel.CombatTutorialState
 
@@ -113,7 +117,7 @@ internal fun DesktopCombatTutorialOverlay(
         }
     } else {
         Box(Modifier.fillMaxWidth()) {
-            Surface(Modifier.fillMaxWidth(),
+            Surface(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
                 shape = RoundedCornerShape(999.dp), color = panel,
                 border = BorderStroke(1.2.dp, border), shadowElevation = 10.dp) {
                 Row(Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
@@ -156,7 +160,8 @@ internal fun DesktopCombatOutcomeOverlay(
     party: List<CombatantState>,
     services: DesktopAppServices,
     onContinue: (() -> Unit)? = null,
-    isSimulation: Boolean = false
+    isSimulation: Boolean = false,
+    defeatPresentation: CombatDefeatPresentation? = null
 ) {
     val isVictory = outcome is CombatOutcome.Victory
     val isRetreat = outcome is CombatOutcome.Retreat
@@ -181,7 +186,7 @@ internal fun DesktopCombatOutcomeOverlay(
         isVictory -> "Hostile contact resolved"
         isRetreat && isSimulation -> "VR program terminated"
         isRetreat -> "Disengaged from combat"
-        else -> "The party collapses in defeat"
+        else -> defeatPresentation?.recovery ?: "The party collapses in defeat"
     }
 
     Box(
@@ -257,7 +262,16 @@ internal fun DesktopCombatOutcomeOverlay(
                     ) {
                         party.take(4).forEach { member ->
                             val emoteSuffix = if (isVictory) "cool" else "down"
-                            val emotePath = "images/characters/emotes/${member.combatant.id}_${emoteSuffix}.png"
+                            val candidateEmote = "images/characters/emotes/${member.combatant.id}_${emoteSuffix}.png"
+                            val emotePath = if (hasDesktopAsset(candidateEmote, services.assetProvider)) {
+                                candidateEmote
+                            } else {
+                                val def = services.characterDefinitions[member.combatant.id]
+                                    ?: if (member.combatant.id == com.example.starborn.domain.combat.GuestCombatants.JED_ID) {
+                                        com.example.starborn.domain.combat.GuestCombatants.jed
+                                    } else null
+                                def?.combatIconPath?.takeIf { it.isNotBlank() } ?: def?.miniIconPath ?: candidateEmote
+                            }
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
                                 color = Color.Black.copy(alpha = 0.35f),
@@ -300,6 +314,28 @@ internal fun DesktopCombatOutcomeOverlay(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                defeatPresentation?.tip?.let { tip ->
+                    Surface(
+                        color = Color(0xFF10202C),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Color(0xFF7CD8FF).copy(alpha = 0.55f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "Tactical Note",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = Color(0xFF7CD8FF)
+                            )
+                            Text(
+                                text = tip,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.90f)
+                            )
+                        }
+                    }
+                }
+
                 if (onContinue != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -314,7 +350,14 @@ internal fun DesktopCombatOutcomeOverlay(
                             ),
                             shape = RoundedCornerShape(8.dp)
                         ) {
-                            Text(if (isVictory) "Collect Spoils" else "Continue", fontWeight = FontWeight.Bold)
+                            Text(
+                                text = when {
+                                    isVictory -> "Collect Spoils"
+                                    defeatPresentation != null -> defeatPresentation.continueLabel
+                                    else -> "Continue"
+                                },
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }

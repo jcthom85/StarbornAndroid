@@ -33,6 +33,9 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
     val runtime = remember(services) { CraftingController(services.craftingService, services.inventoryService, services.sessionStore, scope) }
     val state by runtime.uiState.collectAsState()
     val settings by services.userSettingsStore.settings.collectAsState(initial = UserSettings())
+    LaunchedEffect(runtime, settings.tutorialsEnabled) {
+        runtime.setTutorialsEnabled(settings.tutorialsEnabled)
+    }
     val resultFocus = remember { BringIntoViewRequester() }
     var detailSize by remember { mutableStateOf(IntSize.Zero) }
     var page by rememberSaveable { mutableStateOf("Workbench") }
@@ -44,10 +47,32 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
     var recipeId by rememberSaveable { mutableStateOf<String?>(null) }
     var focusedRecipeId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAllClues by rememberSaveable { mutableStateOf(false) }
+    var deferredCraftItemId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(runtime) { runtime.craftResults.collect {
-        services.exploration.onTinkeringCrafted(it.itemId)
         services.audioDriver.executeAll(services.audioRouter.commandsForUi("tinkering_ratchet"))
+        val itemId = it.itemId
+        if (itemId.equals("functional_cryo_inductor", ignoreCase = true) &&
+            runtime.uiState.value.finishedBuild?.itemId.equals(itemId, ignoreCase = true)
+        ) {
+            deferredCraftItemId = itemId
+        } else {
+            services.exploration.onTinkeringCrafted(itemId)
+        }
     } }
+    LaunchedEffect(runtime) { runtime.buildDismissed.collect { dismissedId ->
+        if (deferredCraftItemId.equals(dismissedId, ignoreCase = true)) {
+            deferredCraftItemId = null
+            services.exploration.onTinkeringCrafted(dismissedId)
+        }
+    } }
+    DisposableEffect(Unit) {
+        onDispose {
+            deferredCraftItemId?.let { pendingId ->
+                deferredCraftItemId = null
+                services.exploration.onTinkeringCrafted(pendingId)
+            }
+        }
+    }
     LaunchedEffect(runtime) { runtime.messages.collect { message ->
         val cue = when {
             message.startsWith("Scrapped ") -> "tinkering_wrench"

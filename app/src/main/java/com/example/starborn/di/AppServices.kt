@@ -337,6 +337,8 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
         val info = resolveSlotInfo(slot) ?: return false
         val state = info.state.migrateOpeningNarrativeState().migrateCrewProgressionState()
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { resetSessionMusic() }
+        tutorialManager.cancelAllScheduled()
+        promptManager.discardMatching { true }
         sessionStore.restore(state)
         questPresentations.clear()
         syncInventoryFromSession()
@@ -357,6 +359,8 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
         val info = sessionPersistence.autosaveInfo() ?: return false
         val state = info.state.migrateOpeningNarrativeState().migrateCrewProgressionState()
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { resetSessionMusic() }
+        tutorialManager.cancelAllScheduled()
+        promptManager.discardMatching { true }
         sessionStore.restore(state)
         questPresentations.clear()
         syncInventoryFromSession()
@@ -383,6 +387,8 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
         val info = sessionPersistence.quickSaveInfo() ?: return false
         val state = info.state.migrateOpeningNarrativeState().migrateCrewProgressionState()
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { resetSessionMusic() }
+        tutorialManager.cancelAllScheduled()
+        promptManager.discardMatching { true }
         sessionStore.restore(state)
         questPresentations.clear()
         syncInventoryFromSession()
@@ -403,6 +409,8 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
     internal fun restoreDebugCheckpoint(state: GameSessionState) {
         check(com.example.starborn.BuildConfig.ENABLE_SCENARIO_MENU)
         val migrated = state.migrateOpeningNarrativeState().migrateCrewProgressionState()
+        tutorialManager.cancelAllScheduled()
+        promptManager.discardMatching { true }
         sessionStore.restore(migrated)
         questPresentations.clear()
         syncInventoryFromSession()
@@ -414,6 +422,8 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
 
     suspend fun importLegacySave(file: File): Boolean {
         val imported = sessionPersistence.importLegacySave(file, itemRepository)?.migrateOpeningNarrativeState()?.migrateCrewProgressionState() ?: return false
+        tutorialManager.cancelAllScheduled()
+        promptManager.discardMatching { true }
         sessionStore.restore(imported)
         questPresentations.clear()
         syncInventoryFromSession()
@@ -464,7 +474,7 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
             resetSessionMusic()
             bootstrapCinematics.clear()
             bootstrapPlayerActions.clear()
-            promptManager.dismissCurrent()
+            promptManager.discardMatching { true }
             tutorialManager.cancelAllScheduled()
             milestoneManager.clearHistory()
 
@@ -514,7 +524,7 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
         return runCatching {
             bootstrapCinematics.clear()
             bootstrapPlayerActions.clear()
-            promptManager.dismissCurrent()
+            promptManager.discardMatching { true }
             tutorialManager.cancelAllScheduled()
             milestoneManager.clearHistory()
 
@@ -523,7 +533,6 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
             val seedState = com.example.starborn.domain.session.GameBootstrap.newGamePlus(players, itemRepository.allItems().toList(), previousSession)
             val party = seedState.partyMembers
             sessionStore.restore(seedState.migrateOpeningNarrativeState().migrateCrewProgressionState())
-            sessionStore.resetTutorialProgress()
             sessionStore.resetQuestProgress()
 
             syncInventoryFromSession()

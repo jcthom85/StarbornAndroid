@@ -403,6 +403,9 @@ internal fun CampaignNavigationHost(
                     services.sessionStore
                 )
             )
+            LaunchedEffect(craftingViewModel, userSettings.tutorialsEnabled) {
+                craftingViewModel.setTutorialsEnabled(userSettings.tutorialsEnabled)
+            }
             var combatTransitionVisible by remember { mutableStateOf(false) }
             val pendingCombatResultOnEntry = backStackEntry.savedStateHandle
                 .get<CombatResultPayload>("combat_result")
@@ -634,6 +637,9 @@ internal fun CampaignNavigationHost(
                     services.sessionStore
                 )
             )
+            LaunchedEffect(craftingViewModel, userSettings.tutorialsEnabled) {
+                craftingViewModel.setTutorialsEnabled(userSettings.tutorialsEnabled)
+            }
             DisposableEffect(Unit) {
                     val music = services.audioRouter.temporaryMusic("music_tinkering_focus")
                     services.audioCuePlayer.execute(music.enter)
@@ -710,7 +716,13 @@ internal fun CampaignNavigationHost(
         ) { backStackEntry ->
             val zoneId = backStackEntry.arguments?.getString("zoneId")
             if (zoneId != null) {
-                val fishingViewModel: FishingViewModel = viewModel(factory = FishingViewModelFactory(services.fishingService, zoneId))
+                val fishingViewModel: FishingViewModel = viewModel(
+                    factory = FishingViewModelFactory(
+                        fishingService = services.fishingService,
+                        zoneId = zoneId,
+                        tutorialsEnabled = userSettings.tutorialsEnabled
+                    )
+                )
                 DisposableEffect(Unit) {
                     val music = services.audioRouter.temporaryMusic("music_fishing_ambient")
                     services.audioCuePlayer.execute(music.enter)

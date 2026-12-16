@@ -36,8 +36,14 @@ fun ScrollContinuationCue(
     val transition = rememberInfiniteTransition(label = "scrollContinuation")
     val pulse by transition.animateFloat(.65f, 1f,
         infiniteRepeatable(tween(850, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "scrollCueGlow")
-    Box(modifier.fillMaxWidth().height(28.dp)
-        .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xF0061018)))),
+    Box(modifier.fillMaxWidth().height(44.dp)
+        .background(
+            Brush.verticalGradient(
+                0f to Color.Transparent,
+                0.42f to Color(0xD8061018),
+                1f to Color(0xFA061018)
+            )
+        ),
         contentAlignment = Alignment.BottomCenter) {
         Surface(onClick = onClick, shape = RoundedCornerShape(999.dp),
             color = Color(0xFF091725), border = BorderStroke(1.dp, accentColor.copy(alpha = pulse)),

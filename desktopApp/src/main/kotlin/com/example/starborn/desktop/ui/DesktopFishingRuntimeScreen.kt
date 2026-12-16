@@ -107,6 +107,9 @@ internal fun DesktopFishingContent(services: DesktopAppServices, runtime: Fishin
     val fonts = LocalStarbornFonts.current
     val foreground = LocalDesktopForeground.current
     val settings by services.userSettingsStore.settings.collectAsState(initial = com.example.starborn.data.local.UserSettings())
+    LaunchedEffect(runtime, settings.tutorialsEnabled) {
+        runtime.setTutorialsEnabled(settings.tutorialsEnabled)
+    }
     var showJournalDrawer by remember { mutableStateOf(false) }
     LaunchedEffect(runtime, foreground, showJournalDrawer) {
         runtime.setPaused(!foreground || showJournalDrawer)

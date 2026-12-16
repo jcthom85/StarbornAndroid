@@ -341,7 +341,7 @@ internal fun DesktopSettingsContent(
                     scope.launch { services.userSettingsStore.setAutoAdvanceDialogue(it) }
                 }
                 DesktopSettingToggle("Tutorials & Field Guidance", userSettings.tutorialsEnabled) {
-                    scope.launch { services.userSettingsStore.setTutorialsEnabled(it) }
+                    scope.launch { services.setTutorialsEnabled(it) }
                 }
                 DesktopSettingToggle("Auto-Brace", userSettings.autoBrace) {
                     scope.launch { services.userSettingsStore.setAutoBrace(it) }

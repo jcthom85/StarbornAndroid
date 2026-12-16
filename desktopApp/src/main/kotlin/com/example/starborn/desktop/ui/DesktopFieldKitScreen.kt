@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.example.starborn.desktop.DesktopAppServices
 import com.example.starborn.domain.inventory.InventoryEntry
 import com.example.starborn.domain.model.Item
+import com.example.starborn.domain.prompt.isFieldMenuInstruction
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import java.util.Locale
 
@@ -219,6 +220,14 @@ fun DesktopFieldKitScreen(
 
             // Bottom Key Legend HUD Bar
             FieldKitBottomKeyLegend(currentTab = tab, onClose = onClose)
+        }
+        uiState.prompt?.takeIf { it.isFieldMenuInstruction() }?.let { prompt ->
+            DesktopExplorationPromptBanner(
+                services = services,
+                prompt = prompt,
+                onDismiss = { services.exploration.dismissPrompt(prompt.id) },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = 56.dp)
+            )
         }
     }
 }

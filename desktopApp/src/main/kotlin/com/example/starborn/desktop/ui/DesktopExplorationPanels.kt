@@ -109,7 +109,19 @@ internal fun DesktopExplorationPanels(
             Row(Modifier.align(Alignment.TopCenter).padding(12.dp).background(if (settings.highContrastMode) Color.Black else PanelInk, RoundedCornerShape(12.dp)).border(1.dp, if (settings.highContrastMode) Color.White else PanelCyan.copy(alpha = .25f), RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 2.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { compactPanel = if (compactPanel == "room") null else "room" }, enabled = !blocked, modifier = Modifier.desktopPointerHover(!blocked)) { Text("Room") }
                 OutlinedButton(onClick = { compactPanel = if (compactPanel == "status") null else "status" }, enabled = !blocked, modifier = Modifier.desktopPointerHover(!blocked)) { Text("Status") }
-                OutlinedButton(onClick = { onMenu(DesktopMenuTab.STATS) }, enabled = !blocked, modifier = Modifier.desktopPointerHover(!blocked)) { Text("Menu") }
+                val menuTutorialBeacon = ui.isTinkeringTutorialActive || ui.isGearTutorialActive
+                OutlinedButton(
+                    onClick = { onMenu(if (ui.isTinkeringTutorialActive) DesktopMenuTab.FIELD_KIT else DesktopMenuTab.STATS) },
+                    enabled = !blocked,
+                    border = if (menuTutorialBeacon) BorderStroke(1.5.dp, Color(0xFFFFD166)) else ButtonDefaults.outlinedButtonBorder(enabled = !blocked),
+                    modifier = Modifier.desktopPointerHover(!blocked)
+                ) {
+                    if (menuTutorialBeacon) {
+                        Box(Modifier.size(7.dp).background(Color(0xFFFFD166), RoundedCornerShape(999.dp)))
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text("Menu")
+                }
             }
             if (compactPanel != null) {
                 Column(Modifier.align(if (compactPanel == "room") Alignment.TopStart else Alignment.TopEnd)
@@ -299,9 +311,19 @@ private fun DesktopPartyCard(services: DesktopAppServices, ui: ExplorationUiStat
     ExplorationHudCard(Modifier.testTag("hud-party")) {
         Column(Modifier.fillMaxWidth().explorationFeedback(!blocked).clickable(enabled = !blocked) { onMenu(DesktopMenuTab.STATS) }
             .semantics { contentDescription = "Open party menu" }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            val menuBeacon = ui.isGearTutorialActive || ui.isTinkeringTutorialActive
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("PARTY", color = Color(0xFF91A8B3), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
-                Text("Manage", color = PanelCyan.copy(alpha = .8f), style = MaterialTheme.typography.labelSmall)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    if (menuBeacon) {
+                        Box(Modifier.size(7.dp).background(Color(0xFFFFD166), RoundedCornerShape(999.dp)))
+                    }
+                    Text(
+                        text = if (ui.isTinkeringTutorialActive) "Tinker" else if (ui.isGearTutorialActive) "Equip" else "Manage",
+                        color = if (menuBeacon) Color(0xFFFFD166) else PanelCyan.copy(alpha = .8f),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
             }
             ui.partyStatus.members.forEach { member ->
                 Row(Modifier.heightIn(min = if (settings.largeTouchTargets) 56.dp else if (short) 44.dp else 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

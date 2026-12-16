@@ -10,7 +10,9 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
@@ -197,7 +199,16 @@ fun CombatBuildHintOverlay(
     val border = themeColor(theme?.border, Color(0xFF5CCBE8))
     val panel = themeColor(theme?.bg, Color(0xFF061018))
     androidx.activity.compose.BackHandler(onBack = onDismiss)
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    Box(
+        modifier = modifier
+            .background(Color.Black.copy(alpha = 0.55f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) {}
+            .padding(horizontal = 16.dp, vertical = 24.dp),
+        contentAlignment = Alignment.Center
+    ) {
         Surface(
             onClick = onDismiss,
             modifier = Modifier
@@ -264,7 +275,16 @@ fun CombatTutorialOverlay(
     val message = com.example.starborn.feature.combat.presentation.CombatTutorialCopy.message(tutorial)
     if (tutorial.showsModal) {
         androidx.activity.compose.BackHandler(onBack = onContinue)
-        Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Box(
+        modifier = modifier
+            .background(Color.Black.copy(alpha = 0.55f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) {}
+            .padding(horizontal = 16.dp, vertical = 24.dp),
+        contentAlignment = Alignment.Center
+    ) {
             Surface(
                 onClick = onContinue,
                 modifier = Modifier
@@ -320,7 +340,10 @@ fun CombatTutorialOverlay(
         }
     } else {
         Surface(
-            modifier = modifier.fillMaxWidth().padding(vertical = 2.dp),
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(vertical = 2.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
             shape = RoundedCornerShape(12.dp),
             color = panel.copy(alpha = if (highContrastMode) 0.98f else 0.95f),
             border = BorderStroke(1.dp, accent.copy(alpha = .65f)),

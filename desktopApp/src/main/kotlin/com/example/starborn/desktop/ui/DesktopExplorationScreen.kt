@@ -3,6 +3,7 @@
 package com.example.starborn.desktop.ui
 
 import com.example.starborn.domain.environment.EnvironmentalGeometry
+import com.example.starborn.domain.prompt.isFieldMenuInstruction
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -223,12 +224,13 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
         runtime::revealMusicAfterCinematic
     )
     val sceneBlocked = gateReveal.active || ui.roomObjectOffer != null || restNotice != null || actionsOpen || quickLoadOpen || environmentPreview || menuOpen || shopId != null || controlsOpen || cookingSource != null || ui.activeDialogue != null || ui.cinematic != null || ui.prompt != null || ui.narrationPrompt != null || ui.togglePrompt != null || ui.tuningPuzzle != null || ui.blockedPrompt != null || ui.shopGreeting != null || ui.eventAnnouncement != null || (ui.forceBlackScreen && !revealingRoom) || ui.isAstraNavConsoleVisible || ui.isSimulationDeckVisible || ui.isTapeDeckVisible || ui.showBurgQuestAstraExitDialog || ui.isMilestoneGalleryVisible || ui.isCatchLogVisible || ui.astraFacility != null || ui.isAstraRecreationVisible || ui.levelUpPrompt != null || ui.skillTreeOverlay != null || ui.questDetail != null || ui.partyMemberDetails != null || ui.tutorialState.current != null
+    val menuBlocksNotices = menuOpen && !ui.prompt.isFieldMenuInstruction()
     val queuedNotice = explorationNotice(ui, gateReveal.active || restNotice != null || actionsOpen || quickLoadOpen || environmentPreview ||
-        menuOpen || shopId != null || controlsOpen || cookingSource != null || scriptedTravelActive || moveProgress.value < 1f)
+        menuBlocksNotices || shopId != null || controlsOpen || cookingSource != null || scriptedTravelActive || moveProgress.value < 1f)
     val questPopupVisible = !sceneBlocked && !scriptedTravelActive && !cinematicExit.active && questPresentations.important.isNotEmpty()
     val blocked = sceneBlocked || questPopupVisible || scriptedTravelActive || cinematicExit.active || moveProgress.value < 1f
     val externalNoticeBlocker = scriptedTravelActive || cinematicExit.active || gateReveal.active || questPopupVisible || restNotice != null || actionsOpen || quickLoadOpen || environmentPreview ||
-        menuOpen || shopId != null || controlsOpen || cookingSource != null
+        menuBlocksNotices || shopId != null || controlsOpen || cookingSource != null
     LaunchedEffect(externalNoticeBlocker) { runtime.setNoticePresentationBlocked("desktop-presentation", externalNoticeBlocker) }
     DisposableEffect(runtime) {
         onDispose { runtime.setNoticePresentationBlocked("desktop-presentation", false) }
@@ -281,8 +283,17 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
         }
     }.onPreviewKeyEvent { event ->
         if (scriptedTravelActive || cinematicExit.active) true
-        else if (acknowledgeForeground != null && event.key in listOf(Key.Enter, Key.Spacebar, Key.Escape)) {
-            if (event.type == KeyEventType.KeyUp) acknowledgeForeground()
+        else if (acknowledgeForeground != null && !menuOpen && event.key in listOf(Key.Enter, Key.Spacebar, Key.Escape)) {
+            if (event.type == KeyEventType.KeyUp) {
+                val primaryAction = if (queuedNotice == ExplorationNotice.PROMPT) {
+                    (ui.prompt as? com.example.starborn.domain.prompt.TutorialPrompt)?.primaryAction
+                } else null
+                if (primaryAction != null && event.key != Key.Escape) {
+                    primaryAction()
+                } else {
+                    acknowledgeForeground()
+                }
+            }
             true
         } else if (event.type != KeyEventType.KeyDown) false
         else if (menuOpen || questPopupVisible) false
@@ -534,7 +545,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                 queuedNotice == ExplorationNotice.NARRATION && narration != null -> DesktopInspectionPrompt(narration.message, runtime::dismissNarration, narration.tapToDismiss)
                 queuedNotice == ExplorationNotice.ANNOUNCEMENT && announcement != null -> DesktopInspectionPrompt(announcement.message, runtime::dismissEventAnnouncement,
                     true, announcement.title, Color(announcement.accentColor))
-                queuedNotice == ExplorationNotice.PROMPT && ui.prompt != null -> DesktopExplorationPromptBanner(services, requireNotNull(ui.prompt), { runtime.dismissPrompt(ui.prompt?.id) },
+                queuedNotice == ExplorationNotice.PROMPT && ui.prompt != null && !menuOpen -> DesktopExplorationPromptBanner(services, requireNotNull(ui.prompt), { runtime.dismissPrompt(ui.prompt?.id) },
                     Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = 76.dp))
             }
         }

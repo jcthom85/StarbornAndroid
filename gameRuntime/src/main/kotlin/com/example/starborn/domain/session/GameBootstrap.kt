@@ -63,10 +63,37 @@ object GameBootstrap {
             equippedItems = if (debug) roster.mapNotNull { id -> defaultSnacks[id]?.let { "$id:snack" to it } }.toMap() else emptyMap())
     }
 
+    private val defaultNewGamePlusCompletedTutorials = setOf(
+        "movement",
+        "bag_basics",
+        "menu_save",
+        "rest_recovery",
+        "source_art_unlock",
+        "world2_debuffs",
+        "link_unlock",
+        "gear_equip_basics",
+        "mod_slots_basics",
+        "combat_momentum",
+        "campfire_meals",
+        "equipped_snacks",
+        "dark_rooms_basics",
+        "fishing_basics",
+        "combat_basics_loader",
+        "combat_basics_guard_break",
+        "tut_zeke_first_turn",
+        "tut_zeke_shatter_blow",
+        "tut_nova_first_ap_v1",
+        "tut_nova_grounded_combat_v1",
+        "tut_nova_steps_combat_v1",
+        "tut_tinker_open_menu"
+    )
+
     fun newGamePlus(players: List<Player>, items: List<Item>, previous: GameSessionState): GameSessionState {
         val retained = com.example.starborn.domain.inventory.BaseEquipmentRules.restore(previous.migrateCrewProgressionState())
         val base = newGame(players, items)
         val party = retained.partyMembers.ifEmpty { base.partyMembers }
+        val completedTutorials = retained.tutorialCompleted + defaultNewGamePlusCompletedTutorials
+        val seenTutorials = retained.tutorialSeen + completedTutorials
         return base.copy(partyMembers = party, playerLevel = retained.playerLevel.coerceAtLeast(base.playerLevel), playerXp = retained.playerXp,
             playerCredits = retained.playerCredits.coerceAtLeast(5000), inventory = retained.inventory,
             unlockedSkills = retained.unlockedSkills, playerAp = retained.playerAp,
@@ -77,6 +104,15 @@ object GameBootstrap {
             partyMemberXp = retained.partyMemberXp.ifEmpty { party.associateWith { base.playerXp } },
             unlockedWeapons = retained.unlockedWeapons, unlockedArmors = retained.unlockedArmors,
             equippedWeapons = retained.equippedWeapons, equippedArmors = retained.equippedArmors,
-            equippedItems = retained.equippedItems, completedMilestones = setOf("ms_master_protocol_active"))
+            equippedItems = retained.equippedItems,
+            tutorialCompleted = completedTutorials,
+            tutorialSeen = seenTutorials,
+            completedMilestones = setOf(
+                "ms_master_protocol_active",
+                "ms_tutorial_encounter_defeat",
+                "ms_fishing_hook_briefed",
+                "ms_fishing_reel_briefed",
+                "tut_tinker_open_menu_shown"
+            ))
     }
 }

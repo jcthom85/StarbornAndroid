@@ -910,6 +910,7 @@ class Hub1CriticalFlowTest {
                     onSystemTutorial = { sceneId, context, _, done ->
                         tutorialRequests += sceneId to context
                         done()
+                        true
                     },
                     onPlayCinematic = { _, done ->
                         if (autoCompleteCinematics) {

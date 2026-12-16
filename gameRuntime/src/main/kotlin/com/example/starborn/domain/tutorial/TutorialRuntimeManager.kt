@@ -149,6 +149,7 @@ class TutorialRuntimeManager(
     fun playScript(
         scriptId: String,
         allowDuplicates: Boolean = false,
+        fallbackContext: String? = null,
         onComplete: (() -> Unit)? = null
     ): Boolean {
         val script = scripts?.script(scriptId) ?: return false
@@ -166,23 +167,35 @@ class TutorialRuntimeManager(
             onComplete?.invoke()
             return true
         }
-        pendingSteps.forEachIndexed { pendingIndex, (index, key, step) ->
+        var cumulativeFloorMs = 0L
+        pendingSteps.forEachIndexed { pendingIndex, (_, key, step) ->
+            val stepMetadata = buildMap {
+                putAll(step.metadata)
+                put("script_id", scriptId)
+                step.title?.takeIf { it.isNotBlank() }?.let { putIfAbsent("title", it) }
+            }
             val entry = TutorialEntry(
                 key = key,
-                context = step.context,
+                context = step.context?.takeIf { it.isNotBlank() } ?: fallbackContext,
                 message = step.message,
-                metadata = step.metadata + mapOf("script_id" to scriptId)
+                metadata = stepMetadata
             )
-            val delayMs = step.delayMs ?: 0L
+            val delayMs = maxOf(cumulativeFloorMs, step.delayMs?.toLong() ?: 0L)
+            cumulativeFloorMs = delayMs
             val isLast = pendingIndex == pendingSteps.lastIndex
-            val completionCallback = {
+            val completionCallback: () -> Unit = {
                 markCompleted(key)
                 if (isLast) {
                     markCompleted(scriptId)
                     onComplete?.invoke()
                 }
             }
-            showOnce(entry, allowDuplicates, delayMs, completionCallback)
+            showOnce(
+                entry = entry,
+                allowDuplicates = allowDuplicates,
+                delayMs = delayMs,
+                onDismiss = completionCallback
+            )
         }
         return true
     }
@@ -199,7 +212,7 @@ class TutorialRuntimeManager(
             delayMs = delayMs,
             allowDuplicates = allowDuplicates
         ) {
-            playScript(scriptId, allowDuplicates, onComplete)
+            playScript(scriptId, allowDuplicates, onComplete = onComplete)
             null
         }
     }

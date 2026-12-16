@@ -482,6 +482,7 @@ class NarrativeSystemsInstrumentedTest {
                 },
                 onSystemTutorial = { sceneId, context, _, done ->
                     tutorialHarness.play(sceneId, context, done)
+                    true
                 },
                 onMilestoneSet = { milestoneId ->
                     services.milestoneManager.handleMilestone(milestoneId, null)

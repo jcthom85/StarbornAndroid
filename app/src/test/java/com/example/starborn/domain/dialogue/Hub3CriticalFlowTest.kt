@@ -246,7 +246,7 @@ class Hub3CriticalFlowTest {
                     onMessage = { messages += it },
                     onStartDialogue = { startedDialogues += it },
                     onQuestStarted = { questId -> questId?.let(startedQuests::add) },
-                    onSystemTutorial = { _, _, _, done -> done() },
+                    onSystemTutorial = { _, _, _, done -> done(); true },
                     onQuestTaskUpdated = { questId, taskId ->
                         if (!questId.isNullOrBlank() && !taskId.isNullOrBlank()) {
                             store.setQuestTaskCompleted(questId, taskId, true)

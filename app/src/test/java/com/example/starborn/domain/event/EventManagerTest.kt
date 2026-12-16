@@ -10,6 +10,7 @@ import com.example.starborn.domain.model.EventTrigger
 import com.example.starborn.domain.model.GameEvent
 import com.example.starborn.domain.session.GameSessionStore
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -518,6 +519,7 @@ class EventManagerTest {
                     receivedContext = context
                     done()
                     completionInvoked = true
+                    true
                 }
             )
         )
@@ -550,6 +552,7 @@ class EventManagerTest {
                 onSystemTutorial = { sceneId, _, _, done ->
                     if (sceneId != null) fired += sceneId
                     done()
+                    true
                 }
             )
         )
@@ -562,5 +565,48 @@ class EventManagerTest {
 
         manager.handleTrigger("item_acquired", EventPayload.ItemAcquired("armor_plating_mk_i", "mod"))
         assertEquals(listOf("equipped_snacks", "mod_slots_basics"), fired)
+    }
+
+    @Test
+    fun skippedSystemTutorialEventDoesNotMarkEventCompleted() {
+        val sessionStore = GameSessionStore()
+        var tutorialsEnabled = false
+        var playedCount = 0
+        val event = GameEvent(
+            id = "tut_toggle_event",
+            repeatable = false,
+            trigger = EventTrigger(type = "enter_room", roomId = "mine_landing"),
+            actions = listOf(EventAction(type = "system_tutorial", sceneId = "dark_rooms_basics", context = "Dark"))
+        )
+        val manager = EventManager(
+            events = listOf(event),
+            sessionStore = sessionStore,
+            eventHooks = EventHooks(
+                onSystemTutorial = { _, _, _, done ->
+                    done()
+                    if (tutorialsEnabled) {
+                        playedCount++
+                        true
+                    } else {
+                        false
+                    }
+                }
+            )
+        )
+
+        manager.handleTrigger("enter_room", EventPayload.EnterRoom("mine_landing"))
+        assertEquals(0, playedCount)
+        assertFalse(
+            "Event should stay uncompleted while tutorials are disabled",
+            "tut_toggle_event" in sessionStore.state.value.completedEvents
+        )
+
+        tutorialsEnabled = true
+        manager.handleTrigger("enter_room", EventPayload.EnterRoom("mine_landing"))
+        assertEquals(1, playedCount)
+        assertTrue(
+            "Event should complete once tutorial actually plays",
+            "tut_toggle_event" in sessionStore.state.value.completedEvents
+        )
     }
 }

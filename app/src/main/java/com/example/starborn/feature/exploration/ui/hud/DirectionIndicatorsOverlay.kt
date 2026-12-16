@@ -34,22 +34,28 @@ fun DirectionIndicatorsOverlay(
     indicators: Map<String, DirectionIndicatorUi>,
     onTravel: (String) -> Unit,
     modifier: Modifier = Modifier,
+    topClearance: Dp = 112.dp,
     bottomClearance: Dp = 0.dp,
     enabled: Boolean = true
 ) {
     if (indicators.isEmpty()) return
     Box(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = topClearance, bottom = bottomClearance)
+        ) {
         indicators.values.forEach { indicator ->
             val direction = indicator.direction.lowercase(Locale.getDefault())
             val (alignment, padding) = when (direction) {
-                "north" -> Alignment.TopCenter to PaddingValues(top = 112.dp)
-                "south" -> Alignment.BottomCenter to PaddingValues(bottom = 4.dp + bottomClearance)
+                "north" -> Alignment.TopCenter to PaddingValues(top = 4.dp)
+                "south" -> Alignment.BottomCenter to PaddingValues(bottom = 4.dp)
                 "east" -> Alignment.CenterEnd to PaddingValues(end = 4.dp)
                 "west" -> Alignment.CenterStart to PaddingValues(start = 4.dp)
-                "northeast" -> Alignment.TopEnd to PaddingValues(top = 112.dp, end = 4.dp)
-                "southeast" -> Alignment.BottomEnd to PaddingValues(bottom = 4.dp + bottomClearance, end = 4.dp)
-                "southwest" -> Alignment.BottomStart to PaddingValues(bottom = 4.dp + bottomClearance, start = 4.dp)
-                "northwest" -> Alignment.TopStart to PaddingValues(top = 112.dp, start = 4.dp)
+                "northeast" -> Alignment.TopEnd to PaddingValues(top = 4.dp, end = 4.dp)
+                "southeast" -> Alignment.BottomEnd to PaddingValues(bottom = 4.dp, end = 4.dp)
+                "southwest" -> Alignment.BottomStart to PaddingValues(bottom = 4.dp, start = 4.dp)
+                "northwest" -> Alignment.TopStart to PaddingValues(top = 4.dp, start = 4.dp)
                 else -> Alignment.Center to PaddingValues(0.dp)
             }
             val loop = rememberInfiniteTransition(label = "dirPulse-$direction")
@@ -130,6 +136,7 @@ fun DirectionIndicatorsOverlay(
                     direction = direction
                 )
             }
+        }
         }
     }
 }

@@ -153,6 +153,17 @@ class ShopController(
         sessionStore.state.value.roomId?.let { sessionStore.setRoomState(it, ingredientShopVisitKey(shop.id), true) }
         val prefaceLog = shop.dialogue?.preface.orEmpty().mapIndexed { index, line ->
             line.toUi("${shop.id}_preface_$index")
+        }.ifEmpty {
+            shop.greeting?.takeIf { it.isNotBlank() }?.let { greetingText ->
+                listOf(
+                    ShopDialogueLineUi(
+                        id = "${shop.id}_greeting",
+                        speaker = shop.name,
+                        text = greetingText,
+                        voiceCue = null
+                    )
+                )
+            }.orEmpty()
         }
         val isToken = !shop.currencyItemId.isNullOrBlank()
         val label = shop.currencyLabel?.takeIf { it.isNotBlank() } ?: if (isToken) "Tokens" else "Credits"

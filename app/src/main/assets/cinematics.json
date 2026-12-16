@@ -1712,7 +1712,7 @@
         "camera_end_y": -10.0,
         "advance_mode": "auto",
         "vfx": "ash_snow",
-        "music_cue": "music_nova_farewell",
+        "music_cue": "music_theme_emotional",
         "music_gain": 0.88,
         "caption_style": "narration"
       },
