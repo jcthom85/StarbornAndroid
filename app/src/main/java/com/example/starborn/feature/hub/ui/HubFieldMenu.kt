@@ -132,12 +132,35 @@ internal fun HubFieldMenu(
             ui.inventoryPreview.firstOrNull { it.id == request.itemId }?.name ?: request.itemId,
             { modMove = null }) { source -> modMove = null; viewModel.requestEquipInventoryMod(request.target.slotId, request.itemId, request.target.characterId, source) }
     }
-    replaceMeal?.let { item -> AlertDialog(onDismissRequest = { replaceMeal = null },
-        title = { Text("Replace your meal?") }, text = { Text("Eating ${item.name} replaces your active meal.") },
-        confirmButton = { TextButton(onClick = { replaceMeal = null; use(item, true) }) { Text("Replace meal") } },
-        dismissButton = { TextButton(onClick = { replaceMeal = null }) { Text("Keep current meal") } }) }
+    replaceMeal?.let { item ->
+        StarbornDialog(
+            onDismissRequest = { replaceMeal = null },
+            title = "Replace your meal?",
+            kicker = "Active Meal",
+            tone = StarbornDialogTone.GOLD,
+            bodyText = "Eating ${item.name} replaces your active meal.",
+            actions = {
+                StarbornDialogActionRow(
+                    primaryLabel = "Replace Meal",
+                    onPrimary = { replaceMeal = null; use(item, true) },
+                    tone = StarbornDialogTone.GOLD,
+                    dismissLabel = "Keep Current",
+                    onDismiss = { replaceMeal = null }
+                )
+            }
+        )
+    }
     target?.let { item -> ItemTargetSelectionDialog(itemName = item.name,
-        targets = ui.partyStatus.members.map { TargetSelectionOption(it.id, it.name, it.hpLabel) },
+        targets = ui.partyStatus.members.map {
+            TargetSelectionOption(
+                id = it.id,
+                name = it.name,
+                detail = it.hpLabel,
+                hpProgress = it.hpProgress,
+                portraitPath = it.portraitPath,
+                level = it.level
+            )
+        },
         onSelect = { id -> viewModel.useInventoryItem(item.id, id, replacing); target = null },
         onDismiss = { target = null }, backgroundColor = FieldMenuDesign.panel, borderColor = FieldMenuDesign.border,
         textColor = FieldMenuDesign.text, accentColor = FieldMenuDesign.cyan) }

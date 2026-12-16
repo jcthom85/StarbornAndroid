@@ -185,25 +185,23 @@ fun SkillTreeContent(
 
     var confirmRespec by rememberSaveable(overlay.characterId) { mutableStateOf(false) }
     if (confirmRespec) {
-        AlertDialog(
+        com.example.starborn.ui.components.StarbornDialog(
             onDismissRequest = { confirmRespec = false },
-            containerColor = FieldMenuDesign.panel,
-            titleContentColor = FieldMenuDesign.text,
-            textContentColor = mutedText,
-            title = { Text("Respec ${overlay.characterName}?", fontWeight = FontWeight.Bold) },
-            text = { Text("Refund ${overlay.respecRefund} AP and clear this character's build choices.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmRespec = false
-                    onResetBuild()
-                }) {
-                    Text("Respec Character", color = palette.signature, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmRespec = false }) {
-                    Text("Cancel", color = mutedText)
-                }
+            title = "Respec ${overlay.characterName}?",
+            kicker = "Skill Reset",
+            tone = com.example.starborn.ui.components.StarbornDialogTone.VIOLET,
+            bodyText = "Refund ${overlay.respecRefund} AP and clear this character's build choices.",
+            actions = {
+                com.example.starborn.ui.components.StarbornDialogActionRow(
+                    primaryLabel = "Respec",
+                    onPrimary = {
+                        confirmRespec = false
+                        onResetBuild()
+                    },
+                    tone = com.example.starborn.ui.components.StarbornDialogTone.VIOLET,
+                    dismissLabel = "Cancel",
+                    onDismiss = { confirmRespec = false }
+                )
             }
         )
     }

@@ -1884,43 +1884,25 @@ fun CombatScreen(
                 )
             }
             if (showRetreatConfirm && !demoMode) {
-                AlertDialog(
+                com.example.starborn.ui.components.StarbornDialog(
                     onDismissRequest = { showRetreatConfirm = false },
-                    containerColor = Color(0xFF0A1420),
-                    titleContentColor = Color.White,
-                    textContentColor = Color(0xFFD5E3EE),
-                    title = {
-                        Text(
-                            text = retreatPolicy.confirmTitle,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                        )
-                    },
-                    text = {
-                        Text(
-                            text = retreatPolicy.confirmMessage,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { showRetreatConfirm = false }) {
-                            Text("Stay in Battle", color = Color(0xFFA8C0D0))
-                        }
-                    },
-                    confirmButton = {
-                        Button(
-                            onClick = {
+                    title = retreatPolicy.confirmTitle,
+                    kicker = if (retreatPolicy.isSimulation) "Simulation" else "Combat Warning",
+                    tone = com.example.starborn.ui.components.StarbornDialogTone.CORAL,
+                    bodyText = retreatPolicy.confirmMessage,
+                    actions = {
+                        com.example.starborn.ui.components.StarbornDialogActionRow(
+                            primaryLabel = retreatPolicy.label,
+                            onPrimary = {
                                 showRetreatConfirm = false
                                 viewModel.attemptRetreat(
                                     allowWithoutTurn = retreatConfirmFromPause && retreatPolicy.canTriggerFromPauseAnytime
                                 )
                             },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF284862),
-                                contentColor = Color.White
-                            )
-                        ) {
-                            Text(retreatPolicy.label, fontWeight = FontWeight.SemiBold)
-                        }
+                            tone = com.example.starborn.ui.components.StarbornDialogTone.CORAL,
+                            dismissLabel = "Stay in Battle",
+                            onDismiss = { showRetreatConfirm = false }
+                        )
                     }
                 )
             }

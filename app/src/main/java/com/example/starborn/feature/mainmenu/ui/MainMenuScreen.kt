@@ -799,59 +799,47 @@ fun MainMenuScreen(
         }
 
         if (showNewGameConfirm && newGamePlusUnlocked) {
-            AlertDialog(
+            com.example.starborn.ui.components.StarbornDialog(
                 onDismissRequest = { showNewGameConfirm = false },
-                title = {
-                    Text("Select Campaign Protocol", color = Color.White, fontWeight = FontWeight.Bold)
-                },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            "Choose your deployment protocol. Master Protocol carries over your party levels, weapons, armor, skills, and inventory into an enhanced difficulty run with instant Astra access.",
-                            color = Color.White.copy(alpha = 0.85f),
-                            fontSize = 13.sp
-                        )
-                    }
-                },
-                confirmButton = {
-                    Row(
+                title = "Select Campaign Protocol",
+                kicker = "New Voyage",
+                tone = com.example.starborn.ui.components.StarbornDialogTone.GOLD,
+                bodyText = "Choose your deployment protocol. Master Protocol carries over your party levels, weapons, armor, skills, and inventory into an enhanced difficulty run with instant Astra access.",
+                actions = {
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Button(
-                            onClick = {
-                                showNewGameConfirm = false
-                                startingGame = true
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A394A), contentColor = Color.White),
-                            modifier = Modifier.weight(1f)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("Standard", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        }
-                        Button(
-                            onClick = {
-                                showNewGameConfirm = false
-                                startingGamePlus = true
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                "Master (NG+)",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
+                            com.example.starborn.ui.components.StarbornDialogGhostButton(
+                                label = "Standard",
+                                onClick = {
+                                    showNewGameConfirm = false
+                                    startingGame = true
+                                },
+                                accentColor = com.example.starborn.ui.components.StarbornDialogTokens.Sky,
+                                modifier = Modifier.weight(1f)
+                            )
+                            com.example.starborn.ui.components.StarbornDialogPrimaryButton(
+                                label = "Master (NG+)",
+                                onClick = {
+                                    showNewGameConfirm = false
+                                    startingGamePlus = true
+                                },
+                                tone = com.example.starborn.ui.components.StarbornDialogTone.GOLD,
+                                modifier = Modifier.weight(1f)
                             )
                         }
+                        com.example.starborn.ui.components.StarbornDialogGhostButton(
+                            label = "Cancel",
+                            onClick = { showNewGameConfirm = false },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showNewGameConfirm = false }) {
-                        Text("Cancel", color = Color.White.copy(alpha = 0.7f))
-                    }
-                },
-                containerColor = Color(0xFF141C24),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.border(1.dp, accentColor.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+                }
             )
         }
 

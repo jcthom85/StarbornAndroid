@@ -809,25 +809,118 @@ fun QuestJournalSectionCard(
 
 
 @Composable
-fun CompletedQuestGroups(quests: List<QuestSummaryUi>, accentColor: Color, borderColor: Color,
-    onQuestSelected: (String) -> Unit) {
+fun CompletedQuestGroups(
+    quests: List<QuestSummaryUi>,
+    accentColor: Color,
+    borderColor: Color,
+    onQuestSelected: (String) -> Unit
+) {
     var expanded by rememberSaveable { mutableStateOf(listOf<String>()) }
-    if (quests.isEmpty()) Text("No completed quests yet.", color = Color.White.copy(alpha = .75f))
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        quests.groupBy { com.example.starborn.feature.exploration.presentation.QuestJournalGrouping.group(it.id) }
-            .toSortedMap(com.example.starborn.feature.exploration.presentation.QuestJournalGrouping.comparator).forEach { (group, entries) ->
-                val open = group in expanded
-                Surface(onClick = { expanded = if (open) expanded - group else expanded + group },
-                    modifier = Modifier.fillMaxWidth(), color = FieldMenuDesign.panel, shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, borderColor.copy(alpha = .4f))) {
-                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("$group (${entries.size})", color = accentColor)
-                        Text(if (open) "Collapse" else "Expand", color = Color.White)
+    if (quests.isEmpty()) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = FieldMenuDesign.panel,
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
+        ) {
+            Text(
+                text = "No completed quests yet.",
+                color = FieldMenuDesign.textMuted,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(18.dp)
+            )
+        }
+        return
+    }
+    val grouped = remember(quests) {
+        quests.groupBy { QuestJournalGrouping.group(it.id) }
+            .toSortedMap(QuestJournalGrouping.comparator)
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        grouped.forEach { (group, entries) ->
+            val open = group in expanded
+            Surface(
+                onClick = { expanded = if (open) expanded - group else expanded + group },
+                modifier = Modifier.fillMaxWidth(),
+                color = Color.Transparent,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(
+                    1.dp,
+                    if (open) FieldMenuDesign.gold.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.12f)
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    com.example.starborn.ui.components.StarbornDialogTokens.MidnightTop.copy(alpha = 0.94f),
+                                    com.example.starborn.ui.components.StarbornDialogTokens.MidnightBottom.copy(alpha = 0.96f)
+                                )
+                            )
+                        )
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = group,
+                            color = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = com.example.starborn.ui.components.StarbornDialogTokens.Emerald.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, com.example.starborn.ui.components.StarbornDialogTokens.Emerald.copy(alpha = 0.42f))
+                        ) {
+                            Text(
+                                text = "${entries.size}",
+                                color = com.example.starborn.ui.components.StarbornDialogTokens.Emerald,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
                     }
-                }
-                if (open) entries.sortedBy { it.title }.forEach { quest ->
-                    key(quest.id) { QuestJournalRow(quest, accentColor, borderColor, { onQuestSelected(quest.id) }) }
+                    Icon(
+                        imageVector = if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                        contentDescription = if (open) "Collapse $group" else "Expand $group",
+                        tint = if (open) FieldMenuDesign.gold else FieldMenuDesign.textMuted,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
+            AnimatedVisibility(visible = open) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    entries.sortedBy { it.title }.forEach { quest ->
+                        key(quest.id) {
+                            QuestJournalRow(
+                                quest = quest,
+                                accentColor = com.example.starborn.ui.components.StarbornDialogTokens.Emerald,
+                                borderColor = borderColor,
+                                onClick = { onQuestSelected(quest.id) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }

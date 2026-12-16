@@ -6,12 +6,37 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.starborn.BuildConfig
+import com.example.starborn.ui.components.StarbornDialogTokens
+import com.example.starborn.ui.theme.OxaniumFont
 
 private const val FEEDBACK_URL = "https://starborn-beta-feedback.jasonthomas-dev.chatgpt.site/"
 
@@ -20,22 +45,95 @@ internal fun SendFeedbackButton(
     source: String,
     modifier: Modifier = Modifier,
     location: String? = null,
-    quest: String? = null
+    quest: String? = null,
+    cardStyle: Boolean = false
 ) {
     val context = LocalContext.current
-    TextButton(
-        onClick = {
-            val url = Uri.parse(FEEDBACK_URL).buildUpon()
-                .appendQueryParameter("source", source)
-                .appendQueryParameter("build", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-                .appendQueryParameter("device", "${Build.MODEL} · Android ${Build.VERSION.RELEASE}")
-            location?.takeIf(String::isNotBlank)?.let { url.appendQueryParameter("location", it) }
-            quest?.takeIf(String::isNotBlank)?.let { url.appendQueryParameter("quest", it) }
-            openStarbornWebLink(context, url.build().toString())
-        },
-        modifier = modifier
-    ) {
-        Text("Send Feedback")
+    val openFeedback = {
+        val url = Uri.parse(FEEDBACK_URL).buildUpon()
+            .appendQueryParameter("source", source)
+            .appendQueryParameter("build", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            .appendQueryParameter("device", "${Build.MODEL} · Android ${Build.VERSION.RELEASE}")
+        location?.takeIf(String::isNotBlank)?.let { url.appendQueryParameter("location", it) }
+        quest?.takeIf(String::isNotBlank)?.let { url.appendQueryParameter("quest", it) }
+        openStarbornWebLink(context, url.build().toString())
+    }
+    if (cardStyle) {
+        Surface(
+            onClick = openFeedback,
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = Color.Transparent,
+            border = BorderStroke(1.dp, StarbornDialogTokens.Sky.copy(alpha = 0.34f))
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                StarbornDialogTokens.MidnightTop.copy(alpha = 0.94f),
+                                StarbornDialogTokens.MidnightBottom.copy(alpha = 0.96f)
+                            )
+                        )
+                    )
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.size(38.dp),
+                    shape = RoundedCornerShape(11.dp),
+                    color = StarbornDialogTokens.Sky.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, StarbornDialogTokens.Sky.copy(alpha = 0.42f))
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Email,
+                            contentDescription = null,
+                            tint = StarbornDialogTokens.Sky,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "Send Playtest Feedback",
+                        color = StarbornDialogTokens.Cream,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = OxaniumFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.5.sp
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Share notes or report bugs · v${BuildConfig.VERSION_NAME}",
+                        color = StarbornDialogTokens.Muted,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Filled.ChevronRight,
+                    contentDescription = null,
+                    tint = StarbornDialogTokens.Sky,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    } else {
+        TextButton(
+            onClick = openFeedback,
+            modifier = modifier
+        ) {
+            Text("Send Feedback")
+        }
     }
 }
 

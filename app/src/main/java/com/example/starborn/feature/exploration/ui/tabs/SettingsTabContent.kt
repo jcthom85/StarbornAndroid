@@ -85,7 +85,12 @@ fun SettingsTabContent(
         }
 
         if (showSaveData) {
-            SendFeedbackButton(source = "exploration", location = feedbackLocation, quest = feedbackQuest)
+            SendFeedbackButton(
+                source = "exploration",
+                location = feedbackLocation,
+                quest = feedbackQuest,
+                cardStyle = true
+            )
         }
 
         // 2. Audio & Visuals Card
@@ -337,25 +342,49 @@ private fun SettingsCardContainer(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = FieldMenuDesign.panel,
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.32f))
+        shape = RoundedCornerShape(16.dp),
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.34f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = title,
-                color = accentColor,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.9.sp
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            com.example.starborn.ui.components.StarbornDialogTokens.MidnightTop.copy(alpha = 0.94f),
+                            com.example.starborn.ui.components.StarbornDialogTokens.MidnightBottom.copy(alpha = 0.96f)
+                        )
+                    )
                 )
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, accentColor, Color.Transparent)
+                        )
+                    )
             )
-            content()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = title,
+                    color = accentColor,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.1.sp
+                    )
+                )
+                content()
+            }
         }
     }
 }
@@ -374,13 +403,17 @@ private fun CompactVolumeRow(
         ) {
             Text(
                 text = label,
-                color = FieldMenuDesign.text,
+                color = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
             )
             Text(
                 text = "${(value * 100).roundToInt()}%",
                 color = FieldMenuDesign.cyan,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum"
+                )
             )
         }
         Slider(

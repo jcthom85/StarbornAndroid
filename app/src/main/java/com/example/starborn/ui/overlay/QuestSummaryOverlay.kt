@@ -1,10 +1,10 @@
 package com.example.starborn.ui.overlay
 
-import com.example.starborn.ui.components.maestroTag
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,24 +14,31 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.starborn.ui.components.StarbornDialogBadge
+import com.example.starborn.ui.components.StarbornDialogHairline
+import com.example.starborn.ui.components.StarbornDialogPrimaryButton
+import com.example.starborn.ui.components.StarbornDialogTokens
+import com.example.starborn.ui.components.StarbornDialogTone
+import com.example.starborn.ui.components.maestroTag
 import com.example.starborn.ui.events.SummaryType
 import com.example.starborn.ui.events.UiEvent
+import com.example.starborn.ui.theme.OxaniumFont
 
 @Composable
 internal fun QuestSummaryCard(
@@ -41,22 +48,61 @@ internal fun QuestSummaryCard(
     onDismiss: () -> Unit,
     onShowDetails: (String) -> Unit
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth().widthIn(max = 520.dp)
+    val tone = StarbornDialogTone.GOLD
+    val shape = RoundedCornerShape(22.dp)
+    Surface(
+        modifier = modifier
+            .fillMaxWidth(0.94f)
+            .widthIn(max = 480.dp)
             .semantics { contentDescription = "Quest Summary Popup" },
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = .38f)),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF061018)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        shape = shape,
+        border = BorderStroke(1.dp, tone.accent.copy(alpha = 0.40f)),
+        color = Color.Transparent,
+        shadowElevation = 20.dp
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("QUEST SUMMARY", style = MaterialTheme.typography.labelSmall, color = accentColor)
-            data.entries.forEach { entry ->
-                QuestSummaryEntryRow(entry.questId, entry.type, entry.questTitle, entry.objectiveTitle,
-                    accentColor, onDetails = { onShowDetails(entry.questId) })
-            }
-            Button(onClick = onDismiss, modifier = Modifier.maestroTag("quest-summary-continue").align(Alignment.End)) {
-                Text("Continue")
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(tone.glassTop, tone.glassBottom)))
+        ) {
+            StarbornDialogHairline(tone = tone)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    StarbornDialogBadge(label = "Quest Log", color = StarbornDialogTokens.Gold)
+                    Text(
+                        text = "Quest Updates",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = OxaniumFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp
+                        ),
+                        color = StarbornDialogTokens.Cream
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    data.entries.forEach { entry ->
+                        QuestSummaryEntryRow(
+                            questId = entry.questId,
+                            type = entry.type,
+                            questTitle = entry.questTitle,
+                            objectiveTitle = entry.objectiveTitle,
+                            onDetails = { onShowDetails(entry.questId) }
+                        )
+                    }
+                }
+                StarbornDialogPrimaryButton(
+                    label = "Continue",
+                    onClick = onDismiss,
+                    tone = tone,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .maestroTag("quest-summary-continue")
+                )
             }
         }
     }
@@ -68,10 +114,14 @@ private fun QuestSummaryEntryRow(
     type: SummaryType,
     questTitle: String,
     objectiveTitle: String?,
-    accentColor: Color,
     onDetails: () -> Unit
 ) {
-    val accent = accentColor
+    val accent = when (type) {
+        SummaryType.ACCEPTED -> StarbornDialogTokens.Gold
+        SummaryType.UPDATED -> StarbornDialogTokens.Sky
+        SummaryType.COMPLETED -> StarbornDialogTokens.Emerald
+        SummaryType.FAILED -> StarbornDialogTokens.Coral
+    }
     val icon = when (type) {
         SummaryType.ACCEPTED -> Icons.Filled.Flag
         SummaryType.UPDATED -> Icons.Filled.CheckCircle
@@ -84,50 +134,78 @@ private fun QuestSummaryEntryRow(
         SummaryType.COMPLETED -> "Completed"
         SummaryType.FAILED -> "Failed"
     }
-    Row(
-        modifier = Modifier.fillMaxWidth().maestroTag("quest-summary-${type.name.lowercase()}-$questId"),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .maestroTag("quest-summary-${type.name.lowercase()}-$questId"),
+        shape = RoundedCornerShape(13.dp),
+        color = Color.White.copy(alpha = 0.045f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.28f))
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = accent,
-            modifier = Modifier.size(18.dp)
-        )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = label.uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = accent,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(18.dp)
             )
-            Text(
-                text = questTitle,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            objectiveTitle?.takeIf { it.isNotBlank() }?.let {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.74f),
+                    text = label.uppercase(),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = OxaniumFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        letterSpacing = 1.sp
+                    ),
+                    color = accent,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Text(
+                    text = questTitle,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = OxaniumFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    ),
+                    color = StarbornDialogTokens.Cream,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                objectiveTitle?.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        color = StarbornDialogTokens.Muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
-        }
-        TextButton(onClick = onDetails) {
-            Text("Details", color = accent)
+            TextButton(onClick = onDetails) {
+                Text(
+                    text = "Details",
+                    color = accent,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = OxaniumFont,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
         }
     }
 }
+
 
 
 

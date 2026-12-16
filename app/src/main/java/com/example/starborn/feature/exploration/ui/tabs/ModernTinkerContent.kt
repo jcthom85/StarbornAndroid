@@ -14,6 +14,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,6 +34,9 @@ import com.example.starborn.feature.exploration.ui.components.rememberItemIconPa
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuHighContrast
 import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuLargeTargets
+import com.example.starborn.ui.components.StarbornDialog
+import com.example.starborn.ui.components.StarbornDialogActionRow
+import com.example.starborn.ui.components.StarbornDialogTone
 
 @Composable
 private fun secondaryText() = if (LocalFieldMenuHighContrast.current) FieldMenuDesign.text else FieldMenuDesign.textMuted
@@ -668,12 +672,53 @@ internal fun ModernTinkerSchematics(
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("Find a schematic") }
+            shape = RoundedCornerShape(999.dp),
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    tint = com.example.starborn.ui.components.StarbornDialogTokens.Sky,
+                    modifier = Modifier.size(18.dp)
+                )
+            },
+            trailingIcon = if (query.isNotEmpty()) {
+                {
+                    IconButton(onClick = { query = "" }) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Clear search",
+                            tint = FieldMenuDesign.textMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            } else null,
+            placeholder = {
+                Text(
+                    text = "Search schematics…",
+                    color = FieldMenuDesign.textMuted,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Color(0xFF0A1422),
+                unfocusedContainerColor = Color(0xFF09121F),
+                focusedBorderColor = com.example.starborn.ui.components.StarbornDialogTokens.Sky.copy(alpha = 0.70f),
+                unfocusedBorderColor = Color.White.copy(alpha = 0.14f),
+                focusedTextColor = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
+                unfocusedTextColor = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
+                cursorColor = com.example.starborn.ui.components.StarbornDialogTokens.Sky
+            )
         )
         Text(
-            text = "Learned schematics · ${recipes.size}",
-            color = FieldMenuDesign.text,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+            text = "LEARNED SCHEMATICS · ${recipes.size}",
+            color = com.example.starborn.ui.components.StarbornDialogTokens.Sky,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+                fontFeatureSettings = "tnum"
+            )
         )
         if (recipes.isEmpty()) {
             Text(
@@ -770,11 +815,14 @@ internal fun ModernTinkerSchematics(
                         recipe.sharedCookingNotes.forEach { note ->
                             Text(note, color = FieldMenuDesign.ember, style = MaterialTheme.typography.labelSmall)
                         }
-                        OutlinedButton(
+                        com.example.starborn.ui.components.StarbornDialogPrimaryButton(
+                            label = "Open in Workbench",
                             onClick = { onOpenWorkbench(recipe.id) },
-                            modifier = Modifier.heightIn(min = actionHeight()),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = FieldMenuDesign.text)
-                        ) { Text("Open in Workbench") }
+                            tone = StarbornDialogTone.SKY,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = actionHeight())
+                        )
                     }
                 }
             }
@@ -784,17 +832,14 @@ internal fun ModernTinkerSchematics(
             val relevantUnknown = matchingUnknown.filter { it.isRelevantDiscovery }
             val visibleUnknown = if (query.isNotBlank() || showAllClues || relevantUnknown.isEmpty()) matchingUnknown else relevantUnknown
             val hiddenClueCount = (matchingUnknown.size - visibleUnknown.size).coerceAtLeast(0)
-            OutlinedButton(
+            com.example.starborn.ui.components.StarbornDialogGhostButton(
+                label = if (showDiscoveries) "Hide Discovery Clues" else "Discovery Clues · ${visibleUnknown.size}",
                 onClick = { showDiscoveries = !showDiscoveries },
+                accentColor = FieldMenuDesign.gold,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = actionHeight()),
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, FieldMenuDesign.gold.copy(alpha = 0.55f)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = FieldMenuDesign.gold)
-            ) {
-                Text(if (showDiscoveries) "Hide discovery clues" else "Discovery clues · ${visibleUnknown.size}")
-            }
+                    .heightIn(min = actionHeight())
+            )
             if (showDiscoveries) {
                 visibleUnknown.forEach { recipe ->
                     TinkerPanel {
@@ -839,24 +884,20 @@ internal fun ModernTinkerScrap(items: List<TinkeringItemChoice>, onScrap: (Strin
     var pendingId by rememberSaveable { mutableStateOf<String?>(null) }
     val pending = items.firstOrNull { it.id == pendingId }
     pending?.let { item ->
-        AlertDialog(
+        StarbornDialog(
             onDismissRequest = { pendingId = null },
-            containerColor = FieldMenuDesign.panel,
-            titleContentColor = FieldMenuDesign.text,
-            textContentColor = FieldMenuDesign.textMuted,
-            title = { Text("Scrap ${item.name}?") },
-            text = {
-                Text("${item.scrapSummary()} · Recover:\n${item.salvage.joinToString("\n")}")
-            },
-            confirmButton = {
-                TextButton(onClick = { pendingId = null; onScrap(item.id) }) {
-                    Text("Scrap one", color = FieldMenuDesign.coral, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingId = null }) {
-                    Text("Keep item", color = FieldMenuDesign.textMuted)
-                }
+            title = "Scrap ${item.name}?",
+            kicker = "Salvage Confirmation",
+            tone = StarbornDialogTone.CORAL,
+            bodyText = "${item.scrapSummary()} · Recover:\n${item.salvage.joinToString("\n")}",
+            actions = {
+                StarbornDialogActionRow(
+                    primaryLabel = "Scrap One",
+                    onPrimary = { pendingId = null; onScrap(item.id) },
+                    tone = StarbornDialogTone.CORAL,
+                    dismissLabel = "Keep Item",
+                    onDismiss = { pendingId = null }
+                )
             }
         )
     }
@@ -925,59 +966,112 @@ internal fun ModernFieldGuidePanel(
     val caughtSpecies = allSpecies.count { it.caught }
     val cleanWaters = fishingJournal.count { zone -> zone.species.any { it.clean } }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TinkerPanel(borderColor = FieldMenuDesign.cyan.copy(alpha = 0.45f)) {
-            Text(
-                text = "FRONTIER MASTERY OVERVIEW",
-                color = FieldMenuDesign.cyan,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
-            )
-            Text(
-                text = if (state.isMasterMachinistUnlocked) {
-                    "Tinkering: Master Machinist (${state.learnedSchematicCount}/${state.totalSchematicCount} schematics · +25% Gadget Masterwork · +1 Scrap)"
-                } else {
-                    "Tinkering: ${state.learnedSchematicCount}/${state.totalSchematicCount} schematics (Master Machinist at ${com.example.starborn.domain.crafting.CraftingService.MASTER_MACHINIST_SCHEMATICS})"
-                },
-                color = if (state.isMasterMachinistUnlocked) FieldMenuDesign.mint else FieldMenuDesign.text,
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(
-                text = if (state.isSeasonedGalleyUnlocked) {
-                    "Cooking: Seasoned Galley (${state.discoveredHearths} hearths · 25% Masterwork portions)"
-                } else {
-                    "Cooking: ${state.discoveredHearths}/${com.example.starborn.domain.crafting.CraftingService.SEASONED_GALLEY_HEARTHS} hearths (Seasoned Galley at ${com.example.starborn.domain.crafting.CraftingService.SEASONED_GALLEY_HEARTHS})"
-                },
-                color = if (state.isSeasonedGalleyUnlocked) FieldMenuDesign.ember else FieldMenuDesign.text,
-                style = MaterialTheme.typography.bodySmall
-            )
-            if (fishingJournal.isNotEmpty()) {
-                Text(
-                    text = "Fishing: $caughtSpecies/${allSpecies.size} native species · $cleanWaters/${fishingJournal.size} clean waters",
-                    color = FieldMenuDesign.gold,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-            state.activeMealSummary?.let { active ->
-                Text(
-                    text = "Active Well-Fed: $active",
-                    color = FieldMenuDesign.ember,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)
-                )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Upgraded Frontier Mastery Card with visual progress bars
+        val tinkerTarget = com.example.starborn.domain.crafting.CraftingService.MASTER_MACHINIST_SCHEMATICS
+        val hearthTarget = com.example.starborn.domain.crafting.CraftingService.SEASONED_GALLEY_HEARTHS
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = Color.Transparent,
+            border = BorderStroke(1.dp, com.example.starborn.ui.components.StarbornDialogTokens.Sky.copy(alpha = 0.34f))
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(
+                                com.example.starborn.ui.components.StarbornDialogTokens.MidnightTop.copy(alpha = 0.96f),
+                                com.example.starborn.ui.components.StarbornDialogTokens.MidnightBottom.copy(alpha = 0.98f)
+                            )
+                        )
+                    )
+            ) {
+                com.example.starborn.ui.components.StarbornDialogHairline(tone = StarbornDialogTone.SKY)
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(11.dp)
+                ) {
+                    Text(
+                        text = "FRONTIER MASTERY",
+                        color = com.example.starborn.ui.components.StarbornDialogTokens.Sky,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp
+                        )
+                    )
+                    MasteryProgressRow(
+                        label = if (state.isMasterMachinistUnlocked) "Tinkering · Master Machinist" else "Tinkering Schematics",
+                        valueText = "${state.learnedSchematicCount} / ${if (state.isMasterMachinistUnlocked) state.totalSchematicCount.coerceAtLeast(state.learnedSchematicCount) else tinkerTarget}",
+                        progress = if (state.isMasterMachinistUnlocked) 1f else (state.learnedSchematicCount.toFloat() / tinkerTarget.coerceAtLeast(1)),
+                        accent = if (state.isMasterMachinistUnlocked) com.example.starborn.ui.components.StarbornDialogTokens.Emerald else com.example.starborn.ui.components.StarbornDialogTokens.Sky,
+                        perk = if (state.isMasterMachinistUnlocked) "+25% Gadget Masterwork · +1 Scrap" else "Unlock Master Machinist at $tinkerTarget schematics"
+                    )
+                    MasteryProgressRow(
+                        label = if (state.isSeasonedGalleyUnlocked) "Cooking · Seasoned Galley" else "Frontier Hearths",
+                        valueText = "${state.discoveredHearths} / $hearthTarget",
+                        progress = (state.discoveredHearths.toFloat() / hearthTarget.coerceAtLeast(1)).coerceIn(0f, 1f),
+                        accent = com.example.starborn.ui.components.StarbornDialogTokens.Ember,
+                        perk = if (state.isSeasonedGalleyUnlocked) "25% Masterwork meal portions" else "Unlock Seasoned Galley at $hearthTarget hearths"
+                    )
+                    if (fishingJournal.isNotEmpty() && allSpecies.isNotEmpty()) {
+                        MasteryProgressRow(
+                            label = "Fishing · Native Species",
+                            valueText = "$caughtSpecies / ${allSpecies.size}",
+                            progress = (caughtSpecies.toFloat() / allSpecies.size.coerceAtLeast(1)).coerceIn(0f, 1f),
+                            accent = com.example.starborn.ui.components.StarbornDialogTokens.Gold,
+                            perk = "$cleanWaters / ${fishingJournal.size} frontier waters cleared"
+                        )
+                    }
+                    state.activeMealSummary?.let { active ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            color = com.example.starborn.ui.components.StarbornDialogTokens.Ember.copy(alpha = 0.11f),
+                            border = BorderStroke(1.dp, com.example.starborn.ui.components.StarbornDialogTokens.Ember.copy(alpha = 0.34f))
+                        ) {
+                            Text(
+                                text = "Active Well-Fed · $active",
+                                color = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf("provisions" to "Provisions (${state.provisionGuide.size})", "fishing" to "Catch Log").forEach { (id, label) ->
-                val active = section == id
-                Surface(
-                    onClick = { section = id },
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (active) FieldMenuDesign.primaryActionFill else FieldMenuDesign.panel,
-                    border = BorderStroke(1.dp, if (active) FieldMenuDesign.cyan else FieldMenuDesign.subtleBorder),
-                    modifier = Modifier.weight(1f).heightIn(min = 42.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
-                        Text(label, color = if (active) FieldMenuDesign.cyan else secondaryText(), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+        // Capsule Sub-Section Toggle (Provisions / Catch Log)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(999.dp),
+            color = Color(0xE6060C14),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f))
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth().padding(3.dp)
+            ) {
+                listOf("provisions" to "Provisions (${state.provisionGuide.size})", "fishing" to "Catch Log").forEach { (id, label) ->
+                    val active = section == id
+                    val pillAccent = if (id == "fishing") FieldMenuDesign.gold else FieldMenuDesign.cyan
+                    Surface(
+                        onClick = { section = id },
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (active) pillAccent.copy(alpha = 0.18f) else Color.Transparent,
+                        border = if (active) BorderStroke(1.dp, pillAccent.copy(alpha = 0.58f)) else null,
+                        modifier = Modifier.weight(1f).heightIn(min = 38.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp)) {
+                            Text(
+                                text = label,
+                                color = if (active) com.example.starborn.ui.components.StarbornDialogTokens.Cream else secondaryText(),
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold)
+                            )
+                        }
                     }
                 }
             }
@@ -1012,11 +1106,11 @@ internal fun ModernFieldGuidePanel(
                             Text(if (entry.category == "snack") "Combat Snack" else "Party Meal", color = secondaryText(), style = MaterialTheme.typography.labelSmall)
                         }
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(999.dp),
                             color = statusColor.copy(alpha = 0.15f),
                             border = BorderStroke(1.dp, statusColor.copy(alpha = 0.55f))
                         ) {
-                            Text(statusText, color = statusColor, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                            Text(statusText, color = statusColor, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
                         }
                     }
                     Text(entry.effectHeadline, color = FieldMenuDesign.ember, style = MaterialTheme.typography.bodySmall)
@@ -1026,14 +1120,14 @@ internal fun ModernFieldGuidePanel(
                             val c = if (enough) FieldMenuDesign.mint else FieldMenuDesign.coral
                             Surface(
                                 color = FieldMenuDesign.deepCard,
-                                shape = RoundedCornerShape(6.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 border = BorderStroke(1.dp, c.copy(alpha = 0.5f))
                             ) {
                                 Text(
                                     "${req.label} ${req.available}/${req.required}" + if (enough) " ✓" else "",
                                     color = if (enough) FieldMenuDesign.text else FieldMenuDesign.coral,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
                         }
@@ -1049,31 +1143,176 @@ internal fun ModernFieldGuidePanel(
             }
         } else {
             if (fishingJournal.isEmpty()) {
-                Text("Explore frontier waters to begin recording native species.", color = secondaryText(), style = MaterialTheme.typography.bodySmall)
+                TinkerPanel {
+                    Text(
+                        "Explore frontier waters to begin recording native species.",
+                        color = secondaryText(),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             } else {
                 fishingJournal.forEach { zone ->
-                    TinkerPanel {
-                        Text(zone.name, color = FieldMenuDesign.text, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                        zone.species.forEach { sp ->
-                            val badge = when {
-                                sp.clean -> "CLEAN ✓"
-                                sp.caught -> "CAUGHT"
-                                else -> "Unrecorded"
+                    val loggedCount = zone.species.count { it.caught }
+                    TinkerPanel(borderColor = com.example.starborn.ui.components.StarbornDialogTokens.Sky.copy(alpha = 0.28f)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = zone.name,
+                                color = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                modifier = Modifier.weight(1f)
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = com.example.starborn.ui.components.StarbornDialogTokens.Emerald.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, com.example.starborn.ui.components.StarbornDialogTokens.Emerald.copy(alpha = 0.42f))
+                            ) {
+                                Text(
+                                    text = "$loggedCount / ${zone.species.size} LOGGED",
+                                    color = com.example.starborn.ui.components.StarbornDialogTokens.Emerald,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
                             }
-                            val badgeColor = when {
-                                sp.clean -> FieldMenuDesign.mint
-                                sp.caught -> FieldMenuDesign.cyan
-                                else -> secondaryText()
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(if (sp.caught) sp.name else "???", color = if (sp.caught) FieldMenuDesign.text else secondaryText(), style = MaterialTheme.typography.bodySmall)
-                                Text(badge, color = badgeColor, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            zone.species.forEach { sp ->
+                                val badge = when {
+                                    sp.clean -> "CLEAN ✓"
+                                    sp.caught -> "CAUGHT"
+                                    else -> "UNRECORDED"
+                                }
+                                val badgeColor = when {
+                                    sp.clean -> com.example.starborn.ui.components.StarbornDialogTokens.Emerald
+                                    sp.caught -> com.example.starborn.ui.components.StarbornDialogTokens.Sky
+                                    else -> secondaryText()
+                                }
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(11.dp),
+                                    color = Color.White.copy(alpha = 0.035f),
+                                    border = BorderStroke(1.dp, badgeColor.copy(alpha = if (sp.caught) 0.28f else 0.12f))
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Surface(
+                                            modifier = Modifier.size(34.dp),
+                                            shape = RoundedCornerShape(9.dp),
+                                            color = badgeColor.copy(alpha = 0.13f),
+                                            border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.34f))
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                if (sp.caught) {
+                                                    Image(
+                                                        painter = rememberItemIconPainter(sp.itemId, fallbackType = "fish"),
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(24.dp)
+                                                    )
+                                                } else {
+                                                    Text(
+                                                        text = "?",
+                                                        color = secondaryText(),
+                                                        style = MaterialTheme.typography.titleSmall.copy(
+                                                            fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Text(
+                                            text = if (sp.caught) sp.name else "???",
+                                            color = if (sp.caught) com.example.starborn.ui.components.StarbornDialogTokens.Cream else secondaryText(),
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontWeight = if (sp.caught) FontWeight.SemiBold else FontWeight.Normal
+                                            ),
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = badgeColor.copy(alpha = 0.15f),
+                                            border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.48f))
+                                        ) {
+                                            Text(
+                                                text = badge,
+                                                color = badgeColor,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 10.sp
+                                                ),
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MasteryProgressRow(
+    label: String,
+    valueText: String,
+    progress: Float,
+    accent: Color,
+    perk: String
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                color = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = valueText,
+                color = accent,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum"
+                )
+            )
+        }
+        LinearProgressIndicator(
+            progress = { progress.coerceIn(0f, 1f) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(999.dp)),
+            color = accent,
+            trackColor = Color.Black.copy(alpha = 0.52f)
+        )
+        Text(
+            text = perk,
+            color = secondaryText(),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp)
+        )
     }
 }
 

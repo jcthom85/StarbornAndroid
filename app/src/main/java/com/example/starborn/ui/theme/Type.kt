@@ -12,9 +12,11 @@ private val RussoOne = FontFamily(
     Font(R.font.russo_one_regular, weight = FontWeight.Bold)
 )
 
-private val Oxanium = FontFamily(
+val OxaniumFont = FontFamily(
     Font(R.font.oxanium_bold, weight = FontWeight.Bold)
 )
+
+private val Oxanium = OxaniumFont
 
 private val SourceSans3 = FontFamily(
     Font(R.font.source_sans3_regular, weight = FontWeight.Normal),

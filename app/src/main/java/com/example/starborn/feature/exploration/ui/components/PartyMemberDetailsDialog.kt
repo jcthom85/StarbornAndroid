@@ -37,12 +37,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuHighContrast
 import com.example.starborn.feature.exploration.ui.menu.LocalModernFieldMenu
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import com.example.starborn.R
 import com.example.starborn.feature.exploration.viewmodel.CharacterStatValueUi
 import com.example.starborn.feature.exploration.viewmodel.PartyMemberDetailsUi
 import com.example.starborn.ui.background.rememberAssetPainter
+import com.example.starborn.ui.components.StarbornDialogBadge
+import com.example.starborn.ui.components.StarbornDialogTokens
+import com.example.starborn.ui.theme.OxaniumFont
 
 private fun statRoleSubtitle(label: String): String = when (label.trim().lowercase()) {
     "strength", "str" -> "Physical & melee damage scaling"
@@ -103,6 +107,8 @@ fun PartyMemberDetailsContent(
     modifier: Modifier = Modifier
 ) {
     if (!showClose) {
+        val sig = FieldMenuDesign.signatureColor(details.id)
+        val highContrast = LocalFieldMenuHighContrast.current
         var inspectedStat by rememberSaveable(details.id) {
             mutableStateOf(details.primaryStats.firstOrNull()?.label)
         }
@@ -110,97 +116,209 @@ fun PartyMemberDetailsContent(
             details.primaryStats + details.combatStats
         }
         val activeStat = allStats.firstOrNull { it.label == inspectedStat } ?: details.primaryStats.firstOrNull()
+        val hpColor = details.hpProgress?.let { hp ->
+            when {
+                hp > 0.55f -> StarbornDialogTokens.Emerald
+                hp > 0.30f -> StarbornDialogTokens.Amber
+                else -> StarbornDialogTokens.Coral
+            }
+        } ?: StarbornDialogTokens.Emerald
 
-        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            // Vitals & Progression Hero Card
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Signature Frameless Bust & Vitals Card (matches Party Hero Carousel)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                color = FieldMenuDesign.panel,
-                border = BorderStroke(1.dp, FieldMenuDesign.cyan.copy(alpha = 0.35f))
+                shape = RoundedCornerShape(18.dp),
+                color = if (highContrast) Color.Black else Color.Transparent,
+                border = BorderStroke(
+                    1.dp,
+                    if (highContrast) Color.White else sig.copy(alpha = 0.42f)
+                )
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
-                            Brush.horizontalGradient(
-                                listOf(FieldMenuDesign.primaryActionFill.copy(alpha = 0.35f), Color.Transparent)
-                            )
-                        )
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Image(
-                        painter = rememberAssetPainter(details.portraitPath, painterResource(R.drawable.inventory_icon)),
-                        contentDescription = details.name,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(60.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .border(1.5.dp, accentColor.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Text(
-                            text = "${details.name} - Level ${details.level}",
-                            color = FieldMenuDesign.text,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = details.hpLabel ?: "HP unavailable",
-                                color = FieldMenuDesign.mint,
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
-                            )
-                            details.hpProgress?.let { hp ->
-                                LinearProgressIndicator(
-                                    progress = { hp.coerceIn(0f, 1f) },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(5.dp)
-                                        .clip(RoundedCornerShape(3.dp)),
-                                    color = if (hp < 0.3f) FieldMenuDesign.coral else FieldMenuDesign.mint,
-                                    trackColor = FieldMenuDesign.shell
+                            if (highContrast) {
+                                Brush.verticalGradient(listOf(Color.Black, Color.Black))
+                            } else {
+                                Brush.verticalGradient(
+                                    listOf(
+                                        StarbornDialogTokens.MidnightTop.copy(alpha = 0.96f),
+                                        StarbornDialogTokens.MidnightBottom.copy(alpha = 0.98f)
+                                    )
                                 )
                             }
+                        )
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(2.5.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color.Transparent, sig, StarbornDialogTokens.Gold.copy(alpha = 0.7f), Color.Transparent)
+                                )
+                            )
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                if (highContrast) {
+                                    Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
+                                } else {
+                                    Brush.radialGradient(
+                                        colors = listOf(sig.copy(alpha = 0.22f), Color.Transparent),
+                                        center = androidx.compose.ui.geometry.Offset(120f, 140f),
+                                        radius = 260f
+                                    )
+                                }
+                            )
+                            .padding(start = 10.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        Box(
+                            modifier = Modifier.size(width = 84.dp, height = 92.dp),
+                            contentAlignment = Alignment.BottomCenter
+                        ) {
+                            Image(
+                                painter = rememberAssetPainter(details.portraitPath, painterResource(R.drawable.inventory_icon)),
+                                contentDescription = details.name,
+                                contentScale = ContentScale.Fit,
+                                alignment = Alignment.BottomCenter,
+                                modifier = Modifier.fillMaxSize()
+                            )
                         }
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = details.xpLabel,
-                                color = FieldMenuDesign.textMuted,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            LinearProgressIndicator(
-                                progress = { details.xpProgress.coerceIn(0f, 1f) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(4.dp)
-                                    .clip(RoundedCornerShape(2.dp)),
-                                color = FieldMenuDesign.cyan,
-                                trackColor = FieldMenuDesign.shell
-                            )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(bottom = 2.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = details.name,
+                                    color = StarbornDialogTokens.Cream,
+                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                        fontFamily = OxaniumFont,
+                                        fontSize = 21.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = StarbornDialogTokens.Gold.copy(alpha = 0.16f),
+                                    border = BorderStroke(1.dp, StarbornDialogTokens.Gold.copy(alpha = 0.50f))
+                                ) {
+                                    Text(
+                                        text = "Lv ${details.level}",
+                                        color = StarbornDialogTokens.Gold,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = OxaniumFont,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "HP",
+                                        color = hpColor,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = OxaniumFont,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.6.sp
+                                        )
+                                    )
+                                    Text(
+                                        text = details.hpLabel?.removeSuffix(" HP") ?: "—",
+                                        color = StarbornDialogTokens.Cream,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontFeatureSettings = "tnum"
+                                        )
+                                    )
+                                }
+                                details.hpProgress?.let { hp ->
+                                    LinearProgressIndicator(
+                                        progress = { hp.coerceIn(0f, 1f) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(999.dp)),
+                                        color = hpColor,
+                                        trackColor = Color.Black.copy(alpha = 0.55f)
+                                    )
+                                }
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "XP",
+                                        color = StarbornDialogTokens.Muted,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = OxaniumFont,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.6.sp
+                                        )
+                                    )
+                                    Text(
+                                        text = details.xpLabel,
+                                        color = StarbornDialogTokens.Muted,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                LinearProgressIndicator(
+                                    progress = { details.xpProgress.coerceIn(0f, 1f) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(4.dp)
+                                        .clip(RoundedCornerShape(999.dp)),
+                                    color = sig,
+                                    trackColor = Color.Black.copy(alpha = 0.55f)
+                                )
+                            }
                         }
                     }
                 }
             }
 
             ModernStatSection(
-                title = "Base attributes",
-                subtitle = "Tap any stat to inspect its combat role",
+                title = "BASE ATTRIBUTES",
+                subtitle = "Tap any stat to inspect",
                 stats = details.primaryStats,
-                accent = accentColor,
+                accent = sig,
                 selectedLabel = activeStat?.label,
                 onSelectStat = { inspectedStat = it }
             )
 
             ModernStatSection(
-                title = "Base combat stats",
-                subtitle = "Derived offense, defense & resistance telemetry",
+                title = "COMBAT TELEMETRY",
+                subtitle = "Derived offense, defense & resistance",
                 stats = details.combatStats,
-                accent = FieldMenuDesign.gold,
+                accent = StarbornDialogTokens.Gold,
                 selectedLabel = activeStat?.label,
                 onSelectStat = { inspectedStat = it }
             )
@@ -208,47 +326,65 @@ fun PartyMemberDetailsContent(
             if (details.unlockedSkills.isNotEmpty()) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    color = FieldMenuDesign.panel,
-                    border = BorderStroke(1.dp, FieldMenuDesign.subtleBorder)
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (highContrast) Color.Black else Color.Transparent,
+                    border = BorderStroke(1.dp, if (highContrast) Color.White else sig.copy(alpha = 0.28f))
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                if (highContrast) {
+                                    Brush.verticalGradient(listOf(Color.Black, Color.Black))
+                                } else {
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            StarbornDialogTokens.MidnightTop.copy(alpha = 0.94f),
+                                            StarbornDialogTokens.MidnightBottom.copy(alpha = 0.96f)
+                                        )
+                                    )
+                                }
+                            )
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
                         Text(
-                            text = "Unlocked Techniques & Skills",
-                            color = FieldMenuDesign.cyan,
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                            text = "UNLOCKED TECHNIQUES",
+                            color = sig,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = OxaniumFont,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.1.sp
+                            )
                         )
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
                             details.unlockedSkills.forEach { skill ->
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = FieldMenuDesign.primaryActionFill,
-                                    border = BorderStroke(1.dp, FieldMenuDesign.cyan.copy(alpha = 0.45f))
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = sig.copy(alpha = 0.13f),
+                                    border = BorderStroke(1.dp, sig.copy(alpha = 0.42f))
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.Star,
                                             contentDescription = null,
-                                            tint = FieldMenuDesign.gold,
+                                            tint = StarbornDialogTokens.Gold,
                                             modifier = Modifier.size(12.dp)
                                         )
                                         Text(
                                             text = skill,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                            color = FieldMenuDesign.text
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = StarbornDialogTokens.Cream
                                         )
                                     }
                                 }
@@ -258,39 +394,69 @@ fun PartyMemberDetailsContent(
                 }
             }
 
-            // Selected Stat Inspector Footer
+            // Selected Stat Inspector Callout
             activeStat?.let { stat ->
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    color = FieldMenuDesign.elevatedPanel,
-                    border = BorderStroke(1.5.dp, FieldMenuDesign.gold.copy(alpha = 0.7f))
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (highContrast) Color.Black else Color.Transparent,
+                    border = BorderStroke(1.dp, if (highContrast) Color.White else sig.copy(alpha = 0.55f))
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "◈ ${stat.label.uppercase()}",
-                                color = FieldMenuDesign.gold,
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                if (highContrast) {
+                                    Brush.verticalGradient(listOf(Color.Black, Color.Black))
+                                } else {
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            StarbornDialogTokens.MidnightTop.copy(alpha = 0.96f),
+                                            StarbornDialogTokens.MidnightBottom.copy(alpha = 0.98f)
+                                        )
+                                    )
+                                }
                             )
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(2.dp)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color.Transparent, sig, StarbornDialogTokens.Gold, Color.Transparent)
+                                    )
+                                )
+                        )
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                StarbornDialogBadge(label = stat.label, color = sig)
+                                Text(
+                                    text = stat.value,
+                                    color = StarbornDialogTokens.Cream,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = OxaniumFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum"
+                                    )
+                                )
+                            }
                             Text(
-                                text = stat.value,
-                                color = FieldMenuDesign.text,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                text = statDetailedBreakdown(stat.label, stat.value),
+                                color = StarbornDialogTokens.BodyText,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 13.5.sp,
+                                    lineHeight = 19.sp
+                                )
                             )
                         }
-                        Text(
-                            text = statDetailedBreakdown(stat.label, stat.value),
-                            color = FieldMenuDesign.textMuted,
-                            style = MaterialTheme.typography.bodySmall
-                        )
                     }
                 }
             }
@@ -597,26 +763,51 @@ private fun ModernStatSection(
 ) {
     if (stats.isEmpty()) return
     val largeFont = LocalDensity.current.fontScale >= 1.3f
+    val highContrast = LocalFieldMenuHighContrast.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = FieldMenuDesign.panel,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.28f))
+        shape = RoundedCornerShape(16.dp),
+        color = if (highContrast) Color.Black else Color.Transparent,
+        border = BorderStroke(1.dp, if (highContrast) Color.White else accent.copy(alpha = 0.30f))
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    if (highContrast) {
+                        Brush.verticalGradient(listOf(Color.Black, Color.Black))
+                    } else {
+                        Brush.verticalGradient(
+                            listOf(
+                                StarbornDialogTokens.MidnightTop.copy(alpha = 0.94f),
+                                StarbornDialogTokens.MidnightBottom.copy(alpha = 0.96f)
+                            )
+                        )
+                    }
+                )
+                .padding(13.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     text = title,
                     color = accent,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = OxaniumFont,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.1.sp
+                    )
                 )
                 Text(
                     text = subtitle,
-                    color = FieldMenuDesign.textMuted,
-                    style = MaterialTheme.typography.labelSmall
+                    color = StarbornDialogTokens.Muted,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             val columns = if (largeFont) 1 else 2
@@ -630,17 +821,17 @@ private fun ModernStatSection(
                         Surface(
                             onClick = { onSelectStat(stat.label) },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (selected) FieldMenuDesign.elevatedPanel else FieldMenuDesign.deepCard,
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) accent.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.035f),
                             border = BorderStroke(
                                 width = if (selected) 1.5.dp else 1.dp,
-                                color = if (selected) FieldMenuDesign.gold else FieldMenuDesign.subtleBorder
+                                color = if (selected) accent.copy(alpha = 0.78f) else Color.White.copy(alpha = 0.09f)
                             )
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    .padding(horizontal = 11.dp, vertical = 9.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Row(
@@ -651,20 +842,28 @@ private fun ModernStatSection(
                                     Text(
                                         text = stat.label,
                                         modifier = Modifier.weight(1f),
-                                        color = if (selected) FieldMenuDesign.gold else FieldMenuDesign.text,
-                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = if (selected) StarbornDialogTokens.Cream else StarbornDialogTokens.BodyText,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp
+                                        ),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = stat.value,
-                                        color = FieldMenuDesign.text,
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                        color = if (selected) accent else StarbornDialogTokens.Cream,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = OxaniumFont,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp,
+                                            fontFeatureSettings = "tnum"
+                                        )
                                     )
                                 }
                                 Text(
                                     text = statRoleSubtitle(stat.label),
-                                    color = FieldMenuDesign.textMuted,
+                                    color = StarbornDialogTokens.Muted,
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis

@@ -1323,18 +1323,12 @@ private fun QuantityPickerDialog(
     val colors = rememberShopColors(highContrastMode)
     val stepButtonSize = if (largeTouchTargets) 48.dp else 40.dp
 
-    AlertDialog(
+    com.example.starborn.ui.components.StarbornDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0C1624),
-        titleContentColor = colors.textPrimary,
-        textContentColor = colors.textSecondary,
-        title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
-            )
-        },
-        text = {
+        title = title,
+        kicker = "Bulk Order",
+        tone = com.example.starborn.ui.components.StarbornDialogTone.GOLD,
+        content = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1343,30 +1337,45 @@ private fun QuantityPickerDialog(
                 Text(
                     text = "$glyph $unitPrice each · Max $safeMax",
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary
+                    color = com.example.starborn.ui.components.StarbornDialogTokens.Muted
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    IconButton(
-                        onClick = { if (quantity > 1) quantity -= 1 },
-                        enabled = quantity > 1,
-                        modifier = Modifier.size(stepButtonSize)
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.06f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
                     ) {
-                        Icon(Icons.Filled.Remove, contentDescription = "Decrease quantity", tint = Color.White)
+                        IconButton(
+                            onClick = { if (quantity > 1) quantity -= 1 },
+                            enabled = quantity > 1,
+                            modifier = Modifier.size(stepButtonSize)
+                        ) {
+                            Icon(Icons.Filled.Remove, contentDescription = "Decrease quantity", tint = Color.White)
+                        }
                     }
                     Text(
                         text = quantity.toString(),
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
-                        color = colors.accent
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.Black,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = com.example.starborn.ui.components.StarbornDialogTokens.Gold
                     )
-                    IconButton(
-                        onClick = { if (quantity < safeMax) quantity += 1 },
-                        enabled = quantity < safeMax,
-                        modifier = Modifier.size(stepButtonSize)
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.06f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = "Increase quantity", tint = Color.White)
+                        IconButton(
+                            onClick = { if (quantity < safeMax) quantity += 1 },
+                            enabled = quantity < safeMax,
+                            modifier = Modifier.size(stepButtonSize)
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = "Increase quantity", tint = Color.White)
+                        }
                     }
                     Surface(
                         onClick = { quantity = safeMax },
@@ -1378,31 +1387,20 @@ private fun QuantityPickerDialog(
                             text = "Max",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
                             color = colors.accent,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         )
                     }
                 }
             }
         },
-        confirmButton = {
-            Button(
-                onClick = { onConfirm(quantity) },
-                shape = RoundedCornerShape(999.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.accent,
-                    contentColor = Color(0xFF1B1105)
-                )
-            ) {
-                Text(
-                    text = "$confirmLabel ×$quantity · $glyph ${quantity.toLong() * unitPrice}",
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = colors.textSecondary)
-            }
+        actions = {
+            com.example.starborn.ui.components.StarbornDialogActionRow(
+                primaryLabel = "$confirmLabel ×$quantity · $glyph ${quantity.toLong() * unitPrice}",
+                onPrimary = { onConfirm(quantity) },
+                tone = com.example.starborn.ui.components.StarbornDialogTone.GOLD,
+                dismissLabel = "Cancel",
+                onDismiss = onDismiss
+            )
         }
     )
 }

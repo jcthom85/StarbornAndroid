@@ -400,44 +400,24 @@ fun SaveLoadDialog(
         }
 
         confirmAction?.let { (prompt, action) ->
-            AlertDialog(
+            StarbornDialog(
                 onDismissRequest = { confirmAction = null },
-                title = {
-                    Text(
-                        text = "Confirm Action",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = SaveCream
-                    )
-                },
-                text = {
-                    Text(
-                        text = prompt,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.85f)
-                    )
-                },
-                confirmButton = {
-                    Button(
-                        onClick = {
+                title = "Confirm Action",
+                kicker = "Save Slot Warning",
+                tone = StarbornDialogTone.CORAL,
+                bodyText = prompt,
+                actions = {
+                    StarbornDialogActionRow(
+                        primaryLabel = "Confirm",
+                        onPrimary = {
                             confirmAction = null
                             action()
                         },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFD94A4A),
-                            contentColor = Color.White
-                        )
-                    ) {
-                        Text("Confirm", fontWeight = FontWeight.Bold)
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { confirmAction = null }) {
-                        Text("Cancel", color = SaveMuted)
-                    }
-                },
-                containerColor = SaveIndigoTop,
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.border(1.dp, SaveCoral.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                        tone = StarbornDialogTone.CORAL,
+                        dismissLabel = "Cancel",
+                        onDismiss = { confirmAction = null }
+                    )
+                }
             )
         }
     }

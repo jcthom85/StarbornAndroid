@@ -622,47 +622,31 @@ fun CombatItemsDialog(
         }
         return
     }
-    AlertDialog(
+    com.example.starborn.ui.components.StarbornDialog(
         onDismissRequest = onDismiss,
-        containerColor = panel.copy(alpha = if (highContrastMode) 0.98f else 0.94f),
-        titleContentColor = Color.White,
-        textContentColor = Color.White.copy(alpha = 0.88f),
-        shape = RoundedCornerShape(18.dp),
-        title = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Items",
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = CombatNameFont,
-                        color = Color.White
-                    )
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.dp)
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(accent.copy(alpha = 0.80f), Color.Transparent)
-                            )
-                        )
-                )
-            }
-        },
-        text = {
+        title = "Combat Supplies",
+        kicker = "Field Pack",
+        tone = com.example.starborn.ui.components.StarbornDialogTone.SKY,
+        scrollableBody = false,
+        content = {
             if (items.isEmpty()) {
                 Text(
                     text = "No usable items available.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.76f)
+                    color = com.example.starborn.ui.components.StarbornDialogTokens.Muted
                 )
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 340.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     items(items) { entry ->
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            color = Color.White.copy(alpha = if (highContrastMode) 0.10f else 0.07f),
+                            color = Color.White.copy(alpha = if (highContrastMode) 0.10f else 0.055f),
                             border = BorderStroke(1.dp, border.copy(alpha = 0.34f))
                         ) {
                             Row(
@@ -678,42 +662,46 @@ fun CombatItemsDialog(
                                 ) {
                                     Text(
                                         text = entry.item.name,
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                        color = Color.White,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 15.sp
+                                        ),
+                                        color = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "${combatItemEffectSummary(entry)} / x${entry.quantity}",
+                                        text = "${combatItemEffectSummary(entry)} · x${entry.quantity}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = accent.copy(alpha = 0.86f),
+                                        color = accent.copy(alpha = 0.88f),
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                Button(
+                                Spacer(modifier = Modifier.width(8.dp))
+                                com.example.starborn.ui.components.StarbornDialogPrimaryButton(
+                                    label = "Use",
                                     onClick = { onItemSelected(entry) },
+                                    tone = com.example.starborn.ui.components.StarbornDialogTone.SKY,
                                     enabled = entry.quantity > 0,
-                                    modifier = Modifier.widthIn(min = 76.dp).maestroTag("combat-item-${entry.item.id}")
-                                ) {
-                                    Text("Use")
-                                }
+                                    modifier = Modifier
+                                        .widthIn(min = 76.dp, max = 92.dp)
+                                        .maestroTag("combat-item-${entry.item.id}")
+                                )
                             }
                         }
                     }
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.maestroTag("combat-items-close")) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
-                    contentDescription = null,
-                    tint = accent
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Close", color = Color.White)
-            }
+        actions = {
+            com.example.starborn.ui.components.StarbornDialogGhostButton(
+                label = "Close",
+                onClick = onDismiss,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .maestroTag("combat-items-close")
+            )
         }
     )
 }

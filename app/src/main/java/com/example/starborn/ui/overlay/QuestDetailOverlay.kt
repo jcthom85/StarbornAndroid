@@ -1,23 +1,20 @@
 ﻿package com.example.starborn.ui.overlay
 
-import com.example.starborn.ui.components.maestroTag
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckBox
@@ -26,15 +23,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.CheckBoxOutlineBlank
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -46,13 +39,21 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.starborn.ui.components.StarbornDialogActionRow
+import com.example.starborn.ui.components.StarbornDialogBadge
+import com.example.starborn.ui.components.StarbornDialogHairline
+import com.example.starborn.ui.components.StarbornDialogTokens
+import com.example.starborn.ui.components.StarbornDialogTone
+import com.example.starborn.ui.components.maestroTag
 import com.example.starborn.ui.events.QuestBannerType
 import com.example.starborn.ui.events.UiEvent
+import com.example.starborn.ui.theme.OxaniumFont
 import kotlinx.coroutines.delay
 
 @Composable
@@ -70,7 +71,7 @@ fun QuestDetailOverlay(
     val visible = current != null && !deferShowing
     val entrance = remember(current) { Animatable(0f) }
     LaunchedEffect(current, visible) {
-        if (visible) { entrance.snapTo(0f); entrance.animateTo(1f, tween(650)) }
+        if (visible) { entrance.snapTo(0f); entrance.animateTo(1f, tween(420)) }
     }
     LaunchedEffect(current, visible) {
         onPresentationVisibleChanged(visible)
@@ -86,20 +87,31 @@ fun QuestDetailOverlay(
     androidx.activity.compose.BackHandler(enabled = visible) { dismiss() }
     // Unmount immediately when a scene takes focus; an exit animation must not cover dialogue.
     if (visible) Box(
-        modifier = modifier.fillMaxSize().graphicsLayer { alpha = entrance.value }.background(Color.Black.copy(alpha = .65f))
-            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}
-            .padding(horizontal = 24.dp, vertical = 48.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = entrance.value }
+            .background(Color.Black.copy(alpha = 0.65f))
+            .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null
+            ) {}
+            .padding(horizontal = 20.dp, vertical = 40.dp),
         contentAlignment = Alignment.Center
     ) {
         when (current) {
             is com.example.starborn.ui.events.QuestPresentationState.Important.Detail -> QuestDetailCard(
-                detail = current.event, gradientColor = gradientColor, outlineColor = outlineColor,
+                detail = current.event,
+                gradientColor = gradientColor,
+                outlineColor = outlineColor,
                 onDismiss = ::dismiss,
-                onShowDetails = onShowDetails)
+                onShowDetails = onShowDetails
+            )
             is com.example.starborn.ui.events.QuestPresentationState.Important.Summary -> QuestSummaryCard(
-                data = current.event, accentColor = gradientColor,
+                data = current.event,
+                accentColor = gradientColor,
                 onDismiss = ::dismiss,
-                onShowDetails = { id -> dismiss(); onShowDetails(id) })
+                onShowDetails = { id -> dismiss(); onShowDetails(id) }
+            )
             null -> Unit
         }
     }
@@ -112,27 +124,36 @@ private fun QuestDetailObjectiveRow(
     accentColor: Color
 ) {
     val icon = if (completed) Icons.Filled.CheckBox else Icons.Outlined.CheckBoxOutlineBlank
-    val iconTint = if (completed) accentColor else Color.White.copy(alpha = 0.70f)
+    val iconTint = if (completed) StarbornDialogTokens.Emerald else accentColor
 
-    Row(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        shape = RoundedCornerShape(11.dp),
+        color = Color.White.copy(alpha = 0.045f),
+        border = BorderStroke(1.dp, (if (completed) StarbornDialogTokens.Emerald else accentColor).copy(alpha = 0.22f))
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = if (completed) "Completed objective" else "Incomplete objective",
-            tint = iconTint,
-            modifier = Modifier.size(16.dp)
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = Color.White.copy(alpha = if (completed) 0.78f else 0.86f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = if (completed) "Completed objective" else "Incomplete objective",
+                tint = iconTint,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.5.sp),
+                color = if (completed) StarbornDialogTokens.Muted else StarbornDialogTokens.BodyText,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
@@ -144,7 +165,13 @@ private fun QuestDetailCard(
     onDismiss: () -> Unit,
     onShowDetails: (String) -> Unit
 ) {
-    val accent = gradientColor
+    val tone = when (detail.type) {
+        QuestBannerType.NEW -> StarbornDialogTone.GOLD
+        QuestBannerType.COMPLETED -> StarbornDialogTone.GOLD
+        QuestBannerType.FAILED -> StarbornDialogTone.CORAL
+        QuestBannerType.PROGRESS -> StarbornDialogTone.SKY
+    }
+    val accent = tone.accent
     val isNewQuest = detail.type == QuestBannerType.NEW
     val shimmerSweep = remember(detail.questId, detail.type) { Animatable(-1.55f) }
 
@@ -174,27 +201,22 @@ private fun QuestDetailCard(
         QuestBannerType.PROGRESS -> "Quest Updated"
     }
 
-    Card(
+    val shape = RoundedCornerShape(22.dp)
+    Surface(
         modifier = Modifier
-            .fillMaxWidth(0.92f)
-            .widthIn(max = 520.dp)
+            .fillMaxWidth(0.94f)
+            .widthIn(max = 480.dp)
             .clickable(onClick = onDismiss)
             .semantics { contentDescription = "Quest Detail Popup" },
-        shape = RoundedCornerShape(14.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-        border = BorderStroke(1.dp, outlineColor.copy(alpha = 0.55f)),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF061018).copy(alpha = 0.98f))
+        shape = shape,
+        shadowElevation = 20.dp,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.42f)),
+        color = Color.Transparent
     ) {
         Column(
             modifier = Modifier
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            accent.copy(alpha = 0.30f),
-                            Color.Transparent
-                        )
-                    )
-                )
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(tone.glassTop, tone.glassBottom)))
                 .then(
                     if (isNewQuest) {
                         Modifier.graphicsLayer {
@@ -223,8 +245,8 @@ private fun QuestDetailCard(
                                         colors = listOf(
                                             Color.Transparent,
                                             accent.copy(alpha = 0.13f * shimmerAlpha),
-                                            Color.White.copy(alpha = 0.12f * shimmerAlpha),
-                                            accent.copy(alpha = 0.09f * shimmerAlpha),
+                                            Color.White.copy(alpha = 0.11f * shimmerAlpha),
+                                            accent.copy(alpha = 0.08f * shimmerAlpha),
                                             Color.Transparent
                                         ),
                                         start = Offset(x - size.width * 0.30f, 0f),
@@ -237,94 +259,93 @@ private fun QuestDetailCard(
                         Modifier
                     }
                 )
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            StarbornDialogHairline(tone = tone)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = heading.uppercase(),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = accent,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = accent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            StarbornDialogBadge(label = heading, color = accent)
+                        }
                         Text(
                             text = detail.questTitle,
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White,
-                            maxLines = 1,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = OxaniumFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp,
+                                lineHeight = 25.sp
+                            ),
+                            color = StarbornDialogTokens.Cream,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                }
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = "Dismiss",
-                        tint = Color.White.copy(alpha = 0.72f),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-            Text(
-                text = detail.summary,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.86f)
-            )
-            if (detail.objectives.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    detail.objectives.forEach { line ->
-                        QuestDetailObjectiveRow(
-                            text = line,
-                            completed = detail.type == QuestBannerType.COMPLETED,
-                            accentColor = accent
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = "Dismiss",
+                            tint = StarbornDialogTokens.Muted,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                TextButton(
-                    onClick = {
+                Text(
+                    text = detail.summary,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp
+                    ),
+                    color = StarbornDialogTokens.BodyText
+                )
+                if (detail.objectives.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        detail.objectives.forEach { line ->
+                            QuestDetailObjectiveRow(
+                                text = line,
+                                completed = detail.type == QuestBannerType.COMPLETED,
+                                accentColor = accent
+                            )
+                        }
+                    }
+                }
+                StarbornDialogActionRow(
+                    primaryLabel = "Continue",
+                    onPrimary = onDismiss,
+                    tone = tone,
+                    primaryModifier = Modifier.maestroTag(
+                        "quest-continue-${detail.type.name.lowercase()}-${detail.questId}"
+                    ),
+                    dismissLabel = "Details",
+                    onDismiss = {
                         onDismiss()
                         onShowDetails(detail.questId)
                     }
-                ) {
-                    Text("Details", color = accent)
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = onDismiss,
-                    modifier = Modifier.maestroTag("quest-continue-${detail.type.name.lowercase()}-${detail.questId}"),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = accent.copy(alpha = 0.22f),
-                        contentColor = Color.White
-                    )
-                ) {
-                    Text("Continue")
-                }
+                )
             }
         }
     }
 }
+
 
 

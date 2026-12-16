@@ -187,14 +187,14 @@ fun TinkerTabContent(
                             style = MaterialTheme.typography.bodySmall
                         )
                         state.schematicChoices.forEach { item ->
-                            OutlinedButton(
+                            com.example.starborn.ui.components.StarbornDialogPrimaryButton(
+                                label = "Learn ${item.name.removePrefix("Schematic: ")}",
                                 onClick = { craftingViewModel.learnFoundSchematic(item.id) },
+                                tone = com.example.starborn.ui.components.StarbornDialogTone.GOLD,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = if (LocalFieldMenuLargeTargets.current) 56.dp else 48.dp)
-                            ) {
-                                Text("Learn ${item.name.removePrefix("Schematic: ")}")
-                            }
+                                    .heightIn(min = if (LocalFieldMenuLargeTargets.current) 56.dp else 46.dp)
+                            )
                         }
                     }
                 }
@@ -291,27 +291,51 @@ fun TinkerTabContent(
                     }
                 }
                 TinkerTabMode.SCHEMATICS -> {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
                         TinkeringFilter.entries.forEach { filter ->
-                            FilterChip(
-                                selected = state.filter == filter,
+                            val selected = state.filter == filter
+                            Surface(
                                 onClick = { craftingViewModel.setFilter(filter) },
-                                label = {
-                                    Text(
-                                        when (filter) {
-                                            TinkeringFilter.ALL -> "All"
-                                            TinkeringFilter.REPAIR -> "Repairs"
-                                            TinkeringFilter.GEAR -> "Gear & mods"
-                                        }
-                                    )
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (selected) {
+                                    com.example.starborn.ui.components.StarbornDialogTokens.Sky.copy(alpha = 0.18f)
+                                } else {
+                                    Color(0xD10A121E)
                                 },
-                                modifier = Modifier.heightIn(min = if (LocalFieldMenuLargeTargets.current) 56.dp else 48.dp),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    labelColor = FieldMenuDesign.text,
-                                    selectedLabelColor = FieldMenuDesign.cyan,
-                                    selectedContainerColor = FieldMenuDesign.cyan.copy(alpha = 0.14f)
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selected) {
+                                        com.example.starborn.ui.components.StarbornDialogTokens.Sky.copy(alpha = 0.68f)
+                                    } else {
+                                        Color.White.copy(alpha = 0.14f)
+                                    }
                                 )
-                            )
+                            ) {
+                                Text(
+                                    text = when (filter) {
+                                        TinkeringFilter.ALL -> "All"
+                                        TinkeringFilter.REPAIR -> "Repairs"
+                                        TinkeringFilter.GEAR -> "Gear & Mods"
+                                    },
+                                    color = if (selected) {
+                                        com.example.starborn.ui.components.StarbornDialogTokens.Cream
+                                    } else {
+                                        FieldMenuDesign.textMuted
+                                    },
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
+                                    ),
+                                    modifier = Modifier.padding(
+                                        horizontal = 14.dp,
+                                        vertical = if (LocalFieldMenuLargeTargets.current) 11.dp else 7.dp
+                                    )
+                                )
+                            }
                         }
                     }
                     ModernTinkerSchematics(
@@ -354,10 +378,10 @@ private fun TinkerModeToggle(
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(FieldMenuDesign.deepCard)
-            .border(1.dp, borderColor.copy(alpha = 0.40f), RoundedCornerShape(10.dp))
-            .padding(4.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(Color(0xE6060C14))
+            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(999.dp))
+            .padding(3.dp)
     ) {
         val scrollTabs = maxWidth < 312.dp || LocalDensity.current.fontScale >= 1.25f
         val tabs = listOf(
@@ -368,17 +392,17 @@ private fun TinkerModeToggle(
         )
         Row(
             modifier = if (scrollTabs) Modifier.horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             tabs.forEach { (mode, title) ->
                 val fills = if (mode == TinkerTabMode.WORKBENCH || mode == TinkerTabMode.SCHEMATICS) 1.32f else 1f
                 TinkerModeButton(
                     label = title,
                     selected = current == mode,
-                    accentColor = accentColor,
+                    accentColor = FieldMenuDesign.gold,
                     onClick = { onSelect(mode) },
-                    horizontalPadding = if (scrollTabs) 10.dp else 4.dp,
-                    modifier = if (scrollTabs) Modifier.widthIn(min = 62.dp) else Modifier.weight(fills)
+                    horizontalPadding = if (scrollTabs) 12.dp else 4.dp,
+                    modifier = if (scrollTabs) Modifier.widthIn(min = 66.dp) else Modifier.weight(fills)
                 )
             }
         }
@@ -397,11 +421,11 @@ private fun TinkerModeButton(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .heightIn(min = if (LocalFieldMenuLargeTargets.current) 56.dp else 48.dp),
-        shape = RoundedCornerShape(6.dp),
-        color = if (selected) accentColor.copy(alpha = 0.25f) else Color.Transparent,
-        border = if (selected) BorderStroke(1.dp, accentColor) else null
+            .clip(RoundedCornerShape(999.dp))
+            .heightIn(min = if (LocalFieldMenuLargeTargets.current) 52.dp else 40.dp),
+        shape = RoundedCornerShape(999.dp),
+        color = if (selected) accentColor.copy(alpha = 0.18f) else Color.Transparent,
+        border = if (selected) BorderStroke(1.dp, accentColor.copy(alpha = 0.62f)) else null
     ) {
         Box(
             modifier = Modifier
@@ -412,10 +436,10 @@ private fun TinkerModeButton(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontSize = 12.5.sp,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
+                    fontSize = 12.sp,
+                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
                 ),
-                color = if (selected) Color.White else Color.White.copy(alpha = 0.8f),
+                color = if (selected) com.example.starborn.ui.components.StarbornDialogTokens.Cream else FieldMenuDesign.textMuted,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis
