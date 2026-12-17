@@ -1498,7 +1498,7 @@ class DesktopAudioDriver private constructor(
             "sfx_terminal_boot", "sfx_terminal_hack_success", "sfx_forage_gather", "sfx_scavenge_metal",
             "sfx_loot_cache", "sfx_loot_crate_open", "sfx_path_cleared",
             "sfx_cooking_sizzle", "sfx_tinkering_ratchet", "sfx_tinkering_wrench", "sfx_workshop_success",
-            "sfx_jed_bench_taps", "sfx_astra_intake",
+            "sfx_jed_bench_taps", "sfx_astra_intake", "sfx_left_boot",
             "sfx_fishing_cast", "sfx_fishing_splash", "sfx_fishing_bite", "sfx_fishing_warning", "sfx_fishing_snap", "sfx_fishing_catch",
             "sfx_arcade_coin_insert", "sfx_arcade_jump", "sfx_arcade_laser", "sfx_arcade_game_over",
             "sfx_arcade_ship_burst", "sfx_arcade_probe_boost", "sfx_arcade_probe_drill",

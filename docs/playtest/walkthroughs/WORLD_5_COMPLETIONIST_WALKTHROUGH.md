@@ -98,7 +98,7 @@ Service-branch rooms have distinct location names in this readiness pass. Follow
 
 33. From **Executive Dock**, go **south** to **Solarium** (`orbital_solarium`).
 
-34. At **Solarium**, use **fake beach**. Credit the Solarium crossing for **Zero G**.
+34. Use **fake beach** at the **Solarium**. Start the requested interval, stop it at the brass mark and try the same control when the sun crosses again. Finish Orion’s reply for **Zero G**.
 
 35. At **Solarium**, use **solarium tide cache**. Recover Great Frontier Film 09. Check the collection/inventory receipt; this is a one-time find.
 
@@ -597,7 +597,7 @@ All branch visits and ordinary walking returns are integrated above. Check these
 
 **False Paradise**
 
-- [ ] At the Solarium, inspect the fake beach and follow the false sun's maintenance path. (`cross_solarium`)
+- [ ] Check the sun timer at the Solarium’s fake beach. (`cross_solarium`)
 - [ ] Break the Security Hub patrol and expose the service shaft lock. (`clear_security`)
 
 **Zero G**

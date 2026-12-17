@@ -312,6 +312,9 @@ fun DesktopAuthoredDialogueOverlay(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (memorySound != null) MemorySoundCaption(memorySound, reduceMotion)
+                    dialogue.remainingBridgePieces?.let { remaining ->
+                        com.example.starborn.ui.MemoryCrossing(remaining)
+                    }
                     val dialogueScroll = rememberScrollState()
                     Box(
                         modifier = Modifier
@@ -431,6 +434,7 @@ fun DesktopAuthoredDialogueOverlay(
                                 val parsed = remember(choice.label) { parseChoiceLabel(choice.label) }
                                 DialogueChoiceButton(
                                     index = index + 1,
+                                    pressCycle = line.id == "w4_belt_step_1",
                                     choice = choice,
                                     parsed = parsed,
                                     onChoice = onChoice,
@@ -607,6 +611,7 @@ private fun DesktopFloatingPortraitBust(
 @Composable
 private fun DialogueChoiceButton(
     index: Int,
+    pressCycle: Boolean,
     choice: DialogueChoiceUi,
     parsed: ParsedChoiceLabel,
     onChoice: (String) -> Unit,
@@ -670,6 +675,7 @@ private fun DialogueChoiceButton(
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                 color = tint
             )
+            if (pressCycle) com.example.starborn.ui.PressFrame(choice.id)
             Text(
                 text = parsed.text,
                 modifier = Modifier.weight(1f),
@@ -829,6 +835,7 @@ internal enum class DialogueVoiceProfile(
                 "ellie",
                 "mika",
                 "elara",
+                "gardener",
                 "caretaker iva",
                 "doctor sera",
                 "juno",

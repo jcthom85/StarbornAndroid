@@ -2078,5 +2078,30 @@
     "id": "ms_w6_quiet_edge_claimed",
     "name": "Quiet Edge Recovered",
     "description": "Gh0st recovered the Quiet Edge from the Rifle Forest."
+  },
+  {
+    "id": "ms_w3_registry_crew",
+    "name": "Four seconds",
+    "description": "[Orion mouths the name on his cuff.] I should learn how she says it."
+  },
+  {
+    "id": "ms_w3_registry_shift",
+    "name": "Four seconds",
+    "description": "[Orion unpicks the name on his cuff.] If he asks me a question, give me a moment to answer."
+  },
+  {
+    "id": "ms_w4_lamp_asked",
+    "name": "Hold the lamp",
+    "description": "Gh0st asked Nova to hold the lamp."
+  },
+  {
+    "id": "ms_w4_tool_down",
+    "name": "Tools down",
+    "description": "Nova left the driver within reach."
+  },
+  {
+    "id": "ms_w4_transfer_asked",
+    "name": "The transfer",
+    "description": "Gh0st asked Rylos about the transfer at Titan Dock."
   }
 ]

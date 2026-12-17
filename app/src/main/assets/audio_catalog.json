@@ -2814,6 +2814,15 @@
       "duration_ms": 780
     },
     {
+      "id": "sfx_left_boot",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.68,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0,
+      "duration_ms": 610
+    },
+    {
       "id": "sfx_astra_intake",
       "category": "ui",
       "priority": 5,

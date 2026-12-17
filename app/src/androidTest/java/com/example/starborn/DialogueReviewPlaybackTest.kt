@@ -310,6 +310,24 @@ class DialogueReviewPlaybackTest {
         assertEquals(before, state.completedMilestones)
     }
 
+    @Test fun pressFramesAllowReplayMistakeAndRecovery() = inRoom(4, "hub_8_assembly_line",
+        "foundry_conveyor_belt", memoryReview = true, initial = { it.copy(activeQuests = setOf("w4_mq18")) }
+    ) {
+        roomAction("w4_mq18_navigate_conveyors_scene")
+        awaitLine("w4_belt_step_1")
+        capture("w4-press")
+        choose("Replay the cycle.", "w4_belt_watch")
+        advance("w4_belt_step_1")
+        choose("Amber · ram rising", "w4_belt_retry_1")
+        advance("w4_belt_step_1")
+        choose("Double red · ram venting", "w4_belt_step_2")
+        choose("Over the rail", "w4_belt_retry_2")
+        advance("w4_belt_step_2")
+        choose("At counter rollover", "w4_belt_success")
+        advance(null)
+        assertTrue("ms_w4_conveyors_timed" in state.completedMilestones)
+    }
+
     @Test fun memoryLampWithoutFeed() = checkLamp(false)
     @Test fun memoryLampAfterFeed() = checkLamp(true)
 
@@ -317,10 +335,27 @@ class DialogueReviewPlaybackTest {
         initial = { it.copy(activeQuests = setOf("w6_mq28"),
             completedMilestones = if (sawFeed) setOf("ms_w5_jed_feed_seen") else emptySet()) }
     ) {
-        roomAction("w6_mq28_anchor_nova")
-        compose.waitUntil(5_000) { "ms_w6_bridge_nova_anchor" in state.completedMilestones }
+        roomAction("w6_bridge_open")
+        awaitLine("w6_bridge_choose")
+        if (sawFeed) {
+            capture("w6-bridge-open")
+            choose("Bent launch rail", "w6_bridge_rail")
+            choose("Reach for Zeke.", "w6_rail_hold")
+            advance("w6_bridge_choose")
+            choose("Broken roots", "w6_roots_hold")
+            advance("w6_bridge_choose")
+            choose("Patch of blue", "w6_blue_hold")
+            advance("w6_bridge_choose")
+            capture("w6-bridge-three")
+        }
+        choose("Workbench lamp", if (sawFeed) "w6_lamp_seen" else "w6_lamp_unseen")
+        assertTrue("ms_w6_bridge_nova_anchor" in state.completedMilestones)
+        if (sawFeed) {
+            assertEquals(true, state.roomStates["source_memory_bridge"]?.get("bridge_built"))
+            capture("w6-bridge-complete")
+        }
         val lamp = if (sawFeed) "Nova wipes" else "Nova steadies"
-        compose.waitUntil(5_000) { vm.uiState.value.statusMessage?.startsWith(lamp) == true }
+        assertTrue(requireNotNull(vm.uiState.value.activeDialogue).line.text.contains(lamp))
     }
 
     @Test fun choirWrongEntryHintRetryAndEnding() = checkChoir(false)

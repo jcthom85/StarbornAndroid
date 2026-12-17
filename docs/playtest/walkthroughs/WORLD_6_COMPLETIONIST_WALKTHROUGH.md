@@ -238,15 +238,15 @@ Read optional inspections as you pass. Descriptive memories and passive details 
 
 104. From **Source Crew Span**, go **south** to **Astra Engine Note** (`source_memory_bridge_node_scale_04`) → **south** to **Spire Rain Line** (`source_memory_bridge_node_scale_03`) → **south** to **Foundry Heat Rib** (`source_memory_bridge_node_scale_02`) → **south** to **Tideglass Span** (`source_memory_bridge_node_scale_01`) → **south** to **Memory Bridge** (`source_memory_bridge`).
 
-105. At **Memory Bridge**, use **Zeke's anchor**. Read the anchor feedback. Each crew member’s anchor is separate; all four must be set before building the bridge.
+105. Use **unfinished bridge** to steady the pieces in any order. For **Bent launch rail**, brace it or reach for Zeke. Either works.
 
-106. At **Memory Bridge**, use **Gh0st's anchor**. Read the anchor feedback. Each crew member’s anchor is separate; all four must be set before building the bridge.
+106. Choose **Broken roots** for Gh0st. A lit segment stays in place when you step back.
 
-107. At **Memory Bridge**, use **Orion's anchor**. Read the anchor feedback. Each crew member’s anchor is separate; all four must be set before building the bridge.
+107. Choose **Patch of blue** for Orion.
 
-108. At **Memory Bridge**, use **Nova's anchor**. Read the anchor feedback. Each crew member’s anchor is separate; all four must be set before building the bridge.
+108. Choose **Workbench lamp** for Nova. The earlier surveillance footage changes her gesture.
 
-109. At **Memory Bridge**, use **unfinished bridge**. Build after all four anchors. Confirm **Build the Bridge** credited and the east crossing opens. Merely inspecting the four memories without operating their controls is insufficient.
+109. The fourth placement completes **Build the Bridge** automatically. Check that all four segments light up.
 
 110. From **Memory Bridge**, go **east** to **Shared Memory Span** (`source_memory_bridge_span`).
 
@@ -440,7 +440,7 @@ The Nightmare Guard drops **Sunder Seeds** in Memory Defense Arena. Equip them f
 
 **Bridge of Memories**
 
-- [ ] At Memory Bridge, set Zeke's anchor, Gh0st's anchor, Orion's anchor and Nova's anchor, then use the unfinished bridge. (`build_bridge`)
+- [ ] Steady all four pieces at the unfinished bridge in any order. (`build_bridge`)
 - [ ] At Shared Memory Span, use the campfire promise to steady the bridge together. (`final_banter`)
 - [ ] At Singularity Threshold, cross through the singularity threshold when every voice is present. (`reach_singularity`)
 
@@ -547,7 +547,7 @@ The Nightmare Guard drops **Sunder Seeds** in Memory Defense Arena. Equip them f
 - **The HR Record does not complete:** backup lattice → authorization chain → one exit/broadcast ending. Revoking authority alone is not departure.
 - **Elara’s Song is incomplete:** buried voice → command carrier → pure audio log.
 - **Elevator does not finish the mines:** use manager patrol while the mines quest is active before entering The Elevator.
-- **Bridge east exit blocked:** set Zeke, Gh0st, Orion and Nova anchors, then use unfinished bridge.
+- **Bridge east exit blocked** · Use **unfinished bridge** and steady the remaining pieces.
 - **Threshold east exit blocked:** use campfire promise on Shared Memory Span, then singularity threshold. Walking to the threshold alone is insufficient.
 - **Stair east exit blocked:** refuse all three revisions and use memory stair.
 - **Center eastward progress blocked:** defeat the full shadow wave and then the memory defenders; entering the Center starts The Final Note. The Center’s New World exit requires the ending, not another bridge control.
@@ -673,11 +673,11 @@ Interactions: none in the room description.
 
 ### Memory Bridge (`source_memory_bridge`)
 
-A platform of static extends over the raw Source. Zeke's anchor, Gh0st's anchor, Orion's anchor, and Nova's anchor wait where the unfinished bridge should be. The eastern crossing cannot bear the crew until all four anchors are set and the unfinished bridge is built. The mine elevator remains west; the memory path north can be retraced.
+A bent rail, a patch of blue, broken roots and a scorched bench drift in the static. Steady each piece to open the crossing east.
 
 Exits: west → The Elevator (`source_echo_elevator`), east → Shared Memory Span (`source_memory_bridge_span`), north → Tideglass Span (`source_memory_bridge_node_scale_01`).
 
-Interactions: Zeke's anchor, Gh0st's anchor, Orion's anchor, Nova's anchor, unfinished bridge.
+Interactions: unfinished bridge. Each memory can be inspected once steady.
 
 ### Shared Memory Span (`source_memory_bridge_span`)
 
@@ -1077,7 +1077,7 @@ Outside the diner, Elara keeps the receiver tuned to the passage while repair cr
 
 Exits: east → Open Window (`source_new_world_node_scale_03`), north → New World (`source_new_world`).
 
-Interactions: receiver, repair crews, real weather, call astra shuttle, morning provision basket.
+Interactions: receiver, repair crews, real weather, call astra shuttle, morning provision basket. At the receiver, slide to 87 kHz if you found the freight slip. Otherwise Elara tunes it.
 
 ## 18. Review scope and phone acceptance
 

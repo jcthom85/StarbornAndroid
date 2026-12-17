@@ -379,7 +379,9 @@ class DataIntegrityTest {
 
         assertTrue("W5 player-facing text should say server route, not server maze.", !w5Text.contains("server maze", ignoreCase = true))
         assertTrue("W5 quest flavor should not call the route a maze.", !w5Text.contains("So is the maze.", ignoreCase = true))
-        assertTrue("W6 bridge should require separate memory anchors.", requires("source_memory_bridge", "w6_mq28_build_bridge") == w6BridgeMilestones)
+        assertTrue("No separate build command", roomsById.getValue("source_memory_bridge").actions
+            .none { it["action_event"] == "w6_mq28_build_bridge" })
+        assertEquals(w6BridgeMilestones.toSet(), conditionMilestones("w6_bridge_restore").toSet())
         assertTrue("W6 bridge event should require separate memory anchors.", conditionMilestones("w6_mq28_build_bridge").containsAll(w6BridgeMilestones))
         assertTrue("W6 stair should require refusing Vale's revisions.", requires("source_memory_stair", "w6_mq29_climb_stair") == w6StairMilestones)
         assertTrue("W6 stair event should require refusing Vale's revisions.", conditionMilestones("w6_mq29_climb_stair").containsAll(w6StairMilestones))

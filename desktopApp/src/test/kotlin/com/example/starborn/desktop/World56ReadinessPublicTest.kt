@@ -146,10 +146,19 @@ class World56ReadinessPublicTest {
     @Test fun anchorAndRefusalOrdersChangeProseOnlyWhenTheActualCrossingIsOpened() = runWith { s ->
         for (order in listOf(listOf("zeke", "ghost", "orion", "nova"), listOf("nova", "orion", "ghost", "zeke"))) {
             restore(s, seed(s, "source_memory_bridge").copy(activeQuests = setOf("w6_mq28")))
-            for (anchor in order) { act(s, "w6_mq28_anchor_$anchor"); dismiss(s) }
-            assertTrue(prose(s).contains("All four hold"))
-            assertNotEquals(true, s.sessionStore.state.value.roomStates["source_memory_bridge"]?.get("bridge_built"))
-            act(s, "w6_mq28_build_bridge"); dismiss(s)
+            val crossing = s.exploration.uiState.value.actions.filterIsInstance<GenericAction>()
+                .single { it.actionEvent == "w6_bridge_open" }
+            compose.runOnIdle { s.exploration.onActionSelected(crossing) }
+            for ((index, anchor) in order.withIndex()) {
+                assertEquals("w6_bridge_choose", s.exploration.uiState.value.activeDialogue?.line?.id)
+                assertNotEquals(true, s.sessionStore.state.value.roomStates["source_memory_bridge"]?.get("bridge_built"))
+                compose.runOnIdle { s.exploration.onDialogueChoiceSelected("anchor_$anchor") }
+                if (anchor == "zeke") compose.runOnIdle { s.exploration.onDialogueChoiceSelected("reach") }
+                assertEquals(order.drop(index + 1).toSet(), s.exploration.uiState.value.activeDialogue?.remainingBridgePieces)
+                compose.runOnIdle { s.exploration.advanceDialogue() }
+                compose.waitForIdle()
+            }
+            dismiss(s)
             assertTrue(prose(s).contains("solid crossing"))
             assertEquals(true, s.sessionStore.state.value.roomStates["source_memory_bridge"]?.get("bridge_built"))
         }

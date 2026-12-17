@@ -199,9 +199,15 @@ class World6NavigationPublicTest {
             activeQuests=setOf("w6_mq28"),completedQuests=setOf("w6_mq26","w6_mq27"),completedEvents=emptySet(),
             completedMilestones=emptySet(),roomStates=emptyMap(),questTasksCompleted=emptyMap(),visitedNodes=emptySet()))
         blocked(s,"east","anchors")
-        for (anchor in listOf("zeke","ghost","orion","nova")) { act(s,"w6_mq28_anchor_$anchor"); dismissNarration(s) }
-        blocked(s,"east","unfinished bridge")
-        act(s,"w6_mq28_build_bridge"); dismissNarration(s)
+        act(s, "w6_bridge_open")
+        for (id in listOf("anchor_zeke", "reach", "anchor_orion", "anchor_ghost", "anchor_nova")) {
+            assertTrue(s.exploration.uiState.value.dialogueChoices.any { it.id == id })
+            compose.runOnIdle { s.exploration.onDialogueChoiceSelected(id) }
+            if (id != "anchor_zeke") compose.runOnIdle { s.exploration.advanceDialogue() }
+            compose.waitForIdle()
+        }
+        assertEquals(true, s.sessionStore.state.value.roomStates["source_memory_bridge"]?.get("bridge_built"))
+        dismissNarration(s)
         go(s,"east","source_memory_bridge_span"); go(s,"east","source_memory_threshold")
         blocked(s,"east","promise")
         go(s,"west","source_memory_bridge_span"); act(s,"w6_mq28_final_banter_scene"); finish(s); dismissNarration(s)

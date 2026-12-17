@@ -61,6 +61,8 @@ class AstraFacilitiesTest {
                 listOf(
                     "astra_pair_zeke_orion_w2",
                     "astra_pair_zeke_ghost_w3",
+                    "astra_pair_nova_orion_w3",
+                    "astra_pair_nova_ghost_w4",
                     "astra_pair_orion_ghost_w4",
                     "astra_pair_zeke_ghost_rylos_w5",
                     "astra_pair_orion_nova_w5"

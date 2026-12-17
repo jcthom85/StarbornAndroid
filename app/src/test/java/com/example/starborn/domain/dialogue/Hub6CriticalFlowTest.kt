@@ -284,7 +284,9 @@ class Hub6CriticalFlowTest {
 }
 
 private fun DialogueSession.advanceUntilFinished() {
+    var steps = 0
     while (!isFinished()) {
-        advance()
+        check(++steps < 40) { "Dialogue stalled at ${current()?.id}" }
+        if (choices().isEmpty()) advance() else choose("correct")
     }
 }

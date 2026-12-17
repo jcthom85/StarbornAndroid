@@ -41,6 +41,72 @@ class World3ReadinessRegressionTest {
         }
     }
 
+    @Test fun fourSecondsCanBeDeclinedThenSpentOnlyOnceOnEitherRoute() {
+        for (pick in listOf("crew", "shift")) {
+            val h = Harness()
+            h.store.setRoom("spire_zekes_apartment")
+            h.store.startQuest("w3_mq12")
+            fun arrive() = h.manager.handleTrigger("enter_room", EventPayload.EnterRoom("spire_zekes_apartment"))
+            for (task in listOf("talk_jax", "map_patrols", "interrogate_guard", "copy_badges")) {
+                h.store.setQuestTaskCompleted("w3_mq12", task, true)
+            }
+            arrive()
+            assertFalse("ms_w3_blueprints_hacked" in h.store.state.value.completedMilestones)
+            h.store.setQuestTaskCompleted("w3_mq12", "source_disguises", true)
+            arrive()
+            assertTrue("ms_w3_blueprints_hacked" in h.store.state.value.completedMilestones)
+            h.act("w3_mq12_review_plan")
+            h.requestedDialogue().apply { advance(); choose("w3_mq12_planning_leave") }
+            val before = h.store.state.value
+            assertTrue(before.completedMilestones.none { it.startsWith("ms_w3_registry_") })
+            h.store.restore(before)
+            arrive()
+            h.act("w3_mq12_review_plan")
+            h.requestedDialogue().apply {
+                advance()
+                assertEquals("Orion", choose("clear_$pick")?.speaker)
+                advance()
+            }
+            h.store.restore(h.store.state.value)
+            h.act("w3_clear_crew")
+            h.act("w3_clear_shift")
+            val after = h.store.state.value
+            assertEquals(before.playerXp + 450, after.playerXp)
+            assertEquals(listOf("ms_w3_registry_$pick"), after.completedMilestones.filter { it.startsWith("ms_w3_registry_") })
+            h.store.startQuest("w3_mq13")
+            val registry = requireNotNull(h.dialogue.startDialogue("Museum Curator"))
+            if (pick == "crew") {
+                assertEquals("w3_registry_borrowed", registry.current()?.id)
+                registry.advance()
+            } else {
+                assertEquals("w3_registry_bluff", registry.current()?.id)
+                registry.choose("borrow")
+                assertEquals("w3_cover_recover", registry.advance()?.id)
+                assertFalse("blend_in" in h.store.state.value.questTasksCompleted["w3_mq13"].orEmpty())
+                registry.choose("correct")
+                registry.advance()
+            }
+            registry.advance()
+            assertTrue("blend_in" in h.store.state.value.questTasksCompleted["w3_mq13"].orEmpty())
+        }
+    }
+
+    @Test fun theCabinetAndPublishedLedgerReflectWhoseRecordWasCleared() {
+        for (pick in listOf("crew", "shift")) {
+            val h = Harness()
+            h.store.restore(h.store.state.value.copy(completedQuests = setOf("w3_mq12")))
+            h.store.setMilestone("ms_w3_registry_$pick")
+            h.store.setRoom("spire_laundry_service")
+            h.act("w3_laundry_record")
+            assertTrue(h.messages.last().contains(if (pick == "crew") "double punch" else "blank strip"))
+            h.store.setRoom("spire_service_lift")
+            h.store.startQuest("w3_sq14")
+            h.store.setMilestone("ms_w3_ledger_stolen")
+            h.act("w3_sq14_leak_ledger")
+            assertTrue(h.messages.last().contains(if (pick == "crew") "appeal" else "missing hour"))
+        }
+    }
+
     @Test fun coverStoryAllowsRecoveryAndLeavingBeforeGuestAccess() {
         for (wrong in listOf("cover_emergency", "cover_delivery")) {
             val h = Harness()

@@ -348,7 +348,8 @@ data class DialogueUi(
     val isTopicHub: Boolean = false,
     val isPuzzleChoice: Boolean = false,
     val choiceHeading: String? = null,
-    val skipTypewriter: Boolean = false
+    val skipTypewriter: Boolean = false,
+    val remainingBridgePieces: Set<String>? = null
 )
 
 data class MinimapUiState(

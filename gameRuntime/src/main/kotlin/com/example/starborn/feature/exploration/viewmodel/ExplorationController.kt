@@ -1564,6 +1564,7 @@ class ExplorationController(
     private fun CinematicPlaybackState.toUiState(): CinematicUiState =
         CinematicPlaybackManager.toUiState(
             playback = this,
+            hasMailSlip = "ms_w3_jed_mail_slip_found" in sessionStore.state.value.completedMilestones,
             resolveEmotePortrait = ::resolveEmotePortrait,
             resolvePortraitKey = ::resolvePortraitKey
         )
@@ -1818,6 +1819,12 @@ class ExplorationController(
         }
     }
 
+    private val bridgeMembers = listOf("zeke", "ghost", "orion", "nova")
+    private val bridgeLines = setOf(
+        "w6_bridge_choose", "w6_bridge_rail", "w6_rail_tilt", "w6_rail_hold",
+        "w6_roots_hold", "w6_blue_hold", "w6_lamp_seen", "w6_lamp_unseen"
+    )
+
     private fun buildDialogueUi(line: DialogueLine?): DialogueUi? {
         if (line == null) return null
         val portrait = if (line.speaker == "Prism Controls") null else line.portrait?.takeIf { it.isNotBlank() }?.let { sanitizePortraitPath(it) }
@@ -1828,6 +1835,10 @@ class ExplorationController(
             line = line,
             portrait = portrait,
             voiceCue = line.voiceCue,
+            remainingBridgePieces = if (line.id in bridgeLines) {
+                val flags = sessionStore.state.value.completedMilestones
+                bridgeMembers.filterNot { "ms_w6_bridge_${it}_anchor" in flags }.toSet()
+            } else null,
             canDismiss = session?.choices()?.isNotEmpty() == true,
             isTopicHub = session?.isTopicHub() == true,
             isPuzzleChoice = session?.isPuzzleChoice() == true,
@@ -2031,6 +2042,7 @@ class ExplorationController(
                         .firstOrNull { !isAstraPairHeard(ship, it.id) }
                         ?.id
                     when {
+                        !seated && nextPairExchange != null -> startImmediateDialogue("line:$nextPairExchange")
                         !seated -> startImmediateDialogue("line:astra_table_early")
                         commonState[exchange] != true -> startImmediateDialogue("line:$exchange")
                         nextPairExchange != null -> startImmediateDialogue("line:$nextPairExchange")
@@ -3523,6 +3535,7 @@ class ExplorationController(
             activeDialogueNpcName = null
             _uiState.update { it.copy(activeDialogue = null, dialogueChoices = emptyList()) }
             if (completedTableOrPairInCommonRoom) {
+                _uiState.update { it.copy(roomState = getRoomStateSnapshot("astra_common_room")) }
                 val latest = sessionStore.state.value
                 if (eligibleAstraPairScenes(latest).any { !isAstraPairHeard(latest, it.id) }) {
                     postStatus("Two of the crew linger by the central table.")
@@ -6009,8 +6022,13 @@ class ExplorationController(
         }
     }
 
-    private fun getRoomStateSnapshot(roomId: String?): Map<String, Boolean> =
-        roomId?.let { id -> roomStates[id]?.toMap() }.orEmpty()
+    private fun getRoomStateSnapshot(roomId: String?): Map<String, Boolean> {
+        val snapshot = roomStates[roomId]?.toMap().orEmpty()
+        if (roomId != "astra_common_room") return snapshot
+        val ship = sessionStore.state.value
+        val waiting = eligibleAstraPairScenes(ship).any { !isAstraPairHeard(ship, it.id) }
+        return snapshot + ("crew_at_table" to waiting)
+    }
 
     private fun getGroundItemsSnapshot(roomId: String?): Map<String, Int> =
         roomId?.let { id -> roomGroundItems[id]?.filterValues { it > 0 }?.toMap() }.orEmpty()
@@ -7581,6 +7599,7 @@ class ExplorationController(
             val inspectionComplete = clueEvent in session.completedEvents || completedHandler != null ||
                 (completionMilestone != null && completionMilestone in session.completedMilestones) ||
                 (completionQuest != null && completionQuest in session.completedQuests)
+            if (action["inspect_only"] == true && !inspectionComplete) return@mapNotNull null
             if (action["inspect_after_completion"] == true && clueEvent != null && inspectionComplete) {
                 val text = action["completed_inspection_message"].asStringOrNull()
                     ?: (completedHandler ?: eventsById[clueEvent])?.actions

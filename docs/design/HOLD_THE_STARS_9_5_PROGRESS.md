@@ -4,9 +4,9 @@
 
 ## Resume here
 
-Android **1.3.197 (281)** includes the opening follow-up, Phase C and the [Phase D Warden prototype](#d--the-iron-warden--17-december). The first A/B pass is on main at `41b14706`. Keep the 1.3.196 baseline saves fixed. The score is still a target.
+Android **1.3.199 (283)** includes Phase E. The preceding 1.3.198 build is the compatibility baseline for the heist and the Source. Keep the original 1.3.196 opening fixtures and the 1.3.198 saves fixed.
 
-**Phase E has a save baseline.** Android 1.3.198 (282) still uses the original heist. Next, implement the [Spire decision](HOLD_THE_STARS_FROM_8_TO_9_5.md#the-spire--let-the-player-own-the-heist) and its consequences. Keep the Warden rules local until fresh players try them. Collect the [first-time comparison](#first-time-player-comparison-still-needed) alongside the next implementation work. Read the [Phase C notes](#c--memory-and-the-choir-lock--17-december) before editing the bridge or ship conversations.
+**Next up is Phase F.** Start with the 560 dp Titan case under [Android visual pass](#android-visual-pass--13198). Keep the Warden rules local until fresh players try them. The [first-time comparison](#first-time-player-comparison-still-needed), Phase E recall interviews and delayed follow-up remain open. Automated journeys can confirm which lines appeared. Only players can say what they remembered.
 
 ## A · baseline and reproducibility
 
@@ -93,7 +93,19 @@ Both vent policies stopped the first burst in 12 of 12 fights. The wedge produce
 
 **Decision for the next pass.** Keep the prototype confined to the Warden. Observe the first unprompted response, whether the player knows which ally is threatened and whether low health or scouting changes their second attempt. Check whether players can exploit the gap at normal speed and whether the early scouting mark needs to move. If the order feels forced or one route wins every choice, retune or cut it before touching the Beast, Titan Walker or Silence.
 
-## E · Spire compatibility baseline · 17 December
+## E · Decisions and callbacks · 17 December
+
+| Where | What changed in 1.3.199 | What to try |
+|---|---|---|
+| Spire | Zeke assembles the route on return. The four-second window can clear the crew or the shift. | Leave the table, return, commit and reload. Try a bad bluff, inspect the cabinet and compare the workers’ response after publication. The Salon case remains optional. |
+| Foundry | Gh0st decides how Nova can help. His choice returns at the springs and aboard ship. The transfer record changes either his question for Rylos or the later Titan Dock exchange. | Try both replies. Replay the [press cycle](phase-e/w4-press.jpg), miss each gap and recover in place. |
+| Solarium and Anchor | The gardener asks for a timed interval. On the second pass the stop switch is gone. Elara sends the names before opening the lock. | Compare public, private and local replies. Orion introduces himself before Nova can speak. |
+| Astra | A coat and steaming mugs signal an unheard conversation. Nova has new exchanges with Orion and Gh0st. | Check the table and Quarters after Worlds 3 and 4. Unheard pair scenes remain available across chapters. Chapter-specific private conversations still rotate. |
+| Source | One interaction shows [four pieces](phase-e/w6-bridge-open.jpg), remembers [partial progress](phase-e/w6-bridge-three.jpg) and [joins the segments](phase-e/w6-bridge-complete.jpg) automatically. The staircase pairs a squeak with a scuffed footprint. | Try bracing or reaching for Zeke. Feed 04-B changes the lamp gesture. At the receiver south of the diner, the Spire slip lets Nova tune 87 kHz. Otherwise Elara tunes it. Both paths preserve the traveler and Nova’s reply. |
+
+### Fixed saves
+
+
 
 The main route in `productionWorld3CompletionistRoutesVerifyBothLedgerOutcomesAndReloads` supplied [three fixed saves](../../app/src/androidTest/assets/spire198/). The harness also completed the optional route with each ledger outcome from one earned arrival. Preserve the files when the content changes.
 
@@ -103,7 +115,22 @@ The main route in `productionWorld3CompletionistRoutesVerifyBothLedgerOutcomesAn
 | 2 | The Static Safehouse, after the workstation | All six preparation tasks are done, including `hack_blueprints`. The table still needs a decision. |
 | 3 | Laundry Service, after departure | All seven tasks are done. MQ13 is active. Keep the original Curator route for a player who left before the new choice existed. |
 
-`SpireSaveCompatibilityTest` loaded 1, 2, 3 and 1 again on the Pixel 8a. It checks the room, available action, tasks, quest transition, XP and inventory. Extend it when the choice lands. Test both new routes, backing out, saving after each decision, and the worker response with and without a published ledger. Keep the Salon investigation optional.
+`SpireSaveCompatibilityTest` loaded 1, 2, 3 and 1 again on the Pixel 8a. It checks the room, available action, tasks, quest transition, XP and inventory. It also checks that no plan is assigned retroactively.
+
+[Seven Source saves](../../app/src/androidTest/assets/source198/) cover zero, three and four placements before building, arrival across the bridge, the final tuning, the pending final note and the diner after skipping credits. The test copies the files before opening them. The pending ending pays 3,000 XP once. Replaying the credits leaves the balance unchanged.
+
+### Phase E verification
+
+The selected suites passed 189 app tests and 39 desktop tests. These include the main campaign to credits, both late completionist routes, both heist plans, worker responses, both repair branches, early and late transfer discoveries, all three family channels, all 24 anchor orders with and without the footage, and receiver variants. The completionist runner now checks for a returning Magma Drone after resting en route to the Crucible.
+
+On the Pixel 8a, six isolated tests passed. Run `SpireSaveCompatibilityTest` and the following `DialogueReviewPlaybackTest` methods using the debug test APK. The screenshots above show the dialogue fixture over room art, without the exploration HUD.
+
+- `pressFramesAllowReplayMistakeAndRecovery`
+- `memoryLampAfterFeed` and `memoryLampWithoutFeed`
+- `astraRattleCanBeRecoveredFromQuarters`
+- `choirWrongEntryHintRetryAndEnding`
+
+For the two fixture-driven host checks, run `LegalRouteCampaignRunnerTest.source198SavesResumeCrossingFinalNoteAndDinerWithoutDuplicateRewards` and `LegalRouteCampaignRunnerTest.dinerReceiverKeepsTravelersVoiceAndLastLineForEveryDiscoveryRoute`. The historical commands below describe earlier passes.
 
 ## Verification
 

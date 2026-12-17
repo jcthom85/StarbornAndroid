@@ -333,7 +333,7 @@
   {
     "id": "jed_w1_mq04_sacrifice_6",
     "speaker": "Jed",
-    "emote": "confident",
+    "emote": "worried",
     "text": "Get on the car, Nova. Don't waste my wrench.",
     "options": [
       {
@@ -1753,23 +1753,13 @@
     "scripted_only": true,
     "emote": "confident",
     "condition": "quest_active:w3_mq12,quest_task_done:w3_mq12:talk_jax,quest_task_done:w3_mq12:map_patrols,quest_task_done:w3_mq12:interrogate_guard,quest_task_done:w3_mq12:copy_badges,quest_task_done:w3_mq12:source_disguises,quest_task_done:w3_mq12:hack_blueprints,quest_task_not_done:w3_mq12:assemble_table",
-    "text": "Uniforms on. Freight badges get us into the service lift to Upper City laundry while Zeke sends the Astra to the roof. Cover story: Skypark air-filter inspection.",
-    "options": [
-      {
-        "id": "w3_mq12_assemble_confirm",
-        "text": "Commit the plan and take the service elevator upstairs.",
-        "trigger": "player_action:w3_mq12_assemble_planning"
-      },
-      {
-        "id": "w3_mq12_planning_leave",
-        "text": "Keep preparing. Leave the table for now."
-      }
-    ]
+    "text": "[Four seconds blink red.] Freight badges. Laundry coats. Skypark air-filter inspection. Zeke, can you clear our scan and scrub the names we borrowed?",
+    "next": "w3_window"
   },
   {
     "id": "curator_w3_mq13_intro",
     "speaker": "Museum Curator",
-    "condition": "quest_active:w3_mq13,quest_task_not_done:w3_mq13:blend_in",
+    "condition": "quest_active:w3_mq13,quest_task_not_done:w3_mq13:blend_in,milestone_not_set:ms_w3_registry_crew,milestone_not_set:ms_w3_registry_shift",
     "text": "Fascinating refraction. Sector 9 lineage? No, not lineage. Salvage.",
     "next": "curator_w3_mq13_insult"
   },
@@ -2015,7 +2005,7 @@
   {
     "id": "nova_w4_phantom_prompt",
     "speaker": "Nova",
-    "text": "We can read it together.",
+    "text": "[A loose plate catches on his sleeve. Nova has the driver out before she sees his hand.]",
     "next": "gh0st_w4_phantom_boundary",
     "emote": "worried"
   },
@@ -2023,8 +2013,8 @@
     "id": "gh0st_w4_springs_intro",
     "speaker": "Gh0st",
     "condition": "quest_active:w4_mq17,quest_task_done:w4_mq17:access_phantom_terminal,quest_task_not_done:w4_mq17:regroup_springs",
-    "text": "My Source Lock caught on your Fork scar. It interrupted the trigger. I waited for the next order. There wasn’t one.",
-    "next": "nova_w4_springs_handwriting",
+    "text": "[Steam curls around the open case.] I waited for the lock to take over again. It didn’t.",
+    "next": "w4_springs_driver",
     "emote": "sad"
   },
   {
@@ -2072,8 +2062,8 @@
     "speaker": "Gh0st",
     "condition": "quest_active:w4_mq18,quest_task_not_done:w4_mq18:navigate_conveyors",
     "text": "These belts carried bodies before they carried machines. Watch the timing.",
-    "trigger": "player_action:w4_mq18_navigate_conveyors",
-    "emote": "angry"
+    "emote": "angry",
+    "next": "w4_belt_step_1"
   },
   {
     "id": "gh0st_w4_mq18_prototypes",
@@ -2134,13 +2124,13 @@
     "scripted_only": true,
     "text": "Log this under Gh0st.",
     "emote": "cool",
-    "next": "vale_w4_mq20_dock_cut_in"
+    "next": "w4_transfer_question"
   },
   {
     "id": "vale_w4_mq20_dock_cut_in",
     "speaker": "Vale",
     "scripted_only": true,
-    "text": "[The dock holo-console snaps to Orbital white.] Step back from the register, Commander Rylos. Unit 734 isn’t here for a maintenance log. He came looking for Derivative Subject Elara.",
+    "text": "[The dock console flares white.] Step aside, Rylos. He came for Elara.",
     "next": "gh0st_w4_mq20_confront_vale",
     "emote": "cool"
   },
@@ -2156,7 +2146,7 @@
     "id": "vale_w4_mq20_elara_answer",
     "speaker": "Vale",
     "scripted_only": true,
-    "text": "Out of Thorne’s market and into the Ring, where nobody can sell her voice by the hour again. Soon neither of you will have to carry what this Foundry made of you.",
+    "text": "The Ring. Thorne can’t sell her voice there.",
     "next": "zeke_w4_mq20_reject_vale",
     "emote": "confident"
   },
@@ -2172,7 +2162,7 @@
     "id": "vale_w4_mq20_titan_order",
     "speaker": "Vale",
     "scripted_only": true,
-    "text": "Mercy is finishing a bad design so no one else bleeds on it. Rylos—bring the Titan online, or Compliance logs you alongside them.",
+    "text": "Rylos. Bring the Walker online.",
     "trigger": "player_action:w4_mq20_confront_rylos",
     "emote": "angry"
   },
@@ -5489,10 +5479,10 @@
     "id": "elara_w5_release_cradle",
     "speaker": "Elara",
     "portrait": "images/npcs/elara_portrait_v2.webp",
-    "text": "On the glass. There. Now help Nova lift it. I’ll open the lock from here.",
-    "trigger": "music_persist:music_elaras_song,player_action:w5_mq24_find_elara",
+    "text": "On the glass. There. Hold it for me. I’ve got a free channel and a list of occupied seats. Their families are still waiting.",
     "scripted_only": true,
-    "emote": "sad"
+    "emote": "sad",
+    "next": "w5_family_public"
   },
   {
     "id": "jed_w1_mq01_workshop_lamp",
@@ -5536,17 +5526,29 @@
   {
     "id": "gh0st_w4_phantom_boundary",
     "speaker": "Gh0st",
-    "text": "Let me read it first.",
+    "text": "Stop. [He closes his hand over the screw.] That casing opens onto the chip.",
     "scripted_only": true,
-    "next": "nova_w4_phantom_wait",
-    "emote": "cool"
+    "emote": "cool",
+    "choice_heading": "The driver",
+    "options": [
+      {
+        "id": "put_down",
+        "text": "Put the driver down.",
+        "next": "nova_w4_phantom_wait"
+      },
+      {
+        "id": "ask",
+        "text": "Where do you want my hands?",
+        "next": "gh0st_w4_lamp"
+      }
+    ]
   },
   {
     "id": "nova_w4_phantom_wait",
     "speaker": "Nova",
-    "text": "[Nova takes her hand off the terminal.] I’ll be here.",
+    "text": "[Nova lays the driver on the bench and steps back.] It’s there if you want it.",
     "scripted_only": true,
-    "trigger": "player_action:w4_mq17_access_phantom_terminal",
+    "trigger": "set_milestone:ms_w4_tool_down,player_action:w4_mq17_access_phantom_terminal",
     "emote": "sad"
   },
   {
@@ -5560,7 +5562,7 @@
   {
     "id": "gh0st_w4_springs_elara",
     "speaker": "Gh0st",
-    "text": "Elara’s. Dominion pulled both of us into Project Phantom when I was small. They mapped her mind first for Harmony’s neural bridge, then put the compliance chip in me. She kept sneaking onto the ward at night to cross out their protocol sheets—and to ask whether I wanted the light left on. Then she’d wait.",
+    "text": "Elara’s. They mapped my sister’s mind for Harmony, then put the chip in me. She’d cross out their orders and ask if I wanted the light left on. Then she’d wait.",
     "scripted_only": true,
     "next": "nova_w4_springs_answer",
     "emote": "sad"
@@ -6549,35 +6551,41 @@
     "speaker": "Gh0st",
     "emote": "cool",
     "scripted_only": true,
-    "text": "[Warning lamps above the stamping line cycle AMBER, DOUBLE-RED, then STROBE CLEAR as hydraulic crushers hammer Phantom frames down the belt.] I know this cadence. Call the entry beat.",
+    "text": "[A bent tag rides the line.] Watch what happens to the tag. When do we step in?",
     "options": [
       {
         "id": "step_amber",
-        "text": "Step onto the belt on AMBER while the crusher ram is still rising.",
+        "text": "Amber · ram rising",
         "next": "w4_belt_retry_1"
       },
       {
         "id": "correct",
-        "text": "Move right as DOUBLE-RED slams shut and the press hydraulics vent.",
+        "text": "Double red · ram venting",
         "next": "w4_belt_step_2"
       },
       {
         "id": "sprint_strobe",
-        "text": "Wait for STROBE CLEAR and sprint the entire conveyor span.",
+        "text": "White · ram falling",
         "next": "w4_belt_retry_1"
       },
       {
+        "id": "watch",
+        "text": "Replay the cycle.",
+        "next": "w4_belt_watch"
+      },
+      {
         "id": "leave",
-        "text": "Step back from the belt and watch the warning lamps."
+        "text": "Step off the belt."
       }
-    ]
+    ],
+    "choice_heading": "Press cycle"
   },
   {
     "id": "w4_belt_retry_1",
     "speaker": "Gh0st",
     "emote": "angry",
     "scripted_only": true,
-    "text": "[Feed rollers yank forward with a metallic shriek, showering sparks across the catwalk!] AMBER and STROBE are high-speed feed surges. Move in the hydraulic vent pause right after DOUBLE-RED.",
+    "text": "[The clamp catches the toe of Nova’s boot. Gh0st pulls her back before the ram lands.] Again. Watch the jaws.",
     "next": "w4_belt_step_1"
   },
   {
@@ -6585,21 +6593,21 @@
     "speaker": "Nova",
     "emote": "cool",
     "scripted_only": true,
-    "text": "[You ride the dead-spot behind the venting ram.] One span left—twin arc-welders sweep the carriage rails while the production target counter clicks toward batch rollover. Where's our window?",
+    "text": "[Two torches sweep the line. At the end of each batch they fold away to reset.] Now the welders.",
     "options": [
       {
         "id": "crawl_chassis",
-        "text": "Duck inside an unfinished Phantom chassis moving under the torches.",
+        "text": "Under the chassis",
         "next": "w4_belt_retry_2"
       },
       {
         "id": "correct",
-        "text": "Cut across during the welder recalibration pause on counter rollover.",
+        "text": "At counter rollover",
         "next": "w4_belt_success"
       },
       {
         "id": "vault_bus",
-        "text": "Vault over the live induction rail beside the welders.",
+        "text": "Over the rail",
         "next": "w4_belt_retry_2"
       }
     ]
@@ -6609,15 +6617,15 @@
     "speaker": "Zeke",
     "emote": "worried",
     "scripted_only": true,
-    "text": "[Blue arc-flash snaps across the chassis clamps, forcing you back onto the service walk!] The torches weld straight through every shell—wait for the target counter rollover pause.",
-    "next": "w4_belt_step_1"
+    "text": "[An arc jumps the gap. The crew ducks behind the guard.] The counter’s nearly back at zero.",
+    "next": "w4_belt_step_2"
   },
   {
     "id": "w4_belt_success",
     "speaker": "Gh0st",
     "emote": "cool",
     "scripted_only": true,
-    "text": "[The target counter rolls over, the arc-torches retract for two seconds, and the crew clears the stamping line unscathed.] Throughput over survival—and now its rhythm belongs to us.",
+    "text": "[The torches fold. Four pairs of boots hit the other side.]",
     "trigger": "player_action:w4_mq18_navigate_conveyors"
   },
   {
@@ -7327,7 +7335,7 @@
     "speaker": "Zeke",
     "text": "I’ll be honest—at Titan Dock, I thought you were going to take the shot.",
     "scripted_only": true,
-    "next": "astra_pair_zeke_ghost_rylos_w5_2"
+    "next": "w4_transfer_late"
   },
   {
     "id": "astra_pair_zeke_ghost_rylos_w5_2",
@@ -7390,5 +7398,437 @@
     "speaker": "Orion",
     "text": "More than I asked for, Nova. Far more.",
     "scripted_only": true
+  },
+  {
+    "id": "w3_window",
+    "speaker": "Zeke",
+    "scripted_only": true,
+    "text": "One or the other. I clear us, Orion walks through under a borrowed name. The night shift has to explain why they clocked in twice. I clear them, you talk us past the Curator.",
+    "choice_heading": "Four seconds",
+    "options": [
+      {
+        "id": "clear_crew",
+        "text": "Clear the crew. Leave the shift on the record.",
+        "next": "w3_crew_depart"
+      },
+      {
+        "id": "clear_shift",
+        "text": "Clear the laundry shift. Face the registry.",
+        "next": "w3_shift_depart"
+      },
+      {
+        "id": "w3_mq12_planning_leave",
+        "text": "Still preparing.",
+        "exit": true
+      }
+    ]
+  },
+  {
+    "id": "w3_crew_depart",
+    "speaker": "Orion",
+    "scripted_only": true,
+    "text": "[Orion mouths the name on his cuff.] I should learn how she says it.",
+    "trigger": "player_action:w3_clear_crew"
+  },
+  {
+    "id": "w3_shift_depart",
+    "speaker": "Orion",
+    "scripted_only": true,
+    "text": "[Orion unpicks the name on his cuff.] If he asks me a question, give me a moment to answer.",
+    "trigger": "player_action:w3_clear_shift"
+  },
+  {
+    "id": "w3_registry_borrowed",
+    "speaker": "Museum Curator",
+    "scripted_only": false,
+    "text": "[The reader chirps.] Mara Venn. Laundry. You’ve already clocked in downstairs.",
+    "condition": "quest_active:w3_mq13,quest_task_not_done:w3_mq13:blend_in,milestone_set:ms_w3_registry_crew",
+    "next": "w3_borrowed_reply"
+  },
+  {
+    "id": "w3_borrowed_reply",
+    "speaker": "Orion",
+    "scripted_only": true,
+    "text": "[He watches the gate open.] The first clock made that same little noise.",
+    "trigger": "player_action:w3_mq13_blend_in"
+  },
+  {
+    "id": "w3_registry_bluff",
+    "speaker": "Museum Curator",
+    "scripted_only": false,
+    "text": "[An empty entry flashes beside Orion.] You brought someone without a badge. Who speaks for him?",
+    "condition": "quest_active:w3_mq13,quest_task_not_done:w3_mq13:blend_in,milestone_set:ms_w3_registry_shift",
+    "options": [
+      {
+        "id": "correct",
+        "text": "He’s with me. Scheduled air-filter inspection.",
+        "next": "w3_registry_answer"
+      },
+      {
+        "id": "borrow",
+        "text": "My guest. He won’t touch anything.",
+        "next": "w3_registry_refused"
+      },
+      {
+        "id": "leave",
+        "text": "Step away from the registry."
+      }
+    ]
+  },
+  {
+    "id": "w3_registry_refused",
+    "speaker": "Museum Curator",
+    "scripted_only": true,
+    "text": "Guests need a sponsor. [Zeke slips the folded work order into Nova’s palm.]",
+    "next": "w3_cover_recover"
+  },
+  {
+    "id": "w3_registry_answer",
+    "speaker": "Orion",
+    "scripted_only": true,
+    "text": "[The gate clicks open.] I had the work order out. You were looking at him.",
+    "trigger": "player_action:w3_mq13_blend_in"
+  },
+  {
+    "id": "gh0st_w4_lamp",
+    "speaker": "Gh0st",
+    "scripted_only": true,
+    "text": "On the lamp. Keep it on the screw. I’ll do the rest.",
+    "trigger": "set_milestone:ms_w4_lamp_asked,player_action:w4_mq17_access_phantom_terminal"
+  },
+  {
+    "id": "w4_springs_driver",
+    "speaker": "Gh0st",
+    "scripted_only": true,
+    "text": "[He nudges the plate toward her.] Just the two outside screws. Leave the middle one for me.",
+    "condition": "milestone_set:ms_w4_tool_down",
+    "next": "w4_springs_lamp"
+  },
+  {
+    "id": "w4_springs_lamp",
+    "speaker": "Gh0st",
+    "scripted_only": true,
+    "text": "[He slides the lamp over to her side of the pool.] Same as before. A little higher. There.",
+    "condition": "milestone_set:ms_w4_lamp_asked",
+    "next": "nova_w4_springs_handwriting"
+  },
+  {
+    "id": "w4_transfer_question",
+    "speaker": "Gh0st",
+    "scripted_only": true,
+    "text": "Your signature’s on Elara’s transfer, Rylos. Was she awake when you signed?",
+    "condition": "milestone_set:ms_w4_elara_ledger_seen",
+    "next": "w4_transfer_answer"
+  },
+  {
+    "id": "w4_transfer_answer",
+    "speaker": "Rylos",
+    "scripted_only": true,
+    "text": "She asked me for a pencil. I signed anyway.",
+    "condition": "milestone_set:ms_w4_elara_ledger_seen",
+    "next": "vale_w4_mq20_dock_cut_in"
+  },
+  {
+    "id": "w4_transfer_late",
+    "speaker": "Gh0st",
+    "scripted_only": true,
+    "text": "I’ve read the transfer. He signed for my sister like she was a crate. I still had my finger on the trigger.",
+    "condition": "milestone_set:ms_w4_elara_ledger_seen,milestone_not_set:ms_w4_transfer_asked",
+    "next": "astra_pair_zeke_ghost_rylos_w5_2"
+  },
+  {
+    "id": "w4_belt_watch",
+    "speaker": "Gh0st",
+    "scripted_only": true,
+    "text": "Amber. The clamp drags the tag in. Two reds. A hiss, the jaws open and the tag lies still. White. The ram flattens it.",
+    "next": "w4_belt_step_1"
+  },
+  {
+    "id": "w5_harmony_request",
+    "speaker": "Gardener",
+    "scripted_only": true,
+    "text": "My hands hurt even in my sleep. One minute of Harmony, please. When the sun touches that brass mark, stop it. Promise?",
+    "choice_heading": "Sun timer",
+    "options": [
+      {
+        "id": "begin",
+        "text": "Start one interval.",
+        "next": "w5_harmony_rest"
+      }
+    ]
+  },
+  {
+    "id": "w5_harmony_rest",
+    "speaker": "Gardener",
+    "scripted_only": true,
+    "text": "[Her fingers uncurl. The sun touches the mark.] Oh. I’d forgotten what that felt like.",
+    "choice_heading": "Sun timer",
+    "options": [
+      {
+        "id": "stop",
+        "text": "Stop the interval.",
+        "next": "w5_harmony_thanks"
+      }
+    ]
+  },
+  {
+    "id": "w5_harmony_thanks",
+    "speaker": "Gardener",
+    "scripted_only": true,
+    "text": "Thank you. [She takes up her shears. A chime sounds. They slide out of her hand.] Wait. I didn’t ask for another one.",
+    "next": "w5_harmony_repeat"
+  },
+  {
+    "id": "w5_harmony_repeat",
+    "speaker": "Nova",
+    "scripted_only": true,
+    "text": "[The sun crosses the brass mark again. There’s a bare patch on the panel.]",
+    "choice_heading": "Sun timer",
+    "options": [
+      {
+        "id": "missing",
+        "text": "Press where Stop was.",
+        "next": "w5_harmony_missing"
+      }
+    ]
+  },
+  {
+    "id": "w5_harmony_missing",
+    "speaker": "Orion",
+    "scripted_only": true,
+    "text": "[Her thumb meets smooth glass. Nova starts to speak. Orion steps up beside the gardener.] I’m Orion. I’ll stay with you.",
+    "next": "w5_orion_name"
+  },
+  {
+    "id": "w5_family_public",
+    "speaker": "Elara",
+    "scripted_only": true,
+    "text": "[A press hisses on the line.] Laundry has the list. They’re calling down the floors, one name at a time.",
+    "condition": "milestone_set:ms_w3_blackmail_unlocked",
+    "next": "w5_family_private"
+  },
+  {
+    "id": "w5_family_private",
+    "speaker": "Elara",
+    "scripted_only": true,
+    "text": "[A single relay answers without a call sign.] They’ll pass the names along. They won’t tell me who they are.",
+    "condition": "milestone_not_set:ms_w3_blackmail_unlocked,milestone_set:ms_w3_ledger_weaponized",
+    "next": "w5_family_local"
+  },
+  {
+    "id": "w5_family_local",
+    "speaker": "Elara",
+    "scripted_only": true,
+    "text": "[The local receiver clicks.] Someone in the next ward is writing down the names. Slowly. I’ll wait.",
+    "condition": "milestone_not_set:ms_w3_blackmail_unlocked,milestone_not_set:ms_w3_ledger_weaponized",
+    "next": "w5_family_sent"
+  },
+  {
+    "id": "w5_family_sent",
+    "speaker": "Elara",
+    "scripted_only": true,
+    "text": "[She lifts her hand from the transmitter.] Now, the lock.",
+    "trigger": "music_persist:music_elaras_song,player_action:w5_mq24_find_elara"
+  },
+  {
+    "id": "astra_pair_nova_orion_w3",
+    "speaker": "Orion",
+    "scripted_only": true,
+    "text": "The reader made the same sound twice. What if he’d asked my name twice?",
+    "next": "astra_pair_nova_orion_w3_2"
+  },
+  {
+    "id": "astra_pair_nova_orion_w3_2",
+    "speaker": "Nova",
+    "scripted_only": true,
+    "text": "I’d have shown him the work order again.",
+    "next": "astra_pair_nova_orion_w3_3"
+  },
+  {
+    "id": "astra_pair_nova_orion_w3_3",
+    "speaker": "Orion",
+    "scripted_only": true,
+    "text": "That’s a piece of paper.",
+    "next": "astra_pair_nova_orion_w3_4"
+  },
+  {
+    "id": "astra_pair_nova_orion_w3_4",
+    "speaker": "Nova",
+    "scripted_only": true,
+    "text": "[She turns the mug until the handle faces him.] I know.",
+    "next": "astra_pair_nova_orion_w3_5"
+  },
+  {
+    "id": "astra_pair_nova_orion_w3_5",
+    "speaker": "Orion",
+    "scripted_only": true,
+    "text": "Give me the second one next time."
+  },
+  {
+    "id": "astra_pair_nova_ghost_w4",
+    "speaker": "Nova",
+    "scripted_only": true,
+    "text": "[She leaves the driver on the table, handle toward him.]",
+    "next": "astra_driver_plate"
+  },
+  {
+    "id": "astra_pair_nova_ghost_w4_2",
+    "speaker": "Gh0st",
+    "scripted_only": true,
+    "text": "The latch sticks. Could you hold the lamp?",
+    "next": "astra_pair_nova_ghost_w4_3",
+    "condition": "milestone_not_set:ms_w4_tool_down"
+  },
+  {
+    "id": "astra_pair_nova_ghost_w4_3",
+    "speaker": "Nova",
+    "scripted_only": true,
+    "text": "Here?",
+    "next": "astra_pair_nova_ghost_w4_4",
+    "condition": "milestone_not_set:ms_w4_tool_down"
+  },
+  {
+    "id": "astra_pair_nova_ghost_w4_4",
+    "speaker": "Gh0st",
+    "scripted_only": true,
+    "text": "[He opens the casing himself.] Right there.",
+    "condition": "milestone_not_set:ms_w4_tool_down",
+    "next": "astra_driver_close"
+  },
+  {
+    "id": "w5_orion_name",
+    "speaker": "Orion",
+    "scripted_only": true,
+    "text": "[Nova draws breath. Orion steps forward.] My name is Orion. May I carry your shears?",
+    "trigger": "player_action:w5_mq22_cross_solarium"
+  },
+  {
+    "id": "w6_bridge_choose",
+    "speaker": "Nova",
+    "scripted_only": true,
+    "text": "[The pieces drift closer when we reach for them.]",
+    "choice_heading": "Steady the crossing",
+    "choice_style": "repeatable",
+    "condition": "event_not_completed:w6_mq28_build_bridge",
+    "options": [
+      {
+        "id": "anchor_zeke",
+        "text": "Bent launch rail",
+        "next": "w6_bridge_rail",
+        "condition": "milestone_not_set:ms_w6_bridge_zeke_anchor"
+      },
+      {
+        "id": "anchor_ghost",
+        "text": "Broken roots",
+        "next": "w6_roots_hold",
+        "condition": "milestone_not_set:ms_w6_bridge_ghost_anchor",
+        "trigger": "player_action:w6_mq28_anchor_ghost"
+      },
+      {
+        "id": "anchor_orion",
+        "text": "Patch of blue",
+        "next": "w6_blue_hold",
+        "condition": "milestone_not_set:ms_w6_bridge_orion_anchor",
+        "trigger": "player_action:w6_mq28_anchor_orion"
+      },
+      {
+        "id": "anchor_nova",
+        "text": "Workbench lamp",
+        "next": "w6_lamp_seen",
+        "condition": "milestone_not_set:ms_w6_bridge_nova_anchor",
+        "trigger": "player_action:w6_mq28_anchor_nova"
+      },
+      {
+        "id": "leave",
+        "text": "Step back.",
+        "exit": true
+      }
+    ]
+  },
+  {
+    "id": "w6_bridge_rail",
+    "speaker": "Zeke",
+    "scripted_only": true,
+    "text": "[A bent rail slips out over the drop.] I can reach the other end.",
+    "options": [
+      {
+        "id": "brace",
+        "text": "Brace it alone.",
+        "next": "w6_rail_tilt",
+        "trigger": "player_action:w6_mq28_anchor_zeke"
+      },
+      {
+        "id": "reach",
+        "text": "Reach for Zeke.",
+        "next": "w6_rail_hold",
+        "trigger": "player_action:w6_mq28_anchor_zeke"
+      }
+    ]
+  },
+  {
+    "id": "w6_rail_tilt",
+    "speaker": "Zeke",
+    "scripted_only": true,
+    "text": "[The rail tips. Zeke catches her wrist.] Got you.",
+    "next": "w6_rail_hold"
+  },
+  {
+    "id": "w6_rail_hold",
+    "speaker": "Zeke",
+    "scripted_only": true,
+    "text": "The pod wouldn’t turn. Nova told me to hold the frame. I could do that.",
+    "next": "w6_bridge_choose"
+  },
+  {
+    "id": "w6_roots_hold",
+    "speaker": "Gh0st",
+    "scripted_only": true,
+    "text": "[Roots curl around the boards.] The order was still in my head. I lowered the rifle.",
+    "next": "w6_bridge_choose"
+  },
+  {
+    "id": "w6_blue_hold",
+    "speaker": "Orion",
+    "scripted_only": true,
+    "text": "[A patch of blue widens under his hand.] I painted that ceiling. Zeke found me a place to sit.",
+    "next": "w6_bridge_choose"
+  },
+  {
+    "id": "w6_lamp_seen",
+    "speaker": "Nova",
+    "scripted_only": true,
+    "text": "[Nova wipes the oil off the lamp with her thumb. One slow nod. She lifts it over the scorched bench.]",
+    "condition": "milestone_set:ms_w5_jed_feed_seen",
+    "next": "w6_lamp_unseen"
+  },
+  {
+    "id": "w6_lamp_unseen",
+    "speaker": "Nova",
+    "scripted_only": true,
+    "text": "[Nova steadies the lamp above the scorched bench. There’s room beside it for someone to hold the housing.]",
+    "condition": "milestone_not_set:ms_w5_jed_feed_seen",
+    "next": "w6_bridge_choose"
+  },
+  {
+    "id": "astra_driver_plate",
+    "speaker": "Gh0st",
+    "scripted_only": true,
+    "text": "[He pushes the casing toward her.] Just the outside screws. I’ve got the one over the chip.",
+    "condition": "milestone_set:ms_w4_tool_down",
+    "next": "astra_driver_plate_end"
+  },
+  {
+    "id": "astra_driver_plate_end",
+    "speaker": "Nova",
+    "scripted_only": true,
+    "text": "[She counts them off on the tabletop.] One. Two. Your turn.",
+    "condition": "milestone_set:ms_w4_tool_down",
+    "next": "astra_pair_nova_ghost_w4_2"
+  },
+  {
+    "id": "astra_driver_close",
+    "speaker": "Gh0st",
+    "scripted_only": true,
+    "text": "[He snaps the cover shut and slides the driver back to her.]"
   }
 ]

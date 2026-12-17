@@ -184,7 +184,7 @@ class Worlds456PublicInteractionTest {
             seen += line.id
             val choices = s.exploration.uiState.value.dialogueChoices
             if (choices.isEmpty()) compose.runOnIdle { s.exploration.advanceDialogue() }
-            else compose.runOnIdle { s.exploration.onDialogueChoiceSelected(choices.single { it.id == "correct" }.id) }
+            else compose.runOnIdle { s.exploration.onDialogueChoiceSelected(choices.single { it.id == (if (line.id == "gh0st_w4_phantom_boundary") "ask" else "correct") }.id) }
             compose.waitForIdle()
         }
         error("World 3 dialogue did not finish")

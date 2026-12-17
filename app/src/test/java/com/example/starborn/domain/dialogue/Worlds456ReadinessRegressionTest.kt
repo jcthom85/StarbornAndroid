@@ -24,6 +24,7 @@ class Worlds456ReadinessRegressionTest {
         val started = mutableListOf<String>()
         val messages = mutableListOf<String>()
         val manager = EventManager(events, store, EventHooks(
+            onSetRoomState = { room, key, value -> store.setRoomState(requireNotNull(room), key, value) },
             onStartDialogue = { started += it }, onMessage = { messages += it },
             onQuestTaskUpdated = { q, t -> if (q != null && t != null) store.setQuestTaskCompleted(q, t, true) },
             onQuestStageAdvanced = { q, stage -> if (q != null && stage != null) store.setQuestStage(q, stage) },
@@ -41,30 +42,97 @@ class Worlds456ReadinessRegressionTest {
         }
     }
 
+    @Test fun crewRememberTheDriverAndTheTimingOfTheTransferRecord() {
+        for (ask in listOf(true, false)) {
+            val h = Harness()
+            h.store.startQuest("w4_mq17")
+            val offer = requireNotNull(h.dialogue.startDialogueAt("gh0st_w4_phantom_boundary"))
+            offer.choose(if (ask) "ask" else "put_down")
+            assertFalse("access_phantom_terminal" in h.store.state.value.questTasksCompleted["w4_mq17"].orEmpty())
+            offer.advance()
+            h.store.restore(h.store.state.value)
+            assertEquals(if (ask) "w4_springs_lamp" else "w4_springs_driver",
+                requireNotNull(h.dialogue.startDialogueAt("gh0st_w4_springs_intro")).advance()?.id)
+            assertEquals(if (ask) "astra_pair_nova_ghost_w4_2" else "astra_driver_plate",
+                requireNotNull(h.dialogue.startDialogueAt("astra_pair_nova_ghost_w4")).advance()?.id)
+        }
+        for (timing in listOf("early", "late", "never")) {
+            val h = Harness()
+            h.store.startQuest("w4_mq20")
+            if (timing == "early") h.act("w4_wonder_elara_ledger")
+            val dock = requireNotNull(h.dialogue.startDialogueAt("gh0st_w4_mq20_own_name"))
+            assertEquals(timing == "early", dock.advance()?.id == "w4_transfer_question")
+            repeat(12) { if (!dock.isFinished()) dock.advance() }
+            assertTrue("ms_w4_rylos_confronted" in h.store.state.value.completedMilestones)
+            if (timing == "late") h.act("w4_wonder_elara_ledger")
+            h.store.restore(h.store.state.value)
+            val talk = requireNotNull(h.dialogue.startDialogueAt("astra_pair_zeke_ghost_rylos_w5"))
+            assertEquals(timing == "late", talk.advance()?.id == "w4_transfer_late")
+        }
+    }
+
+    @Test fun onlyOneFamilyChannelAnswersAndTheSameTaskCompletes() {
+        for ((flag, channel) in listOf(null to "local", "ms_w3_ledger_weaponized" to "private",
+            "ms_w3_blackmail_unlocked" to "public")) {
+            val h = Harness()
+            h.store.startQuest("w5_mq24")
+            h.store.setQuestTaskCompleted("w5_mq24", "enter_chamber", true)
+            if (flag != null) h.store.setMilestone(flag)
+            val scene = requireNotNull(h.dialogue.startDialogueAt("elara_w5_release_cradle"))
+            assertEquals("w5_family_$channel", scene.advance()?.id)
+            assertEquals("w5_family_sent", scene.advance()?.id)
+            scene.advance()
+            assertTrue("find_elara" in h.store.state.value.questTasksCompleted["w5_mq24"].orEmpty())
+        }
+    }
+
     @Test fun novaCanLiftTheLampInAnyOrderWithOrWithoutSeeingJed() {
-        val others = listOf("zeke", "ghost", "orion")
-        for (seen in listOf(false, true)) for (position in 0..3) {
-            var h = Harness()
+        val names = listOf("zeke", "ghost", "orion", "nova")
+        fun orders(left: List<String>): List<List<String>> =
+            if (left.isEmpty()) listOf(emptyList())
+            else left.flatMap { id -> orders(left - id).map { listOf(id) + it } }
+        val h = Harness()
+        val initial = h.store.state.value
+        for (seen in listOf(false, true)) for (order in orders(names)) {
+            h.store.restore(initial)
+            h.store.setRoom("source_memory_bridge")
             h.store.startQuest("w6_mq28")
             if (seen) h.store.setMilestone("ms_w5_jed_feed_seen")
-            val order = others.toMutableList().apply { add(position, "nova") }
+            h.act("w6_bridge_open")
+            var session = h.requestedDialogue()
             for ((i, anchor) in order.withIndex()) {
-                h.act("w6_mq28_anchor_$anchor")
-                if (anchor == "nova") {
-                    assertEquals(seen, h.messages.last().contains("thumb"))
-                    assertEquals(seen, h.messages.last().contains("nod"))
-                    assertFalse(h.messages.last().contains("last section"))
-                    val count = h.messages.size
-                    h.act("w6_mq28_anchor_nova")
-                    assertEquals(count, h.messages.size)
+                assertEquals("w6_bridge_choose", session.current()?.id)
+                assertEquals(order.drop(i).map { "anchor_$it" }.toSet(),
+                    session.choices().filterNot { it.exit }.map { it.id }.toSet())
+                session.choose("anchor_$anchor")
+                if (anchor == "zeke") {
+                    assertFalse("ms_w6_bridge_zeke_anchor" in h.store.state.value.completedMilestones)
+                    session.choose(if (seen) "reach" else "brace")
+                    if (!seen) assertEquals("w6_rail_hold", session.advance()?.id)
                 }
-                if (i == 1 || i == 3) {
-                    val save = h.store.state.value
-                    h = Harness().apply { store.restore(save) }
+                if (anchor == "nova") {
+                    val caption = requireNotNull(session.current()).text
+                    assertEquals(seen, caption.contains("thumb"))
+                    assertEquals(seen, caption.contains("nod"))
+                    assertFalse(caption.contains("last section"))
+                }
+                session.advance()
+                val saved = h.store.state.value
+                assertEquals(i == 3, saved.roomStates["source_memory_bridge"]?.get("bridge_built") == true)
+                assertEquals(i == 3, "build_bridge" in saved.questTasksCompleted["w6_mq28"].orEmpty())
+                if (i == 1) {
+                    session.choose("leave")
+                    h.store.restore(initial)
+                    h.store.restore(saved)
+                    h.act("w6_bridge_open")
+                    session = h.requestedDialogue()
                 }
             }
-            val flags = h.store.state.value.completedMilestones
-            assertTrue(order.all { "ms_w6_bridge_${it}_anchor" in flags })
+            assertTrue(session.isFinished())
+            val done = h.store.state.value
+            h.act("w6_mq28_anchor_nova")
+            h.act("w6_mq28_build_bridge")
+            assertEquals(done, h.store.state.value)
         }
     }
 
@@ -142,7 +210,12 @@ class Worlds456ReadinessRegressionTest {
             assertEquals(before.questTasksCompleted, h.store.state.value.questTasksCompleted)
             val session = h.requestedDialogue()
             assertNotNull(session.current())
-            while (!session.isFinished()) session.advance()
+            var steps = 0
+            while (!session.isFinished()) {
+                check(++steps < 32) { "Stalled at ${session.current()?.id}" }
+                if (session.choices().isEmpty()) session.advance()
+                else session.choose(session.choices().single { it.id == "ask" }.id)
+            }
             assertNotEquals(before.questTasksCompleted, h.store.state.value.questTasksCompleted)
         }
     }

@@ -227,7 +227,7 @@ The locker holds **Pure Iron**, **Ballistic Weave**, and a **Circuit Board**. In
 
 86. From **Service Airlock**, go **west** to **Waste Intake** (`foundry_waste_intake`).
 
-87. At **Waste Intake**, use **project phantom terminal**. Advance through Nova’s final line, “Open it. We face what it says together,” until the **PROJECT PHANTOM opens** message appears. Check that **Ghost in the Machine** has advanced to **Stage 2: Breather** before leaving.
+87. At **Waste Intake**, use the **project phantom terminal**. Put down the driver or ask Gh0st where he wants help. Finish the response and check that **Ghost in the Machine** has advanced to **Breather**.
 
 88. From **Waste Intake**, go **west** to **Slag River** (`foundry_slag_river`) → **west** to **Obsidian Shelf** (`foundry_slag_landing`) → **south** to **Cooling Springs** (`foundry_cooling_springs`).
 
@@ -346,7 +346,7 @@ The locker holds **Pure Iron**, **Ballistic Weave**, and a **Circuit Board**. In
 
 138. From **Conveyor Belt**, go **north** to **Service Walk** (`foundry_belt_service_walk`).
 
-139. At **Service Walk**, use **warning lamps**. Read/time the moving belts. **Belt timing console** at Conveyor Belt is an alternative for this same main task, not an extra required step.
+139. Use the **warning lamps** on the Service Walk or the **belt timing console** on the Conveyor Belt. Replay the cycle to follow the tag. Pick **Double red · ram venting**, then **At counter rollover**.
 
 140. From **Service Walk**, go **south** to **Conveyor Belt** (`foundry_conveyor_belt`) → **east** to **Conditioning Chamber** (`foundry_conditioning_chamber`).
 

@@ -5629,10 +5629,6 @@
       {
         "type": "set_milestone",
         "milestone": "ms_w3_blueprints_hacked"
-      },
-      {
-        "type": "show_message",
-        "message": "At the safehouse workstation, Zeke folds the stolen timing, badges, and security pull into a usable elevator route. The forms follow the same rules as the mine checkpoint. This time, he uses them to get the whole crew through."
       }
     ]
   },
@@ -6015,7 +6011,7 @@
       },
       {
         "type": "show_message",
-        "message": "Zeke combines the schedules, badges, disguises and security records into a service route. He sends the Astra’s autopilot a maintenance clearance to relocate from the sewer dock to the rooftop pad. The crew rides the service lift into Upper City."
+        "message": "The crew rides the service lift into Laundry Service. Overhead, the Astra takes the rooftop pad on Zeke’s maintenance clearance."
       }
     ]
   },
@@ -6057,7 +6053,7 @@
       },
       {
         "type": "show_message",
-        "message": "The Skypark guest registry accepts the forged profile. Nova smiles like she belongs here while the Curator's insult keeps burning behind her teeth. Gh0st stands perfectly still and somehow looks expensive."
+        "message": "The registry turns green. Zeke can blind the scanners in Laundry Service."
       }
     ]
   },
@@ -8085,6 +8081,17 @@
       {
         "type": "set_milestone",
         "milestone": "ms_w4_rylos_confronted"
+      },
+      {
+        "type": "if_milestone_set",
+        "milestone": "ms_w4_elara_ledger_seen",
+        "do": [
+          {
+            "type": "set_milestone",
+            "milestone": "ms_w4_transfer_asked"
+          }
+        ],
+        "elseDo": []
       }
     ]
   },
@@ -8588,7 +8595,7 @@
       },
       {
         "type": "show_message",
-        "message": "Nova follows the maintenance heat instead of the resort path. Real sand, clean water, and fruit rot beneath an artificial sun. The Ring has paradise. It just kept it upstairs."
+        "message": "A warm maintenance conduit runs under the sand toward the Grand Concourse."
       }
     ]
   },
@@ -9285,10 +9292,6 @@
         "type": "advance_quest_stage",
         "quest_id": "w5_mq24",
         "to_stage_id": "take_relic"
-      },
-      {
-        "type": "show_message",
-        "message": "Elara opens the access lock from inside the tank. The Anchor cradle releases."
       }
     ]
   },
@@ -10013,8 +10016,14 @@
         "milestone": "ms_w6_bridge_zeke_anchor"
       },
       {
-        "type": "show_message",
-        "message": "Zeke grips the edge. “The pod wouldn’t turn. Nova told me to hold the frame. I could do that.” A strip of worn launch rail settles under his hand."
+        "type": "audio_layer",
+        "layer": "ui",
+        "cue_id": "sfx_step_metal",
+        "fade_ms": 0
+      },
+      {
+        "type": "player_action",
+        "action": "w6_mq28_build_bridge"
       }
     ]
   },
@@ -10041,8 +10050,14 @@
         "milestone": "ms_w6_bridge_ghost_anchor"
       },
       {
-        "type": "show_message",
-        "message": "“The order was still in my head,” Gh0st says. “I lowered the rifle.” Broken roots take shape beneath the next section of bridge."
+        "type": "audio_layer",
+        "layer": "ui",
+        "cue_id": "sfx_step_foliage",
+        "fade_ms": 0
+      },
+      {
+        "type": "player_action",
+        "action": "w6_mq28_build_bridge"
       }
     ]
   },
@@ -10069,8 +10084,14 @@
         "milestone": "ms_w6_bridge_orion_anchor"
       },
       {
-        "type": "show_message",
-        "message": "Orion traces a patch of blue beneath the dust. “I painted that ceiling. Zeke found me a place to sit.” The patch widens into a solid span."
+        "type": "audio_layer",
+        "layer": "ui",
+        "cue_id": "sfx_step_water",
+        "fade_ms": 0
+      },
+      {
+        "type": "player_action",
+        "action": "w6_mq28_build_bridge"
       }
     ]
   },
@@ -10097,20 +10118,14 @@
         "milestone": "ms_w6_bridge_nova_anchor"
       },
       {
-        "type": "if_milestone_set",
-        "milestone": "ms_w5_jed_feed_seen",
-        "do": [
-          {
-            "type": "show_message",
-            "message": "Nova wipes the oil off the lamp with her thumb. One slow nod. She lifts it over the scorched bench. There’s room beside her for someone to hold the housing."
-          }
-        ],
-        "elseDo": [
-          {
-            "type": "show_message",
-            "message": "Nova steadies a lamp above a scorched bench. There is room beside it for someone to hold the housing."
-          }
-        ]
+        "type": "audio_layer",
+        "layer": "ui",
+        "cue_id": "sfx_tinkering_ratchet",
+        "fade_ms": 0
+      },
+      {
+        "type": "player_action",
+        "action": "w6_mq28_build_bridge"
       }
     ]
   },
@@ -10150,12 +10165,6 @@
     ],
     "actions": [
       {
-        "type": "audio_layer",
-        "layer": "stinger",
-        "cue_id": "sfx_path_cleared",
-        "fade_ms": 0
-      },
-      {
         "type": "set_room_state",
         "room_id": "source_memory_bridge",
         "state_key": "bridge_built",
@@ -10168,7 +10177,7 @@
       },
       {
         "type": "show_message",
-        "message": "The launch rail joins the ridge roots, the blue ceiling and Jed’s scorched bench. Spire rain runs between the boards. The crossing holds east to Shared Memory Span, where the crew can pause around the campfire promise."
+        "message": "The crossing holds. East to Shared Memory Span."
       }
     ]
   },
@@ -11600,8 +11609,32 @@
         "milestone": "ms_w3_blackmail_unlocked"
       },
       {
-        "type": "show_message",
-        "message": "The uplink copies the accounts to the worker network. Replies arrive floor by floor: withheld wages, invented deductions, matching signatures. A laundry crew flags an account for a shared claim. Gh0st keeps a copy of the Encrypted Ledger. The evidence is public now; what the workers do with it belongs to them."
+        "type": "if_milestone_set",
+        "milestone": "ms_w3_registry_crew",
+        "do": [
+          {
+            "type": "show_message",
+            "message": "Mara lays two time slips beside the published payroll. One badge, two stations, a mile apart. The shift signs her appeal together."
+          }
+        ],
+        "elseDo": [
+          {
+            "type": "if_milestone_set",
+            "milestone": "ms_w3_registry_shift",
+            "do": [
+              {
+                "type": "show_message",
+                "message": "The laundry shift matches the published deductions to a clean clock record. They file for every missing hour under their own names."
+              }
+            ],
+            "elseDo": [
+              {
+                "type": "show_message",
+                "message": "The uplink copies the accounts to the worker network. Replies arrive floor by floor: withheld wages, invented deductions, matching signatures. A laundry crew flags an account for a shared claim. Gh0st keeps a copy of the Encrypted Ledger. The evidence is public now; what the workers do with it belongs to them."
+              }
+            ]
+          }
+        ]
       }
     ]
   },
@@ -18028,8 +18061,32 @@
     ],
     "actions": [
       {
-        "type": "start_dialogue",
-        "npc": "line:curator_w3_mq13_intro"
+        "type": "if_milestone_set",
+        "milestone": "ms_w3_registry_crew",
+        "do": [
+          {
+            "type": "start_dialogue",
+            "npc": "line:w3_registry_borrowed"
+          }
+        ],
+        "elseDo": [
+          {
+            "type": "if_milestone_set",
+            "milestone": "ms_w3_registry_shift",
+            "do": [
+              {
+                "type": "start_dialogue",
+                "npc": "line:w3_registry_bluff"
+              }
+            ],
+            "elseDo": [
+              {
+                "type": "start_dialogue",
+                "npc": "line:curator_w3_mq13_intro"
+              }
+            ]
+          }
+        ]
       }
     ],
     "repeatable": true
@@ -20525,7 +20582,7 @@
       },
       {
         "type": "narrate",
-        "message": "Behind a rusted latch in slot 04-B sits a water-stained freight slip Dominion stamped 'NO SUCH RESIDENT' twelve years ago: 'CONSIGNOR: J. VANCE, PIT SECTOR 4. RETURN RECEIPT — ONE BRASS CHIME RECEIVER, 87 kHz.' Jed didn't just hide the Chime in the Pit. He tried to find whoever sent it long before Nova ever held a cutter."
+        "message": "Behind a rusted latch in slot 04-B sits a water-stained freight slip Dominion stamped 'NO SUCH RESIDENT' twelve years ago: 'CONSIGNOR: J. VANCE, PIT SECTOR 4. RETURN RECEIPT — ONE BRASS CHIME RECEIVER, 87 kHz.'"
       }
     ]
   },
@@ -20566,6 +20623,336 @@
       {
         "type": "narrate",
         "message": "Deep inside the archive buffer, Feed 04-B loops thirty silent seconds from Aethelgard Outpost: Jed standing alone in Nova's bunk the morning the manifest dropped, wiping oil off her bedside lamp with his thumb. Before he flips the corridor breaker, he looks straight into the ceiling lens and gives it one slow, unafraid nod."
+      }
+    ]
+  },
+  {
+    "id": "w3_safehouse_prepare_route",
+    "trigger": {
+      "type": "enter_room",
+      "room": "spire_zekes_apartment"
+    },
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w3_mq12"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "talk_jax"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "map_patrols"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "interrogate_guard"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "copy_badges"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "source_disguises"
+      },
+      {
+        "type": "quest_task_not_done",
+        "quest_id": "w3_mq12",
+        "task_id": "hack_blueprints"
+      }
+    ],
+    "actions": [
+      {
+        "type": "player_action",
+        "action": "w3_mq12_hack_blueprints"
+      }
+    ],
+    "repeatable": true
+  },
+  {
+    "id": "w3_clear_crew",
+    "trigger": {
+      "type": "player_action",
+      "action": "w3_clear_crew"
+    },
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w3_mq12"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "talk_jax"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "map_patrols"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "interrogate_guard"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "copy_badges"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "source_disguises"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "hack_blueprints"
+      },
+      {
+        "type": "quest_task_not_done",
+        "quest_id": "w3_mq12",
+        "task_id": "assemble_table"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w3_registry_crew"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w3_registry_shift"
+      }
+    ],
+    "actions": [
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w3_registry_crew"
+      },
+      {
+        "type": "player_action",
+        "action": "w3_mq12_assemble_planning"
+      }
+    ]
+  },
+  {
+    "id": "w3_clear_shift",
+    "trigger": {
+      "type": "player_action",
+      "action": "w3_clear_shift"
+    },
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w3_mq12"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "talk_jax"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "map_patrols"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "interrogate_guard"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "copy_badges"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "source_disguises"
+      },
+      {
+        "type": "quest_task_done",
+        "quest_id": "w3_mq12",
+        "task_id": "hack_blueprints"
+      },
+      {
+        "type": "quest_task_not_done",
+        "quest_id": "w3_mq12",
+        "task_id": "assemble_table"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w3_registry_crew"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w3_registry_shift"
+      }
+    ],
+    "actions": [
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w3_registry_shift"
+      },
+      {
+        "type": "player_action",
+        "action": "w3_mq12_assemble_planning"
+      }
+    ]
+  },
+  {
+    "id": "w3_laundry_record",
+    "trigger": {
+      "type": "player_action",
+      "action": "w3_laundry_record"
+    },
+    "conditions": [
+      {
+        "type": "quest_completed",
+        "quest_id": "w3_mq12"
+      }
+    ],
+    "actions": [
+      {
+        "type": "if_milestone_set",
+        "milestone": "ms_w3_registry_crew",
+        "do": [
+          {
+            "type": "show_message",
+            "message": "“Mara’s in the office explaining the double punch. She’s been folding towels beside me since six.” A woman feeds another towel through the press without looking up."
+          }
+        ],
+        "elseDo": [
+          {
+            "type": "show_message",
+            "message": "A woman peels a blank strip from the clock. “No double shift this time.” She tucks it in her cuff and waves the next worker through."
+          }
+        ]
+      }
+    ],
+    "repeatable": true
+  },
+  {
+    "id": "w5_mq22_cross_solarium_scene",
+    "trigger": {
+      "type": "player_action",
+      "action": "w5_mq22_cross_solarium_scene"
+    },
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w5_mq22"
+      },
+      {
+        "type": "quest_task_not_done",
+        "quest_id": "w5_mq22",
+        "task_id": "cross_solarium"
+      }
+    ],
+    "actions": [
+      {
+        "type": "start_dialogue",
+        "npc": "line:w5_harmony_request"
+      }
+    ],
+    "repeatable": true
+  },
+  {
+    "id": "w6_bridge_open",
+    "trigger": {
+      "type": "player_action",
+      "action": "w6_bridge_open"
+    },
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w6_mq28"
+      },
+      {
+        "type": "quest_task_not_done",
+        "quest_id": "w6_mq28",
+        "task_id": "build_bridge"
+      },
+      {
+        "type": "in_room",
+        "room_id": "source_memory_bridge"
+      }
+    ],
+    "actions": [
+      {
+        "type": "start_dialogue",
+        "npc": "line:w6_bridge_choose"
+      }
+    ],
+    "repeatable": true
+  },
+  {
+    "id": "w6_bridge_restore",
+    "trigger": {
+      "type": "enter_room",
+      "room": "source_memory_bridge"
+    },
+    "repeatable": true,
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w6_mq28"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w6_bridge_zeke_anchor"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w6_bridge_ghost_anchor"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w6_bridge_orion_anchor"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w6_bridge_nova_anchor"
+      },
+      {
+        "type": "quest_task_not_done",
+        "quest_id": "w6_mq28",
+        "task_id": "build_bridge"
+      }
+    ],
+    "actions": [
+      {
+        "type": "player_action",
+        "action": "w6_mq28_build_bridge"
+      }
+    ]
+  },
+  {
+    "id": "w6_stair_left_boot",
+    "trigger": {
+      "type": "enter_room",
+      "room": "source_memory_stair"
+    },
+    "conditions": [
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w6_bridge_zeke_anchor"
+      }
+    ],
+    "actions": [
+      {
+        "type": "audio_layer",
+        "layer": "ui",
+        "cue_id": "sfx_left_boot",
+        "fade_ms": 0
       }
     ]
   }

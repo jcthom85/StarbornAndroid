@@ -18,6 +18,8 @@ internal data class AstraPairScene(
 private val astraPairScenes = listOf(
     AstraPairScene("astra_pair_zeke_orion_w2", "Zeke & Orion", setOf("zeke", "orion"), minChapter = 2),
     AstraPairScene("astra_pair_zeke_ghost_w3", "Zeke & Gh0st", setOf("zeke", "gh0st"), minChapter = 3),
+    AstraPairScene("astra_pair_nova_orion_w3", "Nova & Orion · The Registry", setOf("nova", "orion"), minChapter = 3),
+    AstraPairScene("astra_pair_nova_ghost_w4", "Nova & Gh0st · The Driver", setOf("nova", "gh0st"), minChapter = 4),
     AstraPairScene("astra_pair_orion_ghost_w4", "Orion & Gh0st", setOf("orion", "gh0st"), minChapter = 4),
     AstraPairScene(
         "astra_pair_zeke_ghost_rylos_w5",

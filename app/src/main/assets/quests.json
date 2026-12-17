@@ -1220,7 +1220,7 @@
           },
           {
             "id": "hack_blueprints",
-            "text": "At the Static Safehouse, build the service-elevator route at the workstation."
+            "text": "Return to The Static Safehouse with the intel. Zeke will assemble the route."
           }
         ]
       },
@@ -1231,7 +1231,7 @@
         "tasks": [
           {
             "id": "assemble_table",
-            "text": "Use the planning table to commit the prepared service route and launch the heist."
+            "text": "At the planning table, choose whose names to clear before taking the lift."
           }
         ]
       }
@@ -2099,7 +2099,7 @@
         "tasks": [
           {
             "id": "cross_solarium",
-            "text": "At the Solarium, inspect the fake beach and follow the false sun's maintenance path."
+            "text": "At the Solarium’s fake beach, check the sun timer beside the maintenance path."
           },
           {
             "id": "clear_security",
@@ -2588,7 +2588,7 @@
         "tasks": [
           {
             "id": "build_bridge",
-            "text": "At Memory Bridge, set Zeke's anchor, Gh0st's anchor, Orion's anchor and Nova's anchor, then use the unfinished bridge."
+            "text": "At Memory Bridge, steady the unfinished bridge in any order. The bent rail is Zeke's anchor. Cross east when all four hold."
           },
           {
             "id": "final_banter",

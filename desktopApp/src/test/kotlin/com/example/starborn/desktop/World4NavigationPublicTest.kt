@@ -93,7 +93,8 @@ class World4NavigationPublicTest {
             repeat(6) {
                 s.exploration.uiState.value.activeDialogue?.line?.let {
                     seen += it.id
-                    s.exploration.advanceDialogue()
+                    if (it.id == "gh0st_w4_phantom_boundary") s.exploration.onDialogueChoiceSelected("put_down")
+                    else s.exploration.advanceDialogue()
                 }
             }
         }

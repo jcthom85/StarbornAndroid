@@ -2,6 +2,7 @@ package com.example.starborn.domain.playtest
 
 import com.example.starborn.core.DispatcherProvider
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotEquals
 import com.example.starborn.core.MoshiProvider
 import com.example.starborn.core.platform.DesktopAssetProvider
 import com.example.starborn.data.assets.AssetJsonReader
@@ -220,7 +221,8 @@ class LegalRouteCampaignRunnerTest {
             assertEquals("orion_lifeline_focus", h.sessionStore.state.value.equippedWeapons["orion"])
 
             agent.navigateLegalPath("orbital_solarium")
-            agent.performAction("w5_mq22_cross_solarium")
+            agent.performAction("w5_mq22_cross_solarium_scene")
+            agent.finishDialogue("begin")
             agent.navigateLegalPath("orbital_grand_concourse")
             h.playPublicEncounter("customs_screener")
             agent.navigateLegalPath("orbital_security_hub")
@@ -1496,6 +1498,103 @@ class LegalRouteCampaignRunnerTest {
     }
 
     @Test
+    fun source198SavesResumeCrossingFinalNoteAndDinerWithoutDuplicateRewards() {
+        useProductionCrewRules = true
+        val dir = File(saveDir, "source198")
+        check(File(root, "app/src/androidTest/assets/source198").copyRecursively(dir))
+        val disk = GameSessionPersistence(dir)
+        for (slot in 1..7) {
+            val old = runBlocking { requireNotNull(disk.readSlot(slot)) }
+            val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = old)
+            try {
+                val agent = LegalCampaignAgent(h)
+                h.settle()
+                val vm = h.explorationVm
+                fun state() = h.sessionStore.state.value
+                assertEquals(old.playerXp, state().playerXp)
+                assertEquals(old.inventory, state().inventory)
+                if (slot <= 4) {
+                    val anchors = old.completedMilestones.count { it.startsWith("ms_w6_bridge_") && it.endsWith("_anchor") }
+                    assertEquals(listOf(0, 3, 4, 4)[slot - 1], anchors)
+                    if (anchors < 4) {
+                        assertNotEquals(true, state().roomStates["source_memory_bridge"]?.get("bridge_built"))
+                        agent.performAction("w6_bridge_open")
+                        assertEquals(4 - anchors, vm.uiState.value.activeDialogue?.remainingBridgePieces?.size)
+                        agent.finishDialogue("reach")
+                    }
+                    assertEquals("slot $slot", true, state().roomStates["source_memory_bridge"]?.get("bridge_built"))
+                    assertTrue("build_bridge" in state().questTasksCompleted["w6_mq28"].orEmpty())
+                    if (slot != 4) agent.navigateLegalPath("source_memory_bridge_span")
+                    assertEquals("source_memory_bridge_span", state().roomId)
+                    assertEquals(old.playerXp, state().playerXp)
+                    continue
+                }
+                if (slot == 5) {
+                    val focus = vm.uiState.value.actions.single { it is com.example.starborn.domain.model.TuningPuzzleAction }
+                    vm.onActionSelected(focus)
+                    h.settle()
+                    vm.updateTuningSlider("entry", 2f)
+                    vm.updateTuningSlider("interval", 1f)
+                    vm.updateTuningSlider("breath", 1f)
+                    vm.submitTuningPuzzle()
+                    h.settle()
+                }
+                if (slot <= 6) {
+                    assertEquals("scene_w6_final_note", h.cinematicCoordinator.state.value?.scene?.id)
+                    vm.skipCinematic()
+                    h.settle()
+                    assertEquals("scene_w6_epilogue_credits", h.cinematicCoordinator.state.value?.scene?.id)
+                    vm.skipCinematic()
+                    h.settle()
+                }
+                val expected = old.playerXp + if (slot == 7) 0 else 3000
+                assertEquals("source_new_world", state().roomId)
+                assertTrue(state().completedMilestones.containsAll(listOf("ms_game_complete", "ms_credits_seen")))
+                assertEquals(expected, state().playerXp)
+                agent.performAction("w6_replay_epilogue")
+                assertEquals(expected, state().playerXp)
+                assertTrue(state().pendingEventCinematics.isEmpty())
+            } finally { h.close() }
+        }
+    }
+
+    @Test
+    fun dinerReceiverKeepsTravelersVoiceAndLastLineForEveryDiscoveryRoute() {
+        val dir = File(saveDir, "diner")
+        check(File(root, "app/src/androidTest/assets/source198").copyRecursively(dir))
+        val old = runBlocking { requireNotNull(GameSessionPersistence(dir).readSlot(7)) }
+        val slip = "ms_w3_jed_mail_slip_found"
+        val flags = setOf(slip, "ms_w1_mq01_netting_checked", "ms_w4_elara_ledger_seen",
+            "ms_w5_jed_feed_seen", "ms_w3_blackmail_unlocked", "ms_w3_ledger_weaponized")
+        val routes = listOf(emptySet(), flags - "ms_w3_blackmail_unlocked", flags - "ms_w3_ledger_weaponized") +
+            flags.map { setOf(it) }
+        for (route in routes) {
+            val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope,
+                initialState = old.copy(completedMilestones = old.completedMilestones - flags + route))
+            try {
+                val vm = h.explorationVm
+                LegalCampaignAgent(h).navigateLegalPath("source_new_world_node_scale_final")
+                vm.onActionSelected(vm.uiState.value.actions.single {
+                    it is com.example.starborn.domain.model.GenericAction && it.actionEvent == "w6_listen_homecoming"
+                })
+                h.settle()
+                fun step() = requireNotNull(vm.uiState.value.cinematic).step
+                fun advance() { vm.advanceCinematic(); h.settle() }
+                assertEquals(slip in route, step().interaction?.prompt?.contains("87 kHz") == true)
+                advance()
+                assertEquals(slip in route, "04-B" in step().text)
+                advance()
+                assertEquals("vo_w6_traveler_home", step().voiceCue)
+                advance()
+                assertEquals("Then keep walking. The diner’s open.", step().text)
+                advance()
+                assertTrue("ms_w6_homecoming_heard" in h.sessionStore.state.value.completedMilestones)
+                assertEquals(old.playerXp, h.sessionStore.state.value.playerXp)
+            } finally { h.close() }
+        }
+    }
+
+    @Test
     fun productionCrewCampaignEarnsItsOpeningSuppliesAndReachesCredits() {
         useProductionCrewRules = true
         `fresh game legal route traverses Worlds 1 through 6 to ms_game_complete with save reload checkpoints`()
@@ -2117,15 +2216,16 @@ class LegalRouteCampaignRunnerTest {
             }
         }
 
-        private fun finishDialogueWithDeferredTask(questId: String, taskId: String) {
+        private fun finishDialogueWithDeferredTask(questId: String, taskId: String, response: String? = null) {
             var steps = 0
             assertNotNull(harness.explorationVm.uiState.value.activeDialogue)
             while (harness.explorationVm.uiState.value.activeDialogue != null) {
                 check(++steps <= 30) { "Narrative dialogue stalled" }
                 assertFalse("$questId/$taskId must wait for the final response",
                     taskId in harness.sessionStore.state.value.questTasksCompleted[questId].orEmpty())
-                assertTrue(harness.explorationVm.uiState.value.dialogueChoices.isEmpty())
-                harness.explorationVm.advanceDialogue()
+                val choices = harness.explorationVm.uiState.value.dialogueChoices
+                if (choices.isEmpty()) harness.explorationVm.advanceDialogue()
+                else harness.explorationVm.onDialogueChoiceSelected(choices.single { it.id == response }.id)
                 harness.settle()
             }
             assertTrue("$questId/$taskId must credit after the conversation",
@@ -2739,9 +2839,19 @@ class LegalRouteCampaignRunnerTest {
             navigateLegalPath("spire_safehouse_roof")
             performAction("w3_mq12_source_disguises")
             navigateLegalPath("spire_zekes_apartment")
-            performAction("w3_mq12_hack_blueprints")
+            assertTrue("Zeke assembles the route on arrival",
+                "hack_blueprints" in harness.sessionStore.state.value.questTasksCompleted["w3_mq12"].orEmpty())
             performAction("w3_mq12_review_plan")
-            finishDialogue("w3_mq12_assemble_confirm")
+            finishDialogue("w3_mq12_planning_leave")
+            assertFalse("assemble_table" in harness.sessionStore.state.value.questTasksCompleted["w3_mq12"].orEmpty())
+            performAction("w3_mq12_review_plan")
+            val clearShift = completionist && !weaponizeLedger
+            finishDialogue(if (clearShift) "clear_shift" else "clear_crew")
+            val departure = harness.saveSlot(8)
+            assertEquals(departure, harness.loadSlot(8))
+            val registry = harness.sessionStore.state.value.completedMilestones
+            assertEquals(clearShift, "ms_w3_registry_shift" in registry)
+            assertEquals(!clearShift, "ms_w3_registry_crew" in registry)
             assertTrue("w3_mq12 completed", harness.sessionStore.state.value.completedQuests.contains("w3_mq12"))
 
             // Upper City Infiltration
@@ -2995,6 +3105,11 @@ class LegalRouteCampaignRunnerTest {
                 val round = index + 1
                 val enemy = roster.first()
                 navigateLegalPath("foundry_obsidian_shelf_scale_02"); harness.restAtVisibleStop()
+                // Resting can repopulate the east crossing on each arena trip.
+                navigateLegalPath("foundry_slag_river")
+                if (harness.explorationVm.uiState.value.enemies.isNotEmpty()) {
+                    harness.playPublicEncounter("magma_drone")
+                }
                 navigateLegalPath("foundry_crucible_arena")
                 assertTrue("Brutus must be visible", "pitmaster_brutus" in harness.explorationVm.uiState.value.npcs)
                 talkToNpc("pitmaster_brutus", "opt_brutus_start_round$round")
@@ -3168,7 +3283,7 @@ class LegalRouteCampaignRunnerTest {
             navigateLegalPath("foundry_waste_intake")
             if (exportNarrativeReview) harness.exportNarrativeReviewSave(4)
             performAction("w4_mq17_access_phantom_terminal_scene")
-            finishDialogueWithDeferredTask("w4_mq17", "access_phantom_terminal")
+            finishDialogueWithDeferredTask("w4_mq17", "access_phantom_terminal", if (alternate) "ask" else "put_down")
             navigateLegalPath("foundry_cooling_springs")
             if (completionist && !alternate) completeFoundryEarlyQuestsAndCrucible()
             navigateLegalPath("foundry_cooling_springs")
@@ -3364,7 +3479,9 @@ class LegalRouteCampaignRunnerTest {
             performAction("w5_mq21_force_dock")
             performAction("w5_mq21_hack_airlock")
             navigateLegalPath("orbital_solarium")
-            performAction("w5_mq22_cross_solarium")
+            performAction("w5_mq22_cross_solarium_scene")
+            finishDialogue("begin")
+            assertTrue("ms_w5_solarium_crossed" in harness.sessionStore.state.value.completedMilestones)
             navigateLegalPath("orbital_grand_concourse")
             harness.playPublicEncounter("customs_screener")
             navigateLegalPath("orbital_security_hub")
@@ -3524,8 +3641,10 @@ class LegalRouteCampaignRunnerTest {
             finishDialogue("correct")
 
             navigateLegalPath("source_memory_bridge")
-            listOf("anchor_zeke", "anchor_ghost", "anchor_orion", "anchor_nova", "build_bridge")
-                .forEach { performAction("w6_mq28_$it") }
+            performAction("w6_bridge_open")
+            finishDialogue(if (alternate) "reach" else "brace")
+            assertEquals(true, harness.sessionStore.state.value.roomStates["source_memory_bridge"]?.get("bridge_built"))
+            assertTrue("build_bridge" in harness.sessionStore.state.value.questTasksCompleted["w6_mq28"].orEmpty())
             navigateLegalPath("source_memory_bridge_span")
             if (exportNarrativeReview) harness.exportNarrativeReviewSave(8)
             if (exportStoryReview) harness.exportStoryReviewSave(27)

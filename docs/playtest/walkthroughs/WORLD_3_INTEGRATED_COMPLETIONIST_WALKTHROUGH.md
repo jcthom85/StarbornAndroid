@@ -112,7 +112,7 @@ The numbered route includes all eleven quests and every authored World 3 room. O
 
 36. From **Safehouse Roof**, go **south** to **Static Safehouse** (`spire_zekes_apartment`).
 
-37. At **Static Safehouse**, use **workstation**. Combine all gathered intelligence. Read the cover: **scheduled Skypark air-filter inspection**. Emergency repairs require a separate incident number; guest deliveries use the concierge.
+37. Return to **Static Safehouse** with the intel, badges and disguises. Zeke assembles the route automatically. The cover is a scheduled Skypark air-filter inspection.
 
 38. From **Static Safehouse**, go **south** to **Signal Stairwell** (`spire_signal_stairwell`) → **south** to **The Static** (`spire_the_static`) → **east** to **Back Bar Ledger** (`spire_the_static_scale_01`).
 
@@ -191,9 +191,9 @@ The numbered route includes all eleven quests and every authored World 3 room. O
 
 75. Before committing the heist, go **south** from **Static Safehouse** to **Signal Stairwell** (`spire_signal_stairwell`). Use **chrono coil console** for optional **Synchronize Chrono Coils**. Set Flux Damping to **45%**, Tachyon Pitch to **108 kHz**, and Harmonic Dilation to **240°**, then confirm the alignment. This is separate from the later Lens containment puzzle. Collect its reward feedback and return **north** to **Static Safehouse**.
 
-76. At **Static Safehouse**, use **planning table**. Review the physical route. Choose **Commit the plan and take the service elevator upstairs** when ready; “Keep preparing” leaves you here without launching the heist.
+76. Use the **planning table**. Clear the crew to borrow a name, or clear the laundry shift to speak for Orion at the registry. **Still preparing** lets you leave without committing.
 
-77. The crew walks back to Transit Plaza in uniform and rides the cleared freight elevator to **Laundry Service**. The Astra relocates separately on autopilot. Confirm **The Plan** complete and **Social Engineering** active.
+77. Finish Orion’s reply and ride the lift to **Laundry Service**. Check that **Social Engineering** is active. The optional **laundry cabinet** shows what happened to the shift.
 
 **Check before leaving:** Night Market Run is complete; Neon Fix is accepted and waiting for its upstairs core. The Plan has completed, Social Engineering is active, and the crew has arrived at Laundry Service.
 
@@ -205,7 +205,7 @@ The numbered route includes all eleven quests and every authored World 3 room. O
 
 80. From **Staff Checkpoint**, go **east** to **Skypark Dome** (`spire_skypark_dome`).
 
-81. At **Skypark Dome**, use **guest registry**. Continue the Curator encounter. When asked for the work order, choose **Scheduled air-filter inspection**. Wrong claims receive a recoverable follow-up; correct the request or step away and retry. Finish Zeke’s line to earn guest access.
+81. Use the **guest registry**. If you cleared the crew, hear the borrowed name. If you cleared the shift, cite the scheduled air-filter inspection. The work order can correct a failed bluff. Saves already upstairs before this choice retain the original Curator exchange.
 
 82. Optional: talk to **Evelyn** and **Robert** here. Sample their topics and one-time gifts if desired. Use the final goodbye response to return to exploration. The gifts are optional; leaving an unfinished gift line does not award it.
 
@@ -537,7 +537,7 @@ The abandoned apartment above The Static smells of dust and cold pipes. Jax has 
 
 Exits: south → Signal Stairwell, north → Safehouse Roof.
 
-Interactions: workstation, planning table.
+Interactions: planning table.
 
 #### Safehouse Roof (`spire_safehouse_roof`)
 
@@ -1066,11 +1066,11 @@ Use these task names to join midway or locate an unfinished objective. Completed
 - [ ] Pull security records from the Security Kiosk in Transit Plaza. (`interrogate_guard`)
 - [ ] At the Elevator Service Gate, copy the freight badge patterns. (`copy_badges`)
 - [ ] Source disguise materials from the safehouse roof laundry lines. (`source_disguises`)
-- [ ] At the Static Safehouse, build the service-elevator route at the workstation. (`hack_blueprints`)
+- [ ] Return to the Static Safehouse with the intel. Zeke assembles the service route. (`hack_blueprints`)
 
 **The Assembly**
 
-- [ ] Use the planning table to commit the prepared service route and launch the heist. (`assemble_table`)
+- [ ] Choose whose names to clear at the planning table. (`assemble_table`)
 
 ### Neon Fix (`w3_sq11`)
 
@@ -1160,7 +1160,7 @@ Use these task names to join midway or locate an unfinished objective. Completed
 ## 15. Recovery: find the missing step
 
 - **Jax does not turn in the core:** confirm Neon Fix is active and you own Neon Sign Core. Finish the eligible installation conversation. The upper-city Sentinel is the guaranteed source; the downstairs sign is not a repeat core pickup.
-- **The planning table does not depart:** check The Plan’s six preparation tasks, especially workstation. Confirm the departure choice rather than the preparation/leave response.
+- **The planning table does not depart** · Check all six preparation tasks, return to the safehouse and finish the conversation after choosing whose names to clear.
 - **The Curator rejects the cover:** the work order is scheduled Skypark air-filter inspection. Correct the claim or leave and consult the Staff Checkpoint badge scanner. Finish the successful scene to credit guest access.
 - **Cold Case’s relay cannot publish:** recover the erased memorial case number at Uniform Sorting, then inspect case records at Security Kiosk before using the relay.
 - **The ledger alternative has disappeared:** completion intentionally closes the other outcome. Inspect ledger receipts to confirm the one you chose; a second branch is not needed.

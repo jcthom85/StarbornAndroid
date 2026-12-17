@@ -2803,7 +2803,7 @@
       },
       {
         "type": "dialogue",
-        "text": "It\u2019s Elara. The line\u2019s open. Can you hear me?",
+        "text": "[Elara tunes the receiver.] This is Elara. Can you hear me?",
         "caption_style": "dialogue",
         "duration_seconds": 3.8,
         "image": "images/cinematics/w6_receiving_home_v1.webp",
@@ -2831,7 +2831,7 @@
       },
       {
         "type": "dialogue",
-        "text": "Then keep walking. The diner\u2019s open.",
+        "text": "Then keep walking. The diner’s open.",
         "caption_style": "dialogue",
         "duration_seconds": 3.6,
         "image": "images/cinematics/w6_receiving_home_v1.webp",

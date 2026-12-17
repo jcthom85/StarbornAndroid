@@ -1,5 +1,7 @@
 package com.example.starborn.feature.exploration.viewmodel.helpers
 
+import com.example.starborn.domain.cinematic.CinematicInteraction
+import com.example.starborn.domain.cinematic.CinematicInteractionKind
 import com.example.starborn.domain.cinematic.CinematicPlaybackState
 import com.example.starborn.domain.cinematic.CinematicStepType
 import com.example.starborn.feature.exploration.viewmodel.CinematicStepUi
@@ -28,7 +30,8 @@ object CinematicPlaybackManager {
     fun toUiState(
         playback: CinematicPlaybackState,
         resolveEmotePortrait: (String, String?) -> String?,
-        resolvePortraitKey: (String) -> String?
+        resolvePortraitKey: (String) -> String?,
+        hasMailSlip: Boolean = false
     ): CinematicUiState {
         val steps = playback.scene.steps
         if (steps.isEmpty()) {
@@ -52,7 +55,19 @@ object CinematicPlaybackManager {
             )
         }
         val safeIndex = playback.stepIndex.coerceIn(0, steps.lastIndex)
-        val step = steps[safeIndex]
+        // Keep the recorded traveler and the final reply identical on both routes.
+        val original = steps[safeIndex]
+        val step = if (hasMailSlip && playback.scene.id == "scene_w6_receiver_home") {
+            when (safeIndex) {
+                0 -> original.copy(interaction = CinematicInteraction(
+                    kind = CinematicInteractionKind.SLIDE_ALIGN,
+                    prompt = "SLIDE TO TUNE · 87 kHz",
+                    accentHex = "#FFC857"
+                ))
+                1 -> original.copy(text = "[Nova holds the dial at 87 kHz.] This is Elara calling 04-B. Can you hear me?")
+                else -> original
+            }
+        } else original
         val portrait = step.portrait ?: step.speaker?.let { speaker ->
             resolveEmotePortrait(speaker, step.emote) ?: resolvePortraitKey(speaker)
         }

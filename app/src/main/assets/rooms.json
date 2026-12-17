@@ -6350,7 +6350,7 @@
         ]
       },
       {
-        "description": "The abandoned apartment has become a heist board with walls. The workstation glows with hacked blueprints, the planning table holds every role in the crew, and roof access opens onto the skyline the plan is about to challenge.",
+        "description": "Zeke’s workstation has drawn a service route in blue. A single four-second gap blinks red on the [action:planning table|planning table]. The roof hatch rattles.",
         "requires_milestones": [
           "ms_w3_blueprints_hacked"
         ]
@@ -6367,13 +6367,6 @@
       }
     ],
     "actions": [
-      {
-        "name": "workstation",
-        "type": "generic",
-        "action_event": "w3_mq12_hack_blueprints",
-        "condition_unmet_message": "The workstation can read Dominion service files, but the blueprints need the crew's stolen intel before they become a route.",
-        "hide_when_event_completed": "w3_mq12_hack_blueprints"
-      },
       {
         "name": "planning table",
         "type": "generic",
@@ -6843,7 +6836,7 @@
     "weather": "steam",
     "title": "Laundry Service",
     "background_image": "images/rooms/world_3/spire_laundry_service.webp",
-    "description": "Laundry Service runs beneath the Cloud District, packed with steam pipes, cleaning bots, a sensor console, and a service chute for invisible workers. Uniform sorting and the staff checkpoint turn labor into security theater.",
+    "description": "Laundry Service runs beneath the Cloud District, packed with steam pipes, cleaning bots, a sensor console, and a service chute for invisible workers. Uniform sorting and the staff checkpoint turn labor into security theater. A laundry cabinet stands by the clock.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -6860,19 +6853,19 @@
     "state": {},
     "description_variants": [
       {
-        "description": "Laundry Service runs beneath the Cloud District under red lockdown strobes now. Steam pipes hiss around the sensor console and service chute while cleaning bots repeat evacuation instructions no worker has time to obey.",
+        "description": "Laundry Service runs beneath the Cloud District under red lockdown strobes now. Steam pipes hiss around the sensor console and service chute while cleaning bots repeat evacuation instructions no worker has time to obey. A laundry cabinet stands by the clock.",
         "requires_milestones": [
           "ms_w3_mq14_complete"
         ]
       },
       {
-        "description": "Laundry Service runs beneath the Cloud District with its scanner grid blind for one narrow window. Steam pipes, cleaning bots, the sensor console, and the service chute all feel like parts of the same breathless route now.",
+        "description": "Laundry Service runs beneath the Cloud District with its scanner grid blind for one narrow window. Steam pipes, cleaning bots, the sensor console, and the service chute all feel like parts of the same breathless route now. A laundry cabinet stands by the clock.",
         "requires_milestones": [
           "ms_w3_scanners_blinded"
         ]
       },
       {
-        "description": "Laundry Service runs beneath the Cloud District, packed with steam pipes, cleaning bots, a sensor console, and a service chute. The guest profile is accepted, but the scanners still need to blink blind before Nova and Gh0st can move.",
+        "description": "Laundry Service runs beneath the Cloud District, packed with steam pipes, cleaning bots, a sensor console, and a service chute. The guest profile is accepted, but the scanners still need to blink blind before Nova and Gh0st can move. A laundry cabinet stands by the clock.",
         "requires_milestones": [
           "ms_w3_guest_profile_accepted"
         ]
@@ -6892,6 +6885,15 @@
         "action_event": "w3_mq13_enter_lobby",
         "condition_unmet_message": "The service chute is the disguised route toward the Archive approach, but the scanners need to be blind first.",
         "hide_when_event_completed": "w3_mq13_enter_lobby"
+      },
+      {
+        "type": "generic",
+        "name": "laundry cabinet",
+        "action_event": "w3_laundry_record",
+        "show_when_any_milestone": [
+          "ms_w3_registry_crew",
+          "ms_w3_registry_shift"
+        ]
       }
     ]
   },
@@ -10224,8 +10226,10 @@
         "inspect_after_completion": true,
         "inspection_completion_milestone": "ms_w5_solarium_crossed",
         "type": "generic",
-        "action_event": "w5_mq22_cross_solarium",
-        "condition_unmet_message": "The artificial sun warms sand inside a station-sized cage."
+        "action_event": "w5_mq22_cross_solarium_scene",
+        "condition_unmet_message": "The artificial sun warms sand inside a station-sized cage.",
+        "inspection_completion_event": "w5_mq22_cross_solarium",
+        "completed_inspection_message": "There is still a clean rectangle where the stop switch used to be."
       },
       {
         "name": "mirror array",
@@ -12208,7 +12212,7 @@
     "weather": "resonance",
     "title": "Memory Bridge",
     "background_image": "images/rooms/world_6/source_memory_bridge.webp",
-    "description": "A platform of static extends over the raw Source. Zeke's anchor, Gh0st's anchor, Orion's anchor, and Nova's anchor wait where the unfinished bridge should be. The eastern crossing cannot bear the crew until all four anchors are set and the unfinished bridge is built. The mine elevator remains west; the memory path north can be retraced.",
+    "description": "A bent launch rail, a patch of blue, broken roots and a scorched bench drift in the static. [action:unfinished bridge|Steady the unfinished bridge]. The mine elevator is west. A memory path runs north.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -12224,12 +12228,21 @@
     "state": {},
     "actions": [
       {
+        "name": "unfinished bridge",
+        "type": "generic",
+        "action_event": "w6_bridge_open",
+        "hide_when_state": "bridge_built",
+        "condition_unmet_message": "Four pieces drift just out of reach."
+      },
+      {
         "name": "Zeke's anchor",
         "inspect_after_completion": true,
         "inspection_completion_milestone": "ms_w6_bridge_zeke_anchor",
         "type": "generic",
         "action_event": "w6_mq28_anchor_zeke",
-        "condition_unmet_message": "A bent cargo-pod frame flickers beneath the static."
+        "condition_unmet_message": "A bent cargo-pod frame flickers beneath the static.",
+        "inspection_completion_event": "w6_mq28_anchor_zeke",
+        "inspect_only": true
       },
       {
         "name": "Gh0st's anchor",
@@ -12237,7 +12250,9 @@
         "inspection_completion_milestone": "ms_w6_bridge_ghost_anchor",
         "type": "generic",
         "action_event": "w6_mq28_anchor_ghost",
-        "condition_unmet_message": "Broken ridge roots appear beneath the outline of a lowered rifle."
+        "condition_unmet_message": "Broken ridge roots appear beneath the outline of a lowered rifle.",
+        "inspection_completion_event": "w6_mq28_anchor_ghost",
+        "inspect_only": true
       },
       {
         "name": "Orion's anchor",
@@ -12245,7 +12260,9 @@
         "inspection_completion_milestone": "ms_w6_bridge_orion_anchor",
         "type": "generic",
         "action_event": "w6_mq28_anchor_orion",
-        "condition_unmet_message": "Blue paint shows through a ceiling crowded with roots."
+        "condition_unmet_message": "Blue paint shows through a ceiling crowded with roots.",
+        "inspection_completion_event": "w6_mq28_anchor_orion",
+        "inspect_only": true
       },
       {
         "name": "Nova's anchor",
@@ -12253,20 +12270,9 @@
         "inspection_completion_milestone": "ms_w6_bridge_nova_anchor",
         "type": "generic",
         "action_event": "w6_mq28_anchor_nova",
-        "condition_unmet_message": "A lamp illuminates a scorched workbench with room for two people."
-      },
-      {
-        "name": "unfinished bridge",
-        "inspect_after_completion": true,
-        "type": "generic",
-        "action_event": "w6_mq28_build_bridge",
-        "requires_milestones": [
-          "ms_w6_bridge_zeke_anchor",
-          "ms_w6_bridge_ghost_anchor",
-          "ms_w6_bridge_orion_anchor",
-          "ms_w6_bridge_nova_anchor"
-        ],
-        "condition_unmet_message": "Four separate memories flicker where the bridge should meet."
+        "condition_unmet_message": "A lamp illuminates a scorched workbench with room for two people.",
+        "inspection_completion_event": "w6_mq28_anchor_nova",
+        "inspect_only": true
       }
     ],
     "blocked_directions": {
@@ -12279,7 +12285,7 @@
             "value": true
           }
         ],
-        "message_locked": "Set all four crew anchors and use the unfinished bridge before crossing east."
+        "message_locked": "Steady the four anchors at the unfinished bridge before crossing east."
       }
     },
     "description_variants": [
@@ -12287,7 +12293,7 @@
         "requires_state": {
           "bridge_built": true
         },
-        "description": "The unfinished bridge has become a solid crossing. Zeke's anchor, Gh0st's anchor, Orion's anchor, and Nova's anchor hold its separate memories in balance. East leads onto Shared Memory Span, where the crew can rest and share its campfire promise. The mine elevator remains west; the memory path north can be retraced."
+        "description": "A solid crossing stretches east to Shared Memory Span. Zeke's anchor holds the rail. Gh0st's anchor is taking root. Orion's anchor glows blue beside Nova's anchor, the bench lamp. The mine elevator is west and the memory path north."
       },
       {
         "requires_milestones": [
@@ -12296,7 +12302,7 @@
           "ms_w6_bridge_orion_anchor",
           "ms_w6_bridge_nova_anchor"
         ],
-        "description": "Zeke's anchor, Gh0st's anchor, Orion's anchor, and Nova's anchor answer one another across the static. All four hold; the unfinished bridge waits for the crew to join them into a crossing. The mine elevator remains west; the memory path north can be retraced."
+        "description": "All four hold. The rail settles into the roots. A strip of blue leads east beneath the lamp."
       }
     ]
   },
@@ -12414,7 +12420,7 @@
     "weather": "resonance",
     "title": "Memory Stair",
     "background_image": "images/rooms/world_6/source_memory_stair.webp",
-    "description": "Jed's door, [action:Astra wreckage|cargo pod wreckage], and a Foundry catwalk surround the memory stair. An Aethel grave stands among them. East is shut. West leads to the shared span. A scarred landing lies south.",
+    "description": "A left boot squeaks in the dark. A scuffed print cuts through the dust. Jed's door, [action:Astra wreckage|cargo pod wreckage], and a Foundry catwalk surround the memory stair. An Aethel grave stands among them. East is shut. West leads to the shared span. A scarred landing lies south.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -17492,6 +17498,12 @@
     "background_image": "images/rooms/astra/upgraded/common_room.webp",
     "description": "Coffee rings stain the crew table. [action:central table|Join the table] when the crew sits down. A patched [action:galley kitchenette|kitchenette] faces a couch bolted to the deck. This is where the crew eats, argues, and finds a little quiet between missions.",
     "description_variants": [
+      {
+        "requires_state": {
+          "crew_at_table": true
+        },
+        "description": "A coat hangs over a chair. Two mugs are still steaming. [action:central table|Join the table] or slip past to the [action:galley kitchenette|kitchenette]."
+      },
       {
         "requires_milestones": [
           "ms_w4_engine_stolen"

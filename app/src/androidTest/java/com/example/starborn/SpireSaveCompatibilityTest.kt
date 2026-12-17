@@ -57,6 +57,7 @@ class SpireSaveCompatibilityTest {
                     assertEquals(slot == 3, "w3_mq12" in state.completedQuests)
                     assertEquals(slot == 3, "ms_w3_mq12_complete" in state.completedMilestones)
                     assertEquals(slot == 3, "w3_mq13" in state.activeQuests)
+                    assertTrue(state.completedMilestones.none { it.startsWith("ms_w3_registry_") })
                     assertEquals(old.playerXp, state.playerXp)
                     assertEquals(old.inventory, state.inventory)
                     assertTrue("Expected ${actions[slot - 1]}", vm.uiState.value.actions

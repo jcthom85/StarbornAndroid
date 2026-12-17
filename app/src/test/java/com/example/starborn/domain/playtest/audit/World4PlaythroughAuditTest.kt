@@ -296,10 +296,10 @@ class World4PlaythroughAuditTest {
         assertEquals("foundry_conveyor_belt", store.state.value.roomId)
         talk("Zeke")
         talk("Orion")
-        talk("Gh0st")
+        talk("Gh0st", "leave")
 
         // 3. MQ18: The Assembly (Conveyors, Prototypes, Overload Matrix)
-        talk("Gh0st") // Triggers w4_mq18_navigate_conveyors
+        talk("Gh0st", "correct") // Triggers w4_mq18_navigate_conveyors
         talk("Gh0st") // Triggers w4_mq18_defeat_prototypes
         combat(listOf("magma_drone"), "foundry_conveyor_belt")
         doAction("w4_mq18_overload_matrix")
