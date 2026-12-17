@@ -7,6 +7,7 @@ import com.example.starborn.data.repository.QuestRepository
 import com.example.starborn.domain.model.Hub
 import com.example.starborn.domain.model.HubNode
 import com.example.starborn.domain.model.Quest
+import com.example.starborn.domain.quest.visibleTasks
 import com.example.starborn.domain.node.NodeProgressionEvaluator
 import com.example.starborn.domain.node.NodeVisibility
 import com.example.starborn.domain.session.GameSessionState
@@ -235,8 +236,8 @@ class HubController(
         val quest = questRepository.questById(questId) ?: return null
         val stage = activeStage(quest, session)
         val completedTasks = session.questTasksCompleted[quest.id].orEmpty()
-        val objective = stage?.tasks
-            ?.firstOrNull { task -> !task.optional && !task.done && !completedTasks.contains(task.id) }
+        val objective = stage.visibleTasks(questId, completedTasks, session.completedMilestones, false, session.roomId)
+            .firstOrNull { task -> !task.optional && !task.done && !completedTasks.contains(task.id) }
             ?.text
             ?: stage?.description.takeIf { !it.isNullOrBlank() }
             ?: quest.summary.takeIf { it.isNotBlank() }

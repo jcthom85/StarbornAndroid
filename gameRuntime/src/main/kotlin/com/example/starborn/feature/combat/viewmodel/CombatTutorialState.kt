@@ -73,7 +73,7 @@ data class CombatTutorialState(
 
     val expectedSkillId: String
         get() = when {
-            step == CombatTutorialStep.CHOOSE_PRYBAR_PIN ||
+            step == CombatTutorialStep.CHOOSE_JED_SKILLS || step == CombatTutorialStep.CHOOSE_PRYBAR_PIN ||
                 step == CombatTutorialStep.TARGET_PRYBAR_PIN ||
                 step == CombatTutorialStep.AWAIT_JED_PIN -> com.example.starborn.domain.combat.GuestCombatants.PRYBAR_PIN_SKILL
             tutorialType == CombatTutorialType.LOADER_WEAKNESS -> COMBAT_LOADER_SKILL_ID

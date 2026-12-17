@@ -969,7 +969,7 @@
         "advance_mode": "auto",
         "transition": "cut",
         "duration_seconds": 1.15,
-        "vfx": "conduit_glow",
+        "vfx": "power_cut,conduit_glow",
         "image": "images/cinematics/w1_cutter_surge_steady_v2_workshop.webp",
         "audio_cue": "sfx_w1_bench_power_cut",
         "camera_start_scale": 1.0,
@@ -1000,8 +1000,20 @@
         "image": "images/cinematics/w1_buried_seal_v1.webp",
         "audio_cue": "sfx_distant_gate_rumble",
         "camera_start_scale": 1.0,
+        "camera_end_scale": 1.05
+      },
+      {
+        "type": "narration",
+        "text": "",
+        "caption_style": "none",
+        "advance_mode": "auto",
+        "transition": "cut",
+        "duration_seconds": 1.8,
+        "image": "images/cinematics/w1_buried_seal_v1.webp",
+        "camera_start_scale": 1.05,
         "camera_end_scale": 1.05,
-        "fade_out_seconds": 0.45
+        "music_gain": 0.0,
+        "fade_out_seconds": 0.65
       }
     ]
   },

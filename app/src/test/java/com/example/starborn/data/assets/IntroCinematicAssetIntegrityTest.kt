@@ -273,6 +273,8 @@ class IntroCinematicAssetIntegrityTest {
         assertTrue(cutterSweep.all { it.imagePath.orEmpty().startsWith("images/cinematics/") })
         val cutoff = illustrated.single { it.id == "scene_cutter_surge" }.steps.orEmpty().filterNotNull()
         assertEquals("sfx_w1_bench_power_cut", cutoff.first().audioCue)
+        assertEquals("power_cut,conduit_glow", cutoff.first().vfx)
+        assertTrue(cutoff.drop(1).none { it.vfx?.contains("power_cut") == true })
         assertTrue(cutoff.none { it.audioCue == "sfx_combat_plasma_arc" })
 
         val crash = illustrated.single { it.id == "scene_launch_crash" }.steps.orEmpty().filterNotNull()

@@ -57,8 +57,9 @@ class NovaTutorialInstrumentedTest {
             runBlocking(kotlinx.coroutines.Dispatchers.Main) { assertTrue(services.loadSlot(3)) }
             val migrated = services.sessionStore.state.value
             assertEquals(11, migrated.playerAp) // 5 unused + 4 legacy credit + 2 proven quest AP.
-            // Existing Android gear migration moves owned equipment out of the consumable bag.
-            assertEquals(mapOf("medkit" to 3), migrated.inventory)
+            // Owned gear stays in the inventory at one copy even while equipped.
+            assertEquals(old.inventory + mapOf("mining_pistol" to 1, "nova_flux_liner" to 1), migrated.inventory)
+            assertEquals(migrated.inventory, services.inventoryService.snapshot())
             assertTrue("mining_pistol" in migrated.unlockedWeapons)
             assertTrue("nova_flux_liner" in migrated.unlockedArmors)
             assertEquals(old.equippedWeapons, migrated.equippedWeapons)
@@ -72,6 +73,7 @@ class NovaTutorialInstrumentedTest {
                 assertTrue(services.loadSlot(3))
             }
             assertEquals(migrated.playerAp, services.sessionStore.state.value.playerAp)
+            assertEquals(migrated.inventory, services.sessionStore.state.value.inventory)
             assertEquals(migrated.progressionAwardClaims, services.sessionStore.state.value.progressionAwardClaims)
             assertEquals(Nova.VERSION, requireNotNull(runBlocking { disk.readSlot(3) }).progressionPrototypeVersion)
         } finally { instrumentation.runOnMainSync { services.release() } }

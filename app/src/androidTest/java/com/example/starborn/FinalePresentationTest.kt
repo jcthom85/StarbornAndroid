@@ -13,6 +13,7 @@ import com.example.starborn.di.AppServices
 import com.example.starborn.domain.combat.*
 import com.example.starborn.feature.combat.ui.CombatScreen
 import com.example.starborn.feature.combat.viewmodel.CombatViewModel
+import com.example.starborn.feature.combat.viewmodel.CombatController
 import com.example.starborn.feature.combat.viewmodel.CombatViewModelFactory
 import com.example.starborn.ui.theme.StarbornTheme
 import kotlinx.coroutines.cancel
@@ -25,6 +26,37 @@ import java.io.File
 /** Isolated presentation fixture, not a campaign-earned balance result. */
 class FinalePresentationTest {
     @get:Rule val compose = createComposeRule()
+
+    // The authored boss cycles no longer queue these legacy recovery actions.
+    // Exercise the real banner reducer deterministically, without racing live ATB.
+    private fun queueRecovery(vm: CombatViewModel, actor: String, skill: String) {
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread {
+            vm.setBackgroundPaused(true)
+            val state = requireNotNull(vm.combatState)
+            val action = CombatAction.SkillUse(actor, skill, listOf(actor))
+            val queued = CombatLogEntry.ActionQueued(state.round, actor, action)
+            CombatController::class.java.getDeclaredMethod(
+                "setCombatBanner", CombatLogEntry::class.java, CombatState::class.java,
+                CombatAction::class.java, CombatState::class.java
+            ).apply { isAccessible = true }.invoke(vm.runtime, queued, state, null, state)
+        }
+    }
+
+    private fun awaitRecoveryFrame(label: String) {
+        // The banner may already be in the semantics tree behind the transition.
+        compose.waitUntil(8_000) {
+            compose.mainClock.advanceTimeBy(50)
+            compose.onAllNodesWithTag("combat-entry-transition").fetchSemanticsNodes().isEmpty() &&
+                compose.onAllNodesWithText(label, substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.mainClock.advanceTimeBy(320)
+        compose.onNodeWithText(label, substring = true, ignoreCase = true).assertIsDisplayed()
+        compose.onNodeWithText("Recovery window — attack or heal").assertIsDisplayed()
+        compose.onNodeWithTag("combat-party").assertIsDisplayed()
+        compose.waitForIdle()
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+    }
 
     @Test fun avatarRecoveryCue() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -40,12 +72,8 @@ class FinalePresentationTest {
                 vm = CombatViewModelFactory(services, listOf("compliance_avatar"), tutorialsEnabled = false)
                     .create(CombatViewModel::class.java)
                 created = true
-                // Presentation fixture starts immediately after a barrage; unit/runtime tests verify the sequence.
-                val field = CombatViewModel::class.java.getDeclaredField("enemyActionHistory").apply { isAccessible = true }
-                @Suppress("UNCHECKED_CAST")
-                val history = field.get(vm) as MutableMap<String, ArrayDeque<String>>
-                history["compliance_avatar"] = ArrayDeque(listOf("missile_barrage"))
             }
+            queueRecovery(vm, "compliance_avatar", "avatar_recalibration")
             compose.setContent {
                 StarbornTheme {
                     CombatScreen(rememberNavController(), vm, services.audioCuePlayer,
@@ -53,17 +81,14 @@ class FinalePresentationTest {
                         largeTouchTargets = false, showCombatActionText = true)
                 }
             }
-            compose.waitUntil(30_000) {
-                compose.onAllNodesWithText("Recalibrating Weapons", substring = true).fetchSemanticsNodes().isNotEmpty()
-            }
-            compose.onNodeWithText("Recovery window — attack or heal").assertExists()
+            awaitRecoveryFrame("Recalibrating Weapons")
             val output = File(base.getExternalFilesDir(null), "avatar-presentation").apply { mkdirs() }
             val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
             File(output, "recalibrating.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             bitmap.recycle()
         } finally {
             instrumentation.runOnMainSync {
-                if (created) vm.viewModelScope.cancel()
+                if (created) { vm.runtime.close(); vm.viewModelScope.cancel() }
                 services.release()
             }
         }
@@ -93,6 +118,7 @@ class FinalePresentationTest {
                 createdVm = true
                 File(output, "fixture.txt").writeText("Isolated MQ30 presentation fixture; not balance-calibrated.\n${services.sessionStore.state.value}")
             }
+            queueRecovery(vm, "ascended_god", "gathering_silence")
             compose.setContent {
                 StarbornTheme {
                     CombatScreen(rememberNavController(), vm, services.audioCuePlayer,
@@ -100,29 +126,32 @@ class FinalePresentationTest {
                         largeTouchTargets = false, showCombatActionText = true)
                 }
             }
-            compose.waitUntil(30_000) {
-                compose.onAllNodesWithText("Gathering Silence", substring = true, ignoreCase = true)
-                    .fetchSemanticsNodes().isNotEmpty()
-            }
+            awaitRecoveryFrame("Gathering Silence")
             capture("gathering-silence")
-            compose.onNodeWithText("Recovery window — attack or heal").assertExists()
+            compose.runOnUiThread { vm.setBackgroundPaused(false) }
             compose.waitUntil(30_000) {
+                compose.mainClock.advanceTimeBy(50)
                 instrumentation.runOnMainSync { vm.selectReadyPlayer("nova") }
                 vm.awaitingAction.value == "nova"
             }
             instrumentation.runOnMainSync {
                 vm.setBackgroundPaused(true)
-                val field = CombatViewModel::class.java.getDeclaredField("_state").apply { isAccessible = true }
+                val field = CombatController::class.java.getDeclaredField("_state").apply { isAccessible = true }
                 @Suppress("UNCHECKED_CAST")
-                val flow = field.get(vm) as MutableStateFlow<CombatState?>
+                val flow = field.get(vm.runtime) as MutableStateFlow<CombatState?>
                 val initial = requireNotNull(flow.value)
                 flow.value = initial.copy(combatants = initial.combatants.mapValues { (_, actor) ->
                     actor.copy(hp = actor.combatant.stats.maxHp / 3, statusEffects = emptyList(), activeCooldowns = emptyMap())
                 })
             }
+            compose.mainClock.advanceTimeBy(500)
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Abilities").fetchSemanticsNodes().isNotEmpty() }
             compose.onAllNodesWithText("Abilities").onFirst().performClick()
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Link"))
+            compose.mainClock.advanceTimeBy(500)
+            val linkIndex = compose.runOnUiThread { vm.activePlayerSkills().indexOfFirst { it.id == "nova_link" } }
+            assertTrue("Link must be available to Nova", linkIndex >= 0)
+            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(linkIndex)
+            compose.mainClock.advanceTimeBy(500)
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Link").fetchSemanticsNodes().isNotEmpty() }
             capture("link-menu")
             compose.onNodeWithText("Heals party + Regen", substring = true).assertExists()
@@ -134,6 +163,7 @@ class FinalePresentationTest {
                 .minBy { kotlin.math.abs(it.boundsInRoot.center.y - linkNode.boundsInRoot.center.y) }
             compose.onNode(SemanticsMatcher("Link row Use button") { it.id == useNode.id }).performClick()
             compose.waitUntil(10_000) {
+                compose.mainClock.advanceTimeBy(50)
                 requireNotNull(vm.combatState).log.drop(before.log.size).filterIsInstance<CombatLogEntry.Heal>().isNotEmpty()
             }
             instrumentation.runOnMainSync {
@@ -144,6 +174,7 @@ class FinalePresentationTest {
                 }
                 File(output, "link-result.txt").writeText("before=$before\nafter=$after")
             }
+            compose.mainClock.advanceTimeBy(500)
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Close").fetchSemanticsNodes().isEmpty() }
             compose.waitForIdle()
             SystemClock.sleep(300)
@@ -151,7 +182,7 @@ class FinalePresentationTest {
             android.util.Log.i("FinalePresentation", "Evidence: ${output.absolutePath}")
         } finally {
             instrumentation.runOnMainSync {
-                if (createdVm) vm.viewModelScope.cancel()
+                if (createdVm) { vm.runtime.close(); vm.viewModelScope.cancel() }
                 services.release()
             }
         }

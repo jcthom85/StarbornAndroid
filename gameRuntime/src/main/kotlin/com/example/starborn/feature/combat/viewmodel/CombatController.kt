@@ -256,7 +256,8 @@ class CombatController(
 
     fun inspectEnemy(enemyId: String) {
         val state = _state.value ?: return
-        if (state.outcome != null || _timedPrompt.value != null || _combatTutorial.value != null || _buildHint.value != null) return
+        if (state.outcome != null || _timedPrompt.value != null || _buildHint.value != null) return
+        if (_combatTutorial.value != null && loaderCommand()?.targetId != enemyId) return
         if (enemyId !in enemyIdList || state.combatants[enemyId]?.isAlive != true) return
         _inspectedEnemyId.value = enemyId
         focusEnemyTarget(enemyId)
@@ -708,6 +709,35 @@ class CombatController(
         }
         clearAwaitingAction(id)
         concludeActorTurn(id)
+    }
+
+    data class LoaderCommand(val actorId: String, val skillId: String, val targetId: String, val label: String)
+
+    // Only these two directed attacks in the solo loader encounter have an unambiguous target.
+    fun loaderCommand(): LoaderCommand? {
+        val actor = _awaitingAction.value ?: return null
+        val state = _state.value ?: return null
+        val target = enemyIdList.singleOrNull() ?: return null
+        if (target != "faulted_loader" || state.outcome != null || state.combatants[target]?.isAlive != true ||
+            state.combatants[actor]?.isAlive != true || !isCombatTutorialCommandEnabled("Abilities")) return null
+        val id = when (actor) {
+            com.example.starborn.domain.combat.GuestCombatants.JED_ID -> com.example.starborn.domain.combat.GuestCombatants.PRYBAR_PIN_SKILL
+            COMBAT_TUTORIAL_PLAYER_ID -> COMBAT_LOADER_SKILL_ID
+            else -> return null
+        }
+        val tutorial = _combatTutorial.value
+        if (tutorial != null && (tutorial.expectedSkillId != id || tutorial.targetId != target)) return null
+        val skill = skillsForPlayer(actor).firstOrNull { it.id == id } ?: return null
+        if (targetRequirementFor(skill) != TargetRequirement.ENEMY || !canUseSkill(actor, skill)) return null
+        return LoaderCommand(actor, id, target, "${skill.name} → Faulted Loader")
+    }
+
+    fun performLoaderCommand(shown: LoaderCommand) {
+        if (_inspectedEnemyId.value != null || _timedPrompt.value != null || loaderCommand() != shown) return
+        val skill = skillsForPlayer(shown.actorId).firstOrNull { it.id == shown.skillId } ?: return
+        if (onCombatTutorialCommand("Abilities") && onCombatTutorialSkillSelected(skill.id)) {
+            useSkill(skill, listOf(shown.targetId))
+        }
     }
 
     fun useSkill(skill: Skill, explicitTargets: List<String>? = null) {
@@ -2064,7 +2094,7 @@ class CombatController(
                         if (targetDefeated) {
                             tutorialTracker.completeCombatTutorial()
                         } else {
-                            scheduleTutorialExplanation(tutorial, CombatTutorialStep.BLOCKED_EXPLANATION, effectDelayMs)
+                            scheduleTutorialExplanation(tutorial, CombatTutorialStep.SELECT_NOVA_SKILL, effectDelayMs)
                         }
                     } else if (tutorial?.step == CombatTutorialStep.AWAIT_SHIELD_BREAK &&
                         entry.sourceId == COMBAT_TUTORIAL_PLAYER_ID &&
@@ -4140,6 +4170,7 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
             // Leave the impact, block badge and break effect visible before explaining them.
             delay(effectDelayMs + 1100L)
             if (_combatTutorial.value == expected && _state.value?.outcome == null) {
+                if (next == CombatTutorialStep.SELECT_NOVA_SKILL) primeTutorialTurn(COMBAT_TUTORIAL_PLAYER_ID)
                 tutorialTracker.setCombatTutorialStep(next)
             }
         }

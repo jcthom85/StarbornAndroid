@@ -101,6 +101,7 @@ import com.example.starborn.domain.prompt.ItemBatchGrantedPrompt
 import com.example.starborn.domain.prompt.ItemGrantedPrompt
 import com.example.starborn.domain.quest.QuestJournalEntry
 import com.example.starborn.domain.quest.QuestLogEntry
+import com.example.starborn.domain.quest.visibleTasks
 import com.example.starborn.domain.quest.QuestRuntimeManager
 import com.example.starborn.domain.quest.QuestRuntimeState
 import com.example.starborn.domain.session.GameSessionState
@@ -428,7 +429,7 @@ class ExplorationController(
             },
             onReward = { reward ->
                 handleReward(reward)
-                emitEvent(ExplorationEvent.RewardGranted(reward))
+                if (reward.presentation != "shift_supplies") emitEvent(ExplorationEvent.RewardGranted(reward))
             },
             onSetRoomState = { roomId, stateKey, value ->
                 val applied = setRoomStateValue(roomId, stateKey, value)
@@ -650,6 +651,7 @@ class ExplorationController(
                     vignetteEnabled = isVignetteEnabled,
                     tutorialsEnabled = tutorialsEnabled,
                     highContrastMode = settings.highContrastMode,
+                    fullDirections = settings.fullDirections,
                     modernFieldMenu = settings.modernFieldMenu,
                     largeTouchTargets = settings.largeTouchTargets,
                     oneHandedTargeting = settings.oneHandedTargeting,
@@ -1898,7 +1900,12 @@ class ExplorationController(
             sessionStore.setInventory(inventoryService.snapshot())
         }
         if (!showToast && aggregatedItems.isNotEmpty()) {
-            if (reward.presentation == "starter_kit") {
+            if (reward.presentation == "shift_supplies") {
+                val summary = aggregatedItems.entries.joinToString(" · ") { (id, count) ->
+                    "${inventoryService.itemDisplayName(id)} ×$count"
+                }
+                _uiState.update { it.copy(shiftSupplies = summary) }
+            } else if (reward.presentation == "starter_kit") {
                 enqueueStarterKitPrompt(aggregatedItems)
             } else {
                 val sequenceId = "reward_${UUID.randomUUID()}"
@@ -1915,7 +1922,7 @@ class ExplorationController(
                 }
             }
         }
-        if (parts.isNotEmpty()) {
+        if (parts.isNotEmpty() && reward.presentation != "shift_supplies") {
             val rewardText = "Reward: ${parts.joinToString(", ")}"
             postStatus(rewardText)
             if (showToast) emitEvent(ExplorationEvent.ShowToast("reward", rewardText))
@@ -2306,25 +2313,11 @@ class ExplorationController(
                 if (gainedNewItem) {
                     maybeOfferOpeningEquipment(newState)
                 }
-                val isTinkeringTutActive = tutorialsEnabled &&
-                    "ms_w1_mq01_workshop_briefed" in newState.completedMilestones &&
-                    "ms_w1_mq01_cryo_repaired" !in newState.completedMilestones
                 if ("ms_w1_mq01_cryo_repaired" in newState.completedMilestones) {
                     promptManager.discardMatching { it.id == "tut_tinker_open_menu" }
                     if (!tutorialManager.hasCompleted("tut_tinker_open_menu")) {
                         tutorialManager.markCompleted("tut_tinker_open_menu")
                     }
-                } else if (isTinkeringTutActive && "tut_tinker_open_menu_shown" !in newState.completedMilestones) {
-                    sessionStore.setMilestone("tut_tinker_open_menu_shown")
-                    promptManager.enqueue(
-                        TutorialPrompt(
-                            TutorialEntry(
-                                key = "tut_tinker_open_menu",
-                                context = "Tinkering",
-                                message = "Open the menu and choose Tinker to repair the broken Cryo-Inductor."
-                            )
-                        )
-                    )
                 }
                 updateActionHints(_uiState.value.currentRoom)
                 updateUnlockedAreas(newState.unlockedAreas)
@@ -2989,6 +2982,7 @@ class ExplorationController(
                         vignetteEnabled = isVignetteEnabled,
                         tutorialsEnabled = tutorialsEnabled,
                         highContrastMode = initialUserSettings.highContrastMode,
+                        fullDirections = initialUserSettings.fullDirections,
                         modernFieldMenu = initialUserSettings.modernFieldMenu,
                         largeTouchTargets = initialUserSettings.largeTouchTargets,
                         oneHandedTargeting = initialUserSettings.oneHandedTargeting,
@@ -3661,6 +3655,8 @@ class ExplorationController(
         }
     }
 
+    fun dismissShiftSupplies() { _uiState.update { it.copy(shiftSupplies = null) } }
+
     fun openRoomActions() { _uiState.update { it.copy(roomActionsVisible = true) } }
     fun dismissRoomActions() { _uiState.update { it.copy(roomActionsVisible = false) } }
     fun dismissRoomObject() { _uiState.update { it.copy(roomObjectOffer = null) } }
@@ -3716,6 +3712,18 @@ class ExplorationController(
         guardedActionMessage(_uiState.value.currentRoom, action)?.let { message ->
             showInspection(message)
             updateActionHints(_uiState.value.currentRoom)
+            return
+        }
+        if (action is GenericAction && action.type == "repair_bench") {
+            val state = _uiState.value
+            if (state.currentRoom?.id != "workshop_floor" || action !in state.actions ||
+                "ms_w1_mq01_cryo_repaired" in state.completedMilestones) return
+            // A save can land between the inventory transaction and the build result dismissal.
+            if (inventoryService.hasItem("functional_cryo_inductor")) {
+                onTinkeringCrafted("functional_cryo_inductor")
+            } else {
+                emitEvent(ExplorationEvent.OpenTinkering("jeds_bench", "repair_cryo_inductor"))
+            }
             return
         }
         val routeId = (action as? GenericAction)?.actionEvent
@@ -4983,6 +4991,10 @@ class ExplorationController(
         }
     }
 
+    fun setFullDirections(enabled: Boolean) {
+        _uiState.update { it.copy(settings = it.settings.copy(fullDirections = enabled)) }
+        viewModelScope.launch(dispatchers.io) { userSettingsStore.setFullDirections(enabled) }
+    }
     fun setModernFieldMenu(enabled: Boolean) {
         _uiState.update { it.copy(settings = it.settings.copy(modernFieldMenu = enabled)) }
         viewModelScope.launch(dispatchers.io) { userSettingsStore.setModernFieldMenu(enabled) }
@@ -7752,7 +7764,7 @@ private fun buildQuestDetail(
         quest.stages.firstOrNull { it.id == stageId } ?: quest.stages.firstOrNull()
     }
     val completedTasks = runtimeManager.completedTaskIds(questId)
-    val objectives = stage?.tasks.orEmpty().map { task ->
+    val objectives = runtimeManager.journalTasks(questId, stage, completedTasks, isCompleted).map { task ->
         val done = (isCompleted && !task.optional) || task.done || completedTasks.contains(task.id)
         QuestObjectiveUi(
             id = task.id,
@@ -7773,7 +7785,7 @@ private fun buildQuestDetail(
             id = questStage.id,
             title = questStage.title,
             description = questStage.description.takeIf { it.isNotBlank() },
-            objectives = questStage.tasks.map { task ->
+            objectives = runtimeManager.journalTasks(questId, questStage, completedTasks, stageCompleted).map { task ->
                 QuestObjectiveUi(
                     id = task.id,
                     text = task.text,
@@ -7931,7 +7943,8 @@ private fun buildQuestSummariesFromSession(
         }
         val stageIndex = stage?.let { quest.stages.indexOf(it).takeIf { index -> index >= 0 } } ?: 0
         val completedTaskIds = session.questTasksCompleted[questId].orEmpty()
-        val objectiveItems = stage?.tasks.orEmpty().map { task ->
+        val visible = stage.visibleTasks(questId, completedTaskIds, session.completedMilestones, completed, session.roomId)
+        val objectiveItems = visible.map { task ->
             QuestObjectiveUi(
                 id = task.id,
                 text = task.text,
@@ -7946,8 +7959,8 @@ private fun buildQuestSummariesFromSession(
                 ?: "",
             stageTitle = stage?.title,
             stageDescription = stage?.description?.takeIf { it.isNotBlank() },
-            objectives = stage?.tasks.orEmpty().map { it.text },
-            currentObjective = stage?.tasks?.firstOrNull {
+            objectives = visible.map { it.text },
+            currentObjective = visible.firstOrNull {
                 !completed && !it.optional && !it.done && it.id !in completedTaskIds
             }?.text,
             completed = completed,
@@ -7999,7 +8012,7 @@ sealed interface ExplorationEvent {
         val message: String? = null,
         val title: String = "A Moment of Shelter"
     ) : ExplorationEvent
-    data class OpenTinkering(val sourceId: String?) : ExplorationEvent
+    data class OpenTinkering(val sourceId: String?, val recipeId: String? = null) : ExplorationEvent
     data class OpenCooking(val sourceId: String?) : ExplorationEvent
     data class OpenFishing(val zoneId: String?) : ExplorationEvent
     data class OpenArcade(val cabinetId: String) : ExplorationEvent

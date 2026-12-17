@@ -211,6 +211,7 @@ class DesktopAppServices(
     private val bootstrapActions = mutableListOf<String>()
     var activeFishingZone: String? = null
     var activeArcadeCabinet: String? = null
+    var pendingBenchRecipe: String? = null
     var openTinkeringOnNextFieldKit = false
 
     private val runtimeSaves = object : SessionSaveRepository {

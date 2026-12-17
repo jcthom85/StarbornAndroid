@@ -70,6 +70,7 @@ class DesktopUserSettingsStore(
             highContrastMode = prefs[HIGH_CONTRAST_MODE] ?: false,
             largeTouchTargets = prefs[LARGE_TOUCH_TARGETS] ?: false,
             themeBandsEnabled = prefs[THEME_BANDS_ENABLED] ?: false,
+            fullDirections = prefs[booleanPreferencesKey("full_directions")] ?: false,
             modernFieldMenu = prefs[booleanPreferencesKey("modern_field_menu")] ?: true,
             environmentalEffectsQuality = com.example.starborn.data.local.EnvironmentalEffectsQuality.fromId(prefs[stringPreferencesKey("environmental_effects_quality")])
         )
@@ -225,6 +226,9 @@ class DesktopUserSettingsStore(
         dataStore.edit { it[booleanPreferencesKey("large_touch_targets")] = enabled }
     }
 
+    override suspend fun setFullDirections(enabled: Boolean) {
+        dataStore.edit { it[booleanPreferencesKey("full_directions")] = enabled }
+    }
     override suspend fun setModernFieldMenu(enabled: Boolean) {
         dataStore.edit { it[booleanPreferencesKey("modern_field_menu")] = enabled }
     }

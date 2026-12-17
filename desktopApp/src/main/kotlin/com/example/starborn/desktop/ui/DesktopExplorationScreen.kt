@@ -132,7 +132,11 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
             when (event) {
                 is com.example.starborn.feature.exploration.viewmodel.ExplorationEvent.EnterCombat -> onEnterCombat(event.enemyIds)
                 is com.example.starborn.feature.exploration.viewmodel.ExplorationEvent.OpenShop -> shopId = event.shopId
-                is com.example.starborn.feature.exploration.viewmodel.ExplorationEvent.OpenTinkering -> { services.openTinkeringOnNextFieldKit = true; onOpenFieldKit() }
+                is com.example.starborn.feature.exploration.viewmodel.ExplorationEvent.OpenTinkering -> {
+                    services.pendingBenchRecipe = event.recipeId
+                    services.openTinkeringOnNextFieldKit = true
+                    onOpenFieldKit()
+                }
                 is com.example.starborn.feature.exploration.viewmodel.ExplorationEvent.OpenCooking -> cookingSource = event.sourceId ?: "Cooking"
                 is com.example.starborn.feature.exploration.viewmodel.ExplorationEvent.RestRecovered -> restNotice = event
                 is com.example.starborn.feature.exploration.viewmodel.ExplorationEvent.OpenFishing -> {
@@ -395,6 +399,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                 onChooseActions = { runtime.openRoomActions() }
             ) else CarbonRoomSetpieceControls(
                 caption = roomSetpiece.caption,
+                speaker = roomSetpiece.speaker,
                 controlsVisible = !blocked,
                 onOpenMenu = { runtime.openMenuOverlay() }
             ) {

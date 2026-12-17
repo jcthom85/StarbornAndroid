@@ -704,7 +704,7 @@ private fun CompactAbilityRow(
     onUse: () -> Unit
 ) {
     val visuals = remember(skill, infusedElement) { abilityCardVisuals(skill, infusedElement) }
-    val scopeText = targetScopeLabel ?: inferTargetScopeFallback(skill, visuals)
+    val scopeText = if (skill.id == "nova_link") "Heals party + Regen" else targetScopeLabel ?: inferTargetScopeFallback(skill, visuals)
     val scalesWithOvercharge = momentum > 0 && (skill.basePower > 0 || skill.cooldown > 0)
     val overchargeHighlight = if (momentum >= 3) Color(0xFFFFD700) else Color(0xFF00E5FF)
     val stackForLargeText = LocalDensity.current.fontScale >= 1.5f

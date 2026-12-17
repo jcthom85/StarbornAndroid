@@ -70,7 +70,7 @@
           },
           {
             "id": "test_cutter",
-            "text": "Cut bench power when the surge hits."
+            "text": "Complete the live cutter test."
           }
         ]
       }

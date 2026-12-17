@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -152,7 +153,8 @@ fun QuickQuestPeekOverlay(
         val highlight = if (isMain) FieldMenuDesign.gold else accentColor
         val items = remember(quest.objectiveItems, quest.objectives, quest.completed) {
             if (quest.objectiveItems.isNotEmpty()) {
-                quest.objectiveItems
+                if (quest.id == "w1_mq01" && !quest.completed) quest.objectiveItems.filterNot { it.completed }
+                else quest.objectiveItems
             } else {
                 quest.objectives.mapIndexed { idx, text ->
                     QuestObjectiveUi(id = "obj_$idx", text = text, completed = quest.completed)
@@ -264,6 +266,7 @@ fun QuickQuestPeekOverlay(
                         )
                     }
 
+                    OpeningObjectiveHelp(quest)
                     if (items.isNotEmpty()) {
                         Column(
                             modifier = Modifier
@@ -397,4 +400,21 @@ fun QuickQuestPeekOverlay(
             }
         }
     }
+}
+
+internal val LocalOpeningController = androidx.compose.runtime.staticCompositionLocalOf<
+    com.example.starborn.feature.exploration.viewmodel.ExplorationController?
+> { null }
+
+@Composable
+internal fun OpeningObjectiveHelp(quest: QuestSummaryUi) {
+    if (quest.id != "w1_mq01" || quest.completed) return
+    val controller = LocalOpeningController.current ?: return
+    val state = controller.uiState.collectAsState().value
+    val hint = com.example.starborn.domain.quest.openingHint(
+        quest.id, quest.objectiveItems.firstOrNull { !it.completed }?.id, state.completedMilestones, state.currentRoom?.id
+    ) ?: return
+    com.example.starborn.ui.ObjectiveHelp(
+        hint.clue, hint.directions, state.settings.fullDirections, controller::setFullDirections
+    )
 }

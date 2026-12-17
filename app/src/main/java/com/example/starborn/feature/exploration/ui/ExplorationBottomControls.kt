@@ -63,6 +63,8 @@ internal fun ExplorationBottomControls(
                     modifier = Modifier
                         .widthIn(max = 420.dp)
                         .fillMaxWidth()
+                        // Leave the entire south touch target free above the menu row.
+                        .padding(bottom = ExplorationControlSpacing.southExitBottomClearance)
                 ) {
                     questNotice()
                 }

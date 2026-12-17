@@ -40,6 +40,14 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
     var detailSize by remember { mutableStateOf(IntSize.Zero) }
     var page by rememberSaveable { mutableStateOf("Workbench") }
     var manual by rememberSaveable { mutableStateOf(true) }
+    LaunchedEffect(runtime) {
+        services.pendingBenchRecipe?.let {
+            services.pendingBenchRecipe = null
+            page = "Workbench"
+            manual = true
+            runtime.autoFill(it)
+        }
+    }
     var socket by rememberSaveable { mutableIntStateOf(-1) }
     var query by rememberSaveable { mutableStateOf("") }
     var scrapId by rememberSaveable { mutableStateOf<String?>(null) }

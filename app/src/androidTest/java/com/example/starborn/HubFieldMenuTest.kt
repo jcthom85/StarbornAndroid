@@ -45,7 +45,7 @@ class HubFieldMenuTest {
             crafting = CraftingViewModel(services.craftingService, services.inventoryService, services.sessionStore)
             val region = services.worldDataSource.loadHubs().first { it.id == services.sessionStore.state.value.hubId }
             val node = HubNodeUi("med_bay", "Med-Bay", "med_bay", .5f, .6f, 220f, true,
-                description = "A place to recover and prepare for the road ahead.")
+                description = "A place to recover and prepare for the road ahead. Talk to the medic before you return to the Pit.")
             hub = HubUiState(isLoading = false, hub = region, nodes = listOf(node), selectedNodeId = node.id,
                 backgroundImage = region.backgroundImage, trackedQuest = HubQuestUi("w1_mq01", "Wake-Up Call", "Talk to Jed", null))
         }
@@ -65,9 +65,11 @@ class HubFieldMenuTest {
                 compose.onNodeWithText("Menu").assertIsDisplayed()
                 compose.onNodeWithTag("hub-enter-destination").assertIsDisplayed()
                 capture("hub-$font")
-                compose.onNodeWithText("A place to recover and prepare for the road ahead.").assertDoesNotExist()
-                compose.onNodeWithText("Details").performClick()
-                compose.onNodeWithText("A place to recover and prepare for the road ahead.").assertIsDisplayed()
+                // Short previews are inline. A long description also offers a full dialog.
+                compose.onNodeWithText("A place to recover", substring = true).assertIsDisplayed()
+                compose.onNodeWithContentDescription("More details about Med-Bay").performClick()
+                compose.onNode(isDialog()).assertExists()
+                compose.onNode(hasAnyAncestor(isDialog()) and hasText("Talk to the medic", substring = true)).assertIsDisplayed()
                 compose.onNodeWithText("Close").performClick()
                 compose.onNodeWithTag("hub-enter-destination").assertIsDisplayed()
                 compose.onNodeWithText("Menu").performClick()
@@ -77,9 +79,9 @@ class HubFieldMenuTest {
                     compose.waitForIdle()
                     capture("hub-$font-${tab.name}")
                 }
-                compose.onNodeWithText("Return to region map").performClick()
+                compose.onNodeWithText("Return to Region Map", ignoreCase = true).performClick()
                 compose.onNodeWithTag("hub-enter-destination").assertIsDisplayed()
-                compose.onNodeWithText("Wake-Up Call").performClick()
+                compose.onNodeWithText("Wake-Up Call · Talk to Jed").performClick()
                 compose.waitUntil(5000) { vm.uiState.value.questDetail?.id == "w1_mq01" }
                 capture("hub-$font-quest")
                 androidx.test.espresso.Espresso.pressBack()
@@ -128,8 +130,14 @@ class HubFieldMenuTest {
             androidx.test.espresso.Espresso.pressBack()
             compose.onNodeWithText("Menu").assertIsDisplayed()
             assertNull(services.sessionStore.state.value.roomId)
+            compose.mainClock.autoAdvance = false
             compose.onNodeWithTag("hub-enter-destination").performClick()
-            compose.waitUntil(15000) { compose.onAllNodesWithTag("exploration-menu-button").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(15000) {
+                compose.mainClock.advanceTimeBy(100)
+                compose.onAllNodesWithTag("exploration-menu-button").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.mainClock.advanceTimeBy(500)
+            compose.onNodeWithTag("exploration-menu-button").assertIsDisplayed()
             assertNotNull(services.sessionStore.state.value.roomId)
 
         } finally { compose.runOnUiThread { services.release() } }

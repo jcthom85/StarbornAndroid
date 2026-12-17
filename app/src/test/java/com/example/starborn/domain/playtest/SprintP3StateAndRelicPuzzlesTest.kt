@@ -48,8 +48,7 @@ class SprintP3StateAndRelicPuzzlesTest {
     @Test
     fun w1WorkshopFrequencyAndW2ReliquaryAndW3DonorGatesAreConsistent() {
         // W1: 87 kHz bench calibration matches CounterTune target
-        val govMsg = events.single { it.id == "w1_mq01_confirm_governor" }
-            .actions.first { it.type == "show_message" }.message.orEmpty()
+        val govMsg = dialogues.single { it.id == "w1_workshop_governor_choice" }.text.orEmpty()
         assertTrue("Workshop governor bypass should align to 87 kHz", govMsg.contains("87 kHz"))
 
         // W1: server_cooling thermal case requires ms_w1_server_cooling_purged

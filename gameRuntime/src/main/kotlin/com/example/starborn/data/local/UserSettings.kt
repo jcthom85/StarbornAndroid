@@ -22,6 +22,7 @@ data class UserSettings(
     val largeTouchTargets: Boolean = false,
     val oneHandedTargeting: Boolean = false,
     val themeBandsEnabled: Boolean = false,
+    val fullDirections: Boolean = false,
     val modernFieldMenu: Boolean = true,
     val environmentalEffectsQuality: EnvironmentalEffectsQuality = EnvironmentalEffectsQuality.FULL,
     val autoBrace: Boolean = false

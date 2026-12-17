@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -412,6 +413,11 @@ fun CarbonCinematicVfxLayer(
         if ("conduit_glow" in tags) {
             radialGlow(0.52f, 0.76f, 0.45f, Color(0xFF40E8FF), Color(0xFF00B8D4), 0.06f + slowBreath * 0.16f)
         }
+        // Cut to black with the switch, then let the still-live conduit emerge.
+        if ("power_cut" in tags && !suppressFlashes) {
+            val darkness = ((0.40f - stepProgress) / 0.25f).coerceIn(0f, 1f)
+            if (darkness > 0f) drawRect(Color.Black, alpha = darkness)
+        }
         if (!suppressFlashes && "relic_discharge" in tags) {
             radialGlow(0.50f, 0.82f, 0.52f, Color(0xFFFFB74D), Color(0xFF40E8FF), 0.08f + fastPulse * 0.20f)
         }
@@ -628,14 +634,16 @@ fun CarbonTactileInteractionPrompt(
     )
     val clamped = progress.coerceIn(0f, 1f)
     val activeColor = if (clamped >= 0.94f) CarbonCinemaDesign.phosphor else accent
+    val releasingStasis = interaction.effectStyle == CinematicInteractionEffect.CRYO_THAW &&
+        interaction.kind == CinematicInteractionKind.SWIPE_UP
     val widgetWidthDp = when (interaction.kind) {
         CinematicInteractionKind.SLIDE_ALIGN -> 236.dp
         CinematicInteractionKind.PULL_DOWN -> 176.dp
-        CinematicInteractionKind.SWIPE_UP -> 72.dp
+        CinematicInteractionKind.SWIPE_UP -> if (releasingStasis) 176.dp else 72.dp
         else -> if (largeTouchTargets) 94.dp else 80.dp
     }
     val widgetHeightDp = when (interaction.kind) {
-        CinematicInteractionKind.SWIPE_UP -> 150.dp
+        CinematicInteractionKind.SWIPE_UP -> if (releasingStasis) 144.dp else 150.dp
         CinematicInteractionKind.PULL_DOWN -> 144.dp
         CinematicInteractionKind.SLIDE_ALIGN -> 64.dp
         else -> if (largeTouchTargets) 94.dp else 80.dp
@@ -685,7 +693,9 @@ fun CarbonTactileInteractionPrompt(
                     }
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    when (interaction.kind) {
+                    // Reopen the same latch in reverse. Input and accessibility stay swipe-up.
+                    if (releasingStasis) drawContext.transform.scale(1f, -1f, center)
+                    when (if (releasingStasis) CinematicInteractionKind.PULL_DOWN else interaction.kind) {
                         CinematicInteractionKind.SWIPE_UP -> {
                             // Machined vertical launch rail with flowing upward chevrons & brass shuttle
                             val cx = size.width * 0.5f
@@ -1131,17 +1141,22 @@ fun CarbonRoomSetpieceControls(
     controlsVisible: Boolean,
     onOpenMenu: () -> Unit,
     modifier: Modifier = Modifier,
+    speaker: String? = null,
     actions: @Composable () -> Unit
 ) {
     Box(modifier.fillMaxSize()) {
         if (controlsVisible) {
-            TextButton(onClick = onOpenMenu, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+            TextButton(
+                onClick = onOpenMenu,
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                    .background(Color(0xDD09121A), androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+            ) {
                 Text("Menu", color = CarbonCinemaDesign.ivory)
             }
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(
                     Brush.verticalGradient(listOf(Color.Transparent, Color(0xED05080C), Color(0xFF05080C)))
-                ),
+                ).navigationBarsPadding(),
                 contentAlignment = Alignment.BottomCenter
             ) {
                 Column(
@@ -1149,12 +1164,23 @@ fun CarbonRoomSetpieceControls(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text(
-                        caption,
-                        color = CarbonCinemaDesign.ivory,
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (speaker != null) {
+                            Text(
+                                speaker.uppercase(),
+                                color = CarbonCinemaDesign.brass,
+                                letterSpacing = 2.sp,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                        Text(
+                            caption,
+                            color = CarbonCinemaDesign.ivory,
+                            textAlign = TextAlign.Center,
+                            style = if (speaker == null) MaterialTheme.typography.bodyLarge
+                                else MaterialTheme.typography.titleLarge
+                        )
+                    }
                     FlowRow(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),

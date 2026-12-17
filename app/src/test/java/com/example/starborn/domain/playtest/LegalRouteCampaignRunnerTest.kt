@@ -445,13 +445,23 @@ class LegalRouteCampaignRunnerTest {
     @Test
     fun productionOpeningCanFinishWhenThePlayerEngagesTheLoaderBeforeReadingItsStrip() = verifyProductionOpening(inspectLoader = false)
 
-    private fun verifyProductionOpening(inspectLoader: Boolean) {
+    @Test
+    fun productionOpeningAllowsLeavingTheBenchAndRepairingInTheYard() =
+        verifyProductionOpening(inspectLoader = true, fieldRepair = true, stepOut = true)
+
+    @Test
+    fun productionOpeningSupportsDirectBypassWithoutScouting() =
+        verifyProductionOpening(inspectLoader = false, fieldRepair = false)
+
+    private fun verifyProductionOpening(
+        inspectLoader: Boolean, fieldRepair: Boolean = !inspectLoader, stepOut: Boolean = false
+    ) {
         useProductionCrewRules = true
         val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope)
         try {
             assertEquals(mapOf("mining_pistol" to 1, "nova_flux_liner" to 1), h.sessionStore.state.value.inventory)
             assertEquals(0, h.sessionStore.state.value.playerAp)
-            LegalCampaignAgent(h).playOpening(inspectLoader, collectSnack = true)
+            LegalCampaignAgent(h).playOpening(inspectLoader, collectSnack = true, fieldRepair = fieldRepair, stepOut = stepOut, checkpoints = true)
             val state = h.sessionStore.state.value
             assertTrue(assistance.isEmpty())
             assertEquals(2, state.playerAp)
@@ -467,7 +477,8 @@ class LegalRouteCampaignRunnerTest {
             assertEquals(1, h.inventoryService.snapshot()["starbar_crunch"])
             assertEquals("starbar_crunch", h.sessionStore.state.value.equippedItems["nova:snack"])
             assertEquals(true, h.sessionStore.state.value.roomStates["pit_kitchen"]?.get("shift_ration_tin_opened"))
-            val branch = if (inspectLoader) "read-strip" else "fight-first"
+            val branch = (if (inspectLoader) "read-strip" else "fight-first") +
+                if (stepOut) "-return" else if (fieldRepair == inspectLoader) "-bench" else ""
             File("build/reports/world1-opening/$branch.txt").apply {
                 requireNotNull(parentFile).mkdirs()
                 writeText("Production crew; no seeded inventory/AP; real loader victory; first quest and every task complete; AP=2; one Flux Liner; save/reload; assisted actions=0.\n" + publicCombats.joinToString("\n"))
@@ -490,7 +501,13 @@ class LegalRouteCampaignRunnerTest {
             agent.navigateLegalPath("pit_jed_bunk")
             agent.talkToNpc("Jed")
             val grantedPrompts = listOfNotNull(first.promptManager.state.value.current) + first.promptManager.state.value.queue
-            assertEquals(3, grantedPrompts.count { it is com.example.starborn.domain.prompt.ItemGrantedPrompt })
+            assertEquals(0, grantedPrompts.count { it is com.example.starborn.domain.prompt.ItemGrantedPrompt })
+            val strip = requireNotNull(first.explorationVm.uiState.value.shiftSupplies)
+            for ((item, count) in mapOf("cryo_inductor" to 1, "scrap_metal" to 2, "ration_pack" to 1)) {
+                assertTrue(strip.contains("${first.inventoryService.itemDisplayName(item)} ×$count"))
+            }
+            first.explorationVm.dismissShiftSupplies()
+            assertNull(first.explorationVm.uiState.value.shiftSupplies)
             val expectedKit = mapOf("mining_pistol" to 1, "nova_flux_liner" to 1, "cryo_inductor" to 1,
                 "scrap_metal" to 2, "ration_pack" to 1)
             assertEquals(expectedKit, first.inventoryService.snapshot())
@@ -2199,7 +2216,20 @@ class LegalRouteCampaignRunnerTest {
             playWorld1AfterCheckpoint(completionist)
         }
 
-        fun playOpening(inspectLoader: Boolean = true, collectSnack: Boolean = false) {
+        fun playOpening(
+            inspectLoader: Boolean = true,
+            collectSnack: Boolean = false,
+            fieldRepair: Boolean = false,
+            stepOut: Boolean = false,
+            checkpoints: Boolean = false
+        ) {
+            fun checkpoint(slot: Int) {
+                if (!checkpoints) return
+                val saved = harness.saveSlot(slot)
+                assertEquals(saved, harness.loadSlot(slot))
+                assertEquals(saved.inventory, harness.inventoryService.snapshot())
+                assertEquals(saved.questTasksCompleted, harness.sessionStore.state.value.questTasksCompleted)
+            }
             assertEquals("pit_nova_bunk", harness.sessionStore.state.value.roomId)
             assertTrue(harness.sessionStore.state.value.activeQuests.contains("w1_mq01"))
 
@@ -2231,6 +2261,7 @@ class LegalRouteCampaignRunnerTest {
             assertTrue("Cryo-Inductor must persist after Jed's kit: inventory=${harness.inventoryService.snapshot()}, session=${harness.sessionStore.state.value.inventory}",
                 (harness.sessionStore.state.value.inventory["cryo_inductor"] ?: 0) >= 1)
 
+            checkpoint(1)
             // Navigate to workshop yard and encounter faulted loader
             navigateLegalPath("workshop_yard")
             assertFalse("Mira must not appear while the faulted loader is active",
@@ -2241,14 +2272,41 @@ class LegalRouteCampaignRunnerTest {
                 "mechanic_mira" in harness.explorationVm.uiState.value.npcs)
 
             if (exportNarrativeReview) harness.exportNarrativeReviewSave(1)
-            // Enter workshop floor and craft the functional cryo-inductor via production CraftingService
+            checkpoint(2)
+            val originalScrap = harness.inventoryService.snapshot().getValue("scrap_metal")
+            if (stepOut) {
+                navigateLegalPath("workshop_floor")
+                finishDialogue("correct")
+                navigateLegalPath("workshop_yard")
+            }
+            if (fieldRepair) {
+                craftItem("repair_cryo_inductor", "functional_cryo_inductor")
+                assertNull("Jed should wait until Nova reaches the bench", harness.explorationVm.uiState.value.activeDialogue)
+                assertFalse("patch_flux_liner" in harness.sessionStore.state.value.questTasksCompleted["w1_mq01"].orEmpty())
+                checkpoint(3)
+            }
             navigateLegalPath("workshop_floor")
             finishDialogue("correct")
-            craftItem("repair_cryo_inductor", "functional_cryo_inductor")
-            finishDialogue("correct")
+            if (!fieldRepair) {
+                craftItem("repair_cryo_inductor", "functional_cryo_inductor")
+                finishDialogue("correct")
+            }
+            checkpoint(4)
+            assertEquals(1, harness.inventoryService.snapshot()["functional_cryo_inductor"])
+            assertEquals(originalScrap - 1, harness.inventoryService.snapshot().getOrDefault("scrap_metal", 0))
             assertTrue("patch_flux_liner" in harness.sessionStore.state.value.questTasksCompleted["w1_mq01"].orEmpty())
             performAction("w1_mq01_cutter_surge")
+            if (fieldRepair) {
+                finishDialogue("factory_sweep")
+                checkpoint(5)
+                assertTrue("ms_w1_factory_sweep_seen" in harness.sessionStore.state.value.completedMilestones)
+                assertFalse("ms_w1_mq01_cutter_under_load" in harness.sessionStore.state.value.completedMilestones)
+                performAction("w1_mq01_cutter_surge")
+            }
             finishDialogue("push_past_limit")
+            checkpoint(6)
+            assertTrue("ms_w1_mq01_cutter_under_load" in harness.sessionStore.state.value.completedMilestones)
+            assertEquals(fieldRepair, "ms_w1_factory_sweep_seen" in harness.sessionStore.state.value.completedMilestones)
             assertTrue("w1_mq01_confirm_governor" in harness.sessionStore.state.value.completedEvents)
             assertTrue("w1_mq01_cutter_surge" in harness.sessionStore.state.value.completedEvents)
             performAction("w1_mq01_cut_test_power")

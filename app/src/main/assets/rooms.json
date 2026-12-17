@@ -278,7 +278,7 @@
     "weather": "steam",
     "title": "Lift Shaft",
     "background_image": "images/rooms/world_1/pilot/pit_shaft.webp",
-    "description": "A rusted ladder and narrow lift cage climb through the Pit's stacked levels. A sweating pipe vents steam around the rails, turning the hazard stripes glossy and slick.",
+    "description": "Steam beads on the ladder between the sleeping levels and Pit Landing. Jed’s amber work lamp hangs on the west jamb.",
     "description_variants": [
       {
         "requires_milestones": [
@@ -349,7 +349,7 @@
     "env": "mine",
     "title": "Jed's Bunk",
     "background_image": "images/rooms/world_1/upgraded/pit_jed_bunk.webp",
-    "description": "Jed has filled his pod with manuals, gadgets, and half-built repairs. A narrow strip of mattress remains clear beside his tool case.",
+    "description": "An amber work lamp lights Jed’s manuals, gadgets and half-built repairs. A narrow strip of mattress remains clear beside his tool case.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -554,7 +554,7 @@
           "light_on": true,
           "conduit_isolated": true
         },
-        "description": "The bunk light flickers over cargo netting—where Jed’s carved metal bird catches the glare—and a rusty locker. The door stands open to the west. The closed maintenance ticket remains where Dominion left it."
+        "description": "The sparks die. The door slides open to the west. Under the bunk light, the maintenance ticket reads CLOSED · JED. His carved metal bird gleams in the cargo netting above the rusty locker."
       },
       {
         "requires_state": {
@@ -1022,14 +1022,14 @@
     "env": "mine",
     "title": "Jed's Shutter",
     "background_image": "images/rooms/world_1/pilot/workshop_floor.webp",
-    "description": "Work lights show scorched insulation and Jed's tools laid out by size. The mining cutter and Flux Liner wait beside the floor clamp; the live cutter test comes last.",
+    "description": "Jed clears a space on the [action:repair bench|repair bench]. The cutter lies open under his lamp. Set the coil and scrap here, or use Tinker in the menu.",
     "description_variants": [
       {
         "requires_milestones": [
           "ms_w1_mq01_cutter_under_load"
         ],
         "background_image": "images/cinematics/w1_cutter_surge_arc_v1_workshop.webp",
-        "description": "An arc from the cutter strikes the conduit beneath the bench. The clamp rattles and Jed points to the wall switch. [action:Cut bench power|Cut bench power]."
+        "description": "Jed shouts, “Nova! The red lever!” [action:Cut bench power|Cut bench power]."
       },
       {
         "requires_milestones": [
@@ -1047,7 +1047,7 @@
         "requires_state": {
           "cryo_inductor_installed": true
         },
-        "description": "The rebuilt Cryo-Inductor holds at 68%, and Jed has clamped the Flux Liner’s copper strap to the floor bus. Run the [action:live cutter test|live cutter test] at the [action:mining cutter|mining cutter] rig."
+        "description": "Cold loop steady at 68%. The Flux Liner’s copper strap runs to the floor bus. The [action:mining cutter|mining cutter] display reads FACTORY LIMIT · 12% BELOW QUOTA · DOCK OPERATOR PAY. [action:live cutter test|Run the live cutter test]."
       }
     ],
     "npcs": [],
@@ -1079,6 +1079,11 @@
       "cryo_inductor_installed": false
     },
     "actions": [
+      {
+        "name": "repair bench",
+        "type": "repair_bench",
+        "hide_when_milestone": "ms_w1_mq01_cryo_repaired"
+      },
       {
         "name": "mining cutter",
         "type": "generic",

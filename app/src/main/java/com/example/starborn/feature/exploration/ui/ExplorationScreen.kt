@@ -587,7 +587,12 @@ fun ExplorationScreen(
                             }
                     )
                 }
-                is ExplorationEvent.OpenTinkering -> onOpenTinkering(event.sourceId)
+                is ExplorationEvent.OpenTinkering -> {
+                    if (event.recipeId != null && craftingViewModel != null) {
+                        craftingViewModel.autoFill(requireNotNull(event.recipeId))
+                        viewModel.openMenuOverlay(MenuTab.FIELD_KIT)
+                    } else onOpenTinkering(event.sourceId)
+                }
                 is ExplorationEvent.OpenCooking -> onOpenCooking(event.sourceId)
                 is ExplorationEvent.OpenFishing -> onOpenFishing(event.zoneId)
                 is ExplorationEvent.OpenArcade -> onOpenArcade(event.cabinetId)
@@ -863,6 +868,12 @@ fun ExplorationScreen(
     }
 
     val context = LocalContext.current
+    fun activateSetpieceAction(action: RoomAction) {
+        if ((action as? GenericAction)?.actionEvent == "w1_mq01_cut_test_power") {
+            Haptics.lockIn(context, enabledOverride = !uiState.settings.disableHaptics)
+        }
+        viewModel.inspectRoomAction(action)
+    }
     val activity = remember(context) {
         generateSequence(context) { (it as? ContextWrapper)?.baseContext }
             .filterIsInstance<MainActivity>().firstOrNull()
@@ -996,6 +1007,7 @@ fun ExplorationScreen(
             }
         }
 
+    androidx.compose.runtime.CompositionLocalProvider(LocalOpeningController provides viewModel.runtime) {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -1179,21 +1191,14 @@ fun ExplorationScreen(
                 RoomTouchHotspotOverlay(
                     hotspots = resolvedHotspots,
                     lastTappedHotspotId = lastTappedHotspotId,
-                    onPullLeverActivated = { action ->
-                        val now = android.os.SystemClock.elapsedRealtime()
-                        if (now - lastHotspotActivationMs >= 350L) {
-                            lastHotspotActivationMs = now
-                            Haptics.lockIn(context, enabledOverride = !uiState.settings.disableHaptics)
-                            viewModel.inspectRoomAction(action)
-                        }
-                    },
+                    onPullLeverActivated = ::activateSetpieceAction,
                     disableFlashes = effectiveDisableFlashes,
                     reducedMotion = effectiveDisableScreenshake,
                     showDebugOverlay = false,
                     resolvedArtPath = resolvedBackgroundPath,
                     modifier = Modifier
                         .matchParentSize()
-                        .zIndex(if (roomSetpiece != null) 4f else 1.5f)
+                        .zIndex(if (roomSetpiece != null) 0f else 1.5f)
                 )
             }
 
@@ -1664,6 +1669,12 @@ fun ExplorationScreen(
             InspectionOverlay(
                 prompt = narration,
                 theme = activeTheme,
+                illustration = if (uiState.currentRoom?.id == "workshop_yard" &&
+                    "ms_w1_mq01_loader_inspected" in uiState.completedMilestones &&
+                    "ms_w1_mq01_loader_cleared" !in uiState.completedMilestones
+                ) {
+                    { RelayDiagnostic(effectiveDisableFlashes || effectiveDisableScreenshake) }
+                } else null,
                 onDismiss = { viewModel.dismissNarration() },
                 modifier = Modifier
                     .fillMaxSize()
@@ -2355,17 +2366,18 @@ fun ExplorationScreen(
         if (roomSetpiece != null && uiState.currentRoom != null && !uiState.isLoading) {
             CarbonRoomSetpieceControls(
                 caption = roomSetpiece.caption,
+                speaker = roomSetpiece.speaker,
                 controlsVisible = !blockingOverlayActive && !importantQuestPopupVisible && !roomTransitionInProgress,
                 onOpenMenu = { openFieldMenuImmediately(null) },
                 modifier = Modifier.maestroTag("room-${uiState.currentRoom?.id.orEmpty()}")
-                    .statusBarsPadding().navigationBarsPadding()
+                    .statusBarsPadding()
             ) {
                 roomSetpiece.actions.forEach { action ->
                     CarbonCinemaActionButton(
                         label = roomActionLabel(action),
                         showDesktopKeyHint = false,
                         modifier = Modifier.maestroTag("room-action-${action.name}"),
-                        onClick = { viewModel.inspectRoomAction(action) }
+                        onClick = { activateSetpieceAction(action) }
                     )
                 }
             }
@@ -2700,6 +2712,12 @@ fun ExplorationScreen(
                 com.example.starborn.ui.vfx.rememberAndroidEnvironmentSteam(true),uiState.roomState,uiState.completedMilestones,
                 onCopy={clipboard.setText(androidx.compose.ui.text.AnnotatedString(it))},onClose={environmentalPreview=false})
         }
+        com.example.starborn.ui.ShiftSupplies(
+            uiState.shiftSupplies, uiState.currentRoom?.id == "pit_jed_bunk",
+            !blockingOverlayActive && uiState.activeDialogue == null && !importantQuestPopupVisible && !roomTransitionInProgress,
+            viewModel.runtime::dismissShiftSupplies, { openFieldMenuImmediately(MenuTab.INVENTORY) },
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 40.dp, vertical = 136.dp).zIndex(2f)
+        )
         if (roomSetpiece == null && (!blockingOverlayActive || uiState.activeDialogue != null) && !showInventoryTargetDialog && saveLoadMode == null) {
             val directionTopClearance = if (topHudHeightPx > 0 && uiState.currentRoom?.id != "astra_bridge") {
                 (with(hudDensity) { topHudHeightPx.toDp() } + 8.dp).coerceIn(112.dp, 460.dp)
@@ -2708,6 +2726,7 @@ fun ExplorationScreen(
             }
             DirectionIndicatorsOverlay(
                 indicators = uiState.directionIndicators,
+                showWestLamp = uiState.currentRoom?.id == "pit_shaft",
                 enabled = !blockingOverlayActive && !importantQuestPopupVisible && !roomTransitionInProgress,
                 onTravel = { direction ->
                     if (!roomTransitionInProgress) viewModel.travel(direction)
@@ -2723,6 +2742,7 @@ fun ExplorationScreen(
                     .zIndex(1f)
             )
         }
+    }
     }
 }
 }
@@ -8756,7 +8776,8 @@ fun InspectionOverlay(
     prompt: NarrationPrompt,
     theme: Theme?,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    illustration: (@Composable () -> Unit)? = null
 ) {
     Box(
         modifier = modifier
@@ -8772,6 +8793,7 @@ fun InspectionOverlay(
     ) {
         NarrationCard(
             prompt = prompt,
+            illustration = illustration,
             theme = theme,
             modifier = Modifier
                 .padding(horizontal = 20.dp, vertical = 32.dp)
@@ -8793,6 +8815,7 @@ fun NarrationCard(
     theme: Theme?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    illustration: (@Composable () -> Unit)? = null,
     title: String? = null,
     badgeLabel: String? = null,
     tone: com.example.starborn.ui.components.StarbornDialogTone = com.example.starborn.ui.components.StarbornDialogTone.SKY,
@@ -8826,6 +8849,7 @@ fun NarrationCard(
                     .padding(horizontal = 22.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                illustration?.let { Box(Modifier.align(Alignment.CenterHorizontally)) { it() } }
                 if (!badgeLabel.isNullOrBlank() || !title.isNullOrBlank()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (!badgeLabel.isNullOrBlank()) {

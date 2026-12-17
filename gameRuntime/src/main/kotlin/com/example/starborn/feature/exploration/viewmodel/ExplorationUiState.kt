@@ -19,6 +19,7 @@ data class ExplorationUiState(
     val currentWorld: World? = null,
     val currentHub: Hub? = null,
     val currentRoom: Room? = null,
+    val shiftSupplies: String? = null,
     val roomTransition: RoomTransitionUi? = null,
     val areaEntry: AreaEntryUi? = null,
     val availableConnections: Map<String, String?> = emptyMap(),
@@ -463,6 +464,7 @@ data class SettingsUiState(
     val disableScreenshake: Boolean = false,
     val disableFlashes: Boolean = false,
     val disableHaptics: Boolean = false,
+    val fullDirections: Boolean = false,
     val modernFieldMenu: Boolean = true
 )
 

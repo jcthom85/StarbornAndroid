@@ -559,12 +559,16 @@ fun TinkeringBuildReveal(
                             itemArt(build.itemId, Modifier.fillMaxSize())
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Build complete", color = Palette.cyan, style = MaterialTheme.typography.labelLarge)
+                            Text(if (build.itemId == "functional_cryo_inductor") "Coil repaired" else "Build complete", color = Palette.cyan, style = MaterialTheme.typography.labelLarge)
                             Text(build.name + if (build.quantity > 1) " ×${build.quantity}" else "",
-                                color = Palette.text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                color = Palette.text,
+                                style = if (build.itemId == "functional_cryo_inductor") MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold)
                         }
                     }
-                    build.detail?.let { Text(it, color = Palette.textMuted, style = MaterialTheme.typography.bodyMedium) }
+                    if (build.itemId == "functional_cryo_inductor") {
+                        Text("Cryo Vent applies Brittle. Follow up with a physical hit for 50% more damage.", color = Palette.mint)
+                    } else build.detail?.let { Text(it, color = Palette.textMuted, style = MaterialTheme.typography.bodyMedium) }
                 } else {
                     Text("Equip ${build.name}", color = Palette.text, style = MaterialTheme.typography.titleLarge)
                     val move = transfer

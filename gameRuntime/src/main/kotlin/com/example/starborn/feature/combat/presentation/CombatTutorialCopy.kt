@@ -35,7 +35,7 @@ object CombatTutorialCopy {
                     "That trainer eats direct hits. First, test the shield, then break its guard with Hydraulic Kick."
             }
             CombatTutorialStep.SELECT_JED_SKILL -> "Jed is ready. Tap Jed to open his actions."
-            CombatTutorialStep.CHOOSE_JED_SKILLS -> "Select Abilities to use Jed’s Prybar Pin."
+            CombatTutorialStep.CHOOSE_JED_SKILLS -> "Use Prybar Pin on the loader or open Abilities."
             CombatTutorialStep.CHOOSE_PRYBAR_PIN -> "Select Prybar Pin to jam the loader and create a Crew Opening."
             CombatTutorialStep.TARGET_PRYBAR_PIN -> "Target the Faulted Loader."
             CombatTutorialStep.AWAIT_JED_PIN -> "Watch Jed’s Prybar Pin create a Crew Opening!"
@@ -52,12 +52,12 @@ object CombatTutorialCopy {
                     "The shield reduced the attack to zero. Your Attack still built Momentum! Guard Break strips protection before you commit damage."
             }
             CombatTutorialStep.SELECT_NOVA_SKILL -> when {
-                isLoader && tutorial.hasGuestJed -> "Nova is ready. Tap Nova to follow up on Jed’s Crew Opening."
+                isLoader && tutorial.hasGuestJed -> "Jed pinned the arm. Tap Nova for Arc Tether · Crew Opening."
                 isLoader -> "Nova is ready. Tap Nova to choose an action."
                 else -> "Nova is ready again. Tap Nova to break the guard."
             }
             CombatTutorialStep.CHOOSE_SKILLS ->
-                if (isLoader) "Select Abilities." else "Open Abilities to find a guard-breaking move."
+                if (isLoader) "Use Arc Tether on the relay or open Abilities." else "Open Abilities to find a guard-breaking move."
             CombatTutorialStep.CHOOSE_HYDRAULIC_KICK ->
                 if (isLoader) "Select Arc Tether." else "Use Hydraulic Kick."
             CombatTutorialStep.TARGET_HYDRAULIC_KICK ->

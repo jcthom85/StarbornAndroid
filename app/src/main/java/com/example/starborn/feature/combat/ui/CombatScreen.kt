@@ -1277,7 +1277,10 @@ fun CombatScreen(
             val formationPadding = if (compactStage) 10.dp else 20.dp
             val canUseDrawer = menuActor != null && !combatLocked && !menuActorCannotAct
             val landscapePanelWidth = (maxWidth * 0.44f).coerceAtMost(420.dp)
+            val loaderCommand = if (canUseDrawer && commandPaletteVisible && pendingTargetRequest == null)
+                viewModel.runtime.loaderCommand() else null
             val actionPanelHeight = (if (largeTouchTargets) 200.dp else 178.dp) +
+                (if (loaderCommand != null) 62.dp else 0.dp) +
                 ((hudTextScale - 1.15f).coerceAtLeast(0f) * 48).dp
             val drawerHeight = if (isMobileLandscape) {
                 (maxHeight * 0.75f).coerceAtMost(320.dp)
@@ -1415,6 +1418,8 @@ fun CombatScreen(
                 CommandPalette(
                     visible = commandPaletteVisible,
                     actor = commandActor,
+                    quickAction = loaderCommand?.label,
+                    onQuickAction = { loaderCommand?.let(viewModel.runtime::performLoaderCommand) },
                     currentHp = commandCurrentHp,
                     maxHp = commandMaxHp,
                     momentum = commandActor?.let { viewModel.momentumFor(it.id) } ?: 0,
@@ -1494,7 +1499,7 @@ fun CombatScreen(
                             }
                         }
                     },
-                    onInspectEnemy = if (hasTargets && combatTutorial == null) {
+                    onInspectEnemy = if (hasTargets && (combatTutorial == null || loaderCommand != null)) {
                         { viewModel.inspectEnemy(focusEnemyCombatantId) }
                     } else null,
                     highContrastMode = highContrastMode,
@@ -2078,7 +2083,7 @@ fun CombatScreen(
         subText = "",
         holdUntilReady = combatState == null,
         onFinished = { exitTransitionVisible = false },
-        modifier = Modifier.zIndex(100f)
+        modifier = Modifier.zIndex(100f).testTag("combat-entry-transition")
     )
     }
 }

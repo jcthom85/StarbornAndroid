@@ -563,7 +563,7 @@
       },
       {
         "type": "narrate",
-        "message": "Nova flips the panel's isolation switch. The sparks die. Beneath the ticket, three repair requests have been closed automatically without work. She pulls the manual release, and the bunk door slides open.",
+        "message": "Three repair requests. All closed. Jed’s name on the last one.",
         "tap_to_dismiss": true
       },
       {
@@ -825,8 +825,43 @@
         "task_id": "reach_workshop"
       },
       {
-        "type": "start_dialogue",
-        "npc": "Jed"
+        "type": "if_milestone_not_set",
+        "milestone": "ms_w1_mq01_cryo_repaired",
+        "do": [
+          {
+            "type": "start_dialogue",
+            "npc": "Jed"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "w1_mq01_bring_repaired_coil",
+    "description": "Fit a coil repaired away from the bench, including after stepping out of the workshop.",
+    "trigger": {
+      "type": "enter_room",
+      "room": "workshop_floor"
+    },
+    "conditions": [
+      {
+        "type": "quest_active",
+        "quest_id": "w1_mq01"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w1_mq01_cryo_repaired"
+      },
+      {
+        "type": "quest_task_not_done",
+        "quest_id": "w1_mq01",
+        "task_id": "patch_flux_liner"
+      }
+    ],
+    "actions": [
+      {
+        "type": "player_action",
+        "action": "w1_mq01_patch_flux_liner"
       }
     ]
   },
@@ -901,11 +936,6 @@
         "task_id": "use_tinkering_table"
       },
       {
-        "type": "set_quest_task_done",
-        "quest_id": "w1_mq01",
-        "task_id": "patch_flux_liner"
-      },
-      {
         "type": "set_milestone",
         "milestone": "ms_w1_mq01_cryo_repaired"
       },
@@ -914,14 +944,8 @@
         "skill_id": "nova_cryo_vent"
       },
       {
-        "type": "set_room_state",
-        "room_id": "workshop_floor",
-        "state_key": "cryo_inductor_installed",
-        "value": true
-      },
-      {
-        "type": "start_dialogue",
-        "npc": "Jed"
+        "type": "player_action",
+        "action": "w1_mq01_patch_flux_liner"
       }
     ]
   },
@@ -945,6 +969,10 @@
         "type": "quest_task_not_done",
         "quest_id": "w1_mq01",
         "task_id": "patch_flux_liner"
+      },
+      {
+        "type": "in_room",
+        "room_id": "workshop_floor"
       }
     ],
     "actions": [
@@ -954,8 +982,14 @@
         "task_id": "patch_flux_liner"
       },
       {
-        "type": "show_message",
-        "message": "Nova clamps the liner’s copper strap to the floor bus. The ground light turns green."
+        "type": "set_room_state",
+        "room_id": "workshop_floor",
+        "state_key": "cryo_inductor_installed",
+        "value": true
+      },
+      {
+        "type": "start_dialogue",
+        "npc": "Jed"
       }
     ]
   },
@@ -1051,10 +1085,6 @@
         "type": "set_quest_task_done",
         "quest_id": "w1_mq01",
         "task_id": "confirm_governor_bypass"
-      },
-      {
-        "type": "show_message",
-        "message": "Nova turns the dial past the factory limit. At 87 kHz, the blue arc holds steady."
       }
     ]
   },
@@ -13542,7 +13572,10 @@
             "item_id": "ration_pack",
             "quantity": 1
           }
-        ]
+        ],
+        "reward": {
+          "presentation": "shift_supplies"
+        }
       },
       {
         "type": "set_room_state",

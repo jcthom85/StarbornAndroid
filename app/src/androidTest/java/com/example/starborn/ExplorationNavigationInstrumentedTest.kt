@@ -379,7 +379,7 @@ class ExplorationNavigationInstrumentedTest {
                     )
                     DirectionIndicatorsOverlay(mapOf("south" to DirectionIndicatorUi("south",DirectionIndicatorStatus.EXPLORED)),
                         {south++},Modifier.fillMaxSize().navigationBarsPadding().padding(12.dp),
-                        ExplorationControlSpacing.southExitBottomClearance)
+                        bottomClearance = ExplorationControlSpacing.southExitBottomClearance)
                 }
             }
         } }
@@ -391,8 +391,10 @@ class ExplorationNavigationInstrumentedTest {
             val menuWithNotice = compose.onNodeWithTag("exploration-menu-button").fetchSemanticsNode().boundsInRoot
             val notice = compose.onNodeWithTag("notice").fetchSemanticsNode().boundsInRoot
             assertEquals(button.center.x, menuWithNotice.center.x, 1f)
-            assertTrue(arrow.bottom < notice.top)
-            assertTrue(notice.right < menuWithNotice.left)
+            // The full-width notice now sits above the south exit and centered menu.
+            assertTrue("Notice must clear south exit", notice.bottom < arrow.top)
+            assertTrue("Notice must clear Menu", notice.bottom < menuWithNotice.top)
+            assertEquals(button.center.y, menuWithNotice.center.y, 1f)
             assertTrue("South target must be above Menu",arrow.bottom<button.top)
             assertTrue(button.height>=48f && arrow.height>=48f && arrow.width>=48f)
             compose.onNodeWithTag("exploration-menu-button").performClick()

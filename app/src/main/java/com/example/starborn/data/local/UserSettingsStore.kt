@@ -32,6 +32,7 @@ class UserSettingsStore(context: Context) : GameSettingsStore {
             largeTouchTargets = prefs[LARGE_TOUCH_TARGETS] ?: false,
             oneHandedTargeting = prefs[ONE_HANDED_TARGETING] ?: false,
             themeBandsEnabled = prefs[THEME_BANDS_ENABLED] ?: false,
+            fullDirections = prefs[FULL_DIRECTIONS] ?: false,
             modernFieldMenu = prefs[MODERN_FIELD_MENU] ?: true,
             environmentalEffectsQuality = EnvironmentalEffectsQuality.fromId(prefs[stringPreferencesKey("environmental_effects_quality")])
         )
@@ -101,6 +102,9 @@ class UserSettingsStore(context: Context) : GameSettingsStore {
         dataStore.edit { it[THEME_BANDS_ENABLED] = enabled }
     }
 
+    override suspend fun setFullDirections(enabled: Boolean) {
+        dataStore.edit { it[FULL_DIRECTIONS] = enabled }
+    }
     override suspend fun setModernFieldMenu(enabled: Boolean) {
         dataStore.edit { it[MODERN_FIELD_MENU] = enabled }
     }
@@ -121,6 +125,7 @@ class UserSettingsStore(context: Context) : GameSettingsStore {
         private val VOICE_VOLUME: Preferences.Key<Float> = floatPreferencesKey("voice_volume")
         private val TEXT_SPEED: Preferences.Key<Float> = floatPreferencesKey("text_speed")
         private val AUTO_ADVANCE_DIALOGUE: Preferences.Key<Boolean> = booleanPreferencesKey("auto_advance_dialogue")
+        private val FULL_DIRECTIONS = booleanPreferencesKey("full_directions")
         private val MODERN_FIELD_MENU = booleanPreferencesKey("modern_field_menu")
     }
 }

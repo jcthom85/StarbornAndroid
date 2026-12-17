@@ -54,7 +54,7 @@ class VisualIdentityPresentationTest {
             val title = compose.onRoot().fetchSemanticsNode().boundsInRoot
             val first = compose.onNodeWithText("New Game").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             assertTrue("The primary action should leave the center of the dock clear", first.top > title.top + title.height * .55f)
-            compose.onNodeWithText("Settings").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Settings").assertIsDisplayed()
             capture("title")
         } finally { compose.runOnUiThread { vm.viewModelScope.cancel() } }
     }

@@ -1096,6 +1096,11 @@ private fun DesktopCombatContent(
                     }
                     } else if (actor != null) {
                         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (targetAction == null && timedPrompt == null) runtime.loaderCommand()?.let { command ->
+                                Button(onClick = { runtime.performLoaderCommand(command) }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(command.label)
+                                }
+                            }
                     DesktopRichTooltip(
                         tooltip = {
                             DesktopCombatActionTooltipContent(

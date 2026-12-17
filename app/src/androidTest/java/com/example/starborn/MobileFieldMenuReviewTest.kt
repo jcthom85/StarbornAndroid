@@ -32,6 +32,7 @@ import java.io.File
 class MobileFieldMenuReviewTest {
     @get:Rule val compose = createComposeRule()
     private fun capture(name: String) {
+        if (!compose.mainClock.autoAdvance) compose.mainClock.advanceTimeBy(550)
         compose.waitForIdle()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -88,12 +89,17 @@ class MobileFieldMenuReviewTest {
             services.sessionStore.setPartyMembers(BurgQuestDemo.party.take(2))
             vm.selectMenuTab(MenuTab.STATS)
         }
-        compose.onNodeWithText("Skills").performScrollTo().performClick()
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeBy(750)
+        compose.onNodeWithText("Abilities").performScrollTo().performClick()
+        compose.mainClock.advanceTimeBy(650)
         compose.onNodeWithText("Zeke").performClick()
         compose.waitUntil(5000) { vm.uiState.value.skillTreeOverlay?.characterId == "zeke" }
         capture("1.3-skills-zeke")
         compose.onNodeWithText("Back to Party").performClick()
+        compose.mainClock.advanceTimeBy(650)
         compose.onNodeWithText("Attributes").performScrollTo().performClick()
+        compose.mainClock.advanceTimeBy(650)
         compose.onNodeWithText("Nova").performClick()
         compose.waitUntil(5000) { vm.uiState.value.partyMemberDetails?.id == "nova" }
         assertEquals("nova", vm.uiState.value.partyMemberDetails?.id)

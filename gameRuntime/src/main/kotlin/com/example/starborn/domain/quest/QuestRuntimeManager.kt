@@ -371,11 +371,14 @@ class QuestRuntimeManager(
         )
     }
 
+    fun journalTasks(questId: String, stage: QuestStage?, done: Set<String>, finished: Boolean) =
+        sessionStore.state.value.let { stage.visibleTasks(questId, done, it.completedMilestones, finished, it.roomId) }
+
     private fun buildJournalEntries(ids: Set<String>, completed: Boolean): List<QuestJournalEntry> {
         return ids.mapNotNull { questRepository.questById(it) }.map { quest ->
             val stage = resolveStage(quest, completed)
-            val tasks = stage?.tasks.orEmpty()
             val completedIds = completedTasks[quest.id].orEmpty()
+            val tasks = journalTasks(quest.id, stage, completedIds, completed)
             QuestJournalEntry(
                 id = quest.id,
                 title = quest.title,
@@ -545,7 +548,7 @@ class QuestRuntimeManager(
         val summary = quest.summary.takeIf { it.isNotBlank() }
             ?: quest.description.takeIf { it.isNotBlank() }
             ?: ""
-        val objectives = stage?.tasks.orEmpty()
+        val objectives = journalTasks(quest.id, stage, completedTasks[quest.id].orEmpty(), type == QuestBannerType.COMPLETED)
             .map { it.text }
             .filter { it.isNotBlank() }
         uiEventBus.tryEmit(
@@ -608,7 +611,8 @@ class QuestRuntimeManager(
                 role = QuestObjectiveRole.JUST_COMPLETED
             )
         }
-        val remaining = stage?.tasks.orEmpty()
+        val visible = journalTasks(questId, stage, completed, false)
+        val remaining = visible
             .filterNot { task -> task.optional || task.done || completed.contains(task.id) }
         val next = remaining.firstOrNull()?.let { task ->
             QuestObjectiveStatus(
@@ -619,7 +623,7 @@ class QuestRuntimeManager(
             )
         }
         val objectives = listOfNotNull(justCompleted, next).ifEmpty {
-            stage?.tasks.orEmpty().take(1).map { task ->
+            visible.take(1).map { task ->
                 QuestObjectiveStatus(
                     id = task.id,
                     text = task.text,

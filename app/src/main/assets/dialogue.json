@@ -396,7 +396,7 @@
     "id": "jed_w1_mq01_intro_2",
     "speaker": "Nova",
     "emote": "puzzled",
-    "text": "The conduit outside my bunk was arcing live. Ticket says you cleared it yesterday.",
+    "text": "My panel was still live. Was that really your signature?",
     "next": "jed_w1_mq01_intro_3"
   },
   {
@@ -472,7 +472,7 @@
     "speaker": "Jed",
     "voice": "sfx_tinkering_wrench",
     "text": "[Jed taps the bench twice with his wrench. Nova cuts the power; he passes her the lamp.]",
-    "condition": "quest_active:w1_mq01,milestone:ms_w1_mq01_jed_talked,milestone_not_set:ms_w1_mq01_workshop_briefed",
+    "condition": "quest_active:w1_mq01,milestone:ms_w1_mq01_jed_talked,milestone_not_set:ms_w1_mq01_workshop_briefed,milestone_not_set:ms_w1_mq01_cryo_repaired",
     "next": "jed_w1_mq01_workshop_lamp"
   },
   {
@@ -557,7 +557,7 @@
   {
     "id": "jed_w1_mq01_repair_done_5",
     "speaker": "Jed",
-    "text": "I'd rather have you there to argue with. If you're pushing the governor past spec on the cutter test, confirm it at the rig—and watch that breaker.",
+    "text": "I'd rather have you there to argue with. If you're pushing the governor past spec, confirm it at the rig.",
     "trigger": "set_milestone:ms_w1_mq01_test_briefed"
   },
   {
@@ -7116,7 +7116,7 @@
     "portrait": "images/npcs/lab_terminal.webp",
     "choice_style": "puzzle",
     "choice_heading": "Cutter governor",
-    "text": "The governor dial rests on the factory stop. Jed watches your hand. Run a factory sweep first, or push past the limit for full seam yield?",
+    "text": "FACTORY STOP · 12% BELOW QUOTA\nShortfall comes out of your pay.\n\nBYPASS · 87 kHz\nJed watches your hand on the dial.",
     "scripted_only": true,
     "options": [
       {
@@ -7156,7 +7156,7 @@
   {
     "id": "w1_workshop_factory_sweep_jed",
     "speaker": "Jed",
-    "text": "I know what Dominion docks, kid. If you push it past spec, keep your eyes on the red cutoff.",
+    "text": "I know. If the clamp starts to chatter, pull that red lever down.",
     "scripted_only": true,
     "next": "w1_workshop_governor_choice"
   },

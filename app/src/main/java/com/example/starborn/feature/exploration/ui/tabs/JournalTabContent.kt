@@ -251,7 +251,8 @@ private fun TrackedQuestHeroCard(
     val shape = RoundedCornerShape(14.dp)
     val items = remember(quest.objectiveItems, quest.objectives, quest.completed) {
         if (quest.objectiveItems.isNotEmpty()) {
-            quest.objectiveItems
+            if (quest.id == "w1_mq01" && !quest.completed) quest.objectiveItems.filterNot { it.completed }
+            else quest.objectiveItems
         } else {
             quest.objectives.mapIndexed { idx, text ->
                 QuestObjectiveUi(id = "obj_$idx", text = text, completed = quest.completed)
@@ -342,6 +343,7 @@ private fun TrackedQuestHeroCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            com.example.starborn.feature.exploration.ui.OpeningObjectiveHelp(quest)
             if (items.isNotEmpty()) {
                 Column(
                     modifier = Modifier

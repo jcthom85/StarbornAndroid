@@ -36,10 +36,15 @@ fun DirectionIndicatorsOverlay(
     modifier: Modifier = Modifier,
     topClearance: Dp = 112.dp,
     bottomClearance: Dp = 0.dp,
+    showWestLamp: Boolean = false,
     enabled: Boolean = true
 ) {
     if (indicators.isEmpty()) return
-    Box(modifier = modifier) {
+    BoxWithConstraints(modifier = modifier) {
+        // Keep lateral exits still when the prose card changes height.
+        val lowerLimit = maxHeight - bottomClearance - 30.dp
+        val sideCenter = (maxHeight * .60f).coerceAtLeast(topClearance + 30.dp).coerceAtMost(lowerLimit)
+        val sideOffset = sideCenter - (maxHeight + topClearance - bottomClearance) / 2
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -97,9 +102,22 @@ fun DirectionIndicatorsOverlay(
                 DirectionIndicatorStatus.ENEMY -> "$direction exit blocked by enemy"
                 DirectionIndicatorStatus.NEARBY_THREAT -> "Threat nearby in $direction direction"
             }
+            if (direction == "west" && showWestLamp) {
+                Canvas(Modifier.align(Alignment.CenterStart).offset(x = 10.dp, y = sideOffset - 37.dp).size(36.dp)) {
+                    val amber = Color(0xFFFFBF54)
+                    drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(amber, Color.Transparent)))
+                    drawLine(Color.Black, center.copy(y = 0f), center, 3.dp.toPx())
+                    drawRoundRect(Color(0xFF352316), Offset(9.dp.toPx(), 6.dp.toPx()),
+                        Size(18.dp.toPx(), 23.dp.toPx()), CornerRadius(4.dp.toPx()))
+                    drawRoundRect(amber, Offset(12.dp.toPx(), 10.dp.toPx()),
+                        Size(12.dp.toPx(), 15.dp.toPx()), CornerRadius(2.dp.toPx()))
+                    drawCircle(Color(0xFFFFF7CB), 4.dp.toPx())
+                }
+            }
             Box(
                 modifier = Modifier
                     .align(alignment)
+                    .offset(y = if (direction == "east" || direction == "west") sideOffset else 0.dp)
                     .padding(padding)
                     .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                     .graphicsLayer {
@@ -117,7 +135,7 @@ fun DirectionIndicatorsOverlay(
                             DirectionIndicatorStatus.LOCKED -> "travel-locked-$direction"
                             DirectionIndicatorStatus.NEARBY_THREAT -> "travel-threat-$direction"
                         }
-                        contentDescription = actionLabel
+                        contentDescription = if (showWestLamp && direction == "west") "$actionLabel · Jed’s lamp" else actionLabel
                         if (canTravel && enabled) {
                             onClick(label = actionLabel) {
                                 onTravel(indicator.direction)
@@ -131,6 +149,12 @@ fun DirectionIndicatorsOverlay(
                     ),
                 contentAlignment = Alignment.Center
             ) {
+                if (direction == "west" || direction == "east") {
+                    Canvas(Modifier.size(44.dp)) {
+                        drawCircle(Color(0xCA091421))
+                        drawCircle(Color(0x747BBCCF), style = Stroke(1.dp.toPx()))
+                    }
+                }
                 DirectionIndicatorIcon(
                     status = indicator.status,
                     direction = direction

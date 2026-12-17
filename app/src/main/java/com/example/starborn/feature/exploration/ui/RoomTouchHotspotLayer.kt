@@ -1,10 +1,13 @@
 package com.example.starborn.feature.exploration.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -21,13 +24,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -36,7 +39,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,8 +46,6 @@ import com.example.starborn.domain.model.RoomAction
 import com.example.starborn.feature.exploration.presentation.HotspotInteractionKind
 import com.example.starborn.feature.exploration.presentation.ProjectedRect
 import com.example.starborn.feature.exploration.presentation.RoomTouchHotspot
-import com.example.starborn.feature.exploration.presentation.RoomTouchHotspots
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 data class ResolvedRoomHotspot(
@@ -66,7 +66,6 @@ fun RoomTouchHotspotOverlay(
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
-    val scope = rememberCoroutineScope()
 
     Box(modifier = modifier.fillMaxSize()) {
         // Brief local glow feedback for tap hotspots
@@ -96,90 +95,40 @@ fun RoomTouchHotspotOverlay(
             }
         }
 
-        // Interactive pull-down lever overlay for active setpieces (e.g. workshop_floor under load)
-        hotspots.filter { it.hotspot.interactionKind == HotspotInteractionKind.PULL_DOWN && it.action != null }
-            .forEach { entry ->
-                val action = entry.action ?: return@forEach
-                val rect = entry.rect
-                val widthDp = with(density) { rect.width.toDp() }
-                val heightDp = with(density) { rect.height.toDp() }
-                val pullDistancePx = with(density) { 88.dp.toPx().coerceAtLeast(rect.height * 0.65f) }
-                var pullProgress by remember(entry.hotspot.id, resolvedArtPath) { mutableFloatStateOf(0f) }
-                var committed by remember(entry.hotspot.id, resolvedArtPath) { mutableStateOf(false) }
-
-                Box(
-                    modifier = Modifier
-                        .offset { IntOffset(rect.left.roundToInt(), rect.top.roundToInt()) }
-                        .size(width = widthDp, height = heightDp)
-                        .semantics {
-                            contentDescription = entry.hotspot.label
-                            role = Role.Button
-                        }
-                        .clickable(enabled = !committed) {
-                            committed = true
-                            pullProgress = 1f
-                            onPullLeverActivated(action)
-                        }
-                        .pointerInput(entry.hotspot.id, committed, pullDistancePx) {
-                            if (committed) return@pointerInput
-                            detectVerticalDragGestures(
-                                onDragEnd = {
-                                    if (!committed) {
-                                        if (pullProgress >= 0.7f) {
-                                            committed = true
-                                            pullProgress = 1f
-                                            onPullLeverActivated(action)
-                                        } else {
-                                            scope.launch { pullProgress = 0f }
-                                        }
-                                    }
-                                },
-                                onDragCancel = {
-                                    if (!committed) pullProgress = 0f
-                                },
-                                onVerticalDrag = { change, dragAmount ->
-                                    if (!committed) {
-                                        change.consume()
-                                        pullProgress = (pullProgress + dragAmount / pullDistancePx).coerceIn(0f, 1f)
-                                        if (pullProgress >= 0.92f) {
-                                            committed = true
-                                            onPullLeverActivated(action)
-                                        }
-                                    }
-                                }
-                            )
-                        },
-                    contentAlignment = Alignment.BottomCenter
-                ) {
-                    // Subtle aligned track/handle hint that responds live to the pull
-                    val accent = if (committed) Color(0xFF7BE8FF) else Color(0xFFFF6B5B)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .border(
-                                width = 1.5.dp,
-                                color = accent.copy(alpha = 0.55f + 0.35f * pullProgress),
-                                shape = RoundedCornerShape(14.dp)
-                            )
-                            .background(
-                                color = accent.copy(alpha = 0.08f + 0.22f * pullProgress),
-                                shape = RoundedCornerShape(14.dp)
-                            )
-                    )
-                    Text(
-                        text = if (committed) "CUTTING POWER" else if (pullProgress > 0.1f) "PULL DOWN" else (entry.hotspot.hint ?: "Pull down"),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
-                        ),
-                        color = Color.White,
-                        modifier = Modifier
-                            .padding(bottom = 4.dp)
-                            .background(Color(0xCC060B13), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
+        // Hit area can grow for accessibility. The drawing stays registered to the art.
+        hotspots.forEach { entry ->
+            if (entry.hotspot.interactionKind != HotspotInteractionKind.PULL_DOWN) return@forEach
+            val action = entry.action ?: return@forEach
+            val rect = entry.rect
+            val travel = with(density) { maxOf(88.dp.toPx(), rect.height * 0.85f) }
+            var progress by remember(entry.hotspot.id, resolvedArtPath) { mutableFloatStateOf(0f) }
+            var committed by remember(entry.hotspot.id, resolvedArtPath) { mutableStateOf(false) }
+            fun activate() {
+                if (committed) return
+                committed = true
+                onPullLeverActivated(action)
             }
+            BreakerLighting(entry.hotspot, reducedMotion || disableFlashes) { progress }
+            Box(
+                Modifier
+                    .offset { IntOffset(rect.left.roundToInt(), rect.top.roundToInt()) }
+                    .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
+                    .semantics { contentDescription = entry.hotspot.label }
+                    .clickable(enabled = !committed, role = Role.Button, onClick = ::activate)
+                    .pointerInput(entry.hotspot.id, committed, travel) {
+                        if (committed) return@pointerInput
+                        detectVerticalDragGestures(
+                            onDragEnd = { if (progress >= 0.7f) activate() else progress = 0f },
+                            onDragCancel = { progress = 0f },
+                            onVerticalDrag = { change, delta ->
+                                change.consume()
+                                progress = (progress + delta / travel).coerceIn(0f, 1f)
+                                if (progress >= 0.96f) activate()
+                            }
+                        )
+                    }
+            )
+        }
 
         // T07: Development overlay (debug/playtest only)
         if (showDebugOverlay) {
@@ -222,6 +171,77 @@ fun RoomTouchHotspotOverlay(
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 )
             }
+        }
+    }
+}
+
+// Keep both illustrated switch positions intact. As the player pulls, the power sags.
+// The cut to the next painted panel completes the throw with the mechanical sound.
+@Composable
+private fun BreakerLighting(art: RoomTouchHotspot, steady: Boolean, pull: () -> Float) {
+    val flicker = if (steady) null else {
+        val light = rememberInfiniteTransition(label = "breaker indicator")
+        light.animateFloat(
+            initialValue = .65f, targetValue = .65f,
+            animationSpec = infiniteRepeatable(keyframes {
+                durationMillis = 1900
+                1f at 620
+                .38f at 720
+                .90f at 850
+                .48f at 1520
+            }),
+            label = "amber lamp"
+        )
+    }
+    Canvas(Modifier.fillMaxSize()) {
+        // Project the lamp and the grip highlight with the same centered crop as the room.
+        val scale = maxOf(size.width / art.artWidth, size.height / art.artHeight)
+        val origin = center - Offset(art.artWidth / 2f, art.artHeight / 2f) * scale
+        val lamp = origin + Offset(565f, 793f) * scale
+        val progress = pull()
+        val intensity = (flicker?.value ?: .75f) * (1f - progress)
+        val radius = 72f * scale
+        drawCircle(
+            Brush.radialGradient(listOf(Color(0xFFFFF6A1), Color(0xAAFF9800), Color.Transparent), lamp, radius),
+            radius, lamp, alpha = intensity * .7f
+        )
+        drawLine(
+            Color(0xFFFFDE75).copy(alpha = .35f + intensity * .45f),
+            origin + Offset(574f, 626f) * scale,
+            origin + Offset(596f, 546f) * scale,
+            strokeWidth = 2.8f * scale
+        )
+        if (!steady && progress > 0f) drawRect(Color.Black, alpha = progress * .30f)
+    }
+}
+
+@Composable
+internal fun RelayDiagnostic(reducedMotion: Boolean) {
+    val scan = remember { androidx.compose.animation.core.Animatable(if (reducedMotion) 1f else 0f) }
+    LaunchedEffect(reducedMotion) {
+        if (reducedMotion) scan.snapTo(1f)
+        else scan.animateTo(1f, androidx.compose.animation.core.tween(1250))
+    }
+    Canvas(Modifier.size(132.dp, 52.dp)) {
+        val amber = Color(0xFFFFBE58)
+        val cyan = Color(0xFF73E2F2)
+        val c = center
+        val w = 20.dp.toPx()
+        drawLine(amber, Offset(0f, c.y), c.copy(x = c.x - w), 3.dp.toPx())
+        drawLine(cyan, c.copy(x = c.x + w), Offset(size.width, c.y), 3.dp.toPx())
+        drawCircle(Color(0xFF182D39), w)
+        drawCircle(amber, w, style = Stroke(2.dp.toPx()))
+        val crack = androidx.compose.ui.graphics.Path().apply {
+            moveTo(c.x + 5.dp.toPx(), c.y - w)
+            lineTo(c.x - 7.dp.toPx(), c.y + 2.dp.toPx())
+            lineTo(c.x + 6.dp.toPx(), c.y - 2.dp.toPx())
+            lineTo(c.x - 5.dp.toPx(), c.y + w)
+        }
+        drawPath(crack, cyan, style = Stroke(3.dp.toPx()))
+        if (scan.value < 1f) {
+            drawCircle(Color.White, 4.dp.toPx(), c.copy(x = size.width * scan.value))
+            val glow = (1f - kotlin.math.abs(scan.value - .5f) * 5f).coerceIn(0f, 1f)
+            drawCircle(cyan.copy(alpha = glow * .32f), w * 1.28f)
         }
     }
 }
