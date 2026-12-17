@@ -1,5 +1,7 @@
 package com.example.starborn.domain.playtest
 
+import com.example.starborn.feature.combat.viewmodel.TargetRequirement
+
 import com.example.starborn.core.DispatcherProvider
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotEquals
@@ -130,6 +132,8 @@ class LegalRouteCampaignRunnerTest {
     private var compareEarnedGear = false
     private var progressionRoute: String? = null
     private val progressionRows = mutableListOf<Map<String, Any?>>()
+    private enum class SalvoResponse { INTERRUPT, GUARD, CHASSIS }
+
     private enum class BossChoice { BASELINE, GUARD, FIELD_PATCH, INTERRUPT }
     private var useProductionCrewRules = false
     private var playerCheckpointCombatAssist = false
@@ -1369,7 +1373,7 @@ class LegalRouteCampaignRunnerTest {
             assertEquals(24, rows.size)
             File("build/reports/player-choices/earned-boss-choices.txt").apply {
                 parentFile!!.mkdirs()
-                writeText(rows.joinToString("\n", postfix = "\n"))
+                writeText((rows + publicCombats.filter { it.startsWith("SALVO ") }).joinToString("\n", postfix = "\n"))
             }
         } finally { harness.close() }
     }
@@ -4247,6 +4251,14 @@ class LegalRouteCampaignRunnerTest {
                 assertEquals(restored, combatInputs(sessionStore.state.value))
                 playPublicEncounter(enemyId, seed = seed, bossChoice = choice)
             }
+            if (enemyId == "titan_walker_boss") {
+                assertEquals(checkpoint, loadSlot(10))
+                exportCombatReviewSave("world_4", 21, enemyId)
+                for (seed in listOf(17, 41, 73)) for (response in SalvoResponse.entries) {
+                    assertEquals(checkpoint, loadSlot(10))
+                    playPublicEncounter(enemyId, seed = seed, salvoResponse = response)
+                }
+            }
             loadSlot(10)
             assertEquals(restored, combatInputs(sessionStore.state.value))
         }
@@ -4360,10 +4372,74 @@ class LegalRouteCampaignRunnerTest {
             assertEquals(checkpoint, loadSlot(10))
         }
 
+        private fun measureMissileSalvo(combat: CombatViewModel, seed: Int, response: SalvoResponse): String {
+            val titan = "titan_walker_boss"
+            val crew = sessionStore.state.value.partyMembers
+            val moves = mutableListOf<String>()
+            var windowStart: Int? = null
+            repeat(4800) {
+                dispatcher.scheduler.advanceTimeBy(50)
+                dispatcher.scheduler.runCurrent()
+                if (combat.lungeActorId.value != null) combat.onLungeFinished(combat.lungeToken.value)
+                if (combat.missLungeActorId.value != null) combat.onMissLungeFinished(combat.missLungeToken.value)
+                val state = requireNotNull(combat.combatState)
+                val pending = state.authored.preparations[titan]?.takeIf { it.skillId == "foundry_titan_salvo" }
+                if (pending != null && windowStart == null) windowStart = state.log.size
+                val start = windowStart ?: return@repeat
+                if (pending == null) {
+                    val log = state.log.drop(start)
+                    val hit = log.filterIsInstance<CombatLogEntry.Damage>()
+                        .filter { it.sourceId == titan && it.targetId in crew }
+                    val resolution = log.filterIsInstance<CombatLogEntry.TurnSkipped>()
+                        .filter { it.actorId == titan }.map { it.reason }
+                    val fired = log.filterIsInstance<CombatLogEntry.ActionQueued>().any {
+                        (it.action as? CombatAction.SkillUse)?.skillId == "foundry_titan_salvo"
+                    }
+                    if (fired && hit.isEmpty()) return@repeat
+                    val damage = hit.sumOf { it.amount }
+                    val prevented = hit.sumOf { it.guardDamagePrevented }
+                    val battery = state.combatants.getValue("titan_missile_battery")
+                    assertTrue("The crew must have a chance to respond", moves.isNotEmpty())
+                    when (response) {
+                        SalvoResponse.INTERRUPT -> {
+                            assertFalse("Disabling the battery must stop Missile Salvo", fired)
+                            assertTrue(resolution.any { it.endsWith(" interrupted") })
+                            assertEquals(0, damage)
+                        }
+                        SalvoResponse.GUARD -> {
+                            assertTrue("Guard should leave the salvo intact and absorb damage", fired && prevented > 0)
+                            assertTrue("Guard should absorb most of the salvo", prevented > damage)
+                        }
+                        SalvoResponse.CHASSIS -> {
+                            assertEquals("Chassis attacks must leave the battery intact", battery.combatant.stats.maxHp, battery.hp)
+                            assertTrue("Ignoring the battery should let the salvo hit the crew", fired && damage > 0)
+                            assertEquals(0, prevented)
+                        }
+                    }
+                    return "SALVO seed=$seed response=$response moves=$moves fired=$fired " +
+                        "damage=$damage prevented=$prevented resolution=$resolution"
+                }
+                crew.forEach(combat::selectReadyPlayer)
+                val actor = combat.awaitingAction.value ?: return@repeat
+                if (response == SalvoResponse.GUARD) {
+                    moves += "$actor:guard"
+                    combat.guard()
+                } else {
+                    val target = if (response == SalvoResponse.INTERRUPT) pending.sourceId else titan
+                    val skill = combat.skillsForPlayer(actor).filter {
+                        combat.canUseSkill(actor, it) && combat.targetRequirementFor(it) == TargetRequirement.ENEMY
+                    }.maxByOrNull { it.basePower }
+                    moves += "$actor:${skill?.id ?: "attack"}"
+                    if (skill != null) combat.useSkill(skill, listOf(target)) else combat.playerAttack(target)
+                }
+            }
+            error("No resolved Missile Salvo for seed $seed and $response")
+        }
+
         fun playPublicEncounter(
             enemyId: String, retreat: Boolean = false, pending: Boolean = false, seed: Int = 17,
             verifyIntercept: Boolean = false, preferChassis: Boolean = false, bossChoice: BossChoice? = null,
-            gearLabel: String? = null, basicAttacksOnly: Boolean = false
+            gearLabel: String? = null, basicAttacksOnly: Boolean = false, salvoResponse: SalvoResponse? = null
         ) {
             val room = requireNotNull(sessionStore.state.value.roomId)
             if (!pending && enemyId in setOf("the_iron_warden", "stalker_vine", "shard_hound")) {
@@ -4451,6 +4527,10 @@ class LegalRouteCampaignRunnerTest {
                 if (enemyId == "faulted_loader") {
                     assertEquals("Authored HP and vitality overrides must reach combat", com.example.starborn.domain.combat.CombatFormulas.maxHp(45, 1),
                         requireNotNull(combat.combatState).combatants.values.single { it.combatant.side == com.example.starborn.domain.combat.CombatSide.ENEMY }.hp)
+                }
+                if (salvoResponse != null) {
+                    publicCombats += measureMissileSalvo(combat, seed, salvoResponse)
+                    return
                 }
                 var interceptUsed = false
                 var choiceActions = 0

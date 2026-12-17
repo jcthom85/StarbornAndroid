@@ -235,6 +235,13 @@ class CombatEngine(
         }
         if (resolvedDuration <= 0) return state
         val targetState = state.combatants[targetId]?.takeIf { it.isAlive } ?: return state
+        if (canonicalId == "short" && targetId.substringBefore('#') == "titan_walker_boss" &&
+            state.authored.preparations[targetId]?.skillId == "foundry_titan_salvo") {
+            // The armed battery is insulated from a Short applied to the chassis.
+            return state.copy(log = state.log + CombatLogEntry.PassiveTriggered(
+                state.round, targetId, "Insulated chassis", "Short the Missile Battery to stop the salvo."
+            ))
+        }
         val source = sourceId?.let { state.combatants[it] }
         val hostile = source != null &&
             (source.combatant.side == CombatSide.ENEMY) != (targetState.combatant.side == CombatSide.ENEMY)

@@ -3493,6 +3493,7 @@ class CombatController(
         combatFxEvents.tryEmit(CombatFxEvent.Telegraph(id, label, use.targetIds))
         val preparationAtb = when {
             shieldLock -> 0.20f
+            enemyType == "titan_walker_boss" && use.skillId == "foundry_titan_salvo" -> 0.40f
             wardenFacesCrew(enemyType) -> 0.68f
             else -> crewEncounterTempo.preparationAtb(encounterRoomId, enemyType)
         }
