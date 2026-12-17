@@ -63,7 +63,8 @@ data class TinkeringBuildUi(
     val name: String,
     val quantity: Int,
     val detail: String?,
-    val comparisons: List<ModSlotComparison>
+    val comparisons: List<ModSlotComparison>,
+    val cryoVentUnlocked: Boolean = false
 )
 
 data class TinkeringRecipeUi(
@@ -311,7 +312,8 @@ class CraftingController(
                 provisionGuide = guideEntries,
                 undiscoveredProvisionCount = hiddenCookingCount,
                 finishedBuild = it.finishedBuild?.let { build ->
-                    build.copy(comparisons = craftingService.equipmentComparison(build.itemId))
+                    build.copy(comparisons = craftingService.equipmentComparison(build.itemId),
+                        cryoVentUnlocked = "nova_cryo_vent" in sessionStore.state.value.unlockedSkills)
                 }
             )
         }

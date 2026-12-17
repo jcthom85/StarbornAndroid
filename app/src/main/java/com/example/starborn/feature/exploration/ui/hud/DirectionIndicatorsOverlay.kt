@@ -111,7 +111,7 @@ fun DirectionIndicatorsOverlay(
                     .graphicsLayer {
                         this.scaleX = scale
                         this.scaleY = scale
-                        this.alpha = alpha * if (enabled) 1f else .5f
+                        this.alpha = if (enabled) 1f else .5f
                         this.translationX = nudgeX
                         this.translationY = nudgeY
                     }
@@ -137,11 +137,9 @@ fun DirectionIndicatorsOverlay(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                if (direction == "west" || direction == "east") {
-                    Canvas(Modifier.size(44.dp)) {
-                        drawCircle(Color(0xCA091421))
-                        drawCircle(Color(0x747BBCCF), style = Stroke(1.dp.toPx()))
-                    }
+                Canvas(Modifier.size(44.dp)) {
+                    drawCircle(Color(0xFF091421))
+                    drawCircle(Color(0xFF7BBCCF).copy(alpha = alpha * .65f), style = Stroke(1.dp.toPx()))
                 }
                 DirectionIndicatorIcon(
                     status = indicator.status,

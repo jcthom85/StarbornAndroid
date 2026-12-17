@@ -6,7 +6,7 @@
 
 Android **1.3.199 (283)** includes Phase E. The preceding 1.3.198 build is the compatibility baseline for the heist and the Source. Keep the original 1.3.196 opening fixtures and the 1.3.198 saves fixed.
 
-**Next up is Phase F.** Start with the 560 dp Titan case under [Android visual pass](#android-visual-pass--13198). Keep the Warden rules local until fresh players try them. The [first-time comparison](#first-time-player-comparison-still-needed), Phase E recall interviews and delayed follow-up remain open. Automated journeys can confirm which lines appeared. Only players can say what they remembered.
+Phase F changes are in the working tree on top of Phase E. Read [the Phase G handoff](#g--journeys-and-release-review) before spending time on another broad run. The listening comparison and independent player sessions are open.
 
 ## A · baseline and reproducibility
 
@@ -132,13 +132,35 @@ On the Pixel 8a, six isolated tests passed. Run `SpireSaveCompatibilityTest` and
 
 For the two fixture-driven host checks, run `LegalRouteCampaignRunnerTest.source198SavesResumeCrossingFinalNoteAndDinerWithoutDuplicateRewards` and `LegalRouteCampaignRunnerTest.dinerReceiverKeepsTravelersVoiceAndLastLineForEveryDiscoveryRoute`. The historical commands below describe earlier passes.
 
+## F · Presentation and accessibility
+
+17 December · Selected tests passed with 338 app, 67 desktop and six shared checks. The desktop replay verifies one uninterrupted farewell theme through Zeke’s call. Android checks ran on the API 37 emulator, including a final rerun of Titan, the two anchors, one-handed and keyboard targeting, drawer size and warning placement. Physical phone review remains open.
+
+- [Crew comparison](phase-f/crew.jpg) across five uses per character. The largest issue was framing. At portrait width the Astra departure now [holds on Gh0st](phase-f/pan-crew-left.jpg), [crosses the crew](phase-f/pan-crew.jpg) and [settles on Zeke](phase-f/pan-crew-end.jpg). [Reduced motion](phase-f/still.jpg) shows the whole illustration. No repaint.
+- [Glade exits](phase-f/glade.jpg) have an opaque backing. Checked the shaft lamp, footer and opening controls. [Repair](phase-f/repair-SYNTHESIZE.jpg), [inventory](phase-f/INVENTORY.jpg) and [crew](phase-f/STATS.jpg) at enlarged type. The actual craft checks the ability before and after unlocking. Locked empty mod slots stay hidden, with requirements in details and existing equipment preserved.
+- [Earlier Titan](phase-f/titan-before.jpg) and [revised Titan](phase-f/titan-560h-font1.3.jpg) at 560 dp and 130% type. Five separate targets stay above [the open dock](phase-f/titan-dock-560.jpg). Tap the command portrait to reveal the roster on short portrait screens with three or more allies. Check [a disabled part](phase-f/titan-disabled-1.jpg), [windup](phase-f/warden-scouted.jpg), [interrupt](phase-f/warden-vent.jpg) and [both anchors](phase-f/silence-formation.jpg).
+- Score review covered the Nova wordmark, Homestead, Nova’s farewell, the Source, Nova’s theme and the epilogue. Jed and the lift now share one continuous farewell cue. The crossing ducks the score for four footfalls. The last credit returns to the diner. [Next title visit](phase-f/title.jpg) shows Master Protocol on a completed 1.3.198 save.
+- **Open listening check.** Run `python3 docs/design/phase-f/listening.py` with the dependencies in its header. Compare the six local renders under `build/phase-f-listening` at equal playback volume on speaker and headphones. Each pair uses −25 LUFS. A uses the scene bed and effect, B adds a quiet Nova phrase, cut short on the stair. These are offline studies. Keep the current production mix unless the motif helps without masking the taps, boot or saucer. Check the crossing and farewell in game with music off and with master mute too.
+
+## G · Journeys and release review
+
+The automated main campaign reached credits. Completionist coverage included Worlds 1 and 2, both ledger outcomes and reloads in World 3, and Worlds 4–6. Keep the old Source saves for the ending, receiver and repeat reward checks.
+
+The earned boss comparison in `app/build/reports/player-choices/earned-boss-choices.txt` covers three seeds and four strategies per encounter. All 24 runs won without knockouts. Eight of twelve Titan runs recorded zero damage. Check whether unfamiliar players can identify what interrupted the salvo and whether ignoring it carries a meaningful cost. Avoid a global balance change from this sample.
+
+1. Run the [first-time comparison](#first-time-player-comparison-still-needed) and the independent uninterrupted journeys in [section 8](HOLD_THE_STARS_FROM_8_TO_9_5.md). Record build, device, accessibility settings, stopping points, help requests and player wording. Keep delayed recall separate. Include players who stopped early.
+2. Prioritize reproducible blockers, then repeated comprehension issues. Recheck changed scenes on compact portrait, large text, reduced motion, keyboard and touch. Verify old saves and a clean start on the same candidate. Reserve deeper review for progression, save compatibility or changes to combat rules.
+3. Reassess after the one-week follow-up. Record candidate revision, test results and unresolved issues before release. No new release has been cut.
+
+**Working evaluation** · Low to mid 8s. The strongest moments connect small observations to later choices. The largest uncertainty is whether players understand those connections and feel the stakes without guidance. Automated victories and attractive captures cannot establish that or support a precise ranking against another game.
+
 ## Verification
 
 ### Android visual pass · 1.3.198
 
 The Pixel review sampled the title, rooms, combat, services, dialogue, the finale and credits. The campaign run through credits was automated. Fishing now measures the swipe area between its controls. The shop title has room to wrap and the response scroll button has its own space. At 720 dp with a two-row crew, combat uses the existing shared notice area and compact portraits. Warning and phase changes keep the Beast in place.
 
-**Open for Phase F.** In the 560 dp test window with 130% text, the Titan Walker’s five component buttons respond to taps but the labels shrink too much and the bottom row of crew can require scrolling. Recheck that case in `foundryTitanTargetsAndWarningStayReadableOnShortAndLargeTextScreens` before signing off on short screens. A successful tap alone does not establish readability.
+**Resolved in Phase F.** The earlier 560 dp capture showed undersized labels and a scrolling roster. The revised emulator check measures all five targets against both the roster and open dock, checks a 44 dp minimum target height and exercises each target. See [the revised layout](phase-f/titan-560h-font1.3.jpg).
 
 ### Phase D checkpoint
 
@@ -182,6 +204,10 @@ adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.
 
 checks=$(sed 's/^/com.example.starborn./' <<'CASES' | paste -sd, -
 VisualIdentityPresentationTest#portraitTitleKeepsActionsBelowTheDockedAstra
+VisualIdentityPresentationTest#completedDinerSaveRevealsMasterProtocolOnFreshTitle
+VisualIdentityPresentationTest#galleryUsesTheAuthoredAstraDeparture
+AuthoredEncounterPresentationTest#foundryTitanTargetsAndWarningStayReadableOnShortAndLargeTextScreens
+AuthoredEncounterPresentationTest#silenceFormationKeepsTargetsReadableWhenAnAnchorFalls
 MobileFieldMenuReviewTest#menuPagesAtNormalAndLargeText
 FinalePresentationTest
 OpeningRevisionInstrumentedTest
@@ -228,6 +254,12 @@ adb shell am instrument -w -e class "$checks" \
   --tests '*Cinematic*Test' \
   --tests '*Tinkering*' \
   --tests '*LegalRouteCampaignRunnerTest.productionCrewCampaignEarnsItsOpeningSuppliesAndReachesCredits' \
+  --tests '*LegalRouteCampaignRunnerTest.productionWorld2Completionist*' \
+  --tests '*LegalRouteCampaignRunnerTest.productionWorld3Completionist*' \
+  --tests '*LegalRouteCampaignRunnerTest.productionWorlds456Completionist*' \
+  --tests '*LegalRouteCampaignRunnerTest.earnedTitanAndSilence*' \
+  --tests '*LegalRouteCampaignRunnerTest.source198*' \
+  --tests '*LegalRouteCampaignRunnerTest.dinerReceiver*' \
   --tests '*NewGamePlusContractEnforcementTest' \
   --tests '*SprintP3StateAndRelicPuzzlesTest' \
   --tests '*Hub1CriticalFlowTest' \
@@ -264,6 +296,8 @@ adb shell am instrument -w -e class "$checks" \
   --tests '*DesktopOpeningAcceptanceTest' \
   --tests '*DesktopQuestPresentationTest' \
   --tests '*DesktopCombatFlowTest' \
+  --tests '*DesktopAudioDriverPipelineTest' \
+  --tests '*DesktopCinematicSnapshotTest' \
   --tests '*DesktopQuestQueueTest' --tests '*DesktopExplorationReturnTest' \
   :shared:jvmTest --continue
 ```

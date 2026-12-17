@@ -551,24 +551,31 @@ fun TinkeringBuildReveal(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                 if (!comparing) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(Modifier.size(86.dp).background(Brush.radialGradient(listOf(Palette.cyan.copy(alpha = light), Palette.panel)))) {
-                            itemArt(build.itemId, Modifier.fillMaxSize())
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(if (build.itemId == "functional_cryo_inductor") "Coil repaired" else "Build complete", color = Palette.cyan, style = MaterialTheme.typography.labelLarge)
-                            Text(build.name + if (build.quantity > 1) " ×${build.quantity}" else "",
-                                color = Palette.text,
-                                style = if (build.itemId == "functional_cryo_inductor") MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold)
-                        }
-                    }
                     if (build.itemId == "functional_cryo_inductor") {
-                        Text("Cryo Vent applies Brittle. Follow up with a physical hit for 50% more damage.", color = Palette.mint)
-                    } else build.detail?.let { Text(it, color = Palette.textMuted, style = MaterialTheme.typography.bodyMedium) }
+                        Text("Coil repaired", color = Palette.cyan, style = MaterialTheme.typography.labelLarge)
+                        itemArt(build.itemId, Modifier.size(76.dp))
+                        Text(build.name, color = Palette.text, style = MaterialTheme.typography.bodyLarge)
+                        if (build.cryoVentUnlocked) {
+                            Text("Cryo Vent applies Brittle. Follow up with a physical hit for 50% more damage.", color = Palette.mint)
+                        }
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(Modifier.size(86.dp).background(Brush.radialGradient(listOf(Palette.cyan.copy(alpha = light), Palette.panel)))) {
+                                itemArt(build.itemId, Modifier.fillMaxSize())
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Build complete", color = Palette.cyan, style = MaterialTheme.typography.labelLarge)
+                                Text(build.name + if (build.quantity > 1) " ×${build.quantity}" else "",
+                                    color = Palette.text,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        build.detail?.let { Text(it, color = Palette.textMuted, style = MaterialTheme.typography.bodyMedium) }
+                    }
                 } else {
                     Text("Equip ${build.name}", color = Palette.text, style = MaterialTheme.typography.titleLarge)
                     val move = transfer

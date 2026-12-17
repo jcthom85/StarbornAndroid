@@ -10122,9 +10122,13 @@ internal fun IllustratedCinematicOverlay(
         with(density) { (kotlin.math.sin((breathAngle * 42f).toDouble()).toFloat() * interactionProgress * 2.1f).dp.toPx() }
     } else 0f
 
-    val effectiveScale = scale * breathScale
-    val effectiveTranslationX = if (suppressShake) 0f else (driftX + impactShakeX.value + breathOffsetX + smoothParallaxX + holdTremorX)
-    val effectiveTranslationY = if (suppressShake) 0f else (driftY + impactShakeY.value + breathOffsetY + smoothParallaxY)
+    val bridgeCrew = state.step.imagePath?.endsWith("w2_astra_bridge_crew_v1.png") == true
+    // At portrait width a centered crop loses Gh0st. Hold the left edge before
+    // following the crew to Zeke. Reduced motion keeps the full illustration.
+    val crewPan = FastOutSlowInEasing.transform(((progress - .23f) / .70f).coerceIn(0f, 1f))
+    val effectiveScale = if (bridgeCrew) 1f else scale * breathScale
+    val effectiveTranslationX = if (suppressShake || bridgeCrew) 0f else (driftX + impactShakeX.value + breathOffsetX + smoothParallaxX + holdTremorX)
+    val effectiveTranslationY = if (suppressShake || bridgeCrew) 0f else (driftY + impactShakeY.value + breathOffsetY + smoothParallaxY)
 
     SideEffect {
         lastRenderedFrame.value = RenderedCinematicFrame(
@@ -10501,7 +10505,9 @@ internal fun IllustratedCinematicOverlay(
             Image(
                 painter = rememberCinematicPanelPainter(painter, state, progress, suppressFlashes),
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
+                alignment = if (bridgeCrew && !suppressShake) androidx.compose.ui.BiasAlignment(-1f + 1.22f * crewPan, 0f)
+                    else Alignment.Center,
+                contentScale = if (bridgeCrew && suppressShake) ContentScale.Fit else ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {

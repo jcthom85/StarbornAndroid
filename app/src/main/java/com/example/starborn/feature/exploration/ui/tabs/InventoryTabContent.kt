@@ -1117,7 +1117,10 @@ internal fun InventoryEquipmentPreview(
                                     else -> slotIconRes(normalized)
                                 }
                                 val modSlots = modSlotsForBaseSlot(normalized)
-                                val modNames = modSlots.associateWith { modSlot ->
+                                val modNames = modSlots.filter {
+                                    GearRules.isModSlotUnlocked(it, completedMilestones) ||
+                                        !equippedItems["$normalizedMemberId:$it"].isNullOrBlank()
+                                }.associateWith { modSlot ->
                                     val modKey = "$normalizedMemberId:$modSlot"
                                     val modId = equippedItems[modKey].orEmpty()
                                     val isUnlocked = GearRules.isModSlotUnlocked(modSlot, completedMilestones)
@@ -1200,11 +1203,15 @@ internal fun InventoryEquipmentPreview(
             "armor" -> equippedArmors[normalizedCharacter].orEmpty()
             else -> equippedItems[equippedKey].orEmpty()
         }
+        val modHint = modSlotsForBaseSlot(normalizedSlot)
+            .firstOrNull { !GearRules.isModSlotUnlocked(it, completedMilestones) }
+            ?.let { "Mods · " + GearRules.modSlotUnlockHint(it) }
         if (normalizedSlot == "weapon") {
             WeaponSelectionDialog(
                 characterName = characterName,
                 weapons = weaponItemsForCharacter,
                 equippedWeaponId = equippedId,
+                modHint = modHint,
                 weaponEffects = { weaponId -> weaponLoadoutEffects?.invoke(characterId, weaponId).orEmpty() },
                 accentColor = accentColor,
                 borderColor = borderColor,
@@ -1219,6 +1226,7 @@ internal fun InventoryEquipmentPreview(
                 characterName = characterName,
                 armors = armorItemsForCharacter,
                 equippedArmorId = equippedId,
+                modHint = modHint,
                 accentColor = accentColor,
                 borderColor = borderColor,
                 onSelect = { selection ->
@@ -1391,7 +1399,7 @@ private fun GearSlotTile(
                         .fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    modSlots.forEach { modSlot ->
+                    modNames.keys.forEach { modSlot ->
                         val isUnlocked = GearRules.isModSlotUnlocked(modSlot, completedMilestones)
                         val name = modNames[modSlot].orEmpty()
                         val chipEnabled = !modsLocked && isUnlocked
@@ -1638,6 +1646,7 @@ private fun WeaponSelectionDialog(
     characterName: String,
     weapons: List<Item>,
     equippedWeaponId: String?,
+    modHint: String?,
     weaponEffects: (String) -> List<String>,
     accentColor: Color,
     borderColor: Color,
@@ -1651,6 +1660,7 @@ private fun WeaponSelectionDialog(
             InventoryPreviewItemUi(it.id, it.name, 1, it.type, it.description, it.effect, it.equipment)
         },
         equippedId = equippedWeaponId,
+        modHint = modHint,
         onSelect = onSelect,
         onDismiss = onDismiss,
         onUnequip = { onSelect(null) },
@@ -1663,6 +1673,7 @@ private fun ArmorSelectionDialog(
     characterName: String,
     armors: List<Item>,
     equippedArmorId: String?,
+    modHint: String?,
     accentColor: Color,
     borderColor: Color,
     onSelect: (String?) -> Unit,
@@ -1675,6 +1686,7 @@ private fun ArmorSelectionDialog(
             InventoryPreviewItemUi(it.id, it.name, 1, it.type, it.description, it.effect, it.equipment)
         },
         equippedId = equippedArmorId,
+        modHint = modHint,
         onSelect = onSelect,
         onDismiss = onDismiss,
         onUnequip = { onSelect(null) }

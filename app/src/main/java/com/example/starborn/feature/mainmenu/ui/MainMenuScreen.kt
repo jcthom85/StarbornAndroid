@@ -24,6 +24,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.rememberScrollState
@@ -642,6 +644,12 @@ fun MainMenuScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            if (newGamePlusUnlocked) {
+                Text("Master Protocol available in New Game+", color = TitleCream,
+                    style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+                    modifier = Modifier.background(Color(0xEE070E18), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp))
+            }
             if (latestSaveSlot != null) {
                 TitleContinueResumeCard(
                     summary = latestSaveSlot,

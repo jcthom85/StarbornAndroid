@@ -220,6 +220,10 @@ fun PartyRoster(
                                 combatState.outcome == null && atbIsFull
 
                             val baseModifier = Modifier.weight(1f, fill = false).width(184.dp)
+                                // Keep the text and thin beams readable against the white Source sky.
+                                .background(Brush.horizontalGradient(listOf(
+                                    Color.Transparent, Color(0xBB070E18), Color(0xCF070E18)
+                                )), cardShape)
                                 .semantics {
                                     selected = if (allowNonReadySelection) selectedAllyId == member.id else isActive
                                     if (readyToAct && !executing) stateDescription = "Ready to act"

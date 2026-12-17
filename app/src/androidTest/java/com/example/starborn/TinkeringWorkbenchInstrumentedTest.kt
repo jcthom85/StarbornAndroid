@@ -82,6 +82,9 @@ class TinkeringWorkbenchInstrumentedTest {
             compose.onNodeWithText("Repair Cryo-Inductor").performScrollTo().assertIsEnabled().performClick()
             compose.onNodeWithTag("tinkering-result").assertIsDisplayed()
             compose.onNodeWithText("Coil repaired").assertIsDisplayed()
+            compose.onNodeWithText("Functional Cryo-Inductor").assertIsDisplayed()
+            compose.onNodeWithText("Cryo Vent applies Brittle", substring = true).assertDoesNotExist()
+            compose.runOnIdle { store.unlockSkill("nova_cryo_vent") }
             compose.onNodeWithText("Cryo Vent applies Brittle", substring = true).assertIsDisplayed()
             assertTrue(inventory.hasItem("functional_cryo_inductor"))
             assertEquals(2, inventory.snapshot()["scrap_metal"])

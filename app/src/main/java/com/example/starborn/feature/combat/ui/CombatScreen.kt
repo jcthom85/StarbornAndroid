@@ -91,6 +91,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -1195,12 +1196,18 @@ fun CombatScreen(
                 !menuActorCannotAct
             val oneHandedTargetBarVisible = oneHandedTargeting && pendingTargetRequest != null &&
                 highlightedTarget != null && !combatLocked && inspectedEnemyId == null
+            // On very short portrait windows the dock shares the lower deck with the
+            // crew. Restore direct ally taps and the header cancel affordance when aiming.
+            val sharedDeck = maxHeight < 640.dp && maxWidth <= maxHeight && playerParty.size > 2
             val commandPaletteVisible = commandActor != null &&
+                !(sharedDeck && allowAllySelection) &&
                 !combatLocked &&
                 !menuActorCannotAct &&
                 !actionDrawerOpen &&
                 !oneHandedTargetBarVisible &&
                 inspectedEnemyId == null
+            val coverParty = sharedDeck && !allowAllySelection &&
+                (commandPaletteVisible || actionDrawerOpen || oneHandedTargetBarVisible)
             val hasTargets = enemyCombatantIds.any { state.combatants[it]?.isAlive == true }
             val snackBaseLabel = commandActor?.let { actor -> viewModel.snackLabel(actor.id) } ?: "Snack"
             val snackCooldown = commandActor?.let { actor -> viewModel.snackCooldownRemaining(actor.id) } ?: 0
@@ -1424,6 +1431,8 @@ fun CombatScreen(
             val actions: @Composable BoxScope.() -> Unit = {
                 CommandPalette(
                     visible = commandPaletteVisible,
+                    onShowParty = if (sharedDeck && commandActor != null && combatTutorial == null)
+                        ({ viewModel.dismissActionMenu(commandActor.id) }) else null,
                     actor = commandActor,
                     quickAction = loaderCommand?.label,
                     onQuickAction = { loaderCommand?.let(viewModel.runtime::performLoaderCommand) },
@@ -1682,9 +1691,9 @@ fun CombatScreen(
                                     highlightedThreatSource = focusedPreparation?.sourceId
                                 )
                             }
-                            val multipartReadouts: @Composable () -> Unit = {
+                            val multipartReadouts: @Composable (List<String>) -> Unit = { ids ->
                                 com.example.starborn.feature.combat.ui.components.MultipartEnemyStatus(
-                                    state, orderedMultipartIds, enemies, activeId, displayedEnemySelection, atbMeters, accentColor,
+                                    state, ids, enemies, activeId, displayedEnemySelection, atbMeters, accentColor,
                                     chargesByActor = chargesByActor,
                                     enemyAffinities = enemyAffinities,
                                     onEnemyTap = ::handleEnemyTap,
@@ -1692,7 +1701,28 @@ fun CombatScreen(
                                 )
                             }
                             BoxWithConstraints(Modifier.fillMaxSize()) {
-                                val fitReadouts = multipart && maxHeight < 180.dp
+                                // Give the Walker the middle lane on short phones. Keep every
+                                // component at native text scale and in its own touch target.
+                                if (sharedDeck && compositeGroup == "titan_walker" && orderedMultipartIds.size == 5) {
+                                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        verticalAlignment = Alignment.CenterVertically) {
+                                        @Composable fun side(first: Int) {
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                multipartReadouts(listOf(orderedMultipartIds[first]))
+                                                multipartReadouts(listOf(orderedMultipartIds[first + 1]))
+                                            }
+                                        }
+                                        side(1)
+                                        Column(Modifier.weight(1f)) {
+                                            EnemyFormationViewport(Modifier.fillMaxWidth().weight(1f).testTag("combat-enemies"),
+                                                verticalPadding = 2.dp, content = formation)
+                                            multipartReadouts(listOf(orderedMultipartIds.first()))
+                                        }
+                                        side(3)
+                                    }
+                                    return@BoxWithConstraints
+                                }
+                                val fitReadouts = multipart && maxHeight < 180.dp && !sharedDeck
                                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     com.example.starborn.feature.combat.ui.components.EnemyFormationViewport(
                                         Modifier.fillMaxWidth().weight(1f).testTag("combat-enemies"),
@@ -1703,13 +1733,13 @@ fun CombatScreen(
                                         if (fitReadouts) {
                                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                                 formation()
-                                                multipartReadouts()
+                                                multipartReadouts(orderedMultipartIds)
                                             }
                                         } else {
                                             formation()
                                         }
                                     }
-                                    if (multipart && !fitReadouts) multipartReadouts()
+                                    if (multipart && !fitReadouts) multipartReadouts(orderedMultipartIds)
                                 }
                             }
                             combatTutorial?.takeUnless { it.showsModal || loaderCommand != null }?.let { tutorial ->
@@ -1731,15 +1761,15 @@ fun CombatScreen(
                 }
                 val battlefield: @Composable (Modifier) -> Unit = { modifier ->
                     BoxWithConstraints(modifier.fillMaxWidth()) {
-                        val dockHeight = if (isMobileLandscape) 0.dp else actionPanelHeight
+                        val dockHeight = if (isMobileLandscape || sharedDeck) 0.dp else actionPanelHeight
                         val sceneHeight = maxOf(maxHeight, 44.dp + partyRosterBottomClearance + dockHeight)
                         Column(Modifier.fillMaxWidth().verticalScroll(battleScrollState).height(sceneHeight)) {
                             Box(Modifier.weight(1f).fillMaxWidth()) {
                                 Column(Modifier.fillMaxSize()) {
                                     enemyStage(Modifier.weight(1f))
-                                    if (!isMobileLandscape) actionSlot(Modifier.fillMaxWidth())
+                                    if (!isMobileLandscape && !sharedDeck) actionSlot(Modifier.fillMaxWidth())
                                 }
-                                if (!isMobileLandscape) {
+                                if (!isMobileLandscape && !sharedDeck) {
                                     // The taller drawers open upward from the dock, above the party.
                                     Box(
                                         Modifier.align(Alignment.BottomCenter).fillMaxWidth()
@@ -1748,7 +1778,8 @@ fun CombatScreen(
                                     )
                                 }
                             }
-                            Spacer(Modifier.height(8.dp))
+                            val clearance = if (sharedDeck) maxOf(8.dp, actionPanelHeight - partyRosterBottomClearance + 12.dp) else 8.dp
+                            Spacer(Modifier.height(clearance))
                             PartyRoster(
                                 party = playerParty,
                                 combatState = state,
@@ -1778,9 +1809,20 @@ fun CombatScreen(
                                 highlightedThreatTargets = focusedPreparation?.targetIds.orEmpty(),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    // Keep the field geometry fixed, without exposed slivers or tap targets.
+                                    .layout { measurable, constraints ->
+                                        val roster = measurable.measure(constraints)
+                                        layout(roster.width, roster.height) {
+                                            if (!coverParty) roster.placeRelative(0, 0)
+                                        }
+                                    }
                                     .onSizeChanged { partyRosterHeightPx = it.height }
                                     .testTag("combat-party")
                             )
+                        }
+                        if (sharedDeck) {
+                            actionSlot(Modifier.align(Alignment.BottomCenter).fillMaxWidth())
+                            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = drawerHeight), content = drawers)
                         }
                     }
                 }

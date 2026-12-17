@@ -176,6 +176,8 @@ class IntroCinematicAssetIntegrityTest {
         val creditRollSteps = epilogueSteps.subList(codaIndex, epilogueSteps.size)
         assertTrue("Credit roll should carry an earned multi-card curtain call", creditRollSteps.size >= 8)
         assertEquals(42.0, creditRollSteps.sumOf { it.durationSeconds ?: 0.0 }, 0.25)
+        assertTrue(creditRollSteps.last().text.isNullOrBlank())
+        assertTrue(creditRollSteps.last().imagePath?.contains("diner") == true)
         val creditText = creditRollSteps.joinToString("\n") { it.text.orEmpty() }
         assertTrue("Credit roll must not ship placeholder track title card", !creditText.contains("The Great Frontier"))
         listOf("Hold the Stars", "Junewire", "Nova Vance", "Zeke", "Orion", "Gh0st").forEach { expected ->

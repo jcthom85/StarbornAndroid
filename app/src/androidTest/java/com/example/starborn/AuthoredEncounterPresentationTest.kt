@@ -499,6 +499,16 @@ class AuthoredEncounterPresentationTest {
                     vm.selectReadyPlayer("nova")
                 }
                 compose.onNodeWithTag("combat-command-abilities").assertIsDisplayed()
+                if (screenHeight == 560) {
+                    val dock = compose.onNodeWithTag("combat-action-panel").fetchSemanticsNode().boundsInRoot
+                    ids.forEach { id ->
+                        val target = compose.onNodeWithTag("combat-linked-target-$id").fetchSemanticsNode().boundsInRoot
+                        assertTrue("Open dock must leave $id reachable", target.bottom <= dock.top)
+                    }
+                    val image = compose.onRoot().captureToImage().asAndroidBitmap()
+                    File(folder, "titan-dock-560.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    image.recycle()
+                }
                 warning.performTouchInput { click() }
                 compose.runOnIdle {
                     assertTrue("Warning selects the component", "titan_missile_battery" in vm.selectedEnemies.value)
@@ -511,7 +521,11 @@ class AuthoredEncounterPresentationTest {
                     assertNull(vm.inspectedEnemyId.value)
                 }
                 compose.onNodeWithTag("combat-abilities-close").performClick()
-                compose.runOnIdle { vm.dismissActionMenu("nova") }
+                if (screenHeight == 560) {
+                    compose.onNodeWithTag("combat-command-party").assertIsDisplayed().performClick()
+                    compose.waitForIdle()
+                    compose.onNodeWithTag("combat-command-abilities").assertDoesNotExist()
+                } else compose.runOnIdle { vm.dismissActionMenu("nova") }
                 compose.onNodeWithTag("combat-linked-target-titan_missile_battery")
                     .assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription,
                         "Preparing an action"))
@@ -524,7 +538,9 @@ class AuthoredEncounterPresentationTest {
                 ids.forEach { id ->
                     val button=compose.onNodeWithTag("combat-linked-target-$id")
                     button.assertIsDisplayed()
-                    if (screenHeight >= 640) assertTrue("Target stays above the crew: $id",button.fetchSemanticsNode().boundsInRoot.bottom < party.top)
+                    val bounds = button.fetchSemanticsNode().boundsInRoot
+                    assertTrue("Target stays above the crew: $id", bounds.bottom < party.top)
+                    assertTrue("Full-sized target for $id", bounds.height >= 44 * base.resources.displayMetrics.density)
                     button.performTouchInput { click() }
                     compose.runOnIdle {
                         assertEquals("Target card must inspect $id above the sprite", id, vm.inspectedEnemyId.value)

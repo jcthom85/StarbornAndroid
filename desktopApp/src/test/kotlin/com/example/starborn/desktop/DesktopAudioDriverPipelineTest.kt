@@ -141,6 +141,27 @@ class DesktopAudioDriverPipelineTest {
     }
 
     @Test
+    fun crossingFootstepsSurviveMusicOffButRespectMasterMute() {
+        driver.release()
+        val clips = java.util.concurrent.CopyOnWriteArrayList<TestAudioClip>()
+        driver = DesktopAudioDriver(assetProvider, prewarmDefaults = false, clipFactory = {
+            TestAudioClip().also { clips.add(it) }.clip
+        })
+        driver.execute(AudioCommand.Play(AudioCueType.MUSIC, "music_nova_theme", loop = true, fadeMs = 0))
+        await { driver.isPlaying(AudioCueType.MUSIC, "music_nova_theme") }
+        val music = clips.first()
+        driver.setUserGain(AudioCueType.MUSIC, 0f)
+        await { music.gain.value == music.gain.minimum }
+        driver.execute(AudioCommand.Play(AudioCueType.UI, "sfx_w6_four_steps", fadeMs = 0))
+        await { clips.size >= 2 && clips.last().running }
+        val steps = clips.last()
+        assertTrue(steps.gain.value > steps.gain.minimum)
+        driver.setMuted(true)
+        await { steps.gain.value == steps.gain.minimum }
+        assertTrue(steps.running)
+    }
+
+    @Test
     fun masterMuteTogglesInstantlyWithoutInterruptingActiveClips() {
         driver.release()
         val output = TestAudioClip()

@@ -2647,6 +2647,12 @@
       "duration_ms": 1410
     },
     {
+      "id": "sfx_w6_four_steps",
+      "category": "sfx",
+      "gain": 0.78,
+      "duration_ms": 2260
+    },
+    {
       "id": "sfx_w6_diner_saucer",
       "category": "sfx",
       "gain": 0.9,

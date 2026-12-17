@@ -5814,7 +5814,11 @@ class ExplorationController(
         if (normalized.equals("functional_cryo_inductor", ignoreCase = true)) {
             closeMenuOverlay()
         }
+        val hadCryoVent = "nova_cryo_vent" in sessionStore.state.value.unlockedSkills
         triggerPlayerAction("tinkering_craft", normalized)
+        if (!hadCryoVent && "nova_cryo_vent" in sessionStore.state.value.unlockedSkills) {
+            postStatus("Cryo Vent unlocked. Apply Brittle, then hit with a physical attack for 50% more damage.")
+        }
         arcadeService.completeRepairForCraftedItem(normalized)?.let { message ->
             postStatus(message)
             updateActionHints(_uiState.value.currentRoom)

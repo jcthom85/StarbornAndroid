@@ -59,6 +59,34 @@ class VisualIdentityPresentationTest {
         } finally { compose.runOnUiThread { vm.viewModelScope.cancel() } }
     }
 
+    @Test fun completedDinerSaveRevealsMasterProtocolOnFreshTitle() {
+        val isolated = IsolatedProgressionContext(context)
+        val slot = File(isolated.filesDir, "datastore/game_session_slot1.pb")
+        slot.parentFile!!.mkdirs()
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().context.assets
+            .open("source198/game_session_slot7.pb").use { input ->
+                slot.outputStream().use { input.copyTo(it) }
+            }
+        val vm = compose.runOnUiThread {
+            services.release()
+            services = AppServices(isolated)
+            MainMenuViewModel(services)
+        }
+        try {
+            compose.waitUntil(15_000) { vm.newGamePlusUnlocked.value }
+            compose.setContent { StarbornTheme {
+                MainMenuScreen(vm, services.audioCuePlayer, services.audioRouter, UserSettings(),
+                    onMusicVolumeChange = {}, onSfxVolumeChange = {}, onVoiceVolumeChange = {},
+                    onToggleTutorials = {}, onToggleVignette = {}, onStartGame = {}, onStartHub = {},
+                    onSlotLoaded = {}, showScenarioControls = false)
+            } }
+            compose.mainClock.advanceTimeBy(12_000)
+            compose.onNodeWithText("Master Protocol available in New Game+").assertIsDisplayed()
+            compose.onNodeWithTag("title-new-game").assertIsDisplayed()
+            capture("title-complete")
+        } finally { compose.runOnUiThread { vm.viewModelScope.cancel() } }
+    }
+
     @Test fun galleryUsesTheAuthoredAstraDeparture() {
         val vm = compose.runOnUiThread { MainMenuViewModel(services) }
         try {
@@ -66,12 +94,17 @@ class VisualIdentityPresentationTest {
             val index = scene.steps.indexOfFirst { it.imagePath?.endsWith("w2_astra_bridge_crew_v1.png") == true }
             assertTrue(index >= 0)
             val state = vm.buildScreeningCinematicState(scene, index)
+            compose.mainClock.autoAdvance = false
             compose.setContent { StarbornTheme {
                 CinematicOverlay(state, onAdvance = {}, disableFlashes = true, modifier = Modifier.fillMaxSize())
             } }
-            compose.waitUntil(10_000) { compose.onAllNodesWithText(state.step.text).fetchSemanticsNodes().isNotEmpty() }
-            compose.mainClock.advanceTimeBy(1_500)
+            compose.mainClock.advanceTimeBy(700)
+            compose.onNodeWithText(state.step.text).assertIsDisplayed()
+            capture("crew-left")
+            compose.mainClock.advanceTimeBy(1_800)
             capture("crew")
+            compose.mainClock.advanceTimeBy(2_100)
+            capture("crew-end")
         } finally { compose.runOnUiThread { vm.viewModelScope.cancel() } }
     }
 

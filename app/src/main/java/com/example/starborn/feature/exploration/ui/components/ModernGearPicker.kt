@@ -52,7 +52,8 @@ internal fun ModernGearPicker(
     onDismiss: () -> Unit,
     onUnequip: (() -> Unit)? = null,
     compareMod: ((String) -> ModSlotComparison?)? = null,
-    weaponEffects: ((String) -> List<String>)? = null
+    weaponEffects: ((String) -> List<String>)? = null,
+    modHint: String? = null
 ) {
     val highContrast = LocalFieldMenuHighContrast.current
     val largeTargets = LocalFieldMenuLargeTargets.current
@@ -165,6 +166,7 @@ internal fun ModernGearPicker(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            modHint?.let { Text(it, color = FieldMenuDesign.textMuted, style = MaterialTheme.typography.bodySmall) }
                         }
                         Surface(
                             onClick = onDismiss,

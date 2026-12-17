@@ -109,6 +109,7 @@ fun CommandPalette(
     onGuard: () -> Unit = {},
     quickAction: String? = null,
     onQuickAction: () -> Unit = {},
+    onShowParty: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     if (actor == null) return
@@ -145,7 +146,7 @@ fun CommandPalette(
                 ) {
                     CommandDockHeader(
                         actor, currentHp, maxHp, signature, isTargetMode,
-                        onInspectEnemy, onCancelTarget, largeTouchTargets
+                        onInspectEnemy, onCancelTarget, largeTouchTargets, onShowParty
                     )
                     if (isTargetMode) {
                         TargetInstructionBadge(targetInstruction.orEmpty(), accent = signature)
@@ -186,7 +187,8 @@ fun CommandPalette(
                             )
                             CombatCommandButton(
                                 snackLabel, Icons.Rounded.Restaurant, canSnack, onSnack, largeTouchTargets,
-                                modifier = Modifier.weight(1f), cooldownRemaining = snackCooldown
+                                modifier = Modifier.weight(1f), cooldownRemaining = snackCooldown,
+                                compactLabel = if (onShowParty != null && snackLabel.length > 8) "Snack" else snackLabel
                             )
                             CombatCommandButton(
                                 retreatLabel, Icons.AutoMirrored.Rounded.ExitToApp, canRetreat, onRetreat,
@@ -209,7 +211,8 @@ private fun CommandDockHeader(
     isTargetMode: Boolean,
     onInspectEnemy: (() -> Unit)?,
     onCancelTarget: (() -> Unit)?,
-    largeTouchTargets: Boolean
+    largeTouchTargets: Boolean,
+    onShowParty: (() -> Unit)?
 ) {
     val hp = currentHp.coerceAtLeast(0)
     val max = maxHp.coerceAtLeast(1)
@@ -219,7 +222,17 @@ private fun CommandDockHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        CombatBust(actor.miniIconPath, signature, Modifier.size(if (largeTouchTargets) 46.dp else 38.dp))
+        if (onShowParty != null && !isTargetMode) {
+            Box(Modifier.size(48.dp).maestroTag("combat-command-party")
+                .clickable(role = Role.Button, onClick = onShowParty)
+                .semantics { contentDescription = "Show party" }) {
+                CombatBust(actor.miniIconPath, signature, Modifier.size(42.dp))
+                Icon(Icons.Rounded.ExpandMore, null, tint = Color.White,
+                    modifier = Modifier.align(Alignment.BottomEnd).size(20.dp).background(Color(0xFF131E2D), CircleShape))
+            }
+        } else {
+            CombatBust(actor.miniIconPath, signature, Modifier.size(if (largeTouchTargets) 46.dp else 38.dp))
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -287,6 +300,7 @@ private fun CombatCommandButton(
     hero: Boolean = false,
     attack: Boolean = false,
     cooldownRemaining: Int = 0,
+    compactLabel: String = label,
     badge: String? = null,
     overchargeColor: Color = Color.Transparent
 ) {
@@ -368,7 +382,8 @@ private fun CombatCommandButton(
                 ) {
                     Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
                     Text(
-                        label, color = CombatMuted, fontSize = 11.sp, lineHeight = 11.sp,
+                        compactLabel, color = CombatMuted, fontSize = 11.sp, lineHeight = 11.sp,
+                        modifier = if (compactLabel == label) Modifier else Modifier.semantics { contentDescription = label },
                         fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                         maxLines = 2, overflow = TextOverflow.Ellipsis
                     )

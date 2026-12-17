@@ -296,7 +296,7 @@
     "emote": "sad",
     "text": "Guess tonight came early, kid. Take the Chime. Give it to Zeke at the pod—it's the rest of what I owed you.",
     "next": "jed_w1_mq04_cb_ration",
-    "music": "music_theme_emotional"
+    "music": "music_nova_farewell"
   },
   {
     "id": "jed_w1_mq04_cb_ration",

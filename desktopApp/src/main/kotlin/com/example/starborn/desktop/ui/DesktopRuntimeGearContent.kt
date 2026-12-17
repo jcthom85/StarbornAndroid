@@ -48,6 +48,7 @@ internal fun DesktopRuntimeGearContent(services: DesktopAppServices, characterId
         else -> session.equippedItems["$character:$target"] ?: session.equippedItems[target]
     }
     fun slotLabel(target: String) = target.replace("_mod", " mod ").replace('_', ' ').replaceFirstChar { it.uppercase() }
+    val visibleMods = modSlots.filter { GearRules.isModSlotUnlocked(it, session.completedMilestones) || !equippedId(it).isNullOrBlank() }
     val equipped = equippedId(slot)
     val mod = slot in modSlots
     val slotBlockedReason = if (mod) ModEquipmentRules.blockedReason(session, ModLocation(character, slot)) else null
@@ -78,6 +79,9 @@ internal fun DesktopRuntimeGearContent(services: DesktopAppServices, characterId
             } else {
                 Text("Equipment effects", color = FieldMenuDesign.gold)
                 ItemDetails.lines(selected, services::contentName).forEach { Text(it) }
+                modSlots.firstOrNull { it.startsWith("${slot}_mod") && it !in visibleMods }?.let {
+                    Text("Mods · " + GearRules.modSlotUnlockHint(it))
+                }
                 equipped?.let { catalog[it] }?.let { current ->
                     Text("Currently equipped: ${current.name}", color = FieldMenuDesign.gold)
                     ItemDetails.lines(current, services::contentName).forEach { Text(it) }
@@ -93,7 +97,7 @@ internal fun DesktopRuntimeGearContent(services: DesktopAppServices, characterId
             Text(com.example.starborn.domain.tutorial.OpeningEquipmentGuide.instruction(session), color = FieldMenuDesign.gold)
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            (GearRules.equipSlots.toList() + modSlots).forEach { target ->
+            (GearRules.equipSlots.toList() + visibleMods).forEach { target ->
                 val currentItem = equippedId(target)?.let(catalog::get)
                 DesktopRichTooltip(
                     tooltip = {

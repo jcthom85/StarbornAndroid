@@ -42,7 +42,7 @@ class MobileFieldMenuReviewTest {
         bitmap.recycle()
     }
 
-    private fun reviewExploration(startRoom: String? = null, review: (AppServices, ExplorationViewModel, (Float) -> Unit) -> Unit) {
+    private fun reviewExploration(startRoom: String? = null, manualClock: Boolean = false, review: (AppServices, ExplorationViewModel, (Float) -> Unit) -> Unit) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = ApplicationProvider.getApplicationContext<Context>()
         lateinit var services: AppServices
@@ -62,6 +62,7 @@ class MobileFieldMenuReviewTest {
             vm = ExplorationViewModelFactory(services).create(ExplorationViewModel::class.java)
             crafting = CraftingViewModel(services.craftingService, services.inventoryService, services.sessionStore)
         }
+        if (manualClock) compose.mainClock.autoAdvance = false
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
@@ -75,13 +76,15 @@ class MobileFieldMenuReviewTest {
         }
     }
 
-    @Test fun menuPagesAtNormalAndLargeText() = reviewExploration { services, vm, setScale ->
-        SystemClock.sleep(1500)
+    @Test fun menuPagesAtNormalAndLargeText() = reviewExploration(manualClock = true) { services, vm, setScale ->
+        // The live exploration scene can continue recomposing before the first menu opens.
+        compose.waitUntil(15_000) { !vm.uiState.value.isLoading && vm.uiState.value.currentRoom != null }
+        compose.mainClock.advanceTimeBy(1500)
         for (font in listOf(1f, 1.3f)) {
             compose.runOnIdle { setScale(font); vm.openMenuOverlay(MenuTab.STATS) }
             for (tab in listOf(MenuTab.STATS, MenuTab.INVENTORY, MenuTab.FIELD_KIT, MenuTab.JOURNAL, MenuTab.MAP, MenuTab.SETTINGS)) {
                 compose.runOnIdle { vm.selectMenuTab(tab) }
-                SystemClock.sleep(250)
+                compose.mainClock.advanceTimeBy(250)
                 capture("${font}-${tab.name}")
             }
         }
