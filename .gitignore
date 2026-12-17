@@ -128,3 +128,11 @@ scripts/.remote_device.json
 /audio_studio/evaluations/
 /audio_studio/reference_audio/
 /audio_studio/work/
+
+# Local/OS artifacts
+.DS_Store
+node_modules/
+.wrangler/
+/desktopApp/C:/
+/upload_certificate.pem
+/scripts/play_assets/*.zip
