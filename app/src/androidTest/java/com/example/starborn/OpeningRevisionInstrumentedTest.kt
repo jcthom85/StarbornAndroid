@@ -65,22 +65,31 @@ class OpeningRevisionInstrumentedTest {
         compose.onNodeWithText("Hint").assertIsDisplayed()
     }
 
-    @Test fun horizontalControlsStayLevelAndTheShaftLampDescribesJed() {
+    @Test fun sideControlsCenterBetweenNorthAndSouthAndShaftLampDescribesJed() {
         val top = mutableStateOf(120.dp)
         val moves = mutableListOf<String>()
         compose.mainClock.autoAdvance = false
         compose.setContent {
             DirectionIndicatorsOverlay(
-                listOf("west", "east").associateWith { DirectionIndicatorUi(it, DirectionIndicatorStatus.EXPLORED) },
+                mapOf(
+                    "north" to DirectionIndicatorUi("north", DirectionIndicatorStatus.LOCKED),
+                    "south" to DirectionIndicatorUi("south", DirectionIndicatorStatus.EXPLORED),
+                    "west" to DirectionIndicatorUi("west", DirectionIndicatorStatus.EXPLORED),
+                    "east" to DirectionIndicatorUi("east", DirectionIndicatorStatus.NEARBY_THREAT)
+                ),
                 { moves += it }, Modifier.fillMaxSize(), topClearance = top.value, showWestLamp = true
             )
         }
-        val west = compose.onNodeWithTag("travel-west")
-        val before = west.fetchSemanticsNode().boundsInRoot.center.y
+        fun centerY(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.center.y
+        fun assertCentered() {
+            val midpoint = (centerY("travel-locked-north") + centerY("travel-south")) / 2
+            assertEquals(midpoint, centerY("travel-west"), 1f)
+            assertEquals(midpoint, centerY("travel-threat-east"), 1f)
+        }
+        assertCentered()
         top.value = 212.dp
         compose.mainClock.advanceTimeBy(100)
-        assertEquals(before, west.fetchSemanticsNode().boundsInRoot.center.y, 1f)
-        assertEquals(before, compose.onNodeWithTag("travel-east").fetchSemanticsNode().boundsInRoot.center.y, 1f)
+        assertCentered()
         compose.onNodeWithContentDescription("Jed’s lamp", substring = true).performClick()
         assertEquals(listOf("west"), moves)
     }

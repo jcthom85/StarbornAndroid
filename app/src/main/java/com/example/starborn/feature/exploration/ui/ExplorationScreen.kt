@@ -9400,16 +9400,19 @@ internal fun IllustratedCinematicOverlay(
     var interactionCompleted by remember(stepKey) { mutableStateOf(false) }
     var rawParallaxX by remember(stepKey) { mutableFloatStateOf(0f) }
     var rawParallaxY by remember(stepKey) { mutableFloatStateOf(0f) }
-    val smoothParallaxX by animateFloatAsState(
+    val animatedParallaxX by animateFloatAsState(
         targetValue = if (suppressShake) 0f else rawParallaxX,
         animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
         label = "cinema_parallax_x"
     )
-    val smoothParallaxY by animateFloatAsState(
+    val animatedParallaxY by animateFloatAsState(
         targetValue = if (suppressShake) 0f else rawParallaxY,
         animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
         label = "cinema_parallax_y"
     )
+
+    val smoothParallaxX = if (advanceMode == CinematicAdvanceMode.INTERACT) animatedParallaxX else 0f
+    val smoothParallaxY = if (advanceMode == CinematicAdvanceMode.INTERACT) animatedParallaxY else 0f
 
     state.preloadImages.forEach { imagePath ->
         rememberAssetPainter(imagePath, fallback = ColorPainter(Color.Black), async = true)
@@ -9669,8 +9672,7 @@ internal fun IllustratedCinematicOverlay(
     val density = LocalDensity.current
     val endX = with(density) { (state.step.cameraEndX?.toFloat() ?: legacyEndX).dp.toPx() }
     val endY = with(density) { (state.step.cameraEndY ?: 0.0).toFloat().dp.toPx() }
-    // Consecutive captions on the same artwork should continue the camera move
-    // from the visible framing, even when the player advances early.
+    // Carry the visible framing across captions, including when the player taps early.
     val continuousShot = outgoing?.takeIf {
         it.imagePath != null && it.imagePath == state.step.imagePath
     }
@@ -9681,9 +9683,12 @@ internal fun IllustratedCinematicOverlay(
     val endScale = state.step.cameraEndScale?.toFloat() ?: legacyEndScale
     val startX = continuousShot?.translationX ?: with(density) { (state.step.cameraStartX ?: 0.0).toFloat().dp.toPx() }
     val startY = continuousShot?.translationY ?: with(density) { (state.step.cameraStartY ?: 0.0).toFloat().dp.toPx() }
-    val scale = lerp(startScale, endScale, progress) * safeBleed
-    val driftX = lerp(startX, endX, progress)
-    val driftY = lerp(startY, endY, progress)
+    // A new line on the same art should hold its framing. Separate shots and
+    // authored interactions can still use their camera moves.
+    val cameraProgress = if (continuousShot != null && advanceMode == CinematicAdvanceMode.TAP) 0f else progress
+    val scale = lerp(startScale, endScale, cameraProgress) * safeBleed
+    val driftX = lerp(startX, endX, cameraProgress)
+    val driftY = lerp(startY, endY, cameraProgress)
     // Keep authored cuts between shots. During a dissolve, draw the outgoing frame
     // at full opacity beneath the incoming one so black doesn't show through.
     val transitionMs = when {
@@ -10101,14 +10106,14 @@ internal fun IllustratedCinematicOverlay(
         }
     }
 
-    // Infinite micro-breathing drift & hold-tension zoom so player-paced panels stay alive while reading.
+    // Only interactive shots use breathing drift and hold-tension zoom.
     val breathAngle by rememberInfiniteTransition(label = "cinema_living_breath").animateFloat(
         initialValue = 0f,
         targetValue = (2.0 * kotlin.math.PI).toFloat(),
         animationSpec = infiniteRepeatable(tween(durationMillis = 7600, easing = LinearEasing), RepeatMode.Restart),
         label = "cinema_breath_angle"
     )
-    val isLivingStep = advanceMode != CinematicAdvanceMode.AUTO && !isAnimatedTitleCard
+    val isLivingStep = advanceMode == CinematicAdvanceMode.INTERACT
     val breathScale = if (isLivingStep && !suppressShake) {
         1f + 0.006f * kotlin.math.sin(breathAngle.toDouble()).toFloat() + interactionProgress * 0.036f
     } else 1f
@@ -10319,25 +10324,17 @@ internal fun IllustratedCinematicOverlay(
             )
             .pointerInput(stepKey, captionRevealFinished, waitsForTextReveal) {
                 awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = true)
-                    val wHalf = (size.width * 0.5f).coerceAtLeast(1f)
-                    val hHalf = (size.height * 0.5f).coerceAtLeast(1f)
-                    rawParallaxX = (((down.position.x - wHalf) / wHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
-                    rawParallaxY = (((down.position.y - hHalf) / hHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
+                    awaitFirstDown(requireUnconsumed = true)
                     var releasedCleanly = false
                     while (true) {
                         val ev = awaitPointerEvent()
                         val change = ev.changes.firstOrNull() ?: break
                         if (change.isConsumed) break
-                        rawParallaxX = (((change.position.x - wHalf) / wHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
-                        rawParallaxY = (((change.position.y - hHalf) / hHalf) * maxParallaxPx).coerceIn(-maxParallaxPx, maxParallaxPx)
                         if (ev.changes.none { it.pressed }) {
                             releasedCleanly = true
                             break
                         }
                     }
-                    rawParallaxX = 0f
-                    rawParallaxY = 0f
                     if (releasedCleanly) {
                         advanceOrReveal()
                     }

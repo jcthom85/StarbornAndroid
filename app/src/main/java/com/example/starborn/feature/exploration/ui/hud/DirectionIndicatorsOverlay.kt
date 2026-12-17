@@ -40,16 +40,7 @@ fun DirectionIndicatorsOverlay(
     enabled: Boolean = true
 ) {
     if (indicators.isEmpty()) return
-    BoxWithConstraints(modifier = modifier) {
-        // Keep lateral exits still when the prose card changes height.
-        val lowerLimit = maxHeight - bottomClearance - 30.dp
-        val sideCenter = (maxHeight * .54f).coerceAtLeast(topClearance + 30.dp).coerceAtMost(lowerLimit)
-        val sideOffset = sideCenter - (maxHeight + topClearance - bottomClearance) / 2
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = topClearance, bottom = bottomClearance)
-        ) {
+    Box(modifier.padding(top = topClearance, bottom = bottomClearance)) {
         indicators.values.forEach { indicator ->
             val direction = indicator.direction.lowercase(Locale.getDefault())
             val (alignment, padding) = when (direction) {
@@ -79,18 +70,6 @@ fun DirectionIndicatorsOverlay(
             val baseAlphaRange = if (indicator.status == DirectionIndicatorStatus.ENEMY) 0.55f..0.98f else 0.65f..0.95f
             val alpha = lerp(baseAlphaRange.start, baseAlphaRange.endInclusive, pulse)
             val scale = 1f + 0.08f * pulse
-            val nudgePx = with(androidx.compose.ui.platform.LocalDensity.current) { (3.5.dp * pulse).toPx() }
-            val (nudgeX, nudgeY) = when (direction) {
-                "north" -> 0f to -nudgePx
-                "south" -> 0f to nudgePx
-                "east" -> nudgePx to 0f
-                "west" -> -nudgePx to 0f
-                "northeast" -> (nudgePx * 0.7f) to (-nudgePx * 0.7f)
-                "southeast" -> (nudgePx * 0.7f) to (nudgePx * 0.7f)
-                "southwest" -> (-nudgePx * 0.7f) to (nudgePx * 0.7f)
-                "northwest" -> (-nudgePx * 0.7f) to (-nudgePx * 0.7f)
-                else -> 0f to 0f
-            }
             val canTravel = indicator.status == DirectionIndicatorStatus.UNEXPLORED ||
                 indicator.status == DirectionIndicatorStatus.EXPLORED ||
                 indicator.status == DirectionIndicatorStatus.LOCKED ||
@@ -105,15 +84,12 @@ fun DirectionIndicatorsOverlay(
             Box(
                 modifier = Modifier
                     .align(alignment)
-                    .offset(y = if (direction == "east" || direction == "west") sideOffset else 0.dp)
                     .padding(padding)
                     .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                     .graphicsLayer {
                         this.scaleX = scale
                         this.scaleY = scale
                         this.alpha = if (enabled) 1f else .5f
-                        this.translationX = nudgeX
-                        this.translationY = nudgeY
                     }
                     .clearAndSetSemantics {
                         testTagsAsResourceId = true
@@ -146,7 +122,6 @@ fun DirectionIndicatorsOverlay(
                     direction = direction
                 )
             }
-        }
         }
     }
 }
