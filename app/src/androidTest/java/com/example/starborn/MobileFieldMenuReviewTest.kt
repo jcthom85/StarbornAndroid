@@ -117,6 +117,7 @@ class MobileFieldMenuReviewTest {
             vm.openMenuOverlay(MenuTab.STATS)
         }
         compose.onNodeWithText("Tinker").performClick()
+        compose.onNodeWithTag("tinker-mode-quick-craft").performClick()
         compose.onNodeWithTag("tinker-job-craft-$missing").assertIsNotEnabled()
         compose.onNodeWithText("Craftable now", substring = true).assertIsDisplayed().performClick()
         compose.onNodeWithTag("tinker-job-$missing").assertDoesNotExist()

@@ -47,18 +47,40 @@ private fun actionHeight() = if (LocalFieldMenuLargeTargets.current) 56.dp else 
 @Composable
 private fun TinkerPanel(
     borderColor: Color? = null,
+    hairlineTone: StarbornDialogTone? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val highContrast = LocalFieldMenuHighContrast.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = FieldMenuDesign.panel,
-        shape = RoundedCornerShape(12.dp),
+        color = if (highContrast) Color.Black else Color.Transparent,
+        shape = RoundedCornerShape(16.dp),
         border = BorderStroke(
             1.dp,
-            borderColor ?: if (LocalFieldMenuHighContrast.current) FieldMenuDesign.border else FieldMenuDesign.subtleBorder
+            borderColor ?: if (highContrast) FieldMenuDesign.border else Color.White.copy(alpha = 0.12f)
         )
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    if (highContrast) {
+                        androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black, Color.Black))
+                    } else {
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(
+                                com.example.starborn.ui.components.StarbornDialogTokens.MidnightTop.copy(alpha = 0.94f),
+                                com.example.starborn.ui.components.StarbornDialogTokens.MidnightBottom.copy(alpha = 0.96f)
+                            )
+                        )
+                    }
+                )
+        ) {
+            if (hairlineTone != null) {
+                com.example.starborn.ui.components.StarbornDialogHairline(tone = hairlineTone)
+            }
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+        }
     }
 }
 
@@ -97,39 +119,41 @@ internal fun ModernTinkerWorkbench(
     val partsTray: @Composable () -> Unit = {
         val options = if (activeSlot == ActiveBenchSlot.BASE) baseItemIds else componentOptions[bench.mainItemId].orEmpty()
         val materials = inventory.filter { it.quantity > 0 && it.id in options }
-        TinkerPanel {
+        TinkerPanel(borderColor = com.example.starborn.ui.components.StarbornDialogTokens.Sky.copy(alpha = 0.28f)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (activeSlot == ActiveBenchSlot.BASE) "Base items" else "Compatible components",
-                    color = FieldMenuDesign.text,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                    text = if (activeSlot == ActiveBenchSlot.BASE) "BASE PARTS" else "COMPATIBLE COMPONENTS",
+                    color = com.example.starborn.ui.components.StarbornDialogTokens.Sky,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp
+                    )
                 )
                 Text(
                     text = "Tap to slot",
-                    color = FieldMenuDesign.cyan,
-                    style = MaterialTheme.typography.labelSmall
+                    color = com.example.starborn.ui.components.StarbornDialogTokens.Muted,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp)
                 )
             }
-            Text(
-                text = "Consumed only when you repair or synthesize.",
-                color = secondaryText(),
-                style = MaterialTheme.typography.bodySmall
-            )
             if (materials.isEmpty()) {
                 Text(
                     text = if (bench.mainItemId == null && activeSlot != ActiveBenchSlot.BASE) {
-                        "Choose a base item first."
+                        "Choose a Base item first."
                     } else if (activeSlot != ActiveBenchSlot.BASE && options.isEmpty() && bench.preview != null) {
-                        "This recipe needs no additional components. Build the result above."
+                        "No extra components needed — ready to synthesize above."
                     } else {
-                        "No matching materials in your inventory. Check Schematics for requirements."
+                        "No compatible parts in your pack. Check Schematics for clues."
                     },
                     color = secondaryText(),
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
+                    )
                 )
             } else {
                 val cols = if (largeFont) 1 else 2
@@ -146,29 +170,29 @@ internal fun ModernTinkerWorkbench(
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = actionHeight()),
-                                color = if (isTutItem) FieldMenuDesign.primaryActionFill else FieldMenuDesign.elevatedPanel,
-                                shape = RoundedCornerShape(10.dp),
+                                color = if (isTutItem) FieldMenuDesign.gold.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.04f),
+                                shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(
                                     if (isTutItem) 1.5.dp else 1.dp,
-                                    if (isTutItem) FieldMenuDesign.gold else FieldMenuDesign.subtleBorder
+                                    if (isTutItem) FieldMenuDesign.gold else Color.White.copy(alpha = 0.12f)
                                 )
                             ) {
                                 Row(
-                                    Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                                    Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                                 ) {
                                     Image(
                                         rememberItemIconPainter(item.id, fallbackType = item.id),
                                         contentDescription = null,
-                                        modifier = Modifier.size(24.dp)
+                                        modifier = Modifier.size(26.dp)
                                     )
                                     Text(
                                         text = item.name,
                                         modifier = Modifier.weight(1f),
-                                        color = if (isTutItem) FieldMenuDesign.gold else FieldMenuDesign.text,
+                                        color = if (isTutItem) FieldMenuDesign.gold else com.example.starborn.ui.components.StarbornDialogTokens.Cream,
                                         style = MaterialTheme.typography.bodySmall.copy(
-                                            fontSize = 12.sp,
+                                            fontSize = 12.5.sp,
                                             lineHeight = 15.sp,
                                             fontWeight = FontWeight.SemiBold
                                         ),
@@ -176,15 +200,19 @@ internal fun ModernTinkerWorkbench(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = FieldMenuDesign.deepCard,
-                                        border = BorderStroke(1.dp, FieldMenuDesign.cyan.copy(alpha = 0.4f))
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = com.example.starborn.ui.components.StarbornDialogTokens.Sky.copy(alpha = 0.14f),
+                                        border = BorderStroke(1.dp, com.example.starborn.ui.components.StarbornDialogTokens.Sky.copy(alpha = 0.42f))
                                     ) {
                                         Text(
                                             text = "×${item.quantity}",
-                                            color = FieldMenuDesign.cyan,
-                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                            color = com.example.starborn.ui.components.StarbornDialogTokens.Sky,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 10.5.sp,
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                         )
                                     }
                                 }
@@ -257,36 +285,60 @@ internal fun ModernTinkerWorkbench(
             }
         }
 
-        // 2. Concise Manual Assembly hint (when empty and not in tutorial)
+        // 2. Concise single-line bench prompt (when empty and not in tutorial)
         if (tutorialStep == null && bench.mainItemId == null) {
             Text(
-                text = "Combine a Base item with compatible components to experiment or discover new schematics.",
+                text = "Slot a Base item and components to craft or discover new schematics.",
                 color = secondaryText(),
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 12.5.sp,
+                    lineHeight = 17.sp
+                )
             )
         }
 
-        // 3. Synthesis Chamber (Sockets grouped together so they never jump apart!)
-        TinkerPanel(borderColor = FieldMenuDesign.cyan.copy(alpha = 0.35f)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // 3. Synthesis Bench Chamber (Hero Base slot + 2-col Component slots)
+        TinkerPanel(
+            borderColor = com.example.starborn.ui.components.StarbornDialogTokens.Sky.copy(alpha = 0.36f),
+            hairlineTone = StarbornDialogTone.SKY
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Text(
-                    "Assembly",
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = FieldMenuDesign.text
+                    text = "SYNTHESIS BENCH",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.1.sp
+                    ),
+                    color = com.example.starborn.ui.components.StarbornDialogTokens.Sky
                 )
                 if (bench.mainItemId != null || bench.componentIds.any { it.isNotBlank() }) {
-                    TextButton(
+                    Surface(
                         onClick = { pickerOpen = true; onClear() },
-                        modifier = Modifier.heightIn(min = 36.dp)
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color.White.copy(alpha = 0.05f),
+                        border = BorderStroke(1.dp, com.example.starborn.ui.components.StarbornDialogTokens.Sky.copy(alpha = 0.38f))
                     ) {
-                        Text("Clear", color = FieldMenuDesign.cyan)
+                        Text(
+                            text = "Clear",
+                            color = com.example.starborn.ui.components.StarbornDialogTokens.Sky,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            ),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
                     }
                 }
             }
 
             ModernTinkerSocket(
-                label = "Base item",
+                label = "BASE ITEM",
                 name = bench.mainItemName,
                 itemId = bench.mainItemId,
                 selected = activeSlot == ActiveBenchSlot.BASE && pickerOpen,
@@ -295,31 +347,52 @@ internal fun ModernTinkerWorkbench(
                 onSelect = { pickerOpen = true; onSelectSlot(ActiveBenchSlot.BASE) },
                 onClear = { pickerOpen = true; onClearSlot(ActiveBenchSlot.BASE) }
             )
-            ModernTinkerSocket(
-                label = "Component 1",
-                name = bench.componentNames.getOrNull(0),
-                itemId = bench.componentIds.getOrNull(0),
-                selected = activeSlot == ActiveBenchSlot.COMPONENT_1 && pickerOpen,
-                tutorial = tutorialStep == TinkeringTutorialStep.SLOT_COMPONENT,
-                accent = accent,
-                onSelect = { pickerOpen = true; onSelectSlot(ActiveBenchSlot.COMPONENT_1) },
-                onClear = { pickerOpen = true; onClearSlot(ActiveBenchSlot.COMPONENT_1) }
-            )
-            if (tutorialStep == null) {
+
+            if (tutorialStep != null) {
                 ModernTinkerSocket(
-                    label = "Component 2",
-                    name = bench.componentNames.getOrNull(1),
-                    itemId = bench.componentIds.getOrNull(1),
-                    selected = activeSlot == ActiveBenchSlot.COMPONENT_2 && pickerOpen,
-                    tutorial = false,
+                    label = "COMPONENT 1",
+                    name = bench.componentNames.getOrNull(0),
+                    itemId = bench.componentIds.getOrNull(0),
+                    selected = activeSlot == ActiveBenchSlot.COMPONENT_1 && pickerOpen,
+                    tutorial = tutorialStep == TinkeringTutorialStep.SLOT_COMPONENT,
                     accent = accent,
-                    onSelect = { pickerOpen = true; onSelectSlot(ActiveBenchSlot.COMPONENT_2) },
-                    onClear = { pickerOpen = true; onClearSlot(ActiveBenchSlot.COMPONENT_2) }
+                    onSelect = { pickerOpen = true; onSelectSlot(ActiveBenchSlot.COMPONENT_1) },
+                    onClear = { pickerOpen = true; onClearSlot(ActiveBenchSlot.COMPONENT_1) }
                 )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ModernTinkerSocket(
+                        label = "COMP 1",
+                        name = bench.componentNames.getOrNull(0),
+                        itemId = bench.componentIds.getOrNull(0),
+                        selected = activeSlot == ActiveBenchSlot.COMPONENT_1 && pickerOpen,
+                        tutorial = false,
+                        accent = accent,
+                        compact = true,
+                        onSelect = { pickerOpen = true; onSelectSlot(ActiveBenchSlot.COMPONENT_1) },
+                        onClear = { pickerOpen = true; onClearSlot(ActiveBenchSlot.COMPONENT_1) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    ModernTinkerSocket(
+                        label = "COMP 2",
+                        name = bench.componentNames.getOrNull(1),
+                        itemId = bench.componentIds.getOrNull(1),
+                        selected = activeSlot == ActiveBenchSlot.COMPONENT_2 && pickerOpen,
+                        tutorial = false,
+                        accent = accent,
+                        compact = true,
+                        onSelect = { pickerOpen = true; onSelectSlot(ActiveBenchSlot.COMPONENT_2) },
+                        onClear = { pickerOpen = true; onClearSlot(ActiveBenchSlot.COMPONENT_2) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
 
-        // 4. Synthesis Output, Requirements & Comparison Card (Immediately visible below sockets!)
+        // 4. Synthesis Output, Requirements & Comparison Card (Only shown once parts match a blueprint/discovery)
         bench.preview?.let { preview ->
             var selectedBatch by rememberSaveable(preview.recipeId) { mutableIntStateOf(1) }
             val materialsOnly = bench.requirements.filterNot { it.label.startsWith("Tool: ") }
@@ -334,11 +407,12 @@ internal fun ModernTinkerWorkbench(
             val actionLabel = tinkeringActionLabel(preview.category, preview.method, preview.resultId, effectiveBatch)
             val missingReqs = scaledRequirements.filter { it.available < it.required }
             TinkerPanel(
-                borderColor = if (bench.canCraftSelection) FieldMenuDesign.gold else FieldMenuDesign.coral.copy(alpha = 0.6f)
+                borderColor = if (bench.canCraftSelection) FieldMenuDesign.gold.copy(alpha = 0.55f) else FieldMenuDesign.coral.copy(alpha = 0.55f),
+                hairlineTone = if (bench.canCraftSelection) StarbornDialogTone.GOLD else StarbornDialogTone.CORAL
             ) {
                 Column(
                     Modifier.bringIntoViewRequester(resultFocus),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -354,16 +428,24 @@ internal fun ModernTinkerWorkbench(
                             Text(
                                 text = if (preview.learned) "BLUEPRINT OUTPUT" else "★ NEW DISCOVERY",
                                 color = if (preview.learned) accent else FieldMenuDesign.gold,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.9.sp
+                                )
                             )
                             Text(
                                 text = preview.name,
-                                color = FieldMenuDesign.text,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                color = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 17.sp
+                                )
                             )
                         }
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(999.dp),
                             color = (if (bench.canCraftSelection) FieldMenuDesign.mint else FieldMenuDesign.coral).copy(alpha = 0.16f),
                             border = BorderStroke(
                                 1.dp,
@@ -373,7 +455,10 @@ internal fun ModernTinkerWorkbench(
                             Text(
                                 text = if (bench.canCraftSelection) "READY" else "NEED PARTS",
                                 color = if (bench.canCraftSelection) FieldMenuDesign.mint else FieldMenuDesign.coral,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp
+                                ),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
@@ -382,7 +467,10 @@ internal fun ModernTinkerWorkbench(
                     Text(
                         text = preview.resultSummary,
                         color = secondaryText(),
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 13.5.sp,
+                            lineHeight = 19.sp
+                        )
                     )
 
                     if (preview.isBatchable) {
@@ -399,7 +487,10 @@ internal fun ModernTinkerWorkbench(
                         Text(
                             text = preview.discoveryHint ?: "Requires Schematic: Find this blueprint first.",
                             color = FieldMenuDesign.coral,
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         )
                     } else if (missingReqs.isNotEmpty()) {
                         Text(
@@ -407,7 +498,10 @@ internal fun ModernTinkerWorkbench(
                                 "${it.label.removePrefix("Tool: ")} ×${it.required - it.available}"
                             },
                             color = FieldMenuDesign.coral,
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         )
                     }
 
@@ -423,54 +517,18 @@ internal fun ModernTinkerWorkbench(
 
                     ModComparisonPanel(preview.equipmentComparison)
 
-                    Button(
+                    com.example.starborn.ui.components.StarbornDialogPrimaryButton(
+                        label = actionLabel,
                         onClick = {
                             if (effectiveBatch > 1 && onCraftBatch != null) onCraftBatch(effectiveBatch) else onCraft()
                         },
+                        tone = if (tutorialStep == TinkeringTutorialStep.SYNTHESIZE) StarbornDialogTone.SKY else StarbornDialogTone.GOLD,
                         enabled = bench.canCraftSelection && canAffordBatch(effectiveBatch),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = actionHeight()),
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(
-                            if (tutorialStep == TinkeringTutorialStep.SYNTHESIZE) 2.dp else 1.5.dp,
-                            when {
-                                tutorialStep == TinkeringTutorialStep.SYNTHESIZE -> FieldMenuDesign.cyan
-                                bench.canCraftSelection -> FieldMenuDesign.gold
-                                else -> FieldMenuDesign.subtleBorder
-                            }
-                        ),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = FieldMenuDesign.primaryActionFill,
-                            contentColor = FieldMenuDesign.text,
-                            disabledContainerColor = FieldMenuDesign.deepCard,
-                            disabledContentColor = secondaryText()
-                        )
-                    ) {
-                        Text(
-                            text = actionLabel,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                        )
-                    }
+                            .heightIn(min = actionHeight())
+                    )
                 }
-            }
-        } ?: run {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = FieldMenuDesign.deepCard,
-                border = BorderStroke(1.dp, FieldMenuDesign.subtleBorder),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = if (bench.mainItemId == null) {
-                        "Select a Base item below to view compatible components and preview the output."
-                    } else {
-                        "Choose a compatible component below to complete the assembly."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = secondaryText(),
-                    modifier = Modifier.padding(12.dp)
-                )
             }
         }
 
@@ -490,36 +548,43 @@ private fun ModernTinkerSocket(
     tutorial: Boolean,
     accent: Color,
     onSelect: () -> Unit,
-    onClear: () -> Unit
+    onClear: () -> Unit,
+    compact: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     val filled = !name.isNullOrBlank()
     Surface(
         onClick = onSelect,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = actionHeight()),
-        color = if (selected || tutorial) FieldMenuDesign.elevatedPanel else FieldMenuDesign.deepCard,
-        shape = RoundedCornerShape(10.dp),
+            .heightIn(min = if (compact) 58.dp else actionHeight()),
+        color = when {
+            tutorial -> FieldMenuDesign.gold.copy(alpha = 0.14f)
+            selected -> accent.copy(alpha = 0.12f)
+            filled -> Color.White.copy(alpha = 0.055f)
+            else -> Color.White.copy(alpha = 0.03f)
+        },
+        shape = RoundedCornerShape(12.dp),
         border = BorderStroke(
             width = if (selected || tutorial) 1.5.dp else 1.dp,
             color = when {
                 tutorial -> FieldMenuDesign.gold
-                selected -> accent
-                filled -> FieldMenuDesign.cyan.copy(alpha = 0.45f)
-                else -> FieldMenuDesign.subtleBorder
+                selected -> accent.copy(alpha = 0.78f)
+                filled -> com.example.starborn.ui.components.StarbornDialogTokens.Sky.copy(alpha = 0.42f)
+                else -> Color.White.copy(alpha = 0.11f)
             }
         )
     ) {
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            Modifier.padding(horizontal = if (compact) 10.dp else 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (filled && !itemId.isNullOrBlank()) {
                 Image(
                     painter = rememberItemIconPainter(itemId, fallbackType = itemId),
                     contentDescription = null,
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(if (compact) 24.dp else 28.dp)
                 )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -527,22 +592,37 @@ private fun ModernTinkerSocket(
                     text = label,
                     color = when {
                         tutorial -> FieldMenuDesign.gold
-                        selected -> FieldMenuDesign.cyan
+                        selected -> com.example.starborn.ui.components.StarbornDialogTokens.Sky
                         else -> secondaryText()
                     },
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        letterSpacing = 0.8.sp
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = name?.takeIf { it.isNotBlank() } ?: "Choose a part",
-                    color = if (filled) FieldMenuDesign.text else secondaryText(),
+                    text = name?.takeIf { it.isNotBlank() } ?: if (compact) "+ Add" else "Choose a base part",
+                    color = if (filled) com.example.starborn.ui.components.StarbornDialogTokens.Cream else secondaryText(),
                     style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = if (compact) 12.5.sp else 13.5.sp,
                         fontWeight = if (filled) FontWeight.SemiBold else FontWeight.Normal
-                    )
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             if (filled) {
-                IconButton(onClick = onClear, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "Remove $label", tint = secondaryText(), modifier = Modifier.size(18.dp))
+                IconButton(onClick = onClear, modifier = Modifier.size(if (compact) 32.dp else 40.dp)) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "Remove $label",
+                        tint = secondaryText(),
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
         }
@@ -773,8 +853,12 @@ internal fun ModernTinkerSchematics(
                             ) {
                                 Text(
                                     text = recipe.name,
-                                    color = FieldMenuDesign.text,
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.5.sp
+                                    ),
                                     modifier = Modifier.weight(1f, fill = false),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -783,7 +867,10 @@ internal fun ModernTinkerSchematics(
                             Text(
                                 text = tinkeringEffectSummary(recipe),
                                 color = secondaryText(),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 13.sp,
+                                    lineHeight = 18.sp
+                                ),
                                 maxLines = if (expanded) 4 else 2,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -927,18 +1014,36 @@ internal fun ModernTinkerScrap(items: List<TinkeringItemChoice>, onScrap: (Strin
         )
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            "Recover materials",
-            color = FieldMenuDesign.text,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-        )
-        Text(
-            "Quest tools and equipped gear are protected. Each item has specific salvage returns.",
-            color = secondaryText(),
-            style = MaterialTheme.typography.bodySmall
-        )
+        TinkerPanel(
+            borderColor = com.example.starborn.ui.components.StarbornDialogTokens.Coral.copy(alpha = 0.34f),
+            hairlineTone = StarbornDialogTone.CORAL
+        ) {
+            Text(
+                text = "SALVAGE & RECOVERY",
+                color = com.example.starborn.ui.components.StarbornDialogTokens.Coral,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.1.sp
+                )
+            )
+            Text(
+                text = "Break down spare gear for components. Quest tools and equipped gear are protected.",
+                color = secondaryText(),
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                )
+            )
+        }
         if (items.isEmpty()) {
-            Text("No items available to scrap.", color = secondaryText(), style = MaterialTheme.typography.bodySmall)
+            TinkerPanel {
+                Text(
+                    text = "No scrappable items in your pack.",
+                    color = secondaryText(),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.5.sp)
+                )
+            }
         }
         items.forEach { item ->
             key(item.id) {
@@ -1106,7 +1211,10 @@ internal fun ModernFieldGuidePanel(
             Text(
                 text = "Read-only field reference for shopping & foraging. Visit a cooking hearth to prepare meals or craft snacks.",
                 color = secondaryText(),
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 12.5.sp,
+                    lineHeight = 18.sp
+                )
             )
             state.provisionGuide.forEach { entry ->
                 val statusText = when {
@@ -1127,18 +1235,37 @@ internal fun ModernFieldGuidePanel(
                             modifier = Modifier.size(32.dp)
                         )
                         Column(Modifier.weight(1f)) {
-                            Text(entry.name, color = FieldMenuDesign.text, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                            Text(if (entry.category == "snack") "Combat Snack" else "Party Meal", color = secondaryText(), style = MaterialTheme.typography.labelSmall)
+                            Text(
+                                text = entry.name,
+                                color = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp
+                                )
+                            )
+                            Text(
+                                text = if (entry.category == "snack") "Combat Snack" else "Party Meal",
+                                color = secondaryText(),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp)
+                            )
                         }
                         Surface(
                             shape = RoundedCornerShape(999.dp),
                             color = statusColor.copy(alpha = 0.15f),
                             border = BorderStroke(1.dp, statusColor.copy(alpha = 0.55f))
                         ) {
-                            Text(statusText, color = statusColor, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+                            Text(statusText, color = statusColor, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 10.sp), modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
                         }
                     }
-                    Text(entry.effectHeadline, color = FieldMenuDesign.ember, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        text = entry.effectHeadline,
+                        color = FieldMenuDesign.ember,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp
+                        )
+                    )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         entry.ingredients.forEach { req ->
                             val enough = req.available >= req.required
@@ -1316,7 +1443,10 @@ private fun MasteryProgressRow(
             Text(
                 text = label,
                 color = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                ),
                 modifier = Modifier.weight(1f)
             )
             Text(

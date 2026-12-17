@@ -91,6 +91,7 @@ class IngredientSourcesInstrumentedTest {
                     }
                 }
             }
+            compose.onNodeWithTag("tinker-mode-quick-craft").performScrollTo().performClick()
             val plate = "tinker-job-source-$recipe-Composite Plate"
             compose.onNodeWithTag(plate).performScrollTo().performClick()
             compose.onNodeWithTag("ingredient-sources").assertIsDisplayed()
@@ -106,7 +107,7 @@ class IngredientSourcesInstrumentedTest {
             compose.onNodeWithText("Done").performClick()
 
             compose.onNodeWithText("Schematics").performScrollTo().performClick()
-            compose.onNodeWithText("Find a schematic").performTextInput("Caliper")
+            compose.onNodeWithText("Search schematics…").performTextInput("Caliper")
             compose.onNodeWithText("Assemble Caliper Carbine", substring = true).performClick()
             compose.onNodeWithTag("tinker-job-craft-$recipe").assertDoesNotExist()
             compose.onNodeWithTag("ingredient-source-Wiring Bundle").performScrollTo().performClick()
@@ -132,7 +133,7 @@ class IngredientSourcesInstrumentedTest {
             capture("tinker-workbench-sources-large-text.png", compose.onNodeWithTag("ingredient-sources"))
             compose.onNodeWithContentDescription("Close sources").performClick()
             compose.onNodeWithText("Load assembly").performScrollTo().performClick()
-            compose.onNodeWithText("Assembly").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Synthesis Bench", ignoreCase = true).performScrollTo().assertIsDisplayed()
         } finally {
             viewModel.runtime.close()
         }

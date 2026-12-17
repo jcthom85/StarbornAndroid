@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.starborn.domain.inventory.ModEquipResult
 import com.example.starborn.domain.inventory.ModLocation
@@ -44,14 +45,17 @@ fun TinkeringJobs(
     onSelectFilter: ((TinkeringFilter) -> Unit)? = null,
     largeTouchTargets: Boolean = false,
     highContrast: Boolean = false,
+    showManualToggle: Boolean = true,
     compare: @Composable (List<ModSlotComparison>) -> Unit,
     itemArt: @Composable (String, Modifier) -> Unit
 ) {
     if (state.isTutorialActive) return
-    val touchHeight = if (largeTouchTargets) 56.dp else 48.dp
+    val touchHeight = if (largeTouchTargets) 56.dp else 44.dp
     if (manual) {
-        TextButton(onToggleManual, Modifier.heightIn(min = touchHeight)) {
-            Text("Back to builds", color = Palette.cyan)
+        if (showManualToggle) {
+            TextButton(onToggleManual, Modifier.heightIn(min = touchHeight)) {
+                Text("Quick Craft", color = Palette.gold)
+            }
         }
         return
     }
@@ -89,12 +93,14 @@ fun TinkeringJobs(
                 }
                 BuildFilter(allLabel, !onlyCraftable, touchHeight) { onlyCraftable = false }
                 BuildFilter("Craftable now · $readyCount", onlyCraftable, touchHeight) { onlyCraftable = true }
-                TextButton(
-                    onToggleManual,
-                    modifier = Modifier.heightIn(min = touchHeight),
-                    contentPadding = PaddingValues(horizontal = 6.dp)
-                ) {
-                    Text("Manual assembly", color = Palette.cyan, style = MaterialTheme.typography.labelMedium)
+                if (showManualToggle) {
+                    TextButton(
+                        onToggleManual,
+                        modifier = Modifier.heightIn(min = touchHeight),
+                        contentPadding = PaddingValues(horizontal = 8.dp)
+                    ) {
+                        Text("Assemble", color = Palette.cyan, style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
             if (onSelectFilter != null && ((hasRepairs && hasGear) || state.filter != TinkeringFilter.ALL)) {
@@ -169,24 +175,30 @@ private fun BuildFilter(
     height: androidx.compose.ui.unit.Dp,
     onClick: () -> Unit
 ) {
-    FilterChip(
-        selected = selected,
+    Surface(
         onClick = onClick,
-        label = { Text(label, style = MaterialTheme.typography.labelLarge) },
-        modifier = Modifier.heightIn(min = height),
         shape = RoundedCornerShape(999.dp),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            borderColor = Palette.border,
-            selectedBorderColor = Palette.cyan.copy(alpha = 0.7f)
+        color = if (selected) Palette.cyan.copy(alpha = 0.18f) else Color(0xD10A121E),
+        border = BorderStroke(
+            1.dp,
+            if (selected) Palette.cyan.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.14f)
         ),
-        colors = FilterChipDefaults.filterChipColors(
-            labelColor = Palette.text,
-            selectedLabelColor = Palette.cyan,
-            selectedContainerColor = Palette.cyan.copy(alpha = 0.14f)
-        )
-    )
+        modifier = Modifier.heightIn(min = if (height > 48.dp) 48.dp else 36.dp)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = label,
+                color = if (selected) Color(0xFFFDF3D7) else Palette.textMuted,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum"
+                )
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -227,54 +239,111 @@ private fun WorkbenchBuildCard(
             onClick = { onCraft(effectiveQuantity) },
             enabled = job.canCraft,
             modifier = Modifier.heightIn(min = touchHeight).testTag("tinker-job-craft-${job.id}"),
-            shape = RoundedCornerShape(9.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Palette.gold, contentColor = Palette.shell)
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(
+                1.dp,
+                if (job.canCraft) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.12f)
+            ),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color.Transparent,
+                contentColor = Color(0xFF161005),
+                disabledContainerColor = Color.Transparent,
+                disabledContentColor = Palette.textMuted.copy(alpha = 0.55f)
+            ),
+            contentPadding = PaddingValues(0.dp)
         ) {
-            Text(tinkeringActionLabel(job.category, job.method, job.resultId, effectiveQuantity), fontWeight = FontWeight.Bold)
+            Box(
+                modifier = Modifier
+                    .heightIn(min = touchHeight)
+                    .background(
+                        if (job.canCraft) {
+                            Brush.verticalGradient(listOf(Color(0xFFF3CB78), Color(0xFFDDA543)))
+                        } else {
+                            Brush.verticalGradient(listOf(Color(0xFF1C293B), Color(0xFF131D2B)))
+                        }
+                    )
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = tinkeringActionLabel(job.category, job.method, job.resultId, effectiveQuantity),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                )
+            }
         }
     }
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("tinker-job-${job.id}"),
-        color = if (highContrast) Color.Black else Palette.panel,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, if (job.canCraft) Palette.mint.copy(alpha = 0.42f) else Palette.border)
+        color = if (highContrast) Color.Black else Color.Transparent,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, if (job.canCraft) Palette.mint.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.14f))
     ) {
         BoxWithConstraints {
             val actionBesideArt = maxWidth >= 540.dp
             Column(
-                Modifier.background(
-                    Brush.horizontalGradient(
-                        listOf(statusColor.copy(alpha = if (highContrast) 0f else 0.07f), Color.Transparent)
-                    )
-                ).padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Palette.deepCard,
-                        border = BorderStroke(1.dp, statusColor.copy(alpha = 0.30f)),
-                        modifier = Modifier.size(62.dp)
-                    ) {
-                        Box(
-                            Modifier.background(
-                                Brush.radialGradient(listOf(statusColor.copy(alpha = 0.18f), Color.Transparent))
-                            ),
-                            contentAlignment = Alignment.Center
-                        ) { itemArt(job.resultId, Modifier.size(50.dp)) }
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            job.name, color = Palette.text, fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        summary?.let {
-                            Text(it, color = muted, style = MaterialTheme.typography.bodySmall,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        if (highContrast) {
+                            Brush.verticalGradient(listOf(Color.Black, Color.Black))
+                        } else {
+                            Brush.verticalGradient(listOf(Color(0xF00D1829), Color(0xF5070E18)))
                         }
+                    )
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color.Transparent, statusColor, Color.Transparent)
+                            )
+                        )
+                )
+                Column(
+                    Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFF070F1B),
+                            border = BorderStroke(1.dp, statusColor.copy(alpha = 0.34f)),
+                            modifier = Modifier.size(56.dp)
+                        ) {
+                            Box(
+                                Modifier.background(
+                                    Brush.radialGradient(listOf(statusColor.copy(alpha = 0.18f), Color.Transparent))
+                                ),
+                                contentAlignment = Alignment.Center
+                            ) { itemArt(job.resultId, Modifier.size(44.dp)) }
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                text = job.name,
+                                color = Color(0xFFFDF3D7),
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp)
+                            )
+                            summary?.let {
+                                Text(
+                                    text = it,
+                                    color = muted,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontSize = 13.sp,
+                                        lineHeight = 18.sp
+                                    ),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        if (actionBesideArt) craftAction()
                     }
-                    if (actionBesideArt) craftAction()
-                }
 
                 if (job.ingredients.isNotEmpty()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -337,6 +406,7 @@ private fun WorkbenchBuildCard(
                         BuildQuantity(job.id, effectiveQuantity, job.maxCraftableBatch, touchHeight) { quantity = it }
                     }
                     if (!actionBesideArt) craftAction()
+                }
                 }
             }
         }
@@ -456,15 +526,30 @@ fun TinkeringBuildReveal(
 
     Dialog(onDismissRequest = ::back) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = Palette.panel,
-            border = BorderStroke(1.dp, Palette.cyan),
+            shape = RoundedCornerShape(20.dp),
+            color = Color.Transparent,
+            border = BorderStroke(1.dp, Palette.cyan.copy(alpha = 0.44f)),
             modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth().testTag("tinkering-result")
         ) {
             Column(
-                Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color(0xF50D1829), Color(0xFA070E18))))
             ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.5.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color.Transparent, Palette.cyan, Palette.gold, Color.Transparent)
+                            )
+                        )
+                )
+                Column(
+                    Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                 if (!comparing) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -528,6 +613,7 @@ fun TinkeringBuildReveal(
                             Text("Compare & equip")
                         }
                     }
+                }
                 }
             }
         }

@@ -62,6 +62,7 @@ class DesktopTinkerSnapshotTest {
                 )
             }
             composeTestRule.waitForIdle()
+            composeTestRule.onNodeWithTag("tinker-mode-quick-craft").performClick()
             composeTestRule.onNodeWithTag("tinker-job-craft-repair_deep_mine_cabinet").assertIsEnabled()
             composeTestRule.onNodeWithTag("tinker-job-craft-mod_cryo_bypass").assertIsNotEnabled()
             composeTestRule.onNodeWithTag("tinker-job-source-craft_nova_caliper_carbine-Composite Plate")

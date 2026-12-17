@@ -3104,8 +3104,8 @@ private fun QuestDetailSheet(
                     Text(
                         text = summary,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 15.sp,
-                            lineHeight = 22.sp
+                            fontSize = 14.5.sp,
+                            lineHeight = 21.sp
                         ),
                         color = com.example.starborn.ui.components.StarbornDialogTokens.BodyText
                     )
@@ -3113,7 +3113,10 @@ private fun QuestDetailSheet(
                 detail.description?.takeIf { it.isNotBlank() }?.let { description ->
                     Text(
                         text = description,
-                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 13.5.sp,
+                            lineHeight = 19.sp
+                        ),
                         color = com.example.starborn.ui.components.StarbornDialogTokens.Muted
                     )
                 }
@@ -3282,7 +3285,7 @@ private fun QuestStageSection(
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = com.example.starborn.ui.theme.OxaniumFont,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.5.sp
+                            fontSize = 15.5.sp
                         ),
                         color = if (stage.current) com.example.starborn.ui.components.StarbornDialogTokens.Cream else com.example.starborn.ui.components.StarbornDialogTokens.BodyText
                     )
@@ -3303,11 +3306,14 @@ private fun QuestStageSection(
             stage.description?.takeIf { it.isNotBlank() }?.let { description ->
                 Text(
                     text = description,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
+                    ),
                     color = com.example.starborn.ui.components.StarbornDialogTokens.Muted
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 stage.objectives.forEach { objective ->
                     QuestObjectiveRow(
                         objective = objective,
@@ -3328,21 +3334,28 @@ private fun QuestObjectiveRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         val icon = if (objective.completed) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked
         val tint = if (objective.completed) accentColor else Color.White.copy(alpha = 0.7f)
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = tint.copy(alpha = if (subdued) 0.62f else 1f),
-            modifier = Modifier.size(17.dp)
+            tint = tint.copy(alpha = if (subdued) 0.68f else 1f),
+            modifier = Modifier.padding(top = 2.dp).size(15.dp)
         )
         Text(
             text = objective.text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White.copy(alpha = if (subdued) 0.62f else 0.9f)
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = 14.sp,
+                lineHeight = 20.sp
+            ),
+            color = if (subdued) {
+                com.example.starborn.ui.components.StarbornDialogTokens.Muted
+            } else {
+                com.example.starborn.ui.components.StarbornDialogTokens.BodyText
+            }
         )
     }
 }
@@ -8671,9 +8684,8 @@ private fun PromptBanner(
                             label = actionLabel,
                             onClick = onAction,
                             tone = ctaTone,
-                            modifier = Modifier
-                                .widthIn(min = 112.dp)
-                                .maestroTag(primaryTag)
+                            fillWidth = false,
+                            modifier = Modifier.maestroTag(primaryTag)
                         )
                     }
                 }
@@ -8863,9 +8875,8 @@ fun NarrationCard(
                             label = "Continue",
                             onClick = onDismiss,
                             tone = tone,
-                            modifier = Modifier
-                                .maestroTag("narration-continue")
-                                .widthIn(min = 120.dp)
+                            fillWidth = false,
+                            modifier = Modifier.maestroTag("narration-continue")
                         )
                     }
                 }

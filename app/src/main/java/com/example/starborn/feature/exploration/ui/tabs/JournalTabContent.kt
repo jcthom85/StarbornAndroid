@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.starborn.feature.exploration.presentation.QuestJournalGrouping
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuLargeTargets
@@ -696,23 +697,32 @@ fun QuestJournalRow(
                 ) {
                     Text(
                         text = quest.title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        ),
+                        color = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
                         modifier = Modifier.weight(1f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = if (quest.completed) "COMPLETED" else if (tracked) "TRACKED" else "ACTIVE",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = accentColor.copy(alpha = if (quest.completed) 0.62f else 0.82f)
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.5.sp,
+                            letterSpacing = 0.6.sp
+                        ),
+                        color = accentColor.copy(alpha = if (quest.completed) 0.78f else 0.90f)
                     )
                 }
                 quest.stageTitle?.takeIf { it.isNotBlank() && !quest.completed }?.let { stage ->
                     Text(
                         text = stage,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = accentColor.copy(alpha = 0.82f),
+                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
+                        color = accentColor.copy(alpha = 0.85f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -732,8 +742,11 @@ fun QuestJournalRow(
                     quest.summary.takeIf { it.isNotBlank() }?.let { summary ->
                         Text(
                             text = summary,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.74f),
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 13.5.sp,
+                                lineHeight = 19.sp
+                            ),
+                            color = com.example.starborn.ui.components.StarbornDialogTokens.Muted,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -762,8 +775,11 @@ private fun QuestObjectiveLine(
         )
         Text(
             text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = Color.White.copy(alpha = if (completed) 0.62f else 0.78f),
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 13.5.sp,
+                lineHeight = 18.sp
+            ),
+            color = Color.White.copy(alpha = if (completed) 0.62f else 0.82f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

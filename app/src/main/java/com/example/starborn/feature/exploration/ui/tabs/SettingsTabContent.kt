@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ExitToApp
@@ -389,13 +390,15 @@ private fun SettingsCardContainer(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CompactVolumeRow(
     label: String,
     value: Float,
     onValueChange: (Float) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+    val clamped = value.coerceIn(0f, 1f)
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -404,10 +407,13 @@ private fun CompactVolumeRow(
             Text(
                 text = label,
                 color = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             )
             Text(
-                text = "${(value * 100).roundToInt()}%",
+                text = "${(clamped * 100).roundToInt()}%",
                 color = FieldMenuDesign.cyan,
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = com.example.starborn.ui.theme.OxaniumFont,
@@ -417,15 +423,46 @@ private fun CompactVolumeRow(
             )
         }
         Slider(
-            value = value,
+            value = clamped,
             onValueChange = onValueChange,
             valueRange = 0f..1f,
-            modifier = Modifier.fillMaxWidth().height(32.dp),
-            colors = SliderDefaults.colors(
-                thumbColor = FieldMenuDesign.gold,
-                activeTrackColor = FieldMenuDesign.cyan,
-                inactiveTrackColor = FieldMenuDesign.deepCard
-            )
+            modifier = Modifier.fillMaxWidth().height(28.dp),
+            thumb = {
+                Surface(
+                    modifier = Modifier.size(16.dp),
+                    shape = CircleShape,
+                    color = FieldMenuDesign.gold,
+                    border = BorderStroke(1.5.dp, Color(0xFF070E18)),
+                    shadowElevation = 3.dp
+                ) {}
+            },
+            track = { sliderState ->
+                val fraction = ((sliderState.value - sliderState.valueRange.start) /
+                    (sliderState.valueRange.endInclusive - sliderState.valueRange.start).coerceAtLeast(0.001f))
+                    .coerceIn(0f, 1f)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color.Black.copy(alpha = 0.55f))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        com.example.starborn.ui.components.StarbornDialogTokens.Sky,
+                                        FieldMenuDesign.gold.copy(alpha = 0.88f)
+                                    )
+                                )
+                            )
+                    )
+                }
+            }
         )
     }
 }

@@ -149,7 +149,7 @@ class DesktopCraftingFishingFlowTest {
             compose.waitUntil(5000) { services.inventoryService.snapshot()["salvage_lure"] == 1 }
             assertEquals((before["scrap_metal"] ?: 0) + 1, services.inventoryService.snapshot()["scrap_metal"])
             compose.onNodeWithText("Workbench").performClick()
-            compose.onNodeWithText("Manual assembly").performClick()
+            compose.onNodeWithTag("tinker-mode-assemble").assertExists()
             compose.onNodeWithTag("station-stacked-panes").assertExists()
             compose.onNodeWithText("Find a part").assertExists()
             capture("tinkering-workbench-compact")

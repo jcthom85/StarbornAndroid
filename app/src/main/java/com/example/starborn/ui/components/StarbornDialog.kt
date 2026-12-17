@@ -296,7 +296,8 @@ fun StarbornDialogPrimaryButton(
     modifier: Modifier = Modifier,
     tone: StarbornDialogTone = StarbornDialogTone.SKY,
     enabled: Boolean = true,
-    maxLines: Int = 1
+    maxLines: Int = 1,
+    fillWidth: Boolean = true
 ) {
     val shape = RoundedCornerShape(13.dp)
     Button(
@@ -317,8 +318,7 @@ fun StarbornDialogPrimaryButton(
         contentPadding = PaddingValues(0.dp)
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
+            modifier = (if (fillWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 124.dp))
                 .heightIn(min = 44.dp)
                 .background(
                     if (enabled) {
@@ -332,7 +332,7 @@ fun StarbornDialogPrimaryButton(
                         )
                     }
                 )
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 18.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(

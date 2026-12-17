@@ -39,7 +39,7 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
     val resultFocus = remember { BringIntoViewRequester() }
     var detailSize by remember { mutableStateOf(IntSize.Zero) }
     var page by rememberSaveable { mutableStateOf("Workbench") }
-    var manual by rememberSaveable { mutableStateOf(false) }
+    var manual by rememberSaveable { mutableStateOf(true) }
     var socket by rememberSaveable { mutableIntStateOf(-1) }
     var query by rememberSaveable { mutableStateOf("") }
     var scrapId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -329,31 +329,61 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
         }
 
         when (page) {
-            "Workbench" -> if (!manual && !state.isTutorialActive) {
-                DesktopMenuScrollPane(Modifier.weight(1f).fillMaxWidth()) {
-                    TinkeringJobs(
-                        state = state,
-                        manual = false,
-                        onToggleManual = { manual = true },
-                        onCraft = runtime::craft,
-                        focusedRecipeId = focusedRecipeId,
-                        onClearFocus = { focusedRecipeId = null },
-                        onLoadAssembly = { id ->
-                            runtime.autoFill(id)
-                            socket = -1
-                            query = ""
-                            manual = true
-                        },
-                        onSelectFilter = runtime::setFilter,
-                        largeTouchTargets = settings.largeTouchTargets,
-                        highContrast = settings.highContrastMode,
-                        itemArt = { id, artModifier -> DesktopMenuItemArt(services, catalog[id], artModifier) },
-                        compare = { DesktopModComparison(it) }
-                    )
+            "Workbench" -> {
+                if (!state.isTutorialActive && focusedRecipeId == null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = manual,
+                            onClick = { manual = true },
+                            modifier = Modifier.testTag("tinker-mode-assemble").desktopPointerHover(),
+                            label = { Text("Assemble") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                labelColor = FieldMenuDesign.textMuted,
+                                selectedLabelColor = FieldMenuDesign.text,
+                                selectedContainerColor = FieldMenuDesign.cyan.copy(alpha = 0.16f)
+                            )
+                        )
+                        val craftableCount = remember(state.learnedRecipes, state.lockedRecipes, state.inventory, state.filter) {
+                            state.workbenchJobs().count { it.canCraft }
+                        }
+                        FilterChip(
+                            selected = !manual,
+                            onClick = { manual = false; query = "" },
+                            modifier = Modifier.testTag("tinker-mode-quick-craft").desktopPointerHover(),
+                            label = { Text(if (craftableCount > 0) "Quick Craft · $craftableCount" else "Quick Craft") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                labelColor = FieldMenuDesign.textMuted,
+                                selectedLabelColor = FieldMenuDesign.text,
+                                selectedContainerColor = FieldMenuDesign.gold.copy(alpha = 0.16f)
+                            )
+                        )
+                    }
                 }
-            } else {
-                if (!state.isTutorialActive) TextButton(onClick = { manual = false; query = "" }) { Text("Back to builds") }
-                DesktopStationPanes(Modifier.weight(1f), stackBelow = 500.dp, primary = { paneModifier ->
+                if (!manual && !state.isTutorialActive) {
+                    DesktopMenuScrollPane(Modifier.weight(1f).fillMaxWidth()) {
+                        TinkeringJobs(
+                            state = state,
+                            manual = false,
+                            onToggleManual = { manual = true },
+                            onCraft = runtime::craft,
+                            focusedRecipeId = focusedRecipeId,
+                            onClearFocus = { focusedRecipeId = null },
+                            onLoadAssembly = { id ->
+                                runtime.autoFill(id)
+                                socket = -1
+                                query = ""
+                                manual = true
+                            },
+                            onSelectFilter = runtime::setFilter,
+                            largeTouchTargets = settings.largeTouchTargets,
+                            highContrast = settings.highContrastMode,
+                            showManualToggle = false,
+                            itemArt = { id, artModifier -> DesktopMenuItemArt(services, catalog[id], artModifier) },
+                            compare = { DesktopModComparison(it) }
+                        )
+                    }
+                } else {
+                    DesktopStationPanes(Modifier.weight(1f), stackBelow = 500.dp, primary = { paneModifier ->
                 Column(paneModifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(if (socket == -1) "Base items" else "Compatible components", style = MaterialTheme.typography.titleMedium)
                     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Find a part") }, singleLine = true)
@@ -462,6 +492,7 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
                     }
                 }
             })
+                }
             }
             "Schematics" -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

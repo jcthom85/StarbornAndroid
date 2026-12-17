@@ -75,9 +75,9 @@ class TinkeringWorkbenchInstrumentedTest {
                     )
                 }
             }
-            compose.onNodeWithText("Base item").performScrollTo().performClick()
+            compose.onNodeWithText("Base item", ignoreCase = true).performScrollTo().performClick()
             compose.onNodeWithText(items.getValue("cryo_inductor").name).performClick()
-            compose.onNodeWithText("Component 1").performScrollTo().performClick()
+            compose.onNodeWithText("Component 1", ignoreCase = true).performScrollTo().performClick()
             compose.onNodeWithText("Scrap Metal").performClick()
             compose.onNodeWithText("Repair Cryo-Inductor").performScrollTo().assertIsEnabled().performClick()
             compose.onNodeWithTag("tinkering-result").assertIsDisplayed()
@@ -85,6 +85,7 @@ class TinkeringWorkbenchInstrumentedTest {
             assertEquals(2, inventory.snapshot()["scrap_metal"])
             compose.onNodeWithText("Done").performClick()
 
+            compose.onNodeWithTag("tinker-mode-quick-craft").performScrollTo().performClick()
             val grip = compose.onNodeWithTag("tinker-job-craft-mod_ergonomic_grip_1")
             grip.performScrollTo().assertIsEnabled()
             capture("tinkering-jobs-android.png")
@@ -102,12 +103,12 @@ class TinkeringWorkbenchInstrumentedTest {
             assertFalse(inventory.hasItem("scrap_metal"))
 
             compose.onNodeWithText("Scrap").performScrollTo().performClick()
-            val scrap = compose.onAllNodesWithText("Scrap one").onFirst()
+            val scrap = compose.onAllNodesWithText("Scrap one", ignoreCase = true).onFirst()
             scrap.performScrollTo().performClick()
-            compose.onNodeWithText("Keep item").performClick()
+            compose.onNodeWithText("Keep item", ignoreCase = true).performClick()
             assertEquals(2, inventory.snapshot()["salvage_lure"])
             scrap.performClick()
-            compose.onAllNodesWithText("Scrap one").onLast().performClick()
+            compose.onAllNodesWithText("Scrap one", ignoreCase = true).onLast().performClick()
             compose.onNodeWithText("Last spare", substring = true).assertExists()
             assertEquals(1, inventory.snapshot()["salvage_lure"])
             assertEquals(1, inventory.snapshot()["scrap_metal"])

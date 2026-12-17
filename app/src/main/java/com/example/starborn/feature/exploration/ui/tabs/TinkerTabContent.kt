@@ -40,6 +40,7 @@ import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuHighContrast
 import com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuLargeTargets
 import com.example.starborn.ui.components.maestroTag
+import com.example.starborn.feature.crafting.workbenchJobs
 import com.example.starborn.ui.tinkering.TinkeringBuildReveal
 import com.example.starborn.ui.tinkering.TinkeringJobs
 
@@ -61,7 +62,7 @@ fun TinkerTabContent(
 ) {
     val state by craftingViewModel.uiState.collectAsState()
     var mode by rememberSaveable { mutableStateOf(TinkerTabMode.WORKBENCH) }
-    var manual by rememberSaveable { mutableStateOf(false) }
+    var manual by rememberSaveable { mutableStateOf(true) }
     var focusedRecipeId by rememberSaveable { mutableStateOf<String?>(null) }
     var activeSlot by remember { mutableStateOf(ActiveBenchSlot.BASE) }
     val shownTutorialSteps = remember { mutableSetOf<TinkeringTutorialStep>() }
@@ -203,24 +204,16 @@ fun TinkerTabContent(
                 Text("Loading schematics…", color = FieldMenuDesign.textMuted)
             } else when (mode) {
                 TinkerTabMode.WORKBENCH -> {
-                    TinkeringJobs(
-                        state = state,
-                        manual = manual,
-                        onToggleManual = { manual = !manual },
-                        onCraft = craftingViewModel::craft,
-                        focusedRecipeId = focusedRecipeId,
-                        onClearFocus = { focusedRecipeId = null },
-                        onLoadAssembly = { recipeId ->
-                            craftingViewModel.autoFill(recipeId)
-                            activeSlot = ActiveBenchSlot.BASE
-                            manual = true
-                        },
-                        onSelectFilter = craftingViewModel::setFilter,
-                        largeTouchTargets = LocalFieldMenuLargeTargets.current,
-                        highContrast = LocalFieldMenuHighContrast.current,
-                        compare = { ModComparisonPanel(it) }
-                    ) { id, artModifier ->
-                        Image(rememberItemIconPainter(id, fallbackType = "component"), null, artModifier)
+                    val readyCount = remember(state.learnedRecipes, state.lockedRecipes, state.inventory, state.filter) {
+                        state.workbenchJobs().count { it.canCraft }
+                    }
+                    if (!state.isTutorialActive && focusedRecipeId == null) {
+                        WorkbenchStyleToggle(
+                            assembleSelected = manual,
+                            readyCount = readyCount,
+                            onSelectAssemble = { manual = true },
+                            onSelectQuickCraft = { manual = false }
+                        )
                     }
                     if (manual || state.isTutorialActive) {
                         ModernTinkerWorkbench(
@@ -288,6 +281,27 @@ fun TinkerTabContent(
                             },
                             onCraftBatch = { batch -> craftingViewModel.craftFromBench(batch) }
                         )
+                    } else {
+                        TinkeringJobs(
+                            state = state,
+                            manual = false,
+                            onToggleManual = { manual = true },
+                            onCraft = craftingViewModel::craft,
+                            focusedRecipeId = focusedRecipeId,
+                            onClearFocus = { focusedRecipeId = null },
+                            onLoadAssembly = { recipeId ->
+                                craftingViewModel.autoFill(recipeId)
+                                activeSlot = ActiveBenchSlot.BASE
+                                manual = true
+                            },
+                            onSelectFilter = craftingViewModel::setFilter,
+                            largeTouchTargets = LocalFieldMenuLargeTargets.current,
+                            highContrast = LocalFieldMenuHighContrast.current,
+                            showManualToggle = false,
+                            compare = { ModComparisonPanel(it) }
+                        ) { id, artModifier ->
+                            Image(rememberItemIconPainter(id, fallbackType = "component"), null, artModifier)
+                        }
                     }
                 }
                 TinkerTabMode.SCHEMATICS -> {
@@ -361,6 +375,66 @@ fun TinkerTabContent(
                         state = state,
                         fishingJournal = fishingJournal
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkbenchStyleToggle(
+    assembleSelected: Boolean,
+    readyCount: Int,
+    onSelectAssemble: () -> Unit,
+    onSelectQuickCraft: () -> Unit
+) {
+    val quickCraftLabel = if (readyCount > 0) "Quick Craft · $readyCount" else "Quick Craft"
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(999.dp),
+        color = Color(0xE6060C14),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            listOf(
+                Triple("Assemble", assembleSelected, "tinker-mode-assemble") to onSelectAssemble,
+                Triple(quickCraftLabel, !assembleSelected, "tinker-mode-quick-craft") to onSelectQuickCraft
+            ).forEach { (meta, onClick) ->
+                val (label, selected, tag) = meta
+                val accent = if (tag == "tinker-mode-assemble") {
+                    com.example.starborn.ui.components.StarbornDialogTokens.Sky
+                } else {
+                    com.example.starborn.ui.components.StarbornDialogTokens.Gold
+                }
+                Surface(
+                    onClick = onClick,
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (selected) accent.copy(alpha = 0.18f) else Color.Transparent,
+                    border = if (selected) BorderStroke(1.dp, accent.copy(alpha = 0.62f)) else null,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = if (LocalFieldMenuLargeTargets.current) 46.dp else 38.dp)
+                        .maestroTag(tag)
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+                        Text(
+                            text = label,
+                            color = if (selected) com.example.starborn.ui.components.StarbornDialogTokens.Cream else FieldMenuDesign.textMuted,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                                fontSize = 12.5.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }
