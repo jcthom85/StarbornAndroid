@@ -36,13 +36,13 @@ fun EnemyFormationViewport(
         val requestedScale = fittedScale * compositionScale
         val scale = minOf(requestedScale, constraints.maxWidth.toFloat() / formation.width.coerceAtLeast(1))
         val verticalSpace = viewportHeight - formation.height * fittedScale
-        // Enlarge upward from the fitted lower edge so the target readouts stay clear.
+        // Grow mostly upward while keeping the weapon markers inside the stage.
         val extraHeight = formation.height * (scale - fittedScale)
         layout(constraints.maxWidth, constraints.maxHeight) {
             formation.placeWithLayer(
                 ((constraints.maxWidth - formation.width * scale) / 2).roundToInt(),
                 if (topOverlap > 0.dp) -topOverlap.roundToPx()
-                else (verticalSpace * verticalBias - extraHeight).roundToInt()
+                else (verticalSpace * verticalBias - extraHeight * .40f).roundToInt()
             ) {
                 transformOrigin = TransformOrigin(0f, 0f)
                 scaleX = scale
