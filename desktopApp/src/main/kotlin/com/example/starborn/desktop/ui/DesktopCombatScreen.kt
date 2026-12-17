@@ -3,6 +3,8 @@ package com.example.starborn.desktop.ui
 import com.example.starborn.domain.combat.CombatElements
 import com.example.starborn.domain.environment.EnvironmentalGeometry
 
+import com.example.starborn.domain.combat.WardenLockOn
+import com.example.starborn.ui.combat.WardenSignal
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -631,7 +633,14 @@ private fun DesktopCombatContent(
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         runtime.locationTitle?.let { Text(it, color = Color(0xFF91A8B3), style = MaterialTheme.typography.labelMedium) }
                         Text(runtime.encounterTitle, color = Color(0xFFFFBB55), style = MaterialTheme.typography.headlineSmall)
-                        banner?.primary?.let { Text(it, color = Color(0xFF63E6FF)) }
+                        banner?.primary?.let { title ->
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (WardenLockOn.isSignal(title)) {
+                                    WardenSignal(title == WardenLockOn.VENT, settings.disableScreenshake || settings.disableFlashes)
+                                }
+                                Text(title, color = Color(0xFF63E6FF))
+                            }
+                        }
                         banner?.secondary?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                     }
                 }
@@ -758,7 +767,12 @@ private fun DesktopCombatContent(
                                 ElementalAffinityRules.tierForValue(resistanceValueForElement(target.combatant.resistances, it)) == AffinityTier.IMMUNE
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("combat-affinity-radar")) {
-                                if (weakElements.isEmpty() && vantageElements.isEmpty() && resistElements.isEmpty() && immuneElements.isEmpty()) {
+                                if (runtime.encounterRoomId == "workshop_yard" && enemyTypeId == "faulted_loader" &&
+                                    "shock" !in discovered && target.isAlive) {
+                                    OutlinedButton(onClick = { runtime.inspectLoaderRelay(target.combatant.id) }) {
+                                        Text("Inspect relay")
+                                    }
+                                } else if (weakElements.isEmpty() && vantageElements.isEmpty() && resistElements.isEmpty() && immuneElements.isEmpty()) {
                                     Text("Weaknesses", color = Color(0xFF63E6FF), fontSize = 10.sp)
                                     Text("Not discovered", color = Color(0xFF91A8B3), fontSize = 12.sp)
                                 } else {

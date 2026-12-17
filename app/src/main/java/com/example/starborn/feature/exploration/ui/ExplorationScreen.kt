@@ -1,5 +1,6 @@
 package com.example.starborn.feature.exploration.ui
 
+import com.example.starborn.shared.puzzle.playChoicePreview
 import com.example.starborn.navigation.ReportScreenAwake
 import android.content.ContextWrapper
 import android.view.KeyEvent as AndroidKeyEvent
@@ -1082,8 +1083,13 @@ fun ExplorationScreen(
                 "south" -> -1f
                 else -> 0f
             }
+            // The west door and its amber work light are already in the left edge of
+            // the shaft painting. Keep that edge visible even on tall phones.
+            fun roomAlignment(path: String?) = if (path?.endsWith("/pit_shaft.webp") == true)
+                Alignment.CenterStart else Alignment.Center
             Image(
                 painter = backgroundPainter,
+                alignment = roomAlignment(resolvedBackgroundPath),
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxSize()
@@ -1111,6 +1117,7 @@ fun ExplorationScreen(
                 }
                 Image(
                     painter = outgoingBackgroundPainter,
+                    alignment = roomAlignment(outgoingBackgroundPath),
                     contentDescription = null,
                     modifier = Modifier
                         .fillMaxSize()
@@ -1670,6 +1677,7 @@ fun ExplorationScreen(
                 prompt = narration,
                 theme = activeTheme,
                 illustration = if (uiState.currentRoom?.id == "workshop_yard" &&
+                    narration.message.startsWith("SAFETY GOVERNOR BYPASSED") &&
                     "ms_w1_mq01_loader_inspected" in uiState.completedMilestones &&
                     "ms_w1_mq01_loader_cleared" !in uiState.completedMilestones
                 ) {
@@ -1851,7 +1859,7 @@ fun ExplorationScreen(
                 onSliderChange = { sliderId, value -> viewModel.updateTuningSlider(sliderId, value) },
                 onSubmit = { viewModel.submitTuningPuzzle() },
                 onDismiss = { viewModel.dismissTuningPuzzle() },
-                reducedMotion = uiState.settings.disableScreenshake,
+                reducedMotion = effectiveDisableScreenshake || effectiveDisableFlashes,
                 onCue = { kind, pitch ->
                     val now = android.os.SystemClock.uptimeMillis()
                     when (kind) {
@@ -3859,7 +3867,7 @@ private fun MenuDetailLoading(message: String, accentColor: Color) {
 }
 
 @Composable
-private fun TuningPuzzleDialog(
+internal fun TuningPuzzleDialog(
     puzzle: TuningPuzzleUi,
     onSliderChange: (String, Float) -> Unit,
     onSubmit: () -> Unit,
@@ -3869,42 +3877,20 @@ private fun TuningPuzzleDialog(
     onCue: (com.example.starborn.shared.puzzle.PuzzleCueKind, Float) -> Unit = { _, _ -> }
 ) {
     val choicePanel = com.example.starborn.shared.puzzle.ChoicePuzzlePanel.forPresentation(puzzle.presentation)
+    var hintVisible by remember(puzzle.id) { mutableStateOf(false) }
     var simulationRunId by remember(puzzle.id) { mutableStateOf(0) }
     var isSimulating by remember(puzzle.id) { mutableStateOf(false) }
     val simAnim = remember(puzzle.id) { androidx.compose.animation.core.Animatable(0f) }
 
     LaunchedEffect(simulationRunId) {
         if (simulationRunId == 0) return@LaunchedEffect
-        simAnim.snapTo(0f)
-        if (!reducedMotion && choicePanel != null) {
-            if (choicePanel == com.example.starborn.shared.puzzle.ChoicePuzzlePanel.CHOIR_LOCK) {
-                onCue(com.example.starborn.shared.puzzle.PuzzleCueKind.CHOIR_VOICE, 1.00f)
-            } else {
-                onCue(com.example.starborn.shared.puzzle.PuzzleCueKind.SIMULATION_STEP, 0.92f)
-            }
-            var emittedBeat = 0
-            val allMatched = puzzle.sliders.all { kotlin.math.abs(it.value - it.target) <= it.tolerance }
-            val durationMs = if (choicePanel == com.example.starborn.shared.puzzle.ChoicePuzzlePanel.CHOIR_LOCK) 880 else 720
-            simAnim.animateTo(1f, tween(durationMillis = durationMs, easing = LinearEasing)) {
-                val beat = (value * 4f).toInt().coerceIn(0, 3)
-                if (beat > emittedBeat) {
-                    emittedBeat = beat
-                    if (choicePanel == com.example.starborn.shared.puzzle.ChoicePuzzlePanel.CHOIR_LOCK) {
-                        val novaPitch = if (allMatched) 1.50f else 1.06f
-                        val measurePitch = when (beat) {
-                            1 -> 1.25f
-                            2 -> novaPitch
-                            else -> 1.67f
-                        }
-                        onCue(com.example.starborn.shared.puzzle.PuzzleCueKind.CHOIR_VOICE, measurePitch)
-                    } else {
-                        onCue(com.example.starborn.shared.puzzle.PuzzleCueKind.SIMULATION_STEP, 0.96f + beat * 0.12f)
-                    }
-                }
-            }
-        } else {
-            simAnim.snapTo(1f)
-        }
+        playChoicePreview(
+            panel = choicePanel,
+            animation = simAnim,
+            reducedMotion = reducedMotion,
+            value = { id -> puzzle.sliders.first { it.id == id }.value },
+            cue = onCue
+        )
         isSimulating = false
         onSubmit()
     }
@@ -3922,6 +3908,9 @@ private fun TuningPuzzleDialog(
                 com.example.starborn.shared.puzzle.PuzzleChoices(
                     panel = choicePanel,
                     prompt = puzzle.prompt,
+                    hint = puzzle.failureHint,
+                    hintVisible = hintVisible,
+                    onToggleHint = { hintVisible = !hintVisible },
                     dials = puzzle.sliders.map {
                         com.example.starborn.shared.puzzle.SignalDial(it.id, it.value, it.min, it.max, it.target, it.tolerance)
                     },
@@ -4069,6 +4058,8 @@ private fun TuningPuzzleDialog(
             if (puzzle.presentation !in setOf("counter_tune", "prism_optics", "chrono_trace")) {
                 com.example.starborn.ui.components.StarbornDialogActionRow(
                     primaryLabel = choicePanel?.submitLabel ?: "Engage Handshake",
+                    primaryWeight = if (choicePanel == com.example.starborn.shared.puzzle.ChoicePuzzlePanel.CHOIR_LOCK) 1.55f else 1f,
+                    primaryMaxLines = 2,
                     onPrimary = {
                         if (choicePanel != null) {
                             if (!isSimulating) {

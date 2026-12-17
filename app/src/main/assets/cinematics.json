@@ -1336,12 +1336,12 @@
       },
       {
         "type": "narration",
-        "text": "Not one voice. Four of them\u2014holding the light steady until everyone makes it home.",
-        "caption_style": "narration",
-        "duration_seconds": 4.8,
+        "text": "",
+        "caption_style": "none",
+        "duration_seconds": 1.6,
         "image": "images/cinematics/w6_ending_crossing_wide_v2_revised.webp",
         "transition": "cut",
-        "advance_mode": "tap",
+        "advance_mode": "auto",
         "camera_start_scale": 1.055,
         "camera_end_scale": 1.08,
         "vfx": "none"

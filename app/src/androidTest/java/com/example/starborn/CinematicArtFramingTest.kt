@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -160,7 +162,7 @@ class CinematicArtFramingTest {
         try {
             val frames = listOf(
                 "scene_relic_sync" to 1, "scene_w4_rylos_spared" to 1, "scene_w5_anchor_stasis" to 2,
-                "scene_w6_final_note" to 9, "scene_w6_final_note" to 10,
+                "scene_w6_final_note" to 9, "scene_w6_final_note" to 10, "scene_w6_final_note" to 11,
                 "scene_cutter_sweep" to 0, "scene_cutter_sweep" to 1, "scene_cutter_surge" to 1
             ).map { (id, index) ->
                 val scene = requireNotNull(services.cinematicService.scene(id))
@@ -175,20 +177,34 @@ class CinematicArtFramingTest {
             compose.mainClock.autoAdvance = false
             compose.setContent {
                 StarbornTheme {
-                    key(frame.value.sceneId, frame.value.stepIndex) {
+                    // Retain the outgoing panel for the dissolve within a scene, as in play.
+                    key(frame.value.sceneId) {
                         CinematicOverlay(frame.value, {}, disableFlashes = true)
                     }
                 }
             }
             for (state in frames) {
                 compose.runOnIdle { frame.value = state }
-                compose.mainClock.advanceTimeByFrame()
-                compose.mainClock.advanceTimeBy(1450)
-                compose.waitForIdle()
-                instrumentation.waitForIdleSync()
-                val image = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+                // Allow layout and draw between clock advances. A single jump can
+                // capture the outgoing image while the next panel is still decoding.
+                repeat(5) {
+                    compose.mainClock.advanceTimeBy(240)
+                    compose.waitForIdle()
+                }
+                val image = compose.onRoot().captureToImage().asAndroidBitmap()
                 File(output, "${state.sceneId}-${state.stepIndex}.png").outputStream().use {
                     image.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
+                if (state.sceneId == "scene_w6_final_note" && state.stepIndex >= 10) {
+                    // Look across the frame for Zeke’s blue sleeve. The prior shot
+                    // shows the gold corridor and the clasped hands.
+                    val crewVisible = (1..19).any { x ->
+                        (8..12).any { y ->
+                            val pixel = image.getPixel(image.width * x / 20, image.height * y / 20)
+                            android.graphics.Color.blue(pixel) > android.graphics.Color.red(pixel) + 45
+                        }
+                    }
+                    check(crewVisible) { "Missing crossing image at step ${state.stepIndex}" }
                 }
                 image.recycle()
             }

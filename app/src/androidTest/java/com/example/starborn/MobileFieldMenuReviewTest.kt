@@ -219,6 +219,7 @@ class MobileFieldMenuReviewTest {
 
     @Test fun repairGuideAndResultRemainReachableWithLargeText() {
         var step by mutableStateOf(TinkeringTutorialStep.SLOT_BASE)
+        var prefilled by mutableStateOf(false)
         var scale by mutableStateOf(1f)
         val accent = Color(0xFF75DCE8)
         compose.setContent {
@@ -236,7 +237,7 @@ class MobileFieldMenuReviewTest {
                                 componentNames = if (ready) listOf("Scrap Metal") else emptyList(),
                                 preview = if (ready) TinkeringPreview("repair", "Functional Cryo-Inductor", null, "repair", null,
                                     "functional_cryo_inductor", true, "Restores the cold loop and unlocks Cryo Vent.") else null,
-                                canCraftSelection = ready),
+                                canCraftSelection = ready, prefilled = prefilled),
                             inventory = listOf(TinkeringItemChoice("cryo_inductor", "Cryo-Inductor", null, 1),
                                 TinkeringItemChoice("scrap_metal", "Scrap Metal", null, 4)),
                             recipes = emptyList(), baseItemIds = setOf("cryo_inductor"),
@@ -261,6 +262,10 @@ class MobileFieldMenuReviewTest {
                 }
                 capture("${font}-repair-${current.name}")
             }
+            compose.runOnIdle { prefilled = true }
+            compose.onAllNodesWithText("Tutorial").assertCountEquals(0)
+            compose.onNodeWithText("Repair Cryo-Inductor").performScrollTo().assertIsDisplayed().assertIsEnabled()
+            compose.runOnIdle { prefilled = false }
         }
     }
 }

@@ -112,8 +112,8 @@ internal fun DesktopRuntimeJournalContent(services: DesktopAppServices) {
                             Text(authored?.title ?: quest.title, style = MaterialTheme.typography.headlineSmall)
                             ui.questDetail?.takeIf { it.id == quest.id }?.stages?.firstOrNull { it.current }?.let { current ->
                                 Text("Next objective", color = FieldMenuDesign.gold, style = MaterialTheme.typography.titleMedium)
-                                Text(current.title, style = MaterialTheme.typography.titleSmall)
-                                current.description?.takeIf { it.isNotBlank() }?.let { Text(it) }
+                                Text(quest.openingObjective ?: current.title, style = MaterialTheme.typography.titleSmall)
+                                if (quest.openingObjective == null) current.description?.takeIf { it.isNotBlank() }?.let { Text(it) }
                                 Text("${current.objectives.count { it.completed }}/${current.objectives.size} objectives complete", style = MaterialTheme.typography.labelSmall, color = FieldMenuDesign.textMuted)
                                 com.example.starborn.domain.quest.openingHint(
                                     quest.id, current.objectives.firstOrNull { !it.completed }?.id, ui.completedMilestones, ui.currentRoom?.id
@@ -122,7 +122,8 @@ internal fun DesktopRuntimeJournalContent(services: DesktopAppServices) {
                                         hint.clue, hint.directions, ui.settings.fullDirections, runtime::setFullDirections
                                     )
                                 }
-                                current.objectives.forEach { objective ->
+                                current.objectives.filterNot { quest.openingObjective != null &&
+                                    (it.completed || it.text == quest.openingObjective) }.forEach { objective ->
                                     Row(Modifier.semantics { contentDescription = "${if (objective.completed) "Completed" else "Incomplete"} objective: ${objective.text}" }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Icon(if (objective.completed) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, null, Modifier.size(18.dp), tint = if (objective.completed) FieldMenuDesign.gold else FieldMenuDesign.cyan)
                                         Text(objective.text, Modifier.weight(1f), color = if (objective.completed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
@@ -144,7 +145,9 @@ internal fun DesktopRuntimeJournalContent(services: DesktopAppServices) {
                             if (detail == null) Text("Loading quest details...") else {
                                 val stages = detail.stages
                                 if (stages.isNotEmpty()) stages.forEachIndexed { index, stage ->
-                                    if (stage.current) return@forEachIndexed
+                                    // The active opening card lists only unfinished work. Keep the
+                                    // full stage, including completed tasks, in its expanded history.
+                                    if (stage.current && (quest.openingObjective == null || !showBackground)) return@forEachIndexed
                                     HorizontalDivider()
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                         Surface(shape = CircleShape, color = if (stage.completed) FieldMenuDesign.gold.copy(alpha = .18f) else if (stage.current) FieldMenuDesign.cyan.copy(alpha = .18f) else FieldMenuDesign.panel,

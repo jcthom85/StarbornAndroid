@@ -211,7 +211,23 @@ data class QuestSummaryUi(
     val totalStages: Int,
     val currentObjective: String? = null,
     val objectiveItems: List<QuestObjectiveUi> = emptyList()
-)
+) {
+    // Wake Up Call spans several locations within one stage. Keep the stage
+    // heading in the history, and lead the active card with the current task.
+    val openingObjective: String?
+        get() = currentObjective?.takeIf { id == "w1_mq01" && !completed && it.isNotBlank() }
+
+    val cardHeading: String? get() = openingObjective ?: stageTitle
+    val cardDescription: String? get() = if (openingObjective != null) null else stageDescription ?: summary
+    val cardItems: List<QuestObjectiveUi>
+        get() {
+            val items = objectiveItems.ifEmpty {
+                objectives.mapIndexed { index, text -> QuestObjectiveUi("obj_$index", text, completed) }
+            }
+            val heading = openingObjective ?: return items
+            return items.filterNot { it.completed || it.text == heading }
+        }
+}
 
 data class QuestDetailUi(
     val id: String,

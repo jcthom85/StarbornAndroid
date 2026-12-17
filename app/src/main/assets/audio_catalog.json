@@ -2805,6 +2805,24 @@
       "duration_ms": 2200
     },
     {
+      "id": "sfx_jed_bench_taps",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.86,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0,
+      "duration_ms": 780
+    },
+    {
+      "id": "sfx_astra_intake",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.77,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0,
+      "duration_ms": 1040
+    },
+    {
       "id": "sfx_tinkering_wrench",
       "category": "battle",
       "priority": 5,

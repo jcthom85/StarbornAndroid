@@ -67,6 +67,7 @@ class MineAlphaEncounterTest {
         assertNotNull(tutorial)
         assertTrue(tutorial!!.loaderInspected)
         assertTrue(CombatTutorialCopy.message(tutorial!!).contains("All commands are open"))
+        assertTrue("Shock" in CombatTutorialCopy.message(tutorial!!))
 
         // Engaging immediately completes the tutorial without forcing prescribed buttons
         tracker.onCombatTutorialContinue()
@@ -95,6 +96,7 @@ class MineAlphaEncounterTest {
         tracker.seedCombatTutorial(initial, listOf("faulted_loader"), "workshop_yard")
         assertFalse(tutorial!!.loaderInspected)
         assertTrue(CombatTutorialCopy.message(tutorial!!).contains("Attack builds Momentum"))
+        assertFalse("Shock" in CombatTutorialCopy.message(tutorial!!))
 
         tracker.onCombatTutorialContinue()
         assertEquals(CombatTutorialStep.SELECT_NOVA_ATTACK, tutorial?.step)

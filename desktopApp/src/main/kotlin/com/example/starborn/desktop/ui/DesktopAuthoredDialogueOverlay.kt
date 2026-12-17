@@ -1,5 +1,7 @@
 package com.example.starborn.desktop.ui
 
+import com.example.starborn.ui.MemorySound
+import com.example.starborn.ui.MemorySoundCaption
 import com.example.starborn.shared.ui.typewriterText
 import com.example.starborn.ui.dialogue.DialoguePresentationKind
 import com.example.starborn.ui.dialogue.DialogueSpeakerPalette
@@ -101,6 +103,7 @@ fun DesktopAuthoredDialogueOverlay(
     compact: Boolean = false
 ) {
     val line = dialogue.line
+    val memorySound = MemorySound.forCue(line.voiceCue)
     val formatted = remember(line.text) { formatDialogueText(line.text) }
     val fullText = formatted.displayText
     val instantText = compact && dialogue.skipTypewriter
@@ -134,7 +137,7 @@ fun DesktopAuthoredDialogueOverlay(
             if (revealedCount >= fullText.length) return@LaunchedEffect
             revealedCount = index + 1
             val char = fullText[index]
-            if (voiceProfile != DialogueVoiceProfile.NONE && shouldPlayMurmur(fullText, index)) {
+            if (memorySound == null && voiceProfile != DialogueVoiceProfile.NONE && shouldPlayMurmur(fullText, index)) {
                 val cue = voiceProfile.randomCue(random)
                 val pitch = voiceProfile.calculateCelestePitch(index, fullText, random)
                 val pitchCallback = latestOnPlayMurmurWithPitch
@@ -308,6 +311,7 @@ fun DesktopAuthoredDialogueOverlay(
                         ),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    if (memorySound != null) MemorySoundCaption(memorySound, reduceMotion)
                     val dialogueScroll = rememberScrollState()
                     Box(
                         modifier = Modifier

@@ -10,6 +10,7 @@ import com.example.starborn.domain.audio.AudioCommand
 import com.example.starborn.domain.audio.AudioCueType
 import com.example.starborn.domain.audio.AudioRouter
 import com.example.starborn.domain.combat.CombatAction
+import com.example.starborn.domain.combat.WardenLockOn
 import com.example.starborn.domain.combat.AuthoredEncounterRules
 import com.example.starborn.domain.combat.EnemyPreparation
 import com.example.starborn.domain.combat.TurnSlot
@@ -260,7 +261,17 @@ class CombatController(
         if (_combatTutorial.value != null && loaderCommand()?.targetId != enemyId) return
         if (enemyId !in enemyIdList || state.combatants[enemyId]?.isAlive != true) return
         _inspectedEnemyId.value = enemyId
+        inspectLoaderRelay(enemyId)
         focusEnemyTarget(enemyId)
+    }
+
+    // Examining the machine teaches the same affinity as the yard strip. Only the
+    // strip itself earns the exploration milestone and its dialogue.
+    fun inspectLoaderRelay(enemyId: String) {
+        if (encounterRoomId != "workshop_yard" || enemyId != "faulted_loader") return
+        val state = _state.value ?: return
+        if (state.outcome != null || state.combatants[enemyId]?.isAlive != true) return
+        sessionStore.discoverEnemyWeakness(enemyId, "shock")
     }
 
     fun dismissEnemyInspection() {
@@ -615,6 +626,9 @@ class CombatController(
                 tutorialTracker.seedCombatTutorial(finalSeeded, enemyIdList, currentRoomId)
             } else {
                 finalSeeded
+            }
+            if ("ms_w1_mq01_loader_inspected" in sessionSnapshot.completedMilestones) {
+                inspectLoaderRelay("faulted_loader")
             }
             telemetry.record(
                 "combat_started",
@@ -1157,7 +1171,7 @@ class CombatController(
         _combatBanner.value = CombatBannerMessage(
             id = UUID.randomUUID().toString(),
             primary = "JED AT THE SHUTTER",
-            secondary = "“Wait till my Prybar Pin jams its arm—then hit the Crew Opening!”",
+            secondary = "“I’ll pin the arm. You take the relay.”",
             accent = CombatBannerAccent.ZEKE,
             icon = CombatBannerIcon.STATUS,
             importance = CombatBannerImportance.IMPORTANT
@@ -2261,7 +2275,11 @@ class CombatController(
         }
         val interrupt = newEntries.filterIsInstance<CombatLogEntry.TurnSkipped>().lastOrNull { it.reason.endsWith(" interrupted") }
         val reward = newEntries.filterIsInstance<CombatLogEntry.WeaknessReward>().lastOrNull()
-        val feedback = interrupt?.let { interruptionBanner(it, previous, updated) }
+        val response = newEntries.filterIsInstance<CombatLogEntry.PassiveTriggered>().lastOrNull {
+            WardenLockOn.isSignal(it.label)
+        }
+        val feedback = response?.let { bannerForPassiveTriggered(it, updated).copy(isResolution = true, tags = emptyList()) }
+            ?: interrupt?.let { interruptionBanner(it, previous, updated) }
             ?: defenseBanner(newEntries, updated, newlyBroken)
             ?: reward?.let { bannerForWeaknessReward(it, updated, newEntries) }
             ?: newEntries.filterIsInstance<CombatLogEntry.PassiveTriggered>().lastOrNull { it.label == "Field Intel" }
@@ -3339,9 +3357,11 @@ class CombatController(
                 concludeActorTurn(enemyId)
                 if (executed && skillUse != null) {
                     val enemyType = enemyDefinitions.getValue(enemyId).id
-                    val followUp = if (wardenFacesCrew(enemyType) &&
-                        skillUse.skillId in setOf("iron_warden_riot_shield", "iron_warden_overclock")) 0.72f
-                    else crewEncounterTempo.followUpAtb(encounterRoomId, enemyType, skillUse.skillId)
+                    val followUp = when {
+                        wardenFacesCrew(enemyType) && skillUse.skillId == "iron_warden_riot_shield" -> 0.88f
+                        wardenFacesCrew(enemyType) && skillUse.skillId == "iron_warden_overclock" -> 0.72f
+                        else -> crewEncounterTempo.followUpAtb(encounterRoomId, enemyType, skillUse.skillId)
+                    }
                     boostAtb(enemyId, followUp)
                 }
             } else {
@@ -3464,13 +3484,18 @@ class CombatController(
             enemyTurnJob = null
             return null
         }
-        val preparation = EnemyPreparation(id, actualSource, use.skillId, use.targetIds, label)
+        val enemyType = enemyDefinitions.getValue(id).id
+        val shieldLock = wardenFacesCrew(enemyType) && use.skillId == "triple_burst" &&
+            id !in current.authored.phases && current.combatants[id]?.statusEffects?.any { it.id == "shield" } == true
+        val preparation = EnemyPreparation(id, actualSource, use.skillId, use.targetIds, label, shieldLock)
         updateState { it.copy(authored = it.authored.copy(preparations = it.authored.preparations + (id to preparation))) }
         maybePlayTelegraphCue(combatantStereoPan(id))
         combatFxEvents.tryEmit(CombatFxEvent.Telegraph(id, label, use.targetIds))
-        val enemyType = enemyDefinitions.getValue(id).id
-        val preparationAtb = if (wardenFacesCrew(enemyType)) 0.68f
-        else crewEncounterTempo.preparationAtb(encounterRoomId, enemyType)
+        val preparationAtb = when {
+            shieldLock -> 0.20f
+            wardenFacesCrew(enemyType) -> 0.68f
+            else -> crewEncounterTempo.preparationAtb(encounterRoomId, enemyType)
+        }
         waitAuthoredTurn(id, "Preparing $label", preparationAtb)
         enemyTurnJob = null
         return null

@@ -37,16 +37,21 @@ class JedCarvingDiscoveryTest {
         assertFalse(workbench.description.contains("uneven notch"))
         assertTrue(workbench.description.contains("Jed echo"))
 
-        // Observed variant reflects the too-perfect carving without altering actions
+        // Let the player check the underside before revealing what is missing.
         val callback = workbench.descriptionVariants.single {
             it.requiresMilestones == listOf("ms_w1_mq01_netting_checked")
         }
         assertTrue(callback.description.orEmpty().contains("mirror symmetry"))
-        assertTrue(callback.description.orEmpty().contains("uneven notch"))
+        assertFalse(callback.description.orEmpty().contains("uneven notch"))
+        assertTrue(callback.description.orEmpty().contains("[action:Turn it over|Turn it over]"))
+        val bird = workbench.actions.single { it["name"] == "Turn it over" }
+        assertEquals("ms_w1_mq01_netting_checked", bird["show_when_milestone"])
+        assertTrue(bird["inspect_message"].toString().contains("uneven notch"))
+        assertFalse(bird.containsKey("action_event"))
         assertTrue(callback.description.orEmpty().contains("Jed echo"))
         assertFalse(workbench.description.contains("crystalline arcade console"))
         assertFalse(callback.description.orEmpty().contains("crystalline arcade console"))
-        assertEquals(1, workbench.actions.size)
+        assertEquals(2, workbench.actions.size)
         val amphitheater = rooms.single { it.id == "source_spire_thought_node_scale_02" }
         assertTrue(amphitheater.actions.any { it["discovery_cabinet_id"] == "harmonic_pulse" })
         assertEquals(workbench.description, resolveRoomDescription(workbench, emptyMap(), emptySet(), false))

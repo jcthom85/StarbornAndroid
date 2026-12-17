@@ -96,7 +96,8 @@ data class TinkeringBenchState(
     val activeRecipeId: String? = null,
     val preview: TinkeringPreview? = null,
     val requirements: List<TinkeringRequirementStatus> = emptyList(),
-    val canCraftSelection: Boolean = false
+    val canCraftSelection: Boolean = false,
+    val prefilled: Boolean = false
 )
 
 data class TinkeringRequirementStatus(
@@ -441,6 +442,7 @@ class CraftingController(
 
     fun selectMain(itemId: String?) {
         val bench = _uiState.value.bench.copy(
+            prefilled = false,
             mainItemId = itemId,
             mainItemName = itemId?.let { inventoryService.itemDetail(it)?.name ?: it }
         )
@@ -457,6 +459,7 @@ class CraftingController(
             id.takeIf { it.isNotBlank() }?.let { inventoryService.itemDetail(it)?.name ?: it } ?: ""
         }
         val bench = _uiState.value.bench.copy(
+            prefilled = false,
             componentIds = components.map { it.takeIf { comp -> comp.isNotBlank() } ?: "" },
             componentNames = names
         )
@@ -505,6 +508,7 @@ class CraftingController(
             .take(2)
             .toList()
         return TinkeringBenchState(
+            prefilled = true,
             mainItemId = recipe.base,
             mainItemName = recipe.base?.let { inventoryService.itemDetail(it)?.name ?: it },
             componentIds = componentIds,

@@ -1278,6 +1278,49 @@ class CombatViewModelTest {
     }
 
     @Test
+    fun faultedLoaderSoloGuideReachesInspectAndTheFollowUpWithoutJed() = runTest(dispatcher) {
+        val fixture = createLoaderTutorialViewModel()
+        val vm = fixture.viewModel
+        try {
+            vm.onCombatTutorialContinue()
+            vm.selectReadyPlayer("nova")
+            assertTrue(vm.onCombatTutorialCommand("Attack"))
+            vm.playerAttack("faulted_loader")
+            testScheduler.advanceTimeBy(1500)
+            runCurrent()
+            assertEquals(CombatTutorialStep.BLOCKED_EXPLANATION, vm.combatTutorial.value?.step)
+            vm.onCombatTutorialContinue()
+            vm.selectReadyPlayer("nova")
+            val followUp = requireNotNull(vm.loaderCommand())
+            assertEquals(COMBAT_LOADER_SKILL_ID, followUp.skillId)
+            vm.inspectEnemy(followUp.targetId)
+            assertTrue("shock" in fixture.sessionStore.state.value.knownEnemyWeaknesses[followUp.targetId].orEmpty())
+            vm.dismissEnemyInspection()
+            vm.performLoaderCommand(followUp)
+            testScheduler.advanceTimeBy(3000)
+            runCurrent()
+            if (vm.combatTutorial.value?.step == CombatTutorialStep.SUCCESS) vm.onCombatTutorialContinue()
+            assertNull(vm.combatTutorial.value)
+        } finally {
+            vm.close()
+        }
+    }
+
+    @Test
+    fun faultedLoaderScoutingWorksWithTutorialsOffAndDoesNotRequireInspect() = runTest(dispatcher) {
+        for (scouted in listOf(false, true)) {
+            val fixture = createLoaderTutorialViewModel(withGuestJed = true, loaderInspected = scouted, tutorialsEnabled = false)
+            try {
+                assertNull(fixture.viewModel.combatTutorial.value)
+                val known = fixture.sessionStore.state.value.knownEnemyWeaknesses["faulted_loader"].orEmpty()
+                assertEquals(scouted, "shock" in known)
+            } finally {
+                fixture.viewModel.close()
+            }
+        }
+    }
+
+    @Test
     fun faultedLoaderTutorialGuidesJedPrybarPinAndNovaArcTetherDuoSpotlight() = runTest(dispatcher) {
         val jedId = com.example.starborn.domain.combat.GuestCombatants.JED_ID
         val prybarPinId = com.example.starborn.domain.combat.GuestCombatants.PRYBAR_PIN_SKILL
@@ -1297,11 +1340,12 @@ class CombatViewModelTest {
                 assertFalse(tutorialState?.canSkip == true)
 
                 val copy = com.example.starborn.feature.combat.presentation.CombatTutorialCopy.message(tutorialState!!)
-                assertTrue("Brief should mention Prybar Pin / Crew Opening", "Prybar Pin" in copy && "Crew Opening" in copy)
-                assertTrue("Brief should mention Shock", "Shock" in copy)
-                if (inspected) {
-                    assertTrue("Inspected brief should mention diagnostic strip", "Diagnostic strip" in copy)
-                }
+                fun knowsShock() = "shock" in fixture.sessionStore.state.value.knownEnemyWeaknesses["faulted_loader"].orEmpty()
+                assertEquals(inspected, knowsShock())
+                assertEquals(inspected, "Shock" in copy)
+                assertEquals(inspected, "diagnostic strip" in copy)
+                assertEquals(!inspected, "Inspect" in copy)
+                assertFalse("Arc Tether" in copy)
 
                 // Jed's opening banner stays deferred until the player dismisses the brief modal
                 assertNull(viewModel.combatBanner.value)
@@ -1326,6 +1370,8 @@ class CombatViewModelTest {
                 assertEquals(prybarPinId, pin.skillId)
                 viewModel.inspectEnemy(pin.targetId)
                 assertEquals(pin.targetId, viewModel.inspectedEnemyId.value)
+                assertTrue(knowsShock())
+                assertEquals(inspected, "ms_w1_mq01_loader_inspected" in fixture.sessionStore.state.value.completedMilestones)
                 viewModel.performLoaderCommand(pin)
                 assertEquals(CombatTutorialStep.CHOOSE_JED_SKILLS, viewModel.combatTutorial.value?.step)
                 viewModel.dismissEnemyInspection()
@@ -1349,7 +1395,7 @@ class CombatViewModelTest {
                 // The opening is explained inline. Nova still needs a deliberate portrait tap.
                 assertNull(viewModel.loaderCommand())
                 val openingCopy = com.example.starborn.feature.combat.presentation.CombatTutorialCopy.message(viewModel.combatTutorial.value!!)
-                assertTrue("Crew Opening" in openingCopy && "Arc Tether" in openingCopy)
+                assertTrue("Crew Opening" in openingCopy && "Tap Nova" in openingCopy)
                 assertEquals(CombatTutorialStep.SELECT_NOVA_SKILL, viewModel.combatTutorial.value?.step)
                 assertEquals("nova", viewModel.combatTutorial.value?.expectedActorId)
                 assertEquals(1f, viewModel.atbMeters.value["nova"] ?: 0f, 0.001f)

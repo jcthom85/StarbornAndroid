@@ -2,7 +2,12 @@ package com.example.starborn
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.layout.ContentScale
+import com.example.starborn.ui.background.rememberRoomBackgroundPainter
+import com.example.starborn.domain.model.TuningPuzzleAction
+import com.example.starborn.feature.exploration.ui.TuningPuzzleDialog
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.collectAsState
@@ -207,11 +212,40 @@ class DialogueReviewPlaybackTest {
         close("I should get going.")
     }
 
+    @Test fun workshopEstablishesTheWrenchAndLamp() = inRoom(1, "hub_1_homestead", "workshop_floor",
+        memoryReview = true, initial = { it.copy(activeQuests = setOf("w1_mq01"),
+            completedMilestones = setOf("ms_w1_mq01_jed_talked")) }
+    ) {
+        talk("Jed", "jed_w1_mq01_workshop_brief_1")
+        compose.onNodeWithText("Wrench · tap, tap").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(650)
+        saveFrame("w1-jed-taps")
+        advance("jed_w1_mq01_workshop_lamp")
+        compose.onNodeWithText("Hold the light a little higher, kid.", substring = true).assertIsDisplayed()
+        advance("jed_w1_mq01_workshop_brief_2")
+    }
+
+    @Test fun astraRattleCanBeRecoveredFromQuarters() = inRoom(2, "hub_astra", "astra_quarters",
+        memoryReview = true, initial = { it.copy(worldId = "world_astra", partyMembers = listOf("nova", "zeke", "orion"),
+            completedQuests = setOf("w2_mq05"), completedMilestones = setOf("ms_w2_mq05_complete")) }
+    ) {
+        val pair = "astra_pair_zeke_orion_w2"
+        compose.runOnIdle { vm.onActionSelected(vm.uiState.value.actions.single { it.name == "crew downtime" }) }
+        compose.runOnIdle { vm.selectAstraFacilityEntry(pair) }
+        awaitLine(pair)
+        compose.onNodeWithText("Loose bolt · knock … knock").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(850)
+        saveFrame("w2-intake")
+        for (line in 2..5) advance("${pair}_$line")
+        advance(null)
+        assertEquals(true, state.roomStates["astra_common_room"]?.get(pair))
+    }
+
     @Test fun memoryRefusalCanBeLeftAndReopened() = inRoom(6, "hub_12_singularity", "source_memory_stair") {
         compose.runOnIdle { services.sessionStore.startQuest("w6_mq29") }
         val refusals = mapOf(
             "jed" to "Let go of the latch. “I miss him. Leave him as he was.”",
-            "astra" to "Keep the scarred Astra and the crew who flew her.",
+            "astra" to "Keep the journey that brought the crew together.",
             "foundry" to "“We go back with you.” Let Gh0st turn away."
         )
         for ((memory, response) in refusals) {
@@ -225,8 +259,32 @@ class DialogueReviewPlaybackTest {
                     close("Step away for now.")
                     assertFalse(receipt in state.completedMilestones)
                 } else {
-                    if (memory == "jed") capture("w6-jeds-door")
-                    close(response)
+                    if (memory == "jed") {
+                        choose("Touch the latch.", "${scene}_echo")
+                        compose.onNodeWithText("Wrench · tap, tap").assertIsDisplayed()
+                        compose.mainClock.advanceTimeBy(650)
+                        saveFrame("w6-jed-echo")
+                        advance("${scene}_stay")
+                        choose("Touch the latch again.", "${scene}_echo")
+                        compose.onNodeWithText("Wrench · tap, tap").assertIsDisplayed()
+                        advance("${scene}_stay")
+                        choose("Ask him about tomorrow.", "${scene}_question")
+                        advance("${scene}_echo")
+                        compose.onNodeWithText("Wrench · tap, tap").assertIsDisplayed()
+                        advance("${scene}_stay")
+                        compose.onNodeWithText("Step away for now.").assertExists()
+                        assertFalse(requireNotNull(vm.uiState.value.activeDialogue).isTopicHub)
+                        assertTrue(vm.uiState.value.dialogueChoices.none { it.isVisited })
+                        assertFalse(receipt in state.completedMilestones)
+                        capture("w6-jeds-door")
+                    }
+                    if (memory == "astra") {
+                        choose(response, "${scene}_return")
+                        compose.onNodeWithText("Loose bolt · knock … knock").assertIsDisplayed()
+                        compose.mainClock.advanceTimeBy(850)
+                        saveFrame("w6-astra-return")
+                        advance(null)
+                    } else close(response)
                     assertTrue(receipt in state.completedMilestones)
                 }
             }
@@ -235,12 +293,82 @@ class DialogueReviewPlaybackTest {
         }
     }
 
-    private fun inRoom(world: Int, hub: String, room: String, inventory: Map<String, Int> = emptyMap(), block: () -> Unit) {
+    @Test fun memoryBenchKeepsBirdOptional() = inRoom(6, "hub_12_singularity", "source_echo_workbench") {
+        fun bird() = vm.uiState.value.actions.filterIsInstance<GenericAction>().singleOrNull { it.name == "Turn it over" }
+        assertNull(bird())
+        compose.runOnIdle { services.sessionStore.setMilestone("ms_w1_mq01_netting_checked") }
+        compose.waitUntil(5_000) { bird() != null }
+        val before = state.completedMilestones
+        compose.runOnIdle { vm.onActionSelected(requireNotNull(bird())) }
+        compose.waitUntil(5_000) { vm.uiState.value.narrationPrompt?.message?.contains("uneven notch") == true }
+        assertEquals(before, state.completedMilestones)
+    }
+
+    @Test fun memoryLampWithoutFeed() = checkLamp(false)
+    @Test fun memoryLampAfterFeed() = checkLamp(true)
+
+    private fun checkLamp(sawFeed: Boolean) = inRoom(6, "hub_11_event_horizon", "source_memory_bridge",
+        initial = { it.copy(activeQuests = setOf("w6_mq28"),
+            completedMilestones = if (sawFeed) setOf("ms_w5_jed_feed_seen") else emptySet()) }
+    ) {
+        roomAction("w6_mq28_anchor_nova")
+        compose.waitUntil(5_000) { "ms_w6_bridge_nova_anchor" in state.completedMilestones }
+        val lamp = if (sawFeed) "Nova wipes" else "Nova steadies"
+        compose.waitUntil(5_000) { vm.uiState.value.statusMessage?.startsWith(lamp) == true }
+    }
+
+    @Test fun choirWrongEntryHintRetryAndEnding() = checkChoir(false)
+    @Test fun choirReducedEffectsAndLargeType() = checkChoir(true)
+
+    private fun checkChoir(reduced: Boolean) = inRoom(6, "hub_12_singularity", "source_center",
+        reduced = reduced, initial = { it.copy(
+            activeQuests = setOf("w6_mq30"),
+            completedMilestones = setOf("ms_w6_vale_defeated", "ms_w6_god_defeated"),
+            questTasksCompleted = mapOf("w6_mq30" to setOf("confront_vale", "defeat_vale", "defeat_god_form"))
+        ) }
+    ) {
+        compose.runOnIdle { vm.onActionSelected(vm.uiState.value.actions.filterIsInstance<TuningPuzzleAction>().single()) }
+        compose.waitUntil(5_000) { vm.uiState.value.tuningPuzzle != null }
+        val clue = compose.onNodeWithText(requireNotNull(vm.uiState.value.tuningPuzzle).failureHint)
+        val submit = compose.onNodeWithText("Join the Chorus")
+        fun tap(tag: String) = compose.onNodeWithTag("choir-$tag").performScrollTo().performClick()
+        submit.assertIsNotEnabled()
+        clue.assertDoesNotExist()
+        tap("beat-1")
+        compose.onNodeWithText("Nova covers Gh0st.").assertExists()
+        tap("interval-1")
+        tap("breath-0")
+        compose.onNodeWithText("Zeke’s answer cuts off.", substring = true).assertExists()
+        submit.performClick()
+        compose.waitUntil(5_000) { vm.uiState.value.tuningPuzzle?.feedback != null }
+        assertNull(services.cinematicCoordinator.state.value)
+        clue.assertDoesNotExist()
+        if (!reduced) saveFrame("w6-choir-collision")
+        tap("hint")
+        clue.assertExists()
+        tap("hint")
+        tap("beat-2")
+        tap("breath-1")
+        saveFrame(if (reduced) "w6-choir-large" else "w6-choir")
+        submit.performClick()
+        compose.waitUntil(8_000) { vm.uiState.value.tuningPuzzle == null &&
+            services.cinematicCoordinator.state.value?.scene?.id == "scene_w6_final_note" }
+        assertEquals(1, state.pendingEventCinematics.count { it == "scene_w6_final_note" })
+    }
+
+    private var reviewMemory = false
+
+    private fun inRoom(
+        world: Int, hub: String, room: String, inventory: Map<String, Int> = emptyMap(),
+        reduced: Boolean = false, memoryReview: Boolean = world == 6,
+        initial: (GameSessionState) -> GameSessionState = { it }, block: () -> Unit
+    ) {
+        reviewMemory = memoryReview
         val context = ApplicationProvider.getApplicationContext<Context>()
         compose.runOnUiThread {
             services = AppServices(IsolatedProgressionContext(context), isTestSession = true)
-            services.sessionStore.restore(GameSessionState(worldId = "world_$world", hubId = hub, roomId = room,
-                playerId = "nova", partyMembers = listOf("nova"), inventory = inventory))
+            services.sessionStore.restore(initial(GameSessionState(worldId = "world_$world", hubId = hub, roomId = room,
+                playerId = "nova", partyMembers = listOf("nova"), inventory = inventory)))
             services.inventoryService.restore(inventory)
             vm = ExplorationViewModelFactory(services).create(ExplorationViewModel::class.java)
         }
@@ -250,9 +378,24 @@ class DialogueReviewPlaybackTest {
                 val ui by vm.uiState.collectAsState()
                 StarbornTheme {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                        if (memoryReview) {
+                            Image(rememberRoomBackgroundPainter(ui.currentRoom?.backgroundImage), null,
+                                Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        }
+                        ui.tuningPuzzle?.let { puzzle ->
+                            val density = androidx.compose.ui.platform.LocalDensity.current
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
+                                    density.density, if (reduced) 1.3f else 1f)
+                            ) {
+                                TuningPuzzleDialog(puzzle, vm::updateTuningSlider, vm::submitTuningPuzzle,
+                                    vm::dismissTuningPuzzle, reducedMotion = reduced)
+                            }
+                        }
                         ui.activeDialogue?.let { dialogue ->
                             DialogueOverlay(dialogue, ui.dialogueChoices, vm::advanceDialogue, vm::onDialogueChoiceSelected,
-                                onPlayVoice = {}, modifier = Modifier.padding(16.dp))
+                                onPlayVoice = {}, modifier = Modifier.padding(16.dp),
+                                revealAllRequest = if (memoryReview) 1 else 0)
                         }
                     }
                 }
@@ -278,7 +421,7 @@ class DialogueReviewPlaybackTest {
     }
 
     private fun advance(next: String?) {
-        reveal()
+        if (!reviewMemory) reveal()
         compose.onNodeWithTag("dialogue-advance").performTouchInput { click(Offset(12f, 12f)) }
         awaitLine(next)
     }
@@ -303,7 +446,12 @@ class DialogueReviewPlaybackTest {
 
     private fun capture(name: String) {
         reveal()
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        saveFrame(name)
+    }
+
+    private fun saveFrame(name: String) {
+        val target = if (name.startsWith("w6-choir")) compose.onNode(isDialog()) else compose.onRoot()
+        val bitmap = target.captureToImage().asAndroidBitmap()
         File(compose.activity.cacheDir, "$name.png").outputStream().use {
             bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
         }

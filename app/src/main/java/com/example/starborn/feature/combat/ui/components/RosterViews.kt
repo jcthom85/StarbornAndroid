@@ -654,6 +654,10 @@ fun EnemyRoster(
     val density = LocalDensity.current
     val occupants = com.example.starborn.domain.combat.AuthoredEncounterRules.formationOccupants(combatState)
     val totalEnemies = occupants.size
+    // Keep large text readable on short phones. Scaling a tall boss and the
+    // readout together can otherwise shrink both below half size.
+    val wideCard = compactLabels && totalEnemies == 1 && density.fontScale > 1.15f &&
+        enemies.singleOrNull()?.usesBossBattleStage() == true
     val rowCounts = when {
         totalEnemies <= 3 -> listOf(totalEnemies)
         totalEnemies == 4 -> listOf(2, 2)
@@ -675,7 +679,7 @@ fun EnemyRoster(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = if (rows.size > 1) 360.dp else 240.dp),
+            .heightIn(min = if (wideCard) 0.dp else if (rows.size > 1) 360.dp else 240.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
         val boxWidth = this.maxWidth
@@ -751,7 +755,7 @@ fun EnemyRoster(
                         )
                         val shape = RoundedCornerShape(28.dp)
                         val atbProgress = atbMeters[combatantId] ?: 0f
-                        val cardSize = fittedWidths[column].dp
+                        val cardSize = if (wideCard) minOf(boxWidth * .42f, 124.dp) else fittedWidths[column].dp
                         val drawnSpriteSize = if (enemy.usesBossBattleStage()) cardSize * 0.96f else
                             minOf(cardSize * 0.96f, standardPortraitSize * spriteScales[column])
                         val targetSize = drawnSpriteSize * 0.84f
@@ -761,7 +765,7 @@ fun EnemyRoster(
                         val enemyInteractionSource = remember(combatantId) { MutableInteractionSource() }
                         val cardModifier = Modifier
                             .maestroTag("combat-enemy-$combatantId")
-                            .width(cardSize)
+                            .width(if (wideCard) boxWidth else cardSize)
                             .graphicsLayer {
                                 translationX = damageShake * with(density) { 6.dp.toPx() }
                             }
@@ -786,10 +790,7 @@ fun EnemyRoster(
                                 .enemyKnockoutVisual(combatantId, isAlive, isVisible, activeKnockout)
                                 .then(if (!isVisible) Modifier.clearAndSetSemantics {} else Modifier)
                         ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
+                            EnemyCardLayout(wideCard) {
                                 Box(
                                     modifier = Modifier
                                         .zIndex(1f)
@@ -945,7 +946,7 @@ fun EnemyRoster(
                                             .zIndex(6f)
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(labelSpacer))
+                                if (!wideCard) Spacer(modifier = Modifier.height(labelSpacer))
                                 EnemyStatusLabel(
                                     name = encounterCombatantName(combatState, combatantId) ?: enemy.name,
                                     currentHp = currentHp,
@@ -973,6 +974,19 @@ fun EnemyRoster(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun EnemyCardLayout(wide: Boolean, content: @Composable () -> Unit) {
+    if (wide) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            content()
+        }
+    } else {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            content()
         }
     }
 }

@@ -43,7 +43,7 @@ fun DirectionIndicatorsOverlay(
     BoxWithConstraints(modifier = modifier) {
         // Keep lateral exits still when the prose card changes height.
         val lowerLimit = maxHeight - bottomClearance - 30.dp
-        val sideCenter = (maxHeight * .60f).coerceAtLeast(topClearance + 30.dp).coerceAtMost(lowerLimit)
+        val sideCenter = (maxHeight * .54f).coerceAtLeast(topClearance + 30.dp).coerceAtMost(lowerLimit)
         val sideOffset = sideCenter - (maxHeight + topClearance - bottomClearance) / 2
         Box(
             modifier = Modifier
@@ -101,18 +101,6 @@ fun DirectionIndicatorsOverlay(
                 DirectionIndicatorStatus.LOCKED -> "$direction exit locked"
                 DirectionIndicatorStatus.ENEMY -> "$direction exit blocked by enemy"
                 DirectionIndicatorStatus.NEARBY_THREAT -> "Threat nearby in $direction direction"
-            }
-            if (direction == "west" && showWestLamp) {
-                Canvas(Modifier.align(Alignment.CenterStart).offset(x = 10.dp, y = sideOffset - 37.dp).size(36.dp)) {
-                    val amber = Color(0xFFFFBF54)
-                    drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(amber, Color.Transparent)))
-                    drawLine(Color.Black, center.copy(y = 0f), center, 3.dp.toPx())
-                    drawRoundRect(Color(0xFF352316), Offset(9.dp.toPx(), 6.dp.toPx()),
-                        Size(18.dp.toPx(), 23.dp.toPx()), CornerRadius(4.dp.toPx()))
-                    drawRoundRect(amber, Offset(12.dp.toPx(), 10.dp.toPx()),
-                        Size(12.dp.toPx(), 15.dp.toPx()), CornerRadius(2.dp.toPx()))
-                    drawCircle(Color(0xFFFFF7CB), 4.dp.toPx())
-                }
             }
             Box(
                 modifier = Modifier

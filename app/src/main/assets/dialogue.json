@@ -470,8 +470,8 @@
   {
     "id": "jed_w1_mq01_workshop_brief_1",
     "speaker": "Jed",
-    "voice": "sfx_tinkering_wrench",
-    "text": "[Jed taps the bench twice with his wrench. Nova cuts the power; he passes her the lamp.]",
+    "voice": "sfx_jed_bench_taps",
+    "text": "[On the second tap, Nova cuts the power. Jed passes her the lamp.]",
     "condition": "quest_active:w1_mq01,milestone:ms_w1_mq01_jed_talked,milestone_not_set:ms_w1_mq01_workshop_briefed,milestone_not_set:ms_w1_mq01_cryo_repaired",
     "next": "jed_w1_mq01_workshop_lamp"
   },
@@ -5170,8 +5170,8 @@
   {
     "id": "w6_mq29_refuse_jed_revision_line_1",
     "speaker": "Jed",
-    "voice": "sfx_tinkering_wrench",
-    "text": "[A wrench taps twice against the bench.] Hold the light a little higher, kid. There. Knew you’d get it.",
+    "voice": "sfx_jed_bench_taps",
+    "text": "Hold the light a little higher, kid. There. Knew you’d get it.",
     "next": "w6_mq29_refuse_jed_revision_line_2",
     "scripted_only": true
   },
@@ -5186,7 +5186,7 @@
   {
     "id": "w6_mq29_refuse_jed_revision_line_3",
     "speaker": "Vale",
-    "text": "Open the door. You can hear him say it tomorrow, too.",
+    "text": "Open it, Nova. You can have another morning with him.",
     "next": "w6_mq29_refuse_jed_revision_line_4",
     "scripted_only": true
   },
@@ -5195,6 +5195,11 @@
     "speaker": "Nova",
     "text": "[Her hand stays on the latch.] I want to. That’s what scares me.",
     "options": [
+      {
+        "id": "touch_latch",
+        "text": "Touch the latch.",
+        "next": "w6_mq29_refuse_jed_revision_echo"
+      },
       {
         "id": "w6_mq29_refuse_jed_revision_confirm",
         "text": "Let go of the latch. “I miss him. Leave him as he was.”",
@@ -5207,6 +5212,52 @@
     ],
     "scripted_only": true,
     "emote": "scared"
+  },
+  {
+    "id": "w6_mq29_refuse_jed_revision_echo",
+    "replay_on_revisit": true,
+    "speaker": "Jed",
+    "text": "Hold the light a little higher, kid. There. Knew you’d get it.",
+    "scripted_only": true,
+    "voice": "sfx_jed_bench_taps",
+    "next": "w6_mq29_refuse_jed_revision_stay"
+  },
+  {
+    "id": "w6_mq29_refuse_jed_revision_stay",
+    "choice_style": "repeatable",
+    "speaker": "Nova",
+    "text": "[The latch is warm under her palm.]",
+    "scripted_only": true,
+    "emote": "sad",
+    "options": [
+      {
+        "id": "touch_again",
+        "text": "Touch the latch again.",
+        "next": "w6_mq29_refuse_jed_revision_echo"
+      },
+      {
+        "id": "ask_jed",
+        "text": "Ask him about tomorrow.",
+        "next": "w6_mq29_refuse_jed_revision_question"
+      },
+      {
+        "id": "w6_mq29_refuse_jed_revision_confirm",
+        "text": "Let go of the latch. “I miss him. Leave him as he was.”",
+        "trigger": "player_action:w6_mq29_refuse_jed_revision"
+      },
+      {
+        "id": "w6_mq29_refuse_jed_revision_leave",
+        "text": "Step away for now."
+      }
+    ]
+  },
+  {
+    "id": "w6_mq29_refuse_jed_revision_question",
+    "speaker": "Nova",
+    "text": "If I stay, what are we fixing tomorrow?",
+    "scripted_only": true,
+    "emote": "worried",
+    "next": "w6_mq29_refuse_jed_revision_echo"
   },
   {
     "id": "w6_mq29_refuse_astra_revision_line_1",
@@ -5239,7 +5290,8 @@
       {
         "id": "w6_mq29_refuse_astra_revision_confirm",
         "text": "Keep the journey that brought the crew together.",
-        "trigger": "player_action:w6_mq29_refuse_astra_revision"
+        "trigger": "player_action:w6_mq29_refuse_astra_revision",
+        "next": "w6_mq29_refuse_astra_revision_return"
       },
       {
         "id": "w6_mq29_refuse_astra_revision_leave",
@@ -5248,6 +5300,13 @@
     ],
     "scripted_only": true,
     "emote": "confident"
+  },
+  {
+    "id": "w6_mq29_refuse_astra_revision_return",
+    "speaker": "Orion",
+    "text": "[Orion steps back beside Zeke. The Astra’s intake shivers.] Leave it.",
+    "scripted_only": true,
+    "voice": "sfx_astra_intake"
   },
   {
     "id": "w6_mq29_refuse_foundry_revision_line_1",
@@ -5438,7 +5497,7 @@
   {
     "id": "jed_w1_mq01_workshop_lamp",
     "speaker": "Jed",
-    "text": "Set it here. You fit the cold loop. I’ll hold the housing.",
+    "text": "Hold the light a little higher, kid. There. Knew you’d get it. You fit the cold loop. I’ll hold the housing.",
     "scripted_only": true,
     "next": "jed_w1_mq01_workshop_brief_2"
   },
@@ -7127,7 +7186,7 @@
       },
       {
         "id": "push_past_limit",
-        "text": "Let Nova push past the limit",
+        "text": "Push past the limit",
         "trigger": "player_action:w1_mq01_confirm_governor,player_action:w1_mq01_cutter_surge"
       },
       {
@@ -7165,7 +7224,8 @@
     "speaker": "Zeke",
     "text": "Sorry about the intake rattle. I’ll damp the bulkhead once we drop out of burn so you can get some quiet.",
     "scripted_only": true,
-    "next": "astra_pair_zeke_orion_w2_2"
+    "next": "astra_pair_zeke_orion_w2_2",
+    "voice": "sfx_astra_intake"
   },
   {
     "id": "astra_pair_zeke_orion_w2_2",

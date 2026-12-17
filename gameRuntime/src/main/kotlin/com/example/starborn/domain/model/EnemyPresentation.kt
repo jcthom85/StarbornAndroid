@@ -43,7 +43,7 @@ fun Enemy.forLaunchCrew(roomId: String?, hasZeke: Boolean): Enemy {
             speed = 16,
             authored = authored?.let { pattern ->
                 pattern.copy(
-                    cycle = listOf("iron_warden_riot_shield", "iron_warden_gas_grenade", "triple_burst", "warden_recovery"),
+                    cycle = listOf("iron_warden_riot_shield", "triple_burst", "iron_warden_gas_grenade", "warden_recovery"),
                     phase = pattern.phase?.copy(cycle = listOf("triple_burst", "iron_warden_gas_grenade", "warden_recovery"))
                 )
             }

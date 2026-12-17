@@ -126,7 +126,12 @@ class OpeningRevisionInstrumentedTest {
                     assertEquals(slot == 6, texts.contains("Cut the power."))
                     assertEquals(slot == 6, quest.currentObjective == "Cut the power.")
                     assertEquals(slot == 6, ui.actions.any { (it as? GenericAction)?.actionEvent == "w1_mq01_cut_test_power" })
-                    if (slot == 1) assertEquals(listOf("reach_workshop"), quest.objectiveItems.filterNot { it.completed }.map { it.id })
+                    if (slot == 1) {
+                        assertEquals(listOf("reach_workshop"), quest.objectiveItems.filterNot { it.completed }.map { it.id })
+                        assertEquals("Get to Jed’s bench beyond the Scrap Yard.", quest.cardHeading)
+                        assertNull(quest.cardDescription)
+                        assertTrue(quest.cardItems.isEmpty())
+                    }
                     if (slot <= 3) assertFalse(texts.any { it.contains("governor", true) })
                     if (slot == 5) assertTrue("ms_w1_factory_sweep_seen" in state.completedMilestones)
                 } finally {

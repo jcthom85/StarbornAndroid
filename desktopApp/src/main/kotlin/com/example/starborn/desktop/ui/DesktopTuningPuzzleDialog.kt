@@ -1,8 +1,8 @@
 package com.example.starborn.desktop.ui
 
+import com.example.starborn.shared.puzzle.choirSelectionPitch
+import com.example.starborn.shared.puzzle.playChoicePreview
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
@@ -57,7 +57,7 @@ fun DesktopTuningPuzzleDialog(
 ) {
     val settings by services.userSettingsStore.settings.collectAsState(initial = UserSettings())
     val inputDevice by services.gamepadService.activeInputDevice.collectAsState()
-    val reducedMotion = settings.disableScreenshake
+    val reducedMotion = settings.disableScreenshake || settings.disableFlashes
     val hapticsEnabled = !settings.disableHaptics
 
     val sliderValues = remember(puzzle) {
@@ -80,6 +80,7 @@ fun DesktopTuningPuzzleDialog(
     var focusedRow by remember(puzzle.id) { mutableIntStateOf(0) }
     var counterTuneStep by remember(puzzle.id) { mutableIntStateOf(0) }
     var lastTickNanos by remember { mutableLongStateOf(0L) }
+    var hintVisible by remember(puzzle.id) { mutableStateOf(false) }
     var simulationRunId by remember(puzzle.id) { mutableIntStateOf(0) }
     var isSimulating by remember(puzzle.id) { mutableStateOf(false) }
     val simAnim = remember(puzzle.id) { Animatable(0f) }
@@ -211,35 +212,13 @@ fun DesktopTuningPuzzleDialog(
 
     LaunchedEffect(simulationRunId) {
         if (simulationRunId == 0) return@LaunchedEffect
-        simAnim.snapTo(0f)
-        if (!reducedMotion && choicePanel != null) {
-            if (choicePanel == ChoicePuzzlePanel.CHOIR_LOCK) {
-                playPuzzleCue(PuzzleCueKind.CHOIR_VOICE, 1.00f)
-            } else {
-                playPuzzleCue(PuzzleCueKind.SIMULATION_STEP, 0.92f)
-            }
-            var emittedBeat = 0
-            val durationMs = if (choicePanel == ChoicePuzzlePanel.CHOIR_LOCK) 880 else 720
-            simAnim.animateTo(1f, tween(durationMillis = durationMs, easing = LinearEasing)) {
-                val beat = (value * 4f).toInt().coerceIn(0, 3)
-                if (beat > emittedBeat) {
-                    emittedBeat = beat
-                    if (choicePanel == ChoicePuzzlePanel.CHOIR_LOCK) {
-                        val novaPitch = if (isCurrentlyTuned()) 1.50f else 1.06f
-                        val measurePitch = when (beat) {
-                            1 -> 1.25f
-                            2 -> novaPitch
-                            else -> 1.67f
-                        }
-                        playPuzzleCue(PuzzleCueKind.CHOIR_VOICE, measurePitch)
-                    } else {
-                        playPuzzleCue(PuzzleCueKind.SIMULATION_STEP, 0.96f + beat * 0.12f)
-                    }
-                }
-            }
-        } else {
-            simAnim.snapTo(1f)
-        }
+        playChoicePreview(
+            panel = choicePanel,
+            animation = simAnim,
+            reducedMotion = reducedMotion,
+            value = { id -> sliderValues.getValue(id) },
+            cue = ::playPuzzleCue
+        )
         isSimulating = false
         if (isCurrentlyTuned()) {
             completePuzzle(playCue = true)
@@ -380,6 +359,10 @@ fun DesktopTuningPuzzleDialog(
             }
 
             choicePanel != null -> {
+                if (key == Key.H && choicePanel == ChoicePuzzlePanel.CHOIR_LOCK) {
+                    hintVisible = !hintVisible
+                    return true
+                }
                 val rows = puzzle.sliders
                 if (rows.isEmpty()) return false
                 val safeRow = focusedRow.coerceIn(0, rows.lastIndex)
@@ -401,20 +384,20 @@ fun DesktopTuningPuzzleDialog(
                         }
                         true
                     }
-                    key == Key.DirectionLeft || isCoarseLeft -> {
-                        val next = if (curChoice < 0) maxChoice else (curChoice - 1).coerceIn(0, maxChoice)
+                    key == Key.DirectionLeft || isCoarseLeft || key == Key.DirectionRight || isCoarseRight -> {
+                        val left = key == Key.DirectionLeft || isCoarseLeft
+                        val next = when {
+                            curChoice < 0 -> if (left) maxChoice else 0
+                            left -> (curChoice - 1).coerceAtLeast(0)
+                            else -> (curChoice + 1).coerceAtMost(maxChoice)
+                        }
                         sliderValues[activeSlider.id] = next.toFloat()
                         feedback = null
-                        val cueKind = if (choicePanel == ChoicePuzzlePanel.CHOIR_LOCK) PuzzleCueKind.CHOIR_VOICE else PuzzleCueKind.DIAL_TICK
-                        playPuzzleCue(cueKind, dialPitch(next.toFloat(), 0f, maxChoice.coerceAtLeast(1).toFloat()))
-                        true
-                    }
-                    key == Key.DirectionRight || isCoarseRight -> {
-                        val next = if (curChoice < 0) 0 else (curChoice + 1).coerceIn(0, maxChoice)
-                        sliderValues[activeSlider.id] = next.toFloat()
-                        feedback = null
-                        val cueKind = if (choicePanel == ChoicePuzzlePanel.CHOIR_LOCK) PuzzleCueKind.CHOIR_VOICE else PuzzleCueKind.DIAL_TICK
-                        playPuzzleCue(cueKind, dialPitch(next.toFloat(), 0f, maxChoice.coerceAtLeast(1).toFloat()))
+                        if (choicePanel == ChoicePuzzlePanel.CHOIR_LOCK) {
+                            playPuzzleCue(PuzzleCueKind.CHOIR_VOICE, choirSelectionPitch(activeSlider.id, next))
+                        } else {
+                            playPuzzleCue(PuzzleCueKind.DIAL_TICK, dialPitch(next.toFloat(), 0f, maxChoice.coerceAtLeast(1).toFloat()))
+                        }
                         true
                     }
                     isConfirm -> {
@@ -466,7 +449,9 @@ fun DesktopTuningPuzzleDialog(
     val controlsHint = when (inputDevice) {
         DesktopInputDevice.GAMEPAD_PLAYSTATION -> "D-Pad: Select/Tune · L1/R1: Coarse · (✕): Confirm · (○): Cancel"
         DesktopInputDevice.GAMEPAD_XBOX_DECK -> "D-Pad: Select/Tune · LB/RB: Coarse · (A): Confirm · (B): Cancel"
-        DesktopInputDevice.KEYBOARD_MOUSE -> "Arrows: Select/Tune · Shift+Arrows: Coarse · Enter: Confirm · Esc: Cancel"
+        DesktopInputDevice.KEYBOARD_MOUSE -> if (choicePanel == ChoicePuzzlePanel.CHOIR_LOCK) {
+            "Arrows to select · H for hint · Enter to join · Esc to cancel"
+        } else "Arrows: Select/Tune · Shift+Arrows: Coarse · Enter: Confirm · Esc: Cancel"
     }
 
     val usesEmbeddedSubmit = puzzle.presentation in setOf("counter_tune", "prism_optics", "chrono_trace")
@@ -574,6 +559,9 @@ fun DesktopTuningPuzzleDialog(
                             PuzzleChoices(
                                 panel = choicePanel,
                                 prompt = puzzle.prompt,
+                                hint = puzzle.failureHint,
+                                hintVisible = hintVisible,
+                                onToggleHint = { hintVisible = !hintVisible },
                                 dials = currentDials(),
                                 feedback = feedback,
                                 onChange = { id, value ->

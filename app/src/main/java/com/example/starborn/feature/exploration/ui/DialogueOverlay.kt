@@ -1,5 +1,7 @@
 package com.example.starborn.feature.exploration.ui
 
+import com.example.starborn.ui.MemorySound
+import com.example.starborn.ui.MemorySoundCaption
 import com.example.starborn.ui.components.maestroTag
 import androidx.activity.compose.BackHandler
 import com.example.starborn.shared.ui.typewriterText
@@ -104,6 +106,7 @@ fun DialogueOverlay(
     compact: Boolean = false
 ) {
     val line = dialogue.line
+    val memorySound = MemorySound.forCue(line.voiceCue)
     val formatted = remember(line.text) { formatDialogueText(line.text) }
     val fullText = formatted.displayText
     val textScroll = rememberScrollState()
@@ -173,7 +176,7 @@ fun DialogueOverlay(
             if (revealedCount >= fullText.length) return@LaunchedEffect
             revealedCount = index + 1
             val char = fullText[index]
-            if (voiceProfile != DialogueVoiceProfile.NONE && shouldPlayMurmur(fullText, index)) {
+            if (memorySound == null && voiceProfile != DialogueVoiceProfile.NONE && shouldPlayMurmur(fullText, index)) {
                 latestOnPlayMurmur(voiceProfile.randomCue(random), voiceProfile.randomPitch(random))
             }
             val scaledDelay = (revealDelayMs(char) / latestTextSpeed).toLong().coerceAtLeast(6L)
@@ -353,6 +356,7 @@ fun DialogueOverlay(
                         ),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    if (memorySound != null) MemorySoundCaption(memorySound, reduceMotion)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()

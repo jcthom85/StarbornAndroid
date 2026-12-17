@@ -39,7 +39,8 @@ class CombatTutorialTracker(
                         primeTutorialTurn(com.example.starborn.domain.combat.GuestCombatants.JED_ID)
                         setCombatTutorialStep(CombatTutorialStep.SELECT_JED_SKILL)
                     }
-                    current.tutorialType == CombatTutorialType.LOADER_WEAKNESS || current.isAdminLockdown -> {
+                    (current.tutorialType == CombatTutorialType.LOADER_WEAKNESS && current.loaderInspected) ||
+                        current.isAdminLockdown -> {
                         completeCombatTutorial()
                     }
                     else -> {

@@ -185,6 +185,8 @@ import com.example.starborn.domain.model.Player
 import com.example.starborn.domain.model.Skill
 import com.example.starborn.data.local.Theme
 import com.example.starborn.feature.combat.viewmodel.AttackLungeStyle
+import com.example.starborn.domain.combat.WardenLockOn
+import com.example.starborn.ui.combat.WardenSignal
 import com.example.starborn.feature.combat.viewmodel.CombatBannerAccent
 import com.example.starborn.feature.combat.viewmodel.CombatBannerImportance
 import com.example.starborn.feature.combat.viewmodel.CombatBannerIcon
@@ -1237,7 +1239,7 @@ fun CombatScreen(
                     charges.takeIf { it.isNotEmpty() }?.let { id to it }
                 }.toMap()
             }
-            val incomingThreats = remember(state.authored.preparations, state.combatants, state.outcome, enemies) {
+            val incomingThreats = remember(state.authored, state.combatants, state.outcome, enemies) {
                 resolveIncomingThreats(state, enemies, viewModel.runtime::skillDisplayName)
             }
             val enemyAffinities = remember(state.combatants, enemyCombatantIds, enemies, environmentSession.knownEnemyWeaknesses) {
@@ -1368,6 +1370,7 @@ fun CombatScreen(
                                         CombatImpactBanner(
                                             message = message,
                                             hasInstruction = phaseCueVisible,
+                                            reducedMotion = effectiveSuppressFlashes || effectiveSuppressScreenshake,
                                             highContrastMode = highContrastMode,
                                             theme = viewModel.theme,
                                             modifier = Modifier.wrapContentHeight(Alignment.CenterVertically, unbounded = true)
@@ -1703,7 +1706,7 @@ fun CombatScreen(
                                     if (multipart && !fitReadouts) multipartReadouts()
                                 }
                             }
-                            combatTutorial?.takeUnless { it.showsModal }?.let { tutorial ->
+                            combatTutorial?.takeUnless { it.showsModal || loaderCommand != null }?.let { tutorial ->
                                 CombatTutorialOverlay(
                                     tutorial,
                                     viewModel.theme,
@@ -2095,7 +2098,8 @@ internal fun CombatImpactBanner(
     persistent: Boolean = false,
     highContrastMode: Boolean,
     theme: Theme?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    reducedMotion: Boolean = false
 ) {
     if (message == null || message.primary.isBlank()) return
     val alpha = remember { Animatable(0f) }
@@ -2207,7 +2211,9 @@ internal fun CombatImpactBanner(
                         .background(accent)
                 )
 
-                if (icon != null) {
+                if (WardenLockOn.isSignal(message.primary)) {
+                    WardenSignal(message.primary == WardenLockOn.VENT, reducedMotion)
+                } else if (icon != null) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,

@@ -3,6 +3,7 @@ package com.example.starborn
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.SystemClock
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.viewModelScope
@@ -30,9 +31,15 @@ class FinalePresentationTest {
     // The authored boss cycles no longer queue these legacy recovery actions.
     // Exercise the real banner reducer deterministically, without racing live ATB.
     private fun queueRecovery(vm: CombatViewModel, actor: String, skill: String) {
-        compose.mainClock.autoAdvance = false
+        // A banner queued before composition can fade out behind the entry
+        // transition. Let the transition and 3.2s phase cue finish first.
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(3_500)
+        compose.waitUntil(8_000) {
+            compose.mainClock.advanceTimeBy(100)
+            compose.onAllNodesWithTag("combat-entry-transition").fetchSemanticsNodes().isEmpty()
+        }
         compose.runOnUiThread {
-            vm.setBackgroundPaused(true)
             val state = requireNotNull(vm.combatState)
             val action = CombatAction.SkillUse(actor, skill, listOf(actor))
             val queued = CombatLogEntry.ActionQueued(state.round, actor, action)
@@ -44,13 +51,7 @@ class FinalePresentationTest {
     }
 
     private fun awaitRecoveryFrame(label: String) {
-        // The banner may already be in the semantics tree behind the transition.
-        compose.waitUntil(8_000) {
-            compose.mainClock.advanceTimeBy(50)
-            compose.onAllNodesWithTag("combat-entry-transition").fetchSemanticsNodes().isEmpty() &&
-                compose.onAllNodesWithText(label, substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.mainClock.advanceTimeBy(320)
+        compose.mainClock.advanceTimeBy(360)
         compose.onNodeWithText(label, substring = true, ignoreCase = true).assertIsDisplayed()
         compose.onNodeWithText("Recovery window — attack or heal").assertIsDisplayed()
         compose.onNodeWithTag("combat-party").assertIsDisplayed()
@@ -73,14 +74,16 @@ class FinalePresentationTest {
                     .create(CombatViewModel::class.java)
                 created = true
             }
-            queueRecovery(vm, "compliance_avatar", "avatar_recalibration")
+            compose.mainClock.autoAdvance = false
+            compose.runOnUiThread { vm.setBackgroundPaused(true) }
             compose.setContent {
                 StarbornTheme {
                     CombatScreen(rememberNavController(), vm, services.audioCuePlayer,
                         suppressFlashes = true, suppressScreenshake = true, highContrastMode = false,
-                        largeTouchTargets = false, showCombatActionText = true)
+                        largeTouchTargets = false, showCombatActionText = true, overlayPaused = true)
                 }
             }
+            queueRecovery(vm, "compliance_avatar", "avatar_recalibration")
             awaitRecoveryFrame("Recalibrating Weapons")
             val output = File(base.getExternalFilesDir(null), "avatar-presentation").apply { mkdirs() }
             val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
@@ -118,17 +121,20 @@ class FinalePresentationTest {
                 createdVm = true
                 File(output, "fixture.txt").writeText("Isolated MQ30 presentation fixture; not balance-calibrated.\n${services.sessionStore.state.value}")
             }
-            queueRecovery(vm, "ascended_god", "gathering_silence")
+            compose.mainClock.autoAdvance = false
+            compose.runOnUiThread { vm.setBackgroundPaused(true) }
+            val holdRecovery = mutableStateOf(true)
             compose.setContent {
                 StarbornTheme {
                     CombatScreen(rememberNavController(), vm, services.audioCuePlayer,
                         suppressFlashes = true, suppressScreenshake = true, highContrastMode = false,
-                        largeTouchTargets = false, showCombatActionText = true)
+                        largeTouchTargets = false, showCombatActionText = true, overlayPaused = holdRecovery.value)
                 }
             }
+            queueRecovery(vm, "ascended_god", "gathering_silence")
             awaitRecoveryFrame("Gathering Silence")
             capture("gathering-silence")
-            compose.runOnUiThread { vm.setBackgroundPaused(false) }
+            compose.runOnUiThread { holdRecovery.value = false }
             compose.waitUntil(30_000) {
                 compose.mainClock.advanceTimeBy(50)
                 instrumentation.runOnMainSync { vm.selectReadyPlayer("nova") }

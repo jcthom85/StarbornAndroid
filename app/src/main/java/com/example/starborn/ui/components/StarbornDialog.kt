@@ -407,7 +407,9 @@ fun StarbornDialogActionRow(
     primaryModifier: Modifier = Modifier,
     dismissLabel: String? = null,
     onDismiss: (() -> Unit)? = null,
-    dismissModifier: Modifier = Modifier
+    dismissModifier: Modifier = Modifier,
+    primaryWeight: Float = 1f,
+    primaryMaxLines: Int = 1
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -426,7 +428,8 @@ fun StarbornDialogActionRow(
             onClick = onPrimary,
             tone = tone,
             enabled = primaryEnabled,
-            modifier = primaryModifier.weight(1f)
+            modifier = primaryModifier.weight(primaryWeight),
+            maxLines = primaryMaxLines
         )
     }
 }

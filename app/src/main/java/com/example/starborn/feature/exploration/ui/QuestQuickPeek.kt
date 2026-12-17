@@ -151,16 +151,7 @@ fun QuickQuestPeekOverlay(
         val quest = displayedQuest ?: return@AnimatedVisibility
         val isMain = QuestJournalGrouping.isMainQuest(quest.id)
         val highlight = if (isMain) FieldMenuDesign.gold else accentColor
-        val items = remember(quest.objectiveItems, quest.objectives, quest.completed) {
-            if (quest.objectiveItems.isNotEmpty()) {
-                if (quest.id == "w1_mq01" && !quest.completed) quest.objectiveItems.filterNot { it.completed }
-                else quest.objectiveItems
-            } else {
-                quest.objectives.mapIndexed { idx, text ->
-                    QuestObjectiveUi(id = "obj_$idx", text = text, completed = quest.completed)
-                }
-            }
-        }
+        val items = quest.cardItems
 
         Box(
             modifier = Modifier
@@ -248,7 +239,7 @@ fun QuickQuestPeekOverlay(
                         color = Color.White
                     )
 
-                    quest.stageTitle?.takeIf { it.isNotBlank() }?.let { stage ->
+                    quest.cardHeading?.takeIf { it.isNotBlank() }?.let { stage ->
                         Text(
                             text = stage,
                             style = MaterialTheme.typography.labelLarge,
@@ -256,7 +247,7 @@ fun QuickQuestPeekOverlay(
                         )
                     }
 
-                    (quest.stageDescription ?: quest.summary).takeIf { it.isNotBlank() }?.let { desc ->
+                    quest.cardDescription?.takeIf { it.isNotBlank() }?.let { desc ->
                         Text(
                             text = desc,
                             style = MaterialTheme.typography.bodySmall,

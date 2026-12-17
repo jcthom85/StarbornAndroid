@@ -751,7 +751,7 @@
       },
       {
         "type": "narrate",
-        "message": "SAFETY GOVERNOR BYPASSED. The cracked relay flashes during each forward swing. Shock it to interrupt the loader and shorten active cooldowns.",
+        "message": "SAFETY GOVERNOR BYPASSED. A split relay sparks inside the loader’s arm. Weak to Shock.",
         "tap_to_dismiss": true
       }
     ]
@@ -10097,8 +10097,20 @@
         "milestone": "ms_w6_bridge_nova_anchor"
       },
       {
-        "type": "show_message",
-        "message": "Nova steadies a lamp above a scorched bench. There is room beside it for someone to hold the housing. The last section of bridge forms beneath her feet."
+        "type": "if_milestone_set",
+        "milestone": "ms_w5_jed_feed_seen",
+        "do": [
+          {
+            "type": "show_message",
+            "message": "Nova wipes the oil off the lamp with her thumb. One slow nod. She lifts it over the scorched bench. There’s room beside her for someone to hold the housing."
+          }
+        ],
+        "elseDo": [
+          {
+            "type": "show_message",
+            "message": "Nova steadies a lamp above a scorched bench. There is room beside it for someone to hold the housing."
+          }
+        ]
       }
     ]
   },

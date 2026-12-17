@@ -1,6 +1,8 @@
 package com.example.starborn.feature.combat.presentation
 
 import com.example.starborn.domain.combat.CombatSide
+import com.example.starborn.domain.combat.ExplorationBossIntel
+import com.example.starborn.domain.combat.WardenLockOn
 import com.example.starborn.domain.combat.CombatantState
 import com.example.starborn.domain.combat.CombatState
 import com.example.starborn.domain.combat.TalentEffects
@@ -13,7 +15,9 @@ data class IncomingThreatUi(
     val sourceName: String,
     val actionLabel: String,
     val targetSummary: String,
-    val counterHint: String
+    val counterHint: String,
+    val shieldHint: String? = null,
+    val ventIntel: Boolean = false
 ) {
     val targetLine: String get() = "$sourceName → $targetSummary"
 }
@@ -54,13 +58,30 @@ fun resolveIncomingThreats(
             targets.size > 1 && targets.map { it.combatant.id }.toSet() == party -> "Party"
             else -> targets.joinToString(" + ") { encounterCombatantName(state, it.combatant.id) ?: it.combatant.name }
         }
+        val shieldHint = when {
+            state.authored.wedgedShield == intent.actorId -> "Discord cuts damage 25% · One hit through"
+            !WardenLockOn.active(state, intent.actorId) -> null
+            else -> {
+                val novaReady = state.combatants.getValue("nova").activeCooldowns.getOrDefault(WardenLockOn.TETHER, 0) == 0
+                val zekeReady = state.combatants.getValue("zeke").activeCooldowns.getOrDefault(WardenLockOn.SHATTER, 0) == 0
+                val mark = source.statusEffects.firstOrNull { it.id == CrewBuildPrototype.OPENING_STATUS }
+                when {
+                    mark?.sourceId == "nova" && zekeReady -> "Shatter Blow · Weaker burst, one hit through"
+                    mark?.sourceId == "zeke" && novaReady -> "Arc Tether · Stop burst, close gap"
+                    novaReady && zekeReady -> "Shatter Blow → Arc Tether stops it · Reverse to wedge"
+                    else -> "Guard or break Stability"
+                }
+            }
+        }
         val counter = when {
+            shieldHint != null -> shieldHint
             intent.sourceId != intent.actorId -> "Stop the source: $sourceName"
             intent.skillId in pattern?.interruptOnDamage.orEmpty() -> "Hit $sourceName to interrupt"
             intent.skillId in pattern?.braceSkills.orEmpty() -> "Interrupt or Brace on impact"
             else -> "Break or disable $sourceName"
         }
-        IncomingThreatUi(intent.actorId, intent.sourceId, sourceName, label, targetSummary, counter)
+        IncomingThreatUi(intent.actorId, intent.sourceId, sourceName, label, targetSummary, counter,
+            shieldHint, shieldHint != null && ExplorationBossIntel.INTEL_WARDEN_VENT_TIMING in state.authored.activeBossIntel)
     }
 }
 
@@ -115,6 +136,13 @@ fun openingEligibleAllies(state: CombatState, target: CombatantState): List<Comb
 fun inspectOpeningSummary(state: CombatState?, targetId: String?): String? {
     if (state == null || targetId.isNullOrBlank()) return null
     val target = state.combatants[targetId]?.takeIf { it.isAlive } ?: return null
+    if (state.authored.wedgedShield == targetId) return "The next crew attack goes through the shield."
+    if (WardenLockOn.active(state, targetId)) {
+        val intel = if (ExplorationBossIntel.INTEL_WARDEN_VENT_TIMING in state.authored.activeBossIntel)
+            "Vent intel lowered starting Stability by 15%. When the shield drops, the vents turn Brittle. " else ""
+        return intel + "The shield grounds Shock. Shatter Blow then Arc Tether stops the burst and seals the gap. " +
+            "Reverse the order to take a weaker burst and get one hit through the shield. Guard and Stability breaks still work."
+    }
     val mark = target.statusEffects.firstOrNull {
         it.id == CrewBuildPrototype.OPENING_STATUS
     } ?: return null

@@ -41,6 +41,33 @@ class Worlds456ReadinessRegressionTest {
         }
     }
 
+    @Test fun novaCanLiftTheLampInAnyOrderWithOrWithoutSeeingJed() {
+        val others = listOf("zeke", "ghost", "orion")
+        for (seen in listOf(false, true)) for (position in 0..3) {
+            var h = Harness()
+            h.store.startQuest("w6_mq28")
+            if (seen) h.store.setMilestone("ms_w5_jed_feed_seen")
+            val order = others.toMutableList().apply { add(position, "nova") }
+            for ((i, anchor) in order.withIndex()) {
+                h.act("w6_mq28_anchor_$anchor")
+                if (anchor == "nova") {
+                    assertEquals(seen, h.messages.last().contains("thumb"))
+                    assertEquals(seen, h.messages.last().contains("nod"))
+                    assertFalse(h.messages.last().contains("last section"))
+                    val count = h.messages.size
+                    h.act("w6_mq28_anchor_nova")
+                    assertEquals(count, h.messages.size)
+                }
+                if (i == 1 || i == 3) {
+                    val save = h.store.state.value
+                    h = Harness().apply { store.restore(save) }
+                }
+            }
+            val flags = h.store.state.value.completedMilestones
+            assertTrue(order.all { "ms_w6_bridge_${it}_anchor" in flags })
+        }
+    }
+
     @Test fun overclockCalibrationRequiresTheMapAndPaysOnlyAfterRecovery() {
         val h = Harness()
         h.act("w4_sq20_survive_waves")

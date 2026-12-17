@@ -27,7 +27,7 @@
     "abilities": [
       "slide_slam"
     ],
-    "flavor": "A retired cargo loader with a split relay and no safety governor. The exposed relay is vulnerable to Shock throughout the fight.",
+    "flavor": "The safety governor is gone. Every swing pulls the split relay clear of the arm casing.",
     "xp_reward": 35,
     "credit_reward": 0,
     "drops": [

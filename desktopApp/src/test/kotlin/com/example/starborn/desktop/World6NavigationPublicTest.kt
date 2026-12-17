@@ -1,6 +1,7 @@
 package com.example.starborn.desktop
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.example.starborn.domain.audio.AudioCommand
 import com.example.starborn.domain.model.GenericAction
 import com.example.starborn.domain.session.GameSessionState
 import kotlinx.coroutines.runBlocking
@@ -141,6 +142,56 @@ class World6NavigationPublicTest {
             assertEquals(before.inventory,s.sessionStore.state.value.inventory)
             assertEquals(before.questTasksCompleted,s.sessionStore.state.value.questTasksCompleted)
         }
+    }
+
+    @Test fun stayingAtTheLatchReplaysEveryTapWithoutCommittingTheQuest() = runWith { s ->
+        restore(s, s.sessionStore.state.value.copy(worldId = "world_6", hubId = "hub_12_singularity",
+            roomId = "source_memory_stair", activeQuests = setOf("w6_mq29"), completedMilestones = emptySet(),
+            completedEvents = emptySet(), questTasksCompleted = emptyMap()))
+        val audio = s.audioDriver as RecordingAudioDriver
+        fun plays(id: String) = audio.commands.filterIsInstance<AudioCommand.Play>().count { it.cueId == id }
+        fun advance() = compose.runOnIdle { s.exploration.advanceDialogue() }
+        fun choose(id: String) = compose.runOnIdle { s.exploration.onDialogueChoiceSelected(id) }
+        val scene = "w6_mq29_refuse_jed_revision"
+        val original = s.sessionStore.state.value
+        act(s, "${scene}_scene")
+        repeat(3) { advance() }
+        choose("touch_latch")
+        repeat(4) { pass ->
+            val echo = requireNotNull(s.exploration.uiState.value.activeDialogue)
+            assertEquals("${scene}_echo", echo.line.id)
+            assertFalse(echo.skipTypewriter)
+            advance()
+            val menu = s.exploration.uiState.value
+            assertFalse(requireNotNull(menu.activeDialogue).isTopicHub)
+            assertTrue(menu.dialogueChoices.none { it.isVisited })
+            assertTrue(menu.dialogueChoices.any { it.isExit })
+            when (pass) {
+                0, 1 -> choose("touch_again")
+                2 -> {
+                    choose("ask_jed")
+                    advance()
+                }
+                else -> choose("${scene}_leave")
+            }
+        }
+        compose.waitUntil(5_000) { plays("sfx_jed_bench_taps") >= 5 }
+        assertNull(s.exploration.uiState.value.activeDialogue)
+        assertEquals(original.completedMilestones, s.sessionStore.state.value.completedMilestones)
+        assertEquals(original.playerXp, s.sessionStore.state.value.playerXp)
+        assertEquals(5, plays("sfx_jed_bench_taps"))
+
+        act(s, "${scene}_scene")
+        finish(s)
+        assertTrue("ms_w6_refused_jed_revision" in s.sessionStore.state.value.completedMilestones)
+        act(s, "w6_mq29_refuse_astra_revision_scene")
+        repeat(3) { advance() }
+        choose("w6_mq29_refuse_astra_revision_leave")
+        assertEquals(0, plays("sfx_astra_intake"))
+        act(s, "w6_mq29_refuse_astra_revision_scene")
+        finish(s)
+        compose.waitUntil(5_000) { plays("sfx_astra_intake") == 1 }
+        assertEquals(6, plays("sfx_jed_bench_taps"))
     }
 
     @Test fun bridgeAscentAndDefendersOpenOnlyThroughTheirStoryActionsAndKeepRestAccess() = runWith { s ->

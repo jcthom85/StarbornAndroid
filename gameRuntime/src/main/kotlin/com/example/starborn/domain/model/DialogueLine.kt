@@ -21,7 +21,9 @@ data class DialogueLine(
     @Json(name = "choice_style")
     val choiceStyle: String? = null,
     @Json(name = "choice_heading")
-    val choiceHeading: String? = null
+    val choiceHeading: String? = null,
+    @Json(name = "replay_on_revisit")
+    val replayOnRevisit: Boolean = false
 )
 
 data class DialogueOption(

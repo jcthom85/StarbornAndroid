@@ -1047,7 +1047,7 @@
         "requires_state": {
           "cryo_inductor_installed": true
         },
-        "description": "Cold loop steady at 68%. The Flux Liner’s copper strap runs to the floor bus. The [action:mining cutter|mining cutter] display reads FACTORY LIMIT · 12% BELOW QUOTA · DOCK OPERATOR PAY. [action:live cutter test|Run the live cutter test]."
+        "description": "Cold loop steady at 68%. The Flux Liner’s copper strap runs to the floor bus. The [action:mining cutter|mining cutter] dial rests against the factory stop. [action:live cutter test|Run the live cutter test]."
       }
     ],
     "npcs": [],
@@ -12087,7 +12087,7 @@
         "requires_milestones": [
           "ms_w1_mq01_netting_checked"
         ],
-        "description": "Jed's old workbench sits under shelter plastic and mine dust. [action:Jed echo|Jed’s echo] waits beside it. A metal bird rests by the lamp, both wings filed to mirror symmetry—missing the uneven notch where his hand slipped."
+        "description": "Jed's old workbench sits under shelter plastic and mine dust. [action:Jed echo|Jed’s echo] waits beside it. A metal bird sits by the lamp, its wings filed to mirror symmetry. [action:Turn it over|Turn it over]."
       }
     ],
     "npcs": [],
@@ -12103,6 +12103,12 @@
     ],
     "state": {},
     "actions": [
+      {
+        "name": "Turn it over",
+        "type": "generic",
+        "show_when_milestone": "ms_w1_mq01_netting_checked",
+        "inspect_message": "Nova turns the bird over. Her thumb runs along the underside of the wing, looking for the uneven notch. She tries the other wing."
+      },
       {
         "name": "jed echo",
         "inspection_completion_milestone": "ms_w6_jed_lesson_heard",

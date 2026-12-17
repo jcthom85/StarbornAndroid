@@ -113,7 +113,7 @@ class CombatActionProcessor(
         val afterTalents = TalentEffects.afterDirectAction(state,
             appendWeaknessRewardIfNeeded(state, action, resolved, beforeLogSize), action, engine)
         val afterAccessories = AccessoryPassives.afterAction(state, afterTalents, action, engine)
-        return WeaponPassives.afterAction(state, afterAccessories, action)
+        return WardenLockOn.resolve(state, WeaponPassives.afterAction(state, afterAccessories, action), action)
     }
 
     private fun processBasicAttack(
@@ -860,11 +860,12 @@ class CombatActionProcessor(
     ): CombatState {
         val attacker = state.combatants[attackerId] ?: return state
         val target = state.combatants[targetId] ?: return state
+        val bypassShield = state.authored.wedgedShield == targetId && attacker.combatant.side == CombatSide.PLAYER
         fun resolved(base: Int, ignoreStatus: String? = null): Int {
             val raw = engine.calculateDamage(attacker, target, base, element)
             val critMult = CombatFormulas.CRIT_DAMAGE_MULT + AccessoryPassives.critDamageMultiplier(attacker)
             val crit = if (critical) (raw * critMult).roundToInt().coerceAtLeast(1) else raw
-            return adjustIncomingDamage(target, applyBrokenDamageBonus(crit, brokenBonus), element, attacker, ignoreStatus)
+            return adjustIncomingDamage(target, applyBrokenDamageBonus(crit, brokenBonus), element, attacker, ignoreStatus, bypassShield)
                 .coerceAtLeast(minimum)
         }
         val skill = skillId?.let(skillLookup)
@@ -879,7 +880,11 @@ class CombatActionProcessor(
         val hpBase = (outgoing * TalentEffects.hpMultiplier(attacker, target, skillId, skillId != null && skill?.targeting?.contains("all") != true)).roundToInt()
         val unbracedDamage = resolved(hpBase)
         val hpDamage = if (braced) (unbracedDamage / 2).coerceAtLeast(minimum) else unbracedDamage
-        val stabilityBase = resolved(outgoing)
+        // The powered shield grounds the pair's Shock during lock-on. HP weakness
+        // still applies, while Stability takes a normal hit instead of a double hit.
+        val grounded = (skillId == WardenLockOn.TETHER || skillId == WardenLockOn.SHATTER) &&
+            element == "shock" && WardenLockOn.active(state, targetId)
+        val stabilityBase = if (grounded) resolved(outgoing) / 2 else resolved(outgoing)
         val opposed = (target.combatant.side == CombatSide.ENEMY) != (attacker.combatant.side == CombatSide.ENEMY)
         val guardDamagePrevented = if (opposed && target.hasStatus(DEFEND_STATUS_ID)) {
             (resolved(hpBase, DEFEND_STATUS_ID) - unbracedDamage).coerceAtLeast(0)
@@ -1007,6 +1012,10 @@ class CombatActionProcessor(
         val targets = actionTargets(working, source, explicitTargets, descriptor.targeting.toTargeting())
         targets.forEach { targetId ->
             val crew = com.example.starborn.domain.leveling.CrewBuildPrototype
+            // Route Tether into the shield relay instead of canceling the lock on
+            // the first hit. Other interrupts and unshielded Tethers still work.
+            if (skillId == WardenLockOn.TETHER && descriptor.id == "short" &&
+                WardenLockOn.active(working, targetId)) return@forEach
             val freshWeak = descriptor.id == "weak" && working.combatants[targetId]?.statusEffects?.none { it.id == "weak" } == true
             val baseDuration = if (skillId == crew.DISARM_SKILL && descriptor.id == "weak") 2 else descriptor.duration
             val duration = if (freshWeak && crew.STEADY_FIELD in source?.combatant?.talents.orEmpty()) (baseDuration + 1).coerceAtMost(3) else baseDuration
@@ -1461,7 +1470,8 @@ class CombatActionProcessor(
         rawDamage: Int,
         element: String? = null,
         attacker: CombatantState? = null,
-        ignoreStatus: String? = null
+        ignoreStatus: String? = null,
+        bypassShield: Boolean = false
     ): Int {
         if (rawDamage <= 0) return 0
         var result = rawDamage.toDouble()
@@ -1474,7 +1484,7 @@ class CombatActionProcessor(
             flatReduction -= guardBuff?.effect?.value ?: 0
         }
         target.statusEffects.forEach { status ->
-            if (status.id == ignoreStatus) return@forEach
+            if (status.id == ignoreStatus || (bypassShield && status.id == "shield")) return@forEach
             statusRegistry.definition(status.id)?.let { definition ->
                 definition.incomingMultiplier?.let { mult ->
                     val effectiveMult = if (pierce > 0.0 && mult in 0.01..0.999) {

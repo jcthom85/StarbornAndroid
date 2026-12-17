@@ -82,6 +82,19 @@ class CraftingViewModelTest {
     }
 
     @Test
+    fun prefilledRepairStaysReadyUntilPlayerChangesTheParts() {
+        sessionStore.setMilestone("ms_w1_mq01_workshop_briefed")
+        viewModel = CraftingViewModel(craftingService, inventoryService, sessionStore)
+        viewModel.autoFill("repair_cryo_inductor")
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.bench.prefilled)
+        assertTrue(viewModel.uiState.value.bench.canCraftSelection)
+        viewModel.selectComponent(0, null)
+        assertFalse(viewModel.uiState.value.bench.prefilled)
+        assertEquals(TinkeringTutorialStep.SLOT_COMPONENT, viewModel.uiState.value.tutorialStep)
+    }
+
+    @Test
     fun tutorialStepsThroughSlotBaseSlotComponentAndSynthesize() {
         // Given: Player completed briefing milestone
         sessionStore.setMilestone("ms_w1_mq01_workshop_briefed")

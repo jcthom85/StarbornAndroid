@@ -213,6 +213,10 @@ class DesktopSprintP1PuzzleTerminalTest {
         }
         compose.waitForIdle()
         val dialog = compose.onNodeWithTag("calibration-terminal-dialog")
+        dialog.performKeyInput { pressKey(Key.H) }
+        compose.onNodeWithText(requireNotNull(choir.failureHint)).assertExists()
+        dialog.performKeyInput { pressKey(Key.H) }
+        compose.onNodeWithText(requireNotNull(choir.failureHint)).assertDoesNotExist()
         // Row 0 (entry: -1 -> 0 -> 1 -> 2 = Measure III)
         // Row 1 (interval: -1 -> 0 -> 1 = Open Fifth)
         // Row 2 (breath: -1 -> 0 -> 1 = Shared Breath) -> Enter triggers 4-beat simulation & solves!

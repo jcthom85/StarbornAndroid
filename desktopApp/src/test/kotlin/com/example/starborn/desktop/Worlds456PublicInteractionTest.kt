@@ -70,22 +70,31 @@ class Worlds456PublicInteractionTest {
         showChoicePuzzle(services, "source_harmonic_focus") { submitted = it }
         val confirm = compose.onNodeWithText("Join the Chorus")
         confirm.assertIsNotEnabled()
-        // No button is labeled "Open" anymore
-        assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasText("Open", substring = false)).fetchSemanticsNodes().isEmpty())
+        val clue = compose.onNodeWithText("Try the empty third measure", substring = true)
+        clue.assertDoesNotExist()
+        compose.onNodeWithTag("choir-hint").performClick()
+        clue.assertExists()
+        compose.onNodeWithTag("choir-hint").performClick()
+        clue.assertDoesNotExist()
 
         // Overlapping Gh0st on Measure II is rejected
         compose.onNodeWithTag("choir-beat-1").performClick()
+        compose.onNodeWithText("Nova covers Gh0st.").assertExists()
+        compose.onNodeWithTag("choir-breath-0").performClick()
+        compose.onNodeWithText("Zeke’s answer cuts off.", substring = true).assertExists()
         compose.onNodeWithTag("choir-interval-1").performClick()
         compose.onNodeWithTag("choir-breath-1").performClick()
         confirm.performClick()
-        compose.onNodeWithText("Nova's note covers Gh0st. Leave that voice its own beat.").assertExists()
+        compose.onNodeWithText("Try again. Nova covers Gh0st.", substring = true).assertExists()
+        clue.assertDoesNotExist()
         compose.runOnIdle { assertNull(submitted) }
 
         // Vale's Unison 1:1 trap on Measure III is rejected
         compose.onNodeWithTag("choir-beat-2").performClick()
         compose.onNodeWithTag("choir-interval-0").performClick()
         confirm.performClick()
-        compose.onNodeWithText("Unison flattens the crew into one monotone—Vale's answer, not yours. Voice an Open Fifth.").assertExists()
+        compose.onNodeWithText("Her note matches Orion’s.", substring = true).assertExists()
+        clue.assertDoesNotExist()
         compose.runOnIdle { assertNull(submitted) }
 
         // Open Fifth + Shared Breath in Measure III locks all four voices

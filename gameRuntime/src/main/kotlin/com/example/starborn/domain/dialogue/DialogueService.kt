@@ -99,7 +99,8 @@ class DialogueSession(
 
     fun isTopicHub(): Boolean {
         val line = current() ?: return false
-        if (isPuzzleChoice()) return false
+        // A deliberately repeatable action is not a checklist of conversation topics.
+        if (isPuzzleChoice() || line.choiceStyle == "repeatable") return false
         if (line.id.endsWith("_default_talk")) return true
         val opts = line.options ?: return false
         return opts.any { opt ->
@@ -117,7 +118,7 @@ class DialogueSession(
 
     fun isOptionVisited(optionId: String): Boolean {
         val lineId = currentId ?: return false
-        if (isPuzzleChoice()) return false
+        if (isPuzzleChoice() || current()?.choiceStyle == "repeatable") return false
         return (lineId to optionId) in chosenOptions
     }
 

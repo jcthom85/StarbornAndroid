@@ -103,7 +103,7 @@ fun AuthoredEncounterPanel(
         ) {
             threats.forEach { threat ->
                 val focused = focusedActor == threat.actorId
-                val hint = threat.counterHint.takeIf { threat.actorId in hintActors }
+                val hint = threat.shieldHint ?: threat.counterHint.takeIf { threat.actorId in hintActors }
                 Surface(
                     Modifier.width(cardWidth).fillMaxHeight()
                         .combinedClickable(
@@ -128,25 +128,33 @@ fun AuthoredEncounterPanel(
                         val detail = MaterialTheme.typography.labelSmall
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             ThreatDiamond()
-                            Text(threat.sourceName, Modifier.weight(1f, fill = false), color = ThreatCoral,
+                            val titleText = if (threat.shieldHint != null) threat.actionLabel else threat.sourceName
+                            Text(titleText, Modifier.weight(1f, fill = false), color = ThreatCoral,
                                 style = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text("→", color = ThreatCoral, style = title)
                             ThreatDiamond()
                             Text(threat.targetSummary, Modifier.weight(1f, fill = false), color = Color.White,
                                 style = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (threat.ventIntel) Text("· Vents scouted", color = Color(0xFFFFD48B), style = detail)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(
-                                threat.actionLabel, Modifier.weight(1f, fill = false), color = Color(0xFFF2DDD7),
-                                style = detail.copy(fontWeight = FontWeight.SemiBold),
-                                maxLines = 1, overflow = TextOverflow.Ellipsis
-                            )
-                            if (hint != null) {
-                                Text("·", color = ThreatCoral, style = detail)
+                            if (threat.shieldHint != null) {
+                                Text(hint.orEmpty(), color = Color(0xFFF2E7CC),
+                                    style = detail.copy(lineHeight = detail.fontSize * 1.18f),
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            } else {
                                 Text(
-                                    hint, Modifier.widthIn(max = cardWidth * .64f), color = Color(0xFFCEDAE1),
-                                    style = detail, maxLines = 1, overflow = TextOverflow.Ellipsis
+                                    threat.actionLabel, Modifier.weight(1f, fill = false), color = Color(0xFFF2DDD7),
+                                    style = detail.copy(fontWeight = FontWeight.SemiBold),
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis
                                 )
+                                if (hint != null) {
+                                    Text("·", color = ThreatCoral, style = detail)
+                                    Text(
+                                        hint, Modifier.widthIn(max = cardWidth * .64f), color = Color(0xFFCEDAE1),
+                                        style = detail, maxLines = 1, overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -228,6 +236,10 @@ fun EncounterThreatCard(
             }
             if (detailed) {
                 Text(threat.targetLine, color = Color.White, style = MaterialTheme.typography.labelMedium)
+            }
+            if (slim && threat.shieldHint != null) {
+                val prefix = if (threat.ventIntel) "Vent intel · " else ""
+                Text(prefix + threat.shieldHint.orEmpty(), color = Color(0xFFF2E7CC), style = MaterialTheme.typography.labelSmall)
             }
             if (!slim) {
                 val detail = if (detailed || threat.counterHint.contains(threat.sourceName)) {

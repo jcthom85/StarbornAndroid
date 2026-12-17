@@ -7,6 +7,7 @@ import com.example.starborn.data.assets.WorldAssetDataSource
 import com.example.starborn.domain.leveling.CrewBuildPrototype as Crew
 import com.example.starborn.domain.leveling.NovaBuildPrototype as Nova
 import com.example.starborn.domain.session.GameSessionState
+import com.example.starborn.feature.combat.presentation.resolveIncomingThreats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -414,5 +415,94 @@ class CrewOpeningInteractionTest {
         assertNull(GuestCombatants.guestForEncounter("workshop_yard", listOf("faulted_loader"), listOf("nova"), emptySet()))
         assertNull(GuestCombatants.guestForEncounter("pit_nova_bunk", listOf("faulted_loader"), listOf("nova"), setOf("ms_w1_mq01_jed_talked")))
         assertNull(GuestCombatants.guestForEncounter("workshop_yard", listOf("faulted_loader"), listOf("nova", "zeke"), setOf("ms_w1_mq01_jed_talked")))
+    }
+
+    private val warden = "the_iron_warden"
+    private val tether = CombatAction.SkillUse("nova", WardenLockOn.TETHER, listOf(warden))
+    private val shatter = CombatAction.SkillUse("zeke", WardenLockOn.SHATTER, listOf(warden))
+
+    private fun lockedWarden(): CombatState {
+        val engine = newEngine()
+        val players = twoTargetEncounter(engine, emptySet()).combatants.values
+            .map { it.combatant }.filter { it.side == CombatSide.PLAYER }
+        val boss = Combatant(warden, "The Iron Warden", CombatSide.ENEMY,
+            StatBlock(5000, 10, 5, 5, 5, 1, 5, stability = 5000), ResistanceProfile(shock = -100))
+        val state = engine.beginEncounter(CombatSetup(players, listOf(boss)))
+        val lock = EnemyPreparation(warden, warden, "triple_burst", listOf("nova"), "Burst", shieldLock = true)
+        return state.copy(
+            combatants = state.combatants + (warden to state.combatants.getValue(warden)
+                .copy(statusEffects = listOf(StatusEffect("shield", 3)))),
+            authored = state.authored.copy(preparations = mapOf(warden to lock))
+        )
+    }
+
+    private fun CombatState.act(action: CombatAction): CombatState {
+        val next = newProcessor(newEngine()).execute(this, action) { CombatReward() }
+        return AuthoredEncounterRules.reconcile(next, emptyMap(), registry, this)
+    }
+
+    private fun CombatState.withBoss(update: (CombatantState) -> CombatantState): CombatState =
+        copy(combatants = combatants + (warden to update(combatants.getValue(warden))))
+
+    @Test fun ventSpendsBothMarksAndInterruptsOnlyTheCurrentLock() {
+        val start = lockedWarden()
+        val seam = start.act(shatter)
+        assertEquals("zeke", openingOn(seam, warden)?.sourceId)
+        assertTrue(resolveIncomingThreats(seam).single().shieldHint!!.contains("Arc Tether"))
+        val vented = seam.act(tether)
+        assertNull(openingOn(vented, warden))
+        assertTrue(vented.authored.preparations.isEmpty())
+        assertTrue(warden in vented.authored.recovery)
+        assertTrue(vented.combatants.getValue(warden).statusEffects.any { it.id == "shield" })
+        assertEquals(1, vented.log.filterIsInstance<CombatLogEntry.TurnSkipped>().count { it.actorId == warden })
+        val blocked = seam.withBoss { it.copy(statusEffects = it.statusEffects + StatusEffect("invulnerable", 2)) }
+            .act(tether)
+        assertTrue(warden in blocked.authored.preparations)
+        assertNull(blocked.authored.wedgedShield)
+    }
+
+    @Test fun wedgeKeepsBurstAndBypassesTheShieldForOneDamagingAction() {
+        val relay = lockedWarden().act(tether)
+        assertEquals("nova", openingOn(relay, warden)?.sourceId)
+        assertTrue(relay.combatants.getValue(warden).statusEffects.none { it.id == "short" })
+        assertTrue(resolveIncomingThreats(relay).single().shieldHint!!.contains("Shatter Blow"))
+        val wedged = relay.act(shatter)
+        assertTrue(warden in wedged.authored.preparations)
+        assertEquals(warden, wedged.authored.wedgedShield)
+        assertEquals("zeke", openingOn(wedged, warden)?.sourceId)
+        assertTrue(wedged.combatants.getValue(warden).statusEffects.any { it.id == "weak" })
+        assertEquals(warden, wedged.act(CombatAction.Defend("nova")).authored.wedgedShield)
+        val attack = CombatAction.BasicAttack("nova", warden)
+        val blocked = wedged.withBoss { it.copy(statusEffects = it.statusEffects + StatusEffect("invulnerable", 2)) }
+        assertEquals(warden, blocked.act(attack).authored.wedgedShield)
+        val normal = wedged.copy(authored = wedged.authored.copy(wedgedShield = null)).act(attack)
+        val hit = wedged.act(attack)
+        assertTrue(lastDamage(hit, "nova", warden) > lastDamage(normal, "nova", warden))
+        assertNull(hit.authored.wedgedShield)
+        assertNull(openingOn(hit, warden))
+        assertTrue(hit.combatants.getValue(warden).statusEffects.any { it.id == "shield" })
+        val stripped = wedged.withBoss { it.copy(statusEffects = emptyList()) }
+        assertNull(AuthoredEncounterRules.reconcile(stripped, emptyMap(), registry).authored.wedgedShield)
+    }
+
+    @Test fun guardBreakAndOrdinaryTetherRemainAvailable() {
+        val start = lockedWarden()
+        val guarded = start.act(CombatAction.Defend("nova"))
+        assertTrue(warden in guarded.authored.preparations)
+        assertNull(guarded.authored.wedgedShield)
+        val broken = start.withBoss { it.copy(stability = 1) }.act(CombatAction.BasicAttack("nova", warden))
+        assertTrue(warden in broken.authored.recovery)
+        val unshielded = start.withBoss { it.copy(statusEffects = emptyList()) }
+        val solo = start.copy(combatants = start.combatants - "zeke")
+        val overclock = start.copy(authored = start.authored.copy(phases = mapOf(warden to "Overclock")))
+        listOf(unshielded, solo, overclock).forEach { state ->
+            assertNull(resolveIncomingThreats(state).single().shieldHint)
+            val shocked = state.act(tether)
+            assertTrue(shocked.combatants.getValue(warden).statusEffects.any { it.id == "short" })
+            assertTrue(warden in shocked.authored.recovery)
+        }
+        val down = start.copy(combatants = start.combatants + ("nova" to start.combatants.getValue("nova").copy(hp = 0)))
+        assertTrue(resolveIncomingThreats(down).isEmpty())
+        assertTrue(AuthoredEncounterRules.reconcile(down, emptyMap(), registry).authored.preparations.isEmpty())
     }
 }

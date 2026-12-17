@@ -1832,7 +1832,8 @@ class ExplorationController(
             isTopicHub = session?.isTopicHub() == true,
             isPuzzleChoice = session?.isPuzzleChoice() == true,
             choiceHeading = session?.choiceHeading(),
-            skipTypewriter = session?.isCurrentLineRevisited() == true,
+            // The recording has the same cadence each time Nova tests the latch.
+            skipTypewriter = session?.isCurrentLineRevisited() == true && !line.replayOnRevisit,
             displaySpeaker = if (line.speaker.equals("Orion", true) &&
                 !orionIdentityKnown(sessionStore.state.value)) "???" else null
         )
@@ -3557,7 +3558,7 @@ class ExplorationController(
                     dialogueChoices = buildDialogueChoices(session)
                 )
             }
-            nextLine.voiceCue?.let { playVoiceCue(it) }
+            playVoiceCue(nextLine.voiceCue, force = nextLine.replayOnRevisit)
             nextLine.musicCue?.let { playDialogueMusic(it) }
         }
     }
@@ -3610,7 +3611,7 @@ class ExplorationController(
                     dialogueChoices = buildDialogueChoices(session)
                 )
             }
-            nextLine.voiceCue?.let { playVoiceCue(it) }
+            playVoiceCue(nextLine.voiceCue, force = nextLine.replayOnRevisit)
             nextLine.musicCue?.let { playDialogueMusic(it) }
         }
     }

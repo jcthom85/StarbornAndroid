@@ -7,6 +7,7 @@ import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -27,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -34,6 +36,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -46,6 +49,7 @@ import com.example.starborn.domain.model.RoomAction
 import com.example.starborn.feature.exploration.presentation.HotspotInteractionKind
 import com.example.starborn.feature.exploration.presentation.ProjectedRect
 import com.example.starborn.feature.exploration.presentation.RoomTouchHotspot
+import com.example.starborn.ui.background.rememberAssetPainter
 import kotlin.math.roundToInt
 
 data class ResolvedRoomHotspot(
@@ -222,26 +226,25 @@ internal fun RelayDiagnostic(reducedMotion: Boolean) {
         if (reducedMotion) scan.snapTo(1f)
         else scan.animateTo(1f, androidx.compose.animation.core.tween(1250))
     }
-    Canvas(Modifier.size(132.dp, 52.dp)) {
-        val amber = Color(0xFFFFBE58)
-        val cyan = Color(0xFF73E2F2)
-        val c = center
-        val w = 20.dp.toPx()
-        drawLine(amber, Offset(0f, c.y), c.copy(x = c.x - w), 3.dp.toPx())
-        drawLine(cyan, c.copy(x = c.x + w), Offset(size.width, c.y), 3.dp.toPx())
-        drawCircle(Color(0xFF182D39), w)
-        drawCircle(amber, w, style = Stroke(2.dp.toPx()))
-        val crack = androidx.compose.ui.graphics.Path().apply {
-            moveTo(c.x + 5.dp.toPx(), c.y - w)
-            lineTo(c.x - 7.dp.toPx(), c.y + 2.dp.toPx())
-            lineTo(c.x + 6.dp.toPx(), c.y - 2.dp.toPx())
-            lineTo(c.x - 5.dp.toPx(), c.y + w)
-        }
-        drawPath(crack, cyan, style = Stroke(3.dp.toPx()))
-        if (scan.value < 1f) {
-            drawCircle(Color.White, 4.dp.toPx(), c.copy(x = size.width * scan.value))
-            val glow = (1f - kotlin.math.abs(scan.value - .5f) * 5f).coerceIn(0f, 1f)
-            drawCircle(cyan.copy(alpha = glow * .32f), w * 1.28f)
+    // The square battle sprite has empty headroom. Crop it to the loader and
+    // illuminate the green relay on the extended arm once, then hold the mark.
+    Box(Modifier.size(164.dp, 112.dp).clipToBounds()) {
+        Image(
+            painter = rememberAssetPainter("images/enemies/heavy_loader_combat.png"),
+            contentDescription = "Split relay on the loader’s extended arm",
+            modifier = Modifier.matchParentSize(),
+            alignment = Alignment.BottomCenter,
+            contentScale = ContentScale.Crop
+        )
+        Canvas(Modifier.matchParentSize()) {
+            val relay = Offset(size.width * .312f, size.height - size.width * .367f)
+            val radius = size.width * .115f
+            val strength = 1f - kotlin.math.abs(scan.value - .63f).times(4f).coerceAtMost(1f)
+            drawCircle(
+                Brush.radialGradient(listOf(Color(0xFFFFF8C2), Color(0xFFFFA227), Color.Transparent), relay, radius),
+                radius, relay, alpha = .32f + strength * .55f
+            )
+            drawCircle(Color(0xFFFFD270), size.width * .048f, relay, style = Stroke(1.4.dp.toPx()))
         }
     }
 }

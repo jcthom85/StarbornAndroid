@@ -16,6 +16,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -59,7 +65,10 @@ fun PuzzleChoices(
     focusedRow: Int = -1,
     onCue: (PuzzleCueKind, Float) -> Unit = { _, _ -> },
     simulationProgress: Float = -1f,
-    reducedMotion: Boolean = false
+    reducedMotion: Boolean = false,
+    hint: String? = null,
+    hintVisible: Boolean = false,
+    onToggleHint: () -> Unit = {}
 ) {
     when (panel) {
         ChoicePuzzlePanel.HAZARD_CYCLE -> HazardCyclePanel(
@@ -101,6 +110,9 @@ fun PuzzleChoices(
                 entry = entry,
                 interval = interval,
                 breath = breath,
+                hint = hint,
+                hintVisible = hintVisible,
+                onToggleHint = onToggleHint,
                 feedback = feedback,
                 onChange = onChange,
                 focusedRow = focusedRow,
@@ -656,275 +668,143 @@ private fun ChoirLockPanel(
     entry: SignalDial,
     interval: SignalDial,
     breath: SignalDial,
+    hint: String?,
+    hintVisible: Boolean,
+    onToggleHint: () -> Unit,
     feedback: String?,
     onChange: (String, Float) -> Unit,
-    focusedRow: Int = -1,
-    onCue: (PuzzleCueKind, Float) -> Unit = { _, _ -> },
-    simulationProgress: Float = -1f,
-    reducedMotion: Boolean = false
+    focusedRow: Int,
+    onCue: (PuzzleCueKind, Float) -> Unit,
+    simulationProgress: Float,
+    reducedMotion: Boolean
 ) {
-    val measureLabels = listOf("Measure I", "Measure II", "Measure III", "Measure IV")
-    val crewHolders = mapOf(0 to "Orion", 1 to "Gh0st", 3 to "Zeke")
-    val measurePitches = listOf(1.00f, 1.25f, 1.50f, 1.67f)
-    val inks = listOf(Color(0xFF8CC8FF), Color(0xFFDDA8FF), Color(0xFF9DF0C8), Color(0xFFFFCA88))
+    val phrase = ChoirPhrase(entry.value.toInt(), interval.value.toInt(), breath.value.toInt())
+    val inks = listOf(Color(0xFF8CC8FF), Color(0xFFDDA8FF), Color(0xFF9DF0C8), Color(0xFFFFB499))
     val violet = Color(0xFFD9C0FF)
     val gold = Color(0xFFFFDA8A)
-    val coral = Color(0xFFFF9A99)
     val surface = Color(0xFF171026)
-
-    val chosenBeat = entry.value.toInt()
-    val chosenInterval = interval.value.toInt()
-    val chosenBreath = breath.value.toInt()
-    val isSimulating = simulationProgress in 0f..1f
-
-    val infinite = rememberInfiniteTransition(label = "choir_voices_breath")
-    val breathWave by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = (2.0 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart),
-        label = "choir_breath_phase"
-    )
-    val livePhase = if (reducedMotion) 0f else breathWave
-
-    fun voicePitchForSelection(beatIdx: Int, intIdx: Int, breathIdx: Int): Float {
-        if (beatIdx in crewHolders.keys) return 1.06f
-        return when (intIdx) {
-            0 -> 1.00f
-            1 -> if (breathIdx == 1) 1.50f else 1.42f
-            2 -> 0.78f
-            else -> measurePitches.getOrElse(beatIdx.coerceIn(0, 3)) { 1.25f }
-        }
+    val playing = simulationProgress in 0f..1f
+    val angle = if (reducedMotion) null else {
+        rememberInfiniteTransition(label = "choir").animateFloat(
+            0f, (2 * PI).toFloat(), infiniteRepeatable(tween(3200, easing = LinearEasing)),
+            label = "voice"
+        )
     }
 
     Column(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(max = 540.dp)
-            .verticalScroll(rememberScrollState())
-            .testTag("choir-panel"),
-        verticalArrangement = Arrangement.spacedBy(7.dp)
+        Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()).testTag("choir-panel"),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(prompt, style = MaterialTheme.typography.bodySmall, color = Color(0xFFECE2FA))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(prompt, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Color(0xFFECE2FA))
+            if (!hint.isNullOrBlank()) {
+                TextButton(onClick = onToggleHint, modifier = Modifier.testTag("choir-hint")) {
+                    Text(if (hintVisible) "Hide hint" else "Hint", color = gold)
+                }
+            }
+        }
+        if (hintVisible && !hint.isNullOrBlank()) {
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = gold)
+        }
 
-        // Illuminated 4-Measure Source Astral Counterpoint Score
-        Surface(
-            color = Color(0xFF0C0718),
-            shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(1.2.dp, gold.copy(alpha = 0.48f))
-        ) {
-            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "CREW STAVE · I Orion · II Gh0st · IV Zeke",
-                        color = violet,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold
+        Row(Modifier.fillMaxWidth()) {
+            phrase.voices.forEachIndexed { i, name ->
+                Text(
+                    name ?: if (phrase.entry == i) "Nova" else "—",
+                    Modifier.weight(1f), color = if (name == null) gold else inks[i],
+                    textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+        Canvas(Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(8.dp)).testTag("choir-score")) {
+            drawInstrumentViewport(Color(0xFF090514), Color(0xFF170F2B), violet, gridCols = 4)
+            val phase = angle?.value ?: 0f
+            val width = size.width / 4
+            val pad = 5.dp.toPx()
+            val span = width - 2 * pad
+            val height = size.height * .38f
+            val stroke = 2.dp.toPx()
+            phrase.voices.forEachIndexed { i, name ->
+                val x = width * i
+                if (i == phrase.entry) {
+                    drawRect(gold.copy(alpha = .12f), Offset(x, 0f), Size(width, size.height))
+                }
+                if (name != null) {
+                    val clipped = i == 3 && phrase.breath == 0
+                    val masked = i == phrase.entry || (i == 3 && phrase.breath == 2)
+                    val end = if (clipped) span * .32f else span
+                    drawGlowingPath(
+                        voicePhrase(x + pad, end, center.y, height, if (clipped) 1 else i + 1, phase),
+                        inks[i].copy(alpha = if (masked) .4f else 1f), stroke, if (masked) .05f else .3f
                     )
-                    Text(
-                        "NOVA COUNTERPOINT · LOWER",
-                        color = gold,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Canvas(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(106.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .testTag("choir-score")
-                ) {
-                    drawInstrumentViewport(
-                        topColor = Color(0xFF090514),
-                        bottomColor = Color(0xFF170F2B),
-                        accentColor = violet,
-                        gridCols = 4,
-                        gridRows = 4
-                    )
-
-                    val beatWidth = size.width / measureLabels.size
-                    val voiceLine = size.height * 0.30f
-                    val novaLine = size.height * 0.73f
-
-                    // Subtle 3-line harmonic staves for Crew (upper) and Nova (lower)
-                    for (s in -1..1) {
-                        val dy = s * 6.dp.toPx()
-                        drawLine(
-                            violet.copy(alpha = if (s == 0) 0.34f else 0.12f),
-                            Offset(0f, voiceLine + dy),
-                            Offset(size.width, voiceLine + dy),
-                            1.dp.toPx()
-                        )
-                        drawLine(
-                            gold.copy(alpha = if (s == 0) 0.34f else 0.12f),
-                            Offset(0f, novaLine + dy),
-                            Offset(size.width, novaLine + dy),
-                            1.dp.toPx()
-                        )
-                    }
-
-                    measureLabels.indices.forEach { i ->
-                        val x = beatWidth * i
-                        if (i > 0) {
-                            drawLine(gold.copy(alpha = 0.26f), Offset(x, 6.dp.toPx()), Offset(x, size.height - 6.dp.toPx()), 1.2.dp.toPx())
-                        }
-                        if (i in crewHolders.keys) {
-                            // Anchor voice node gem + glowing harmonic phrase
-                            drawGlowingNode(inks[i], 3.5.dp.toPx(), Offset(x + 8.dp.toPx(), voiceLine), 0.32f)
-                            drawGlowingPath(
-                                path = voicePhrase(
-                                    x = x + 6.dp.toPx(),
-                                    width = beatWidth - 12.dp.toPx(),
-                                    baseline = voiceLine,
-                                    height = size.height * 0.18f,
-                                    cycles = i + 1,
-                                    phaseOffset = livePhase * 0.5f
-                                ),
-                                color = inks[i],
-                                coreWidthPx = 2.2.dp.toPx(),
-                                glowAlpha = 0.32f
-                            )
-                        }
-                        if (chosenBeat == i) {
-                            val cycles = when (chosenInterval) {
-                                0 -> 1
-                                2 -> 5
-                                else -> 3
-                            }
-                            val ampScale = when (chosenBreath) {
-                                0 -> 0.48f
-                                2 -> 1.45f
-                                else -> 1.0f
-                            }
-                            val novaInk = when {
-                                isSimulating && entry.matched && interval.matched && breath.matched && simulationProgress > 0.7f -> inks[2]
-                                feedback != null -> coral
-                                else -> gold
-                            }
-                            // Highlight Nova's chosen measure bay softly
-                            drawRect(
-                                brush = Brush.verticalGradient(
-                                    listOf(Color.Transparent, novaInk.copy(alpha = 0.14f))
-                                ),
-                                topLeft = Offset(x, size.height * 0.48f),
-                                size = Size(beatWidth, size.height * 0.52f)
-                            )
-                            drawGlowingNode(novaInk, 3.8.dp.toPx(), Offset(x + 8.dp.toPx(), novaLine), 0.36f)
-                            drawGlowingPath(
-                                path = voicePhrase(
-                                    x = x + 6.dp.toPx(),
-                                    width = beatWidth - 12.dp.toPx(),
-                                    baseline = novaLine,
-                                    height = size.height * 0.17f * ampScale,
-                                    cycles = cycles,
-                                    phaseOffset = -livePhase * 0.6f
-                                ),
-                                color = novaInk,
-                                coreWidthPx = 2.4.dp.toPx(),
-                                glowAlpha = 0.38f
-                            )
-                        }
-                    }
-
-                    // Astral Conductor Playhead Ribbon during "Join the Chorus"
-                    if (isSimulating) {
-                        val playX = size.width * simulationProgress.coerceIn(0f, 1f)
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                listOf(Color.Transparent, gold.copy(alpha = 0.30f)),
-                                startX = (playX - 34.dp.toPx()).coerceAtLeast(0f),
-                                endX = playX
-                            ),
-                            topLeft = Offset((playX - 34.dp.toPx()).coerceAtLeast(0f), 0f),
-                            size = Size(34.dp.toPx(), size.height)
-                        )
-                        drawGlowingLine(gold, Offset(playX, 0f), Offset(playX, size.height), 2.6.dp.toPx(), 0.45f)
+                    if (clipped) {
+                        val stop = Offset(x + pad + end, center.y)
+                        drawLine(inks[i], stop - Offset(0f, height), stop + Offset(0f, height), stroke)
                     }
                 }
             }
-        }
-
-        Column(
-            modifier = if (focusedRow == 0) Modifier.border(1.2.dp, violet.copy(alpha = 0.8f), RoundedCornerShape(9.dp)).padding(5.dp) else Modifier,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text("Entry measure", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                measureLabels.forEachIndexed { i, label ->
-                    InstrumentChoiceTile(label, chosenBeat == i, violet, surface, Modifier.weight(1f).testTag("choir-beat-$i")) {
-                        onCue(PuzzleCueKind.CHOIR_VOICE, voicePitchForSelection(i, chosenInterval, chosenBreath))
-                        onChange(entry.id, i.toFloat())
-                    }
+            // A collision shares the other voice's baseline. The empty beat stays silent.
+            if (phrase.entry in 0..3) {
+                val cycles = when (phrase.interval) {
+                    0 -> 1
+                    1 -> 3
+                    2 -> 6
+                    else -> 2
                 }
-            }
-        }
-
-        Column(
-            modifier = if (focusedRow == 1) Modifier.border(1.2.dp, gold.copy(alpha = 0.8f), RoundedCornerShape(9.dp)).padding(5.dp) else Modifier,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text("Harmonic voicing", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                listOf("Unison 1:1", "Open Fifth", "Hard Clamp").forEachIndexed { i, label ->
-                    InstrumentChoiceTile(label, chosenInterval == i, gold, surface, Modifier.weight(1f).testTag("choir-interval-$i")) {
-                        val pitch = when (i) {
-                            0 -> 1.00f
-                            1 -> 1.50f
-                            else -> 0.80f
-                        }
-                        onCue(PuzzleCueKind.CHOIR_VOICE, pitch)
-                        onChange(interval.id, i.toFloat())
-                    }
+                val length = when (phrase.breath) {
+                    0 -> .58f
+                    1 -> 1f
+                    2 -> 1.6f
+                    else -> .82f
                 }
+                val path = voicePhrase(
+                    width * phrase.entry + pad, span * length, center.y, height, cycles, phase + 1.2f
+                )
+                drawPath(path, surface, style = Stroke(stroke * 2.4f))
+                drawGlowingPath(path, gold, stroke * 1.25f, .35f)
             }
-        }
-
-        Column(
-            modifier = if (focusedRow == 2) Modifier.border(1.2.dp, violet.copy(alpha = 0.8f), RoundedCornerShape(9.dp)).padding(5.dp) else Modifier,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text("Phrase breath", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                listOf("Clipped", "Shared Breath", "Overdriven").forEachIndexed { i, label ->
-                    InstrumentChoiceTile(label, chosenBreath == i, violet, surface, Modifier.weight(1f).testTag("choir-breath-$i")) {
-                        val pitch = when (i) {
-                            0 -> 1.12f
-                            1 -> 1.33f
-                            else -> 0.88f
-                        }
-                        onCue(PuzzleCueKind.CHOIR_VOICE, pitch)
-                        onChange(breath.id, i.toFloat())
-                    }
-                }
+            if (playing && !reducedMotion) {
+                val x = size.width * simulationProgress
+                drawLine(Color.White, Offset(x, 0f), Offset(x, size.height), stroke)
             }
-        }
-
-        val status = when {
-            isSimulating -> "Sounding Orion, Gh0st, Nova, and Zeke across the Source..."
-            feedback != null -> {
-                val overlapped = crewHolders[chosenBeat]
-                when {
-                    overlapped != null -> "Nova's note covers $overlapped. Leave that voice its own beat."
-                    chosenInterval == 0 -> "Unison flattens the crew into one monotone—Vale's answer, not yours. Voice an Open Fifth."
-                    !interval.matched -> "Hard clamping chokes the overtones. Let Nova ring in an Open Fifth."
-                    chosenBreath == 0 -> "A clipped note dies before Zeke can answer. Hold a Shared Breath."
-                    !breath.matched -> "An overdriven swell drowns Zeke's final measure. Hold a Shared Breath."
-                    else -> feedback
-                }
-            }
-            chosenBeat < 0 || chosenInterval < 0 || chosenBreath < 0 ->
-                "Select Nova's measure, harmonic voicing, and breath to audition the phrase."
-            else -> "Phrase staged — press Join the Chorus to sound all four voices together."
         }
         DiagnosticReadoutStrip(
-            text = status,
-            accent = violet,
-            isError = feedback != null
+            text = if (feedback == null) phrase.readout else "Try again. ${phrase.readout}",
+            accent = violet, isError = feedback != null,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         )
+
+        val controls = listOf(
+            entry to listOf("I", "II", "III", "IV"),
+            interval to listOf("Unison", "Open Fifth", "Hard Clamp"),
+            breath to listOf("Clipped", "Shared Breath", "Overdriven")
+        )
+        controls.forEachIndexed { row, (dial, names) ->
+            val ink = if (row == 2) violet else gold
+            val title = listOf("Nova’s entry", "Harmonic voicing", "Phrase breath")[row]
+            val tag = if (row == 0) "beat" else dial.id
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = if (row == focusedRow) ink else Color.White,
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                Row(
+                    modifier = if (row == focusedRow) Modifier.border(1.dp, ink, RoundedCornerShape(9.dp)).padding(3.dp) else Modifier,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    names.forEachIndexed { i, name ->
+                        val label = if (row == 0) "Measure ${i + 1}, ${phrase.voices[i] ?: "empty"}" else name
+                        InstrumentChoiceTile(
+                            name, dial.value.toInt() == i, ink, surface,
+                            Modifier.weight(1f).testTag("choir-$tag-$i").semantics { contentDescription = label }
+                        ) {
+                            if (!playing) {
+                                onCue(PuzzleCueKind.CHOIR_VOICE, choirSelectionPitch(dial.id, i))
+                                onChange(dial.id, i.toFloat())
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

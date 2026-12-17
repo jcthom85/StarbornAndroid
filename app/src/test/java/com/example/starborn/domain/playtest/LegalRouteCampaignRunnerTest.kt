@@ -28,8 +28,10 @@ import com.example.starborn.domain.audio.AudioRouter
 import com.example.starborn.domain.audio.VoiceoverController
 import com.example.starborn.domain.cinematic.CinematicCoordinator
 import com.example.starborn.domain.cinematic.CinematicService
+import com.example.starborn.domain.combat.CombatAction
 import com.example.starborn.domain.combat.CombatEngine
 import com.example.starborn.domain.combat.CombatLogEntry
+import com.example.starborn.domain.combat.WardenLockOn
 import com.example.starborn.domain.combat.EncounterCoordinator
 import com.example.starborn.domain.combat.SeededCombatRandom
 import com.example.starborn.domain.combat.StatusRegistry
@@ -1793,6 +1795,38 @@ class LegalRouteCampaignRunnerTest {
         } finally { h.close() }
     }
 
+    private enum class WardenPlan { ATTACK, GUARD, VENT, WEDGE, LATE, MISS }
+
+    @Test
+    fun wardenLockOnComparison() {
+        useProductionCrewRules = true
+        val checkpoint = requireNotNull(moshi.adapter(GameSessionState::class.java).fromJson(
+            File(root, "app/src/debug/assets/playtest/world1/world1_w1_mq05.json").readText()))
+        val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = checkpoint)
+        try {
+            h.settle()
+            LegalCampaignAgent(h).reachLaunchBay()
+            val earned = h.saveSlot(10)
+            assertTrue(earned.purchasedSkillNodes.isEmpty())
+            val output = File("build/reports/authored-encounters/warden.csv")
+            output.parentFile!!.mkdirs()
+            output.writeText("seed,scouted,plan,outcome,actions,overrides,atRisk,damage,heal,knockouts,medkits,rations,vent,wedge,bursts,commands,firstBurstDamage,gapHit\n")
+            for (seed in listOf(17, 41, 73, 101, 137, 193)) {
+                for (scouted in listOf(false, true)) for (plan in WardenPlan.entries) {
+                    val intel = "ms_w1_warden_vent_intel"
+                    val base = h.loadSlot(10)
+                    assertEquals(earned, base)
+                    h.sessionStore.restore(base.copy(completedMilestones =
+                        if (scouted) base.completedMilestones + intel else base.completedMilestones - intel))
+                    h.settle()
+                    output.appendText("$seed,$scouted,$plan," + h.measureWarden(plan, seed) + "\n")
+                }
+            }
+            assertTrue(assistance.isEmpty())
+            assertEquals(earned, h.loadSlot(10))
+        } finally { h.close() }
+    }
+
     @Test
     fun authoredWardenContinuesTheEarnedLaunchCheckpointThroughWorldTwoAndReload() {
         useProductionCrewRules = true
@@ -2417,14 +2451,17 @@ class LegalRouteCampaignRunnerTest {
             finishWorld1Launch(talkToWarden = completionist)
         }
 
-        fun finishWorld1Launch(wardenAlreadyDefeated: Boolean = false, checkWardenPressure: Boolean = false, talkToWarden: Boolean = false) {
-            // Launch Bay confrontation
+        fun reachLaunchBay(wardenAlreadyDefeated: Boolean = false) {
             harness.restAtVisibleStop()
             navigateLegalPath("launch_checkpoint")
             harness.explorationVm.collectAllGroundItems()
             harness.settle()
             if (!wardenAlreadyDefeated) harness.playPublicEncounter("dominion_dampener")
             navigateLegalPath("launch_bay")
+        }
+
+        fun finishWorld1Launch(wardenAlreadyDefeated: Boolean = false, checkWardenPressure: Boolean = false, talkToWarden: Boolean = false) {
+            reachLaunchBay(wardenAlreadyDefeated)
             if (!wardenAlreadyDefeated) {
                 if (compareEarnedGear) harness.compareBossGear("the_iron_warden")
                 if (checkWardenPressure) harness.checkWardenPressure()
@@ -4093,6 +4130,106 @@ class LegalRouteCampaignRunnerTest {
             }
             loadSlot(10)
             assertEquals(restored, combatInputs(sessionStore.state.value))
+        }
+
+        /** Only the first lock-on differs. All plans fall back to basic attacks
+         * and heal the weakest ally below 35% with an earned medkit. */
+        fun measureWarden(plan: WardenPlan, seed: Int): String {
+            val enemy = "the_iron_warden"
+            val party = sessionStore.state.value.partyMembers
+            val combat = publicCombat(listOf(enemy), seed)
+            val order = if (plan == WardenPlan.WEDGE) listOf("nova", "zeke") else listOf("zeke", "nova")
+            val response = plan in listOf(WardenPlan.VENT, WardenPlan.WEDGE, WardenPlan.LATE)
+            var window = false
+            var done = false
+            var moves = 0
+            var risks = 0
+            try {
+                combat.onScreenReady()
+                for (tick in 0 until 4800) {
+                    dispatcher.scheduler.advanceTimeBy(50)
+                    dispatcher.scheduler.runCurrent()
+                    if (combat.lungeActorId.value != null) combat.onLungeFinished(combat.lungeToken.value)
+                    if (combat.missLungeActorId.value != null) combat.onMissLungeFinished(combat.missLungeToken.value)
+                    val state = requireNotNull(combat.combatState)
+                    if (state.outcome != null) break
+                    if (combat.buildHint.value != null) combat.dismissBuildHint()
+                    val pending = state.authored.preparations[enemy]
+                    if (pending?.skillId == "triple_burst") window = true else if (window) done = true
+                    val lock = window && !done
+                    if (lock && (plan == WardenPlan.MISS ||
+                            (plan == WardenPlan.LATE && combat.atbMeters.value.getValue(enemy) < .90f))) continue
+                    val next = if (lock && response) order.getOrNull(moves) else null
+                    if (next != null && state.combatants[next]?.isAlive == true) combat.selectReadyPlayer(next)
+                    else party.forEach(combat::selectReadyPlayer)
+                    val actor = combat.awaitingAction.value ?: continue
+                    if (pending != null) risks++
+                    val wounded = state.combatants.values.filter { it.combatant.id in party && it.isAlive }
+                        .minByOrNull { it.hp.toDouble() / it.combatant.stats.maxHp }
+                    val kit = combat.inventory.value.firstOrNull { it.item.id == "medkit" && it.quantity > 0 }
+                    if (next == actor) {
+                        val id = if (actor == "nova") "nova_arc_tether" else "zeke_shatter_blow"
+                        val skill = combat.skillsForPlayer(actor).singleOrNull { it.id == id && combat.canUseSkill(actor, it) }
+                        moves++
+                        if (skill != null) {
+                            combat.useSkill(skill, listOf(enemy))
+                            continue
+                        }
+                    }
+                    when {
+                        lock && plan == WardenPlan.GUARD && actor in pending!!.targetIds -> combat.guard()
+                        wounded != null && wounded.hp * 100 < 35 * wounded.combatant.stats.maxHp && kit != null ->
+                            combat.useItem(kit, wounded.combatant.id)
+                        else -> combat.playerAttack(enemy)
+                    }
+                }
+                val state = requireNotNull(combat.combatState)
+                assertNotNull("Timeout seed=$seed plan=$plan", state.outcome)
+                val log = state.log
+                val actions = log.filterIsInstance<CombatLogEntry.ActionQueued>()
+                val crew = actions.filter { it.actorId in party }
+                val damage = log.filterIsInstance<CombatLogEntry.Damage>().filter { it.targetId in party }
+                val healing = log.filterIsInstance<CombatLogEntry.Heal>().filter { it.targetId in party }
+                val effects = log.filterIsInstance<CombatLogEntry.PassiveTriggered>()
+                val vented = effects.count { it.label == WardenLockOn.VENT }
+                val wedged = effects.count { it.label == WardenLockOn.WEDGE }
+                val burst = log.indexOfFirst {
+                    it is CombatLogEntry.ActionQueued && (it.action as? CombatAction.SkillUse)?.skillId == "triple_burst"
+                }
+                val burstDamage = if (burst < 0) 0 else log.drop(burst + 1)
+                    .takeWhile { it !is CombatLogEntry.ActionQueued }
+                    .filterIsInstance<CombatLogEntry.Damage>().filter { it.sourceId == enemy && it.targetId in party }
+                    .sumOf { it.amount }
+                val gap = log.indexOfFirst { it is CombatLogEntry.PassiveTriggered && it.label == WardenLockOn.WEDGE }
+                val gapHit = if (gap < 0) 0 else log.drop(gap + 1)
+                    .takeWhile { it !is CombatLogEntry.StatusExpired || it.targetId != enemy || it.statusId != "shield" }
+                    .filterIsInstance<CombatLogEntry.Damage>()
+                    .firstOrNull { it.sourceId in party && it.targetId == enemy && it.amount > 0 }?.amount ?: 0
+                // Require a real decision on both versions of the same save. A critical
+                // Stability break can legitimately interrupt a different seed before a wedge.
+                assertTrue("Missing lock-on for $plan, seed $seed", window)
+                when (plan) {
+                    WardenPlan.VENT, WardenPlan.LATE -> assertEquals(1, vented)
+                    WardenPlan.WEDGE -> if (seed == 17) {
+                        assertEquals(1, wedged)
+                        assertTrue(burst >= 0 && gapHit > 0)
+                    }
+                    WardenPlan.GUARD -> assertTrue(crew.any { it.action is CombatAction.Defend })
+                    WardenPlan.MISS -> assertTrue(burst >= 0 && vented + wedged == 0)
+                    WardenPlan.ATTACK -> assertEquals(0, vented + wedged)
+                }
+                val commands = actions.joinToString(" ") {
+                    val action = it.action
+                    val id = (action as? CombatAction.SkillUse)?.skillId ?: action.javaClass.simpleName
+                    "${it.actorId.first()}:$id"
+                }
+                return listOf(state.outcome!!::class.simpleName, crew.size,
+                    crew.count { it.action !is CombatAction.BasicAttack }, risks,
+                    damage.sumOf { it.amount }, healing.sumOf { it.amount }, damage.count { it.targetDefeated },
+                    inventoryService.snapshot()["medkit"] ?: 0, inventoryService.snapshot()["ration_pack"] ?: 0,
+                    vented, wedged, actions.count { (it.action as? CombatAction.SkillUse)?.skillId == "triple_burst" },
+                    commands, burstDamage, gapHit).joinToString(",")
+            } finally { combat.close() }
         }
 
         fun checkWardenPressure() {

@@ -8,7 +8,8 @@ data class EnemyPreparation(
     val sourceId: String,
     val skillId: String,
     val targetIds: List<String>,
-    val label: String
+    val label: String,
+    val shieldLock: Boolean = false
 )
 
 data class AuthoredEncounterState(
@@ -26,7 +27,9 @@ data class AuthoredEncounterState(
     // Linked parts tick with the chassis. Field intel waits for the part's own activation.
     val shortOnFirstUse: Set<String> = emptySet(),
     val activeBossIntel: Set<String> = emptySet(),
-    val triggeredIntelKeys: Set<String> = emptySet()
+    val triggeredIntelKeys: Set<String> = emptySet(),
+    // One crew attack can bypass the Warden's current shield, even after the burst.
+    val wedgedShield: String? = null
 )
 
 object AuthoredEncounterRules {
@@ -117,6 +120,13 @@ object AuthoredEncounterRules {
                     messages += CombatLogEntry.TurnSkipped(state.round, pending.actorId, "${pending.label} interrupted")
                     interruptedPreparations += pending
                 }
+            }
+        }
+        runtime.wedgedShield?.let { id ->
+            val actor = combatants[id]
+            if (state.outcome != null || actor?.isAlive != true || id in runtime.phases ||
+                actor.statusEffects.none { it.id == "shield" }) {
+                runtime = runtime.copy(wedgedShield = null)
             }
         }
         val base = if (runtime == state.authored && combatants == state.combatants && messages.isEmpty()) state

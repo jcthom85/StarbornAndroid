@@ -228,8 +228,8 @@ internal fun ModernTinkerWorkbench(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // 1. Guided Tutorial Banner (preserves single "Tutorial" node for MobileFieldMenuReviewTest)
-        tutorialStep?.let { step ->
+        // Keep the recipe controls and focus behavior, but skip the last-step banner on a filled bench.
+        tutorialStep?.takeUnless { bench.prefilled }?.let { step ->
             Surface(
                 color = FieldMenuDesign.panel,
                 shape = RoundedCornerShape(12.dp),

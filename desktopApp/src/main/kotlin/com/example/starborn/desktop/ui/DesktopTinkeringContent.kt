@@ -323,7 +323,7 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
             }
         }
         state.lastMessage?.let { Text(it, color = FieldMenuDesign.cyan) }
-        state.tutorialStep?.let { step ->
+        state.tutorialStep?.takeUnless { state.bench.prefilled }?.let { step ->
             Surface(color = FieldMenuDesign.panel, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, FieldMenuDesign.cyan.copy(alpha = .6f))) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

@@ -249,16 +249,7 @@ private fun TrackedQuestHeroCard(
 ) {
     val highlight = FieldMenuDesign.gold
     val shape = RoundedCornerShape(14.dp)
-    val items = remember(quest.objectiveItems, quest.objectives, quest.completed) {
-        if (quest.objectiveItems.isNotEmpty()) {
-            if (quest.id == "w1_mq01" && !quest.completed) quest.objectiveItems.filterNot { it.completed }
-            else quest.objectiveItems
-        } else {
-            quest.objectives.mapIndexed { idx, text ->
-                QuestObjectiveUi(id = "obj_$idx", text = text, completed = quest.completed)
-            }
-        }
-    }
+    val items = quest.cardItems
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -327,14 +318,14 @@ private fun TrackedQuestHeroCard(
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = Color.White
             )
-            quest.stageTitle?.takeIf { it.isNotBlank() }?.let { stage ->
+            quest.cardHeading?.takeIf { it.isNotBlank() }?.let { stage ->
                 Text(
                     text = stage,
                     style = MaterialTheme.typography.labelLarge,
                     color = accentColor.copy(alpha = 0.92f)
                 )
             }
-            (quest.stageDescription ?: quest.summary).takeIf { it.isNotBlank() }?.let { desc ->
+            quest.cardDescription?.takeIf { it.isNotBlank() }?.let { desc ->
                 Text(
                     text = desc,
                     style = MaterialTheme.typography.bodySmall,
@@ -395,15 +386,7 @@ private fun ExpandableQuestCard(
     onTrack: (() -> Unit)?
 ) {
     val shape = RoundedCornerShape(12.dp)
-    val items = remember(quest.objectiveItems, quest.objectives, quest.completed) {
-        if (quest.objectiveItems.isNotEmpty()) {
-            quest.objectiveItems
-        } else {
-            quest.objectives.mapIndexed { idx, text ->
-                QuestObjectiveUi(id = "obj_$idx", text = text, completed = quest.completed)
-            }
-        }
-    }
+    val items = quest.cardItems
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -495,14 +478,14 @@ private fun ExpandableQuestCard(
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    quest.stageTitle?.takeIf { it.isNotBlank() }?.let { stage ->
+                    quest.cardHeading?.takeIf { it.isNotBlank() }?.let { stage ->
                         Text(
                             text = stage,
                             style = MaterialTheme.typography.labelMedium,
                             color = accentColor.copy(alpha = 0.9f)
                         )
                     }
-                    (quest.stageDescription ?: quest.summary).takeIf { it.isNotBlank() }?.let { desc ->
+                    quest.cardDescription?.takeIf { it.isNotBlank() }?.let { desc ->
                         Text(
                             text = desc,
                             style = MaterialTheme.typography.bodySmall,
@@ -720,7 +703,7 @@ fun QuestJournalRow(
                         color = accentColor.copy(alpha = if (quest.completed) 0.78f else 0.90f)
                     )
                 }
-                quest.stageTitle?.takeIf { it.isNotBlank() && !quest.completed }?.let { stage ->
+                quest.stageTitle?.takeIf { it.isNotBlank() && !quest.completed && quest.openingObjective == null }?.let { stage ->
                     Text(
                         text = stage,
                         style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),

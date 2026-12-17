@@ -45,10 +45,10 @@
     "id": "source_harmonic_focus",
     "presentation": "choir_lock",
     "title": "Harmonic Choir Lock",
-    "prompt": "Give Nova the empty measure, choose an open interval, and leave a shared breath between the four voices.",
+    "prompt": "Find a way for Nova to come in without covering anyone else.",
     "success_event": "w6_mq30_tune_world",
     "success_message": "The Chorus keeps its separate voices and turns with Nova instead of against her.",
-    "failure_hint": "Every voice needs its own measure, an open harmonic interval, and a shared breath.",
+    "failure_hint": "Try the empty third measure, an open fifth and a shared breath.",
     "audio_cue": "sfx_intro_chorus_answer",
     "sliders": [
       {
