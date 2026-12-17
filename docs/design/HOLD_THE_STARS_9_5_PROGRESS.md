@@ -6,7 +6,7 @@
 
 Android **1.3.199 (283)** includes Phase E. The preceding 1.3.198 build is the compatibility baseline for the heist and the Source. Keep the original 1.3.196 opening fixtures and the 1.3.198 saves fixed.
 
-Phase F changes are in the working tree on top of Phase E. Read [the Phase G handoff](#g--journeys-and-release-review) before spending time on another broad run. The listening comparison and independent player sessions are open.
+**Internal Testing · 1.3.200 (284) · `38e2a853`** · Installed on Pixel 8a as an in-place playtest update. Google Play accepted and committed version 284 to Internal Testing. [Pixel review guide](PHASE_G_PIXEL_REVIEW.md) · [Phase G evidence](#g--journeys-and-release-review).
 
 ## A · baseline and reproducibility
 
@@ -144,13 +144,17 @@ For the two fixture-driven host checks, run `LegalRouteCampaignRunnerTest.source
 
 ## G · Journeys and release review
 
+17 December · Candidate verification passed 249 app and 67 desktop tests with six shared checks up to date. The run included the main route without the optional memory quests, both Source rescue and finale orders, and the earned World 2 route without optional fights. All ten refreshed World 1 checkpoints passed source verification. The campaign report records all 30 main quests, world-boundary reloads and zero assisted combat actions.
+
+Independent sessions, one-week follow-up and the speaker/headphone review are outstanding. Record an anonymous session ID, cohort, build, device, accessibility options, stopping point, requests for help, unaided discoveries and verbatim feedback. Keep dropouts in the denominator. Do not use the spoiler guide for blind sessions.
+
 The automated main campaign reached credits. Completionist coverage included Worlds 1 and 2, both ledger outcomes and reloads in World 3, and Worlds 4–6. Keep the old Source saves for the ending, receiver and repeat reward checks.
 
 The earned boss comparison in `app/build/reports/player-choices/earned-boss-choices.txt` covers three seeds and four strategies per encounter. All 24 runs won without knockouts. Eight of twelve Titan runs recorded zero damage. Check whether unfamiliar players can identify what interrupted the salvo and whether ignoring it carries a meaningful cost. Avoid a global balance change from this sample.
 
 1. Run the [first-time comparison](#first-time-player-comparison-still-needed) and the independent uninterrupted journeys in [section 8](HOLD_THE_STARS_FROM_8_TO_9_5.md). Record build, device, accessibility settings, stopping points, help requests and player wording. Keep delayed recall separate. Include players who stopped early.
 2. Prioritize reproducible blockers, then repeated comprehension issues. Recheck changed scenes on compact portrait, large text, reduced motion, keyboard and touch. Verify old saves and a clean start on the same candidate. Reserve deeper review for progression, save compatibility or changes to combat rules.
-3. Reassess after the one-week follow-up. Record candidate revision, test results and unresolved issues before release. No new release has been cut.
+3. Reassess after the one-week follow-up. Record candidate revision, test results and unresolved issues before release. The internal candidate is available. Public release remains open.
 
 **Working evaluation** · Low to mid 8s. The strongest moments connect small observations to later choices. The largest uncertainty is whether players understand those connections and feel the stakes without guidance. Automated victories and attractive captures cannot establish that or support a precise ranking against another game.
 
@@ -242,6 +246,9 @@ adb shell am instrument -w -e class "$checks" \
 
 ```sh
 ./gradlew --offline :app:testDebugUnitTest \
+  --tests '*LegalRouteCampaignRunnerTest.narrativeMainRoute*' \
+  --tests '*LegalRouteCampaignRunnerTest.earnedSourceRoutes*' \
+  --tests '*LegalRouteCampaignRunnerTest.authoredWorld2MainRoute*' \
   --tests '*LegalRouteCampaignRunnerTest.productionOpening*' \
   --tests '*LegalRouteCampaignRunnerTest.jedsKit*' --console=plain \
   --tests '*Opening*' --tests '*MineAlphaEncounterTest' \
