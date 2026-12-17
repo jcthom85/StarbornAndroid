@@ -79,7 +79,7 @@ internal fun QuestSummaryCard(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = OxaniumFont,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp
+                            fontSize = 22.sp
                         ),
                         color = StarbornDialogTokens.Cream
                     )
@@ -164,7 +164,7 @@ private fun QuestSummaryEntryRow(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = OxaniumFont,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
+                        fontSize = 11.5.sp,
                         letterSpacing = 1.sp
                     ),
                     color = accent,
@@ -176,7 +176,7 @@ private fun QuestSummaryEntryRow(
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = OxaniumFont,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
+                        fontSize = 17.sp
                     ),
                     color = StarbornDialogTokens.Cream,
                     maxLines = 1,
@@ -185,7 +185,7 @@ private fun QuestSummaryEntryRow(
                 objectiveTitle?.takeIf { it.isNotBlank() }?.let {
                     Text(
                         text = it,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 15.sp),
                         color = StarbornDialogTokens.Muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -198,7 +198,8 @@ private fun QuestSummaryEntryRow(
                     color = accent,
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = OxaniumFont,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
                     )
                 )
             }

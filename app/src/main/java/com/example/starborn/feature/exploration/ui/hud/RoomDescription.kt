@@ -148,8 +148,8 @@ fun RoomDescription(
     onTransitionStateChanged: (Boolean) -> Unit = {}
 ) {
     val unifiedProseStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = 18.sp,
-        lineHeight = 26.sp,
+        fontSize = 20.sp,
+        lineHeight = 28.sp,
         textAlign = TextAlign.Start
     )
     val currentDescription = plan?.description ?: description ?: ""
@@ -275,8 +275,8 @@ private fun SinglePlanDescription(
         plan.segments.associateBy { it.id }
     }
     val bodyStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = 18.sp,
-        lineHeight = 26.sp,
+        fontSize = 20.sp,
+        lineHeight = 28.sp,
         color = defaultColor,
         textAlign = TextAlign.Start
     )

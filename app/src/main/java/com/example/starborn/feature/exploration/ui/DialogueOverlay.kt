@@ -396,7 +396,7 @@ fun DialogueOverlay(
                                                 SpanStyle(
                                                     fontStyle = FontStyle.Italic,
                                                     color = accentColor.copy(alpha = 0.88f),
-                                                    fontSize = 13.5.sp
+                                                    fontSize = 16.5.sp
                                                 ),
                                                 start,
                                                 end
@@ -408,8 +408,8 @@ fun DialogueOverlay(
                             Text(
                                 text = typewriterText(annotated, displayedText.length),
                                 style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontSize = if (isTerminal) 14.sp else 15.5.sp,
-                                    lineHeight = if (isTerminal) 21.sp else 23.sp,
+                                    fontSize = if (isTerminal) 16.sp else 18.sp,
+                                    lineHeight = if (isTerminal) 23.sp else 26.sp,
                                     fontFamily = if (isTerminal) FontFamily.Monospace else FontFamily.Default,
                                     fontStyle = if (isNarration) FontStyle.Italic else FontStyle.Normal
                                 ),
@@ -473,7 +473,7 @@ fun DialogueOverlay(
                                     Text(
                                         text = choiceSectionHeading,
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 10.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.ExtraBold,
                                             letterSpacing = 1.15.sp
                                         ),
@@ -527,7 +527,7 @@ fun DialogueOverlay(
                     Text(
                         text = "▾",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontSize = 14.sp,
+                            fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             shadow = Shadow(
                                 color = accentColor.copy(alpha = 0.75f),
@@ -586,7 +586,7 @@ private fun BareRimSpeakerHeader(
             Text(
                 text = "▸ ${palette.eyebrow}",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 1.3.sp,
                     shadow = Shadow(
@@ -601,7 +601,7 @@ private fun BareRimSpeakerHeader(
         Text(
             text = speaker,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = if (isTerminal) 15.sp else 18.sp,
+                fontSize = if (isTerminal) 17.sp else 20.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 0.45.sp,
                 shadow = Shadow(
@@ -774,8 +774,8 @@ private fun DialogueChoiceButton(
                 text = parsed.text,
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    fontSize = 14.sp,
-                    lineHeight = 19.sp,
+                    fontSize = 16.5.sp,
+                    lineHeight = 22.sp,
                     fontWeight = if (isFavor) FontWeight.SemiBold else FontWeight.Medium,
                     fontStyle = if (ChoiceTag.ACTION in parsed.tags) FontStyle.Italic else FontStyle.Normal
                 ),
@@ -819,12 +819,12 @@ private fun ChoiceMicroPill(label: String, color: Color) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 9.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 0.6.sp
             ),
             color = color,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
         )
     }
 }

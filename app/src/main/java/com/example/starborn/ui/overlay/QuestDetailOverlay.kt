@@ -143,11 +143,14 @@ private fun QuestDetailObjectiveRow(
                 imageVector = icon,
                 contentDescription = if (completed) "Completed objective" else "Incomplete objective",
                 tint = iconTint,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(18.dp)
             )
             Text(
                 text = text,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.5.sp),
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp
+                ),
                 color = if (completed) StarbornDialogTokens.Muted else StarbornDialogTokens.BodyText,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -293,8 +296,8 @@ private fun QuestDetailCard(
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = OxaniumFont,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp,
-                                lineHeight = 25.sp
+                                fontSize = 22.sp,
+                                lineHeight = 28.sp
                             ),
                             color = StarbornDialogTokens.Cream,
                             maxLines = 2,
@@ -313,8 +316,8 @@ private fun QuestDetailCard(
                 Text(
                     text = detail.summary,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp
+                        fontSize = 17.5.sp,
+                        lineHeight = 25.sp
                     ),
                     color = StarbornDialogTokens.BodyText
                 )

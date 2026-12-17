@@ -1484,7 +1484,7 @@ fun ExplorationScreen(
                         textColor = roomTextColor,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 260.dp)
+                            .heightIn(max = 290.dp)
                     )
                     if (hasRoomEntities) {
                         RoomEntitySection(
@@ -2852,7 +2852,7 @@ private fun RoomHeaderPanel(
                         Text(
                             text = "‹",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontSize = 14.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Black,
                                 shadow = Shadow(Color(0xF0000000), Offset(0f, 2f), 8f)
                             ),
@@ -2862,8 +2862,8 @@ private fun RoomHeaderPanel(
                     Text(
                         text = sectorLabel.uppercase(Locale.ROOT),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 13.sp,
-                            lineHeight = 17.sp,
+                            fontSize = 14.5.sp,
+                            lineHeight = 19.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.9.sp,
                             shadow = Shadow(Color(0xF0000000), Offset(0f, 2f), 8f)
@@ -2876,14 +2876,14 @@ private fun RoomHeaderPanel(
                 if (hasHostiles) {
                     Box(
                         modifier = Modifier
-                            .size(6.5.dp)
+                            .size(7.dp)
                             .clip(CircleShape)
                             .background(Color(0xFFFF6B6B).copy(alpha = hostilePulse))
                     )
                     Text(
                         text = "HOSTILE",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.5.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.85.sp,
                             shadow = Shadow(Color(0xF0000000), Offset(0f, 1.5f), 6f)
@@ -2894,7 +2894,7 @@ private fun RoomHeaderPanel(
                     Text(
                         text = "· DARK",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.5.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.9.sp
                         ),
@@ -2907,8 +2907,8 @@ private fun RoomHeaderPanel(
             Text(
                 text = if (obscureTitle) "???" else roomTitle,
                 style = MaterialTheme.typography.headlineSmall.copy(
-                    fontSize = 24.sp,
-                    lineHeight = 28.sp,
+                    fontSize = 26.sp,
+                    lineHeight = 30.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.15.sp,
                     shadow = Shadow(
@@ -3052,29 +3052,29 @@ private fun QuestDetailSheet(
                                     color = Color.White.copy(alpha = 0.06f),
                                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
                                 ) {
-                                    Text(
-                                        text = "STAGE ${detail.stageIndex + 1} / ${detail.totalStages}",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = com.example.starborn.ui.theme.OxaniumFont,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 10.sp,
-                                            letterSpacing = 0.8.sp,
-                                            fontFeatureSettings = "tnum"
-                                        ),
-                                        color = com.example.starborn.ui.components.StarbornDialogTokens.Muted,
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                                    )
+                                        Text(
+                                            text = "STAGE ${detail.stageIndex + 1} / ${detail.totalStages}",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 11.5.sp,
+                                                letterSpacing = 0.8.sp,
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            color = com.example.starborn.ui.components.StarbornDialogTokens.Muted,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
                                 }
                             }
-                        }
-                        Text(
-                            text = detail.title,
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = com.example.starborn.ui.theme.OxaniumFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 21.sp,
-                                lineHeight = 26.sp
-                            ),
+                            Text(
+                                text = detail.title,
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 23.sp,
+                                    lineHeight = 28.sp
+                                ),
                             color = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
@@ -3285,7 +3285,7 @@ private fun QuestStageSection(
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = com.example.starborn.ui.theme.OxaniumFont,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.5.sp
+                            fontSize = 17.5.sp
                         ),
                         color = if (stage.current) com.example.starborn.ui.components.StarbornDialogTokens.Cream else com.example.starborn.ui.components.StarbornDialogTokens.BodyText
                     )
@@ -3296,7 +3296,7 @@ private fun QuestStageSection(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = com.example.starborn.ui.theme.OxaniumFont,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
+                            fontSize = 11.5.sp,
                             letterSpacing = 0.9.sp
                         ),
                         color = stageAccent
@@ -3307,8 +3307,8 @@ private fun QuestStageSection(
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp
+                        fontSize = 15.5.sp,
+                        lineHeight = 22.sp
                     ),
                     color = com.example.starborn.ui.components.StarbornDialogTokens.Muted
                 )
@@ -3343,13 +3343,13 @@ private fun QuestObjectiveRow(
             imageVector = icon,
             contentDescription = null,
             tint = tint.copy(alpha = if (subdued) 0.68f else 1f),
-            modifier = Modifier.padding(top = 2.dp).size(15.dp)
+            modifier = Modifier.padding(top = 3.dp).size(17.dp)
         )
         Text(
             text = objective.text,
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontSize = 14.sp,
-                lineHeight = 20.sp
+                fontSize = 16.sp,
+                lineHeight = 23.sp
             ),
             color = if (subdued) {
                 com.example.starborn.ui.components.StarbornDialogTokens.Muted
@@ -5458,8 +5458,8 @@ internal fun MenuToggleButton(
 
     Surface(
         modifier = modifier
-            .height(46.dp)
-            .widthIn(min = 114.dp)
+            .height(48.dp)
+            .widthIn(min = 122.dp)
             .semantics { contentDescription = description }
             .graphicsLayer { this.alpha = alpha }
             .clickable(enabled = enabled, onClick = onToggle),
@@ -5473,7 +5473,7 @@ internal fun MenuToggleButton(
     ) {
         Row(
             modifier = Modifier
-                .height(46.dp)
+                .height(48.dp)
                 .background(
                     Brush.verticalGradient(
                         colors = if (showBeacon) {
@@ -5515,7 +5515,7 @@ internal fun MenuToggleButton(
                 text = "Menu",
                 color = if (showBeacon) warmColor else Color(0xFFF6FBFF).copy(alpha = if (enabled) 0.96f else 0.55f),
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.3.sp
                 )
@@ -6074,7 +6074,10 @@ private fun CompactServiceChip(
             Text(
                 text = action.label,
                 color = Color.White,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             )
         }
     }
@@ -6284,15 +6287,18 @@ private fun ServicePresenceChip(
                 Text(
                     text = action.label,
                     color = Color.White,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
+                    ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 action.detail?.let { detail ->
                     Text(
                         text = detail,
-                        color = Color.White.copy(alpha = 0.66f),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                        color = Color.White.copy(alpha = 0.72f),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.5.sp),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -6585,6 +6591,7 @@ private fun NpcPresenceChip(
                     text = label,
                     color = Color.White,
                     style = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         shadow = Shadow(
                             color = Color.Black.copy(alpha = 0.55f),
@@ -6597,9 +6604,9 @@ private fun NpcPresenceChip(
                 )
                 Text(
                     text = if (offersTrade) "Talk • 🛒 Shop" else "Talk",
-                    color = if (offersTrade) Color(0xFFFFCA28) else accentColor.copy(alpha = 0.86f),
+                    color = if (offersTrade) Color(0xFFFFCA28) else accentColor.copy(alpha = 0.90f),
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 10.sp,
+                        fontSize = 12.5.sp,
                         fontWeight = FontWeight.SemiBold
                     ),
                     maxLines = 1,
@@ -6685,7 +6692,10 @@ private fun FindPresenceChip(
                     Text(
                         text = name,
                         color = Color.White,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -6706,7 +6716,7 @@ private fun EntityCountPill(label: String, accentColor: Color) {
         Text(
             text = label,
             color = accentColor.copy(alpha = 0.92f),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -8318,10 +8328,10 @@ fun ItemGrantedBanner(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = com.example.starborn.ui.theme.OxaniumFont,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp,
+                                fontSize = 11.5.sp,
                                 letterSpacing = 1.sp
                             ),
-                            color = com.example.starborn.ui.components.StarbornDialogTokens.Muted.copy(alpha = 0.72f)
+                            color = com.example.starborn.ui.components.StarbornDialogTokens.Muted.copy(alpha = 0.76f)
                         )
                     }
                 }
@@ -8356,13 +8366,14 @@ fun ItemGrantedBanner(
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = com.example.starborn.ui.theme.OxaniumFont,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
+                                fontSize = 20.sp
                             ),
                             color = com.example.starborn.ui.components.StarbornDialogTokens.Cream
                         )
                         Text(
                             text = category.uppercase(Locale.getDefault()),
                             style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.9.sp
                             ),
@@ -8372,11 +8383,11 @@ fun ItemGrantedBanner(
                             Text(
                                 text = description,
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = 13.5.sp,
-                                    lineHeight = 19.sp
+                                    fontSize = 16.sp,
+                                    lineHeight = 22.sp
                                 ),
-                                color = com.example.starborn.ui.components.StarbornDialogTokens.BodyText.copy(alpha = 0.84f),
-                                maxLines = if (prompt.category == "arcade_schematic") Int.MAX_VALUE else 2,
+                                color = com.example.starborn.ui.components.StarbornDialogTokens.BodyText.copy(alpha = 0.88f),
+                                maxLines = if (prompt.category == "arcade_schematic") Int.MAX_VALUE else 3,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -8432,7 +8443,7 @@ fun StarterKitCardBanner(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = com.example.starborn.ui.theme.OxaniumFont,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 19.sp
+                            fontSize = 21.sp
                         ),
                         color = com.example.starborn.ui.components.StarbornDialogTokens.Cream
                     )
@@ -8457,7 +8468,7 @@ fun StarterKitCardBanner(
                                         text = gear.name,
                                         style = MaterialTheme.typography.bodyMedium.copy(
                                             fontWeight = FontWeight.SemiBold,
-                                            fontSize = 15.sp
+                                            fontSize = 17.sp
                                         ),
                                         color = com.example.starborn.ui.components.StarbornDialogTokens.Cream
                                     )
@@ -8486,7 +8497,7 @@ fun StarterKitCardBanner(
                 if (materialsLine.isNotBlank()) {
                     Text(
                         text = materialsLine,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 15.sp),
                         color = com.example.starborn.ui.components.StarbornDialogTokens.Muted
                     )
                 }
@@ -8663,8 +8674,8 @@ private fun PromptBanner(
                         text = message,
                         color = com.example.starborn.ui.components.StarbornDialogTokens.BodyText,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 15.sp,
-                            lineHeight = 22.sp
+                            fontSize = 17.5.sp,
+                            lineHeight = 25.sp
                         ),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -8717,8 +8728,8 @@ private fun PromptBanner(
                         color = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.5.sp,
-                            lineHeight = 20.sp
+                            fontSize = 16.5.sp,
+                            lineHeight = 23.sp
                         ),
                         modifier = Modifier.weight(1f)
                     )
@@ -8726,9 +8737,10 @@ private fun PromptBanner(
                         Text(
                             text = actionLabel.uppercase(Locale.getDefault()),
                             color = accentColor,
-                            style = MaterialTheme.typography.labelSmall.copy(
+                            style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = com.example.starborn.ui.theme.OxaniumFont,
                                 fontWeight = FontWeight.Bold,
+                                fontSize = 13.5.sp,
                                 letterSpacing = 0.8.sp
                             )
                         )
@@ -8829,8 +8841,8 @@ fun NarrationCard(
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = com.example.starborn.ui.theme.OxaniumFont,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 20.sp,
-                                    lineHeight = 25.sp
+                                    fontSize = 22.sp,
+                                    lineHeight = 28.sp
                                 )
                             )
                         }
@@ -8845,7 +8857,7 @@ fun NarrationCard(
                         modifier = Modifier
                             .padding(top = 3.dp)
                             .width(3.dp)
-                            .height(44.dp)
+                            .height(48.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .background(
                                 Brush.verticalGradient(
@@ -8859,8 +8871,8 @@ fun NarrationCard(
                         color = com.example.starborn.ui.components.StarbornDialogTokens.BodyText,
                         textAlign = TextAlign.Start,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontSize = 16.sp,
-                            lineHeight = 24.sp
+                            fontSize = 18.5.sp,
+                            lineHeight = 26.sp
                         )
                     )
                 }
@@ -8926,7 +8938,7 @@ fun LevelUpOverlay(
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontFamily = com.example.starborn.ui.theme.OxaniumFont,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp
+                            fontSize = 24.sp
                         )
                     )
                     Text(

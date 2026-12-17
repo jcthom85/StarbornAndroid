@@ -147,11 +147,11 @@ fun StarbornDialogBadge(
     ) {
         Text(
             text = label.uppercase(),
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = OxaniumFont,
                 fontWeight = FontWeight.Bold,
-                fontSize = 10.5.sp,
+                fontSize = 12.sp,
                 letterSpacing = 1.2.sp
             ),
             color = color,
@@ -233,7 +233,7 @@ fun StarbornDialogCard(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = OxaniumFont,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
+                                fontSize = 12.5.sp,
                                 letterSpacing = 1.4.sp
                             ),
                             color = tone.accent
@@ -245,8 +245,8 @@ fun StarbornDialogCard(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = OxaniumFont,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            lineHeight = 25.sp
+                            fontSize = 22.sp,
+                            lineHeight = 28.sp
                         ),
                         color = StarbornDialogTokens.Cream
                     )
@@ -270,8 +270,8 @@ fun StarbornDialogCard(
                             Text(
                                 text = bodyText,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontSize = 15.sp,
-                                    lineHeight = 22.sp
+                                    fontSize = 17.5.sp,
+                                    lineHeight = 25.sp
                                 ),
                                 color = StarbornDialogTokens.BodyText
                             )
@@ -303,7 +303,7 @@ fun StarbornDialogPrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 44.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         shape = shape,
         border = BorderStroke(
             width = 1.dp,
@@ -318,8 +318,8 @@ fun StarbornDialogPrimaryButton(
         contentPadding = PaddingValues(0.dp)
     ) {
         Box(
-            modifier = (if (fillWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 124.dp))
-                .heightIn(min = 44.dp)
+            modifier = (if (fillWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 132.dp))
+                .heightIn(min = 48.dp)
                 .background(
                     if (enabled) {
                         Brush.verticalGradient(listOf(tone.ctaTop, tone.ctaBottom))
@@ -332,7 +332,7 @@ fun StarbornDialogPrimaryButton(
                         )
                     }
                 )
-                .padding(horizontal = 18.dp, vertical = 10.dp),
+                .padding(horizontal = 20.dp, vertical = 11.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -340,7 +340,7 @@ fun StarbornDialogPrimaryButton(
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontFamily = OxaniumFont,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                     letterSpacing = 0.4.sp
                 ),
                 textAlign = TextAlign.Center,
@@ -364,7 +364,7 @@ fun StarbornDialogGhostButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 44.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         shape = shape,
         border = BorderStroke(
             width = 1.dp,
@@ -380,14 +380,14 @@ fun StarbornDialogGhostButton(
             disabledContainerColor = Color.White.copy(alpha = 0.02f),
             disabledContentColor = StarbornDialogTokens.Muted.copy(alpha = 0.42f)
         ),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp)
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.titleSmall.copy(
                 fontFamily = OxaniumFont,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
+                fontSize = 16.sp,
                 letterSpacing = 0.3.sp
             ),
             textAlign = TextAlign.Center,

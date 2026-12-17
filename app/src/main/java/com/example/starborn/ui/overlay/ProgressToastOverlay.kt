@@ -78,7 +78,7 @@ fun ProgressToastOverlay(
                     text = current.text,
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.5.sp
+                        fontSize = 16.sp
                     ),
                     color = StarbornDialogTokens.Cream
                 )
