@@ -19,6 +19,7 @@ fun EnemyFormationViewport(
     verticalBias: Float = 0.5f,
     verticalPadding: Dp = 20.dp,
     topPadding: Dp = verticalPadding,
+    compositionScale: Float = 1f,
     content: @Composable () -> Unit
 ) {
     Layout(modifier = modifier, content = {
@@ -31,13 +32,17 @@ fun EnemyFormationViewport(
             Constraints(maxWidth = constraints.maxWidth, maxHeight = Constraints.Infinity)
         )
         val viewportHeight = constraints.maxHeight
-        val scale = minOf(1f, viewportHeight.toFloat() / formation.height.coerceAtLeast(1))
-        val verticalSpace = viewportHeight - formation.height * scale
+        val fittedScale = minOf(1f, viewportHeight.toFloat() / formation.height.coerceAtLeast(1))
+        val requestedScale = fittedScale * compositionScale
+        val scale = minOf(requestedScale, constraints.maxWidth.toFloat() / formation.width.coerceAtLeast(1))
+        val verticalSpace = viewportHeight - formation.height * fittedScale
+        // Enlarge upward from the fitted lower edge so the target readouts stay clear.
+        val extraHeight = formation.height * (scale - fittedScale)
         layout(constraints.maxWidth, constraints.maxHeight) {
             formation.placeWithLayer(
                 ((constraints.maxWidth - formation.width * scale) / 2).roundToInt(),
                 if (topOverlap > 0.dp) -topOverlap.roundToPx()
-                else (verticalSpace * verticalBias).roundToInt()
+                else (verticalSpace * verticalBias - extraHeight).roundToInt()
             ) {
                 transformOrigin = TransformOrigin(0f, 0f)
                 scaleX = scale

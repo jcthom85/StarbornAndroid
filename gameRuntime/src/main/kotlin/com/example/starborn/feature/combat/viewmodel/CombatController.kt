@@ -3394,13 +3394,53 @@ class CombatController(
     private fun executeAuthoredWaitOrPreparation(id: String): Boolean {
         val state = _state.value ?: return true
         if (id in state.authored.recovery) {
-            updateState { it.copy(authored = it.authored.copy(recovery = it.authored.recovery - id)) }
+            updateState { current ->
+                val runtime = current.authored
+                val pattern = enemyDefinitions[id]?.authored
+                val position = runtime.cyclePositions[id] ?: 0
+                val cycle = pattern?.let { authoredCycle(id, current, it) }.orEmpty()
+                val offset = nextAuthoredCycleOffset(id, current, cycle, position)
+                // An interrupt already earns a recovery opportunity. Omit the
+                // next scheduled cooldown, but keep the Emergency Power opener.
+                val skipTitanCooldown = enemyDefinitions[id]?.id == "titan_walker_boss" &&
+                    id !in runtime.phaseOpenings && cycle.isNotEmpty() &&
+                    cycle[(position + offset) % cycle.size] == "foundry_titan_cooling"
+                current.copy(authored = runtime.copy(
+                    recovery = runtime.recovery - id,
+                    cyclePositions = if (skipTitanCooldown) runtime.cyclePositions + (id to position + offset + 1)
+                        else runtime.cyclePositions
+                ))
+            }
             waitAuthoredTurn(id, "Recovering after interruption")
             enemyTurnJob = null
             return true
         }
         return false
     }
+
+    private fun authoredCycle(
+        id: String,
+        current: CombatState,
+        pattern: com.example.starborn.domain.model.AuthoredEnemyPattern
+    ): List<String> {
+        val disarmed = pattern.disarmedCycle.isNotEmpty() && pattern.linkedActions.keys.none { skillId ->
+            val part = AuthoredEncounterRules.sourceFor(id, skillId, enemyDefinitions)
+            current.combatants[part]?.isAlive == true
+        }
+        return when {
+            id in current.authored.brokenLinks -> pattern.coordination?.cycle.orEmpty()
+            disarmed -> pattern.disarmedCycle
+            id in current.authored.phases -> pattern.phase?.cycle.orEmpty()
+            else -> pattern.cycle
+        }
+    }
+
+    private fun nextAuthoredCycleOffset(id: String, current: CombatState, cycle: List<String>, position: Int): Int =
+        cycle.indices.firstOrNull { step ->
+            val skillId = cycle[(position + step) % cycle.size]
+            val sourceId = AuthoredEncounterRules.sourceFor(id, skillId, enemyDefinitions)
+            sourceId == id || current.combatants[sourceId]?.isAlive == true
+        } ?: 0
 
     private fun authoredEnemyAction(id: String): CombatAction? {
         var current = _state.value ?: return null
@@ -3423,22 +3463,9 @@ class CombatController(
         val phaseOpening = id in current.authored.phaseOpenings
         val brokenLink = id in current.authored.brokenLinks
         val openingSkill = if (brokenLink) pattern.coordination?.openingSkill else pattern.phase?.openingSkill
-        val disarmed = pattern.disarmedCycle.isNotEmpty() && pattern.linkedActions.keys.none { skillId ->
-            val part = AuthoredEncounterRules.sourceFor(id, skillId, enemyDefinitions)
-            current.combatants[part]?.isAlive == true
-        }
-        val cycle = when {
-            brokenLink -> pattern.coordination?.cycle.orEmpty()
-            disarmed -> pattern.disarmedCycle
-            id in current.authored.phases -> pattern.phase?.cycle.orEmpty()
-            else -> pattern.cycle
-        }
+        val cycle = authoredCycle(id, current, pattern)
         val position = current.authored.cyclePositions[id] ?: 0
-        val offset = cycle.indices.firstOrNull { step ->
-            val skillId = cycle[(position + step) % cycle.size]
-            val sourceId = AuthoredEncounterRules.sourceFor(id, skillId, enemyDefinitions)
-            skillId !in pattern.linkedActions || current.combatants[sourceId]?.isAlive == true
-        } ?: 0
+        val offset = nextAuthoredCycleOffset(id, current, cycle, position)
         val desired = if (phaseOpening) openingSkill
             else cycle.getOrNull((position + offset) % cycle.size.coerceAtLeast(1))
         val skill = desired?.let(skillById::get)

@@ -165,8 +165,8 @@ fun AuthoredEncounterPanel(
 }
 
 @Composable
-private fun ThreatDiamond() {
-    Canvas(Modifier.size(10.dp)) { drawThreatDiamond(center, 3.dp.toPx()) }
+fun ThreatDiamond(modifier: Modifier = Modifier) {
+    Canvas(modifier.size(10.dp)) { drawThreatDiamond(center, 3.dp.toPx()) }
 }
 
 private fun DrawScope.drawThreatDiamond(center: Offset, radius: Float) {

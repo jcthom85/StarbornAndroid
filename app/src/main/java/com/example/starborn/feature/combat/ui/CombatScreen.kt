@@ -1287,7 +1287,12 @@ fun CombatScreen(
             }
             val bossFormation = enemies.any { it.usesBossBattleStage() }
             val soloBoss = bossFormation && enemies.size == 1 && compositeGroup == null
-            val formationPadding = if (compactStage) 10.dp else 20.dp
+            val titanFormation = compositeGroup == "titan_walker"
+            val formationPadding = when {
+                titanFormation -> 4.dp
+                compactStage -> 10.dp
+                else -> 20.dp
+            }
             val canUseDrawer = menuActor != null && !combatLocked && !menuActorCannotAct
             val landscapePanelWidth = (maxWidth * 0.44f).coerceAtMost(420.dp)
             val loaderCommand = if (canUseDrawer && commandPaletteVisible && pendingTargetRequest == null)
@@ -1703,7 +1708,7 @@ fun CombatScreen(
                             BoxWithConstraints(Modifier.fillMaxSize()) {
                                 // Give the Walker the middle lane on short phones. Keep every
                                 // component at native text scale and in its own touch target.
-                                if (sharedDeck && compositeGroup == "titan_walker" && orderedMultipartIds.size == 5) {
+                                if (sharedDeck && titanFormation && orderedMultipartIds.size == 5) {
                                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         verticalAlignment = Alignment.CenterVertically) {
                                         @Composable fun side(first: Int) {
@@ -1728,7 +1733,8 @@ fun CombatScreen(
                                         Modifier.fillMaxWidth().weight(1f).testTag("combat-enemies"),
                                         verticalBias = formationVerticalBias,
                                         verticalPadding = formationPadding,
-                                        topPadding = if (soloBoss) 4.dp else formationPadding
+                                        topPadding = if (soloBoss) 4.dp else formationPadding,
+                                        compositionScale = if (titanFormation && !isMobileLandscape && !fitReadouts) 1.17f else 1f
                                     ) {
                                         if (fitReadouts) {
                                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

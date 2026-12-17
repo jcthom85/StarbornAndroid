@@ -4405,6 +4405,24 @@ class LegalRouteCampaignRunnerTest {
                             assertFalse("Disabling the battery must stop Missile Salvo", fired)
                             assertTrue(resolution.any { it.endsWith(" interrupted") })
                             assertEquals(0, damage)
+                            assertTrue("Titan owes the crew a recovery turn", titan in state.authored.recovery)
+                            val position = state.authored.cyclePositions.getValue(titan)
+                            repeat(400) {
+                                if (titan in requireNotNull(combat.combatState).authored.recovery) {
+                                    crew.forEach(combat::selectReadyPlayer)
+                                    if (combat.awaitingAction.value != null) combat.guard()
+                                    dispatcher.scheduler.advanceTimeBy(50)
+                                    dispatcher.scheduler.runCurrent()
+                                    combat.lungeActorId.value?.let { combat.onLungeFinished(combat.lungeToken.value) }
+                                    combat.missLungeActorId.value?.let { combat.onMissLungeFinished(combat.missLungeToken.value) }
+                                }
+                            }
+                            val recovered = requireNotNull(combat.combatState)
+                            assertFalse("Titan must spend the earned recovery turn", titan in recovered.authored.recovery)
+                            assertTrue(recovered.log.drop(state.log.size).filterIsInstance<CombatLogEntry.TurnSkipped>()
+                                .any { it.actorId == titan && it.reason == "Recovering after interruption" })
+                            assertEquals("Recovery should consume the next scheduled cooldown",
+                                position + 1, recovered.authored.cyclePositions.getValue(titan))
                         }
                         SalvoResponse.GUARD -> {
                             assertTrue("Guard should leave the salvo intact and absorb damage", fired && prevented > 0)

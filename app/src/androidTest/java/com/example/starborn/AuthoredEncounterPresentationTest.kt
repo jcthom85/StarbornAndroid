@@ -491,6 +491,8 @@ class AuthoredEncounterPresentationTest {
                 val battery = requireNotNull(vm.combatState).combatants.getValue("titan_missile_battery").combatant.name
                 val sourceHint = compose.onNodeWithText("Stop the source: $battery", useUnmergedTree = true)
                 sourceHint.assertIsDisplayed()
+                compose.onNodeWithTag("combat-threat-source-titan_missile_battery", useUnmergedTree = true).assertIsDisplayed()
+                compose.onNodeWithTag("combat-source-diamond-$battery", useUnmergedTree = true).assertIsDisplayed()
                 val readyQueueField = CombatController::class.java.getDeclaredField("readyQueue").apply { isAccessible = true }
                 @Suppress("UNCHECKED_CAST")
                 val readyQueue = readyQueueField.get(vm.runtime) as MutableList<String>

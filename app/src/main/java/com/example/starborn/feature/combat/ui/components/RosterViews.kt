@@ -16,6 +16,7 @@ import com.example.starborn.feature.combat.presentation.encounterPhase
 import com.example.starborn.ui.combat.CombatTargetGold
 import com.example.starborn.ui.combat.EnemyTierBadge
 import com.example.starborn.ui.combat.ThreatCoral
+import com.example.starborn.ui.combat.ThreatDiamond
 import com.example.starborn.ui.components.maestroTag
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -1475,6 +1476,7 @@ fun MultipartEnemyStatus(
                         modifier = Modifier.weight(1f).maestroTag("combat-linked-target-$id"),
                         compact = true,
                         preparing = preparing,
+                        showSourceDiamond = preparing,
                         onClick = { onEnemyTap(id) },
                         onLongClick = { onEnemyLongPress(id) }
                     )
@@ -1504,6 +1506,7 @@ fun EnemyStatusLabel(
     compact: Boolean = false,
     showAtb: Boolean = !compact,
     preparing: Boolean = false,
+    showSourceDiamond: Boolean = false,
     charges: List<EnemyChargeUi> = emptyList(),
     phaseLabel: String? = null,
     onClick: (() -> Unit)? = null,
@@ -1574,9 +1577,15 @@ fun EnemyStatusLabel(
                 modifier = barModifier,
                 horizontalAlignment = Alignment.Start
             ) {
-                com.example.starborn.ui.menu.ReadableEnemyName(titleCaseName(name),
-                    modifier = Modifier.fillMaxWidth().maestroTag("enemy-label-name-$name"),
-                    baseSize = if (compact) 11 else 13)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    if (showSourceDiamond) {
+                        ThreatDiamond(Modifier.maestroTag("combat-source-diamond-$name"))
+                        Spacer(Modifier.width(2.dp))
+                    }
+                    com.example.starborn.ui.menu.ReadableEnemyName(titleCaseName(name),
+                        modifier = Modifier.weight(1f).maestroTag("enemy-label-name-$name"),
+                        baseSize = if (compact) 11 else 13)
+                }
                 if (!compact) Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "HP $currentHp / $maxHp",
