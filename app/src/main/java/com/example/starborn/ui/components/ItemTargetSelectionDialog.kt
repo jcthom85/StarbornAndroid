@@ -220,7 +220,9 @@ fun ItemTargetSelectionDialog(
                                                 .height(6.dp)
                                                 .clip(RoundedCornerShape(999.dp)),
                                             color = hpColor,
-                                            trackColor = Color.Black.copy(alpha = 0.52f)
+                                            trackColor = Color.Black.copy(alpha = 0.52f),
+                                            gapSize = 0.dp,
+                                            drawStopIndicator = {}
                                         )
                                     }
                                 }

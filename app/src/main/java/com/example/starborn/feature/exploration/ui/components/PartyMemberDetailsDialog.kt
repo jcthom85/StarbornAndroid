@@ -55,13 +55,13 @@ private fun statRoleSubtitle(label: String): String = when (label.trim().lowerca
     "focus", "foc" -> "Tech/Source power & status potency"
     "luck", "lck" -> "Critical hit chance & bonus yields"
     "attack", "atk" -> "Base weapon & strike damage"
-    "defense", "def" -> "Mitigates incoming physical & energy hits"
+    "defense", "def" -> "Mitigates incoming damage"
     "speed", "spd" -> "Determines combat turn frequency"
-    "accuracy", "acc" -> "Hit reliability (caps at 100%, offsets blind)"
-    "crit", "crit chance", "crit rate" -> "Chance to deal 1.5× critical damage"
-    "evasion", "eva" -> "Chance to dodge incoming enemy attacks"
-    "stability" -> "Resists stagger & Stability Break in combat"
-    "status resistance", "status resist", "resist" -> "Reduces hostile debuff application chance"
+    "accuracy", "acc" -> "Hit chance (caps at 100%)"
+    "crit", "crit chance", "crit rate" -> "Chance for 1.5× critical hits"
+    "evasion", "eva" -> "Chance to dodge attacks"
+    "stability" -> "Resists stagger & Break in combat"
+    "status resistance", "status resist", "resistance", "resist" -> "Reduces hostile debuff chance"
     else -> "Core character combat parameter"
 }
 
@@ -262,7 +262,9 @@ fun PartyMemberDetailsContent(
                                             .height(6.dp)
                                             .clip(RoundedCornerShape(999.dp)),
                                         color = hpColor,
-                                        trackColor = Color.Black.copy(alpha = 0.55f)
+                                        trackColor = Color.Black.copy(alpha = 0.55f),
+                                        gapSize = 0.dp,
+                                        drawStopIndicator = {}
                                     )
                                 }
                             }
@@ -297,7 +299,9 @@ fun PartyMemberDetailsContent(
                                         .height(4.dp)
                                         .clip(RoundedCornerShape(999.dp)),
                                     color = sig,
-                                    trackColor = Color.Black.copy(alpha = 0.55f)
+                                    trackColor = Color.Black.copy(alpha = 0.55f),
+                                    gapSize = 0.dp,
+                                    drawStopIndicator = {}
                                 )
                             }
                         }

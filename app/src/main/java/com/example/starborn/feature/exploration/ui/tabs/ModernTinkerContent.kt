@@ -772,7 +772,7 @@ internal fun ModernTinkerSchematics(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = recipe.name + if (recipe.isNew) "  · NEW" else "",
+                                    text = recipe.name,
                                     color = FieldMenuDesign.text,
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                     modifier = Modifier.weight(1f, fill = false),
@@ -788,20 +788,45 @@ internal fun ModernTinkerSchematics(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = statusColor.copy(alpha = if (recipe.canCraft) 0.16f else 0.08f),
-                            border = BorderStroke(
-                                1.dp,
-                                statusColor.copy(alpha = if (recipe.canCraft) 0.58f else 0.28f)
-                            )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = if (recipe.canCraft) "READY" else "PARTS",
-                                color = statusColor,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
+                            if (recipe.isNew) {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = FieldMenuDesign.gold.copy(alpha = 0.16f),
+                                    border = BorderStroke(1.dp, FieldMenuDesign.gold.copy(alpha = 0.58f))
+                                ) {
+                                    Text(
+                                        text = "NEW",
+                                        color = FieldMenuDesign.gold,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 10.sp
+                                        ),
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = statusColor.copy(alpha = if (recipe.canCraft) 0.16f else 0.08f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    statusColor.copy(alpha = if (recipe.canCraft) 0.58f else 0.28f)
+                                )
+                            ) {
+                                Text(
+                                    text = if (recipe.canCraft) "READY" else "PARTS",
+                                    color = statusColor,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp
+                                    ),
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
                         }
                     }
                     if (expanded) {
@@ -1153,6 +1178,11 @@ internal fun ModernFieldGuidePanel(
             } else {
                 fishingJournal.forEach { zone ->
                     val loggedCount = zone.species.count { it.caught }
+                    val zonePillColor = when {
+                        zone.species.isNotEmpty() && loggedCount >= zone.species.size -> com.example.starborn.ui.components.StarbornDialogTokens.Emerald
+                        loggedCount > 0 -> com.example.starborn.ui.components.StarbornDialogTokens.Sky
+                        else -> com.example.starborn.ui.components.StarbornDialogTokens.Muted
+                    }
                     TinkerPanel(borderColor = com.example.starborn.ui.components.StarbornDialogTokens.Sky.copy(alpha = 0.28f)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1170,12 +1200,12 @@ internal fun ModernFieldGuidePanel(
                             )
                             Surface(
                                 shape = RoundedCornerShape(999.dp),
-                                color = com.example.starborn.ui.components.StarbornDialogTokens.Emerald.copy(alpha = 0.14f),
-                                border = BorderStroke(1.dp, com.example.starborn.ui.components.StarbornDialogTokens.Emerald.copy(alpha = 0.42f))
+                                color = zonePillColor.copy(alpha = if (loggedCount > 0) 0.14f else 0.08f),
+                                border = BorderStroke(1.dp, zonePillColor.copy(alpha = if (loggedCount > 0) 0.44f else 0.26f))
                             ) {
                                 Text(
                                     text = "$loggedCount / ${zone.species.size} LOGGED",
-                                    color = com.example.starborn.ui.components.StarbornDialogTokens.Emerald,
+                                    color = zonePillColor,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 10.sp,
@@ -1306,7 +1336,9 @@ private fun MasteryProgressRow(
                 .height(6.dp)
                 .clip(RoundedCornerShape(999.dp)),
             color = accent,
-            trackColor = Color.Black.copy(alpha = 0.52f)
+            trackColor = Color.Black.copy(alpha = 0.52f),
+            gapSize = 0.dp,
+            drawStopIndicator = {}
         )
         Text(
             text = perk,
