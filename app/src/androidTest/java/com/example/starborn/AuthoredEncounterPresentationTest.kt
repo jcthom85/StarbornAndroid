@@ -556,6 +556,23 @@ class AuthoredEncounterPresentationTest {
                     compose.onNodeWithTag("combat-linked-target-titan_shield_projector").assertIsDisplayed()
                 }
             }
+            compose.runOnIdle { height = 720; fontScale = 1f }
+            compose.waitForIdle()
+            val titanLayoutTags = listOf("combat-enemies", "combat-party", "combat-action-panel") +
+                ids.map { "combat-linked-target-$it" }
+            fun titanLayoutBounds() = titanLayoutTags.associateWith {
+                compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot
+            }
+            val beforeAffinity = titanLayoutBounds()
+            compose.runOnIdle { services.sessionStore.discoverEnemyWeakness("titan_walker_boss", "shock") }
+            compose.waitForIdle()
+            compose.onNode(
+                hasContentDescription("Shock", substring = true) and
+                    hasAnyAncestor(hasTestTag("combat-linked-target-titan_walker_boss")),
+                useUnmergedTree = true
+            ).assertIsDisplayed()
+            assertEquals("Revealing a Titan affinity must preserve the battlefield layout", beforeAffinity, titanLayoutBounds())
+
             val intact = requireNotNull(state.value)
             for (disabled in listOf(ids.drop(1).take(1), ids.drop(1))) {
                 compose.runOnIdle {

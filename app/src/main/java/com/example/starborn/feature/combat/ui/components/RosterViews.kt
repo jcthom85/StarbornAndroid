@@ -1450,6 +1450,7 @@ fun MultipartEnemyStatus(
     onEnemyTap: (String) -> Unit,
     onEnemyLongPress: (String) -> Unit
 ) {
+    val titanCards = enemies.any { it.composite?.group == "titan_walker" }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         ids.chunked(3).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1477,6 +1478,7 @@ fun MultipartEnemyStatus(
                         compact = true,
                         preparing = preparing,
                         showSourceDiamond = preparing,
+                        inlineAffinities = titanCards,
                         onClick = { onEnemyTap(id) },
                         onLongClick = { onEnemyLongPress(id) }
                     )
@@ -1507,6 +1509,7 @@ fun EnemyStatusLabel(
     showAtb: Boolean = !compact,
     preparing: Boolean = false,
     showSourceDiamond: Boolean = false,
+    inlineAffinities: Boolean = false,
     charges: List<EnemyChargeUi> = emptyList(),
     phaseLabel: String? = null,
     onClick: (() -> Unit)? = null,
@@ -1582,9 +1585,25 @@ fun EnemyStatusLabel(
                         ThreatDiamond(Modifier.maestroTag("combat-source-diamond-$name"))
                         Spacer(Modifier.width(2.dp))
                     }
-                    com.example.starborn.ui.menu.ReadableEnemyName(titleCaseName(name),
-                        modifier = Modifier.weight(1f).maestroTag("enemy-label-name-$name"),
-                        baseSize = if (compact) 11 else 13)
+                    Box(Modifier.weight(1f)) {
+                        com.example.starborn.ui.menu.ReadableEnemyName(titleCaseName(name),
+                            modifier = Modifier.maestroTag("enemy-label-name-$name"),
+                            baseSize = if (compact) 11 else 13)
+                    }
+                    if (inlineAffinities) {
+                        // Reserve the space before discovery so the readout can't resize the sprite.
+                        Box(Modifier.size(10.dp), contentAlignment = Alignment.Center) {
+                            visibleAffinities.firstOrNull()?.takeIf { isAlive }?.let { affinity ->
+                                ElementGlyph(
+                                    element = affinity.element,
+                                    tint = combatAffinityColor(affinity.tier),
+                                    modifier = Modifier.fillMaxSize().semantics {
+                                        contentDescription = visibleAffinities.joinToString { it.label }
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
                 if (!compact) Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -1641,12 +1660,12 @@ fun EnemyStatusLabel(
                         Icons.Rounded.Bolt,
                         contentDescription = listOfNotNull(phase.title, phase.consequence).joinToString(". "),
                         tint = Color(0xFFFFCA72),
-                        modifier = Modifier.size(15.dp).background(Color(0xFF42301C), RoundedCornerShape(4.dp))
+                        modifier = Modifier.size(if (inlineAffinities) 10.dp else 15.dp).background(Color(0xFF42301C), RoundedCornerShape(4.dp))
                     )
                 }
             }
             if (isAlive) charges.forEach { EnemyChargeReadout(it, modifier = barModifier, compact = true) }
-            if (isAlive) visibleAffinities.forEach { affinity ->
+            if (isAlive && !inlineAffinities) visibleAffinities.forEach { affinity ->
                 Row(
                     modifier = barModifier,
                     verticalAlignment = Alignment.CenterVertically,

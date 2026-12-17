@@ -1727,7 +1727,7 @@ fun CombatScreen(
                                     }
                                     return@BoxWithConstraints
                                 }
-                                val fitReadouts = multipart && maxHeight < 180.dp && !sharedDeck
+                                val fitReadouts = multipart && !titanFormation && maxHeight < 180.dp && !sharedDeck
                                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     com.example.starborn.feature.combat.ui.components.EnemyFormationViewport(
                                         Modifier.fillMaxWidth().weight(1f).testTag("combat-enemies"),
