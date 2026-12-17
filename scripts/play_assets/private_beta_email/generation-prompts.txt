@@ -1,0 +1,40 @@
+Created with the built-in image generation tool using the project's existing artwork as references.
+
+nova-chime-email-banner
+
+Use case: ads-marketing. Create a finished promotional email image for the private beta of the user's original sci-fi RPG Starborn. Match the supplied owned game artwork faithfully: polished expressive anime illustration, detailed warm industrial environments, deep navy, gold and cyan. Use the supplied existing Starborn logo faithfully, including gold lettering and star compass. Large readable text and strong composition at a displayed email width of 600 pixels and also a small mobile inbox. Keep safe outer margins. Fully opaque background. No dates, URLs, QR codes, platform badges, buttons, fake screenshots, invented features or additional text. This is final artwork, no device mockup.
+Format: wide landscape 16:9. Reference 1 gives exact Nova and Chime identities and rendering. Reference 2 gives logo.
+Compose the LEFT 43 percent with dark navy negative space, large existing STARBORN logo above the very legible ivory headline PRIVATE BETA and smaller warm gold line You're invited.
+RIGHT 57 percent is a beautiful close three-quarter portrait of Nova reaching toward glowing Chime in the amber-lit ancient machine chamber. Preserve short purple-magenta hair, brass goggles with cyan lenses, violet eyes, freckles, orange scarf, brown mechanic jacket. Chime is a floating cyan-lit metallic tuning fork with exactly two prongs, both fully visible. Face and hands clear. The scene and text area blend as one cohesive illustration. Strong expressive sense of wonder. The typography must not overlap face or artifact.
+Exact text only: STARBORN (supplied logo), PRIVATE BETA, You're invited.
+
+References
+/Users/jason/Developer/StarbornAndroid/scripts/play_assets/source/nova_chime.webp
+/Users/jason/Developer/StarbornAndroid/app/src/main/res/drawable-nodpi/title_logo_starborn.webp
+
+====================
+
+astra-email-invitation
+
+Use case: ads-marketing. Create a finished promotional email image for the private beta of the user's original sci-fi RPG Starborn. Match the supplied owned game artwork faithfully: polished expressive anime illustration, detailed warm industrial environments, deep navy, gold and cyan. Use the supplied existing Starborn logo faithfully, including gold lettering and star compass. Large readable text and strong composition at a displayed email width of 600 pixels and also a small mobile inbox. Keep safe outer margins. Fully opaque background. No dates, URLs, QR codes, platform badges, buttons, fake screenshots, invented features or additional text. This is final artwork, no device mockup.
+Format: panoramic landscape 2:1, spacious and cinematic. Reference 1 is the canonical Astra and its industrial dock. Reference 2 gives logo.
+Make the Astra the hero in the RIGHT 62 percent, clearly visible at its dock in dramatic three-quarter front view. Faithfully retain its off-white wedge nose, faceted dark cockpit glazing, broad chunky twin engine shoulders and angular short wings. It must be the same exact ship as reference, not a redesigned spacecraft. Wet dock, amber practical lights, violet crystals, distant settlement and deep blue stars. LEFT 38 percent is naturally dark atmospheric open space with existing STARBORN logo and below it legible ivory PRIVATE BETA and smaller warm gold Come aboard. Keep illustration gorgeous and inviting, cinematic quiet anticipation, no people.
+Exact text only: STARBORN (supplied logo), PRIVATE BETA, Come aboard.
+
+References
+/Users/jason/Developer/StarbornAndroid/desktopApp/src/main/resources/title_dock_astra.webp
+/Users/jason/Developer/StarbornAndroid/app/src/main/res/drawable-nodpi/title_logo_starborn.webp
+
+====================
+
+crew-email-card
+
+Use case: ads-marketing. Create a finished promotional email image for the private beta of the user's original sci-fi RPG Starborn. Match the supplied owned game artwork faithfully: polished expressive anime illustration, detailed warm industrial environments, deep navy, gold and cyan. Use the supplied existing Starborn logo faithfully, including gold lettering and star compass. Large readable text and strong composition at a displayed email width of 600 pixels and also a small mobile inbox. Keep safe outer margins. Fully opaque background. No dates, URLs, QR codes, platform badges, buttons, fake screenshots, invented features or additional text. This is final artwork, no device mockup.
+Format: SQUARE 1:1 standalone email invitation card. Reference 1 defines all FOUR crew members and the Astra bridge, reproduce those identities and wardrobe exactly. Reference 2 gives logo.
+Create a warm ensemble portrait on the Astra bridge, with all four faces comfortably inside the frame and clear at thumbnail size. Zeke, blond spiky hair, amber eyes, blue jacket with yellow lining at the helm in front. Nova, magenta-purple short hair, brass goggles with cyan lenses, purple eyes, freckles, orange scarf, brown mechanic jacket behind left center. Gh0st, dark brown skin, short black curls, bright blue eyes, black hood and dark technical suit with restrained orange accents on the left. Orion, swept silver-white hair, blue eyes, blue long coat and cyan pendant on the right. Keep their original youthful expressive anime proportions. Exactly four people, all recognizable, harmonious composition, natural hands.
+Existing STARBORN logo centered in top 22 percent over a dark bridge upper wall, faces in middle 55 percent, bottom dark fade with large ivory PRIVATE BETA and smaller warm gold You're invited. Warm amber bridge consoles and cyan daylight through cockpit windows. Give every face space and retain inviting human warmth.
+Exact text only: STARBORN (supplied logo), PRIVATE BETA, You're invited.
+
+References
+/Users/jason/Developer/StarbornAndroid/world_assets/src/main/assets/images/cinematics/w2_astra_bridge_crew_v1.png
+/Users/jason/Developer/StarbornAndroid/app/src/main/res/drawable-nodpi/title_logo_starborn.webp

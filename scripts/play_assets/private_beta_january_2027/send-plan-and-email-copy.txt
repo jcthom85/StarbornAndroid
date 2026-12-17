@@ -1,0 +1,123 @@
+STARBORN PRIVATE ANDROID BETA — JANUARY 1, 2027
+
+SEND PLAN
+
+The beta start date is January 1, 2027. December 27 and January 4 below are recommended communication dates.
+Send individual emails or use BCC for any group message.
+Place each banner above the message at approximately 600 pixels wide, sized to fit the email on mobile. Keep the date, requested reply, and installation link in the email text too.
+For the portrait gameplay screenshots, use a centered image around 300–360 pixels wide, with the original attached for a closer look. These are existing Android captures. Check that they still represent the launch build before sending.
+Replace the Google Play email and test link placeholders in the relevant drafts.
+
+1. INVITATION — START NOVEMBER 30, 2026
+
+Audience — people you would like to invite.
+Image — 01-private-beta-invitation.jpg
+Subject — Want to try Starborn? Private beta starts January 1
+
+Hi!
+
+I've been working on Starborn, a sci-fi RPG with exploration, crew characters, and combat. I'd love to invite you to the private Android beta, starting January 1, 2027, before the public beta.
+
+It's still in development, so there will be bugs and rough edges. Your honest feedback would help me improve it.
+
+To join, reply with “Yes, I'd like to take part. You can add [email] to the test.” Use the email address associated with your Google Play account, which may be different from the address you're emailing me from.
+
+I'll use that address to add you to Google Play's tester list and email you the install instructions on January 1. You can stop participating anytime.
+
+Thanks!
+Jason
+
+
+2. CONFIRMATION — AFTER THEIR AGREEMENT AND GOOGLE PLAY EMAIL ARRIVE
+
+Audience — confirmed participants. Send within a day where practical.
+Image — 02-private-beta-confirmed.jpg
+Subject — You're on the Starborn private beta list!
+
+Thanks—you're on my list for the Starborn private beta starting January 1, 2027!
+
+I have [GOOGLE PLAY EMAIL] as your Google Play account. Let me know if that needs correcting.
+
+I'll send a gameplay preview before launch, then your install link and instructions on January 1.
+
+I'm excited to have you try it!
+Jason
+
+Owner action — save their agreement and Google Play email, add the account to the selected internal-testing email list, and save the changes. Record whether the account has been added separately from this confirmation email.
+
+
+3. GAMEPLAY PREVIEW — DECEMBER 27, 2026
+
+Audience — confirmed participants. For someone joining after December 27, include this preview with their confirmation.
+Image — 04-exploration-gameplay.jpg
+Subject — A look inside Starborn before January 1
+
+Here's a look at Starborn running on Android.
+
+These are the Tide Pools. You can investigate the glowing anemones, look for tideglass, or cast a line. What would you try first?
+
+[Insert the exploration screenshot here, with caption “Exploring the Tide Pools — captured in-game on Android.”]
+
+The private beta begins January 1, 2027. I'll email your install link that day.
+
+Can't wait to hear what you think!
+Jason
+
+
+4. LAUNCH — JANUARY 1, 2027, AFTER THE INSTALL FLOW IS VERIFIED
+
+Audience — confirmed participants whose Google Play accounts have been added.
+Image — 03-private-beta-launch.jpg
+Subject — Starborn private beta is live — here's your install link
+
+Happy New Year! The Starborn private beta is ready. Thank you for being part of it.
+
+On your Android phone:
+
+1. Open [TEST LINK] while signed into the Google account you gave me.
+2. Accept the invitation to become a tester.
+3. Follow the Google Play download link on that page and install Starborn. Use that same Google account in the Play Store.
+
+Reply when you've got it running. If something goes wrong, send me a screenshot and I'll help.
+
+Play at your own pace. I'd love to hear what you enjoy, anything confusing, and any bugs you encounter. Tap Send Feedback in the game, or use this link if you have trouble installing or opening it:
+https://starborn-beta-feedback.jasonthomas-dev.chatgpt.site/
+
+Have fun!
+Jason
+
+Owner action — copy the real internal-testing opt-in link from Play Console. Confirm the intended release is available and test the opt-in/install flow with an eligible account before sending this email. Google notes that publishing and access changes can take several hours.
+Official reference — https://support.google.com/googleplay/android-developer/answer/9845334?hl=en
+
+
+5. FIRST CHECK-IN — JANUARY 4, 2027
+
+Audience — participants who have had access since launch. Respond personally to anyone already sending feedback.
+Image — 05-combat-gameplay.jpg
+Subject — How's your first trip through Starborn?
+
+Hi!
+
+Have you had a chance to try Starborn? I'd love to hear what you enjoyed, where you got confused or stuck, and whether anything broke.
+
+If you've reached combat, did you notice when an enemy lost stability? Could you tell what changed on its next turn?
+
+[Insert the combat screenshot here, with caption “A critical hit breaks the Slag Golem’s stability and delays its turn..”]
+
+A quick reply is plenty. For bugs, a screenshot and a description of what happened are especially helpful.
+
+If you're still having trouble installing, tell me and I'll help.
+
+Thanks again!
+Jason
+
+
+PUBLIC BETA
+
+Its date is still to be decided. Once the public beta and its access route are ready, send a separate invitation. If using Google Play open testing, internal testers must opt out of the internal test before joining the open test. Verify the transition and save behavior before giving participants migration instructions.
+
+SOURCE NOTES
+
+Three promotional banners were generated with the built-in image tool from existing Starborn artwork.
+The Tide Pools and Mess Hall scenes and Foundry combat were captured on an Android emulator using build 1.3.136 (220) and isolated scenario saves. The battle used the game’s combat engine and automated party commands. The optional clip shows the stability break at normal playback speed.
+

@@ -1,0 +1,17 @@
+Generated with the built-in image generation tool.
+
+Use case: ads-marketing.
+Create one finished, impactful portrait invitation image for the private beta of the user's original game Starborn, suitable for attaching directly to a personal text message. This is an illustrated promotional poster, with crisp beautiful readable typography and finished composition. 4:5 portrait aspect ratio.
+
+Reference 1 is the exact canonical Nova and Chime appearance and illustration style. Preserve Nova's short tousled magenta-purple hair, brass goggles with cyan lenses on head, violet eyes, freckles, orange scarf, brown mechanic jacket, and friendly adventurous expression. Preserve Chime as the cyan-lit metallic two-pronged tuning fork artifact. Recompose them as the central hero image with Nova reaching toward the floating Chime, keeping the face and both prongs clearly legible.
+Reference 2 is the canonical Astra spaceship and dock environment. Include the Astra in a smaller but recognizable middle-distance background vignette at the dock, retaining the off-white angular wedge fuselage, dark segmented cockpit and chunky broad twin engine shoulders. Maintain the reference silhouette. Amber-lit industrial dock structures and a deep blue starry sky provide atmosphere, integrating naturally behind Nova and Chime.
+Reference 3 is the user's existing Starborn logo. Faithfully reproduce this exact logo, its ornate gold STARBORN lettering, cyan accents and star compass, prominently centered in the top quarter, with breathing room and excellent thumbnail recognition. This is the user's owned artwork.
+
+Visual hierarchy: existing STARBORN logo at top, striking expressive Nova and glowing Chime in center, PRIVATE BETA as a large clear bold warm ivory uppercase headline in the bottom fifth, with the short invitation line You're invited. underneath. Deep navy negative space behind the type. Reserve comfortable outer margins so every word survives messaging previews. Character and artifact large, joyful sense of discovery, polished hand-painted anime game key art matching supplied art, warm amber and cyan lighting. Very restrained particles, cinematic light and strong silhouettes. Make the text and character face readable at phone-message thumbnail scale. Integrate all artwork as one designed poster with no inset panels or screenshots.
+
+Exact text, and only this text:
+STARBORN (in the supplied logo)
+PRIVATE BETA
+You're invited.
+
+Do not invent launch dates, links, QR codes, badges, store logos, platform availability, additional characters or weapons. No phone mockup. Fully opaque background.
