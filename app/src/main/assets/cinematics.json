@@ -1486,7 +1486,7 @@
         "transition": "fade",
         "advance_mode": "auto",
         "vfx": "none",
-        "music_cue": "music_credits_suite_coda"
+        "music_cue": "music_nova_farewell"
       },
       {
         "type": "narration",

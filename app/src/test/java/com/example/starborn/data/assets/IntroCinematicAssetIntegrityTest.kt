@@ -171,8 +171,8 @@ class IntroCinematicAssetIntegrityTest {
 
         val epilogueCredits = scenes.single { it.id == "scene_w6_epilogue_credits" }
         val epilogueSteps = epilogueCredits.steps.orEmpty().filterNotNull()
-        val codaIndex = epilogueSteps.indexOfFirst { it.musicCue == "music_credits_suite_coda" }
-        assertTrue("Epilogue credits must start music_credits_suite_coda", codaIndex >= 0)
+        val codaIndex = epilogueSteps.indexOfFirst { it.musicCue == "music_nova_farewell" }
+        assertTrue("Epilogue credits must reprise Nova’s Farewell", codaIndex >= 0)
         val creditRollSteps = epilogueSteps.subList(codaIndex, epilogueSteps.size)
         assertTrue("Credit roll should carry an earned multi-card curtain call", creditRollSteps.size >= 8)
         assertEquals(42.0, creditRollSteps.sumOf { it.durationSeconds ?: 0.0 }, 0.25)
