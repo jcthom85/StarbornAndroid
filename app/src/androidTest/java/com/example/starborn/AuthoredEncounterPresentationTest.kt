@@ -602,6 +602,9 @@ class AuthoredEncounterPresentationTest {
                 compose.runOnIdle { textScale=scale;flow.value=warning };compose.waitForIdle()
                 val tags=listOf("combat-enemies","combat-enemy-the_beast","combat-party")
                 val geometry=tags.associateWith { compose.onNodeWithTag(it, useUnmergedTree=true).fetchSemanticsNode().boundsInRoot }
+                val beast = geometry.getValue("combat-enemy-the_beast")
+                assertTrue("Beast must remain readable at font $scale: $beast",
+                    beast.height >= with(compose.density) { 112.dp.toPx() })
                 compose.onNodeWithTag("combat-threat-target-$marked", useUnmergedTree=true).assertExists()
                 compose.onNodeWithTag("combat-threat-source-the_beast", useUnmergedTree=true).assertExists()
                 vm.playerParty.filter { it.id!=marked }.forEach { compose.onNodeWithTag("combat-threat-target-${it.id}", useUnmergedTree=true).assertDoesNotExist() }

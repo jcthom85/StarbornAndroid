@@ -265,11 +265,16 @@ class WorldSixDiscoverabilityStateTest {
         val rooms = reader.readList<Room>("rooms.json")
         val events = reader.readList<GameEvent>("events.json")
         val keys = listOf("ms_w6_jed_marks_found", "ms_w6_jed_lesson_heard", "ms_w6_legacy_unlocked")
+        val legacyRooms = rooms.filter { it.id in setOf("source_echo_workbench", "source_echo_patrol") }
+        assertEquals(
+            setOf("w6_sq26_hear_lesson", "w6_mq27_evade_manager_scene", "w6_sq26_carry_legacy"),
+            legacyRooms.flatMap { it.actions }.mapNotNull { it["action_event"] as? String }.toSet()
+        )
         for (mask in 0 until 8) {
             val milestones = keys.filterIndexed { i, _ -> mask and (1 shl i) != 0 }.toSet()
-            rooms.filter { it.id in setOf("source_echo_workbench", "source_echo_patrol") }.forEach { room ->
+            legacyRooms.forEach { room ->
                 val prose = requireNotNull(resolveRoomDescription(room, emptyMap(), milestones, false))
-                room.actions.filter { it["type"] == "generic" }.forEach { action ->
+                room.actions.filter { it["type"] == "generic" && it["action_event"] != null }.forEach { action ->
                     val name = (action["action_event"] as String).removeSuffix("_scene")
                     for (bits in 0 until 8) {
                         val ready = bits and 1 != 0

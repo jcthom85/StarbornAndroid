@@ -136,6 +136,9 @@ class DialogueReviewPlaybackTest {
         }
         talk("Director Sorrell", "director_vance_default_talk")
         choose("Let's check your alibi against the records.", "w3_case_alibi_question")
+        choose("Check the Salon evidence notes.", "w3_case_alibi_evidence_review")
+        capture("w3-salon-alibi-notes")
+        advance("w3_case_alibi_question")
         choose("Your comms unit vented coolant at 21:12.", "w3_case_remote_rebuttal")
         capture("w3-sorrell-rebuttal")
         advance("w3_case_alibi_question")
@@ -144,6 +147,9 @@ class DialogueReviewPlaybackTest {
         talk("Director Sorrell", "director_vance_default_talk")
         choose("Let's check your alibi against the records.", "w3_case_alibi_question")
         choose("Your badge entered the Syndicate Booth at 21:14.", "vance_confession_1")
+        advance("w3_case_physical_question")
+        choose("Check the Salon evidence notes.", "w3_case_physical_evidence_review")
+        capture("w3-salon-physical-notes")
         advance("w3_case_physical_question")
         choose("The badge timestamp repeats your name.", "w3_case_same_record_rebuttal")
         advance("w3_case_physical_question")
@@ -356,6 +362,7 @@ class DialogueReviewPlaybackTest {
         assertEquals(1, state.pendingEventCinematics.count { it == "scene_w6_final_note" })
     }
 
+    @Volatile private var revealedLine: String? = null
     private var reviewMemory = false
 
     private fun inRoom(
@@ -395,6 +402,7 @@ class DialogueReviewPlaybackTest {
                         ui.activeDialogue?.let { dialogue ->
                             DialogueOverlay(dialogue, ui.dialogueChoices, vm::advanceDialogue, vm::onDialogueChoiceSelected,
                                 onPlayVoice = {}, modifier = Modifier.padding(16.dp),
+                                onRevealFinished = { revealedLine = dialogue.line.id },
                                 revealAllRequest = if (memoryReview) 1 else 0)
                         }
                     }
@@ -436,8 +444,8 @@ class DialogueReviewPlaybackTest {
     private fun close(label: String) = choose(label, null)
 
     private fun reveal() {
-        val surface = compose.onNodeWithTag("dialogue-advance")
-        if (surface.isDisplayed()) surface.performTouchInput { click(Offset(12f, 12f)) }
+        val line = requireNotNull(vm.uiState.value.activeDialogue).line
+        compose.mainClock.advanceTimeUntil(timeoutMillis = 60_000) { revealedLine == line.id }
     }
 
     private fun awaitLine(id: String?) {

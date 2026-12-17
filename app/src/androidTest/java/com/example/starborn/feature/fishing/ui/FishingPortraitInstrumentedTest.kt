@@ -14,7 +14,7 @@ import com.example.starborn.domain.inventory.*
 import com.example.starborn.domain.model.Item
 import com.example.starborn.domain.session.GameSessionStore
 import com.example.starborn.feature.fishing.viewmodel.*
-import com.example.starborn.ui.theme.StarbornTheme
+import com.example.starborn.ServiceReviewTheme
 import com.example.starborn.ui.fishing.fishingFishSpritePath
 import com.example.starborn.ui.fishing.fishingWaterBackdropPath
 import java.io.File
@@ -41,7 +41,7 @@ class FishingPortraitInstrumentedTest {
         val vm = FishingViewModel(service, "sector9_stream", Random(1))
         val deliveries = AtomicInteger()
         try {
-            rule.setContent { StarbornTheme { FishingScreen(vm, {}, {}, highContrastMode = false,
+            rule.setContent { ServiceReviewTheme { FishingScreen(vm, {}, {}, highContrastMode = false,
                 largeTouchTargets = false, disableHaptics = true, onCatchResult = { deliveries.incrementAndGet() }) } }
             rule.onNodeWithText("Waters:").assertDoesNotExist()
             rule.onNodeWithText("Cast Line").assertIsDisplayed().performClick()

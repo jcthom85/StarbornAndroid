@@ -579,7 +579,7 @@ private fun ShopUnifiedHeader(
                 fontWeight = FontWeight.ExtraBold
             ),
             color = colors.textPrimary,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
         Surface(

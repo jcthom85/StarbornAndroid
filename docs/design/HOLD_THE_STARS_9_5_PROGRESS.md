@@ -6,7 +6,7 @@
 
 Android **1.3.197 (281)** includes the opening follow-up, Phase C and the [Phase D Warden prototype](#d--the-iron-warden--17-december). The first A/B pass is on main at `41b14706`. Keep the 1.3.196 baseline saves fixed. The score is still a target.
 
-**Next up is Phase E.** Start with the Spire decision and its later consequences. Keep the Warden rules local until fresh players try them. Collect the [first-time comparison](#first-time-player-comparison-still-needed) alongside the next implementation work. Read the [Phase C notes](#c--memory-and-the-choir-lock--17-december) before editing the bridge or ship conversations.
+**Phase E has a save baseline.** Android 1.3.198 (282) still uses the original heist. Next, implement the [Spire decision](HOLD_THE_STARS_FROM_8_TO_9_5.md#the-spire--let-the-player-own-the-heist) and its consequences. Keep the Warden rules local until fresh players try them. Collect the [first-time comparison](#first-time-player-comparison-still-needed) alongside the next implementation work. Read the [Phase C notes](#c--memory-and-the-choir-lock--17-december) before editing the bridge or ship conversations.
 
 ## A · baseline and reproducibility
 
@@ -93,7 +93,25 @@ Both vent policies stopped the first burst in 12 of 12 fights. The wedge produce
 
 **Decision for the next pass.** Keep the prototype confined to the Warden. Observe the first unprompted response, whether the player knows which ally is threatened and whether low health or scouting changes their second attempt. Check whether players can exploit the gap at normal speed and whether the early scouting mark needs to move. If the order feels forced or one route wins every choice, retune or cut it before touching the Beast, Titan Walker or Silence.
 
+## E · Spire compatibility baseline · 17 December
+
+The main route in `productionWorld3CompletionistRoutesVerifyBothLedgerOutcomesAndReloads` supplied [three fixed saves](../../app/src/androidTest/assets/spire198/). The harness also completed the optional route with each ledger outcome from one earned arrival. Preserve the files when the content changes.
+
+| Slot | Saved location | What must survive |
+|---|---|---|
+| 1 | Safehouse Roof, before taking disguises | Jax, patrols, guard and badges are done. The crew still needs the disguises. |
+| 2 | The Static Safehouse, after the workstation | All six preparation tasks are done, including `hack_blueprints`. The table still needs a decision. |
+| 3 | Laundry Service, after departure | All seven tasks are done. MQ13 is active. Keep the original Curator route for a player who left before the new choice existed. |
+
+`SpireSaveCompatibilityTest` loaded 1, 2, 3 and 1 again on the Pixel 8a. It checks the room, available action, tasks, quest transition, XP and inventory. Extend it when the choice lands. Test both new routes, backing out, saving after each decision, and the worker response with and without a published ledger. Keep the Salon investigation optional.
+
 ## Verification
+
+### Android visual pass · 1.3.198
+
+The Pixel review sampled the title, rooms, combat, services, dialogue, the finale and credits. The campaign run through credits was automated. Fishing now measures the swipe area between its controls. The shop title has room to wrap and the response scroll button has its own space. At 720 dp with a two-row crew, combat uses the existing shared notice area and compact portraits. Warning and phase changes keep the Beast in place.
+
+**Open for Phase F.** In the 560 dp test window with 130% text, the Titan Walker’s five component buttons respond to taps but the labels shrink too much and the bottom row of crew can require scrolling. Recheck that case in `foundryTitanTargetsAndWarningStayReadableOnShortAndLargeTextScreens` before signing off on short screens. A successful tap alone does not establish readability.
 
 ### Phase D checkpoint
 

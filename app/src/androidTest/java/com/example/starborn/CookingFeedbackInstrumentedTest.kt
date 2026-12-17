@@ -13,7 +13,6 @@ import com.example.starborn.domain.inventory.*
 import com.example.starborn.domain.model.Item
 import com.example.starborn.domain.session.*
 import com.example.starborn.feature.crafting.ui.CookingScreen
-import com.example.starborn.ui.theme.StarbornTheme
 import java.io.File
 import org.junit.Assert.*
 import org.junit.Rule
@@ -42,7 +41,7 @@ class CookingFeedbackInstrumentedTest {
         val service = CraftingService(source, inventory, session)
         val recipe = meals.last()
         val before = inventory.snapshot()[recipe.result] ?: 0
-        rule.setContent { StarbornTheme { CookingScreen(service, inventory, "Campfire", {}) } }
+        rule.setContent { ServiceReviewTheme { CookingScreen(service, inventory, "Campfire", {}) } }
         val dish = "cooking-select-${recipe.result}"
         rule.onNodeWithTag("cooking-recipes").performScrollToNode(hasTestTag(dish))
         capture("cooking-list-android.png")

@@ -141,6 +141,8 @@ class MobileFieldMenuReviewTest {
         compose.onNodeWithTag("tinker-job-craft-$grip").performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithTag("tinkering-result").assertIsDisplayed()
         assertEquals(1, services.inventoryService.snapshot()["ergonomic_grip"])
+        // The platform dialog window fades in independently of the Compose clock.
+        SystemClock.sleep(450)
         capture("tinkering-menu-result-large-text")
     }
 

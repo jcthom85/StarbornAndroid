@@ -151,6 +151,7 @@ class DialogueTapInstrumentedTest {
             rule.mainClock.advanceTimeBy(8_000)
             rule.mainClock.autoAdvance = true
             rule.onNodeWithText("I'll let you get back to it. Take care.").performScrollTo().assertIsDisplayed()
+            rule.onNodeWithTag("dialogue-more-responses").assertDoesNotExist()
             capture("goodbye-before-tap.png")
             rule.onNodeWithText("I'll let you get back to it. Take care.").performTouchInput { click() }
             rule.runOnIdle { assertEquals("${npc}_leave", chosen.last()) }

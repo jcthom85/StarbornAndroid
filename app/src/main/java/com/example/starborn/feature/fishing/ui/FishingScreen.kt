@@ -255,23 +255,6 @@ fun FishingScreen(
             val activeFishId = uiState.reelState?.fishItemId ?: uiState.lastCatchResult?.itemId
 
             Box(modifier = Modifier.fillMaxSize()) {
-                // Full-bleed edge-to-edge living water stage
-                FishingWaterScene(
-                    state = uiState,
-                    onHook = viewModel::onHookButtonPressed,
-                    showHeaderText = uiState.fishingState != FishingState.RESULT,
-                    showTelemetryFooter = false,
-                    fishPainter = rememberCachedAssetPainterOrNull(fishingFishSpritePath(activeFishId)),
-                    waterBackdrop = rememberCachedAssetPainterOrNull(fishingWaterBackdropPath(zone?.id)),
-                    lurePainter = rememberCachedAssetPainterOrNull(itemIconAssetPath(uiState.selectedLure?.id)),
-                    fullBleed = true,
-                    onTwitchLure = { viewModel.twitchLure() },
-                    onAmbientTap = { currentFishingCue("fishing_splash") },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = 86.dp, bottom = if (largeTouchTargets) 152.dp else 134.dp)
-                )
-
                 // Top & bottom atmospheric scrims for legible frameless chrome
                 Box(
                     modifier = Modifier
@@ -302,7 +285,7 @@ fun FishingScreen(
                         .fillMaxSize()
                         .statusBarsPadding()
                         .navigationBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(vertical = 8.dp),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
                     // 1. Frameless Bare Header with Catch Log Pill
@@ -316,7 +299,7 @@ fun FishingScreen(
                         onOpenCatchLog = { activeModal = FishingModalSheet.LOG }
                     )
 
-                    // 2. Center stage spacer (or Spotlight Catch Reveal on RESULT)
+                    // Keep the water and its swipe target between the measured header and controls.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -324,11 +307,24 @@ fun FishingScreen(
                             .padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
+                        FishingWaterScene(
+                            state = uiState,
+                            onHook = viewModel::onHookButtonPressed,
+                            showHeaderText = uiState.fishingState != FishingState.RESULT,
+                            showTelemetryFooter = false,
+                            fishPainter = rememberCachedAssetPainterOrNull(fishingFishSpritePath(activeFishId)),
+                            waterBackdrop = rememberCachedAssetPainterOrNull(fishingWaterBackdropPath(zone?.id)),
+                            lurePainter = rememberCachedAssetPainterOrNull(itemIconAssetPath(uiState.selectedLure?.id)),
+                            fullBleed = true,
+                            onTwitchLure = { viewModel.twitchLure() },
+                            onAmbientTap = { currentFishingCue("fishing_splash") },
+                            modifier = Modifier.fillMaxSize()
+                        )
                         if (uiState.fishingState == FishingState.RESULT) {
                             CompactCatchOverlayCard(
                                 state = uiState,
                                 onOpenDetails = { activeModal = FishingModalSheet.CATCH_DETAILS },
-                                modifier = Modifier.align(Alignment.BottomCenter)
+                                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp)
                             )
                         }
                     }
@@ -451,7 +447,7 @@ private fun FishingBareTopBar(
     onOpenCatchLog: () -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -556,7 +552,7 @@ private fun FixedBottomFishingDock(
     val secondaryRowHeight = if (largeTouchTargets) 54.dp else 46.dp
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Slot 1: Fixed-Height Primary Action Control (Cast / Set Hook / Ready / Reel Drum / Recast)
@@ -833,9 +829,9 @@ private fun FixedBottomFishingDock(
                                 Text(
                                     text = when {
                                         isUrgent -> "Let the fish pull"
-                                        inSweetSpot -> "Distance ${(progress * 100).toInt()}% · Faster pull!"
-                                        isReeling -> "Distance ${(progress * 100).toInt()}% · Ride gold zone for speed"
-                                        else -> "Hold anywhere on this drum"
+                                        inSweetSpot -> "${(progress * 100).toInt()}% · Faster pull!"
+                                        isReeling -> "${(progress * 100).toInt()}% · Aim for gold"
+                                        else -> "Release for slack"
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = FishingMist.copy(alpha = 0.80f)

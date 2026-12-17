@@ -163,7 +163,8 @@ class CinematicArtFramingTest {
             val frames = listOf(
                 "scene_relic_sync" to 1, "scene_w4_rylos_spared" to 1, "scene_w5_anchor_stasis" to 2,
                 "scene_w6_final_note" to 9, "scene_w6_final_note" to 10, "scene_w6_final_note" to 11,
-                "scene_cutter_sweep" to 0, "scene_cutter_sweep" to 1, "scene_cutter_surge" to 1
+                "scene_cutter_sweep" to 0, "scene_cutter_sweep" to 1, "scene_cutter_surge" to 1,
+                "scene_w6_epilogue_credits" to 9, "scene_w6_epilogue_credits" to 15
             ).map { (id, index) ->
                 val scene = requireNotNull(services.cinematicService.scene(id))
                 CinematicPlaybackManager.toUiState(

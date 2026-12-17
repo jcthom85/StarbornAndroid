@@ -26,6 +26,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -441,17 +442,23 @@ fun DialogueOverlay(
 
                     if (choices.isNotEmpty()) {
                         val choiceViewportMaxHeight = 290.dp
-                        Box(
+                        BoxWithConstraints(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f, fill = false)
                                 .heightIn(max = choiceViewportMaxHeight)
                         ) {
+                            // Measure the unscrolled responses against the whole viewport. Keep the
+                            // cue outside the touch area of the last visible response.
+                            var responseHeight by remember { mutableIntStateOf(0) }
+                            val needsCue = responseHeight > constraints.maxHeight
+                            // Scrolling the final label into view can leave only its bottom inset.
+                            val labelInset = with(density) { 12.dp.roundToPx() }
                             Column(
                                 modifier = Modifier
-                                    .heightIn(max = choiceViewportMaxHeight)
+                                    .padding(bottom = if (needsCue) 44.dp else 0.dp)
                                     .verticalScroll(choiceScroll)
-                                    .padding(bottom = if (choiceScroll.maxValue > 0 && choiceScroll.maxValue != Int.MAX_VALUE) 28.dp else 0.dp)
+                                    .onSizeChanged { responseHeight = it.height }
                                     .alpha(if (revealFinished) 1f else 0f)
                                     .then(
                                         if (revealFinished) Modifier
@@ -506,10 +513,8 @@ fun DialogueOverlay(
                                 }
                             }
                             ScrollContinuationCue(
-                                visible = revealFinished &&
-                                    choiceScroll.maxValue != Int.MAX_VALUE &&
-                                    choiceScroll.viewportSize > 0 &&
-                                    choiceScroll.value < choiceScroll.maxValue - cueClearancePx - 1,
+                                visible = revealFinished && needsCue &&
+                                    choiceScroll.maxValue - choiceScroll.value > labelInset,
                                 accentColor = accentColor,
                                 description = "Scroll for more responses",
                                 tag = "dialogue-more-responses",

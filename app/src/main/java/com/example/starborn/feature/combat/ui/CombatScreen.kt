@@ -1219,7 +1219,11 @@ fun CombatScreen(
             val commandCurrentHp = commandActorState?.hp ?: commandMaxHp
             val isMobileLandscape = maxWidth > maxHeight && maxHeight < 520.dp
             val crewSingleRow = maxWidth >= 600.dp || isMobileLandscape
-            val compactStage = maxHeight < 640.dp
+            // A second party row and separate warning strip otherwise crowd out the
+            // formation on shorter phones. Choose once for the whole encounter.
+            val twoCrewRows = !crewSingleRow && playerParty.size > 2
+            val shortStage = maxHeight < 640.dp
+            val compactStage = shortStage || (twoCrewRows && maxHeight < 800.dp)
             val compactCrew = compactStage
             var partyRosterHeightPx by remember { mutableStateOf(0) }
             val partyRosterBottomClearance = if (partyRosterHeightPx > 0) {
@@ -1672,7 +1676,9 @@ fun CombatScreen(
                                     lungeStyle = lungeStyle,
                                     enemyAffinities = enemyAffinities,
                                     chargesByActor = chargesByActor,
-                                    compactLabels = compactStage || enemies.size > 3,
+                                    // Keep the full readout's phase-icon clearance where possible.
+                                    compactLabels = shortStage || enemies.size > 3 ||
+                                        (compactStage && soloBoss && hudTextScale > 1.15f),
                                     highlightedThreatSource = focusedPreparation?.sourceId
                                 )
                             }
