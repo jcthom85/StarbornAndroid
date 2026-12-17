@@ -178,7 +178,12 @@ class Hub1CriticalFlowTest {
         assertTrue(harness.narrationMessages.none { it.contains("Transit Checkpoint") })
 
         harness.events.handleTrigger("enter_room", EventPayload.EnterRoom("workshop_yard"))
-        assertTrue(harness.tutorialRequests.contains("menu_save" to "Save"))
+        harness.events.handleTrigger("enter_room", EventPayload.EnterRoom("checkpoint_queue"))
+        assertTrue(harness.tutorialRequests.none { it.first in setOf("menu_save", "mod_slots_basics") })
+        val handoffReward = harness.rewards.single { it.credits == 80 }
+        assertEquals("toast", handoffReward.presentation)
+        assertEquals(mapOf("ration_pack" to 2, "medkit" to 1),
+            handoffReward.items.associate { it.itemId to it.quantity })
     }
 
     @Test
@@ -896,6 +901,7 @@ class Hub1CriticalFlowTest {
         val messages = mutableListOf<String>()
         val narrationMessages = mutableListOf<String>()
         val tutorialRequests = mutableListOf<Pair<String?, String?>>()
+        val rewards = mutableListOf<com.example.starborn.domain.model.EventReward>()
         val autoStartedDialogueIds = mutableListOf<String?>()
         private val pendingCinematics = mutableListOf<() -> Unit>()
 
@@ -950,6 +956,7 @@ class Hub1CriticalFlowTest {
                         store.setInventory(next)
                     },
                     onReward = { reward ->
+                        rewards += reward
                         reward.xp?.let(store::addXp)
                         reward.credits?.let(store::addCredits)
                         reward.items.forEach { item ->

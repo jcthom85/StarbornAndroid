@@ -104,12 +104,13 @@ fun RoomTouchHotspotOverlay(
             if (entry.hotspot.interactionKind != HotspotInteractionKind.PULL_DOWN) return@forEach
             val action = entry.action ?: return@forEach
             val rect = entry.rect
-            val travel = with(density) { maxOf(88.dp.toPx(), rect.height * 0.85f) }
+            val travel = with(density) { maxOf(40.dp.toPx(), rect.height * 0.55f) }
             var progress by remember(entry.hotspot.id, resolvedArtPath) { mutableFloatStateOf(0f) }
             var committed by remember(entry.hotspot.id, resolvedArtPath) { mutableStateOf(false) }
             fun activate() {
                 if (committed) return
                 committed = true
+                progress = 1f
                 onPullLeverActivated(action)
             }
             BreakerLighting(entry.hotspot, reducedMotion || disableFlashes) { progress }

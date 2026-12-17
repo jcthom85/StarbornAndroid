@@ -177,6 +177,7 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.Whatshot
 import com.example.starborn.domain.combat.CombatOutcome
+import com.example.starborn.domain.combat.CombatLogEntry
 import com.example.starborn.domain.combat.CombatState
 import com.example.starborn.domain.combat.ActiveBuff
 import com.example.starborn.domain.combat.StatusEffect
@@ -2059,6 +2060,8 @@ fun CombatScreen(
                         party = playerParty,
                         portraitById = portraitById,
                         highContrastMode = highContrastMode,
+                        followUp = state.log.filterIsInstance<CombatLogEntry.PassiveTriggered>()
+                            .lastOrNull { it.label == "Crew Follow-up" }?.detail,
                         onContinue = { advanceVictoryDialog() }
                     )
                 }

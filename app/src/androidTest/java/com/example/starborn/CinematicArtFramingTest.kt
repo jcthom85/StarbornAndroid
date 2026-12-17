@@ -49,10 +49,10 @@ class CinematicArtFramingTest {
         image.recycle()
 
         val lever = compose.onNodeWithContentDescription("Red lever. Cut bench power")
-        lever.performTouchInput { swipeDown(startY = height * .2f, endY = height * .47f) }
+        lever.performTouchInput { swipeDown(startY = height * .2f, endY = height * .34f) }
         compose.mainClock.advanceTimeBy(300)
         compose.waitForIdle()
-        lever.assertIsDisplayed().performTouchInput { swipeDown(startY = height * .15f, endY = height * 1.15f) }
+        lever.assertIsDisplayed().performTouchInput { swipeDown(startY = height * .15f, endY = height * .72f) }
     }
 
     @Test fun tappingThePaintedGripCutsPower() = withLiveBreaker {

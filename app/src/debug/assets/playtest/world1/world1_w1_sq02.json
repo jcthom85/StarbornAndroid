@@ -119,8 +119,7 @@
     "movement",
     "swipe_move",
     "gear_equip_basics",
-    "tut_tinker_open_menu",
-    "tut_nova_first_ap_v1"
+    "tut_tinker_open_menu"
   ],
   "tutorialCompleted": [
     "swipe_move",

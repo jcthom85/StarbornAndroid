@@ -45,6 +45,7 @@ fun VictoryDialog(
     party: List<Player>,
     portraitById: Map<String, String>,
     highContrastMode: Boolean,
+    followUp: String? = null,
     onContinue: () -> Unit
 ) {
     val transformation = payload.enemyIds == listOf("ascended_vale")
@@ -87,6 +88,10 @@ fun VictoryDialog(
                     verticalArrangement = Arrangement.spacedBy(13.dp)
                 ) {
                     CombatOutcomeHeading(eyebrow, title, CombatGold)
+                    if (stage == VictoryDialogStage.SPOILS && followUp != null) {
+                        Text("Crew Follow-up", color = CombatGold, style = MaterialTheme.typography.labelLarge)
+                        Text(followUp, style = MaterialTheme.typography.bodySmall)
+                    }
                     val contentModifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).weight(1f, fill = false)
                     when (stage) {
                         VictoryDialogStage.SPOILS -> VictorySpoilsContent(

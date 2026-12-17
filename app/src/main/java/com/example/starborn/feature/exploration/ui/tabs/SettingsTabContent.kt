@@ -537,7 +537,7 @@ private fun SaveDataGrid(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (largeFont) {
-            SaveActionButton("Quick Save", "Checkpoint now", Icons.Rounded.FlashOn, FieldMenuDesign.gold, onQuickSave, Modifier.fillMaxWidth())
+            SaveActionButton("Quick Save", "Update the quicksave", Icons.Rounded.FlashOn, FieldMenuDesign.gold, onQuickSave, Modifier.fillMaxWidth())
             SaveActionButton("Save Slot", "Pick a manual slot", Icons.Rounded.Save, FieldMenuDesign.cyan, onSaveGame, Modifier.fillMaxWidth())
             SaveActionButton("Load Slot", "Resume a saved game", Icons.Rounded.Download, FieldMenuDesign.cyan, onLoadGame, Modifier.fillMaxWidth())
             if (onReturnToTitle != null) {
@@ -552,8 +552,8 @@ private fun SaveDataGrid(
             }
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SaveActionButton("Quick Save", "Checkpoint now", Icons.Rounded.FlashOn, FieldMenuDesign.gold, onQuickSave, Modifier.weight(1f))
-                SaveActionButton("Save Slot", "Manual slot", Icons.Rounded.Save, FieldMenuDesign.cyan, onSaveGame, Modifier.weight(1f))
+                SaveActionButton("Quick Save", "Update the quicksave", Icons.Rounded.FlashOn, FieldMenuDesign.gold, onQuickSave, Modifier.weight(1f))
+                SaveActionButton("Save Slot", "Pick a manual slot", Icons.Rounded.Save, FieldMenuDesign.cyan, onSaveGame, Modifier.weight(1f))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SaveActionButton("Load Slot", "Resume slot", Icons.Rounded.Download, FieldMenuDesign.cyan, onLoadGame, Modifier.weight(1f))

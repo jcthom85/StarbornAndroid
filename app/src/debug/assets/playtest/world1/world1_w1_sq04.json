@@ -137,9 +137,8 @@
     "swipe_move",
     "gear_equip_basics",
     "tut_tinker_open_menu",
-    "tut_nova_first_ap_v1",
     "mod_slots_basics",
-    "menu_save",
+    "tut_nova_first_ap_v1",
     "combat_momentum"
   ],
   "tutorialCompleted": [
@@ -252,9 +251,7 @@
     "w1_sq02_reroute_airflow",
     "w1_sq02_clear_toxic_blockage",
     "w1_mod_acquired_tutorial",
-    "w1_mq02_save_prompt_after_workshop",
     "w1_mq02_approach_checkpoint",
-    "w1_mq02_mod_slots_tutorial",
     "w1_mq02_reach_booth",
     "w1_mq03_logistics_commitment_warning",
     "w1_mq03_enter_logistics_sector",

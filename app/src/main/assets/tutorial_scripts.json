@@ -120,7 +120,7 @@
     "id": "mod_slots_basics",
     "steps": [
       {
-        "message": "Weapon Mod slots are open in Party. Equip mods on Nova's weapon, or craft new mods and Pulse Grenades on the Tinker Workbench.",
+        "message": "Nova’s first weapon mod slot is unlocked. In Party, select her weapon to equip a compatible mod. You can craft mods on the Tinker Workbench.",
         "context": "Tinker"
       }
     ]

@@ -98,6 +98,8 @@
   },
   {
     "id": "w1_mq02",
+    "show_start_popup": false,
+    "show_completion_popup": false,
     "title": "Shift Clearance",
     "summary": "Nova has to clear the Transit Checkpoint before Dominion's paperwork turns her into a liability.",
     "description": "Report to the Transit Checkpoint and get cleared for shift before Dominion flags your record.",
@@ -112,7 +114,7 @@
         "tasks": [
           {
             "id": "approach_admin_gate",
-            "text": "Walk west across the Scrap Yard to Transit Checkpoint. Hank checks clearance north of the Shift Queue."
+            "text": "Cross the Scrap Yard west to the Shift Queue, then go north to Hank in the Search Bay."
           },
           {
             "id": "request_clearance",
@@ -184,7 +186,7 @@
         "tasks": [
           {
             "id": "enter_logistics_sector",
-            "text": "Cross into Logistics before the temporary override expires."
+            "text": "From Zeke’s booth, go west to Search Bay, then north through Blast Door A into Logistics."
           },
           {
             "id": "talk_to_bogs",

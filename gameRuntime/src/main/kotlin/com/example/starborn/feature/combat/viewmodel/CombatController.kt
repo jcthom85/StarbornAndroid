@@ -2278,7 +2278,11 @@ class CombatController(
         val response = newEntries.filterIsInstance<CombatLogEntry.PassiveTriggered>().lastOrNull {
             WardenLockOn.isSignal(it.label)
         }
-        val feedback = response?.let { bannerForPassiveTriggered(it, updated).copy(isResolution = true, tags = emptyList()) }
+        val loaderFollowUp = newEntries.filterIsInstance<CombatLogEntry.PassiveTriggered>()
+            .lastOrNull { it.label == "Crew Follow-up" }
+        val feedback = loaderFollowUp?.let {
+            bannerForPassiveTriggered(it, updated).copy(tags = emptyList(), isResolution = true)
+        } ?: response?.let { bannerForPassiveTriggered(it, updated).copy(isResolution = true, tags = emptyList()) }
             ?: interrupt?.let { interruptionBanner(it, previous, updated) }
             ?: defenseBanner(newEntries, updated, newlyBroken)
             ?: reward?.let { bannerForWeaknessReward(it, updated, newEntries) }

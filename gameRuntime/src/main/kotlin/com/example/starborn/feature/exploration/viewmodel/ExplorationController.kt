@@ -2653,6 +2653,8 @@ class ExplorationController(
     }
 
     private fun scheduleNovaBuildTutorial(state: GameSessionState) {
+        // Let the shift-clearance handoff finish before offering optional build guidance.
+        if ("w1_mq02" in state.activeQuests || state.roomId == "workshop_floor") return
         if (activeDialogueSession != null || _uiState.value.activeDialogue != null) return
         com.example.starborn.domain.tutorial.NovaProgressionTutorial.firstAp(state, tutorialsEnabled)?.let { entry ->
             val key = requireNotNull(entry.key)
@@ -4240,7 +4242,7 @@ class ExplorationController(
             hasOpenedFieldMenu = true
             lastMenuTab = tab
             _uiState.update { it.copy(isMenuOverlayVisible = true, menuTab = tab, fishingJournal = fishingService.getJournal()) }
-            if (showTutorial) maybeShowInventoryTutorial(tab)
+            if (showTutorial) maybeShowMenuTutorial(tab)
             if (tab == MenuTab.FIELD_KIT) {
                 triggerPlayerAction("tinkering_screen_entered")
             }
@@ -4670,7 +4672,7 @@ class ExplorationController(
         if (changed) {
             playUiCue("tab_switch")
         }
-        maybeShowInventoryTutorial(tab)
+        maybeShowMenuTutorial(tab)
         if (tab == MenuTab.FIELD_KIT) {
             triggerPlayerAction("tinkering_screen_entered")
         }
@@ -4741,6 +4743,15 @@ class ExplorationController(
         viewModelScope.launch(dispatchers.io) {
             userSettingsStore.setTutorialsEnabled(enabled)
         }
+    }
+
+    private fun maybeShowMenuTutorial(tab: MenuTab) {
+        if (!tutorialsEnabled) return
+        if (tab == MenuTab.STATS && GearRules.isModSlotUnlocked("weapon_mod1", sessionStore.state.value.completedMilestones) &&
+            !tutorialManager.hasCompleted("mod_slots_basics")) {
+            tutorialManager.playScript("mod_slots_basics", allowDuplicates = false)
+        }
+        maybeShowInventoryTutorial(tab)
     }
 
     private fun maybeShowInventoryTutorial(tab: MenuTab) {
