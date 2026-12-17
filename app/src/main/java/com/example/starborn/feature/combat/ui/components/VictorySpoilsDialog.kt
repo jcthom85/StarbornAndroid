@@ -90,7 +90,7 @@ fun VictoryDialog(
                     CombatOutcomeHeading(eyebrow, title, CombatGold)
                     if (stage == VictoryDialogStage.SPOILS && followUp != null) {
                         Text("Crew Follow-up", color = CombatGold, style = MaterialTheme.typography.labelLarge)
-                        Text(followUp, style = MaterialTheme.typography.bodySmall)
+                        Text(followUp, color = CombatCream, style = MaterialTheme.typography.bodySmall)
                     }
                     val contentModifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).weight(1f, fill = false)
                     when (stage) {

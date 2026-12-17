@@ -40,6 +40,7 @@ import androidx.annotation.DrawableRes
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -624,6 +625,9 @@ fun ExplorationScreen(
             }
         }
     }
+
+    val fieldMenuVisibility = remember { MutableTransitionState(false) }
+    fieldMenuVisibility.targetState = uiState.isMenuOverlayVisible
 
     var deferredCraftItemId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(uiState.isMenuOverlayVisible) {
@@ -1470,7 +1474,7 @@ fun ExplorationScreen(
                         }
                     },
                     onMapClick = {
-                        if (!isRoomDark) {
+                        if (!isRoomDark && !blockingOverlayActive) {
                             viewModel.selectMenuTab(MenuTab.MAP)
                             openFieldMenuImmediately(MenuTab.MAP)
                         }
@@ -1997,7 +2001,10 @@ fun ExplorationScreen(
                 modifier = Modifier.align(Alignment.Center).zIndex(45f)
             )
         }
-        uiState.activeDialogue?.takeIf { uiState.cinematic == null && !roomTransitionInProgress && !areaEntryActive && !uiState.isLoading }?.let { dialogue ->
+        uiState.activeDialogue?.takeIf {
+            !fieldMenuVisibility.currentState && !fieldMenuVisibility.targetState && fieldMenuVisibility.isIdle &&
+                uiState.cinematic == null && !roomTransitionInProgress && !areaEntryActive && !uiState.isLoading
+        }?.let { dialogue ->
             DialogueOverlay(
                 dialogue = dialogue,
                 choices = uiState.dialogueChoices,
@@ -2057,7 +2064,7 @@ fun ExplorationScreen(
             )
         }
         AnimatedVisibility(
-            visible = uiState.isMenuOverlayVisible,
+            visibleState = fieldMenuVisibility,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
             modifier = Modifier

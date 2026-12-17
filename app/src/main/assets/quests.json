@@ -186,7 +186,7 @@
         "tasks": [
           {
             "id": "enter_logistics_sector",
-            "text": "From Zeke’s booth, go west to Search Bay, then north through Blast Door A into Logistics."
+            "text": "West to Search Bay, then north through Blast Door A."
           },
           {
             "id": "talk_to_bogs",

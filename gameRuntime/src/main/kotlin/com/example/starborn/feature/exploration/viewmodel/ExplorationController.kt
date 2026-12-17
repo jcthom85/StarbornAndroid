@@ -4250,21 +4250,24 @@ class ExplorationController(
     }
 
     fun closeMenuOverlay() {
-        viewModelScope.launch(dispatchers.main) {
-            emitAudioCommands(
-                audioRouter.commandsForUi("menu_close") +
-                    AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 0f, fadeMs = 110L)
+        viewModelScope.launch(dispatchers.main) { closeFieldMenu() }
+    }
+
+    private fun closeFieldMenu() {
+        if (!_uiState.value.isMenuOverlayVisible) return
+        emitAudioCommands(
+            audioRouter.commandsForUi("menu_close") +
+                AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 0f, fadeMs = 110L)
+        )
+        promptManager.setToastsSuspended(false)
+        _uiState.update {
+            it.copy(
+                isMenuOverlayVisible = false,
+                questDetail = null,
+                partyMemberDetails = null,
+                skillTreeOverlay = null,
+                isMapLegendVisible = false,
             )
-            promptManager.setToastsSuspended(false)
-            _uiState.update {
-                it.copy(
-                    isMenuOverlayVisible = false,
-                    questDetail = null,
-                    partyMemberDetails = null,
-                    skillTreeOverlay = null,
-                    isMapLegendVisible = false,
-                )
-            }
         }
     }
 
@@ -5823,7 +5826,7 @@ class ExplorationController(
             )
         )
         if (normalized.equals("functional_cryo_inductor", ignoreCase = true)) {
-            closeMenuOverlay()
+            closeFieldMenu()
         }
         val hadCryoVent = "nova_cryo_vent" in sessionStore.state.value.unlockedSkills
         triggerPlayerAction("tinkering_craft", normalized)
