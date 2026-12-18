@@ -27,7 +27,7 @@ import com.example.starborn.feature.crafting.*
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 
 @Composable
-fun DesktopTinkeringContent(services: DesktopAppServices) {
+fun DesktopTinkeringContent(services: DesktopAppServices, onRepairFinished: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     val catalog = remember(services) { services.itemRepository.allItems().associateBy { it.id } }
     val runtime = remember(services) { CraftingController(services.craftingService, services.inventoryService, services.sessionStore, scope) }
@@ -56,6 +56,7 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
     var focusedRecipeId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAllClues by rememberSaveable { mutableStateOf(false) }
     var deferredCraftItemId by remember { mutableStateOf<String?>(null) }
+    val returnToWorkshop by rememberUpdatedState(onRepairFinished)
     LaunchedEffect(runtime) { runtime.craftResults.collect {
         services.audioDriver.executeAll(services.audioRouter.commandsForUi("tinkering_ratchet"))
         val itemId = it.itemId
@@ -70,6 +71,7 @@ fun DesktopTinkeringContent(services: DesktopAppServices) {
     LaunchedEffect(runtime) { runtime.buildDismissed.collect { dismissedId ->
         if (deferredCraftItemId.equals(dismissedId, ignoreCase = true)) {
             deferredCraftItemId = null
+            returnToWorkshop()
             services.exploration.onTinkeringCrafted(dismissedId)
         }
     } }

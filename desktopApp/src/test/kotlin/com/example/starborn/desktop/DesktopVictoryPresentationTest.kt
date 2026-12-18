@@ -52,18 +52,22 @@ class DesktopVictoryPresentationTest {
         val payload = CombatResultPayload(CombatResultPayload.Outcome.VICTORY, rewardXp = 120,
             rewardAp = 3, rewardCredits = 40, rewardItems = mapOf("medkit" to 2), levelUps = levels)
         val before = services.inventoryService.snapshot()
+        val followUp = "Jed pinned the arm. Nova hit the relay."
         var completions = 0
         compose.setContent { DesktopStarbornTheme { MaterialTheme(typography = desktopStarbornTypography(services)) {
-            DesktopVictoryDialog(services, payload, { "Medkit" }, emptyMap(), false, { completions++ })
+            DesktopVictoryDialog(services, payload, { "Medkit" }, emptyMap(), false, { completions++ }, followUp = followUp)
         } } }
         settled("Next")
         compose.onNodeWithText("Spoils Recovered").assertExists()
+        compose.onNodeWithText("Crew Follow-up").assertIsDisplayed()
+        compose.onNodeWithText(followUp).assertIsDisplayed()
         compose.onNodeWithText("+120 XP").assertExists()
         compose.onNodeWithText("Medkit").assertExists()
         compose.onNodeWithText("Nova").assertDoesNotExist()
         capture("spoils")
         compose.onRoot().performKeyInput { pressKey(Key.Enter) }
         compose.onNodeWithText("Level Up!").assertExists()
+        compose.onNodeWithText(followUp).assertDoesNotExist()
         compose.onNodeWithText("LEVEL 2").assertExists()
         compose.onNodeWithText("Spark").assertExists()
         assertEquals(0, completions)

@@ -17,6 +17,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.*
@@ -37,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
@@ -47,10 +49,15 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.example.starborn.desktop.DesktopAppServices
@@ -62,10 +69,12 @@ import com.example.starborn.ui.cinematic.CarbonRoomSetpieceControls
 import com.example.starborn.ui.cinematic.CarbonCinematicExitCurtain
 import com.example.starborn.ui.cinematic.rememberCinematicExit
 import com.example.starborn.domain.model.actionKey
+import com.example.starborn.domain.model.GenericAction
 import com.example.starborn.domain.model.Room
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import java.util.Locale
 import kotlinx.coroutines.flow.collect
+import kotlin.math.roundToInt
 
 private val TitleWarmColor = Color(0xFFFF9F2E)
 private val TitleCyanColor = Color(0xFF63E6FF)
@@ -108,6 +117,14 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
     val runtime = remember(services) { services.exploration }
     val ui by runtime.uiState.collectAsState()
     val roomSetpiece = roomSetpiecePresentation(ui)
+    val cutoffAction = roomSetpiece?.actions?.filterIsInstance<GenericAction>()
+        ?.firstOrNull { it.actionEvent == "w1_mq01_cut_test_power" }
+    var cutoffActivated by remember(cutoffAction) { mutableStateOf(false) }
+    fun cutBenchPower() {
+        if (cutoffAction == null || cutoffActivated) return
+        cutoffActivated = true
+        runtime.inspectRoomAction(cutoffAction)
+    }
     val menuOpen = ui.isMenuOverlayVisible
     val foreground = LocalDesktopForeground.current
     var dialogueRevealRequest by remember(ui.activeDialogue?.line?.id) { mutableIntStateOf(0) }
@@ -247,6 +264,13 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
             keyboardFocus.requestFocus()
         }
     }
+    val dialogueOwnsInput = ui.activeDialogue != null && ui.cinematic == null && !scriptedTravelActive
+    LaunchedEffect(dialogueOwnsInput, cutoffAction != null) {
+        if (dialogueOwnsInput || cutoffAction != null && !blocked) {
+            withFrameNanos { }
+            keyboardFocus.requestFocus()
+        }
+    }
     fun travelIfAvailable(direction: String) {
         if (blocked || roomSetpiece != null) return
         ui.availableConnections.entries.firstOrNull { it.key.equals(direction, true) && it.value != null }?.let { runtime.travel(it.key) }
@@ -311,7 +335,11 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                 else -> false
             }
         }
-        else if (blocked) false else if (event.key == Key.F8 && services.isDebugEnabled) {
+        else if (blocked) false
+        else if (cutoffAction != null && (event.key == Key.Enter || bindings.matches(DesktopAction.INTERACT, event))) {
+            cutBenchPower()
+            true
+        } else if (event.key == Key.F8 && services.isDebugEnabled) {
             environmentPreview = true; true
         } else when (bindings.actionFor(event)) {
             DesktopAction.NORTH -> { travelIfAvailable("north"); true }
@@ -347,8 +375,8 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
             com.example.starborn.feature.exploration.presentation.BurgQuestPresentation.commonRoomDescription
             else resolveRoomDescription(room, ui.roomState, ui.completedMilestones, isDark, ui.completedEvents)
         val inlinePlan = remember(description, ui.actions, ui.actionHints, room, ui.roomState) { buildInlineActionPlan(description, ui.actions, ui.actionHints, room, ui.roomState) }
-        DesktopRoomTransitionBackdrop(services, ui, backdropProgress,
-            resolveRoomBackground(ui)) { layout ->
+        val background = resolveRoomBackground(ui)
+        DesktopRoomTransitionBackdrop(services, ui, backdropProgress, background) { layout ->
             if (isDark) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .85f)))
             val density = androidx.compose.ui.platform.LocalDensity.current
             val geometry = EnvironmentalGeometry(with(density) { maxWidth.toPx() }, with(density) { maxHeight.toPx() },
@@ -397,18 +425,31 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                 onOpenControls = { controlsOpen = true },
                 onInteractFirst = ::interactFirst,
                 onChooseActions = { runtime.openRoomActions() }
-            ) else CarbonRoomSetpieceControls(
-                caption = roomSetpiece.caption,
-                speaker = roomSetpiece.speaker,
-                controlsVisible = !blocked,
-                onOpenMenu = { runtime.openMenuOverlay() }
-            ) {
-                roomSetpiece.actions.forEach { action ->
-                    CarbonCinemaActionButton(
-                        label = roomActionLabel(action),
-                        showDesktopKeyHint = false,
-                        onClick = { runtime.inspectRoomAction(action) }
-                    )
+            ) else {
+                if (cutoffAction != null && !blocked && !cutoffActivated) {
+                    val hotspot = RoomTouchHotspots.forRoom(room?.id, background, hasActiveSetpiece = true)
+                        .firstOrNull { it.actionEvent == cutoffAction.actionEvent }
+                    if (hotspot != null) {
+                        val wideArt = remember(background, services.assetProvider) {
+                            resolveDesktopWidescreenPath(background, services.assetProvider) != null
+                        }
+                        DesktopCutterLever(layout.center, hotspot, wideArt, ::cutBenchPower)
+                    }
+                }
+                CarbonRoomSetpieceControls(
+                    caption = roomSetpiece.caption,
+                    speaker = roomSetpiece.speaker,
+                    controlsVisible = !blocked,
+                    onOpenMenu = { runtime.openMenuOverlay() }
+                ) {
+                    roomSetpiece.actions.forEach { action ->
+                        val isCutoff = action == cutoffAction
+                        CarbonCinemaActionButton(
+                            label = roomActionLabel(action),
+                            showDesktopKeyHint = isCutoff,
+                            onClick = { if (isCutoff) cutBenchPower() else runtime.inspectRoomAction(action) }
+                        )
+                    }
                 }
             }
         }
@@ -574,6 +615,43 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
         }
     }
     }
+}
+
+@Composable
+private fun DesktopCutterLever(
+    art: Rect,
+    hotspot: RoomTouchHotspot,
+    wideArt: Boolean,
+    onActivate: () -> Unit
+) {
+    // The widescreen plate places the lever closer to center than the portrait plate.
+    val bounds = if (wideArt) NormalizedRect(0.474f, 0.26f, 0.54f, 0.45f) else hotspot.bounds
+    val density = LocalDensity.current
+    val activate by rememberUpdatedState(onActivate)
+    val width = with(density) { (art.width * (bounds.right - bounds.left)).toDp() }
+    val height = with(density) { (art.height * (bounds.bottom - bounds.top)).toDp() }
+    Box(
+        Modifier
+            .offset {
+                IntOffset(
+                    (art.left + art.width * bounds.left).roundToInt(),
+                    (art.top + art.height * bounds.top).roundToInt()
+                )
+            }
+            .size(width, height)
+            .semantics { contentDescription = hotspot.label }
+            .desktopPointerHover()
+            .clickable(role = Role.Button) { activate() }
+            .pointerInput(hotspot.id) {
+                val commitDistance = 28.dp.toPx()
+                var distance = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { distance = 0f },
+                    onDragEnd = { if (distance >= commitDistance) activate() },
+                    onVerticalDrag = { _, delta -> distance += delta }
+                )
+            }
+    )
 }
 
 @Composable

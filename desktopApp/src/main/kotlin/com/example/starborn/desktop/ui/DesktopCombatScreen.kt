@@ -411,7 +411,7 @@ private fun DesktopCombatContent(
     LaunchedEffect(battle.outcome, timedPrompt) {
         if (battle.outcome != null || timedPrompt != null) showPauseSettings = false
     }
-    LaunchedEffect(menu, showPauseSettings, showLog) {
+    LaunchedEffect(menu, targetAction, showPauseSettings, showLog) {
         if (menu == null && !showPauseSettings && !showLog) {
             withFrameNanos { }
             keyboardFocus.requestFocus()
@@ -684,37 +684,34 @@ private fun DesktopCombatContent(
                                         contentScale = ContentScale.Fit
                                     )
                                 }
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
                                         tierLabel,
                                         color = tierColor,
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
                                     )
-                                    Text(
-                                        target.combatant.name,
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = Color.White,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                if (target.combatant.id == hoveredEnemyId || target.combatant.id == selectedTarget) {
-                                    Surface(
-                                        shape = RoundedCornerShape(4.dp),
-                                        color = Color(0xFF63E6FF).copy(alpha = 0.15f),
-                                        border = BorderStroke(1.dp, Color(0xFF63E6FF).copy(alpha = 0.6f))
-                                    ) {
-                                        Text(
-                                            if (target.combatant.id == selectedTarget) "TARGET LOCK" else "INSPECTED",
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                            color = Color(0xFF63E6FF),
-                                            style = MaterialTheme.typography.labelSmall
-                                        )
+                                    if (target.combatant.id == hoveredEnemyId || target.combatant.id == selectedTarget) {
+                                        Surface(
+                                            shape = RoundedCornerShape(4.dp),
+                                            color = Color(0xFF63E6FF).copy(alpha = 0.15f),
+                                            border = BorderStroke(1.dp, Color(0xFF63E6FF).copy(alpha = 0.6f))
+                                        ) {
+                                            Text(
+                                                if (target.combatant.id == selectedTarget) "TARGET LOCK" else "INSPECTED",
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                color = Color(0xFF63E6FF),
+                                                style = MaterialTheme.typography.labelSmall
+                                            )
+                                        }
                                     }
                                 }
                             }
+                            Text(
+                                target.combatant.name,
+                                modifier = Modifier.fillMaxWidth().testTag("combat-enemy-inspection-name"),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White
+                            )
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text("HP ${target.hp}/$maxHp", color = Color.White.copy(alpha = 0.88f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -1527,7 +1524,12 @@ DesktopBattleFormation(party, services, Modifier.fillMaxWidth().weight(if (wide)
                         member.combatIconPath.takeIf { it.isNotBlank() } ?: member.miniIconPath
                     }
                 },
-                highContrastMode = settings.highContrastMode, onContinue = { onVictory(payload) }, largeTouchTargets = settings.largeTouchTargets)
+                highContrastMode = settings.highContrastMode,
+                onContinue = { onVictory(payload) },
+                largeTouchTargets = settings.largeTouchTargets,
+                followUp = battle.log.filterIsInstance<CombatLogEntry.PassiveTriggered>()
+                    .lastOrNull { it.label == "Crew Follow-up" }?.detail
+            )
         } ?: run {
             (battle.outcome as? CombatOutcome.Victory)?.let { victory ->
                 DesktopCombatOutcomeOverlay(victory, party, services)

@@ -2,8 +2,11 @@
 
 package com.example.starborn.desktop
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
@@ -13,10 +16,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.Density
 import com.example.starborn.desktop.ui.DesktopStarbornTheme
 import com.example.starborn.desktop.ui.DesktopTuningPuzzleDialog
 import java.awt.event.KeyEvent
 import java.nio.file.Files
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -199,22 +205,28 @@ class DesktopSprintP1PuzzleTerminalTest {
         assertEquals(KeyEvent.VK_E, DesktopGamepadService.resolveGamepadAwtKeyCode(DesktopGamepadButton.RIGHT_SHOULDER, openCtx))
 
         val choir = services.worldDataSource.loadTuningPuzzles().single { it.id == "source_harmonic_focus" }
-        var solved = false
+        runBlocking {
+            services.userSettingsStore.setScreenshakeDisabled(true)
+            services.userSettingsStore.setFlashesDisabled(true)
+        }
+        val solved = AtomicBoolean(false)
         var dismissed = false
         compose.setContent {
-            DesktopStarbornTheme {
-                DesktopTuningPuzzleDialog(
-                    services = services,
-                    puzzle = choir,
-                    onSuccess = { solved = true },
-                    onDismiss = { dismissed = true }
-                )
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.25f)) {
+                DesktopStarbornTheme {
+                    DesktopTuningPuzzleDialog(
+                        services = services,
+                        puzzle = choir,
+                        onSuccess = { solved.set(true) },
+                        onDismiss = { dismissed = true }
+                    )
+                }
             }
         }
         compose.waitForIdle()
         val dialog = compose.onNodeWithTag("calibration-terminal-dialog")
         dialog.performKeyInput { pressKey(Key.H) }
-        compose.onNodeWithText(requireNotNull(choir.failureHint)).assertExists()
+        compose.onNodeWithText(requireNotNull(choir.failureHint)).assertIsDisplayed()
         dialog.performKeyInput { pressKey(Key.H) }
         compose.onNodeWithText(requireNotNull(choir.failureHint)).assertDoesNotExist()
         // Row 0 (entry: -1 -> 0 -> 1 -> 2 = Measure III)
@@ -232,7 +244,7 @@ class DesktopSprintP1PuzzleTerminalTest {
             pressKey(Key.DirectionRight)
             pressKey(Key.Enter)
         }
-        compose.runOnIdle { assertTrue("ChoicePuzzlePanel should complete via D-Pad/Arrow + Enter", solved) }
+        compose.waitUntil(5_000) { solved.get() }
 
         // Verify Escape dismisses cleanly
         compose.setContent {}

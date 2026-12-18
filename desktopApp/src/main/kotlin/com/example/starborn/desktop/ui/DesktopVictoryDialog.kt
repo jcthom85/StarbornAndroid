@@ -52,7 +52,8 @@ internal fun DesktopVictoryDialog(
     portraitById: Map<String, String>,
     highContrastMode: Boolean,
     onContinue: () -> Unit,
-    largeTouchTargets: Boolean = false
+    largeTouchTargets: Boolean = false,
+    followUp: String? = null
 ) {
     val transformation = payload.enemyIds == listOf("ascended_vale")
     var stage by remember(payload) { mutableStateOf(DesktopVictoryStage.SPOILS) }
@@ -175,7 +176,8 @@ internal fun DesktopVictoryDialog(
                             itemNameResolver = itemNameResolver,
                             cardColor = cardColor,
                             accentColor = accentColor,
-                            contentLimit = contentLimit
+                            contentLimit = contentLimit,
+                            followUp = followUp
                         )
                         DesktopVictoryStage.LEVEL_UPS -> DesktopVictoryLevelUpContent(
                             levelUps = payload.levelUps,
@@ -218,7 +220,8 @@ internal fun DesktopVictorySpoilsContent(
     itemNameResolver: (String) -> String,
     cardColor: Color,
     accentColor: Color,
-    contentLimit: Dp = 300.dp
+    contentLimit: Dp = 300.dp,
+    followUp: String? = null
 ) {
     val resourceEntries = buildList {
         if (payload.rewardXp > 0) add("Experience" to "+${payload.rewardXp} XP")
@@ -229,18 +232,26 @@ internal fun DesktopVictorySpoilsContent(
         .filter { it.value > 0 }
         .sortedBy { itemNameResolver(it.key) }
 
-    if (resourceEntries.isEmpty() && itemEntries.isEmpty()) {
-        Text(
-            text = "No spoils collected.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White.copy(alpha = 0.85f),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        return
-    }
-
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = contentLimit), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!followUp.isNullOrBlank()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Crew Follow-up", color = accentColor, style = MaterialTheme.typography.titleSmall)
+                    Text(followUp, color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        if (resourceEntries.isEmpty() && itemEntries.isEmpty()) {
+            item {
+                Text(
+                    text = "No spoils collected.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.85f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
         items(resourceEntries.chunked(2)) { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { (label, value) -> DesktopVictoryRewardStatCard(label, value, cardColor, accentColor, Modifier.weight(1f)) }

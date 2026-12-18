@@ -8,8 +8,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAwtImage
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.starborn.desktop.ui.*
 import kotlinx.coroutines.runBlocking
@@ -68,8 +73,13 @@ class AuthoredEncounterDesktopTest {
         val s=DesktopAppServices(dir,RecordingAudioDriver())
         val ids=listOf("titan_walker_boss","titan_missile_battery","titan_cutting_arm","titan_anchor_cannon","titan_shield_projector")
         var wide by mutableStateOf(false)
+        var foreground by mutableStateOf(false)
         try {
-            runBlocking { s.userSettingsStore.setTutorialsEnabled(false) }
+            runBlocking {
+                s.userSettingsStore.setTutorialsEnabled(false)
+                s.userSettingsStore.setScreenshakeDisabled(true)
+                s.userSettingsStore.setFlashesDisabled(true)
+            }
             assertTrue(compose.runOnIdle { s.startDebugScenario("tut_npc_dialogue") })
             compose.waitUntil(10000) { !s.exploration.uiState.value.isLoading }
             compose.runOnIdle { s.sessionStore.restore(s.sessionStore.state.value.copy(
@@ -78,8 +88,11 @@ class AuthoredEncounterDesktopTest {
                 activeQuests=emptySet(),completedQuests=emptySet(),completedEvents=emptySet(),
                 completedMilestones=emptySet(),questTasksCompleted=emptyMap())) }
             compose.setContent { DesktopStarbornTheme(s) {
-                CompositionLocalProvider(LocalDesktopForeground provides false) {
-                    Box(Modifier.size(if(wide) 1024.dp else 390.dp,768.dp)) {
+                CompositionLocalProvider(
+                    LocalDesktopForeground provides foreground,
+                    LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.25f)
+                ) {
+                    Box(Modifier.size(if(wide) 1024.dp else 390.dp,700.dp)) {
                         DesktopCombatScreen(s,listOf(ids.first()),{},{},{})
                     }
                 }
@@ -96,6 +109,29 @@ class AuthoredEncounterDesktopTest {
                 Thread.sleep(300)
                 ImageIO.write(compose.onRoot().captureToImage().asAwtImage(),"png",File(output,if(isWide) "titan-wide.png" else "titan-portrait.png"))
             }
+            compose.runOnIdle { foreground = true }
+            val attack = compose.onNodeWithTag("combat-action-attack")
+            compose.waitUntil(15_000) {
+                val button = compose.onAllNodesWithTag("combat-action-attack").fetchSemanticsNodes().singleOrNull()
+                button?.config?.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled) == false
+            }
+            attack.performMouseInput { click() }
+            val selected = compose.onNodeWithTag("combat-selected-target")
+            selected.assertIsDisplayed()
+            val initial = selected.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text]
+            repeat(ids.size) { index ->
+                if (index > 0) {
+                    compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+                    assertNotEquals(initial, selected.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text])
+                }
+                val name = compose.onNodeWithTag("combat-enemy-inspection-name").assertIsDisplayed()
+                val layout = mutableListOf<TextLayoutResult>()
+                name.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+                assertFalse("Inspection name is clipped: ${layout.single().layoutInput.text}", layout.single().hasVisualOverflow)
+            }
+            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(output, "titan-targeting-large-text.png"))
+            compose.onRoot().performKeyInput { pressKey(Key.Enter) }
+            selected.assertDoesNotExist()
         } finally { compose.runOnIdle { s.close() };dir.deleteRecursively() }
     }
     @Test fun warningAndTargetReticleKeepDesktopFormationBoundsFixed() {

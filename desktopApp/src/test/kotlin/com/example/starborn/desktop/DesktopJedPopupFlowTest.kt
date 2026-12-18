@@ -2,18 +2,22 @@ package com.example.starborn.desktop
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAwtImage
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import com.example.starborn.desktop.ui.*
+import com.example.starborn.debug.DebugSetpieceScenarios
 import com.example.starborn.domain.audio.AudioCommand
 import com.example.starborn.domain.model.GenericAction
-import com.example.starborn.domain.prompt.*
 import com.example.starborn.feature.exploration.presentation.*
-import com.example.starborn.feature.exploration.viewmodel.MenuTab
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
@@ -22,6 +26,7 @@ import java.io.File
 import java.nio.file.Files
 import javax.imageio.ImageIO
 
+@OptIn(ExperimentalTestApi::class)
 class DesktopJedPopupFlowTest {
     @get:Rule val compose = createComposeRule()
 
@@ -46,14 +51,18 @@ class DesktopJedPopupFlowTest {
             compose.waitUntil(10000) { runtime.uiState.value.currentRoom?.id == "pit_jed_bunk" && !runtime.uiState.value.isLoading }
             s.questPresentations.clear()
             s.promptManager.discardMatching { true }
+            var fieldKitOpen by mutableStateOf(false)
             compose.setContent { DesktopStarbornTheme(s) {
-                Box(Modifier.size(1280.dp, 800.dp)) { DesktopExplorationScreen(s, {}, {}, {}, {}, {}, {}) }
+                Box(Modifier.size(1280.dp, 800.dp)) {
+                    if (fieldKitOpen) DesktopFieldKitScreen(s) { fieldKitOpen = false }
+                    else DesktopExplorationScreen(s, {}, {}, { fieldKitOpen = true }, {}, {}, {})
+                }
             } }
             fun capture(name: String) {
                 val file = File("build/reports/jed-popup-flow/$name.png").apply { parentFile.mkdirs() }
                 ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", file)
             }
-            fun dialogue(expected: String) {
+            fun dialogue(expected: String, useKeyboard: Boolean = false) {
                 compose.waitUntil(5000) { runtime.uiState.value.activeDialogue?.line?.id == expected }
                 assertEquals(ExplorationNotice.NONE, explorationNotice(runtime.uiState.value))
                 capture(expected)
@@ -61,7 +70,16 @@ class DesktopJedPopupFlowTest {
                 while (runtime.uiState.value.activeDialogue != null && lines++ < 20) {
                     assertEquals(ExplorationNotice.NONE, explorationNotice(runtime.uiState.value))
                     val choices = runtime.uiState.value.dialogueChoices
-                    if (choices.isNotEmpty()) {
+                    if (useKeyboard) {
+                        val current = runtime.uiState.value.activeDialogue?.line?.id
+                        val key = if (choices.isNotEmpty()) Key.One else Key.Enter
+                        compose.waitUntil(5_000) {
+                            if (runtime.uiState.value.activeDialogue?.line?.id == current) {
+                                compose.onRoot().performKeyInput { pressKey(key) }
+                            }
+                            runtime.uiState.value.activeDialogue?.line?.id != current
+                        }
+                    } else if (choices.isNotEmpty()) {
                         compose.runOnIdle { runtime.onDialogueChoiceSelected(choices.first().id) }
                     } else {
                         compose.runOnIdle { runtime.advanceDialogue() }
@@ -95,8 +113,6 @@ class DesktopJedPopupFlowTest {
                 pistolId in s.sessionStore.state.value.unlockedWeapons || s.inventoryService.hasItem(pistolId, 1))
             assertEquals(1, s.inventoryService.snapshot()["cryo_inductor"])
             assertEquals(2, s.inventoryService.snapshot()["scrap_metal"])
-            compose.waitUntil(5000) { runtime.uiState.value.prompt != null }
-            assertTrue("Rewards should precede the equipment offer", runtime.uiState.value.prompt is ItemGrantedPrompt)
             capture("starter-kit-notices")
             notices()
             s.sessionStore.setMilestone("ms_w1_mq01_loader_cleared")
@@ -105,14 +121,16 @@ class DesktopJedPopupFlowTest {
             dialogue("jed_w1_mq01_workshop_brief_1")
             compose.waitUntil(5000) { runtime.uiState.value.isTinkeringTutorialActive }
             notices()
-            compose.runOnIdle { runtime.openMenuOverlay(MenuTab.FIELD_KIT, showTutorial = false) }
-            compose.waitUntil(5000) { runtime.uiState.value.isMenuOverlayVisible }
+            compose.onNodeWithContentDescription("repair bench", ignoreCase = true, useUnmergedTree = true)
+                .performMouseInput { click() }
+            compose.waitUntil(5000) { fieldKitOpen }
             assertNull(runtime.uiState.value.activeDialogue)
-            val repair = s.craftingService.craftTinkering("repair_cryo_inductor")
-            assertEquals(repair.message, "functional_cryo_inductor", repair.itemId)
-            compose.runOnIdle { runtime.onTinkeringCrafted(repair.itemId) }
-            compose.waitUntil(5000) { !runtime.uiState.value.isMenuOverlayVisible }
-            dialogue("jed_w1_mq01_repair_done_1")
+            compose.onNodeWithTag("tinker-build").assertIsEnabled().performMouseInput { click() }
+            compose.onNodeWithTag("tinkering-result").assertIsDisplayed()
+            assertNull(runtime.uiState.value.activeDialogue)
+            compose.onNodeWithText("Done").performMouseInput { click() }
+            compose.waitUntil(5000) { !fieldKitOpen }
+            dialogue("jed_w1_mq01_repair_done_1", useKeyboard = true)
             assertTrue("ms_w1_mq01_test_briefed" in s.sessionStore.state.value.completedMilestones)
             notices()
             fun action(event: String) {
@@ -146,7 +164,7 @@ class DesktopJedPopupFlowTest {
             }
             capture("cutter-breaker-hold")
             compose.mainClock.autoAdvance = false
-            action("w1_mq01_cut_test_power")
+            compose.onNodeWithContentDescription("Red lever. Cut bench power").performMouseInput { click() }
             compose.waitUntil(5000) { runtime.uiState.value.cinematic != null }
             compose.mainClock.advanceTimeByFrame()
             assertEquals(ExplorationNotice.NONE, explorationNotice(runtime.uiState.value))
@@ -167,5 +185,53 @@ class DesktopJedPopupFlowTest {
                 s.questPresentations.updates.none { it.questId == "w1_mq01" })
             capture("after-wake-up-call")
         } finally { s.close(); directory.deleteRecursively() }
+    }
+
+    @Test fun cutterCommitsWithDownwardMouseDrag() = checkCutterInput {
+        val lever = compose.onNodeWithContentDescription("Red lever. Cut bench power")
+        lever.performMouseInput {
+            moveTo(center)
+            press()
+            moveTo(center + Offset(0f, -65f), delayMillis = 200)
+            release()
+        }
+        lever.assertIsDisplayed()
+        lever.performMouseInput {
+            moveTo(center)
+            press()
+            moveTo(center + Offset(0f, 100f), delayMillis = 250)
+            release()
+        }
+    }
+
+    @Test fun cutterCommitsWithEnter() = checkCutterInput {
+        compose.onRoot().performKeyInput { pressKey(Key.Enter) }
+    }
+
+    private fun checkCutterInput(activate: () -> Unit) {
+        val dir = Files.createTempDirectory("desktop-cutter-input-").toFile()
+        val services = DesktopAppServices(dir, RecordingAudioDriver())
+        try {
+            assertTrue(services.startDebugScenario(DebugSetpieceScenarios.CUTTER))
+            services.sessionStore.setMilestone("ms_w1_mq01_cutter_under_load")
+            val runtime = services.exploration
+            compose.setContent { DesktopStarbornTheme(services) {
+                Box(Modifier.size(1100.dp, 700.dp)) {
+                    DesktopExplorationScreen(services, {}, {}, {}, {}, {}, {})
+                }
+            } }
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithContentDescription("Red lever. Cut bench power").fetchSemanticsNodes().size == 1
+            }
+            compose.onNodeWithContentDescription("Red lever. Cut bench power").assertIsDisplayed()
+            compose.mainClock.autoAdvance = false
+            activate()
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitUntil(5_000) { runtime.uiState.value.cinematic?.sceneId == "scene_cutter_surge" }
+            assertTrue("w1_mq01_cut_test_power" in services.sessionStore.state.value.completedEvents)
+        } finally {
+            services.close()
+            dir.deleteRecursively()
+        }
     }
 }

@@ -213,7 +213,7 @@ fun DesktopFieldKitScreen(
                             onJumpToLoadout = { tab = FieldKitTab.LOADOUT },
                             onJumpToCrafting = { tab = FieldKitTab.CRAFTING }
                         )
-                        FieldKitTab.CRAFTING -> DesktopTinkeringContent(services)
+                        FieldKitTab.CRAFTING -> DesktopTinkeringContent(services, onRepairFinished = onClose)
                     }
                 }
             }

@@ -328,7 +328,7 @@ private fun DesktopFieldMenuBody(
                                 pageState.SaveableStateProvider(activeTab.name) { when (activeTab) {
                                     DesktopMenuTab.STATS -> DesktopMenuPartyContent(services, memberId)
                                     DesktopMenuTab.INVENTORY -> DesktopInventoryTabContent(session, allItems, services, memberId)
-                                    DesktopMenuTab.FIELD_KIT -> DesktopTinkeringContent(services)
+                                    DesktopMenuTab.FIELD_KIT -> DesktopTinkeringContent(services, onRepairFinished = onDismiss)
                                     DesktopMenuTab.JOURNAL -> DesktopRuntimeJournalContent(services)
                                     DesktopMenuTab.MAP -> if (onOpenRegionMap == null) DesktopRuntimeMapContent(services) else Column(
                                         verticalArrangement = Arrangement.spacedBy(16.dp)) {

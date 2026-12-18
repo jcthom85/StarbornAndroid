@@ -142,10 +142,15 @@ class World2ExplorationPolishTest {
         }
         compose.onNodeWithText("Schematics").performClick()
         compose.onNodeWithText("Materials · owned / required").assertIsDisplayed()
-        compose.onNodeWithText("Craft mod").assertIsNotEnabled()
-        compose.onNodeWithText("Missing:", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Dominion Transmitter Core").assertIsDisplayed()
+        compose.onNodeWithText("Wiring Bundle").assertIsDisplayed()
         val image = File("build/reports/desktop/screenshots/world2-polish/schematic-details.png").apply { parentFile.mkdirs() }
         ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", image)
+
+        compose.onNodeWithText("Open in Workbench").performClick()
+        compose.onNodeWithTag("tinker-job-craft-mod_rapid_capacitor").assertIsNotEnabled()
+        compose.onNodeWithTag("tinker-job-source-mod_rapid_capacitor-Dominion Transmitter Core").assertIsDisplayed()
+        compose.onNodeWithTag("tinker-job-source-mod_rapid_capacitor-Wiring Bundle").assertIsDisplayed()
     }
 
     @Test fun echoUsesKnownEventsWithoutSpoilingOrion() = services { s ->
