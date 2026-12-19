@@ -97,8 +97,10 @@ class WorldOneDiscoverabilityStateTest {
         val tasks = reader.readList<Quest>("quests.json").single { it.id == "w1_mq02" }
             .stages.flatMap { it.tasks }.associateBy { it.id }
         val approach = tasks.getValue("approach_admin_gate").text
-        assertTrue(approach.contains(node.title))
+        assertTrue(approach.contains(rooms.getValue(node.entryRoom).title))
         assertTrue(approach.contains("west"))
+        assertTrue(approach.contains("north"))
+        assertTrue(approach.contains(rooms.getValue("checkpoint_bay").title))
         assertTrue(tasks.getValue("meet_zeke").text.contains(rooms.getValue("checkpoint_booth").title))
         val directions = reader.readList<DialogueLine>("dialogue.json").filter {
             it.id in setOf("jed_w1_mq02_handoff_3", "jed_w1_mq02_reminder")
