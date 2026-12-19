@@ -323,6 +323,7 @@ import com.example.starborn.feature.exploration.viewmodel.MinimapService
 import com.example.starborn.feature.exploration.viewmodel.MenuTab
 import com.example.starborn.feature.exploration.viewmodel.MinimapUiState
 import com.example.starborn.feature.exploration.viewmodel.NarrationPrompt
+import com.example.starborn.ui.components.StarbornDialogTone
 import com.example.starborn.feature.exploration.viewmodel.PartyMemberDetailsUi
 import com.example.starborn.feature.exploration.viewmodel.CharacterStatValueUi
 import com.example.starborn.feature.exploration.viewmodel.PartyMemberStatusUi
@@ -457,7 +458,8 @@ fun ExplorationScreen(
     var debugWeatherOverride by remember { mutableStateOf<String?>(null) }
     var environmentalPreview by remember { mutableStateOf(false) }
     var importantQuestPopupVisible by remember { mutableStateOf(false) }
-    var restRecoveryNotice by remember { mutableStateOf<RestRecoveryNotice?>(null) }
+    var restRecoveryNotice by remember { mutableStateOf<ExplorationEvent.RestRecovered?>(null) }
+    var restExitRequested by remember { mutableStateOf(false) }
     val weatherCycles = remember {
         listOf(null, "dust", "rain", "storm", "snow", "cave_drip", "starfall", "steam", "fog", "gas", "resonance", "sparks")
     }
@@ -577,17 +579,8 @@ fun ExplorationScreen(
                 is ExplorationEvent.RoomSearchUnlocked -> viewModel.showStatusMessage(event.note ?: "A hidden stash is now accessible")
                 is ExplorationEvent.ItemUsed -> viewModel.showStatusMessage(event.message ?: formatItemUseResult(event.result))
                 is ExplorationEvent.RestRecovered -> {
-                    val message = event.title
-                    restRecoveryNotice = RestRecoveryNotice(
-                        id = System.nanoTime(),
-                        title = message,
-                        detail = event.message?.takeIf { it.isNotBlank() }
-                            ?: if (event.partySize == 1) {
-                                "Nova rests for a while. The colony hum softens, and her breathing steadies."
-                            } else {
-                                "The party rests for a while. Wounds settle, nerves loosen, and the room feels safe enough to breathe."
-                            }
-                    )
+                    restExitRequested = false
+                    restRecoveryNotice = event
                 }
                 is ExplorationEvent.OpenTinkering -> {
                     if (event.recipeId != null && craftingViewModel != null) {
@@ -908,7 +901,7 @@ fun ExplorationScreen(
     fun handleExplorationBack(allowTitleExit: Boolean = false) {
         when {
             scriptedTravelActive || areaEntryActive || cinematicExit.active -> Unit
-            restRecoveryNotice != null -> restRecoveryNotice = null
+            restRecoveryNotice != null -> restExitRequested = true
             showExitConfirmDialog -> showExitConfirmDialog = false
             environmentalPreview -> environmentalPreview = false
             uiState.showBurgQuestAstraExitDialog -> viewModel.dismissBurgQuestAstraExitDialog()
@@ -1032,7 +1025,7 @@ fun ExplorationScreen(
                         }
                         Key.ButtonA, Key.Enter, Key.Spacebar -> {
                             when {
-                                restRecoveryNotice != null -> { restRecoveryNotice = null; return@onKeyEvent true }
+                                restRecoveryNotice != null -> { restExitRequested = true; return@onKeyEvent true }
                                 uiState.levelUpPrompt != null && canPresentLevelUp(uiState, restRecoveryNotice != null) -> { viewModel.dismissLevelUpPrompt(); return@onKeyEvent true }
                                 queuedNotice == ExplorationNotice.ANNOUNCEMENT -> { viewModel.dismissEventAnnouncement(); return@onKeyEvent true }
                                 uiState.blockedPrompt != null -> { viewModel.dismissBlockedPrompt(); return@onKeyEvent true }
@@ -1312,6 +1305,7 @@ fun ExplorationScreen(
         )
         val actionHints = uiState.actionHints
         val activeTheme = uiState.theme.takeUnless { isRoomDark }
+        val roomDialogTone = remember(actionAccentColor) { StarbornDialogTone.SKY.withRoomAccent(actionAccentColor) }
         val activeThemeStyle = uiState.themeStyle.takeUnless { isRoomDark }
         val panelBorderColor = themeColor(activeTheme?.border, Color.White.copy(alpha = 0.6f))
         val panelBackgroundColor = themeColor(activeTheme?.bg, Color(0xFF050A12)).copy(alpha = 0.5f)
@@ -1668,18 +1662,29 @@ fun ExplorationScreen(
                 cropArtwork = true)
         }
 
-        RestRecoveryOverlay(
-            notice = restRecoveryNotice.takeIf { uiState.activeDialogue == null && uiState.cinematic == null && uiState.shopGreeting == null },
-            accentColor = actionAccentColor,
-            onDismiss = { restRecoveryNotice = null },
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(46f)
-        )
+        restRecoveryNotice
+            ?.takeIf { uiState.activeDialogue == null && uiState.cinematic == null && uiState.shopGreeting == null }
+            ?.let { notice ->
+                key(notice) {
+                    RestRecoveryOverlay(
+                        notice = notice,
+                        roomArt = backgroundPainter,
+                        accentColor = actionAccentColor,
+                        reducedMotion = effectiveDisableScreenshake || effectiveDisableFlashes,
+                        exitRequested = restExitRequested,
+                        onRequestExit = { restExitRequested = true },
+                        onExit = {
+                            restRecoveryNotice = null
+                            restExitRequested = false
+                        },
+                        modifier = Modifier.fillMaxSize().zIndex(46f)
+                    )
+                }
+            }
         uiState.narrationPrompt?.takeIf { queuedNotice == ExplorationNotice.NARRATION }?.let { narration ->
             InspectionOverlay(
                 prompt = narration,
-                theme = activeTheme,
+                theme = uiState.theme,
                 illustration = if (uiState.currentRoom?.id == "workshop_yard" &&
                     narration.message.startsWith("SAFETY GOVERNOR BYPASSED") &&
                     "ms_w1_mq01_loader_inspected" in uiState.completedMilestones &&
@@ -1696,7 +1701,7 @@ fun ExplorationScreen(
         uiState.blockedPrompt?.let { prompt ->
             InspectionOverlay(
                 prompt = NarrationPrompt(prompt.message, tapToDismiss = true),
-                theme = activeTheme,
+                theme = uiState.theme,
                 onDismiss = viewModel::dismissBlockedPrompt,
                 modifier = Modifier.fillMaxSize().zIndex(40f)
             )
@@ -1706,7 +1711,7 @@ fun ExplorationScreen(
                 onDismissRequest = viewModel::dismissRoomActions,
                 title = "Room Actions",
                 kicker = uiState.currentRoom?.title ?: "Current Area",
-                tone = com.example.starborn.ui.components.StarbornDialogTone.SKY,
+                tone = roomDialogTone,
                 content = {
                     val uniqueActions = uiState.actions.distinctBy { it.actionKey() }
                     val isDark = com.example.starborn.feature.exploration.presentation.resolveRoomDarkness(uiState)
@@ -1720,7 +1725,7 @@ fun ExplorationScreen(
                             color = Color.White.copy(alpha = 0.05f),
                             border = BorderStroke(
                                 1.dp,
-                                com.example.starborn.ui.components.StarbornDialogTokens.Sky.copy(alpha = 0.24f)
+                                roomDialogTone.accent.copy(alpha = 0.24f)
                             )
                         ) {
                             Row(
@@ -1747,7 +1752,7 @@ fun ExplorationScreen(
                                         fontSize = 10.sp,
                                         letterSpacing = 1.sp
                                     ),
-                                    color = com.example.starborn.ui.components.StarbornDialogTokens.Sky
+                                    color = roomDialogTone.accent
                                 )
                             }
                         }
@@ -1845,12 +1850,13 @@ fun ExplorationScreen(
             )
         }
         uiState.roomObjectOffer?.let { offer ->
-            RoomObjectOfferDialog(offer, activeTheme,
+            RoomObjectOfferDialog(offer, uiState.theme,
                 onConfirm = viewModel::confirmRoomObject, onDismiss = viewModel::dismissRoomObject)
         }
         uiState.togglePrompt?.let { prompt ->
             TogglePromptDialog(
                 prompt = prompt,
+                tone = roomDialogTone,
                 onSelect = { enable -> viewModel.onTogglePromptSelection(enable) },
                 onDismiss = { viewModel.dismissTogglePrompt() },
                 modifier = Modifier.align(Alignment.Center).zIndex(45f)
@@ -2924,16 +2930,6 @@ private fun RoomHeaderPanel(
                             shadow = Shadow(Color(0xF0000000), Offset(0f, 1.5f), 6f)
                         ),
                         color = Color(0xFFFF9B96)
-                    )
-                } else if (isDark) {
-                    Text(
-                        text = "· DARK",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.9.sp
-                        ),
-                        color = Color(0xFF94A3B8).copy(alpha = 0.85f)
                     )
                 }
             }
@@ -5538,202 +5534,6 @@ internal fun MenuToggleButton(
                     letterSpacing = 0.3.sp
                 )
             )
-        }
-    }
-}
-
-private data class RestRecoveryNotice(val id: Long, val title: String, val detail: String)
-
-@Composable
-private fun RestRecoveryOverlay(
-    notice: RestRecoveryNotice?,
-    accentColor: Color,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    AnimatedVisibility(
-        visible = notice != null,
-        enter = fadeIn(animationSpec = tween(400, easing = FastOutSlowInEasing)),
-        exit = fadeOut(animationSpec = tween(350, easing = FastOutSlowInEasing)),
-        modifier = modifier
-    ) {
-        val currentNotice = notice ?: return@AnimatedVisibility
-        val detailScroll = remember(currentNotice.id) { androidx.compose.foundation.ScrollState(0) }
-        val transition = rememberInfiniteTransition(label = "restRecoveryBreath")
-        val breath by transition.animateFloat(
-            initialValue = 0.98f,
-            targetValue = 1.02f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1600, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "restRecoveryScale"
-        )
-        val glow by transition.animateFloat(
-            initialValue = 0.40f,
-            targetValue = 0.85f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1500, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "restRecoveryGlow"
-        )
-        val sweep by animateFloatAsState(
-            targetValue = 1f,
-            animationSpec = tween(1400, easing = FastOutSlowInEasing),
-            label = "restRecoverySweep"
-        )
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xE6020509))
-                .clickable { onDismiss() }
-                .padding(horizontal = 24.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Surface(
-                shape = RoundedCornerShape(26.dp),
-                color = Color(0xF5060D15),
-                border = BorderStroke(1.2.dp, accentColor.copy(alpha = 0.52f + glow * 0.22f)),
-                shadowElevation = 24.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 520.dp)
-                    .graphicsLayer {
-                        scaleX = breath
-                        scaleY = breath
-                    }
-            ) {
-                Box(
-                    modifier = Modifier
-                        .background(
-                            Brush.radialGradient(
-                                listOf(
-                                    accentColor.copy(alpha = 0.22f + glow * 0.14f),
-                                    Color(0xFF0F1E2E).copy(alpha = 0.50f),
-                                    Color.Transparent
-                                ),
-                                radius = 700f
-                            )
-                        )
-                        .padding(horizontal = 26.dp, vertical = 28.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = accentColor.copy(alpha = 0.15f + glow * 0.15f),
-                            border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.60f + glow * 0.30f)),
-                            modifier = Modifier.size(68.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Hotel,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .graphicsLayer {
-                                            scaleX = 0.95f + glow * 0.08f
-                                            scaleY = 0.95f + glow * 0.08f
-                                            translationY = -1.5f + glow * 2.5f
-                                        }
-                                )
-                            }
-                        }
-
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = currentNotice.title,
-                                color = Color.White,
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    fontWeight = FontWeight.Black,
-                                    letterSpacing = 0.sp
-                                ),
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                text = "PARTY VITALS RESTORED",
-                                color = accentColor.copy(alpha = 0.85f),
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.2.sp
-                                ),
-                                textAlign = TextAlign.Center
-                            )
-                        }
-
-                        Text(
-                            text = currentNotice.detail,
-                            modifier = Modifier.heightIn(max = 220.dp).verticalScroll(detailScroll),
-                            color = Color.White.copy(alpha = 0.85f),
-                            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp),
-                            textAlign = TextAlign.Center
-                        )
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = Color(0x3310B981),
-                                border = BorderStroke(1.dp, Color(0x6610B981))
-                            ) {
-                                Text(
-                                    text = "✦ 100% HP",
-                                    color = Color(0xFF34D399),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = Color(0x3306B6D4),
-                                border = BorderStroke(1.dp, Color(0x6606B6D4))
-                            ) {
-                                Text(
-                                    text = "✦ Neural Static Cleared",
-                                    color = Color(0xFF22D3EE),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.76f)
-                                .height(3.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(Color.White.copy(alpha = 0.08f))
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxHeight()
-                                    .fillMaxWidth(sweep)
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            listOf(
-                                                Color.Transparent,
-                                                accentColor.copy(alpha = 0.45f + glow * 0.35f),
-                                                Color.White.copy(alpha = 0.35f + glow * 0.25f)
-                                            )
-                                        )
-                                    )
-                            )
-                        }
-
-                    }
-                }
-            }
         }
     }
 }
@@ -8816,14 +8616,10 @@ fun NarrationCard(
     illustration: (@Composable () -> Unit)? = null,
     title: String? = null,
     badgeLabel: String? = null,
-    tone: com.example.starborn.ui.components.StarbornDialogTone = com.example.starborn.ui.components.StarbornDialogTone.SKY,
+    tone: StarbornDialogTone = StarbornDialogTone.SKY.withRoomAccent(themeColor(theme?.accent, Color.Unspecified)),
     actions: (@Composable ColumnScope.() -> Unit)? = null
 ) {
-    val accentColor = if (tone == com.example.starborn.ui.components.StarbornDialogTone.GOLD) {
-        com.example.starborn.ui.components.StarbornDialogTokens.Gold
-    } else {
-        themeColor(theme?.accent, tone.accent)
-    }
+    val accentColor = tone.accent
     val shape = RoundedCornerShape(22.dp)
 
     Surface(

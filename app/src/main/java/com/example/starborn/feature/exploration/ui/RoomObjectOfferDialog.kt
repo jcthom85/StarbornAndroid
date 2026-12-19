@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -15,6 +16,7 @@ import com.example.starborn.feature.exploration.viewmodel.NarrationPrompt
 import com.example.starborn.ui.components.StarbornDialogActionRow
 import com.example.starborn.ui.components.StarbornDialogTone
 import com.example.starborn.ui.components.maestroTag
+import com.example.starborn.ui.theme.themeColor
 
 /** Activity choice using the same frame as room inspections; body taps never execute it. */
 @Composable
@@ -25,7 +27,8 @@ fun RoomObjectOfferDialog(
     onDismiss: () -> Unit
 ) {
     val isShop = offer.action is ShopAction
-    val tone = if (isShop) StarbornDialogTone.GOLD else StarbornDialogTone.SKY
+    val tone = if (isShop) StarbornDialogTone.GOLD
+        else StarbornDialogTone.SKY.withRoomAccent(themeColor(theme?.accent, Color.Unspecified))
     val badgeLabel = if (isShop) "Merchant" else "Interact"
     val cleanTitle = offer.title.replace(Regex("^\\[\\s*[^\\]]*Shop\\s*\\]\\s*"), "").trim()
 

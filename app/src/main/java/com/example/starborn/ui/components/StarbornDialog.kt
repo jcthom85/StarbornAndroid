@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -57,7 +58,7 @@ object StarbornDialogTokens {
     val SubtleSurface = Color(0xFF101D30)
 }
 
-enum class StarbornDialogTone(
+data class StarbornDialogTone(
     val accent: Color,
     val hairlineStops: List<Color>,
     val glassTop: Color,
@@ -67,56 +68,71 @@ enum class StarbornDialogTone(
     val ctaBottom: Color,
     val ctaText: Color
 ) {
-    SKY(
-        accent = StarbornDialogTokens.Sky,
-        hairlineStops = listOf(Color.Transparent, Color(0xFF7BD3FF), Color(0xFFEBB95C), Color.Transparent),
-        glassTop = Color(0xF50D1829),
-        glassBottom = Color(0xFA070E18),
-        borderAlpha = 0.34f,
-        ctaTop = Color(0xFF8DE0FF),
-        ctaBottom = Color(0xFF55BCE8),
-        ctaText = Color(0xFF04111B)
-    ),
-    GOLD(
-        accent = StarbornDialogTokens.Gold,
-        hairlineStops = listOf(Color.Transparent, Color(0xFFEBB95C), Color.Transparent),
-        glassTop = Color(0xF50D1829),
-        glassBottom = Color(0xFA070E18),
-        borderAlpha = 0.38f,
-        ctaTop = Color(0xFFF3CB78),
-        ctaBottom = Color(0xFFDDA543),
-        ctaText = Color(0xFF161005)
-    ),
-    CORAL(
-        accent = StarbornDialogTokens.Coral,
-        hairlineStops = listOf(Color.Transparent, Color(0xFFF19A92), Color.Transparent),
-        glassTop = Color(0xF51D1117),
-        glassBottom = Color(0xFA0E090D),
-        borderAlpha = 0.40f,
-        ctaTop = Color(0xFFF5A69E),
-        ctaBottom = Color(0xFFE07167),
-        ctaText = Color(0xFF1B0807)
-    ),
-    VIOLET(
-        accent = StarbornDialogTokens.Violet,
-        hairlineStops = listOf(Color.Transparent, Color(0xFFC084FC), Color.Transparent),
-        glassTop = Color(0xF511162B),
-        glassBottom = Color(0xFA080B16),
-        borderAlpha = 0.38f,
-        ctaTop = Color(0xFFD4A5FF),
-        ctaBottom = Color(0xFFA855F7),
-        ctaText = Color(0xFF12061E)
-    ),
-    EMBER(
-        accent = StarbornDialogTokens.Ember,
-        hairlineStops = listOf(Color.Transparent, Color(0xFFFF922B), Color.Transparent),
-        glassTop = Color(0xF51E150F),
-        glassBottom = Color(0xFA0D0A08),
-        borderAlpha = 0.38f,
-        ctaTop = Color(0xFFFFA94D),
-        ctaBottom = Color(0xFFE87822),
-        ctaText = Color(0xFF1B0D03)
-    )
+    fun withRoomAccent(color: Color): StarbornDialogTone {
+        if (color == Color.Unspecified) return this
+        val roomAccent = color.copy(alpha = 1f)
+        return copy(
+            accent = roomAccent,
+            hairlineStops = listOf(Color.Transparent, roomAccent, Color.Transparent),
+            glassTop = lerp(Color(0xFF10141D), roomAccent, 0.13f).copy(alpha = glassTop.alpha),
+            glassBottom = lerp(Color(0xFF070A10), roomAccent, 0.045f).copy(alpha = glassBottom.alpha),
+            ctaTop = lerp(roomAccent, Color.White, 0.18f),
+            ctaBottom = roomAccent
+        )
+    }
+
+    companion object {
+        val SKY = StarbornDialogTone(
+            accent = StarbornDialogTokens.Sky,
+            hairlineStops = listOf(Color.Transparent, Color(0xFF7BD3FF), Color(0xFFEBB95C), Color.Transparent),
+            glassTop = Color(0xF50D1829),
+            glassBottom = Color(0xFA070E18),
+            borderAlpha = 0.34f,
+            ctaTop = Color(0xFF8DE0FF),
+            ctaBottom = Color(0xFF55BCE8),
+            ctaText = Color(0xFF04111B)
+        )
+        val GOLD = StarbornDialogTone(
+            accent = StarbornDialogTokens.Gold,
+            hairlineStops = listOf(Color.Transparent, Color(0xFFEBB95C), Color.Transparent),
+            glassTop = Color(0xF50D1829),
+            glassBottom = Color(0xFA070E18),
+            borderAlpha = 0.38f,
+            ctaTop = Color(0xFFF3CB78),
+            ctaBottom = Color(0xFFDDA543),
+            ctaText = Color(0xFF161005)
+        )
+        val CORAL = StarbornDialogTone(
+            accent = StarbornDialogTokens.Coral,
+            hairlineStops = listOf(Color.Transparent, Color(0xFFF19A92), Color.Transparent),
+            glassTop = Color(0xF51D1117),
+            glassBottom = Color(0xFA0E090D),
+            borderAlpha = 0.40f,
+            ctaTop = Color(0xFFF5A69E),
+            ctaBottom = Color(0xFFE07167),
+            ctaText = Color(0xFF1B0807)
+        )
+        val VIOLET = StarbornDialogTone(
+            accent = StarbornDialogTokens.Violet,
+            hairlineStops = listOf(Color.Transparent, Color(0xFFC084FC), Color.Transparent),
+            glassTop = Color(0xF511162B),
+            glassBottom = Color(0xFA080B16),
+            borderAlpha = 0.38f,
+            ctaTop = Color(0xFFD4A5FF),
+            ctaBottom = Color(0xFFA855F7),
+            ctaText = Color(0xFF12061E)
+        )
+        val EMBER = StarbornDialogTone(
+            accent = StarbornDialogTokens.Ember,
+            hairlineStops = listOf(Color.Transparent, Color(0xFFFF922B), Color.Transparent),
+            glassTop = Color(0xF51E150F),
+            glassBottom = Color(0xFA0D0A08),
+            borderAlpha = 0.38f,
+            ctaTop = Color(0xFFFFA94D),
+            ctaBottom = Color(0xFFE87822),
+            ctaText = Color(0xFF1B0D03)
+        )
+    }
 }
 
 @Composable

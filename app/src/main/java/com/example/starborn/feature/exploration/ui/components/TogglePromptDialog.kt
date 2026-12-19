@@ -19,7 +19,8 @@ fun TogglePromptDialog(
     prompt: TogglePromptUi,
     onSelect: (Boolean) -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tone: StarbornDialogTone = StarbornDialogTone.SKY
 ) {
     ChoicePromptDialog(
         title = prompt.title,
@@ -33,7 +34,8 @@ fun TogglePromptDialog(
         onPrimary = { onSelect(true) },
         onSecondary = { onSelect(false) },
         onDismiss = onDismiss,
-        modifier = modifier
+        modifier = modifier,
+        tone = tone
     )
 }
 
@@ -50,13 +52,14 @@ fun ChoicePromptDialog(
     modifier: Modifier = Modifier,
     primaryTag: String = "choice-primary",
     primaryEnabled: Boolean = true,
-    secondaryEnabled: Boolean = true
+    secondaryEnabled: Boolean = true,
+    tone: StarbornDialogTone = StarbornDialogTone.SKY
 ) {
     StarbornDialog(
         onDismissRequest = onDismiss,
         title = title,
         kicker = "Room Control",
-        tone = StarbornDialogTone.SKY,
+        tone = tone,
         bodyText = message,
         modifier = modifier,
         actions = {
@@ -71,7 +74,7 @@ fun ChoicePromptDialog(
                     StarbornDialogPrimaryButton(
                         label = primaryLabel,
                         onClick = onPrimary,
-                        tone = StarbornDialogTone.SKY,
+                        tone = tone,
                         enabled = primaryEnabled,
                         modifier = Modifier
                             .weight(1f)

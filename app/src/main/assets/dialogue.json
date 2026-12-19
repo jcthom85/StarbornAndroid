@@ -417,11 +417,11 @@
     "id": "jed_w1_mq01_intro_5",
     "speaker": "Jed",
     "emote": "confident",
-    "text": "If that cold loop splits under load, it takes your hand. Take the kit—and eat what's wrapped on top.",
+    "text": "If that cold loop splits under load, it takes your hand. Take this coil and the scrap. And eat before your shift.",
     "options": [
       {
         "id": "jed_opt_split_ration",
-        "text": "You packed your own breakfast in there, Jed. Split it or I'm not taking the parts.",
+        "text": "You packed your own breakfast, Jed. Split it or I'm not taking the parts.",
         "trigger": "set_milestone:ms_w1_jed_choice_split_ration",
         "next": "jed_w1_mq01_reply_ration"
       },

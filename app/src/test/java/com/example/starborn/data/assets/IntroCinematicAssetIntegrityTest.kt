@@ -128,7 +128,7 @@ class IntroCinematicAssetIntegrityTest {
         assertTrue("The prologue should cut directly into the bunk", !completeCopy.contains("Nova got"))
         val fadeInSteps = scenes.single { it.id == "new_game_fade_in" }.steps.orEmpty().filterNotNull()
         assertEquals(2, fadeInSteps.size)
-        assertEquals("sfx_chime_splice", fadeInSteps.first().audioCue)
+        assertTrue("The bunk fade should have no one-shot cue", fadeInSteps.all { it.audioCue.isNullOrBlank() })
         assertTrue(fadeInSteps.first().text.orEmpty().contains("TWENTY YEARS LATER"))
         val totalFadeInSeconds = fadeInSteps.sumOf { it.durationSeconds ?: 0.0 }
         assertTrue(

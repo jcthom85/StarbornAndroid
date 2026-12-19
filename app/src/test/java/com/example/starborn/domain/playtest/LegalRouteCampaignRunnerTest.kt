@@ -495,7 +495,7 @@ class LegalRouteCampaignRunnerTest {
     }
 
     @Test
-    fun jedsKitSurvivesRestartAndBothChoicesCanBeatTheLoader() {
+    fun jedsItemPickupsAppearInOrderAndSurviveRestartBeforeTheLoader() {
         useProductionCrewRules = true
         val first = ProductionCampaignHarness(saveDir, testDispatcher, testScope)
         val atHandoff = try {
@@ -508,13 +508,14 @@ class LegalRouteCampaignRunnerTest {
             }
             agent.navigateLegalPath("pit_jed_bunk")
             agent.talkToNpc("Jed")
-            val grantedPrompts = listOfNotNull(first.promptManager.state.value.current) + first.promptManager.state.value.queue
-            assertEquals(0, grantedPrompts.count { it is com.example.starborn.domain.prompt.ItemGrantedPrompt })
-            val strip = requireNotNull(first.explorationVm.uiState.value.shiftSupplies)
-            for ((item, count) in mapOf("cryo_inductor" to 1, "scrap_metal" to 2, "ration_pack" to 1)) {
-                assertTrue(strip.contains("${first.inventoryService.itemDisplayName(item)} ×$count"))
-            }
-            first.explorationVm.dismissShiftSupplies()
+            val promptState = first.promptManager.state.value
+            val pickups = (listOfNotNull(promptState.current) + promptState.queue)
+                .filterIsInstance<com.example.starborn.domain.prompt.ItemGrantedPrompt>()
+            assertEquals(listOf("cryo_inductor" to 1, "scrap_metal" to 2, "ration_pack" to 1),
+                pickups.map { it.itemId to it.quantity })
+            assertEquals(listOf(1, 2, 3), pickups.map { it.sequenceIndex })
+            assertTrue(pickups.all { it.sequenceTotal == 3 })
+            assertNotNull(pickups.map { it.sequenceId }.distinct().single())
             assertNull(first.explorationVm.uiState.value.shiftSupplies)
             val expectedKit = mapOf("mining_pistol" to 1, "nova_flux_liner" to 1, "cryo_inductor" to 1,
                 "scrap_metal" to 2, "ration_pack" to 1)
