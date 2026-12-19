@@ -107,8 +107,6 @@ fun CommandPalette(
     momentum: Int = 0,
     canGuard: Boolean = false,
     onGuard: () -> Unit = {},
-    quickAction: String? = null,
-    onQuickAction: () -> Unit = {},
     onShowParty: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -151,13 +149,6 @@ fun CommandPalette(
                     if (isTargetMode) {
                         TargetInstructionBadge(targetInstruction.orEmpty(), accent = signature)
                     } else {
-                        if (quickAction != null) {
-                            Button(
-                                onClick = onQuickAction,
-                                colors = ButtonDefaults.buttonColors(containerColor = signature, contentColor = Color(0xFF08111E)),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = if (largeTouchTargets) 56.dp else 48.dp)
-                            ) { Text(quickAction, fontWeight = FontWeight.Bold) }
-                        }
                         val overchargeBadge = when (momentum) {
                             1 -> "+25%"
                             2 -> "+50%"

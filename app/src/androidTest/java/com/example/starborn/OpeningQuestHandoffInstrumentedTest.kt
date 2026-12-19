@@ -70,6 +70,22 @@ class OpeningQuestHandoffInstrumentedTest {
             awaitRoom("checkpoint_queue")
             talk("Guard Hank")
             assertTrue("ms_w1_mq02_hank_denied" in services.sessionStore.state.value.completedMilestones)
+            compose.waitUntil(15_000) {
+                compose.mainClock.advanceTimeBy(100)
+                // Jed's preceding reward and quest handoff may still be queued when the
+                // test navigates directly to Hank. Acknowledge those as a player would.
+                val shiftContinue = compose.onAllNodesWithTag("quest-continue-new-w1_mq02").fetchSemanticsNodes()
+                when {
+                    shiftContinue.isNotEmpty() -> compose.onNodeWithTag("quest-continue-new-w1_mq02").performClick()
+                    vm.uiState.value.prompt != null -> compose.runOnUiThread { vm.dismissPrompt(vm.uiState.value.prompt?.id) }
+                    vm.uiState.value.levelUpPrompt != null -> compose.runOnUiThread { vm.dismissLevelUpPrompt() }
+                    vm.uiState.value.narrationPrompt != null -> compose.runOnUiThread { vm.dismissNarration() }
+                }
+                compose.onAllNodesWithText("Show Hank your badge in the Search Bay.").fetchSemanticsNodes().isNotEmpty() &&
+                    compose.onAllNodesWithText("Next: Talk to Zeke in Zeke's Booth, east of the Search Bay.").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Show Hank your badge in the Search Bay.").assertIsDisplayed()
+            compose.onNodeWithText("Next: Talk to Zeke in Zeke's Booth, east of the Search Bay.").assertIsDisplayed()
             compose.runOnUiThread { services.sessionStore.setRoom("checkpoint_booth") }
             awaitRoom("checkpoint_booth")
             talk("Zeke")

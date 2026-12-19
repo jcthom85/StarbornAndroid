@@ -31,11 +31,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.starborn.data.local.Theme
 import com.example.starborn.domain.leveling.LevelUpSummary
 import com.example.starborn.navigation.CombatResultPayload
 
@@ -53,7 +55,8 @@ internal fun DesktopVictoryDialog(
     highContrastMode: Boolean,
     onContinue: () -> Unit,
     largeTouchTargets: Boolean = false,
-    followUp: String? = null
+    followUp: String? = null,
+    theme: Theme? = null
 ) {
     val transformation = payload.enemyIds == listOf("ascended_vale")
     var stage by remember(payload) { mutableStateOf(DesktopVictoryStage.SPOILS) }
@@ -86,10 +89,11 @@ internal fun DesktopVictoryDialog(
             DesktopVictoryStage.SPOILS -> if (transformation) "Vale’s Transformation" else "Battle Rewards"
             DesktopVictoryStage.LEVEL_UPS -> "Progression"
         }
-        val panelColor = Color(0xFF21130D).copy(alpha = if (highContrastMode) 0.98f else 0.94f)
-        val cardColor = Color(0xFF171A24).copy(alpha = if (highContrastMode) 0.98f else 0.92f)
-        val borderColor = Color(0xFFFF922B)
-        val accentColor = Color(0xFFFF922B)
+        val roomAccent = themeColor(theme?.accent, Color(0xFF7BD3FF))
+        val panelColor = themeColor(theme?.bg, Color(0xFF070E18)).copy(alpha = 1f)
+        val cardColor = lerp(panelColor, roomAccent, 0.07f)
+        val borderColor = themeColor(theme?.border, roomAccent)
+        val accentColor = Color(0xFFF7D488)
         val titleIcon = when (stage) {
             DesktopVictoryStage.SPOILS -> Icons.Filled.EmojiEvents
             DesktopVictoryStage.LEVEL_UPS -> Icons.Outlined.School
@@ -120,7 +124,7 @@ internal fun DesktopVictoryDialog(
                     modifier = Modifier
                         .background(
                             Brush.verticalGradient(
-                                listOf(accentColor.copy(alpha = 0.16f), Color.Transparent)
+                                listOf(roomAccent.copy(alpha = if (highContrastMode) 0.04f else 0.12f), Color.Transparent)
                             )
                         )
                         .padding(horizontal = 18.dp, vertical = 18.dp),
@@ -166,7 +170,7 @@ internal fun DesktopVictoryDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(1.dp)
-                            .background(accentColor.copy(alpha = 0.48f))
+                            .background(roomAccent.copy(alpha = 0.48f))
                     )
                     Box(Modifier.weight(1f, fill = false).fillMaxWidth()) {
                     when (stage) {

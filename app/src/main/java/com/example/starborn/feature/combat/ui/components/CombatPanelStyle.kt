@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -25,7 +26,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.starborn.data.local.Theme
 import com.example.starborn.feature.combat.ui.CombatNameFont
+import com.example.starborn.ui.theme.themeColor
 import com.example.starborn.ui.background.rememberCachedAssetPainterOrNull
 
 internal val CombatCream = Color(0xFFFDF3D7)
@@ -34,6 +37,19 @@ internal val CombatSky = Color(0xFF7BD3FF)
 internal val CombatMuted = Color(0xFFA8B9CD)
 internal val CombatMidnight = Color(0xFF070E18)
 internal val CombatIndigo = listOf(Color(0xFF0D1829), CombatMidnight)
+
+internal class CombatOutcomePalette(theme: Theme?, highContrast: Boolean) {
+    val accent = themeColor(theme?.accent, CombatSky).copy(alpha = 1f)
+    private val roomBackground = themeColor(theme?.bg, CombatMidnight).copy(alpha = 1f)
+    private val roomBorder = themeColor(theme?.border, accent).copy(alpha = 1f)
+    val background = listOf(
+        lerp(roomBackground, accent, if (highContrast) 0.04f else 0.12f),
+        lerp(roomBackground, Color.Black, 0.26f)
+    )
+    val card = lerp(roomBackground, accent, if (highContrast) 0.03f else 0.07f)
+    val border = lerp(roomBorder, Color.White, if (highContrast) 0.35f else 0.12f)
+        .copy(alpha = if (highContrast) 0.92f else 0.58f)
+}
 
 internal fun partyHpColor(currentHp: Int, maxHp: Int): Color {
     val fraction = currentHp.toFloat() / maxHp.coerceAtLeast(1)

@@ -114,7 +114,8 @@ class NovaTutorialInstrumentedTest {
             assertEquals(4, services.sessionStore.state.value.purchasedSkillNodes.size)
             compose.waitForIdle()
             screenshot(base, "crew-gh0st-tree")
-            compose.onNodeWithText("Reset build (+1 AP)").performScrollTo().performClick()
+            compose.onNodeWithText("Respec Character · Refund 1 AP").performScrollTo().performClick()
+            compose.onNodeWithText("Respec").performClick()
             compose.waitUntil(5000) { services.sessionStore.state.value.purchasedSkillNodes.size == 3 }
             assertEquals(33, services.sessionStore.state.value.playerAp)
             runBlocking(kotlinx.coroutines.Dispatchers.Main) { services.saveSlot(3) }
@@ -172,11 +173,11 @@ class NovaTutorialInstrumentedTest {
                 vm.uiState.value.prompt?.id == Guide.FIRST_AP
             }
             screenshot(base, "first-ap")
-            compose.waitUntil(10000) { compose.onAllNodesWithText("View Nova's Skills", ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(10000) { compose.onAllNodesWithText("View Nova's Abilities", ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
             assertEquals(2, services.sessionStore.state.value.playerAp)
             assertTrue(services.sessionStore.state.value.purchasedSkillNodes.isEmpty())
             screenshot(base, "first-ap")
-            compose.onNodeWithText("View Nova's Skills", ignoreCase = true).performClick()
+            compose.onNodeWithText("View Nova's Abilities", ignoreCase = true).performClick()
             compose.waitUntil(5000) { vm.uiState.value.skillTreeOverlay?.tutorialGuide != null }
             compose.onNodeWithText(Guide.TREE_MESSAGE).assertIsDisplayed()
             assertNull(services.promptManager.state.value.current)

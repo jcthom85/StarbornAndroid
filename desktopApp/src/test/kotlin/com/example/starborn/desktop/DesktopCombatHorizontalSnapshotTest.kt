@@ -53,7 +53,9 @@ class DesktopCombatHorizontalSnapshotTest {
                 }
             }
             composeTestRule.onNodeWithText("Party defeated").assertExists()
-            composeTestRule.onNodeWithText("Continue").performClick()
+            composeTestRule.mainClock.advanceTimeBy(1_000)
+            org.junit.Assert.assertFalse(acknowledged)
+            composeTestRule.onNodeWithText("Regroup").performClick()
             assertTrue(acknowledged)
         } finally { services.close(); directory.deleteRecursively() }
     }

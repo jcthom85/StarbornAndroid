@@ -49,7 +49,7 @@ internal enum class TransitionMode {
     QUICK_OPEN
 }
 
-private fun themeColor(values: List<Float>?, fallback: Color): Color {
+internal fun themeColor(values: List<Float>?, fallback: Color): Color {
     if (values == null || values.size < 3) return fallback
     val alpha = values.getOrNull(3) ?: 1f
     return Color(

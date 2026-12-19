@@ -91,7 +91,7 @@ class OpeningEquipmentGuideTest {
         assertEquals(1, laterCalls)
     }
 
-    @Test fun questPresentationDiscardsStaleUpdatesForSetpiecesAndCompletesSupersedeProgress() {
+    @Test fun questPresentationRetainsProgressDuringSetpiecesUntilCompletionSupersedesIt() {
         val state = com.example.starborn.ui.events.QuestPresentationState()
         state.accept(
             com.example.starborn.ui.events.UiEvent.ShowQuestBanner(
@@ -105,8 +105,13 @@ class OpeningEquipmentGuideTest {
             now = 1000L
         )
         assertEquals(1, state.updates.size)
-        state.discardStaleUpdates()
-        assertTrue(state.updates.isEmpty())
+        state.accept(com.example.starborn.ui.events.UiEvent.ShowToast("old", "Old toast"))
+        state.discardStaleToasts()
+        assertEquals(1, state.updates.size)
         assertTrue(state.toasts.isEmpty())
+        state.accept(com.example.starborn.ui.events.UiEvent.ShowQuestDetail(
+            "w1_mq01", com.example.starborn.ui.events.QuestBannerType.COMPLETED, "Wake Up Call", "", emptyList()
+        ))
+        assertTrue(state.updates.isEmpty())
     }
 }

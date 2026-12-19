@@ -423,9 +423,9 @@ private fun DesktopCombatContent(
     val attackTargetsAll = runtime.basicAttackTargetsAllEnemies(actorId)
     val attackLabel = if (attackTargetsAll) "Attack All" else "Attack"
 
-    // PC Ergonomics: Auto-select ready player character when turn meter is full
-    LaunchedEffect(actorId, meters, timedPrompt, targetAction, menu, battle.outcome) {
-        if (actorId == null && timedPrompt == null && targetAction == null && menu == null && battle.outcome == null && tutorial?.showsModal != true) {
+    // Require the player to select the ready character during training.
+    LaunchedEffect(actorId, meters, timedPrompt, targetAction, menu, battle.outcome, tutorial) {
+        if (actorId == null && timedPrompt == null && targetAction == null && menu == null && battle.outcome == null && tutorial == null) {
             val readyMember = party.firstOrNull { (meters[it.combatant.id] ?: 0f) >= 0.999f && it.isAlive }
             if (readyMember != null) {
                 runtime.selectReadyPlayer(readyMember.combatant.id)
@@ -1107,11 +1107,6 @@ private fun DesktopCombatContent(
                     }
                     } else if (actor != null) {
                         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            if (targetAction == null && timedPrompt == null) runtime.loaderCommand()?.let { command ->
-                                Button(onClick = { runtime.performLoaderCommand(command) }, modifier = Modifier.fillMaxWidth()) {
-                                    Text(command.label)
-                                }
-                            }
                     DesktopRichTooltip(
                         tooltip = {
                             DesktopCombatActionTooltipContent(
@@ -1528,7 +1523,8 @@ DesktopBattleFormation(party, services, Modifier.fillMaxWidth().weight(if (wide)
                 onContinue = { onVictory(payload) },
                 largeTouchTargets = settings.largeTouchTargets,
                 followUp = battle.log.filterIsInstance<CombatLogEntry.PassiveTriggered>()
-                    .lastOrNull { it.label == "Crew Follow-up" }?.detail
+                    .lastOrNull { it.label == "Crew Follow-up" }?.detail,
+                theme = runtime.theme
             )
         } ?: run {
             (battle.outcome as? CombatOutcome.Victory)?.let { victory ->
@@ -1582,10 +1578,10 @@ DesktopBattleFormation(party, services, Modifier.fillMaxWidth().weight(if (wide)
                 }
                 onDefeat()
             }
-            LaunchedEffect(outcome, defeatPresentation?.tip) {
-                if (outcome !is CombatOutcome.Defeat || defeatPresentation?.tip == null) {
-                    kotlinx.coroutines.delay(if (outcome is CombatOutcome.Defeat) 750L else 600L)
-                    if (outcome is CombatOutcome.Defeat) finishDefeat() else onFlee()
+            LaunchedEffect(outcome) {
+                if (outcome is CombatOutcome.Retreat) {
+                    kotlinx.coroutines.delay(600L)
+                    onFlee()
                 }
             }
             DesktopCombatOutcomeOverlay(
@@ -1594,7 +1590,8 @@ DesktopBattleFormation(party, services, Modifier.fillMaxWidth().weight(if (wide)
                 services = services,
                 onContinue = if (outcome is CombatOutcome.Defeat) finishDefeat else onFlee,
                 isSimulation = isSimulation,
-                defeatPresentation = defeatPresentation
+                defeatPresentation = defeatPresentation,
+                theme = runtime.theme
             )
         }
     }

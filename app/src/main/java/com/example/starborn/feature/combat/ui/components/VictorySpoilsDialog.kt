@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.starborn.data.local.Theme
 import com.example.starborn.domain.leveling.LevelUpSummary
 import com.example.starborn.domain.model.Item
 import com.example.starborn.domain.model.Player
@@ -46,8 +47,10 @@ fun VictoryDialog(
     portraitById: Map<String, String>,
     highContrastMode: Boolean,
     followUp: String? = null,
+    theme: Theme? = null,
     onContinue: () -> Unit
 ) {
+    val palette = CombatOutcomePalette(theme, highContrastMode)
     val transformation = payload.enemyIds == listOf("ascended_vale")
     val buttonLabel = when {
         stage == VictoryDialogStage.SPOILS && payload.levelUps.isNotEmpty() -> "Next"
@@ -72,13 +75,13 @@ fun VictoryDialog(
             color = Color.Transparent,
             shape = RoundedCornerShape(22.dp),
             shadowElevation = 18.dp,
-            border = BorderStroke(1.dp, CombatGold.copy(alpha = if (highContrastMode) 0.82f else 0.44f))
+            border = BorderStroke(1.dp, palette.border)
         ) {
-            Column(Modifier.background(Brush.verticalGradient(CombatIndigo))) {
+            Column(Modifier.background(Brush.verticalGradient(palette.background))) {
                 Box(
                     Modifier.fillMaxWidth().height(3.dp).background(
                         Brush.horizontalGradient(
-                            0f to Color.Transparent, 0.25f to CombatSky,
+                            0f to Color.Transparent, 0.25f to palette.accent,
                             0.65f to CombatGold, 1f to Color.Transparent
                         )
                     )
@@ -95,10 +98,10 @@ fun VictoryDialog(
                     val contentModifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).weight(1f, fill = false)
                     when (stage) {
                         VictoryDialogStage.SPOILS -> VictorySpoilsContent(
-                            payload, party, itemNameResolver, itemResolver, contentModifier
+                            payload, party, itemNameResolver, itemResolver, contentModifier, palette
                         )
                         VictoryDialogStage.LEVEL_UPS -> VictoryLevelUpContent(
-                            payload.levelUps, portraitById, contentModifier
+                            payload.levelUps, portraitById, contentModifier, palette
                         )
                     }
                     CombatOutcomeButton(
@@ -121,7 +124,8 @@ private fun VictorySpoilsContent(
     party: List<Player>,
     itemNameResolver: (String) -> String,
     itemResolver: (String) -> Item?,
-    modifier: Modifier
+    modifier: Modifier,
+    palette: CombatOutcomePalette
 ) {
     val rewards = buildList {
         if (payload.rewardXp > 0) add(Triple("XP", payload.rewardXp, CombatSky))
@@ -137,7 +141,7 @@ private fun VictorySpoilsContent(
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     rewards.forEach { (label, amount, tint) ->
-                        RewardStat(label, "+$amount", tint, Modifier.weight(1f))
+                        RewardStat(label, "+$amount", tint, Modifier.weight(1f), palette.card)
                     }
                 }
             }
@@ -155,8 +159,8 @@ private fun VictorySpoilsContent(
                     itemId = item?.id ?: id, fallbackType = item?.type, explicitIconPath = item?.icon
                 )
                 Surface(
-                    shape = RoundedCornerShape(13.dp), color = Color(0xFF0D1826).copy(alpha = 0.86f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
+                    shape = RoundedCornerShape(13.dp), color = palette.card,
+                    border = BorderStroke(1.dp, palette.border.copy(alpha = 0.28f))
                 ) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 8.dp),
@@ -187,9 +191,9 @@ private fun VictorySpoilsContent(
 }
 
 @Composable
-private fun RewardStat(label: String, value: String, tint: Color, modifier: Modifier) {
+private fun RewardStat(label: String, value: String, tint: Color, modifier: Modifier, background: Color) {
     Surface(
-        modifier, shape = RoundedCornerShape(13.dp), color = Color(0xFF0F1C2D).copy(alpha = 0.82f),
+        modifier, shape = RoundedCornerShape(13.dp), color = background,
         border = BorderStroke(1.dp, tint.copy(alpha = 0.36f))
     ) {
         Column(
@@ -214,7 +218,8 @@ private fun RewardStat(label: String, value: String, tint: Color, modifier: Modi
 private fun VictoryLevelUpContent(
     levelUps: List<LevelUpSummary>,
     portraitById: Map<String, String>,
-    modifier: Modifier
+    modifier: Modifier,
+    palette: CombatOutcomePalette
 ) {
     if (levelUps.isEmpty()) {
         EmptyRewardText("No level ups recorded.")
@@ -224,7 +229,8 @@ private fun VictoryLevelUpContent(
                 LevelUpCard(
                     summary,
                     portraitById[summary.characterId]?.takeIf { it.isNotBlank() }
-                        ?: "images/characters/${summary.characterId}_portrait.png"
+                        ?: "images/characters/${summary.characterId}_portrait.png",
+                    palette
                 )
             }
         }
@@ -232,7 +238,7 @@ private fun VictoryLevelUpContent(
 }
 
 @Composable
-private fun LevelUpCard(summary: LevelUpSummary, portraitPath: String) {
+private fun LevelUpCard(summary: LevelUpSummary, portraitPath: String, palette: CombatOutcomePalette) {
     val signature = FieldMenuDesign.signatureColor(summary.characterId)
     val previousLevel = summary.newLevel - summary.levelsGained
     val levelText = if (summary.levelsGained > 0 && previousLevel > 0) {
@@ -247,7 +253,7 @@ private fun LevelUpCard(summary: LevelUpSummary, portraitPath: String) {
         border = BorderStroke(1.dp, signature.copy(alpha = 0.44f))
     ) {
         Column(
-            Modifier.background(Brush.linearGradient(listOf(Color(0xFF101C2C), Color(0xFF080E18))))
+            Modifier.background(Brush.linearGradient(listOf(palette.card, palette.background.last())))
                 .padding(start = 8.dp, end = 13.dp, top = 10.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {

@@ -67,7 +67,6 @@
     "ms_w1_mq01_loader_inspected",
     "ms_w1_mq01_loader_cleared",
     "ms_w1_mq01_workshop_briefed",
-    "tut_tinker_open_menu_shown",
     "ms_w1_mq01_cryo_repaired",
     "ms_w1_jed_bench_rule_exact",
     "ms_w1_mq01_test_briefed",
@@ -138,6 +137,7 @@
     "ms_w3_badges_copied",
     "ms_w3_disguises_sourced",
     "ms_w3_blueprints_hacked",
+    "ms_w3_registry_crew",
     "ms_w3_mq12_complete",
     "ms_w3_guest_profile_accepted",
     "ms_w3_scanners_blinded",
@@ -154,6 +154,7 @@
     "ms_w4_slag_crossed",
     "ms_w4_cooling_vents_hacked",
     "ms_w4_mq16_complete",
+    "ms_w4_tool_down",
     "ms_w4_phantom_records_found",
     "ms_w4_springs_regrouped",
     "ms_w4_mq17_complete",
@@ -326,6 +327,7 @@
     "mine_access_badge": 1,
     "zeke_shock_fists": 1,
     "zeke_surge_harness": 1,
+    "armor_plate": 1,
     "wiring_bundle": 6,
     "hydraulic_fluid": 1,
     "heavy_gear": 1,
@@ -375,18 +377,19 @@
     "movement",
     "swipe_move",
     "gear_equip_basics",
-    "menu_save",
-    "mod_slots_basics",
+    "tut_tinker_open_menu",
     "dark_rooms_basics",
     "source_art_unlock",
     "tut_zeke_first_turn",
     "tut_zeke_shatter_blow",
     "world2_debuffs",
+    "mod_slots_basics",
     "link_unlock"
   ],
   "tutorialCompleted": [
     "swipe_move",
     "gear_equip_basics",
+    "tut_tinker_open_menu",
     "tut_zeke_first_turn",
     "tut_zeke_shatter_blow"
   ],
@@ -505,8 +508,11 @@
     "foundry_forge_anvil",
     "foundry_belt_service_walk",
     "foundry_conveyor_belt_scale_01",
+    "foundry_conveyor_belt_scale_02",
     "foundry_conveyor_belt_scale_03",
     "foundry_conveyor_belt_scale_04",
+    "foundry_conveyor_belt_scale_final",
+    "foundry_reject_bay",
     "foundry_forge_scale_01",
     "foundry_forge_control_alcove",
     "foundry_power_core",
@@ -745,13 +751,12 @@
     "w1_mq01_inspect_loader_relay",
     "w1_mq01_faulted_loader_victory",
     "w1_mq01_reach_workshop",
+    "w1_mq01_patch_flux_liner",
     "w1_mq01_cryo_inductor_repaired",
     "w1_mq01_confirm_governor",
     "w1_mq01_cutter_surge",
     "w1_mq01_cut_test_power",
-    "w1_mq02_save_prompt_after_workshop",
     "w1_mq02_approach_checkpoint",
-    "w1_mq02_mod_slots_tutorial",
     "w1_mq02_reach_booth",
     "w1_mq03_logistics_commitment_warning",
     "w1_mq03_enter_logistics_sector",
@@ -825,6 +830,7 @@
     "w3_mq12_hack_blueprints",
     "w3_mq12_to_w3_mq13",
     "w3_mq12_assemble_planning",
+    "w3_clear_crew",
     "w3_mq13_blend_in",
     "w3_mq13_disable_sensors",
     "w3_mq13_enter_lobby",
@@ -920,6 +926,7 @@
       "discovered": true,
       "visited": true,
       "encounter_cleared:faulted_loader": true,
+      "encounter_ever_cleared:faulted_loader": true,
       "loader_cleared": true
     },
     "medbay_hall": {
@@ -966,7 +973,8 @@
     "admin_security": {
       "visited": true,
       "discovered": true,
-      "encounter_cleared:acoustic_bulwark": true
+      "encounter_cleared:acoustic_bulwark": true,
+      "encounter_ever_cleared:acoustic_bulwark": true
     },
     "mine_landing": {
       "discovered": true,
@@ -979,7 +987,8 @@
     },
     "mine_alpha": {
       "visited": true,
-      "discovered": true
+      "discovered": true,
+      "party_ever_defeated:w1_mine_alpha_borers": true
     },
     "mine_junction": {
       "visited": true,
@@ -1066,17 +1075,20 @@
     "launch_lift": {
       "visited": true,
       "discovered": true,
-      "encounter_cleared:acoustic_bulwark|resonance_buoy": true
+      "encounter_cleared:acoustic_bulwark|resonance_buoy": true,
+      "encounter_ever_cleared:acoustic_bulwark|resonance_buoy": true
     },
     "launch_checkpoint": {
       "discovered": true,
       "visited": true,
-      "encounter_cleared:dominion_dampener|resonance_buoy": true
+      "encounter_cleared:dominion_dampener|resonance_buoy": true,
+      "encounter_ever_cleared:dominion_dampener|resonance_buoy": true
     },
     "launch_bay": {
       "discovered": true,
       "visited": true,
       "encounter_cleared:the_iron_warden": true,
+      "encounter_ever_cleared:the_iron_warden": true,
       "warden_defeated": true
     },
     "launch_pod": {
@@ -1114,7 +1126,7 @@
     "sector9_stream_cave_depths": {
       "visited": true,
       "discovered": true,
-      "encounter_cleared:moss_borer|moss_borer": true
+      "encounter_ever_cleared:moss_borer|moss_borer": true
     },
     "sector9_stream_sunken_passage": {
       "discovered": true
@@ -1264,7 +1276,7 @@
     "spire_sewers_scale_01": {
       "visited": true,
       "discovered": true,
-      "encounter_cleared:sewer_crawler": true
+      "encounter_ever_cleared:sewer_crawler": true
     },
     "spire_runoff_lock": {
       "visited": true,
@@ -1376,7 +1388,9 @@
       "visited": true,
       "discovered": true,
       "encounter_cleared:aero_drone|heavy_mech": true,
-      "encounter_cleared:administrator_boss|aero_drone": true
+      "encounter_ever_cleared:aero_drone|heavy_mech": true,
+      "encounter_cleared:administrator_boss|aero_drone": true,
+      "encounter_ever_cleared:administrator_boss|aero_drone": true
     },
     "foundry_slag_landing": {
       "visited": true,
@@ -1385,7 +1399,7 @@
     "foundry_slag_river": {
       "visited": true,
       "discovered": true,
-      "encounter_cleared:magma_drone": true
+      "encounter_ever_cleared:magma_drone": true
     },
     "foundry_waste_intake": {
       "discovered": true,
@@ -1408,12 +1422,13 @@
       "assembly_route_open": true
     },
     "foundry_reject_bay": {
-      "discovered": true
+      "discovered": true,
+      "visited": true
     },
     "foundry_conveyor_belt": {
       "visited": true,
       "discovered": true,
-      "encounter_cleared:magma_drone|welder_bot": true
+      "encounter_ever_cleared:magma_drone|welder_bot": true
     },
     "foundry_conditioning_chamber": {
       "discovered": true,
@@ -1433,6 +1448,10 @@
       "discovered": true,
       "pulse_board_read": true
     },
+    "foundry_conveyor_belt_scale_02": {
+      "visited": true,
+      "discovered": true
+    },
     "foundry_conveyor_belt_scale_03": {
       "visited": true,
       "discovered": true,
@@ -1442,6 +1461,10 @@
       "visited": true,
       "discovered": true,
       "paddle_thrown": true
+    },
+    "foundry_conveyor_belt_scale_final": {
+      "visited": true,
+      "discovered": true
     },
     "foundry_forge_scale_01": {
       "visited": true,
@@ -1459,7 +1482,8 @@
     "foundry_titan_dock": {
       "visited": true,
       "discovered": true,
-      "encounter_cleared:titan_walker_boss": true
+      "encounter_cleared:titan_walker_boss": true,
+      "encounter_ever_cleared:titan_walker_boss": true
     },
     "foundry_escape_catwalk": {
       "discovered": true
@@ -1468,12 +1492,14 @@
       "visited": true,
       "discovered": true,
       "crew_reaction:w5_exec_dock_rylos_gh0st": true,
-      "encounter_cleared:orbital_fighter|orbital_fighter": true
+      "encounter_cleared:orbital_fighter|orbital_fighter": true,
+      "encounter_ever_cleared:orbital_fighter|orbital_fighter": true
     },
     "orbital_grand_concourse": {
       "visited": true,
       "discovered": true,
-      "encounter_cleared:customs_screener": true
+      "encounter_cleared:customs_screener": true,
+      "encounter_ever_cleared:customs_screener": true
     },
     "orbital_customs_lounge": {
       "visited": true,
@@ -1488,7 +1514,8 @@
     "orbital_security_hub": {
       "visited": true,
       "discovered": true,
-      "encounter_cleared:compliance_officer|null_g_drone": true
+      "encounter_cleared:compliance_officer|null_g_drone": true,
+      "encounter_ever_cleared:compliance_officer|null_g_drone": true
     },
     "orbital_service_shaft": {
       "visited": true,
@@ -1521,7 +1548,8 @@
     "deep_firewall_gamma": {
       "visited": true,
       "discovered": true,
-      "encounter_cleared:firewall_construct|prism_surveyor": true
+      "encounter_cleared:firewall_construct|prism_surveyor": true,
+      "encounter_ever_cleared:firewall_construct|prism_surveyor": true
     },
     "deep_anchor_chamber": {
       "firewall_access_open": true,
@@ -1535,7 +1563,8 @@
     "deep_tear": {
       "visited": true,
       "discovered": true,
-      "encounter_cleared:compliance_avatar": true
+      "encounter_cleared:compliance_avatar": true,
+      "encounter_ever_cleared:compliance_avatar": true
     },
     "source_campfire": {
       "visited": true,
@@ -1599,6 +1628,46 @@
       "routeIndex": 1,
       "routeDirection": 1,
       "moveRemainingMs": 16000,
+      "retreatGraceRemainingMs": 0,
+      "defeated": false
+    },
+    "w1_launch_access_sweep": {
+      "roomId": "launch_access",
+      "routeIndex": 0,
+      "routeDirection": 1,
+      "moveRemainingMs": 30000,
+      "retreatGraceRemainingMs": 0,
+      "defeated": false
+    },
+    "w2_wilds_hound_patrol": {
+      "roomId": "sector9_wilds_archway",
+      "routeIndex": 2,
+      "routeDirection": 1,
+      "moveRemainingMs": 16000,
+      "retreatGraceRemainingMs": 0,
+      "defeated": false
+    },
+    "w2_facility_sentinel_patrol": {
+      "roomId": "sector9_foyer_vault_door",
+      "routeIndex": 1,
+      "routeDirection": 1,
+      "moveRemainingMs": 15000,
+      "retreatGraceRemainingMs": 0,
+      "defeated": false
+    },
+    "w2_hall_acoustics_ambush": {
+      "roomId": "sector9_hall_acoustics_lab",
+      "routeIndex": 0,
+      "routeDirection": 1,
+      "moveRemainingMs": 30000,
+      "retreatGraceRemainingMs": 0,
+      "defeated": false
+    },
+    "w2_conduit_junction_drone": {
+      "roomId": "sector9_conduit_junction",
+      "routeIndex": 0,
+      "routeDirection": 1,
+      "moveRemainingMs": 30000,
       "retreatGraceRemainingMs": 0,
       "defeated": false
     },
@@ -1716,62 +1785,6 @@
     },
     "w6_spire_thought_guard": {
       "roomId": "source_spire_thought_node_scale_03",
-      "routeIndex": 0,
-      "routeDirection": 1,
-      "moveRemainingMs": 30000,
-      "retreatGraceRemainingMs": 0,
-      "defeated": false
-    },
-    "w1_mine_alpha_borers": {
-      "roomId": "mine_alpha",
-      "routeIndex": 0,
-      "routeDirection": 1,
-      "moveRemainingMs": 30000,
-      "retreatGraceRemainingMs": 0,
-      "defeated": true
-    },
-    "w1_deep_mine_pressure_patrol": {
-      "roomId": "mine_conveyor",
-      "routeIndex": 0,
-      "routeDirection": 1,
-      "moveRemainingMs": 15000,
-      "retreatGraceRemainingMs": 0,
-      "defeated": false
-    },
-    "w1_launch_access_sweep": {
-      "roomId": "launch_access",
-      "routeIndex": 0,
-      "routeDirection": 1,
-      "moveRemainingMs": 30000,
-      "retreatGraceRemainingMs": 0,
-      "defeated": false
-    },
-    "w2_wilds_hound_patrol": {
-      "roomId": "sector9_wilds_archway",
-      "routeIndex": 2,
-      "routeDirection": 1,
-      "moveRemainingMs": 16000,
-      "retreatGraceRemainingMs": 0,
-      "defeated": false
-    },
-    "w2_facility_sentinel_patrol": {
-      "roomId": "sector9_foyer_vault_door",
-      "routeIndex": 1,
-      "routeDirection": 1,
-      "moveRemainingMs": 15000,
-      "retreatGraceRemainingMs": 0,
-      "defeated": false
-    },
-    "w2_hall_acoustics_ambush": {
-      "roomId": "sector9_hall_acoustics_lab",
-      "routeIndex": 0,
-      "routeDirection": 1,
-      "moveRemainingMs": 30000,
-      "retreatGraceRemainingMs": 0,
-      "defeated": false
-    },
-    "w2_conduit_junction_drone": {
-      "roomId": "sector9_conduit_junction",
       "routeIndex": 0,
       "routeDirection": 1,
       "moveRemainingMs": 30000,

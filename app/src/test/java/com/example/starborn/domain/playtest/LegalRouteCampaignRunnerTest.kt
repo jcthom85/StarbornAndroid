@@ -3582,8 +3582,14 @@ class LegalRouteCampaignRunnerTest {
                 val ringRooms = harness.rooms.filter { it.backgroundImage.contains("/world_5/") && it.enemies.isNotEmpty() }
                 for (room in ringRooms) {
                     navigateLegalPath(room.id)
-                    while (true) {
-                        val remaining = harness.explorationVm.uiState.value.enemies.firstOrNull { it != "hk_droid" } ?: break
+                    // Resting between encounters can respawn regular enemies. Cover each
+                    // enemy present on arrival once, while still checking persistent bosses.
+                    val pendingEnemies = harness.explorationVm.uiState.value.enemies
+                        .filterNot { it == "hk_droid" }.toMutableSet()
+                    while (pendingEnemies.isNotEmpty()) {
+                        val remaining = harness.explorationVm.uiState.value.enemies
+                            .firstOrNull { it in pendingEnemies } ?: break
+                        pendingEnemies.remove(remaining)
                         val beforeAp = harness.sessionStore.state.value.playerAp
                         harness.playPublicEncounter(remaining, seed = 41)
                         if (remaining == "boardroom_bailiff") {

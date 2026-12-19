@@ -1195,7 +1195,7 @@ fun CombatScreen(
                 commandActor != null &&
                 !combatLocked &&
                 !menuActorCannotAct
-            val oneHandedTargetBarVisible = oneHandedTargeting && pendingTargetRequest != null &&
+            val oneHandedTargetBarVisible = oneHandedTargeting && combatTutorial == null && pendingTargetRequest != null &&
                 highlightedTarget != null && !combatLocked && inspectedEnemyId == null
             // On very short portrait windows the dock shares the lower deck with the
             // crew. Restore direct ally taps and the header cancel affordance when aiming.
@@ -1296,10 +1296,7 @@ fun CombatScreen(
             }
             val canUseDrawer = menuActor != null && !combatLocked && !menuActorCannotAct
             val landscapePanelWidth = (maxWidth * 0.44f).coerceAtMost(420.dp)
-            val loaderCommand = if (canUseDrawer && commandPaletteVisible && pendingTargetRequest == null)
-                viewModel.runtime.loaderCommand() else null
             val actionPanelHeight = (if (largeTouchTargets) 200.dp else 178.dp) +
-                (if (loaderCommand != null) 62.dp else 0.dp) +
                 ((hudTextScale - 1.15f).coerceAtLeast(0f) * 48).dp
             val drawerHeight = if (isMobileLandscape) {
                 (maxHeight * 0.75f).coerceAtMost(320.dp)
@@ -1440,8 +1437,6 @@ fun CombatScreen(
                     onShowParty = if (sharedDeck && commandActor != null && combatTutorial == null)
                         ({ viewModel.dismissActionMenu(commandActor.id) }) else null,
                     actor = commandActor,
-                    quickAction = loaderCommand?.label,
-                    onQuickAction = { loaderCommand?.let(viewModel.runtime::performLoaderCommand) },
                     currentHp = commandCurrentHp,
                     maxHp = commandMaxHp,
                     momentum = commandActor?.let { viewModel.momentumFor(it.id) } ?: 0,
@@ -1521,7 +1516,7 @@ fun CombatScreen(
                             }
                         }
                     },
-                    onInspectEnemy = if (hasTargets && (combatTutorial == null || loaderCommand != null)) {
+                    onInspectEnemy = if (hasTargets && viewModel.runtime.canInspectDuringTutorial(focusEnemyCombatantId)) {
                         { viewModel.inspectEnemy(focusEnemyCombatantId) }
                     } else null,
                     highContrastMode = highContrastMode,
@@ -1749,7 +1744,7 @@ fun CombatScreen(
                                     if (multipart && !fitReadouts) multipartReadouts(orderedMultipartIds)
                                 }
                             }
-                            combatTutorial?.takeUnless { it.showsModal || loaderCommand != null }?.let { tutorial ->
+                            combatTutorial?.takeUnless { it.showsModal }?.let { tutorial ->
                                 CombatTutorialOverlay(
                                     tutorial,
                                     viewModel.theme,
@@ -2062,6 +2057,7 @@ fun CombatScreen(
                         highContrastMode = highContrastMode,
                         followUp = state.log.filterIsInstance<CombatLogEntry.PassiveTriggered>()
                             .lastOrNull { it.label == "Crew Follow-up" }?.detail,
+                        theme = viewModel.theme,
                         onContinue = { advanceVictoryDialog() }
                     )
                 }
@@ -2118,6 +2114,7 @@ fun CombatScreen(
             party = playerParty,
             highContrastMode = highContrastMode,
             reducedMotion = systemReducedMotion,
+            theme = viewModel.theme,
             onFinished = {
                 navController.previousBackStackEntry?.savedStateHandle?.set(
                     "combat_result",

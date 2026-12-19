@@ -89,8 +89,7 @@ class QuestPresentationState(private val showCompactCompletions: Boolean = false
         started.remove(expected)
         important.removeAt(0)
     }
-    fun discardStaleUpdates() {
-        updates.removeAll { it.type == QuestBannerType.PROGRESS }
+    fun discardStaleToasts() {
         toasts.clear()
     }
 

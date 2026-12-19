@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import com.example.starborn.data.local.Theme
 import com.example.starborn.domain.model.Player
 import com.example.starborn.feature.combat.presentation.CombatDefeatPresentation
 import kotlinx.coroutines.delay
@@ -63,8 +64,10 @@ internal fun CombatDefeatDialog(
     party: List<Player>,
     highContrastMode: Boolean,
     reducedMotion: Boolean,
+    theme: Theme? = null,
     onFinished: () -> Unit
 ) {
+    val palette = CombatOutcomePalette(theme, highContrastMode)
     val scrim = remember { Animatable(0f) }
     val card = remember { Animatable(0f) }
     var leaving by remember { mutableStateOf(false) }
@@ -116,14 +119,14 @@ internal fun CombatDefeatDialog(
                         .semantics { paneTitle = "Defeated" },
                     shape = RoundedCornerShape(22.dp),
                     color = Color.Transparent,
-                    border = BorderStroke(1.dp, accent.copy(alpha = if (highContrastMode) 0.92f else 0.44f))
+                    border = BorderStroke(1.dp, palette.border)
                 ) {
                     Column(
-                        Modifier.background(Brush.verticalGradient(listOf(Color(0xFF1B1116), Color(0xFF0E090C))))
+                        Modifier.background(Brush.verticalGradient(palette.background))
                     ) {
                         Box(
                             Modifier.fillMaxWidth().height(3.dp).background(
-                                Brush.horizontalGradient(listOf(Color.Transparent, accent, Color.Transparent))
+                                Brush.horizontalGradient(listOf(Color.Transparent, palette.accent, accent, Color.Transparent))
                             )
                         )
                         Column(

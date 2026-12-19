@@ -2405,7 +2405,7 @@ fun ExplorationScreen(
         }
         val questAccentColor = themeColor(activeTheme?.accent, Color(0xFF80E0FF))
         val deferPassiveBanners = blockingOverlayActive || importantQuestPopupVisible ||
-            roomSetpiece != null || uiState.roomTransition != null ||
+            roomSetpiece != null || roomTransitionInProgress ||
             approachingCombat || combatTransitionVisible
 
         val showDockNotice = !deferPassiveBanners && questPresentations.important.isEmpty() &&
@@ -2669,7 +2669,7 @@ fun ExplorationScreen(
 
         LaunchedEffect(roomSetpiece != null) {
             if (roomSetpiece != null) {
-                questPresentations.discardStaleUpdates()
+                questPresentations.discardStaleToasts()
             }
         }
 

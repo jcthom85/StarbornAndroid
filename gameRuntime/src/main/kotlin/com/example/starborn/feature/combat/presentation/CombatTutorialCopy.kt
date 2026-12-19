@@ -35,7 +35,7 @@ object CombatTutorialCopy {
                     "That trainer eats direct hits. First, test the shield, then break its guard with Hydraulic Kick."
             }
             CombatTutorialStep.SELECT_JED_SKILL -> "Tap Jed to act first."
-            CombatTutorialStep.CHOOSE_JED_SKILLS -> "Pin the arm before it swings."
+            CombatTutorialStep.CHOOSE_JED_SKILLS -> "Open Abilities to pin the loader’s arm."
             CombatTutorialStep.CHOOSE_PRYBAR_PIN -> "Select Prybar Pin to jam the loader and create a Crew Opening."
             CombatTutorialStep.TARGET_PRYBAR_PIN -> "Target the Faulted Loader."
             CombatTutorialStep.AWAIT_JED_PIN -> "Jed wedges his bar under the arm."
@@ -57,7 +57,7 @@ object CombatTutorialCopy {
                 else -> "Nova is ready again. Tap Nova to break the guard."
             }
             CombatTutorialStep.CHOOSE_SKILLS ->
-                if (isLoader) "The relay is exposed." else "Open Abilities to find a guard-breaking move."
+                if (isLoader) "The relay is exposed. Open Abilities." else "Open Abilities to find a guard-breaking move."
             CombatTutorialStep.CHOOSE_HYDRAULIC_KICK ->
                 if (isLoader) "Select Arc Tether." else "Use Hydraulic Kick."
             CombatTutorialStep.TARGET_HYDRAULIC_KICK ->

@@ -94,7 +94,7 @@ class CombatOpModeTest {
     }
 
     @Test
-    fun `when OP Mode is active player deals 9999 damage and breaks stability`() {
+    fun `when OP Mode is active player deals 9999 damage and knocks out the boss`() {
         CombatPlaytestBridge.isOpMode = true
         val initial = createBattleState()
 
@@ -108,11 +108,13 @@ class CombatOpModeTest {
 
         val bossState = afterDamage.combatants[bossEnemy.id]!!
         assertEquals(0, bossState.hp)
-        assertTrue("Boss break turns should be triggered", bossState.breakTurns > 0)
+        assertEquals("Knocked out enemies clear break turns", 0, bossState.breakTurns)
+        assertEquals(bossEnemy.stats.stability, bossState.stability)
 
         val lastLog = afterDamage.log.last() as CombatLogEntry.Damage
         assertEquals(9999, lastLog.amount)
         assertTrue(lastLog.critical)
+        assertTrue(lastLog.targetDefeated)
     }
 
     @Test

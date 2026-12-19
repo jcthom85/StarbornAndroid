@@ -258,7 +258,7 @@ class CombatController(
     fun inspectEnemy(enemyId: String) {
         val state = _state.value ?: return
         if (state.outcome != null || _timedPrompt.value != null || _buildHint.value != null) return
-        if (_combatTutorial.value != null && loaderCommand()?.targetId != enemyId) return
+        if (!canInspectDuringTutorial(enemyId)) return
         if (enemyId !in enemyIdList || state.combatants[enemyId]?.isAlive != true) return
         _inspectedEnemyId.value = enemyId
         inspectLoaderRelay(enemyId)
@@ -725,33 +725,11 @@ class CombatController(
         concludeActorTurn(id)
     }
 
-    data class LoaderCommand(val actorId: String, val skillId: String, val targetId: String, val label: String)
-
-    // Only these two directed attacks in the solo loader encounter have an unambiguous target.
-    fun loaderCommand(): LoaderCommand? {
-        val actor = _awaitingAction.value ?: return null
-        val state = _state.value ?: return null
-        val target = enemyIdList.singleOrNull() ?: return null
-        if (target != "faulted_loader" || state.outcome != null || state.combatants[target]?.isAlive != true ||
-            state.combatants[actor]?.isAlive != true || !isCombatTutorialCommandEnabled("Abilities")) return null
-        val id = when (actor) {
-            com.example.starborn.domain.combat.GuestCombatants.JED_ID -> com.example.starborn.domain.combat.GuestCombatants.PRYBAR_PIN_SKILL
-            COMBAT_TUTORIAL_PLAYER_ID -> COMBAT_LOADER_SKILL_ID
-            else -> return null
-        }
-        val tutorial = _combatTutorial.value
-        if (tutorial != null && (tutorial.expectedSkillId != id || tutorial.targetId != target)) return null
-        val skill = skillsForPlayer(actor).firstOrNull { it.id == id } ?: return null
-        if (targetRequirementFor(skill) != TargetRequirement.ENEMY || !canUseSkill(actor, skill)) return null
-        return LoaderCommand(actor, id, target, "${skill.name} → Faulted Loader")
-    }
-
-    fun performLoaderCommand(shown: LoaderCommand) {
-        if (_inspectedEnemyId.value != null || _timedPrompt.value != null || loaderCommand() != shown) return
-        val skill = skillsForPlayer(shown.actorId).firstOrNull { it.id == shown.skillId } ?: return
-        if (onCombatTutorialCommand("Abilities") && onCombatTutorialSkillSelected(skill.id)) {
-            useSkill(skill, listOf(shown.targetId))
-        }
+    fun canInspectDuringTutorial(enemyId: String): Boolean {
+        val tutorial = _combatTutorial.value ?: return true
+        return tutorial.tutorialType == CombatTutorialType.LOADER_WEAKNESS &&
+            tutorial.targetId == enemyId &&
+            (tutorial.step == CombatTutorialStep.CHOOSE_JED_SKILLS || tutorial.step == CombatTutorialStep.CHOOSE_SKILLS)
     }
 
     fun useSkill(skill: Skill, explicitTargets: List<String>? = null) {

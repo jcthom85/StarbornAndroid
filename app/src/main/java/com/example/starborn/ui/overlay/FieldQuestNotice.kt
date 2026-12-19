@@ -42,7 +42,8 @@ internal fun FieldQuestNotice(
 ) {
     val update = state.updates.firstOrNull() ?: return
     val context = LocalContext.current
-    val checked = update.objectives.any { it.completed && it.role == QuestObjectiveRole.JUST_COMPLETED }
+    val completed = update.objectives.filter { it.completed && it.role == QuestObjectiveRole.JUST_COMPLETED }
+    val checked = completed.isNotEmpty()
     val progress = questObjectiveFeedbackProgress(state, update, true, reducedMotion, onObjectiveChecked)
 
     fun dismiss() {
@@ -99,15 +100,32 @@ internal fun FieldQuestNotice(
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (next != null) update.questTitle else heading,
+                    when {
+                        completed.size > 1 -> "${completed.size} objectives completed"
+                        checked -> "Objective completed"
+                        next != null -> update.questTitle
+                        else -> heading
+                    },
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
                     color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    next ?: update.questTitle,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 16.5.sp, lineHeight = 21.sp),
-                    color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis
-                )
+                val details = completed.map { it.text }.ifEmpty { listOf(next ?: update.questTitle) }
+                details.forEach { detail ->
+                    Text(
+                        detail,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 16.5.sp, lineHeight = 21.sp),
+                        color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (checked && next != null) {
+                    Text(
+                        "Next: $next",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp),
+                        color = Color.White.copy(alpha = 0.76f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

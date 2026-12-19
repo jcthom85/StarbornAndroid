@@ -161,7 +161,8 @@ internal fun DesktopCombatOutcomeOverlay(
     services: DesktopAppServices,
     onContinue: (() -> Unit)? = null,
     isSimulation: Boolean = false,
-    defeatPresentation: CombatDefeatPresentation? = null
+    defeatPresentation: CombatDefeatPresentation? = null,
+    theme: com.example.starborn.data.local.Theme? = null
 ) {
     val isVictory = outcome is CombatOutcome.Victory
     val isRetreat = outcome is CombatOutcome.Retreat
@@ -170,6 +171,9 @@ internal fun DesktopCombatOutcomeOverlay(
         isRetreat -> Color(0xFF7CD8FF)
         else -> Color(0xFFE65D5D)
     }
+    val roomAccent = themeColor(theme?.accent, accentColor)
+    val roomBorder = themeColor(theme?.border, roomAccent)
+    val roomBackground = themeColor(theme?.bg, Color(0xFF070E18))
     val eyebrow = when {
         isVictory -> "Combat Result"
         isRetreat && isSimulation -> "Astra Simulation"
@@ -197,9 +201,9 @@ internal fun DesktopCombatOutcomeOverlay(
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            color = Color(0xFF15100D).copy(alpha = 0.94f),
+            color = roomBackground.copy(alpha = 0.94f),
             shape = RoundedCornerShape(24.dp),
-            border = BorderStroke(1.25.dp, accentColor.copy(alpha = 0.72f)),
+            border = BorderStroke(1.25.dp, roomBorder.copy(alpha = 0.72f)),
             shadowElevation = 18.dp,
             modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth()
         ) {
@@ -207,7 +211,7 @@ internal fun DesktopCombatOutcomeOverlay(
                 modifier = Modifier
                     .background(
                         Brush.verticalGradient(
-                            listOf(accentColor.copy(alpha = 0.18f), Color.Transparent)
+                            listOf(roomAccent.copy(alpha = 0.12f), Color.Transparent)
                         )
                     )
                     .padding(horizontal = 24.dp, vertical = 22.dp),
@@ -251,7 +255,7 @@ internal fun DesktopCombatOutcomeOverlay(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(1.2.dp)
-                        .background(accentColor.copy(alpha = 0.44f))
+                        .background(roomAccent.copy(alpha = 0.44f))
                 )
 
                 if (!isRetreat) {
@@ -316,16 +320,16 @@ internal fun DesktopCombatOutcomeOverlay(
 
                 defeatPresentation?.tip?.let { tip ->
                     Surface(
-                        color = Color(0xFF10202C),
+                        color = roomAccent.copy(alpha = 0.09f),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Color(0xFF7CD8FF).copy(alpha = 0.55f)),
+                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 text = "Tactical Note",
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color(0xFF7CD8FF)
+                                color = accentColor
                             )
                             Text(
                                 text = tip,

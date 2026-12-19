@@ -1291,12 +1291,13 @@ class CombatViewModelTest {
             assertEquals(CombatTutorialStep.BLOCKED_EXPLANATION, vm.combatTutorial.value?.step)
             vm.onCombatTutorialContinue()
             vm.selectReadyPlayer("nova")
-            val followUp = requireNotNull(vm.loaderCommand())
-            assertEquals(COMBAT_LOADER_SKILL_ID, followUp.skillId)
-            vm.inspectEnemy(followUp.targetId)
-            assertTrue("shock" in fixture.sessionStore.state.value.knownEnemyWeaknesses[followUp.targetId].orEmpty())
+            vm.inspectEnemy("faulted_loader")
+            assertTrue("shock" in fixture.sessionStore.state.value.knownEnemyWeaknesses["faulted_loader"].orEmpty())
             vm.dismissEnemyInspection()
-            vm.performLoaderCommand(followUp)
+            val arcTether = vm.skillsForPlayer("nova").single { it.id == COMBAT_LOADER_SKILL_ID }
+            assertTrue(vm.onCombatTutorialCommand("Abilities"))
+            assertTrue(vm.onCombatTutorialSkillSelected(arcTether.id))
+            vm.useSkill(arcTether, listOf("faulted_loader"))
             testScheduler.advanceTimeBy(3000)
             runCurrent()
             if (vm.combatTutorial.value?.step == CombatTutorialStep.SUCCESS) vm.onCombatTutorialContinue()
@@ -1366,34 +1367,28 @@ class CombatViewModelTest {
                 assertEquals(CombatTutorialStep.CHOOSE_JED_SKILLS, viewModel.combatTutorial.value?.step)
                 assertFalse(viewModel.isCombatTutorialCommandEnabled("Attack"))
                 assertTrue(viewModel.isCombatTutorialCommandEnabled("Abilities"))
-                val pin = requireNotNull(viewModel.loaderCommand())
-                assertEquals(prybarPinId, pin.skillId)
-                viewModel.inspectEnemy(pin.targetId)
-                assertEquals(pin.targetId, viewModel.inspectedEnemyId.value)
+                viewModel.inspectEnemy("faulted_loader")
+                assertEquals("faulted_loader", viewModel.inspectedEnemyId.value)
                 assertTrue(knowsShock())
                 assertEquals(inspected, "ms_w1_mq01_loader_inspected" in fixture.sessionStore.state.value.completedMilestones)
-                viewModel.performLoaderCommand(pin)
-                assertEquals(CombatTutorialStep.CHOOSE_JED_SKILLS, viewModel.combatTutorial.value?.step)
                 viewModel.dismissEnemyInspection()
-                assertEquals(pin, viewModel.loaderCommand())
-                if (inspected) {
-                    viewModel.performLoaderCommand(pin)
-                } else {
-                    assertTrue(viewModel.onCombatTutorialCommand("Abilities"))
-                    assertEquals(CombatTutorialStep.CHOOSE_PRYBAR_PIN, viewModel.combatTutorial.value?.step)
-                    assertEquals(prybarPinId, viewModel.combatTutorial.value?.expectedSkillId)
-                    assertFalse(viewModel.onCombatTutorialSkillSelected(com.example.starborn.domain.combat.GuestCombatants.STEADY_HAND_SKILL))
-                    assertTrue(viewModel.onCombatTutorialSkillSelected(prybarPinId))
-                    assertEquals(CombatTutorialStep.TARGET_PRYBAR_PIN, viewModel.combatTutorial.value?.step)
+                val prybarPin = viewModel.skillsForPlayer(jedId).first { it.id == prybarPinId }
+                viewModel.useSkill(prybarPin, listOf("faulted_loader"))
+                assertEquals(CombatTutorialStep.CHOOSE_JED_SKILLS, viewModel.combatTutorial.value?.step)
 
-                    val prybarPin = viewModel.skillsForPlayer(jedId).first { it.id == prybarPinId }
-                    viewModel.useSkill(prybarPin, listOf("faulted_loader"))
-                }
+                assertTrue(viewModel.onCombatTutorialCommand("Abilities"))
+                assertEquals(CombatTutorialStep.CHOOSE_PRYBAR_PIN, viewModel.combatTutorial.value?.step)
+                assertEquals(prybarPinId, viewModel.combatTutorial.value?.expectedSkillId)
+                assertFalse(viewModel.onCombatTutorialSkillSelected(com.example.starborn.domain.combat.GuestCombatants.STEADY_HAND_SKILL))
+                assertTrue(viewModel.onCombatTutorialSkillSelected(prybarPinId))
+                assertEquals(CombatTutorialStep.TARGET_PRYBAR_PIN, viewModel.combatTutorial.value?.step)
+                viewModel.useSkill(prybarPin)
+                assertEquals(CombatTutorialStep.TARGET_PRYBAR_PIN, viewModel.combatTutorial.value?.step)
+                viewModel.useSkill(prybarPin, listOf("faulted_loader"))
                 assertEquals(CombatTutorialStep.AWAIT_JED_PIN, viewModel.combatTutorial.value?.step)
                 runCurrent(); testScheduler.advanceTimeBy(1500); runCurrent()
 
                 // The opening is explained inline. Nova still needs a deliberate portrait tap.
-                assertNull(viewModel.loaderCommand())
                 val openingCopy = com.example.starborn.feature.combat.presentation.CombatTutorialCopy.message(viewModel.combatTutorial.value!!)
                 assertTrue("Crew Opening" in openingCopy && "Tap Nova" in openingCopy)
                 assertEquals(CombatTutorialStep.SELECT_NOVA_SKILL, viewModel.combatTutorial.value?.step)
@@ -1402,21 +1397,15 @@ class CombatViewModelTest {
 
                 viewModel.selectReadyPlayer("nova")
                 assertEquals(CombatTutorialStep.CHOOSE_SKILLS, viewModel.combatTutorial.value?.step)
-                val tether = requireNotNull(viewModel.loaderCommand())
-                viewModel.performLoaderCommand(pin)
-                assertEquals(tether, viewModel.loaderCommand())
-                if (inspected) {
-                    viewModel.performLoaderCommand(tether)
-                } else {
-                    assertTrue(viewModel.onCombatTutorialCommand("Abilities"))
-                    assertEquals(CombatTutorialStep.CHOOSE_HYDRAULIC_KICK, viewModel.combatTutorial.value?.step)
-                    assertEquals(COMBAT_LOADER_SKILL_ID, viewModel.combatTutorial.value?.expectedSkillId)
-                    assertTrue(viewModel.onCombatTutorialSkillSelected(COMBAT_LOADER_SKILL_ID))
-                    assertEquals(CombatTutorialStep.TARGET_HYDRAULIC_KICK, viewModel.combatTutorial.value?.step)
-
-                    val arcTether = viewModel.skillsForPlayer("nova").first { it.id == COMBAT_LOADER_SKILL_ID }
-                    viewModel.useSkill(arcTether, listOf("faulted_loader"))
-                }
+                assertTrue(viewModel.onCombatTutorialCommand("Abilities"))
+                assertEquals(CombatTutorialStep.CHOOSE_HYDRAULIC_KICK, viewModel.combatTutorial.value?.step)
+                assertEquals(COMBAT_LOADER_SKILL_ID, viewModel.combatTutorial.value?.expectedSkillId)
+                assertTrue(viewModel.onCombatTutorialSkillSelected(COMBAT_LOADER_SKILL_ID))
+                assertEquals(CombatTutorialStep.TARGET_HYDRAULIC_KICK, viewModel.combatTutorial.value?.step)
+                val arcTether = viewModel.skillsForPlayer("nova").first { it.id == COMBAT_LOADER_SKILL_ID }
+                viewModel.useSkill(arcTether, listOf(jedId))
+                assertEquals(CombatTutorialStep.TARGET_HYDRAULIC_KICK, viewModel.combatTutorial.value?.step)
+                viewModel.useSkill(arcTether, listOf("faulted_loader"))
                 assertEquals(CombatTutorialStep.AWAIT_SHIELD_BREAK, viewModel.combatTutorial.value?.step)
                 runCurrent(); testScheduler.advanceTimeBy(3000); runCurrent()
 
