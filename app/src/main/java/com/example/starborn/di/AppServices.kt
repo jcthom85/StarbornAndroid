@@ -197,7 +197,7 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
     val audioRouter = AudioRouter(audioBindings, audioCatalog)
     val uiFxBus = UiFxBus()
     val uiEventBus = UiEventBus()
-    val questPresentations = com.example.starborn.ui.events.QuestPresentationState()
+    val questPresentations = com.example.starborn.ui.events.QuestPresentationState(showCompactCompletions = true)
     private var dialogueTriggerListener: ((String) -> Boolean)? = null
     val fishingService = FishingService(fishingDataSource, inventoryService, sessionStore = sessionStore, craftingService = craftingService)
     val tutorialScripts = TutorialScriptRepository(assetReader)

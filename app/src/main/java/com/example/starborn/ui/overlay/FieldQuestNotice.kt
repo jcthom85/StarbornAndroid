@@ -25,6 +25,7 @@ import com.example.starborn.ui.events.QuestObjectiveCheckmark
 import com.example.starborn.ui.events.QuestObjectiveRole
 import com.example.starborn.ui.events.QuestPresentationState
 import com.example.starborn.ui.events.questObjectiveFeedbackProgress
+import com.example.starborn.ui.components.StarbornDialogTokens
 import com.example.starborn.ui.haptics.HapticType
 import com.example.starborn.ui.haptics.Haptics
 import kotlinx.coroutines.delay
@@ -54,7 +55,11 @@ internal fun FieldQuestNotice(
         dismiss()
     }
 
-    val accent = if (update.type == QuestBannerType.FAILED) Color(0xFFFF7770) else accentColor
+    val accent = when (update.type) {
+        QuestBannerType.COMPLETED -> StarbornDialogTokens.Gold
+        QuestBannerType.FAILED -> Color(0xFFFF7770)
+        else -> accentColor
+    }
     val heading = when (update.type) {
         QuestBannerType.NEW -> "New quest"
         QuestBannerType.PROGRESS -> "Quest updated"

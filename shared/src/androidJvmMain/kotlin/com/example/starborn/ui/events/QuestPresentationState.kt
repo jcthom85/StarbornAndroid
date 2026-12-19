@@ -3,7 +3,7 @@ package com.example.starborn.ui.events
 import androidx.compose.runtime.*
 
 /** Survives exploration leaving composition (combat, hubs and side activities). */
-class QuestPresentationState {
+class QuestPresentationState(private val showCompactCompletions: Boolean = false) {
     sealed interface Important {
         data class Detail(val event: UiEvent.ShowQuestDetail) : Important
         data class Summary(val event: UiEvent.ShowQuestSummary) : Important
@@ -25,13 +25,23 @@ class QuestPresentationState {
                 if (event.type == QuestBannerType.NEW && finishedQuests.remove(event.questId)) {
                     acknowledgedObjectives.removeAll { it.first == event.questId }
                     acceptedDetails.removeAll { it.first == event.questId }
+                    updates.removeAll { it.questId == event.questId && it.type == QuestBannerType.COMPLETED }
                 }
                 if (!acceptedDetails.add(event.questId to event.type)) return
                 if (event.type == QuestBannerType.COMPLETED || event.type == QuestBannerType.FAILED) {
                     finishedQuests.add(event.questId)
                     updates.removeAll { it.questId == event.questId }
                 }
-                if (!event.showPopup) return
+                if (!event.showPopup) {
+                    if (showCompactCompletions && event.type == QuestBannerType.COMPLETED) {
+                        val firstProgress = updates.indexOfFirst { it.type == QuestBannerType.PROGRESS }
+                        updates.add(
+                            if (firstProgress < 0) updates.size else firstProgress,
+                            UiEvent.ShowQuestBanner(event.type, event.questId, event.questTitle)
+                        )
+                    }
+                    return
+                }
                 if (important.none {
                     it is Important.Detail && it.event.questId == event.questId && it.event.type == event.type
                 }) important.add(Important.Detail(event))
@@ -80,7 +90,7 @@ class QuestPresentationState {
         important.removeAt(0)
     }
     fun discardStaleUpdates() {
-        updates.clear()
+        updates.removeAll { it.type == QuestBannerType.PROGRESS }
         toasts.clear()
     }
 
