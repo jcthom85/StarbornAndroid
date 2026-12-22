@@ -43,12 +43,12 @@ import com.example.starborn.ui.theme.OxaniumFont
 @Composable
 internal fun QuestSummaryCard(
     data: UiEvent.ShowQuestSummary,
-    accentColor: Color,
+    palette: QuestHudPalette,
     modifier: Modifier = Modifier,
     onDismiss: () -> Unit,
     onShowDetails: (String) -> Unit
 ) {
-    val tone = StarbornDialogTone.GOLD
+    val tone = palette.tone()
     val shape = RoundedCornerShape(22.dp)
     Surface(
         modifier = modifier
@@ -56,7 +56,7 @@ internal fun QuestSummaryCard(
             .widthIn(max = 480.dp)
             .semantics { contentDescription = "Quest Summary Popup" },
         shape = shape,
-        border = BorderStroke(1.dp, tone.accent.copy(alpha = 0.40f)),
+        border = BorderStroke(1.dp, palette.border.copy(alpha = 0.65f)),
         color = Color.Transparent,
         shadowElevation = 20.dp
     ) {
@@ -73,7 +73,7 @@ internal fun QuestSummaryCard(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    StarbornDialogBadge(label = "Quest Log", color = StarbornDialogTokens.Gold)
+                    StarbornDialogBadge(label = "Quest Log", color = palette.accent)
                     Text(
                         text = "Quest Updates",
                         style = MaterialTheme.typography.titleMedium.copy(
@@ -91,6 +91,7 @@ internal fun QuestSummaryCard(
                             type = entry.type,
                             questTitle = entry.questTitle,
                             objectiveTitle = entry.objectiveTitle,
+                            roomAccent = palette.accent,
                             onDetails = { onShowDetails(entry.questId) }
                         )
                     }
@@ -114,12 +115,13 @@ private fun QuestSummaryEntryRow(
     type: SummaryType,
     questTitle: String,
     objectiveTitle: String?,
+    roomAccent: Color,
     onDetails: () -> Unit
 ) {
     val accent = when (type) {
-        SummaryType.ACCEPTED -> StarbornDialogTokens.Gold
-        SummaryType.UPDATED -> StarbornDialogTokens.Sky
-        SummaryType.COMPLETED -> StarbornDialogTokens.Emerald
+        SummaryType.ACCEPTED -> roomAccent
+        SummaryType.UPDATED -> roomAccent
+        SummaryType.COMPLETED -> StarbornDialogTokens.Gold
         SummaryType.FAILED -> StarbornDialogTokens.Coral
     }
     val icon = when (type) {

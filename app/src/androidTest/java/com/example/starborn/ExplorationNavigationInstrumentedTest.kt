@@ -363,7 +363,7 @@ class ExplorationNavigationInstrumentedTest {
         }
     }
 
-    @Test fun footerNoticeKeepsMenuStableAndSouthExitClearAtBothPortraitHeights() {
+    @Test fun upperNoticeKeepsMenuStableAndSouthExitClearAtBothPortraitHeights() {
         var height by mutableStateOf(720)
         var showNotice by mutableStateOf(false)
         var menu=0;var south=0
@@ -372,11 +372,12 @@ class ExplorationNavigationInstrumentedTest {
                 Box(Modifier.size(360.dp,height.dp).testTag("viewport")) {
                     ExplorationBottomControls(
                         onOpenMenu = { menu++ },
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        questNotice = if (showNotice) {
-                            { Box(Modifier.fillMaxWidth().height(58.dp).testTag("notice")) }
-                        } else null
+                        modifier = Modifier.align(Alignment.BottomCenter)
                     )
+                    if (showNotice) {
+                        Box(Modifier.align(Alignment.TopCenter).padding(top = 104.dp)
+                            .fillMaxWidth().height(58.dp).testTag("notice"))
+                    }
                     DirectionIndicatorsOverlay(mapOf("south" to DirectionIndicatorUi("south",DirectionIndicatorStatus.EXPLORED)),
                         {south++},Modifier.fillMaxSize().navigationBarsPadding().padding(12.dp),
                         bottomClearance = ExplorationControlSpacing.southExitBottomClearance)
@@ -391,7 +392,7 @@ class ExplorationNavigationInstrumentedTest {
             val menuWithNotice = compose.onNodeWithTag("exploration-menu-button").fetchSemanticsNode().boundsInRoot
             val notice = compose.onNodeWithTag("notice").fetchSemanticsNode().boundsInRoot
             assertEquals(button.center.x, menuWithNotice.center.x, 1f)
-            // The full-width notice now sits above the south exit and centered menu.
+            // The upper overlay leaves the south exit and centered menu fixed.
             assertTrue("Notice must clear south exit", notice.bottom < arrow.top)
             assertTrue("Notice must clear Menu", notice.bottom < menuWithNotice.top)
             assertEquals(button.center.y, menuWithNotice.center.y, 1f)

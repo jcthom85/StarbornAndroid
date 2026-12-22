@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.starborn.feature.exploration.viewmodel.QuestSummaryUi
+import com.example.starborn.ui.overlay.QuestHudPalette
 
 /** Transparent space shared by the Menu, south exit, scene entities and notices. */
 internal object ExplorationControlSpacing {
@@ -36,10 +37,10 @@ internal fun ExplorationBottomControls(
     enabled: Boolean = true,
     isTutorialBeacon: Boolean = false,
     trackedQuest: QuestSummaryUi? = null,
-    activeQuestCount: Int = 0,
+    unreadQuestCount: Int = 0,
     accentColor: Color = Color(0xFF7FE6FF),
     onOpenQuestPeek: (() -> Unit)? = null,
-    questNotice: (@Composable () -> Unit)? = null,
+    questPalette: QuestHudPalette = QuestHudPalette(accentColor, Color(0xFF070E18), accentColor),
     exitLabel: String? = null,
     exitContentDescription: String? = null,
     onExit: (() -> Unit)? = null
@@ -58,28 +59,17 @@ internal fun ExplorationBottomControls(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (questNotice != null) {
-                Box(
-                    modifier = Modifier
-                        .widthIn(max = 420.dp)
-                        .fillMaxWidth()
-                        // Leave the entire south touch target free above the menu row.
-                        .padding(bottom = ExplorationControlSpacing.southExitBottomClearance)
-                ) {
-                    questNotice()
-                }
-            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (trackedQuest != null && onOpenQuestPeek != null) {
+                    if ((trackedQuest != null || unreadQuestCount > 0) && onOpenQuestPeek != null) {
                         QuestPeekIconButton(
                             quest = trackedQuest,
-                            activeQuestCount = activeQuestCount,
-                            accentColor = accentColor,
+                            unreadCount = unreadQuestCount,
+                            palette = questPalette,
                             enabled = enabled,
                             onClick = onOpenQuestPeek,
                             modifier = Modifier.testTag("exploration-quest-peek-button")

@@ -105,6 +105,10 @@ class OpeningEquipmentGuideTest {
             now = 1000L
         )
         assertEquals(1, state.updates.size)
+        assertEquals(1, state.unreadQuestCount)
+        state.readQuest("w1_mq01")
+        assertEquals(0, state.unreadQuestCount)
+        assertEquals(1, state.updates.size)
         state.accept(com.example.starborn.ui.events.UiEvent.ShowToast("old", "Old toast"))
         state.discardStaleToasts()
         assertEquals(1, state.updates.size)
@@ -113,5 +117,8 @@ class OpeningEquipmentGuideTest {
             "w1_mq01", com.example.starborn.ui.events.QuestBannerType.COMPLETED, "Wake Up Call", "", emptyList()
         ))
         assertTrue(state.updates.isEmpty())
+        assertEquals(1, state.unreadQuestCount)
+        state.readJournal()
+        assertEquals(0, state.unreadQuestCount)
     }
 }

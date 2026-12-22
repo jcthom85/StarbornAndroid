@@ -11,11 +11,13 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -28,7 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.Icon
@@ -46,6 +47,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,73 +56,65 @@ import androidx.compose.ui.unit.sp
 import com.example.starborn.feature.exploration.presentation.QuestJournalGrouping
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import com.example.starborn.feature.exploration.ui.tabs.QuestObjectiveChecklistRow
-import com.example.starborn.feature.exploration.viewmodel.QuestObjectiveUi
 import com.example.starborn.feature.exploration.viewmodel.QuestSummaryUi
+import com.example.starborn.ui.overlay.QuestHudPalette
+import com.example.starborn.ui.theme.OxaniumFont
 
 @Composable
-fun QuestPeekIconButton(
-    quest: QuestSummaryUi,
-    activeQuestCount: Int,
-    accentColor: Color,
+internal fun QuestPeekIconButton(
+    quest: QuestSummaryUi?,
+    unreadCount: Int,
+    palette: QuestHudPalette,
     enabled: Boolean = true,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isMain = QuestJournalGrouping.isMainQuest(quest.id)
-    val warmColor = FieldMenuDesign.gold
-    val iconTint = if (isMain) warmColor else accentColor
+    val iconTint = if (quest != null && QuestJournalGrouping.isMainQuest(quest.id)) {
+        palette.progress
+    } else palette.accent
     val alpha = if (enabled) 1f else 0.35f
-    val shape = CircleShape
+    val shape = RoundedCornerShape(999.dp)
 
-    Box(modifier = modifier.size(46.dp)) {
+    Box(modifier = modifier.height(48.dp).widthIn(max = 132.dp)) {
         Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(shape)
-                .clickable(enabled = enabled, onClick = onClick)
-                .semantics { contentDescription = "Active Quest: ${quest.title}" },
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier.height(48.dp).semantics {
+                contentDescription = quest?.let { "Active Quest: ${it.title}" } ?: "Open Quest Journal"
+                if (unreadCount > 0) stateDescription = "$unreadCount quests with unread updates"
+            },
             shape = shape,
-            color = Color(0xE0080F18).copy(alpha = 0.88f * alpha),
-            border = BorderStroke(1.1.dp, accentColor.copy(alpha = 0.54f * alpha)),
+            color = Color.Transparent,
+            border = BorderStroke(1.dp, palette.border.copy(alpha = 0.64f * alpha)),
             shadowElevation = 6.dp
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                accentColor.copy(alpha = 0.12f * alpha),
-                                Color.Transparent
-                            )
-                        )
-                    ),
-                contentAlignment = Alignment.Center
+            Row(
+                Modifier.background(Brush.verticalGradient(listOf(palette.glassTop, palette.glassBottom)))
+                    .padding(horizontal = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Bookmark,
-                    contentDescription = "Open Active Quest",
-                    tint = iconTint.copy(alpha = 0.96f * alpha),
-                    modifier = Modifier.size(20.dp)
+                Icon(Icons.Filled.Bookmark, null, tint = iconTint.copy(alpha = alpha), modifier = Modifier.size(18.dp))
+                Text(
+                    if (quest == null) "Journal" else "Quest",
+                    color = Color.White.copy(alpha = alpha),
+                    fontFamily = OxaniumFont, fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
         }
-        if (activeQuestCount > 1) {
+        if (unreadCount > 0) {
             Surface(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 2.dp, y = (-2).dp),
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-3).dp)
+                    .testTag("exploration-quest-unread"),
                 shape = CircleShape,
-                color = Color(0xF008121E),
-                border = BorderStroke(1.dp, iconTint.copy(alpha = 0.72f * alpha))
+                color = palette.accent,
+                border = BorderStroke(1.dp, palette.glassBottom)
             ) {
                 Text(
-                    text = "$activeQuestCount",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = Color.White.copy(alpha = 0.94f * alpha),
+                    if (unreadCount > 9) "9+" else unreadCount.toString(),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                    color = Color(0xFF091016),
                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                 )
             }
@@ -128,11 +123,11 @@ fun QuestPeekIconButton(
 }
 
 @Composable
-fun QuickQuestPeekOverlay(
+internal fun QuickQuestPeekOverlay(
     visible: Boolean,
     trackedQuest: QuestSummaryUi?,
     activeQuests: List<QuestSummaryUi>,
-    accentColor: Color,
+    palette: QuestHudPalette,
     reducedMotion: Boolean,
     onDismiss: () -> Unit,
     onTrackQuest: (String) -> Unit,
@@ -141,43 +136,47 @@ fun QuickQuestPeekOverlay(
     modifier: Modifier = Modifier
 ) {
     val displayedQuest = trackedQuest ?: activeQuests.firstOrNull()
+    val accentColor = palette.accent
 
     AnimatedVisibility(
         visible = visible && displayedQuest != null,
-        enter = fadeIn(animationSpec = tween(durationMillis = if (reducedMotion) 120 else 180)),
-        exit = fadeOut(animationSpec = tween(durationMillis = if (reducedMotion) 100 else 150)),
+        enter = fadeIn(tween(if (reducedMotion) 0 else 180)),
+        exit = fadeOut(tween(if (reducedMotion) 0 else 140)),
         modifier = modifier.fillMaxSize()
     ) {
         val quest = displayedQuest ?: return@AnimatedVisibility
         val isMain = QuestJournalGrouping.isMainQuest(quest.id)
         val highlight = if (isMain) FieldMenuDesign.gold else accentColor
-        val items = quest.cardItems
+        val nextObjective = quest.currentObjective ?: quest.objectiveItems.firstOrNull { !it.completed }?.text
+        val items = quest.cardItems.filterNot { it.text == nextObjective }
 
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.56f))
+                .background(Color.Black.copy(alpha = 0.38f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onDismiss
                 )
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 20.dp),
-            contentAlignment = Alignment.BottomCenter
+                .padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 74.dp),
+            contentAlignment = Alignment.BottomStart
         ) {
             Surface(
                 modifier = Modifier
+                    .widthIn(max = 440.dp)
                     .fillMaxWidth()
-                    .widthIn(max = 520.dp)
+                    .heightIn(max = maxHeight)
+                    .testTag("exploration-quest-drawer")
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {}
                     ),
                 shape = RoundedCornerShape(16.dp),
-                color = FieldMenuDesign.panel.copy(alpha = 0.98f),
-                border = BorderStroke(1.25.dp, highlight.copy(alpha = 0.55f)),
+                color = Color.Transparent,
+                border = BorderStroke(1.25.dp, palette.border.copy(alpha = 0.65f)),
                 shadowElevation = 12.dp
             ) {
                 Column(
@@ -185,7 +184,7 @@ fun QuickQuestPeekOverlay(
                         .fillMaxWidth()
                         .background(
                             Brush.verticalGradient(
-                                listOf(highlight.copy(alpha = 0.14f), Color.Transparent)
+                                listOf(palette.glassTop, palette.glassBottom)
                             )
                         )
                         .padding(16.dp)
@@ -208,7 +207,7 @@ fun QuickQuestPeekOverlay(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = if (isMain) "MAIN STORY • TRACKED" else "SIDE QUEST • TRACKED",
+                                text = if (isMain) "MAIN STORY · TRACKED" else "SIDE QUEST · TRACKED",
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = highlight
                             )
@@ -235,11 +234,11 @@ fun QuickQuestPeekOverlay(
 
                     Text(
                         text = quest.title,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = OxaniumFont, fontWeight = FontWeight.Bold),
                         color = Color.White
                     )
 
-                    quest.cardHeading?.takeIf { it.isNotBlank() }?.let { stage ->
+                    quest.cardHeading?.takeIf { it.isNotBlank() && it != nextObjective }?.let { stage ->
                         Text(
                             text = stage,
                             style = MaterialTheme.typography.labelLarge,
@@ -247,17 +246,21 @@ fun QuickQuestPeekOverlay(
                         )
                     }
 
-                    quest.cardDescription?.takeIf { it.isNotBlank() }?.let { desc ->
-                        Text(
-                            text = desc,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.78f),
-                            maxLines = 4,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    nextObjective?.let { objective ->
+                        Column(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .background(accentColor.copy(alpha = 0.12f)).padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text("CURRENT OBJECTIVE", fontFamily = OxaniumFont,
+                                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                                color = accentColor)
+                            Text(objective, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 23.sp),
+                                color = Color.White)
+                            OpeningObjectiveHelp(quest, showControls = false)
+                        }
                     }
 
-                    OpeningObjectiveHelp(quest)
                     if (items.isNotEmpty()) {
                         Column(
                             modifier = Modifier
@@ -280,9 +283,9 @@ fun QuickQuestPeekOverlay(
                     if (activeQuests.size > 1) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = "SWITCH TRACKED QUEST",
+                                text = "TRACK ANOTHER QUEST",
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White.copy(alpha = 0.56f)
+                                color = Color.White.copy(alpha = 0.70f)
                             )
                             Row(
                                 modifier = Modifier
@@ -398,14 +401,22 @@ internal val LocalOpeningController = androidx.compose.runtime.staticComposition
 > { null }
 
 @Composable
-internal fun OpeningObjectiveHelp(quest: QuestSummaryUi) {
+internal fun OpeningObjectiveHelp(quest: QuestSummaryUi, showControls: Boolean = true) {
     if (quest.id != "w1_mq01" || quest.completed) return
     val controller = LocalOpeningController.current ?: return
     val state = controller.uiState.collectAsState().value
     val hint = com.example.starborn.domain.quest.openingHint(
         quest.id, quest.objectiveItems.firstOrNull { !it.completed }?.id, state.completedMilestones, state.currentRoom?.id
     ) ?: return
-    com.example.starborn.ui.ObjectiveHelp(
-        hint.clue, hint.directions, state.settings.fullDirections, controller::setFullDirections
-    )
+    if (showControls) {
+        com.example.starborn.ui.ObjectiveHelp(
+            hint.clue, hint.directions, state.settings.fullDirections, controller::setFullDirections
+        )
+    } else if (state.settings.fullDirections) {
+        Text(
+            text = hint.directions,
+            color = Color.White.copy(alpha = 0.78f),
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
 }

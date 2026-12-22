@@ -57,10 +57,9 @@ import com.example.starborn.ui.theme.OxaniumFont
 import kotlinx.coroutines.delay
 
 @Composable
-fun QuestDetailOverlay(
+internal fun QuestDetailOverlay(
     state: com.example.starborn.ui.events.QuestPresentationState,
-    gradientColor: Color,
-    outlineColor: Color,
+    palette: QuestHudPalette,
     deferShowing: Boolean = false,
     modifier: Modifier = Modifier,
     onPresentationVisibleChanged: (Boolean) -> Unit = {},
@@ -101,14 +100,13 @@ fun QuestDetailOverlay(
         when (current) {
             is com.example.starborn.ui.events.QuestPresentationState.Important.Detail -> QuestDetailCard(
                 detail = current.event,
-                gradientColor = gradientColor,
-                outlineColor = outlineColor,
+                palette = palette,
                 onDismiss = ::dismiss,
                 onShowDetails = onShowDetails
             )
             is com.example.starborn.ui.events.QuestPresentationState.Important.Summary -> QuestSummaryCard(
                 data = current.event,
-                accentColor = gradientColor,
+                palette = palette,
                 onDismiss = ::dismiss,
                 onShowDetails = { id -> dismiss(); onShowDetails(id) }
             )
@@ -163,17 +161,16 @@ private fun QuestDetailObjectiveRow(
 @Composable
 private fun QuestDetailCard(
     detail: UiEvent.ShowQuestDetail,
-    gradientColor: Color,
-    outlineColor: Color,
+    palette: QuestHudPalette,
     onDismiss: () -> Unit,
     onShowDetails: (String) -> Unit
 ) {
-    val tone = when (detail.type) {
-        QuestBannerType.NEW -> StarbornDialogTone.GOLD
-        QuestBannerType.COMPLETED -> StarbornDialogTone.GOLD
-        QuestBannerType.FAILED -> StarbornDialogTone.CORAL
-        QuestBannerType.PROGRESS -> StarbornDialogTone.SKY
-    }
+    val tone = palette.tone(when (detail.type) {
+        QuestBannerType.NEW -> palette.accent
+        QuestBannerType.COMPLETED -> StarbornDialogTokens.Gold
+        QuestBannerType.FAILED -> StarbornDialogTokens.Coral
+        QuestBannerType.PROGRESS -> palette.accent
+    })
     val accent = tone.accent
     val isNewQuest = detail.type == QuestBannerType.NEW
     val shimmerSweep = remember(detail.questId, detail.type) { Animatable(-1.55f) }
@@ -213,7 +210,7 @@ private fun QuestDetailCard(
             .semantics { contentDescription = "Quest Detail Popup" },
         shape = shape,
         shadowElevation = 20.dp,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.42f)),
+        border = BorderStroke(1.dp, palette.border.copy(alpha = 0.65f)),
         color = Color.Transparent
     ) {
         Column(

@@ -65,6 +65,55 @@ class OpeningRevisionInstrumentedTest {
         compose.onNodeWithText("Hint").assertIsDisplayed()
     }
 
+    @Test fun quickQuestDrawerKeepsOptionalHintControlsInTheJournal() {
+        val context = IsolatedProgressionContext(ApplicationProvider.getApplicationContext<Context>())
+        val services = compose.runOnUiThread { AppServices(context, isTestSession = true) }
+        val vm = compose.runOnUiThread {
+            assertTrue(services.startDebugScenario("campaign_w1_mq01"))
+            ExplorationViewModelFactory(services).create(ExplorationViewModel::class.java).also {
+                it.runtime.setFullDirections(false)
+            }
+        }
+        try {
+            compose.waitUntil(12_000) { !vm.uiState.value.isLoading && !vm.uiState.value.settings.fullDirections }
+            val quest = QuestSummaryUi(
+                id = "w1_mq01", title = "Wake Up Call", summary = "",
+                stageTitle = null, stageDescription = null, objectives = emptyList(),
+                completed = false, stageIndex = 0, totalStages = 1,
+                currentObjective = "Turn on the bunk light.",
+                objectiveItems = listOf(QuestObjectiveUi("turn_on_bunk_light", "Turn on the bunk light.", false))
+            )
+            compose.setContent {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.example.starborn.feature.exploration.ui.LocalOpeningController provides vm.runtime
+                ) {
+                    com.example.starborn.feature.exploration.ui.QuickQuestPeekOverlay(
+                        visible = true, trackedQuest = quest, activeQuests = listOf(quest),
+                        palette = com.example.starborn.ui.overlay.QuestHudPalette(
+                            androidx.compose.ui.graphics.Color.Cyan, androidx.compose.ui.graphics.Color.Black,
+                            androidx.compose.ui.graphics.Color.Cyan
+                        ),
+                        reducedMotion = true, onDismiss = {}, onTrackQuest = {},
+                        onOpenFullJournal = {}, onOpenQuestDetails = {}
+                    )
+                }
+            }
+            compose.onNodeWithText("CURRENT OBJECTIVE").assertIsDisplayed()
+            compose.onNodeWithText("Hint").assertDoesNotExist()
+            compose.onNodeWithText("Show directions").assertDoesNotExist()
+            compose.onNodeWithText("Tap the bunk light in the room description.").assertDoesNotExist()
+            compose.runOnUiThread { vm.runtime.setFullDirections(true) }
+            compose.waitUntil(5_000) { vm.uiState.value.settings.fullDirections }
+            compose.onNodeWithText("Tap the bunk light in the room description.").assertIsDisplayed()
+            compose.onNodeWithText("Use hints instead").assertDoesNotExist()
+        } finally {
+            compose.runOnUiThread {
+                vm.runtime.close(); vm.viewModelScope.cancel()
+                services.release()
+            }
+        }
+    }
+
     @Test fun sideControlsCenterBetweenNorthAndSouthAndShaftLampDescribesJed() {
         val top = mutableStateOf(120.dp)
         val moves = mutableListOf<String>()

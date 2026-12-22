@@ -86,6 +86,33 @@ class OpeningQuestHandoffInstrumentedTest {
             }
             compose.onNodeWithText("Show Hank your badge in the Search Bay.").assertIsDisplayed()
             compose.onNodeWithText("Next: Talk to Zeke in Zeke's Booth, east of the Search Bay.").assertIsDisplayed()
+            compose.mainClock.advanceTimeBy(300)
+            val notice = compose.onNodeWithTag("exploration-quest-notice").assertIsDisplayed()
+            val header = compose.onNodeWithTag("exploration-room-header").assertIsDisplayed()
+            assertTrue("Quest notice should sit below the room header",
+                notice.fetchSemanticsNode().boundsInRoot.top >= header.fetchSemanticsNode().boundsInRoot.bottom)
+            fun capture(name: String) {
+                val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+                File(context.cacheDir, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+            capture("quest-hud-banner.png")
+            val menuBounds = compose.onNodeWithTag("exploration-menu-button").fetchSemanticsNode().boundsInRoot
+            val questButton = compose.onNodeWithTag("exploration-quest-peek-button").assertIsDisplayed()
+            compose.onNodeWithTag("exploration-quest-unread", useUnmergedTree = true).assertExists()
+            notice.performClick()
+            compose.mainClock.advanceTimeBy(250)
+            compose.onNodeWithTag("exploration-quest-drawer").assertIsDisplayed()
+            compose.onNodeWithText("CURRENT OBJECTIVE").assertIsDisplayed()
+            compose.onNodeWithText("Talk to Zeke in Zeke's Booth, east of the Search Bay.").assertIsDisplayed()
+            capture("quest-hud-drawer.png")
+            compose.onNodeWithContentDescription("Close Quest Peek").performClick()
+            compose.mainClock.advanceTimeBy(250)
+            assertEquals(menuBounds, compose.onNodeWithTag("exploration-menu-button").fetchSemanticsNode().boundsInRoot)
+            questButton.assertIsDisplayed().performClick()
+            compose.mainClock.advanceTimeBy(250)
+            compose.onNodeWithTag("exploration-quest-drawer").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Close Quest Peek").performClick()
+            compose.mainClock.advanceTimeBy(250)
             compose.runOnUiThread { services.sessionStore.setRoom("checkpoint_booth") }
             awaitRoom("checkpoint_booth")
             talk("Zeke")
@@ -121,12 +148,13 @@ class OpeningQuestHandoffInstrumentedTest {
             assertTrue("The Echo should retain its full New Quest card", echoCardSeen)
             compose.onNodeWithText("Quest completed").assertIsDisplayed()
             compose.onNodeWithText("Shift Clearance").assertIsDisplayed()
+            compose.mainClock.advanceTimeBy(250)
             compose.onRoot().captureToImage().asAndroidBitmap().let { bitmap ->
                 File(context.cacheDir, "shift-clearance-completed.png").outputStream().use {
                     bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
                 }
             }
-            compose.mainClock.advanceTimeBy(4_300)
+            compose.mainClock.advanceTimeBy(5_000)
             compose.onNodeWithText("Quest completed").assertDoesNotExist()
         } finally {
             compose.runOnUiThread {

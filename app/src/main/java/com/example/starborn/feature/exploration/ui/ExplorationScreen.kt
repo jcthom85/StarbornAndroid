@@ -200,6 +200,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -364,6 +365,7 @@ import com.example.starborn.ui.events.UiEventBus
 import com.example.starborn.ui.events.QuestBannerType
 import com.example.starborn.ui.overlay.ProgressToastOverlay
 import com.example.starborn.ui.overlay.FieldQuestNotice
+import com.example.starborn.ui.overlay.QuestHudPalette
 import com.example.starborn.ui.overlay.QuestDetailOverlay
 import com.example.starborn.ui.theme.MinimapTextStyle
 import com.example.starborn.ui.theme.themeColor
@@ -1393,6 +1395,7 @@ fun ExplorationScreen(
         }
 
         var topHudHeightPx by remember(uiState.currentRoom?.id) { mutableIntStateOf(0) }
+        var roomHeaderHeightPx by remember(uiState.currentRoom?.id) { mutableIntStateOf(0) }
         val hudDensity = LocalDensity.current
         if (roomSetpiece == null) BoxWithConstraints(
             modifier = Modifier
@@ -1448,6 +1451,8 @@ fun ExplorationScreen(
                 RoomHeaderPanel(
                     roomId = uiState.currentRoom?.id.orEmpty(),
                     worldId = uiState.currentWorld?.id.orEmpty(),
+                    modifier = Modifier.onSizeChanged { roomHeaderHeightPx = it.height }
+                        .testTag("exploration-room-header"),
                     sectorLabel = sectorLabel,
                     isGateway = currentCell?.hubExit != null || currentCell?.nodeExits?.isNotEmpty() == true,
                     canReturnToHub = uiState.canReturnToHub,
@@ -2404,17 +2409,46 @@ fun ExplorationScreen(
             }
         }
         val questAccentColor = themeColor(activeTheme?.accent, Color(0xFF80E0FF))
+        val questPalette = QuestHudPalette(questAccentColor, themeColor(activeTheme?.bg, Color(0xFF070E18)), panelBorderColor)
+        val trackedQuest = uiState.questLogActive.firstOrNull { it.id == uiState.trackedQuestId }
+            ?: uiState.questLogActive.firstOrNull()
+        LaunchedEffect(uiState.isMenuOverlayVisible, uiState.menuTab) {
+            if (uiState.isMenuOverlayVisible && uiState.menuTab == MenuTab.JOURNAL) questPresentations.readJournal()
+        }
         val deferPassiveBanners = blockingOverlayActive || importantQuestPopupVisible ||
             roomSetpiece != null || roomTransitionInProgress ||
             approachingCombat || combatTransitionVisible
 
-        val showDockNotice = !deferPassiveBanners && questPresentations.important.isEmpty() &&
-            questPresentations.updates.isNotEmpty()
+        val showQuestNotice = !deferPassiveBanners && questPresentations.important.isEmpty() &&
+            questPresentations.updates.isNotEmpty() && !uiState.isLoading &&
+            (roomHeaderHeightPx > 0 || uiState.currentRoom?.id == "astra_bridge")
+        if (showQuestNotice) {
+            val headerHeight = if (uiState.currentRoom?.id == "astra_bridge") 0.dp
+                else with(hudDensity) { roomHeaderHeightPx.toDp() }
+            FieldQuestNotice(
+                state = questPresentations,
+                palette = questPalette,
+                reducedMotion = uiState.settings.disableScreenshake,
+                showPulse = !uiState.settings.disableFlashes,
+                onObjectiveChecked = { viewModel.playQuestPresentationCue("quest_update") },
+                onOpenJournal = { questId ->
+                    questPresentations.readQuest(questId)
+                    if (uiState.questLogActive.any { it.id == questId }) {
+                        if (uiState.trackedQuestId != questId) viewModel.toggleQuestTracking(questId)
+                        showQuestPeek = true
+                    } else {
+                        viewModel.selectMenuTab(MenuTab.JOURNAL)
+                        openFieldMenuImmediately(MenuTab.JOURNAL)
+                        viewModel.openQuestDetails(questId)
+                    }
+                },
+                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding()
+                    .padding(top = headerHeight + 24.dp, start = 16.dp, end = 16.dp)
+                    .widthIn(max = 420.dp).zIndex(20f)
+            )
+        }
         if (roomSetpiece == null && !uiState.isMenuOverlayVisible && uiState.cinematic == null) {
-            val bottomTrackedQuest = if (!isRoomDark) {
-                uiState.questLogActive.firstOrNull { it.id == uiState.trackedQuestId }
-                    ?: uiState.questLogActive.firstOrNull()
-            } else null
+            val bottomTrackedQuest = trackedQuest.takeUnless { isRoomDark }
             val bottomExitLabel = if (uiState.canReturnToHub) {
                 com.example.starborn.ui.exploration.roomExitPillLabel(isDisembarkingHub)
             } else null
@@ -2429,31 +2463,21 @@ fun ExplorationScreen(
                 onOpenMenu = { openFieldMenuImmediately(null) },
                 enabled = !blockingOverlayActive && !importantQuestPopupVisible && !roomTransitionInProgress && !uiState.isLoading,
                 trackedQuest = bottomTrackedQuest,
-                activeQuestCount = uiState.questLogActive.size,
-                accentColor = themeColor(activeTheme?.accent, Color(0xFF7FE6FF)),
-                onOpenQuestPeek = { showQuestPeek = true },
+                unreadQuestCount = if (isRoomDark) 0 else questPresentations.unreadQuestCount,
+                accentColor = questAccentColor,
+                questPalette = questPalette,
+                onOpenQuestPeek = {
+                    if (trackedQuest != null) {
+                        questPresentations.readQuest(trackedQuest.id)
+                        showQuestPeek = true
+                    } else {
+                        viewModel.selectMenuTab(MenuTab.JOURNAL)
+                        openFieldMenuImmediately(MenuTab.JOURNAL)
+                    }
+                },
                 exitLabel = bottomExitLabel,
                 exitContentDescription = bottomExitDescription,
                 onExit = if (uiState.canReturnToHub) { { viewModel.requestReturnToHub() } } else null,
-                questNotice = if (showDockNotice) {
-                    {
-                        FieldQuestNotice(
-                            state = questPresentations,
-                            accentColor = questAccentColor,
-                            reducedMotion = uiState.settings.disableScreenshake,
-                            showPulse = !uiState.settings.disableFlashes,
-                            onObjectiveChecked = { viewModel.playQuestPresentationCue("quest_update") },
-                            onOpenJournal = { questId ->
-                                showQuestPeek = false
-                                if (uiState.questLogActive.any { it.id == questId } && uiState.trackedQuestId != questId) {
-                                    viewModel.toggleQuestTracking(questId)
-                                }
-                                viewModel.selectMenuTab(MenuTab.JOURNAL)
-                                openFieldMenuImmediately(MenuTab.JOURNAL)
-                            }
-                        )
-                    }
-                } else null,
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
@@ -2651,10 +2675,13 @@ fun ExplorationScreen(
             visible = showQuestPeek,
             trackedQuest = uiState.questLogActive.firstOrNull { it.id == uiState.trackedQuestId },
             activeQuests = uiState.questLogActive,
-            accentColor = questAccentColor,
+            palette = questPalette,
             reducedMotion = uiState.settings.disableScreenshake,
             onDismiss = { showQuestPeek = false },
-            onTrackQuest = { questId -> viewModel.toggleQuestTracking(questId) },
+            onTrackQuest = { questId ->
+                questPresentations.readQuest(questId)
+                viewModel.toggleQuestTracking(questId)
+            },
             onOpenFullJournal = {
                 viewModel.selectMenuTab(MenuTab.JOURNAL)
                 openFieldMenuImmediately(MenuTab.JOURNAL)
@@ -2685,8 +2712,7 @@ fun ExplorationScreen(
 
         QuestDetailOverlay(
             state = questPresentations,
-            gradientColor = questAccentColor,
-            outlineColor = panelBorderColor,
+            palette = questPalette,
             deferShowing = questDetailBlockingOverlayActive || areaEntryActive || environmentalPreview || saveLoadMode != null || showInventoryTargetDialog,
             onPresentationVisibleChanged = { importantQuestPopupVisible = it },
             onPresentationStarted = { type ->
@@ -2822,7 +2848,8 @@ private fun RoomHeaderPanel(
     minimapSize: Dp,
     onReturnToHub: () -> Unit = {},
     onTitleClick: () -> Unit,
-    onMapClick: () -> Unit
+    onMapClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val palette = remember(worldId, warmTitleColor, titleColor) {
         worldHeaderPalette(worldId, warmTitleColor, titleColor)
@@ -2860,7 +2887,7 @@ private fun RoomHeaderPanel(
     val breadcrumbClickable = canReturnToHub && gatewayEnabled && !isDark
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
