@@ -1395,7 +1395,6 @@ fun ExplorationScreen(
         }
 
         var topHudHeightPx by remember(uiState.currentRoom?.id) { mutableIntStateOf(0) }
-        var roomHeaderHeightPx by remember(uiState.currentRoom?.id) { mutableIntStateOf(0) }
         val hudDensity = LocalDensity.current
         if (roomSetpiece == null) BoxWithConstraints(
             modifier = Modifier
@@ -1451,8 +1450,7 @@ fun ExplorationScreen(
                 RoomHeaderPanel(
                     roomId = uiState.currentRoom?.id.orEmpty(),
                     worldId = uiState.currentWorld?.id.orEmpty(),
-                    modifier = Modifier.onSizeChanged { roomHeaderHeightPx = it.height }
-                        .testTag("exploration-room-header"),
+                    modifier = Modifier.testTag("exploration-room-header"),
                     sectorLabel = sectorLabel,
                     isGateway = currentCell?.hubExit != null || currentCell?.nodeExits?.isNotEmpty() == true,
                     canReturnToHub = uiState.canReturnToHub,
@@ -1500,6 +1498,7 @@ fun ExplorationScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 290.dp)
+                            .testTag("exploration-room-description")
                     )
                     if (hasRoomEntities) {
                         RoomEntitySection(
@@ -2420,11 +2419,8 @@ fun ExplorationScreen(
             approachingCombat || combatTransitionVisible
 
         val showQuestNotice = !deferPassiveBanners && questPresentations.important.isEmpty() &&
-            questPresentations.updates.isNotEmpty() && !uiState.isLoading &&
-            (roomHeaderHeightPx > 0 || uiState.currentRoom?.id == "astra_bridge")
+            questPresentations.updates.isNotEmpty() && !uiState.isLoading
         if (showQuestNotice) {
-            val headerHeight = if (uiState.currentRoom?.id == "astra_bridge") 0.dp
-                else with(hudDensity) { roomHeaderHeightPx.toDp() }
             FieldQuestNotice(
                 state = questPresentations,
                 palette = questPalette,
@@ -2443,7 +2439,7 @@ fun ExplorationScreen(
                     }
                 },
                 modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding()
-                    .padding(top = headerHeight + 24.dp, start = 16.dp, end = 16.dp)
+                    .padding(top = 8.dp, start = 16.dp, end = 16.dp)
                     .widthIn(max = 420.dp).zIndex(20f)
             )
         }

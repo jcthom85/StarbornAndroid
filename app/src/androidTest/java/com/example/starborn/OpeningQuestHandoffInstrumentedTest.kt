@@ -2,9 +2,16 @@ package com.example.starborn
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.example.starborn.di.AppServices
@@ -12,6 +19,12 @@ import com.example.starborn.feature.exploration.ui.ExplorationScreen
 import com.example.starborn.feature.exploration.viewmodel.ExplorationViewModel
 import com.example.starborn.feature.exploration.viewmodel.ExplorationViewModelFactory
 import com.example.starborn.ui.events.QuestBannerType
+import com.example.starborn.ui.events.QuestObjectiveRole
+import com.example.starborn.ui.events.QuestObjectiveStatus
+import com.example.starborn.ui.events.QuestPresentationState
+import com.example.starborn.ui.events.UiEvent
+import com.example.starborn.ui.overlay.FieldQuestNotice
+import com.example.starborn.ui.overlay.QuestHudPalette
 import com.example.starborn.ui.theme.StarbornTheme
 import java.io.File
 import kotlinx.coroutines.cancel
@@ -89,8 +102,14 @@ class OpeningQuestHandoffInstrumentedTest {
             compose.mainClock.advanceTimeBy(300)
             val notice = compose.onNodeWithTag("exploration-quest-notice").assertIsDisplayed()
             val header = compose.onNodeWithTag("exploration-room-header").assertIsDisplayed()
-            assertTrue("Quest notice should sit below the room header",
-                notice.fetchSemanticsNode().boundsInRoot.top >= header.fetchSemanticsNode().boundsInRoot.bottom)
+            val description = compose.onNodeWithTag("exploration-room-description").assertIsDisplayed()
+            val noticeBounds = notice.fetchSemanticsNode().boundsInRoot
+            val headerBounds = header.fetchSemanticsNode().boundsInRoot
+            val descriptionBounds = description.fetchSemanticsNode().boundsInRoot
+            assertTrue("Quest notice should sit at the top over the room header",
+                noticeBounds.top < headerBounds.bottom)
+            assertTrue("Quest notice should start above the room description",
+                noticeBounds.top < descriptionBounds.top)
             fun capture(name: String) {
                 val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
                 File(context.cacheDir, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -165,5 +184,82 @@ class OpeningQuestHandoffInstrumentedTest {
                 services.release()
             }
         }
+    }
+
+    @Test fun fieldQuestNoticeSwipesLeftRightUpAndKeepsUnreadBadge() {
+        val state = QuestPresentationState(showCompactCompletions = true)
+        fun push(id: String, title: String, objective: String) = state.accept(
+            UiEvent.ShowQuestBanner(
+                questId = id,
+                questTitle = title,
+                type = QuestBannerType.PROGRESS,
+                objectives = listOf(
+                    QuestObjectiveStatus(
+                        id = "${id}_obj",
+                        text = objective,
+                        completed = false,
+                        role = QuestObjectiveRole.NEXT
+                    )
+                )
+            ),
+            now = 1_000L + state.updates.size * 500L
+        )
+        push("q1", "First Quest", "Check the console.")
+        push("q2", "Second Quest", "Meet Zeke at the gate.")
+        push("q3", "Third Quest", "Reach the launch bay.")
+        var openedJournalId: String? = null
+        compose.setContent {
+            StarbornTheme {
+                Box(Modifier.size(360.dp, 640.dp)) {
+                    FieldQuestNotice(
+                        state = state,
+                        palette = QuestHudPalette(
+                            Color(0xFF80E0FF),
+                            Color(0xFF070E18),
+                            Color(0xFF80E0FF)
+                        ),
+                        reducedMotion = true,
+                        showPulse = false,
+                        onObjectiveChecked = {},
+                        onOpenJournal = { openedJournalId = it },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 8.dp, start = 16.dp, end = 16.dp)
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("Check the console.").assertIsDisplayed()
+        assertEquals(3, state.unreadQuestCount)
+
+        // Small horizontal drag below threshold must not dismiss.
+        compose.onNodeWithTag("exploration-quest-notice").performTouchInput {
+            swipeRight(startX = centerX, endX = centerX + 20f, durationMillis = 120)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Check the console.").assertIsDisplayed()
+
+        // Swipe left dismisses q1 without opening journal or clearing unread count.
+        compose.onNodeWithTag("exploration-quest-notice").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        assertNull(openedJournalId)
+        assertEquals(3, state.unreadQuestCount)
+        compose.onNodeWithText("Meet Zeke at the gate.").assertIsDisplayed()
+
+        // Swipe up dismisses q2 and reveals q3.
+        compose.onNodeWithTag("exploration-quest-notice").performTouchInput {
+            swipeUp(startY = bottom - 4f, endY = top - 80f, durationMillis = 150)
+        }
+        compose.waitForIdle()
+        assertNull(openedJournalId)
+        assertEquals(3, state.unreadQuestCount)
+        compose.onNodeWithText("Reach the launch bay.").assertIsDisplayed()
+
+        // Swipe right dismisses q3 cleanly.
+        compose.onNodeWithTag("exploration-quest-notice").performTouchInput { swipeRight() }
+        compose.waitForIdle()
+        assertNull(openedJournalId)
+        assertEquals(3, state.unreadQuestCount)
+        compose.onAllNodesWithTag("exploration-quest-notice").assertCountEquals(0)
     }
 }

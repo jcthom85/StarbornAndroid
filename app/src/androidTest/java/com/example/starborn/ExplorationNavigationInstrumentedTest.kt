@@ -375,8 +375,8 @@ class ExplorationNavigationInstrumentedTest {
                         modifier = Modifier.align(Alignment.BottomCenter)
                     )
                     if (showNotice) {
-                        Box(Modifier.align(Alignment.TopCenter).padding(top = 104.dp)
-                            .fillMaxWidth().height(58.dp).testTag("notice"))
+                        Box(Modifier.align(Alignment.TopCenter).padding(top = 8.dp)
+                            .fillMaxWidth().height(64.dp).testTag("notice"))
                     }
                     DirectionIndicatorsOverlay(mapOf("south" to DirectionIndicatorUi("south",DirectionIndicatorStatus.EXPLORED)),
                         {south++},Modifier.fillMaxSize().navigationBarsPadding().padding(12.dp),
