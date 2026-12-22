@@ -4585,7 +4585,7 @@
   {
     "id": "orion_w2_awakening_depart",
     "speaker": "Orion",
-    "text": "There’s a Bridge in the sealed cradle. It can link us if we keep a ground and leave each voice its own band. I’ll show you.",
+    "text": "The Fork already keyed your nerves—if I touch a relic bare-handed it stays cold, but on you it wakes up. There’s a Bridge in the sealed cradle that can link us if Zeke and I keep it grounded so it doesn’t burn through you. I’ll show you.",
     "trigger": "player_action:w2_mq03_talk_to_orion",
     "emote": "confident"
   },

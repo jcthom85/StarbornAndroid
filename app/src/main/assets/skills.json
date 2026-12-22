@@ -851,7 +851,7 @@
     "name": "Blast Wave",
     "character": "nova",
     "type": "source_art",
-    "description": "Unleashes a concussive pulse of raw Source kinetic energy, shattering Guard across all enemies and inflicting Stun.",
+    "description": "Vent the Fork’s charge into a concussive shockwave, shattering Guard across all enemies and inflicting Stun.",
     "combat_tags": [
       "force",
       "aoe",
@@ -868,7 +868,7 @@
     "id": "zeke_signal_jammer",
     "name": "Signal Jammer",
     "character": "zeke",
-    "type": "source_art",
+    "type": "active",
     "description": "Floods tactical frequencies with screeching white noise, silencing automated systems and confusing organic targets.",
     "combat_tags": [
       "tech",
@@ -3154,7 +3154,10 @@
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "single_enemy",
-    "combat_tags": ["dmg", "source"]
+    "combat_tags": [
+      "dmg",
+      "source"
+    ]
   },
   {
     "id": "source_pounce",

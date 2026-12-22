@@ -1203,8 +1203,14 @@
             "reward": {
               "credits": 80,
               "items": [
-                { "item_id": "ration_pack", "quantity": 2 },
-                { "item_id": "medkit", "quantity": 1 }
+                {
+                  "item_id": "ration_pack",
+                  "quantity": 2
+                },
+                {
+                  "item_id": "medkit",
+                  "quantity": 1
+                }
               ],
               "presentation": "toast"
             }
@@ -6362,6 +6368,11 @@
             "skill_id": "source_art_scan"
           },
           {
+            "type": "system_tutorial",
+            "scene_id": "scan_unlock",
+            "context": "Prism Gallery"
+          },
+          {
             "type": "give_xp",
             "xp": 550
           },
@@ -7963,6 +7974,11 @@
             "skill_id": "source_art_construct"
           },
           {
+            "type": "system_tutorial",
+            "scene_id": "construct_unlock",
+            "context": "The Forge"
+          },
+          {
             "type": "give_xp",
             "xp": 950
           },
@@ -9279,6 +9295,11 @@
           {
             "type": "unlock_skill",
             "skill_id": "source_art_stasis"
+          },
+          {
+            "type": "system_tutorial",
+            "scene_id": "stasis_unlock",
+            "context": "Anchor Chamber"
           },
           {
             "type": "give_xp",

@@ -1438,7 +1438,10 @@ private fun ColumnScope.InlineAbilityDetailsBody(
                     modifier = Modifier.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    AbilityDetailLine("Type", skill.type.toDisplayLabel())
+                    AbilityDetailLine(
+                        "Type",
+                        if (isSourceArtSkill(skill)) "Source Art" else skill.type.toDisplayLabel()
+                    )
                     AbilityDetailLine("Power", abilityPowerLabel(skill, momentum))
                     AbilityDetailLine("Target selection", abilityTargetLabel(targetRequirement))
                     AbilityDetailLine(
@@ -1632,7 +1635,10 @@ private fun AbilityDetailsDialog(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        AbilityDetailLine("Type", skill.type.toDisplayLabel())
+                        AbilityDetailLine(
+                            "Type",
+                            if (isSourceArtSkill(skill)) "Source Art" else skill.type.toDisplayLabel()
+                        )
                         AbilityDetailLine("Power", abilityPowerLabel(skill, momentum))
                         AbilityDetailLine("Target selection", abilityTargetLabel(targetRequirement))
                         AbilityDetailLine(
@@ -1808,9 +1814,21 @@ private data class AbilityCardVisuals(
     val elementKey: String? = null
 )
 
+private val RELIC_SOURCE_ART_IDS = setOf(
+    "nova_blast_wave",
+    "nova_link",
+    "source_art_scan",
+    "source_art_construct",
+    "source_art_stasis",
+    "source_art_tune_world"
+)
+
+private fun isSourceArtSkill(skill: Skill): Boolean =
+    skill.type.equals("source_art", ignoreCase = true) || skill.id in RELIC_SOURCE_ART_IDS
+
 private fun abilityCardVisuals(skill: Skill, weaponElement: String?): AbilityCardVisuals {
     val tags = skill.combatTags.orEmpty().map { it.trim().lowercase(Locale.getDefault()) }
-    val isSourceArt = skill.type.equals("source_art", ignoreCase = true)
+    val isSourceArt = isSourceArtSkill(skill)
     val isHeal = isHealingSkill(skill)
     val isNonHealSupport = isPureSupportSkill(skill)
     val isAoE = "aoe" in tags || "burst" in tags || "multi" in tags
@@ -1819,10 +1837,10 @@ private fun abilityCardVisuals(skill: Skill, weaponElement: String?): AbilityCar
         .takeIf { CombatElements.skillLabel(skill, weaponElement) != null }
     val (label, tint, elementKey) = when {
         elementTag != null -> Triple(weaknessLabel(elementTag), weaknessTintColor(elementTag), elementTag)
-        isSourceArt -> Triple("Source", weaknessTintColor("source"), "source")
         isHeal -> Triple("Heal", Color(0xFF7FE8A8), null)
         "debuff" in tags && skill.basePower <= 0 -> Triple("Debuff", Color(0xFFFFAB91), null)
         isNonHealSupport -> Triple("Support", Color(0xFF64B5F6), null)
+        isSourceArt -> Triple("Source", weaknessTintColor("source"), "source")
         else -> Triple("Physical", weaknessTintColor("physical"), CombatElements.PHYSICAL)
     }
     return AbilityCardVisuals(

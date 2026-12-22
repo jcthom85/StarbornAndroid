@@ -269,7 +269,7 @@
       },
       {
         "type": "narration",
-        "text": "A low hum vibrates through the bunk plating—then cuts out just before the shift alarm.",
+        "text": "A low hum vibrates through the bunk plating\u2014then cuts out just before the shift alarm.",
         "duration_seconds": 2.0
       }
     ]
@@ -1833,9 +1833,9 @@
       },
       {
         "type": "dialogue",
-        "text": "Zeke. It\u2019s following my pulse.",
+        "text": "Zeke. The Lens locked to my pulse\u2014I can see every weak seam in the room.",
         "caption_style": "dialogue",
-        "duration_seconds": 3.25,
+        "duration_seconds": 3.8,
         "image": "images/cinematics/w3_lens_recognition_v1.webp",
         "transition": "cut",
         "advance_mode": "tap",
@@ -2013,12 +2013,12 @@
       },
       {
         "type": "narration",
-        "text": "",
-        "caption_style": "none",
-        "duration_seconds": 1.35,
+        "text": "The Anvil pulls heat from her palms and throws a hard-light brace across the floor.",
+        "caption_style": "narration",
+        "duration_seconds": 3.2,
         "image": "images/cinematics/w4_anvil_construct_v1.png",
         "transition": "cut",
-        "advance_mode": "auto",
+        "advance_mode": "tap",
         "camera_start_scale": 1.06,
         "camera_end_scale": 1.09,
         "audio_cue": "sfx_w3_shield_anchor",
@@ -2328,12 +2328,12 @@
       },
       {
         "type": "narration",
-        "text": "",
-        "caption_style": "none",
-        "duration_seconds": 3.1,
+        "text": "The Anchor clamps onto Nova\u2019s pulse, locking the lunge frozen in midair.",
+        "caption_style": "narration",
+        "duration_seconds": 3.6,
         "image": "images/cinematics/w5_stasis_lunge_v2.webp",
         "transition": "cut",
-        "advance_mode": "auto",
+        "advance_mode": "tap",
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.08,
         "audio_cue": "sfx_intro_stasis_lock",
@@ -2833,7 +2833,7 @@
       },
       {
         "type": "dialogue",
-        "text": "Then keep walking. The diner’s open.",
+        "text": "Then keep walking. The diner\u2019s open.",
         "caption_style": "dialogue",
         "duration_seconds": 3.6,
         "image": "images/cinematics/w6_receiving_home_v1.webp",
