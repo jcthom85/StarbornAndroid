@@ -312,6 +312,7 @@ fun DesktopAuthoredDialogueOverlay(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (memorySound != null) MemorySoundCaption(memorySound, reduceMotion)
+                    com.example.starborn.ui.CutterQuota(line.id, reduceMotion)
                     dialogue.remainingBridgePieces?.let { remaining ->
                         com.example.starborn.ui.MemoryCrossing(remaining)
                     }

@@ -516,7 +516,6 @@ class LegalRouteCampaignRunnerTest {
             assertEquals(listOf(1, 2, 3), pickups.map { it.sequenceIndex })
             assertTrue(pickups.all { it.sequenceTotal == 3 })
             assertNotNull(pickups.map { it.sequenceId }.distinct().single())
-            assertNull(first.explorationVm.uiState.value.shiftSupplies)
             val expectedKit = mapOf("mining_pistol" to 1, "nova_flux_liner" to 1, "cryo_inductor" to 1,
                 "scrap_metal" to 2, "ration_pack" to 1)
             assertEquals(expectedKit, first.inventoryService.snapshot())
@@ -528,6 +527,7 @@ class LegalRouteCampaignRunnerTest {
         try {
             val agent = LegalCampaignAgent(h)
             assertEquals(atHandoff.inventory, h.inventoryService.snapshot())
+            assertTrue("Reload must not replay pickup cards", h.promptManager.state.value.queue.isEmpty())
             assertEquals("mining_pistol", h.sessionStore.state.value.equippedWeapons["nova"])
             assertEquals("nova_flux_liner", h.sessionStore.state.value.equippedArmors["nova"])
             assertNull("Starting gear should not trigger the first-new-gear tutorial", h.promptManager.state.value.current)
@@ -1902,6 +1902,33 @@ class LegalRouteCampaignRunnerTest {
     private enum class WardenPlan { ATTACK, GUARD, VENT, WEDGE, LATE, MISS }
 
     @Test
+    fun wardenTimingAndHealingFromEarnedLaunchSave() {
+        useProductionCrewRules = true
+        val output = File("build/reports/authored-encounters/warden-timing.csv")
+        output.parentFile!!.mkdirs()
+        output.bufferedWriter().use { writer ->
+            writer.appendLine("route,seed,healing,delayMs,outcome,actions,overrides,atRisk,damage,heal,knockouts,medkits,rations,vent,wedge,bursts,commands,firstBurstDamage,gapHit,interrupts,firstLock,target,firstLockCommands,remainingHp")
+            for (completionist in listOf(false, true)) {
+                val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope)
+                try {
+                    LegalCampaignAgent(h, stopAtWarden = true).playWorld1(completionist)
+                    val earned = h.saveSlot(10)
+                    assertEquals("launch_bay", earned.roomId)
+                    val route = if (completionist) "all" else "main"
+                    for (seed in 1..30) for (heal in listOf(false, true)) for (ticks in listOf(0, 15, 30, 60)) {
+                        assertEquals(earned, h.loadSlot(10))
+                        h.settle()
+                        writer.appendLine("$route,$seed,$heal,${ticks * 50}," +
+                            h.measureWarden(WardenPlan.ATTACK, seed, ticks, heal))
+                    }
+                    assertTrue(assistance.isEmpty())
+                    assertEquals(earned, h.loadSlot(10))
+                } finally { h.close() }
+            }
+        }
+    }
+
+    @Test
     fun wardenLockOnComparison() {
         useProductionCrewRules = true
         val checkpoint = requireNotNull(moshi.adapter(GameSessionState::class.java).fromJson(
@@ -1914,7 +1941,7 @@ class LegalRouteCampaignRunnerTest {
             assertTrue(earned.purchasedSkillNodes.isEmpty())
             val output = File("build/reports/authored-encounters/warden.csv")
             output.parentFile!!.mkdirs()
-            output.writeText("seed,scouted,plan,outcome,actions,overrides,atRisk,damage,heal,knockouts,medkits,rations,vent,wedge,bursts,commands,firstBurstDamage,gapHit\n")
+            output.writeText("seed,scouted,plan,outcome,actions,overrides,atRisk,damage,heal,knockouts,medkits,rations,vent,wedge,bursts,commands,firstBurstDamage,gapHit,interrupts,firstLock,target,firstLockCommands,remainingHp\n")
             for (seed in listOf(17, 41, 73, 101, 137, 193)) {
                 for (scouted in listOf(false, true)) for (plan in WardenPlan.entries) {
                     val intel = "ms_w1_warden_vent_intel"
@@ -2088,7 +2115,11 @@ class LegalRouteCampaignRunnerTest {
         } finally { h.close() }
     }
 
-    private inner class LegalCampaignAgent(private var harness: ProductionCampaignHarness, private val exportStoryReview: Boolean = false) {
+    private inner class LegalCampaignAgent(
+        private var harness: ProductionCampaignHarness,
+        private val exportStoryReview: Boolean = false,
+        private val stopAtWarden: Boolean = false
+    ) {
 
         fun attach(newHarness: ProductionCampaignHarness) {
             this.harness = newHarness
@@ -2397,7 +2428,7 @@ class LegalRouteCampaignRunnerTest {
             harness.settle()
             assertEquals("mining_pistol", harness.sessionStore.state.value.equippedWeapons["nova"])
             assertEquals("nova_flux_liner", harness.sessionStore.state.value.equippedArmors["nova"])
-            assertTrue("Cryo-Inductor must persist after Jed's kit: inventory=${harness.inventoryService.snapshot()}, session=${harness.sessionStore.state.value.inventory}",
+            assertTrue("Cryo-Inductor must persist after Jed's handoff: inventory=${harness.inventoryService.snapshot()}, session=${harness.sessionStore.state.value.inventory}",
                 (harness.sessionStore.state.value.inventory["cryo_inductor"] ?: 0) >= 1)
 
             checkpoint(1)
@@ -2553,7 +2584,7 @@ class LegalRouteCampaignRunnerTest {
             assertFalse("north" in harness.explorationVm.uiState.value.blockedDirections)
 
             captureWorld1Checkpoint("w1_mq05")
-            finishWorld1Launch(talkToWarden = completionist)
+            if (stopAtWarden) reachLaunchBay() else finishWorld1Launch(talkToWarden = completionist)
         }
 
         fun reachLaunchBay(wardenAlreadyDefeated: Boolean = false) {
@@ -4272,7 +4303,12 @@ class LegalRouteCampaignRunnerTest {
 
         /** Only the first lock-on differs. All plans fall back to basic attacks
          * and heal the weakest ally below 35% with an earned medkit. */
-        fun measureWarden(plan: WardenPlan, seed: Int): String {
+        fun measureWarden(plan: WardenPlan, seed: Int, delayTicks: Int = 0, heal: Boolean = true): String {
+            var readyAt = -1
+            var firstLock = "unresolved"
+            var target = ""
+            var atLock = -1
+            var firstLockCommands = 0
             val enemy = "the_iron_warden"
             val party = sessionStore.state.value.partyMembers
             val combat = publicCombat(listOf(enemy), seed)
@@ -4293,14 +4329,51 @@ class LegalRouteCampaignRunnerTest {
                     if (state.outcome != null) break
                     if (combat.buildHint.value != null) combat.dismissBuildHint()
                     val pending = state.authored.preparations[enemy]
-                    if (pending?.skillId == "triple_burst") window = true else if (window) done = true
+                    // The preparation is cleared before the queued attack lands. Keep
+                    // watching until the next preparation instead of inferring a miss.
+                    if (firstLock == "resolving") {
+                        val shot = state.log.drop(atLock).filterIsInstance<CombatLogEntry.ActionQueued>()
+                            .any { (it.action as? CombatAction.SkillUse)?.skillId == "triple_burst" }
+                        if (shot) firstLock = "fired" else if (pending != null) firstLock = "unknown"
+                    }
+                    if (!window && pending?.skillId == "triple_burst") {
+                        window = true
+                        atLock = state.log.size
+                        target = pending.targetIds.joinToString("+")
+                    } else if (window && !done && pending?.skillId != "triple_burst") {
+                        done = true
+                        val entries = state.log.drop(atLock)
+                        val interrupted = entries.filterIsInstance<CombatLogEntry.TurnSkipped>()
+                            .any { it.actorId == enemy && "interrupted" in it.reason }
+                        firstLock = when {
+                            entries.filterIsInstance<CombatLogEntry.PassiveTriggered>().any { it.label == WardenLockOn.VENT } -> "vent"
+                            entries.filterIsInstance<CombatLogEntry.ActionQueued>().any {
+                                (it.action as? CombatAction.SkillUse)?.skillId == "triple_burst"
+                            } -> "fired"
+                            enemy in state.authored.phases -> "phase"
+                            interrupted && state.combatants.getValue(enemy).breakTurns > 0 -> "break"
+                            interrupted -> "interrupt"
+                            else -> "resolving"
+                        }
+                    }
                     val lock = window && !done
                     if (lock && (plan == WardenPlan.MISS ||
                             (plan == WardenPlan.LATE && combat.atbMeters.value.getValue(enemy) < .90f))) continue
+                    // Wait before selecting a portrait. Selection itself freezes both gauges.
+                    if (delayTicks > 0) {
+                        if (party.none { (combat.atbMeters.value[it] ?: 0f) >= 1f }) {
+                            readyAt = -1
+                            continue
+                        }
+                        if (readyAt < 0) readyAt = tick
+                        if (tick - readyAt < delayTicks) continue
+                    }
                     val next = if (lock && response) order.getOrNull(moves) else null
                     if (next != null && state.combatants[next]?.isAlive == true) combat.selectReadyPlayer(next)
                     else party.forEach(combat::selectReadyPlayer)
                     val actor = combat.awaitingAction.value ?: continue
+                    readyAt = -1
+                    if (lock) firstLockCommands++
                     if (pending != null) risks++
                     val wounded = state.combatants.values.filter { it.combatant.id in party && it.isAlive }
                         .minByOrNull { it.hp.toDouble() / it.combatant.stats.maxHp }
@@ -4316,7 +4389,7 @@ class LegalRouteCampaignRunnerTest {
                     }
                     when {
                         lock && plan == WardenPlan.GUARD && actor in pending!!.targetIds -> combat.guard()
-                        wounded != null && wounded.hp * 100 < 35 * wounded.combatant.stats.maxHp && kit != null ->
+                        heal && wounded != null && wounded.hp * 100 < 35 * wounded.combatant.stats.maxHp && kit != null ->
                             combat.useItem(kit, wounded.combatant.id)
                         else -> combat.playerAttack(enemy)
                     }
@@ -4366,7 +4439,9 @@ class LegalRouteCampaignRunnerTest {
                     damage.sumOf { it.amount }, healing.sumOf { it.amount }, damage.count { it.targetDefeated },
                     inventoryService.snapshot()["medkit"] ?: 0, inventoryService.snapshot()["ration_pack"] ?: 0,
                     vented, wedged, actions.count { (it.action as? CombatAction.SkillUse)?.skillId == "triple_burst" },
-                    commands, burstDamage, gapHit).joinToString(",")
+                    commands, burstDamage, gapHit, log.filterIsInstance<CombatLogEntry.TurnSkipped>()
+                        .count { it.actorId == enemy && "interrupted" in it.reason },
+                    firstLock, target, firstLockCommands, party.sumOf { state.combatants.getValue(it).hp }).joinToString(",")
             } finally { combat.close() }
         }
 
@@ -4550,7 +4625,7 @@ class LegalRouteCampaignRunnerTest {
                 }
                 assertEquals(room, combat.encounterRoomId)
                 if (enemyId == "faulted_loader") {
-                    assertEquals("Authored HP and vitality overrides must reach combat", com.example.starborn.domain.combat.CombatFormulas.maxHp(45, 1),
+                    assertEquals("Authored HP and vitality overrides must reach combat", com.example.starborn.domain.combat.CombatFormulas.maxHp(155, 2),
                         requireNotNull(combat.combatState).combatants.values.single { it.combatant.side == com.example.starborn.domain.combat.CombatSide.ENEMY }.hp)
                 }
                 if (salvoResponse != null) {

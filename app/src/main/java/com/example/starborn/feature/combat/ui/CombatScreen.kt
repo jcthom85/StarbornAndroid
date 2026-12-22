@@ -506,7 +506,8 @@ fun CombatScreen(
                             isResisted = event.isResisted,
                             isImmune = event.isImmune,
                             braceDamagePrevented = event.braceDamagePrevented,
-                            guardDamagePrevented = event.guardDamagePrevented
+                            guardDamagePrevented = event.guardDamagePrevented,
+                            isTripleBurst = event.isTripleBurst
                         )
                         damageFx += fx
                         launch {
@@ -535,9 +536,10 @@ fun CombatScreen(
                                 }
                             }
                         }
-                        val allowShake = event.critical || event.isGuardBreak || event.isBrokenBonus ||
+                        val defendedHit = event.guardDamagePrevented > 0 || event.braceDamagePrevented > 0
+                        val allowShake = !defendedHit && (event.critical || event.isGuardBreak || event.isBrokenBonus ||
                             (event.isWeakness && event.amount > 0) ||
-                            (event.targetId in playerIdSet && event.amount >= 28)
+                            (event.targetId in playerIdSet && event.amount >= 28))
                         if (!effectiveSuppressScreenshake && allowShake) {
                             launch {
                                 delay(85L)
@@ -669,7 +671,8 @@ fun CombatScreen(
                     Haptics.pulse(context, HapticType.ALERT)
                     val fx = ShieldBreakFxUi(
                         id = UUID.randomUUID().toString(),
-                        targetId = event.targetId
+                        targetId = event.targetId,
+                        isStabilityBreak = event.isStabilityBreak
                     )
                     shieldBreakFx += fx
                     launch {
@@ -1252,7 +1255,7 @@ fun CombatScreen(
                 }.toMap()
             }
             val incomingThreats = remember(state.authored, state.combatants, state.outcome, enemies) {
-                resolveIncomingThreats(state, enemies, viewModel.runtime::skillDisplayName)
+                resolveIncomingThreats(state, enemies, viewModel.runtime::canOfferCounter, viewModel.runtime::skillDisplayName)
             }
             val enemyAffinities = remember(state.combatants, enemyCombatantIds, enemies, environmentSession.knownEnemyWeaknesses) {
                 enemyCombatantIds.zip(enemies).associate { (id, enemy) ->
@@ -1617,6 +1620,7 @@ fun CombatScreen(
             CompositionLocalProvider(
                 com.example.starborn.feature.combat.ui.components.LocalCombatFlashesDisabled provides effectiveSuppressFlashes,
                 com.example.starborn.feature.combat.ui.components.LocalCombatHitStop provides hitStopActive,
+                com.example.starborn.feature.combat.ui.components.LocalShowDamageNumbers provides persistedEnvironmentSettings.showDamageNumbers,
                 LocalConditionMotionDisabled provides systemReducedMotion,
                 LocalConditionArtPreview provides conditionPreview
             ) {

@@ -454,6 +454,7 @@ internal fun DesktopCombatPartyRoster(
                     border = cardBorder,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .testTag("combat-party-card-$id")
                         .then(if (isReady && !isActing) Modifier.desktopPointerHover() else Modifier)
                         .clickable(enabled = isReady && !isActing) { onSelectActor(id) }
                 ) {

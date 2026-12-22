@@ -51,9 +51,10 @@ fun AuthoredEncounterPanel(
     onTarget: (String) -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    canOfferCounter: (String, String) -> Boolean = { _, _ -> true },
     skillName: (String) -> String? = { null }
 ) {
-    val threats = resolveIncomingThreats(state, enemies, skillName)
+    val threats = resolveIncomingThreats(state, enemies, canOfferCounter, skillName)
     if (threats.isEmpty()) return
     BoxWithConstraints(modifier.fillMaxWidth().testTag("combat-authored-warnings")
         .semantics { liveRegion = LiveRegionMode.Polite }) {

@@ -138,6 +138,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -429,7 +430,7 @@ class ExplorationController(
             },
             onReward = { reward ->
                 handleReward(reward)
-                if (reward.presentation != "shift_supplies") emitEvent(ExplorationEvent.RewardGranted(reward))
+                emitEvent(ExplorationEvent.RewardGranted(reward))
             },
             onSetRoomState = { roomId, stateKey, value ->
                 val applied = setRoomStateValue(roomId, stateKey, value)
@@ -1564,6 +1565,7 @@ class ExplorationController(
     private fun CinematicPlaybackState.toUiState(): CinematicUiState =
         CinematicPlaybackManager.toUiState(
             playback = this,
+            sawFactorySweep = "ms_w1_factory_sweep_seen" in sessionStore.state.value.completedMilestones,
             hasMailSlip = "ms_w3_jed_mail_slip_found" in sessionStore.state.value.completedMilestones,
             resolveEmotePortrait = ::resolveEmotePortrait,
             resolvePortraitKey = ::resolvePortraitKey
@@ -1912,29 +1914,20 @@ class ExplorationController(
             sessionStore.setInventory(inventoryService.snapshot())
         }
         if (!showToast && aggregatedItems.isNotEmpty()) {
-            if (reward.presentation == "shift_supplies") {
-                val summary = aggregatedItems.entries.joinToString(" · ") { (id, count) ->
-                    "${inventoryService.itemDisplayName(id)} ×$count"
-                }
-                _uiState.update { it.copy(shiftSupplies = summary) }
-            } else if (reward.presentation == "starter_kit") {
-                enqueueStarterKitPrompt(aggregatedItems)
-            } else {
-                val sequenceId = "reward_${UUID.randomUUID()}"
-                aggregatedItems.entries.forEachIndexed { index, (itemId, qty) ->
-                    promptManager.enqueue(
-                        itemGrantedPrompt(
-                            itemId = itemId,
-                            quantity = qty,
-                            sequenceId = sequenceId,
-                            sequenceIndex = index + 1,
-                            sequenceTotal = aggregatedItems.size
-                        )
+            val sequenceId = "reward_${UUID.randomUUID()}"
+            aggregatedItems.entries.forEachIndexed { index, (itemId, qty) ->
+                promptManager.enqueue(
+                    itemGrantedPrompt(
+                        itemId = itemId,
+                        quantity = qty,
+                        sequenceId = sequenceId,
+                        sequenceIndex = index + 1,
+                        sequenceTotal = aggregatedItems.size
                     )
-                }
+                )
             }
         }
-        if (parts.isNotEmpty() && reward.presentation != "shift_supplies") {
+        if (parts.isNotEmpty()) {
             val rewardText = "Reward: ${parts.joinToString(", ")}"
             postStatus(rewardText)
             if (showToast) emitEvent(ExplorationEvent.ShowToast("reward", rewardText))
@@ -2606,7 +2599,7 @@ class ExplorationController(
         if (step.musicCue.isNullOrBlank() && step.musicGain == null) return
         emitAudioCommands(listOf(AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 0f, fadeMs = 0L)))
         cinematicMusicActive = true
-        if (step.musicCue == "music_intro_nova_wordmark" && _uiState.value.forceBlackScreen) {
+        if (step.musicCue == "music_intro_nova_coda" && _uiState.value.forceBlackScreen) {
             novaIntroBridgeActive = true
         }
         dialogueMusicTransitionJob?.cancel()
@@ -2712,6 +2705,7 @@ class ExplorationController(
     }
 
     private fun loadInitialState() {
+        val initialVersion = sessionStore.restorationVersion
         viewModelScope.launch(dispatchers.io) {
             val initialUserSettings = runCatching { userSettingsStore.settings.first() }.getOrElse { UserSettings() }
             userMusicVolume = initialUserSettings.musicVolume.coerceIn(0f, 1f)
@@ -3038,6 +3032,9 @@ class ExplorationController(
                 }
             }
             playRoomAudio(initialHub?.id, initialRoom?.id)
+            // The screen is already interactive. A slow audio load can outlive a slot
+            // switch or the controller itself. Never replay that room in the new save.
+            if (!isActive || sessionStore.restorationVersion != initialVersion) return@launch
             updateMinimap(initialRoom)
             refreshMovementPresence()
             val recoveringBattle = sessionStore.state.value.pendingBattleJson.takeIf { it.isNotBlank() }
@@ -3051,7 +3048,9 @@ class ExplorationController(
                 }
             } else if (!hubMenu) {
                 eventManager.resumePendingCinematics()
-                initialRoom?.let { eventManager.handleTrigger("enter_room", EventPayload.EnterRoom(it.id)) }
+                initialRoom?.takeIf { it.id == sessionStore.state.value.roomId }?.let {
+                    eventManager.handleTrigger("enter_room", EventPayload.EnterRoom(it.id))
+                }
             }
             if (!hubMenu) processBootstrapQueues()
             if (!hubMenu && movementCatalog.parties.isNotEmpty()) {
@@ -3671,7 +3670,6 @@ class ExplorationController(
         }
     }
 
-    fun dismissShiftSupplies() { _uiState.update { it.copy(shiftSupplies = null) } }
 
     fun openRoomActions() { _uiState.update { it.copy(roomActionsVisible = true) } }
     fun dismissRoomActions() { _uiState.update { it.copy(roomActionsVisible = false) } }
@@ -4793,164 +4791,6 @@ class ExplorationController(
         }
     }
 
-    private fun enqueueStarterKitPrompt(aggregatedItems: Map<String, Int>) {
-        val state = sessionStore.state.value
-        val gearItems = mutableListOf<com.example.starborn.domain.prompt.StarterKitGearItem>()
-        val materials = mutableListOf<com.example.starborn.domain.prompt.StarterKitMaterialItem>()
-        for ((itemId, qty) in aggregatedItems) {
-            val detail = inventoryService.itemDetail(itemId)
-            val displayName = detail?.name ?: inventoryService.itemDisplayName(itemId)
-            val slot = detail?.equipment?.slot?.trim()?.lowercase(Locale.getDefault())
-            if (slot == "weapon" || slot == "armor") {
-                val currentId = if (slot == "weapon") state.equippedWeapons["nova"] else state.equippedArmors["nova"]
-                val currentItem = currentId?.let { inventoryService.itemDetail(it) }
-                gearItems += com.example.starborn.domain.prompt.StarterKitGearItem(
-                    itemId = itemId,
-                    name = displayName,
-                    slot = slot,
-                    statSummary = formatGearDeltaSummary(detail.equipment, currentItem?.equipment),
-                    currentlyEquippedName = currentItem?.name
-                )
-            } else {
-                materials += com.example.starborn.domain.prompt.StarterKitMaterialItem(
-                    itemId = itemId,
-                    name = displayName,
-                    quantity = qty
-                )
-            }
-        }
-        val emptySlotsCount = gearItems.count { it.currentlyEquippedName == null }
-        val primaryLabel = when {
-            emptySlotsCount == gearItems.size -> "Wear Jed’s kit"
-            emptySlotsCount > 0 -> "Fill empty slot"
-            else -> "Keep current gear"
-        }
-        val summary = aggregatedItems.entries.joinToString(", ") { (itemId, qty) ->
-            val name = inventoryService.itemDisplayName(itemId)
-            if (qty > 1) "$name ×$qty" else name
-        }
-        var handled = false
-        val preview = com.example.starborn.domain.prompt.StarterKitPreview(
-            gearItems = gearItems,
-            materials = materials,
-            primaryLabel = primaryLabel,
-            hasEmptySlotToEquip = emptySlotsCount > 0,
-            onWearKit = {
-                if (!handled) {
-                    handled = true
-                    sessionStore.markTutorialSeen(OpeningEquipmentGuide.OFFER)
-                    promptManager.dismissCurrent("item_batch_starter_kit")
-                    equipStarterKitEmptySlotsForNova(gearItems)
-                }
-            },
-            onReviewGear = {
-                if (!handled) {
-                    handled = true
-                    sessionStore.markTutorialSeen(OpeningEquipmentGuide.OFFER)
-                    promptManager.dismissCurrent("item_batch_starter_kit")
-                    openMenuOverlay(
-                        if (_uiState.value.settings.modernFieldMenu) MenuTab.STATS else MenuTab.INVENTORY,
-                        showTutorial = false
-                    )
-                    maybeShowGearTutorial()
-                }
-            },
-            onLater = {
-                if (!handled) {
-                    handled = true
-                    sessionStore.markTutorialSeen(OpeningEquipmentGuide.OFFER)
-                    promptManager.dismissCurrent("item_batch_starter_kit")
-                    postStatus("Kit stored in Party. Equip it whenever you’re ready.")
-                }
-            }
-        )
-        promptManager.enqueue(
-            ItemBatchGrantedPrompt(
-                summary = summary,
-                starterKit = preview,
-                onDismissCallback = {
-                    if (!handled) {
-                        handled = true
-                        sessionStore.markTutorialSeen(OpeningEquipmentGuide.OFFER)
-                    }
-                }
-            )
-        )
-    }
-
-    private fun formatGearDeltaSummary(
-        newEq: com.example.starborn.domain.model.Equipment,
-        currentEq: com.example.starborn.domain.model.Equipment?
-    ): String {
-        val parts = mutableListOf<String>()
-        val newDmgMin = newEq.damageMin
-        val newDmgMax = newEq.damageMax
-        if (newDmgMin != null || newDmgMax != null) {
-            val min = newDmgMin ?: newDmgMax ?: 0
-            val max = newDmgMax ?: newDmgMin ?: 0
-            val label = if (min == max) "$min DMG" else "$min–$max DMG"
-            val curMax = currentEq?.damageMax ?: currentEq?.damageMin
-            if (curMax != null) {
-                val delta = max - curMax
-                val sign = if (delta >= 0) "+" else ""
-                parts += "$label ($sign$delta)"
-            } else {
-                parts += label
-            }
-        }
-        val newDef = newEq.defense ?: 0
-        val curDef = currentEq?.defense ?: 0
-        val defDelta = newDef - curDef
-        if (newDef != 0 || (currentEq != null && defDelta != 0)) {
-            parts += if (currentEq == null) "+$newDef DEF" else "${if (defDelta >= 0) "+" else ""}$defDelta DEF"
-        }
-        val newHp = newEq.hpBonus ?: 0
-        val curHp = currentEq?.hpBonus ?: 0
-        val hpDelta = newHp - curHp
-        if (newHp != 0 || (currentEq != null && hpDelta != 0)) {
-            parts += if (currentEq == null) "+$newHp HP" else "${if (hpDelta >= 0) "+" else ""}$hpDelta HP"
-        }
-        return parts.joinToString(" · ")
-    }
-
-    fun equipStarterKitEmptySlotsForNova(
-        gearItems: List<com.example.starborn.domain.prompt.StarterKitGearItem> = listOf(
-            com.example.starborn.domain.prompt.StarterKitGearItem("mining_pistol", "Mining Pistol", "weapon", ""),
-            com.example.starborn.domain.prompt.StarterKitGearItem("nova_flux_liner", "Flux Liner", "armor", "")
-        )
-    ): Int {
-        val currentState = sessionStore.state.value
-        val validToEquip = mutableListOf<Pair<String, String>>()
-        for (gear in gearItems) {
-            val slot = gear.slot.lowercase(Locale.getDefault())
-            val alreadyEquipped = if (slot == "weapon") {
-                !currentState.equippedWeapons["nova"].isNullOrBlank()
-            } else {
-                !currentState.equippedArmors["nova"].isNullOrBlank()
-            }
-            if (alreadyEquipped) continue
-            val detail = inventoryService.itemDetail(gear.itemId) ?: continue
-            if (!GearRules.matchesSlot(detail.equipment, slot, "nova", detail.type)) continue
-            val available = (currentState.inventory[detail.id] ?: 0) > 0 || inventoryService.hasItem(detail.id)
-            if (!available) continue
-            validToEquip += slot to detail.id
-        }
-        if (validToEquip.isEmpty()) {
-            postStatus("Current gear kept. Review Jed’s kit in Party anytime.")
-            return 0
-        }
-        val equippedNames = mutableListOf<String>()
-        for ((slot, itemId) in validToEquip) {
-            if (slot == "weapon") equipWeapon("nova", itemId)
-            else if (slot == "armor") equipArmor("nova", itemId)
-            equippedNames += inventoryService.itemDisplayName(itemId)
-        }
-        if (equippedNames.size >= 2) {
-            postStatus("Equipped ${equippedNames.joinToString(" and ")}. Your loadout is ready.")
-        }
-        return equippedNames.size
-    }
-
     private fun maybeOfferOpeningEquipment(session: GameSessionState) {
         if (!tutorialsEnabled) return
         if (tutorialManager.hasCompleted(GEAR_TUTORIAL_ID) || tutorialManager.hasSeen(GEAR_TUTORIAL_ID)) return
@@ -6050,6 +5890,12 @@ class ExplorationController(
 
     private fun getGroundItemsSnapshot(roomId: String?): Map<String, Int> =
         roomId?.let { id -> roomGroundItems[id]?.filterValues { it > 0 }?.toMap() }.orEmpty()
+
+    fun markAnsweringLampsSeen() {
+        if (_uiState.value.currentRoom?.id == "launch_bay") {
+            setRoomStateValue("launch_bay", "lamps_answered", true)
+        }
+    }
 
     private fun setRoomStateValue(
         roomIdOrNull: String?,

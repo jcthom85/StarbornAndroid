@@ -45,7 +45,9 @@ class DesktopNovaPrototypeTest {
         compose.setContent { DesktopStarbornTheme(services) { Box(Modifier.size(1280.dp, 800.dp)) {
             DesktopFieldMenuContent(services, onOpenFieldKit = {}, onReturnToTitle = {}, onDismiss = {})
         } } }
-        compose.waitUntil(10000) { compose.onAllNodesWithText("120 / 120 HP", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        val maxHp = PartyHealth.maxHp(services.characterDefinitions.getValue("nova"),
+            services.sessionStore.state.value, services.itemRepository::findItem, services.worldDataSource.loadSkillNodes(1))
+        compose.waitUntil(10000) { compose.onAllNodesWithText("$maxHp / $maxHp HP", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Skills").performClick()
         compose.waitUntil(10000) { services.exploration.uiState.value.skillTreeOverlay != null }
         assertEquals(8, services.exploration.uiState.value.skillTreeOverlay!!.branches.sumOf { it.nodes.size })

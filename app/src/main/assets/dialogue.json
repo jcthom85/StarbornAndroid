@@ -577,7 +577,7 @@
   {
     "id": "jed_w1_mq02_handoff_3",
     "speaker": "Jed",
-    "text": "Not while Hank's gate clock is ticking. Go west across my yard to Hank's Search Bay—if the reader flags that surge, Zeke's Booth is east of the bay.",
+    "text": "Gate clock’s ticking, kid. South through the shutter, west across my yard. Hank’s in the Search Bay. Zeke's Booth is just east if you need him.",
     "next": "jed_w1_mq02_handoff_4"
   },
   {
@@ -596,7 +596,7 @@
   {
     "id": "jed_w1_mq02_reminder",
     "speaker": "Jed",
-    "text": "Cross my yard to the west. Hank’s in the Search Bay. If he turns you away, head east to Zeke's Booth.",
+    "text": "South to the yard, west to the queue, then north to Hank in the Search Bay. If he turns you away, head east to Zeke's Booth.",
     "condition": "quest_active:w1_mq02,milestone:ms_w1_mq02_jed_advised,milestone_not_set:ms_w1_mq02_hank_denied"
   },
   {
@@ -737,7 +737,7 @@
     "id": "zeke_w1_mq02_override_1",
     "speaker": "Zeke",
     "emote": "surprised",
-    "text": "Name, ID, clearance—hang on, the printer's eating its own ribbon again... oh, Nova! You're early. Did Hank send you over, or do you need me to 'accidentally' misfile another late slip?",
+    "text": "Name, ID, clearance… Hang on. Printer’s eating its ribbon again. Nova! Need me to lose another late slip?",
     "condition": "quest_active:w1_mq02,milestone:ms_w1_mq02_hank_denied,milestone_not_set:ms_w1_mq02_zeke_override,room:checkpoint_booth",
     "next": "zeke_w1_mq02_override_2"
   },
@@ -752,7 +752,7 @@
     "id": "zeke_w1_mq02_override_3",
     "speaker": "Zeke",
     "emote": "worried",
-    "text": "Probably. Give me a moment. That flag should be yellow. Why is it...",
+    "text": "Sure. That flag should be yellow. Why’s it red?",
     "next": "zeke_w1_mq02_override_4",
     "music": "fade_out"
   },
@@ -760,9 +760,23 @@
     "id": "zeke_w1_mq02_override_4",
     "speaker": "Zeke",
     "emote": "scared",
-    "text": "Mandatory retirement. Dominion Compliance stamp—countersigned by Officer Vale. Asset liability exceeds projected value. Disposition: recycle. Nova, don't put your badge back in the reader.",
-    "next": "zeke_w1_mq02_override_5",
+    "text": "Mandatory retirement.\n\n[His thumb stops on the paper.]",
+    "next": "zeke_w1_disposal_form",
     "music": "music_w3_archive_stealth"
+  },
+  {
+    "id": "zeke_w1_disposal_form",
+    "speaker": "Dominion Compliance",
+    "text": "NOVA VANCE  /  4C-117\nLiability exceeds projected value.\nDISPOSITION   RECYCLE\n\nCountersigned by Officer Vale",
+    "scripted_only": true,
+    "next": "zeke_w1_reader_warning"
+  },
+  {
+    "id": "zeke_w1_reader_warning",
+    "speaker": "Zeke",
+    "text": "Nova, don’t put your badge back in.",
+    "scripted_only": true,
+    "next": "zeke_w1_mq02_override_5"
   },
   {
     "id": "zeke_w1_mq02_override_5",
@@ -775,7 +789,7 @@
     "id": "zeke_w1_mq02_override_6",
     "speaker": "Zeke",
     "emote": "sad",
-    "text": "Usually all I see is a badge number, not somebody I know. It's a disposal order.",
+    "text": "It’s a disposal order. Usually all I see is a number.",
     "trigger": "set_quest_task_done:w1_mq02:meet_zeke",
     "next": "zeke_w1_mq02_override_choice"
   },
@@ -783,23 +797,23 @@
     "id": "zeke_w1_mq02_override_choice",
     "speaker": "Zeke",
     "emote": "worried",
-    "text": "I can reroute it under Sector 4 Grid Instability—but submitting stamps my clerk ID on a live disposal file. My hands won't stop shaking.",
+    "text": "I can file this as Sector 4 Grid Instability. But my clerk ID goes on the order.\n\n[His fingers shake over the keys.]",
     "options": [
       {
         "id": "zeke_w1_mq02_choose_grid_instability",
-        "text": "Breathe, Zeke. Hit Enter—if Compliance audits the desk, say I reached through the slot and hit it myself.",
+        "text": "Breathe. Say I reached through and hit Enter.",
         "trigger": "set_milestone:ms_w1_zeke_choice_steady,music_persist:music_w1_logistics_explore",
         "next": "zeke_w1_mq02_reply_steady"
       },
       {
         "id": "zeke_w1_mq02_choose_conscience",
-        "text": "How many badge numbers went down that chute while you kept your head down, Zeke? Don't stamp mine.",
+        "text": "How many of these have you stamped, Zeke?",
         "trigger": "set_milestone:ms_w1_zeke_choice_conscience,music_persist:music_w1_logistics_explore",
         "next": "zeke_w1_mq02_reply_conscience"
       },
       {
         "id": "zeke_w1_mq02_choose_gallows",
-        "text": "Blame the colony grid. Half this rock runs on rust and forged tickets anyway—let Dominion audit their own wiring.",
+        "text": "Blame the wiring. They forged the repairs.",
         "trigger": "set_milestone:ms_w1_zeke_choice_gallows,music_persist:music_w1_logistics_explore",
         "next": "zeke_w1_mq02_reply_gallows"
       }
@@ -810,7 +824,7 @@
     "speaker": "Zeke",
     "emote": "confident",
     "scripted_only": true,
-    "text": "Nobody's believing you reached around reinforced glass—which means I'm in this with you now. Grid Instability—submitted.",
+    "text": "Through reinforced glass?\n\n[He hits Enter.]\n\nGrid Instability. Submitted.",
     "next": "zeke_w1_mq02_override_7"
   },
   {
@@ -818,7 +832,7 @@
     "speaker": "Zeke",
     "emote": "angry",
     "scripted_only": true,
-    "text": "[His jaw tightens; he slams the key down.] Too many. Grid Instability—submitted.",
+    "text": "Too many.\n\n[He hits Enter.]\n\nGrid Instability. Submitted.",
     "next": "zeke_w1_mq02_override_7"
   },
   {
@@ -826,14 +840,14 @@
     "speaker": "Zeke",
     "emote": "confident",
     "scripted_only": true,
-    "text": "[Zeke lets out a shaky half-laugh and hits Enter.] Grid Instability—submitted. Congratulations: for fifteen minutes, you're an infrastructure fault.",
+    "text": "[He laughs once and hits Enter.]\n\nCongratulations. For fifteen minutes, you’re an infrastructure fault.",
     "next": "zeke_w1_mq02_override_7"
   },
   {
     "id": "zeke_w1_mq02_override_7",
     "speaker": "Zeke",
     "emote": "worried",
-    "text": "Wait—amber alert. Compliance just queued an automatic trace on my clerk ID too. Take these supplies. Go west to Search Bay, then north through Blast Door A. I'll get the lift codes from Customer Service.",
+    "text": "They’re tracing my ID already. Take these. West to the Search Bay, then north through Blast Door A. I’ll get the lift codes.",
     "trigger": "set_quest_task_done:w1_mq02:meet_zeke,set_quest_task_done:w1_mq02:spoof_liability_form,set_quest_task_done:w1_mq02:receive_mine_access_badge,give_item:mine_access_badge,give_item:medkit*2,give_item:ration_pack*2,give_xp:75,complete_quest:w1_mq02,set_milestone:ms_w1_mq02_zeke_override,set_milestone:ms_w1_mq02_complete,start_quest:w1_mq03,track_quest:w1_mq03,advance_quest_stage:w1_mq03:sector_four_assignment,give_credits:120"
   },
   {
@@ -1098,7 +1112,7 @@
   {
     "id": "bogs_w1_mq03_intro_1",
     "speaker": "Foreman Boggs",
-    "text": "Training's logged. Good. Your badge has stopped being the loudest thing on my screen.",
+    "text": "Clamp’s green. Good. Your badge has stopped being the loudest thing on my screen.",
     "condition": "quest_active:w1_mq03,milestone:ms_w1_guardbreak_trained,milestone_not_set:ms_w1_mq03_bogs_talked",
     "next": "bogs_w1_mq03_intro_2",
     "emote": "confident"
@@ -1106,7 +1120,7 @@
   {
     "id": "bogs_w1_mq03_intro_2",
     "speaker": "Nova",
-    "text": "You promised the Deep Elevator. I've done the drill. Don't send me to another desk.",
+    "text": "You promised me the lift. Don’t send me to another desk.",
     "next": "bogs_w1_mq03_intro_3"
   },
   {
@@ -1140,13 +1154,13 @@
   {
     "id": "bogs_w1_sq03_intro_2",
     "speaker": "Nova",
-    "text": "Do you need the cargo moved before I can take the drill?",
+    "text": "Do I have to move that cargo before you’ll clear the lift?",
     "next": "bogs_w1_sq03_intro_3"
   },
   {
     "id": "bogs_w1_sq03_intro_3",
     "speaker": "Foreman Boggs",
-    "text": "Take the drill at Security Post. That’s what gets you down the mine. If you want practice first, the loader and cargo rail are at the Loading Dock.",
+    "text": "Clear the clamp at Security Post. That’s what gets you down the mine. If you want practice first, the loader and cargo rail are at the Loading Dock.",
     "trigger": "start_quest:w1_sq03,track_quest:w1_sq03,set_quest_task_done:w1_sq03:talk_to_bogs,set_quest_task_done:w1_sq03:learn_hydraulic_kick,unlock_skill:nova_hydraulic_kick,set_milestone:ms_w1_sq03_started,set_milestone:ms_w1_sq03_hydraulic_kick_ready,advance_quest_stage:w1_sq03:guard_break_training,player_action:w1_sq03_register_drill"
   },
   {
@@ -2597,6 +2611,13 @@
     "id": "cook_vance_default_talk",
     "speaker": "Rourke",
     "text": "Eat while it’s hot. Found dried herbs in the hopper? Throw them in the cooker with a dry ration. It almost tastes like soup."
+  },
+  {
+    "id": "mechanic_mira_roll",
+    "speaker": "Mira",
+    "condition": "milestone:ms_w1_roll_restored",
+    "text": "“Sal Ríos.”\n\n[She runs a thumb under the name.]\n\nHe used to whistle through his teeth when the lift was late.",
+    "next": "mechanic_mira_roll_reply"
   },
   {
     "id": "mechanic_mira_sq05_turnin",
@@ -4618,7 +4639,7 @@
     "id": "zeke_w1_lost_shift_4",
     "scripted_only": true,
     "speaker": "Zeke",
-    "text": "Twelve families. And they were right here in the dark waiting for a lift nobody sent. Let's burn this pit's paperwork to the ground.",
+    "text": "Twelve families.",
     "emote": "angry"
   },
   {
@@ -7183,7 +7204,7 @@
     "portrait": "images/npcs/lab_terminal.webp",
     "choice_style": "puzzle",
     "choice_heading": "Cutter governor",
-    "text": "FACTORY STOP · 12% BELOW QUOTA\nShortfall comes out of your pay.\n\nBYPASS · 87 kHz\nJed watches your hand on the dial.",
+    "text": "12% below quota. Shortfall comes out of your pay.\n\nBYPASS · 87 kHz\nSafety stop disabled.",
     "scripted_only": true,
     "options": [
       {
@@ -7208,7 +7229,7 @@
     "id": "w1_workshop_factory_sweep_readout",
     "speaker": "Cutter Console",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "Factory limit reached. Twelve percent of the seam remains. Shortfall charged to operator.",
+    "text": "Factory stop engaged. The last strip of ore is still intact.",
     "trigger": "set_milestone:ms_w1_factory_sweep_seen",
     "scripted_only": true,
     "next": "w1_workshop_factory_sweep_nova"
@@ -7216,14 +7237,14 @@
   {
     "id": "w1_workshop_factory_sweep_nova",
     "speaker": "Nova",
-    "text": "They took it out of my pay last time.",
+    "text": "That last strip comes out of my pay.",
     "scripted_only": true,
     "next": "w1_workshop_factory_sweep_jed"
   },
   {
     "id": "w1_workshop_factory_sweep_jed",
     "speaker": "Jed",
-    "text": "I know. If the clamp starts to chatter, pull that red lever down.",
+    "text": "I know. If it chatters, pull that red lever down.",
     "scripted_only": true,
     "next": "w1_workshop_governor_choice"
   },
@@ -7830,5 +7851,11 @@
     "speaker": "Gh0st",
     "scripted_only": true,
     "text": "[He snaps the cover shut and slides the driver back to her.]"
+  },
+  {
+    "id": "mechanic_mira_roll_reply",
+    "speaker": "Mira",
+    "scripted_only": true,
+    "text": "You went into Side Shunt 4? That datapad... those were my shift mates. Dominion sealed the bulkhead and marked them as 'equipment loss.' Keep that Recoil Dampener bolted tight, Nova. Don't let them bury you down here too."
   }
 ]

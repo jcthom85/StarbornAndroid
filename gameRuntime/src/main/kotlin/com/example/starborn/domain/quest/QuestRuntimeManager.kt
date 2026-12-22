@@ -193,9 +193,12 @@ class QuestRuntimeManager(
     }
 
     fun markTaskComplete(questId: String, taskId: String) {
+        val version = sessionStore.restorationVersion
         scope.launch {
             val newlyCompleted = mutableListOf<String>()
             mutex.withLock {
+                // Credit belongs to the save that triggered it, even if the coroutine had to wait.
+                if (version != sessionStore.restorationVersion) return@withLock
                 synchronizeRestoredProgress()
                 if (sessionStore.state.value.completedQuests.contains(questId)) return@withLock
                 val tasks = completedTasks.getOrPut(questId) { mutableSetOf() }
@@ -606,7 +609,8 @@ class QuestRuntimeManager(
         }?.let { task ->
             QuestObjectiveStatus(
                 id = task.id,
-                text = task.text,
+                text = if (questId == "w1_mq02" && task.id == "approach_admin_gate")
+                    "Reach the Shift Queue." else task.text,
                 completed = true,
                 role = QuestObjectiveRole.JUST_COMPLETED
             )

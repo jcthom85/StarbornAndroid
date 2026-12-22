@@ -3,6 +3,8 @@ package com.example.starborn.feature.exploration
 import com.example.starborn.core.MoshiProvider
 import com.example.starborn.core.platform.DesktopAssetProvider
 import com.example.starborn.data.assets.AssetJsonReader
+import com.example.starborn.domain.quest.visibleTasks
+import com.example.starborn.feature.exploration.presentation.QuestJournalGrouping
 import com.example.starborn.domain.model.Room
 import com.example.starborn.domain.model.HubNode
 import com.example.starborn.domain.model.Quest
@@ -87,6 +89,8 @@ class WorldOneDiscoverabilityStateTest {
     @Test fun `clearance instructions follow the walkable yard and pre-badge booth route`() {
         val rooms = reader.readList<Room>("rooms.json").associateBy { it.id }
         val node = reader.readList<HubNode>("hub_nodes.json").single { it.id == "admin_gate" }
+        assertEquals("workshop_yard", rooms.getValue("workshop_floor").connections["south"])
+        assertEquals("workshop_loft", rooms.getValue("workshop_floor").connections["west"])
         assertEquals("transition", node.entryPolicy)
         assertEquals(node.entryRoom, rooms.getValue("workshop_yard").connections["west"])
         assertEquals("workshop_yard", rooms.getValue(node.entryRoom).connections["east"])
@@ -97,6 +101,7 @@ class WorldOneDiscoverabilityStateTest {
         val tasks = reader.readList<Quest>("quests.json").single { it.id == "w1_mq02" }
             .stages.flatMap { it.tasks }.associateBy { it.id }
         val approach = tasks.getValue("approach_admin_gate").text
+        assertTrue(approach.indexOf("south") in 0 until approach.indexOf("west"))
         assertTrue(approach.contains(rooms.getValue(node.entryRoom).title))
         assertTrue(approach.contains("west"))
         assertTrue(approach.contains("north"))
@@ -107,12 +112,33 @@ class WorldOneDiscoverabilityStateTest {
         }
         assertEquals(2, directions.size)
         directions.forEach {
+            assertTrue(it.text.contains("South"))
             assertTrue(it.text.contains("west"))
             assertTrue(it.text.contains("east"))
             assertTrue(it.text.contains(rooms.getValue("checkpoint_bay").title))
             assertTrue(it.text.contains(rooms.getValue("checkpoint_booth").title))
             assertFalse(it.text.contains("Admin window"))
         }
+    }
+
+    @Test fun `clearance direction follows Nova after detours without rewriting journal history`() {
+        val quests = reader.readList<Quest>("quests.json").associateBy { it.id }
+        val stage = quests.getValue("w1_mq02").stages.first()
+        fun goal(room: String, done: Set<String> = emptySet()) =
+            stage.visibleTasks("w1_mq02", done, emptySet(), false, room).first { it.id !in done }.text
+        assertTrue(goal("workshop_floor").startsWith("South"))
+        assertTrue(goal("workshop_loft").startsWith("East"))
+        assertTrue(goal("workshop_yard").startsWith("West"))
+        assertTrue(goal("trade_strip").startsWith("West"))
+        val reached = setOf("approach_admin_gate")
+        assertTrue(goal("checkpoint_queue", reached).contains("north"))
+        assertTrue(goal("workshop_yard", reached).startsWith("West"))
+        assertEquals("Show Hank your badge in the Search Bay.", goal("checkpoint_bay", reached))
+        assertEquals(stage.tasks, stage.visibleTasks("w1_mq02", reached, emptySet(), true, "workshop_floor"))
+        assertFalse(quests.getValue("w1_mq01").showCompletionPopup)
+        assertTrue(QuestJournalGrouping.isMainQuest("w1_sq03"))
+        assertFalse(QuestJournalGrouping.isMainQuest("w1_sq04"))
+        assertEquals(2, quests.getValue("w1_sq03").stages.flatMap { it.tasks }.count { it.optional })
     }
 
     @Test fun `dark and partial states retain references for executable interactions`() {

@@ -54,6 +54,19 @@ class QuestPresentationState(private val showCompactCompletions: Boolean = false
                 event.entries.forEach { unreadQuestIds[it.questId] = true }
             }
             is UiEvent.ShowQuestBanner -> if (event.type == QuestBannerType.PROGRESS && event.questId !in finishedQuests) {
+                if (event.questId == "w1_mq01" && event.objectives.any { it.role != QuestObjectiveRole.STANDARD }) {
+                    // The lamp, door, conversation and live breaker have their own feedback.
+                    // Keep journal credit for every step, but show one instruction at a handoff.
+                    unreadQuestIds[event.questId] = true
+                    updates.removeAll { it.questId == event.questId }
+                    val next = event.objectives.firstOrNull { it.role == QuestObjectiveRole.NEXT } ?: return
+                    val completed = event.checkedObjectives().firstOrNull()?.id
+                    if (completed == "inspect_safety_fault" || completed == "equip_starter_gear" ||
+                        completed == "reach_workshop" || completed == "patch_flux_liner") {
+                        updates.add(event.copy(objectives = listOf(next), remainingObjectiveCount = 0))
+                    }
+                    return
+                }
                 val key = "${event.type}:${event.questId}"
                 val pending = updates.indexOfFirst { it.questId == event.questId }
                 val checked = event.checkedObjectives()

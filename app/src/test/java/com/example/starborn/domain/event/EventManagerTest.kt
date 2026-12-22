@@ -17,7 +17,7 @@ import org.junit.Test
 class EventManagerTest {
 
     @Test
-    fun authoredStarterKitDeliversOneStructuredRewardEvenOnRepeatedDispatch() {
+    fun jedGrantsThreeOrdinaryItemsOnlyOnceEvenOnRepeatedDispatch() {
         val reader = AssetJsonReader(DesktopAssetProvider(), MoshiProvider.instance)
         val events = reader.readList<GameEvent>("events.json")
         val received = mutableListOf<EventReward>()

@@ -15,7 +15,6 @@ import com.example.starborn.domain.model.GenericAction
 import com.example.starborn.domain.session.GameSessionPersistence
 import com.example.starborn.feature.exploration.ui.hud.DirectionIndicatorsOverlay
 import com.example.starborn.feature.exploration.viewmodel.*
-import com.example.starborn.ui.ShiftSupplies
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
@@ -27,20 +26,67 @@ import java.io.File
 class OpeningRevisionInstrumentedTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun shiftStripWaitsForDialogueThenOpensInventoryOnce() {
-        val strip = mutableStateOf<String?>("Cryo-Inductor ×1 · Scrap Metal ×2 · Ration Pack ×1")
-        var opens = 0
-        val ready = mutableStateOf(false)
-        compose.mainClock.autoAdvance = false
-        compose.setContent { ShiftSupplies(strip.value, true, ready.value, { strip.value = null }, { opens++ }) }
-        compose.mainClock.advanceTimeBy(9_000)
-        compose.onNodeWithText("Scrap Metal ×2", substring = true).assertDoesNotExist()
-        ready.value = true
-        compose.mainClock.advanceTimeBy(100)
-        compose.onNodeWithText("Scrap Metal ×2", substring = true).assertIsDisplayed().performClick()
-        compose.mainClock.advanceTimeByFrame()
-        compose.onNodeWithText("Scrap Metal ×2", substring = true).assertDoesNotExist()
-        assertEquals(1, opens)
+    @Test fun cutterForecastShowsTheCostBeforeCommitmentWithoutChargingCredits() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        val context = IsolatedProgressionContext(app)
+        val directory = File(context.filesDir, "datastore").apply { mkdirs() }
+        val name = "game_session_slot4.pb"
+        instrumentation.context.assets.open("opening196/$name").use { source ->
+            File(directory, name).outputStream().use { source.copyTo(it) }
+        }
+        val saved = requireNotNull(runBlocking { GameSessionPersistence(directory).readSlot(4) })
+        val services = compose.runOnUiThread { AppServices(context, isTestSession = true) }
+        val vm = compose.runOnUiThread {
+            services.sessionStore.restore(saved.copy(playerCredits = 100))
+            ExplorationViewModelFactory(services).create(ExplorationViewModel::class.java)
+        }
+        try {
+            fun action() = vm.uiState.value.actions.filterIsInstance<GenericAction>()
+                .firstOrNull { it.actionEvent == "w1_mq01_cutter_surge" }
+            compose.waitUntil(15_000) { !vm.uiState.value.isLoading && action() != null }
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                com.example.starborn.ui.theme.StarbornTheme {
+                    com.example.starborn.feature.exploration.ui.ExplorationScreen(
+                        vm, services.audioCuePlayer, services.uiEventBus, services.questPresentations, isTestSession = true
+                    )
+                }
+            }
+            compose.mainClock.advanceTimeBy(500)
+            compose.runOnUiThread { vm.runtime.onActionSelected(requireNotNull(action())) }
+            fun forecast(id: String) {
+                compose.waitUntil(5_000) {
+                    compose.mainClock.advanceTimeBy(80)
+                    vm.uiState.value.activeDialogue?.line?.id == id
+                }
+                // Allow the new dialogue and its asynchronously decoded art to enter
+                // composition before advancing the typewriter and the sweep animation.
+                compose.waitUntil(8_000) {
+                    compose.mainClock.advanceTimeBy(100)
+                    compose.onAllNodesWithContentDescription("Factory limit. 88 percent of quota. 12 percent short.")
+                        .fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.mainClock.advanceTimeBy(6500)
+                compose.waitForIdle()
+                instrumentation.waitForIdleSync()
+                compose.onNodeWithContentDescription("Factory limit. 88 percent of quota. 12 percent short.").assertIsDisplayed()
+                val image = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+                File(app.cacheDir, "$id.png").outputStream().use {
+                    image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+                image.recycle()
+                assertEquals(100, services.sessionStore.state.value.playerCredits)
+                assertFalse("ms_w1_mq01_governor_confirmed" in services.sessionStore.state.value.completedMilestones)
+            }
+            forecast("w1_workshop_governor_choice")
+            compose.onNodeWithText("Push past the limit").assertIsDisplayed()
+            compose.onNodeWithText("Step back").assertIsDisplayed()
+            compose.onNodeWithText("Run a factory sweep").assertIsDisplayed().performClick()
+            forecast("w1_workshop_factory_sweep_readout")
+        } finally {
+            compose.runOnUiThread { vm.runtime.close(); vm.viewModelScope.cancel(); services.release() }
+        }
     }
 
     @Test fun hintAndFullDirectionsRemainOptional() {

@@ -152,8 +152,18 @@ fun CombatFxOverlay(
                 fx = fx,
                 modifier = Modifier.align(Alignment.Center).zIndex(50f)
             )
+            if (fx.guardDamagePrevented > 0 || fx.braceDamagePrevented > 0 || fx.element?.equals("blocked", ignoreCase = true) == true) {
+                com.example.starborn.ui.combat.DefendedShieldFlashOverlay(
+                    eventKey = fx.id,
+                    targetId = fx.targetId,
+                    braced = fx.braceDamagePrevented > 0,
+                    flashesDisabled = LocalCombatFlashesDisabled.current,
+                    modifier = Modifier.matchParentSize().zIndex(55f)
+                )
+            }
             DamageNumberBubble(
                 fx = fx,
+                showNumbers = LocalShowDamageNumbers.current,
                 modifier = Modifier.align(Alignment.Center).offset(x = staggerX, y = staggerY).zIndex(100f + index)
             )
         }
@@ -181,11 +191,13 @@ fun CombatFxOverlay(
                 modifier = Modifier.matchParentSize().zIndex(40f)
             )
         }
-        healFx.forEachIndexed { index, fx ->
-            HealNumberBubble(
-                fx = fx,
-                modifier = Modifier.align(Alignment.Center).offset(y = -(index * 22).dp).zIndex(100f + index)
-            )
+        if (LocalShowDamageNumbers.current) {
+            healFx.forEachIndexed { index, fx ->
+                HealNumberBubble(
+                    fx = fx,
+                    modifier = Modifier.align(Alignment.Center).offset(y = -(index * 22).dp).zIndex(100f + index)
+                )
+            }
         }
     }
 }
@@ -828,13 +840,19 @@ fun ImpactBurst(
 
 @Composable
 fun ShieldBreakBurst(fx: ShieldBreakFxUi, modifier: Modifier = Modifier) {
-    com.example.starborn.shared.combat.StabilityBreakBurst(fx.id, modifier)
+    com.example.starborn.shared.combat.StabilityBreakBurst(
+        eventKey = fx.id,
+        modifier = modifier,
+        flashesDisabled = LocalCombatFlashesDisabled.current,
+        isStabilityBreak = fx.isStabilityBreak
+    )
 }
 
 @Composable
 fun DamageNumberBubble(
     fx: DamageFxUi,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showNumbers: Boolean = true
 ) {
     val normalizedElement = fx.element?.trim()?.lowercase(Locale.getDefault())
     val isMiss = normalizedElement == "miss" && fx.amount == 0
@@ -902,10 +920,12 @@ fun DamageNumberBubble(
         (1f - (t - fadeStart) / (1f - fadeStart)).coerceIn(0f, 1f)
     }
 
+    val nonNumericOutcome = isMiss || isBlocked || fx.isImmune
     val headline = when {
         isMiss -> "MISS!"
         isBlocked -> "BLOCKED"
         fx.isImmune -> "IMMUNE"
+        !showNumbers -> ""
         isHealing -> "+$displayAmount"
         fx.critical -> "$displayAmount"
         else -> "$displayAmount"
@@ -989,8 +1009,10 @@ fun DamageNumberBubble(
                 else -> null
             }
             val impact = when {
+                fx.braceDamagePrevented > 0 && !showNumbers -> "BRACED" to CombatConditionArt.BRACED.accent
                 fx.braceDamagePrevented > 0 -> "BRACED · ${fx.braceDamagePrevented} HP SAVED" to CombatConditionArt.BRACED.accent
                 fx.guardDamagePrevented > 0 -> "GUARDED" to Color(0xFFA3E1FF)
+                fx.isTripleBurst && fx.amount > 0 -> "BURST HIT" to Color(0xFFFF9679)
                 fx.isGuardBreak -> "GUARD BREAK!" to Color(0xFF64B5F6)
                 fx.isBrokenBonus -> "BROKEN +25%" to Color(0xFFFF8A80)
                 fx.critical && !fx.isImmune && !isMiss && !isBlocked -> "CRITICAL!" to Color(0xFFFF8A65)
@@ -1018,61 +1040,63 @@ fun DamageNumberBubble(
                 }
             }
 
-            Box(
-                contentAlignment = Alignment.Center
-            ) {
-                val outlineColor = Color.Black.copy(alpha = 0.8f)
-                val outlineOffset = 1.5.dp
-                val textStyle = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = if (fx.critical) 28.sp else 24.sp,
-                    fontFamily = CombatNameFont,
-                    letterSpacing = if (isMiss || isBlocked) 0.85.sp else 0.sp,
-                    fontStyle = if (isHealing) FontStyle.Italic else FontStyle.Normal,
-                    fontWeight = FontWeight.Black
-                )
-                val textModifier = if (isBlocked || fx.isImmune) {
-                    Modifier.requiredWidth(112.dp)
-                } else {
-                    Modifier
-                }
+            if (showNumbers || nonNumericOutcome) {
+                Box(
+                    contentAlignment = Alignment.Center
+                ) {
+                    val outlineColor = Color.Black.copy(alpha = 0.8f)
+                    val outlineOffset = 1.5.dp
+                    val textStyle = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = if (fx.critical) 28.sp else 24.sp,
+                        fontFamily = CombatNameFont,
+                        letterSpacing = if (isMiss || isBlocked) 0.85.sp else 0.sp,
+                        fontStyle = if (isHealing) FontStyle.Italic else FontStyle.Normal,
+                        fontWeight = FontWeight.Black
+                    )
+                    val textModifier = if (isBlocked || fx.isImmune) {
+                        Modifier.requiredWidth(112.dp)
+                    } else {
+                        Modifier
+                    }
 
-                // Outline layers
-                listOf(
-                    Offset(-1f, -1f), Offset(1f, -1f),
-                    Offset(-1f, 1f), Offset(1f, 1f),
-                    Offset(0f, -1.2f), Offset(0f, 1.2f),
-                    Offset(-1.2f, 0f), Offset(1.2f, 0f)
-                ).forEach { offset ->
+                    // Outline layers
+                    listOf(
+                        Offset(-1f, -1f), Offset(1f, -1f),
+                        Offset(-1f, 1f), Offset(1f, 1f),
+                        Offset(0f, -1.2f), Offset(0f, 1.2f),
+                        Offset(-1.2f, 0f), Offset(1.2f, 0f)
+                    ).forEach { offset ->
+                        Text(
+                            text = headline,
+                            style = textStyle,
+                            color = outlineColor,
+                            modifier = textModifier.offset(
+                                x = (offset.x * outlineOffset.value).dp,
+                                y = (offset.y * outlineOffset.value).dp
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+
+                    // Main Text
                     Text(
                         text = headline,
-                        style = textStyle,
-                        color = outlineColor,
-                        modifier = textModifier.offset(
-                            x = (offset.x * outlineOffset.value).dp,
-                            y = (offset.y * outlineOffset.value).dp
+                        style = textStyle.copy(
+                            shadow = Shadow(
+                                color = bottomColor.copy(alpha = 0.9f),
+                                offset = Offset(0f, 4f),
+                                blurRadius = 12f
+                            )
                         ),
+                        color = topColor,
+                        modifier = textModifier,
                         maxLines = 1,
                         softWrap = false,
                         textAlign = TextAlign.Center
                     )
                 }
-
-                // Main Text
-                Text(
-                    text = headline,
-                    style = textStyle.copy(
-                        shadow = Shadow(
-                            color = bottomColor.copy(alpha = 0.9f),
-                            offset = Offset(0f, 4f),
-                            blurRadius = 12f
-                        )
-                    ),
-                    color = topColor,
-                    modifier = textModifier,
-                    maxLines = 1,
-                    softWrap = false,
-                    textAlign = TextAlign.Center
-                )
             }
         }
     }

@@ -168,7 +168,8 @@ class DesktopQualityElevationTest {
         }
         compose.waitForIdle()
         compose.onNodeWithTag("astra-recreation-console").assertExists()
-        compose.onNodeWithText("Tokens: 18 · 1/1").assertIsDisplayed()
+        compose.onNodeWithText("Tokens: 18").assertIsDisplayed()
+        compose.onNodeWithText("Restored cabinets (1/1)").assertIsDisplayed()
 
         compose.runOnIdle {
             uiStateHolder.value = ExplorationUiState(

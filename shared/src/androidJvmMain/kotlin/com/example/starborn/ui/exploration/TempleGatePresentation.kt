@@ -6,7 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.*
 
 const val TEMPLE_GATE_ROOM_ID = "sector9_temple_gate"
-const val TEMPLE_GATE_CLOSED_ART = "images/rooms/world_2/temple_gate.webp"
+const val TEMPLE_GATE_CLOSED_ART = "images/rooms/world_2/upgraded/temple_gate.webp"
 
 data class TempleGateRevealState(val active: Boolean, val progress: Float)
 

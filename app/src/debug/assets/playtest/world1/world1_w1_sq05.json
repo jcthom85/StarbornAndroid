@@ -318,6 +318,7 @@
     "w1_mq03_dark_rooms_tutorial",
     "w1_mq03_enter_deep_mine",
     "w1_mq03_clear_rock_borer",
+    "w1_lift_request",
     "w1_sq05_start_shunt"
   ],
   "pendingEventCinematics": [],

@@ -332,6 +332,7 @@ fun SkillsDialog(
                         val cooldown = viewModel.skillCooldownRemaining(player.id, skill.id)
                         val highlighted = skill.id == highlightedSkillId
                         val scopeLabel = viewModel.skillTargetScopeLabel(skill)
+                        val tacticalHint = viewModel.tacticalHintForSkill(player.id, skill)
                         if (useCompactRows) {
                             CompactAbilityRow(
                                 actorName = titleCaseName(player.name),
@@ -342,6 +343,7 @@ fun SkillsDialog(
                                 highlighted = highlighted,
                                 momentum = momentum,
                                 infusedElement = infusedElement,
+                                tacticalHint = tacticalHint,
                                 accent = accent,
                                 border = border,
                                 highContrastMode = highContrastMode,
@@ -360,6 +362,7 @@ fun SkillsDialog(
                                 infusedElement = infusedElement,
                                 brittleEnemy = viewModel.hasBrittleEnemy(),
                                 cryoBypass = viewModel.hasCryoBypass(player.id),
+                                tacticalHint = tacticalHint,
                                 accent = accent,
                                 border = border,
                                 highContrastMode = highContrastMode,
@@ -696,6 +699,7 @@ private fun CompactAbilityRow(
     highlighted: Boolean,
     momentum: Int,
     infusedElement: String?,
+    tacticalHint: String? = null,
     accent: Color,
     border: Color,
     highContrastMode: Boolean,
@@ -730,10 +734,11 @@ private fun CompactAbilityRow(
             else -> Color(0xFF0A1018).copy(alpha = 0.80f)
         },
         border = BorderStroke(
-            width = if (highlighted) 1.5.dp else 1.dp,
+            width = if (highlighted || (canUse && tacticalHint != null)) 1.5.dp else 1.dp,
             color = when {
                 highlighted -> accent
                 !canUse -> Color.White.copy(alpha = 0.14f)
+                tacticalHint != null -> Color(0xFFFFD48B).copy(alpha = 0.72f)
                 scalesWithOvercharge -> overchargeHighlight.copy(alpha = 0.50f)
                 else -> visuals.tint.copy(alpha = 0.34f)
             }
@@ -782,6 +787,13 @@ private fun CompactAbilityRow(
                             style = MaterialTheme.typography.labelSmall,
                             color = visuals.tint.copy(alpha = if (canUse) 0.9f else 0.55f)
                         )
+                        if (tacticalHint != null) {
+                            Text(
+                                text = tacticalHint,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = Color(0xFFFFD48B).copy(alpha = if (canUse) 0.96f else 0.60f)
+                            )
+                        }
                     }
                 }
                 Row(
@@ -851,6 +863,15 @@ private fun CompactAbilityRow(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        if (tacticalHint != null) {
+                            Text(
+                                text = tacticalHint,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = Color(0xFFFFD48B).copy(alpha = if (canUse) 0.96f else 0.60f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
                 CompactAbilityActionButton(
@@ -935,6 +956,7 @@ internal fun AbilityRow(
     infusedElement: String? = null,
     brittleEnemy: Boolean = false,
     cryoBypass: Boolean = false,
+    tacticalHint: String? = null,
     accent: Color,
     border: Color,
     highContrastMode: Boolean,
@@ -1025,7 +1047,9 @@ internal fun AbilityRow(
                     .filterNot { (_, name) -> name.equals(visuals.primaryLabel, ignoreCase = true) || name.equals("Brittle", true) }
                     .take(2)
             }
-            val brittleHint = CombatElements.brittleHint(skill, infusedElement, brittleEnemy, cryoBypass)
+            val brittleHint = listOfNotNull(tacticalHint, CombatElements.brittleHint(skill, infusedElement, brittleEnemy, cryoBypass))
+                .joinToString(" · ")
+                .takeIf { it.isNotBlank() }
             val metaParts = buildList {
                 add(abilityCooldownLabel(skill.cooldown, cooldownRemaining, momentum))
                 if (CombatElements.inheritsWeaponElement(skill, infusedElement)) add("Weapon element")

@@ -48,10 +48,19 @@ class World5PresentationAssetAuditTest {
             val actions = room.actions.filter { it["type"] !in setOf("rest_stop","shop","fishing","tinkering") && it["hide_inline"] != true }
                 .map { GenericAction(it["name"] as String,"inspect") }
             val passive = room.actions.filter { it["type"] in setOf("generic","inspect") && it["action_event"] == null && it["hide_inline"] != true }
-            for (description in listOf(room.description) + room.descriptionVariants.map { it.description }) {
+            val descriptions = listOf(room.description to emptyList<String>()) +
+                room.descriptionVariants.map { it.description to it.requiresMilestones.orEmpty() }
+            for ((description, milestones) in descriptions) {
                 val names = buildInlineActionPlan(description,actions,emptyMap(),room)?.segments.orEmpty()
                     .mapNotNull { (it.target as? InlineActionTarget.Room)?.action?.name }
-                for (raw in passive) assertTrue("${room.id}: ${raw["name"]}",raw["name"] in names)
+                for (raw in passive) {
+                    val gate = raw["show_when_milestone"] as? String
+                    if (gate != null) {
+                        assertTrue("${room.id}: no variant for $gate", descriptions.any { gate in it.second })
+                        if (gate !in milestones) continue
+                    }
+                    assertTrue("${room.id}: ${raw["name"]}",raw["name"] in names)
+                }
             }
             count += passive.size
         }

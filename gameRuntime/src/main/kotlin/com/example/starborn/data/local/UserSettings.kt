@@ -25,7 +25,8 @@ data class UserSettings(
     val fullDirections: Boolean = false,
     val modernFieldMenu: Boolean = true,
     val environmentalEffectsQuality: EnvironmentalEffectsQuality = EnvironmentalEffectsQuality.FULL,
-    val autoBrace: Boolean = false
+    val autoBrace: Boolean = false,
+    val showDamageNumbers: Boolean = true
 )
 
 /** Full is authored intensity, not maximum intensity. */

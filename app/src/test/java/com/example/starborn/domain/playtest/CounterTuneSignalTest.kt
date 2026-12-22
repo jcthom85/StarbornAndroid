@@ -12,6 +12,18 @@ class CounterTuneSignalTest {
         SignalDial("ground_phase", phase, 0f, 360f, 180f, 6f)
     ))
 
+    @Test fun hintTargetsFirstUnmatchedDialAndChangesDirectionAfterOvershoot() {
+        val step = CounterTuneStep.GROUND
+        assertTrue(signal().adjustmentHint(step).startsWith("Raise the sweep"))
+        assertTrue(signal(99f).adjustmentHint(step).startsWith("Lower the sweep"))
+        assertTrue(signal(87f).adjustmentHint(step).startsWith("Increase cooling"))
+        assertTrue(signal(87f, 90f).adjustmentHint(step).startsWith("Reduce cooling"))
+        assertTrue(signal(87f, 68f).adjustmentHint(step).startsWith("Raise the phase"))
+        assertTrue(signal(87f, 68f, 220f).adjustmentHint(step).startsWith("Lower the phase"))
+        val ready = signal(87f, 68f, 180f)
+        assertEquals(ready.diagnostic(step), ready.adjustmentHint(step))
+    }
+
     @Test fun stagesRequirePreviouslyMatchedSignalsAndCannotHandshakeEarly() {
         assertFalse(signal().ready(CounterTuneStep.PULSE))
         val sweep = signal(frequency = 87f)

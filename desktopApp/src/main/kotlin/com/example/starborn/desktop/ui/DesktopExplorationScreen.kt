@@ -409,6 +409,12 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
             DesktopEnvironmentalEffects(services, room, incomingGeometry, ui.roomState, ui.completedMilestones,
                 dark = isDark, paused = !foreground || sceneBlocked, opacity = if (moving) progress else 1f,
                 transition = moving, sceneMemory = environmentMemory)
+            if (room?.id == "launch_bay" && !moving) {
+                com.example.starborn.ui.AnsweringLamps(
+                    ui.completedMilestones, ui.roomState["lamps_answered"] == true,
+                    settings.disableFlashes || settings.disableScreenshake, runtime::markAnsweringLampsSeen
+                ) { _, _ -> incomingGeometry }
+            }
             if (!isDark) DesktopExplorationEnemyStage(services, ui, hudLayout, blocked)
             if (roomSetpiece == null) DesktopExplorationPanels(
                 services = services,

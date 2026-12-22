@@ -136,7 +136,7 @@ class WorldOneProgressionAuditTest {
             val manager = EventManager(listOf(event), restored, EventHooks(
                 onGiveItem = { id, count -> if (id == rewardId) rewards += count },
                 onReward = { reward ->
-                    assertEquals("toast", reward.presentation)
+                    assertEquals(null, reward.presentation)
                     assertEquals(mapOf("ghost_signal_cell" to 1, "medkit" to 1, "ration_pack" to 2),
                         reward.items.associate { it.itemId to it.quantity })
                     rewards += reward.items.filter { it.itemId == rewardId }.sumOf { it.quantity ?: 1 }

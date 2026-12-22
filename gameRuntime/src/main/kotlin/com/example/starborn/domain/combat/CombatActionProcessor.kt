@@ -882,7 +882,7 @@ class CombatActionProcessor(
         val hpDamage = if (braced) (unbracedDamage / 2).coerceAtLeast(minimum) else unbracedDamage
         // The powered shield grounds the pair's Shock during lock-on. HP weakness
         // still applies, while Stability takes a normal hit instead of a double hit.
-        val grounded = (skillId == WardenLockOn.TETHER || skillId == WardenLockOn.SHATTER) &&
+        val grounded = (skillId == null || skillId == WardenLockOn.TETHER || skillId == WardenLockOn.SHATTER) &&
             element == "shock" && WardenLockOn.active(state, targetId)
         val stabilityBase = if (grounded) resolved(outgoing) / 2 else resolved(outgoing)
         val opposed = (target.combatant.side == CombatSide.ENEMY) != (attacker.combatant.side == CombatSide.ENEMY)
@@ -1016,6 +1016,11 @@ class CombatActionProcessor(
             // the first hit. Other interrupts and unshielded Tethers still work.
             if (skillId == WardenLockOn.TETHER && descriptor.id == "short" &&
                 WardenLockOn.active(working, targetId)) return@forEach
+            val targetCombatant = working.combatants[targetId]
+            val hostileStatus = source != null && targetCombatant != null &&
+                (source.combatant.side == CombatSide.ENEMY) != (targetCombatant.combatant.side == CombatSide.ENEMY)
+            if (hostileStatus && descriptor.id == "short" &&
+                (targetCombatant?.combatant?.resistances?.shock ?: 0) >= 50) return@forEach
             val freshWeak = descriptor.id == "weak" && working.combatants[targetId]?.statusEffects?.none { it.id == "weak" } == true
             val baseDuration = if (skillId == crew.DISARM_SKILL && descriptor.id == "weak") 2 else descriptor.duration
             val duration = if (freshWeak && crew.STEADY_FIELD in source?.combatant?.talents.orEmpty()) (baseDuration + 1).coerceAtMost(3) else baseDuration
@@ -1272,7 +1277,7 @@ class CombatActionProcessor(
             "nova_smoke_bomb" -> {
                 val buff = BuffEffect(stat = "evasion", value = 15, duration = 2)
                 val updated = engine.applyBuffs(state, attackerId, listOf(buff))
-                SpecialCaseResult(updated, handled = true)
+                SpecialCaseResult(updated, handled = false)
             }
             else -> SpecialCaseResult(state, handled = false)
         }
@@ -1673,6 +1678,10 @@ class CombatActionProcessor(
                         target.breakTurns > 0 ||
                             target.statusEffects.any { it.id.equals("stun", true) || it.id.equals("stagger", true) }
                     }
+                }
+                trimmed.startsWith("self_not_") -> {
+                    val statusId = trimmed.removePrefix("self_not_")
+                    actorState.statusEffects.none { it.id.equals(statusId, ignoreCase = true) && it.stacks > 0 }
                 }
                 else -> true
             }

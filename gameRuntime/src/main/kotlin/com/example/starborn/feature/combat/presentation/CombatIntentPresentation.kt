@@ -35,6 +35,7 @@ fun encounterCombatantName(state: CombatState, id: String): String? {
 fun resolveIncomingThreats(
     state: CombatState?,
     enemies: List<Enemy> = emptyList(),
+    canOfferCounter: (String, String) -> Boolean = { _, _ -> true },
     skillName: (String) -> String? = { null }
 ): List<IncomingThreatUi> {
     if (state == null || state.outcome != null) return emptyList()
@@ -62,13 +63,18 @@ fun resolveIncomingThreats(
             state.authored.wedgedShield == intent.actorId -> "Discord cuts damage 25% · One hit through"
             !WardenLockOn.active(state, intent.actorId) -> null
             else -> {
-                val novaReady = state.combatants.getValue("nova").activeCooldowns.getOrDefault(WardenLockOn.TETHER, 0) == 0
-                val zekeReady = state.combatants.getValue("zeke").activeCooldowns.getOrDefault(WardenLockOn.SHATTER, 0) == 0
+                fun available(actor: String, skill: String): Boolean {
+                    val member = state.combatants.getValue(actor)
+                    return member.breakTurns == 0 && member.activeCooldowns.getOrDefault(skill, 0) == 0 &&
+                        canOfferCounter(actor, skill)
+                }
+                val novaReady = available("nova", WardenLockOn.TETHER)
+                val zekeReady = available("zeke", WardenLockOn.SHATTER)
                 val mark = source.statusEffects.firstOrNull { it.id == CrewBuildPrototype.OPENING_STATUS }
                 when {
                     mark?.sourceId == "nova" && zekeReady -> "Shatter Blow · Weaker burst, one hit through"
-                    mark?.sourceId == "zeke" && novaReady -> "Arc Tether · Stop burst, close gap"
-                    novaReady && zekeReady -> "Shatter Blow → Arc Tether stops it · Reverse to wedge"
+                    mark?.sourceId == "zeke" && novaReady -> "“Nova! I’ve got it!” · Arc Tether stops burst"
+                    novaReady && zekeReady -> "Shatter Blow → Arc Tether stops it · Reverse weakens it"
                     else -> "Guard or break Stability"
                 }
             }
@@ -152,4 +158,35 @@ fun inspectOpeningSummary(state: CombatState?, targetId: String?): String? {
     val followUp = if (names.isEmpty()) "No ally can follow up right now."
         else "$names can follow up. The next damaging attack from one of them gets bonus HP and Stability damage, plus +1 Momentum."
     return "$sourceName made an opening ($turns). $followUp"
+}
+
+fun skillTacticalHint(
+    state: CombatState?,
+    actorId: String?,
+    skillId: String?,
+    targetId: String?
+): String? {
+    if (state == null || state.outcome != null || actorId.isNullOrBlank() || skillId.isNullOrBlank() || targetId.isNullOrBlank()) {
+        return null
+    }
+    val target = state.combatants[targetId]?.takeIf { it.isAlive } ?: return null
+    if (state.authored.wedgedShield == targetId) {
+        return "Shield gap open · Strikes directly through barrier"
+    }
+    if (WardenLockOn.active(state, targetId)) {
+        val mark = target.statusEffects.firstOrNull { it.id == CrewBuildPrototype.OPENING_STATUS }
+        return when {
+            actorId == "zeke" && skillId == WardenLockOn.SHATTER && mark?.sourceId == "nova" ->
+                "Nova marked the shield · Weakens burst & wedges a gap"
+            actorId == "nova" && skillId == WardenLockOn.TETHER && mark?.sourceId == "zeke" ->
+                "Zeke holds the seam · Discharges vents & stops burst"
+            actorId == "zeke" && skillId == WardenLockOn.SHATTER ->
+                "Holds seam open so Nova can stop Triple Burst"
+            actorId == "nova" && skillId == WardenLockOn.TETHER ->
+                "Marks shield so Zeke can wedge a gap through"
+            else -> null
+        }
+    }
+    val cue = openingCueForTarget(state, actorId, targetId) ?: return null
+    return "Follows up $cue · Bonus damage & +1 Momentum"
 }

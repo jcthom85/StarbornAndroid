@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.example.starborn.desktop.DesktopAppServices
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import com.example.starborn.ui.events.*
+import com.example.starborn.domain.quest.nextObjectiveText
 import kotlinx.coroutines.delay
 
 private fun questHeading(type: QuestBannerType) = when (type) {
@@ -161,7 +162,8 @@ internal fun DesktopQuestPresentation(services: DesktopAppServices, state: Quest
                                 }
                                 Text(when (objective.role) {
                                     QuestObjectiveRole.JUST_COMPLETED -> "Completed: ${objective.text}"
-                                    QuestObjectiveRole.NEXT -> "Next: ${objective.text}"
+                                    QuestObjectiveRole.NEXT ->
+                                        "Next: ${nextObjectiveText(update.questId, objective.id, ui.currentRoom?.id, objective.text)}"
                                     QuestObjectiveRole.STANDARD -> objective.text
                                 }, color = if (objective.completed) FieldMenuDesign.textMuted else FieldMenuDesign.text)
                             }

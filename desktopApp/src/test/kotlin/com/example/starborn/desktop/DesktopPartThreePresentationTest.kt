@@ -28,13 +28,19 @@ class DesktopPartThreePresentationTest {
             val calls = listOf("w1_comms_exit", "w1_comms_access", "w1_comms_lift")
             calls.forEach { id ->
                 val session = s.dialogueService.startDialogueAt(id)!!
-                assertEquals("Zeke", session.current()?.speaker)
+                if (id == "w1_comms_exit") {
+                    assertEquals("Zeke", session.current()?.speaker)
+                    assertNull(session.current()?.portrait)
+                    assertTrue(session.current()!!.scriptedOnly)
+                    session.advance()
+                }
+                assertEquals("Jed", session.current()?.speaker)
                 assertEquals("images/npcs/comms_radio.png", session.current()?.portrait)
                 assertTrue(session.current()!!.scriptedOnly)
                 session.advance()
                 assertTrue(session.isFinished())
             }
-            val line = s.dialogueService.startDialogueAt(calls.first())!!.current()!!
+            val line = s.dialogueService.startDialogueAt("w1_comms_exit_jed")!!.current()!!
             var radio by mutableStateOf(true)
             compose.setContent { DesktopStarbornTheme(s) {
                 Box(Modifier.size(900.dp, 440.dp), contentAlignment = Alignment.Center) {
@@ -47,10 +53,10 @@ class DesktopPartThreePresentationTest {
                     }
                 }
             } }
-            compose.onNodeWithText("Zeke").assertIsDisplayed()
+            compose.onNodeWithText("Jed").assertIsDisplayed()
             compose.waitUntil(5000) { compose.onAllNodesWithText(line.text).fetchSemanticsNodes().isNotEmpty() }
             val output = File("build/reports/part3-presentation").apply { mkdirs() }
-            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(output, "zeke-radio.png"))
+            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(output, "jed-radio.png"))
             compose.runOnIdle { radio = false }
             compose.onNodeWithText("ITEM USED").assertIsDisplayed()
             compose.onNodeWithText("ITEM ACQUIRED").assertDoesNotExist()

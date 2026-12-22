@@ -38,19 +38,11 @@ fun UIPromptOverlay(
             )
         }
         is ItemBatchGrantedPrompt -> {
-            val starterKit = prompt.starterKit
-            if (starterKit != null) {
-                StarterKitCardBanner(
-                    kit = starterKit,
-                    modifier = modifier
-                )
-            } else {
-                ItemBatchGrantedBanner(
-                    summary = prompt.summary,
-                    onDismiss = onDismiss,
-                    modifier = modifier
-                )
-            }
+            ItemBatchGrantedBanner(
+                summary = prompt.summary,
+                onDismiss = onDismiss,
+                modifier = modifier
+            )
         }
         else -> Unit
     }

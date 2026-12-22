@@ -41,6 +41,7 @@ class DesktopLocalizedLightingTest {
         var enabled by mutableStateOf(false)
         var time by mutableStateOf(2f)
         var loaded = ""
+        var visibleArtArea = 0f
         compose.setContent {
             val room = assets.loadRooms().single { it.id == id }
             val painter = rememberDesktopAssetPainter(room.backgroundImage, provider)
@@ -51,6 +52,9 @@ class DesktopLocalizedLightingTest {
                 Image(painter, null, Modifier.fillMaxSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit)
                 val density = LocalDensity.current
                 val geometry = EnvironmentalGeometry.fit(with(density) { maxWidth.toPx() }, with(density) { maxHeight.toPx() }, painter.intrinsicSize.width, painter.intrinsicSize.height, crop)
+                SideEffect {
+                    visibleArtArea = minOf(geometry.width, geometry.imageWidth) * minOf(geometry.height, geometry.imageHeight)
+                }
                 EnvironmentalEffectsOverlay(room.id, if (enabled) effects else emptyList(), geometry, previewTimeSeconds = time)
             }
         }
@@ -88,7 +92,8 @@ class DesktopLocalizedLightingTest {
                 // The lava channels occupy much less of the image than the room-wide lighting fixtures.
                 val minimumMovingFraction = if (room.startsWith("foundry_slag_")) .002 else .01
                 assertTrue("$room needs perceptible temporal lighting: $mostMovingPixels",
-                    mostMovingPixels > before.width * before.height * minimumMovingFraction)
+                    // Exclude letterbox margins, which must stay completely dark.
+                    mostMovingPixels > visibleArtArea * minimumMovingFraction)
                 assertTrue("$room must not tint the entire viewport", changed < before.width * before.height * .75)
                 if (phone) {
                     val frames = File(out, "frames-$room").apply { mkdirs() }

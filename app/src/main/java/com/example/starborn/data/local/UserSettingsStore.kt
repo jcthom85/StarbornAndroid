@@ -34,7 +34,8 @@ class UserSettingsStore(context: Context) : GameSettingsStore {
             themeBandsEnabled = prefs[THEME_BANDS_ENABLED] ?: false,
             fullDirections = prefs[FULL_DIRECTIONS] ?: false,
             modernFieldMenu = prefs[MODERN_FIELD_MENU] ?: true,
-            environmentalEffectsQuality = EnvironmentalEffectsQuality.fromId(prefs[stringPreferencesKey("environmental_effects_quality")])
+            environmentalEffectsQuality = EnvironmentalEffectsQuality.fromId(prefs[stringPreferencesKey("environmental_effects_quality")]),
+            showDamageNumbers = prefs[SHOW_DAMAGE_NUMBERS] ?: true
         )
     }
 
@@ -109,6 +110,10 @@ class UserSettingsStore(context: Context) : GameSettingsStore {
         dataStore.edit { it[MODERN_FIELD_MENU] = enabled }
     }
 
+    override suspend fun setShowDamageNumbers(enabled: Boolean) {
+        dataStore.edit { it[SHOW_DAMAGE_NUMBERS] = enabled }
+    }
+
     companion object {
         private val MUSIC_VOLUME: Preferences.Key<Float> = floatPreferencesKey("music_volume")
         private val SFX_VOLUME: Preferences.Key<Float> = floatPreferencesKey("sfx_volume")
@@ -118,6 +123,7 @@ class UserSettingsStore(context: Context) : GameSettingsStore {
         private val AUTO_BRACE = booleanPreferencesKey("auto_brace")
         private val DISABLE_FLASHES: Preferences.Key<Boolean> = booleanPreferencesKey("disable_flashes")
         private val DISABLE_HAPTICS: Preferences.Key<Boolean> = booleanPreferencesKey("disable_haptics")
+        private val SHOW_DAMAGE_NUMBERS: Preferences.Key<Boolean> = booleanPreferencesKey("show_damage_numbers")
         private val HIGH_CONTRAST_MODE: Preferences.Key<Boolean> = booleanPreferencesKey("high_contrast_mode")
         private val LARGE_TOUCH_TARGETS: Preferences.Key<Boolean> = booleanPreferencesKey("large_touch_targets")
         private val ONE_HANDED_TARGETING = booleanPreferencesKey("one_handed_targeting")

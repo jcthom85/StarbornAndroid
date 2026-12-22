@@ -390,7 +390,8 @@ object DebugSetpieceScenarios {
                     "workshop_floor" to mapOf("cryo_inductor_installed" to true)
                 ),
                 completedEvents = setOf(
-                    "w1_mq01_cryo_inductor_repaired", "w1_mq01_patch_flux_liner", "w1_mq01_confirm_governor"
+                    "w1_mq01_receive_starter_kit", "w1_mq01_cryo_inductor_repaired",
+                    "w1_mq01_patch_flux_liner", "w1_mq01_confirm_governor"
                 ),
                 inventory = mapOf("functional_cryo_inductor" to 1),
                 revealedNodes = setOf("pit", "workshop")

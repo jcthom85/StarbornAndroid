@@ -65,13 +65,13 @@
         "requires_milestones": [
           "ms_w1_sq02_vent_patched"
         ],
-        "description": "[npc:Pam] has hung the rag over the sink. Steam from her onions curls into the open return grille. Through the ward doors to the north, someone asks for seconds. The ceramic rooster faces the vintage mystery monitor; coats still cover the broken Hyperion cabinet."
+        "description": "Onions hiss in the pan. Steam curls into the open return grille. [npc:Pam] has hung her rag over the sink. The north ward doors stand open. The broken Hyperion cabinet leans against the vintage mystery monitor."
       },
       {
         "requires_milestones": [
           "ms_w1_mq01_cutter_surge"
         ],
-        "description": "Under the dead vintage mystery monitor, [npc:Pam] wrings out the rag from the return grille. Another cough comes through from Med-Bay to the north. Miners pile coats on the broken Hyperion cabinet beside the ceramic rooster."
+        "description": "Disinfectant stings Nova’s nose. [npc:Pam] wrings a wet rag under the return grille. A cough comes through the north ward doors. The broken Hyperion cabinet leans against the vintage mystery monitor."
       }
     ],
     "npcs": [
@@ -897,7 +897,7 @@
         "requires_milestones": [
           "ms_w1_sq01_complete"
         ],
-        "description": "Across the scrap from Jed’s shutter, Scrapper has rolled up the blind on his stall. He lifts two fingers to Nova. The shift queue runs west past the loader diagnostic strip."
+        "description": "Scrapper’s blind is up. Across the scrap he lifts two fingers to Nova. The shift queue runs west past Jed’s shutter. The loader diagnostic strip hangs from the cold relay."
       },
       {
         "requires_milestones": [
@@ -926,9 +926,9 @@
     "enemy_instances": [
       {
         "enemy_id": "faulted_loader",
-        "hp": 45,
-        "vitality": 1,
-        "stability": 18
+        "hp": 155,
+        "vitality": 2,
+        "stability": 120
       }
     ],
     "connections": {
@@ -3151,9 +3151,9 @@
     "enemy_instances": [
       {
         "enemy_id": "acoustic_bulwark",
-        "hp": 155,
+        "hp": 175,
         "vitality": 4,
-        "stability": 44,
+        "stability": 58,
         "extra_drops": [
           {
             "id": "wiring_bundle",
@@ -3790,6 +3790,20 @@
         "intensity": 0.22,
         "space": "scene"
       }
+    ],
+    "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_mine_power_on"
+        ],
+        "description": "The drills are still. Past the ore cart, light spills from Side Shunt 4 to the east. The junction is north."
+      },
+      {
+        "requires_events": [
+          "w1_mq03_clear_rock_borer"
+        ],
+        "description": "The floor has stopped moving. The ore cart sits crooked between two abandoned drills. The junction is north."
+      }
     ]
   },
   {
@@ -3799,6 +3813,18 @@
     "background_image": "images/rooms/world_1/upgraded/mine_shunt.webp",
     "description": "A dead-end tunnel littered with shattered ore crates. Through cracked support beams, Nova's mining lamp catches the shimmer of an exposed resonant vein.",
     "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_w1_roll_restored"
+        ],
+        "description": "Twelve names glow on the local board beside the sealed collapse. Light picks out a resonant vein between the support beams."
+      },
+      {
+        "requires_milestones": [
+          "ms_w1_sq05_completed"
+        ],
+        "description": "Zeke turns the crew datapad toward Nova. “I can put their names back on the local board.”\n\n[action:Restore the roll|Restore the roll] · The tunnel west leads back to Alpha. A resonant vein glints above the crates."
+      },
       {
         "requires_milestones": [
           "ms_mine_power_on"
@@ -3826,6 +3852,13 @@
         "action_event": "w1_mine_shunt_vein",
         "requires_milestone_not_set": "ms_w1_mine_shunt_mined",
         "condition_unmet_message": "The resonant mineral vein has been harvested."
+      },
+      {
+        "name": "Restore the roll",
+        "type": "generic",
+        "action_event": "w1_restore_roll",
+        "show_when_milestone": "ms_w1_sq05_completed",
+        "hide_when_milestone": "ms_w1_roll_restored"
       },
       {
         "name": "crew datapad",
@@ -3968,6 +4001,12 @@
         "inspect_after_completion": true,
         "completed_inspection_message": "The cart has already opened the western bulkhead.",
         "inspection_completion_event": "w1_cart_release"
+      },
+      {
+        "name": "return board",
+        "type": "generic",
+        "action_event": "w1_return_board",
+        "show_when_milestone": "ms_mine_power_on"
       }
     ],
     "environmental_effects": [
@@ -4085,7 +4124,7 @@
     "env": "mine",
     "title": "Conveyor Belt",
     "background_image": "images/rooms/world_1/upgraded/mine_conveyor.webp",
-    "description": "A massive conveyor belt stretches into the darkness, its rubber surface stained with ore dust. Heavy tread marks circle the motor housing and disappear into the adjoining tunnels.",
+    "description": "The conveyor belt shudders. A fresh set of heavy treads loops around the motor and heads north toward the sifter.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -4234,7 +4273,7 @@
     "weather": "dust",
     "title": "Ore Sifter",
     "background_image": "images/rooms/world_1/upgraded/mine_sifter.webp",
-    "description": "Loud, vibrating machinery sorts rock from ore with a deafening roar. A cloud of fine dust hangs in the air, catching the light of the overhead safety strobes.",
+    "description": "Ore rattles through the machinery. In the white strobes, two lines of dust kick up in time with the treads.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -4454,7 +4493,7 @@
     "env": "mine",
     "title": "Ancient Threshold",
     "background_image": "images/rooms/world_1/upgraded/mine_threshold.webp",
-    "description": "Drilled rock ends at seamless black walls. Their geometry uses unfamiliar angles, and Dominion hazard tape covers the oldest survey marks.",
+    "description": "Dominion tape ends at a clean seam. Beyond it the black walls turn west, their geometry just a little off.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -4525,7 +4564,7 @@
     "env": "mine",
     "title": "The Long Slope",
     "background_image": "images/rooms/world_1/upgraded/mine_slope.webp",
-    "description": "A steep descent into the silent dark where the air gets unnaturally cold. A single Architect pillar stands at the bottom of the slope, glowing with a quiet white light.",
+    "description": "The slope falls away under Nova’s boots. A single white pillar lights the turn north.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -4581,7 +4620,7 @@
     "env": "mine",
     "title": "Echo Antechamber",
     "background_image": "images/rooms/world_1/upgraded/mine_antechamber.webp",
-    "description": "The mine opens into a silent chamber of seamless black stone. The ceiling disappears above the nearest work light, which dies at the threshold.",
+    "description": "The work light dies. Black stone stretches up past the reach of its last flicker.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -4642,7 +4681,7 @@
     "env": "space",
     "title": "Geometric Gap",
     "background_image": "images/rooms/world_1/upgraded/echo_gap.webp",
-    "description": "Dominion floor paint ends at a straight seam in the Architect stone. Drill scoring stops at the same line without marking the black surface.",
+    "description": "The drill bit lies worn flat. The stone beneath it hasn’t a scratch. A thin line of paint ends at its tip.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -4696,7 +4735,7 @@
     "env": "space",
     "title": "Silent Walkway",
     "background_image": "images/rooms/world_1/upgraded/echo_walkway.webp",
-    "description": "An acoustically deadened corridor where your footsteps make no sound. The walls are covered in shimmering fractals that seem to move just out of the corner of your eye.",
+    "description": "Her boots make no sound. The cutter vibrates in her hand. Fractals ripple along the walls.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -4784,7 +4823,7 @@
     "weather": "resonance",
     "title": "The Heart",
     "background_image": "images/rooms/world_1/upgraded/echo_heart.webp",
-    "description": "The tuning fork repeats the cutter's prohibited sweep from its cracked geometry cradle. Diagnostics show phase drift, cold-loop heat, and an open ground angle.",
+    "description": "A cyan pulse runs through the cracked geometry of the tuning fork. On Nova’s cutter a gold trace answers. The peaks are out of step.",
     "description_variants": [
       {
         "requires_milestones": [
@@ -5542,14 +5581,14 @@
           "ms_w1_warden_defeated",
           "ms_w1_zeke_directed_to_pod"
         ],
-        "description": "The Warden lies beside the cargo rails, short of the escape pod. The open hatch leads to the Pod Core, where Zeke is working the controls. Security lights begin their restart sequence."
+        "description": "The escape pod hatch is open. Down the shaft the answering lamps still burn. Zeke is at the controls in the Pod Core."
       },
       {
         "requires_milestones": [
           "ms_w1_warden_defeated",
           "ms_w1_mq04_complete"
         ],
-        "description": "The Warden lies beside the cargo rails. [npc:Zeke] catches the pod hatch before it slips shut. The alarm falls quiet as the security lights begin to reset."
+        "description": "Nova braces the escape pod hatch. [npc:Zeke] lifts Jed’s lamp above the cargo rails. A worker answers from the left rail. Two more lights rise on the right."
       },
       {
         "requires_milestones": [
@@ -5691,6 +5730,14 @@
           "ms_w1_chime_spliced"
         ],
         "description": "The launch light shines green on the navigation console. [npc:Zeke] pulls his belt tight. The pod speaker hums above the two narrow seats."
+      },
+      {
+        "requires_milestones": [
+          "ms_w1_warden_defeated",
+          "ms_w1_mq04_complete",
+          "ms_w1_zeke_directed_to_pod"
+        ],
+        "description": "Three lamps glow across the bay. [npc:Zeke] has the navigation console open across his knees. The overhead speaker crackles."
       },
       {
         "requires_milestones": [
@@ -12839,7 +12886,7 @@
         "requires_events": [
           "w6_mq30_defeat_vale"
         ],
-        "description": "Vale’s human outline has shattered. His remaining form rises from the white ocean here at The Center, held together by two anchors. The crew can save here before challenging the Silence."
+        "description": "Vale’s human outline has shattered. His remaining form rises from the white ocean here at The Center, held together by two anchors. The crew can save beside the shared tuning focus before challenging the Silence."
       }
     ],
     "blocked_directions": {
@@ -23574,7 +23621,7 @@
         "requires_events": [
           "w6_mq30_defeat_god"
         ],
-        "description": "The Silence pulpit stands empty beneath falling shards of blinding geometry. Individual voices break through where the god-form tried to erase them. South leads through Key Orbit and White Shore to The Center, where the shared tuning focus waits. The memory path continues north."
+        "description": "The Silence pulpit stands empty beneath falling shards of blinding geometry. Individual voices break through where the god-form tried to erase them. South leads through Key Orbit and White Shore. [action:return to the fracture|Return to the fracture] at The Center, where the shared tuning focus waits. The memory path continues north."
       }
     ]
   },

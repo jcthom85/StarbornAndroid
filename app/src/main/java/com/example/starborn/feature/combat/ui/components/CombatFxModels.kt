@@ -14,7 +14,8 @@ data class DamageFxUi(
     val isResisted: Boolean = false,
     val isImmune: Boolean = false,
     val braceDamagePrevented: Int = 0,
-    val guardDamagePrevented: Int = 0
+    val guardDamagePrevented: Int = 0,
+    val isTripleBurst: Boolean = false
 )
 
 data class HealFxUi(
@@ -63,7 +64,8 @@ data class AttackHitFxUi(
 
 data class ShieldBreakFxUi(
     val id: String,
-    val targetId: String
+    val targetId: String,
+    val isStabilityBreak: Boolean = true
 )
 
 enum class AttackFxStyle {

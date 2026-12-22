@@ -1,6 +1,7 @@
 [
   {
     "id": "w1_mq01",
+    "show_completion_popup": false,
     "title": "Wake Up Call",
     "summary": "Quota is due at first cage. Nova needs her cutter running before shift.",
     "description": "Get out of the Pit, find Jed, and get Nova's cutter repaired and tested before shift.",
@@ -114,7 +115,7 @@
         "tasks": [
           {
             "id": "approach_admin_gate",
-            "text": "Cross the Scrap Yard west to the Shift Queue, then go north to Hank in the Search Bay."
+            "text": "From Jed’s Shutter, go south to the Scrap Yard, west to the Shift Queue, then north to Hank in the Search Bay."
           },
           {
             "id": "request_clearance",
@@ -526,7 +527,7 @@
   },
   {
     "id": "w1_sq03",
-    "title": "Heavy Lifting: Lockdown Clamp",
+    "title": "Heavy Lifting: Release the Lift Clamp",
     "summary": "Compliance clamped the Deep Mine lift from Security Post. Break the Bulwark's Guard to clear the drop.",
     "description": "Pass through Customer Service to Security Post, break the Lockdown Bulwark's Guard with Hydraulic Kick, and release the Deep Mine lift clamp.",
     "flavor": "Boggs gave you a boot-ram and washed his hands of you.",

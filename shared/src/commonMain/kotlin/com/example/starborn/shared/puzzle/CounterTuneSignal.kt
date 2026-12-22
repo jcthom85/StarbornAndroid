@@ -60,22 +60,34 @@ class CounterTuneSignal(val dials: List<SignalDial>) {
         return sqrt(meanSquare).toFloat()
     }
 
+    fun adjustmentHint(step: CounterTuneStep): String = when {
+        !sweep.matched -> if (sweep.value < sweep.target) "Raise the sweep to bring the peaks closer together."
+            else "Lower the sweep to spread the peaks apart."
+        step != CounterTuneStep.PULSE && !cooling.matched ->
+            if (cooling.value < cooling.target) "Increase cooling to lower the solid trace."
+            else "Reduce cooling to raise the solid trace."
+        step == CounterTuneStep.GROUND && !ground.matched ->
+            if (ground.value < ground.target) "Raise the phase until the lower trace goes quiet."
+            else "Lower the phase until the lower trace goes quiet."
+        else -> diagnostic(step)
+    }
+
     fun diagnostic(step: CounterTuneStep): String = when (step) {
         CounterTuneStep.PULSE -> when {
-            sweep.matched -> "Pulse spacing matched. Hold this sweep."
+            sweep.matched -> "Pulse locked. Jed’s cutter was set to 87 kHz."
             sweep.value < sweep.target -> "Cutter pulses are too far apart. Speed up the sweep."
             else -> "Cutter pulses are too close together. Slow down the sweep."
         }
         CounterTuneStep.COOLING -> when {
             !sweep.matched -> "The sweep has drifted. Match pulse spacing first."
-            cooling.matched -> "Signal heights balanced. The cold loop can hold this output."
+            cooling.matched -> "Heights balanced. The workshop’s cold loop held at 68%."
             cooling.value < cooling.target -> "The cutter wave is too tall: heat is building. Add cooling."
             else -> "The cutter wave is too short. Ease the cooling to recover its output."
         }
         CounterTuneStep.GROUND -> when {
             !sweep.matched || !cooling.matched -> "Match pulse spacing and signal height before grounding."
             ground.matched -> "The waves oppose each other. The combined signal is quiet."
-            else -> "Turn the ground phase until gold peaks face cyan troughs and the lower trace flattens."
+            else -> "Match each solid peak to a dashed trough."
         }
     }
 }

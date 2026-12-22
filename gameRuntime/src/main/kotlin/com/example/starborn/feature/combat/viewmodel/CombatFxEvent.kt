@@ -21,7 +21,8 @@ sealed interface CombatFxEvent {
         val isResisted: Boolean = false,
         val isImmune: Boolean = false,
         val braceDamagePrevented: Int = 0,
-        val guardDamagePrevented: Int = 0
+        val guardDamagePrevented: Int = 0,
+        val isTripleBurst: Boolean = false
     ) : CombatFxEvent
 
     data class Heal(
@@ -79,6 +80,7 @@ sealed interface CombatFxEvent {
     ) : CombatFxEvent
 
     data class ShieldBreak(
-        val targetId: String
+        val targetId: String,
+        val isStabilityBreak: Boolean = true
     ) : CombatFxEvent
 }

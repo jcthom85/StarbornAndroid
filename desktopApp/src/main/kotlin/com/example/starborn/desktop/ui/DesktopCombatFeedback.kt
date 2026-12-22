@@ -47,10 +47,14 @@ internal data class DesktopCombatCue(
     val isImmune: Boolean = false,
     val isBrokenBonus: Boolean = false,
     val isGuardBreak: Boolean = false,
+    val isStabilityBreak: Boolean = true,
+    val braceDamagePrevented: Int = 0,
+    val guardDamagePrevented: Int = 0,
     val element: String? = null,
     val sourceId: String? = null,
     val statusId: String? = null,
-    val heroFxStyle: DesktopAttackFxStyle? = null
+    val heroFxStyle: DesktopAttackFxStyle? = null,
+    val isTripleBurst: Boolean = false
 )
 
 internal fun combatElementColor(element: String?): Color =
@@ -124,7 +128,8 @@ internal fun DesktopReadyAura(
 @Composable
 internal fun DesktopDamageBubble(
     cue: DesktopCombatCue,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showDamageNumbers: Boolean = true
 ) {
     val progress = remember(cue.token) { Animatable(0f) }
     val scaleAnim = remember(cue.token) { Animatable(1f) }
@@ -173,9 +178,13 @@ internal fun DesktopDamageBubble(
     val fadeStart = if (cue.isGuardBreak) .75f else .45f
     val currentAlpha = if (t < fadeStart) 1f else (1f - (t - fadeStart) / (1f - fadeStart)).coerceIn(0f, 1f)
 
+    val isBlocked = cue.element.equals("blocked", ignoreCase = true) && (cue.amount ?: 0) == 0
+    val nonNumericOutcome = isMiss || isBlocked || cue.isImmune
     val headline = when {
         isMiss -> "MISS!"
+        isBlocked -> "BLOCKED"
         cue.isImmune -> "IMMUNE"
+        !showDamageNumbers -> ""
         cue.amount != null -> if (isHealing) "+${cue.amount}" else "${cue.amount}"
         else -> cue.label.substringBefore(" /")
     }
@@ -223,6 +232,9 @@ internal fun DesktopDamageBubble(
                 else -> null
             }
             val impactCallout = when {
+                cue.braceDamagePrevented > 0 -> "BRACED" to Color(0xFF80E7A0)
+                cue.guardDamagePrevented > 0 -> "GUARDED" to Color(0xFFA3E1FF)
+                cue.isTripleBurst && (cue.amount ?: 0) > 0 -> "BURST HIT" to Color(0xFFFF9679)
                 cue.isGuardBreak -> "GUARD BREAK!" to Color(0xFF64B5F6)
                 cue.isBrokenBonus -> "BROKEN +25%" to Color(0xFFFF8A80)
                 cue.critical && !cue.isImmune && !isMiss -> "CRITICAL!" to Color(0xFFFF8A65)
@@ -247,51 +259,53 @@ internal fun DesktopDamageBubble(
                 }
             }
 
-            Box(contentAlignment = Alignment.Center) {
-                val outlineColor = Color.Black.copy(alpha = 0.85f)
-                val outlineOffset = 1.5.dp
-                val textStyle = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = if (cue.critical) 28.sp else 24.sp,
-                    fontStyle = if (isHealing) FontStyle.Italic else FontStyle.Normal,
-                    fontWeight = FontWeight.Black
-                )
+            if (showDamageNumbers || nonNumericOutcome) {
+                Box(contentAlignment = Alignment.Center) {
+                    val outlineColor = Color.Black.copy(alpha = 0.85f)
+                    val outlineOffset = 1.5.dp
+                    val textStyle = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = if (cue.critical) 28.sp else 24.sp,
+                        fontStyle = if (isHealing) FontStyle.Italic else FontStyle.Normal,
+                        fontWeight = FontWeight.Black
+                    )
 
-                // 8-direction outline
-                listOf(
-                    Offset(-1f, -1f), Offset(1f, -1f),
-                    Offset(-1f, 1f), Offset(1f, 1f),
-                    Offset(0f, -1.2f), Offset(0f, 1.2f),
-                    Offset(-1.2f, 0f), Offset(1.2f, 0f)
-                ).forEach { offset ->
+                    // 8-direction outline
+                    listOf(
+                        Offset(-1f, -1f), Offset(1f, -1f),
+                        Offset(-1f, 1f), Offset(1f, 1f),
+                        Offset(0f, -1.2f), Offset(0f, 1.2f),
+                        Offset(-1.2f, 0f), Offset(1.2f, 0f)
+                    ).forEach { offset ->
+                        Text(
+                            text = headline,
+                            style = textStyle,
+                            color = outlineColor,
+                            modifier = Modifier.offset(
+                                x = (offset.x * outlineOffset.value).dp,
+                                y = (offset.y * outlineOffset.value).dp
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+
+                    // Main glowing text
                     Text(
                         text = headline,
-                        style = textStyle,
-                        color = outlineColor,
-                        modifier = Modifier.offset(
-                            x = (offset.x * outlineOffset.value).dp,
-                            y = (offset.y * outlineOffset.value).dp
+                        style = textStyle.copy(
+                            shadow = Shadow(
+                                color = bottomColor.copy(alpha = 0.9f),
+                                offset = Offset(0f, 4f),
+                                blurRadius = 12f
+                            )
                         ),
+                        color = topColor,
                         maxLines = 1,
                         softWrap = false,
                         textAlign = TextAlign.Center
                     )
                 }
-
-                // Main glowing text
-                Text(
-                    text = headline,
-                    style = textStyle.copy(
-                        shadow = Shadow(
-                            color = bottomColor.copy(alpha = 0.9f),
-                            offset = Offset(0f, 4f),
-                            blurRadius = 12f
-                        )
-                    ),
-                    color = topColor,
-                    maxLines = 1,
-                    softWrap = false,
-                    textAlign = TextAlign.Center
-                )
             }
         }
     }
@@ -301,11 +315,25 @@ internal fun DesktopDamageBubble(
 @Composable
 internal fun DesktopCombatHit(cue: DesktopCombatCue, flashesDisabled: Boolean, modifier: Modifier = Modifier) {
     if (cue.kind == DesktopCueKind.BREAK) {
-        com.example.starborn.shared.combat.StabilityBreakBurst(cue.token, modifier, flashesDisabled)
+        com.example.starborn.shared.combat.StabilityBreakBurst(
+            eventKey = cue.token,
+            modifier = modifier,
+            flashesDisabled = flashesDisabled,
+            isStabilityBreak = cue.isStabilityBreak
+        )
         return
     }
     if (cue.kind == DesktopCueKind.HIT) {
         Box(modifier) {
+            if (cue.guardDamagePrevented > 0 || cue.braceDamagePrevented > 0 || cue.element.equals("blocked", ignoreCase = true)) {
+                com.example.starborn.ui.combat.DefendedShieldFlashOverlay(
+                    eventKey = cue.token,
+                    targetId = cue.targetId,
+                    braced = cue.braceDamagePrevented > 0,
+                    flashesDisabled = flashesDisabled,
+                    modifier = Modifier.matchParentSize()
+                )
+            }
             if (cue.amount != null || cue.style != null || cue.heroFxStyle != null) {
                 DesktopElementalImpactBurst(
                     token = cue.token,

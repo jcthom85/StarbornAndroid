@@ -296,6 +296,9 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
                 .drop(1)
                 .distinctUntilChanged()
                 .collect { state ->
+                    // Migration can emit an empty session while the title reads an
+                    // existing autosave. Only a playable session may replace it.
+                    if (state.needsFallbackImport() && state.activeQuests.isEmpty()) return@collect
                     sessionPersistence.persist(state)
                     scheduleAutosave(state)
                 }

@@ -195,6 +195,8 @@ class CombatViewModel(
     fun weaponInfusionFor(actorId: String) = runtime.weaponInfusionFor(actorId)
     fun hasCryoBypass(actorId: String) = runtime.hasCryoBypass(actorId)
     fun hasBrittleEnemy() = runtime.hasBrittleEnemy()
+    fun tacticalHintForSkill(actorId: String, skill: Skill) = runtime.tacticalHintForSkill(actorId, skill)
+    fun isWaitingForProtectedPairReady() = runtime.isWaitingForProtectedPairReady()
     fun consumeLevelUpSummaries() = runtime.consumeLevelUpSummaries()
     fun skillTargetScopeLabel(skill: Skill) = runtime.skillTargetScopeLabel(skill)
     fun targetRequirementFor(skill: Skill) = runtime.targetRequirementFor(skill)

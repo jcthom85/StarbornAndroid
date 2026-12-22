@@ -26,4 +26,5 @@ interface GameSettingsStore {
     suspend fun setEnvironmentalEffectsQuality(value: EnvironmentalEffectsQuality) {}
     suspend fun setFullDirections(enabled: Boolean) {}
     suspend fun setModernFieldMenu(enabled: Boolean)
+    suspend fun setShowDamageNumbers(enabled: Boolean) {}
 }

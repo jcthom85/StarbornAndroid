@@ -15,6 +15,20 @@ data class CrewEncounterTempo(
 
     /** One combatant per configured enemy type gets a head start in a normal opening. */
     fun openingAtbFloor(roomId: String?, enemyId: String): Float = if (!lateEncounterPacingEnabled) 0f else when (roomId to enemyId) {
+        "workshop_yard" to "faulted_loader" -> 0.62f
+        "admin_security" to "acoustic_bulwark" -> 0.74f
+        "mine_alpha" to "echo_borer" -> 0.85f
+        "mine_checkpoint" to "acoustic_bulwark" -> 0.72f
+        "mine_checkpoint" to "dominion_dampener" -> 0.80f
+        "mine_conveyor" to "pressure_hauler" -> 0.88f
+        "mine_sifter" to "pressure_hauler" -> 0.88f
+        "mine_shoring" to "pressure_hauler" -> 0.88f
+        "launch_access" to "siren_skimmer" -> 0.84f
+        "launch_access" to "echo_borer" -> 0.78f
+        "launch_lift" to "acoustic_bulwark" -> 0.70f
+        "launch_lift" to "resonance_buoy" -> 0.78f
+        "launch_checkpoint" to "resonance_buoy" -> 0.86f
+        "launch_checkpoint" to "dominion_dampener" -> 0.74f
         "sector9_canopy" to "stalker_vine" -> 0.94f
         "sector9_canopy" to "spore_spitter" -> 0.83f
         "sector9_stream_cave_depths" to "moss_borer" -> 0.85f
@@ -53,6 +67,7 @@ data class CrewEncounterTempo(
 
     fun followUpAtb(roomId: String?, enemyId: String, skillId: String): Float =
         if (!lateEncounterPacingEnabled) 0f else when (roomId) {
+            "mine_conveyor", "mine_sifter", "mine_shoring" -> if (enemyId == "pressure_hauler" && skillId == "hydraulic_overheat") 0.72f else 0f
             "sector9_canopy" -> if (enemyId == "stalker_vine" && skillId == "sector9_shelter") 0.55f else 0f
             "orbital_security_hub" -> if (enemyId == "compliance_officer" && skillId == "ring_designate") 0.70f else 0f
             else -> 0f

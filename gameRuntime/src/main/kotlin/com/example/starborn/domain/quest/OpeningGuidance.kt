@@ -45,6 +45,34 @@ fun openingHint(questId: String, taskId: String?, milestones: Set<String>, roomI
     }
 }
 
+// Re-evaluate on travel, including after a detour or reload. History keeps the authored text.
+fun nextObjectiveText(questId: String, taskId: String, roomId: String?, fallback: String): String =
+    if (questId == "w1_mq02" && roomId != null) clearanceDirection(taskId, roomId) ?: fallback else fallback
+
+private fun clearanceDirection(taskId: String, roomId: String): String? = when (taskId) {
+    "approach_admin_gate", "request_clearance" -> when (roomId) {
+        "workshop_floor" -> "South to the Scrap Yard, then west to the Shift Queue."
+        "workshop_loft" -> "East to Jed’s Shutter, then south to the Scrap Yard."
+        "workshop_office" -> "South through Jed’s Shutter to the Scrap Yard."
+        "workshop_shed" -> "West to Jed’s Shutter, then south to the Scrap Yard."
+        "pit_L1_landing" -> "West through the Scrap Yard to the Shift Queue."
+        "trade_strip" -> "West to the Upper Gantry, then north to the Scrap Yard."
+        "trade_gantry" -> "North to the Scrap Yard, then west to the Shift Queue."
+        "workshop_yard" -> "West to the Shift Queue, then north to Hank in the Search Bay."
+        "checkpoint_queue" -> "Go north to show Hank your badge in the Search Bay."
+        "checkpoint_bay" -> "Show Hank your badge in the Search Bay."
+        "checkpoint_booth" -> "West to Hank in the Search Bay."
+        else -> "Find the Scrap Yard. The Shift Queue is west of the yard."
+    }
+    "meet_zeke" -> when (roomId) {
+        "checkpoint_bay" -> "Talk to Zeke in Zeke's Booth, east of the Search Bay."
+        "checkpoint_booth" -> "Talk to Zeke about your badge."
+        "checkpoint_queue" -> "North to the Search Bay, then east to Zeke’s Booth."
+        else -> null
+    }
+    else -> null
+}
+
 // Presentation only. The runtime still advances stages against every authored task.
 fun QuestStage?.visibleTasks(
     questId: String,
@@ -54,8 +82,14 @@ fun QuestStage?.visibleTasks(
     roomId: String?
 ): List<QuestTask> {
     val all = this?.tasks.orEmpty()
-    if (finished || questId != "w1_mq01") return all
+    if (finished) return all
     fun complete(task: QuestTask) = task.done || task.id in done
+    if (questId == "w1_mq02") {
+        val current = all.firstOrNull { !it.optional && !complete(it) } ?: return all
+        val direction = nextObjectiveText(questId, current.id, roomId, current.text)
+        return all.map { if (it.id == current.id) it.copy(text = direction) else it }
+    }
+    if (questId != "w1_mq01") return all
     val next = all.firstOrNull { !it.optional && !complete(it) }?.id
     val showLoader = (next == "reach_workshop" && roomId == "workshop_yard") ||
         next == "inspect_loader_relay" || next == "clear_faulted_loader"

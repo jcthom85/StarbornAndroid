@@ -5,6 +5,7 @@ import com.example.starborn.domain.model.Item
 import com.example.starborn.domain.session.GameBootstrap
 import com.example.starborn.domain.session.GameSessionState
 import com.example.starborn.domain.session.migrateOpeningNarrativeState
+import com.example.starborn.ui.events.*
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -58,37 +59,40 @@ class OpeningEquipmentGuideTest {
         assertFalse(OpeningEquipmentGuide.MANUAL_KIT in restored.completedMilestones)
     }
 
-    @Test fun starterKitBatchPromptUsesStableIdAndStructuredPreview() {
-        var wearCalls = 0
-        var reviewCalls = 0
-        var laterCalls = 0
-        val preview = com.example.starborn.domain.prompt.StarterKitPreview(
-            gearItems = listOf(
-                com.example.starborn.domain.prompt.StarterKitGearItem("mining_pistol", "Mining Pistol", "weapon", "8–12 DMG"),
-                com.example.starborn.domain.prompt.StarterKitGearItem("nova_flux_liner", "Flux Liner", "armor", "+4 DEF")
-            ),
-            materials = listOf(
-                com.example.starborn.domain.prompt.StarterKitMaterialItem("cryo_inductor", "Cryo-Inductor", 1),
-                com.example.starborn.domain.prompt.StarterKitMaterialItem("scrap_metal", "Scrap Metal", 2),
-                com.example.starborn.domain.prompt.StarterKitMaterialItem("ration_pack", "Ration Pack", 1)
-            ),
-            onWearKit = { wearCalls++ },
-            onReviewGear = { reviewCalls++ },
-            onLater = { laterCalls++ }
-        )
-        val prompt = com.example.starborn.domain.prompt.ItemBatchGrantedPrompt(
-            summary = "Mining Pistol, Flux Liner, Cryo-Inductor ×1, Scrap Metal ×2, Ration Pack",
-            starterKit = preview
-        )
-        assertEquals("item_batch_starter_kit", prompt.id)
-        assertEquals(2, prompt.starterKit?.gearItems?.size)
-        assertEquals(3, prompt.starterKit?.materials?.size)
-        prompt.starterKit?.onWearKit?.invoke()
-        prompt.starterKit?.onReviewGear?.invoke()
-        prompt.starterKit?.onLater?.invoke()
-        assertEquals(1, wearCalls)
-        assertEquals(1, reviewCalls)
-        assertEquals(1, laterCalls)
+    @Test fun openingShowsOnlyTheNextHandoffAndKeepsCompletionAheadOfClearance() {
+        val state = QuestPresentationState(showCompactCompletions = true)
+        fun progress(done: String, next: String) = state.accept(UiEvent.ShowQuestBanner(
+            QuestBannerType.PROGRESS, "w1_mq01", "Wake Up Call", listOf(
+                QuestObjectiveStatus(done, done, true, QuestObjectiveRole.JUST_COMPLETED),
+                QuestObjectiveStatus(next, next, false, QuestObjectiveRole.NEXT)
+            ), remainingObjectiveCount = 3
+        ))
+        progress("turn_on_bunk_light", "inspect_safety_fault")
+        assertTrue(state.updates.isEmpty())
+        assertEquals(1, state.unreadQuestCount)
+        progress("inspect_safety_fault", "leave_sleeping_level")
+        assertEquals("leave_sleeping_level", state.updates.single().objectives.single().id)
+        progress("leave_sleeping_level", "find_jed")
+        assertTrue(state.updates.isEmpty())
+        progress("equip_starter_gear", "reach_workshop")
+        assertEquals("reach_workshop", state.updates.single().objectives.single().id)
+        progress("clear_faulted_loader", "reach_workshop")
+        progress("inspect_loader_relay", "reach_workshop")
+        assertTrue(state.updates.isEmpty())
+        progress("reach_workshop", "use_tinkering_table")
+        progress("use_tinkering_table", "patch_flux_liner")
+        progress("patch_flux_liner", "confirm_governor_bypass")
+        assertEquals("confirm_governor_bypass", state.updates.single().objectives.single().id)
+        assertEquals(0, state.updates.single().remainingObjectiveCount)
+        state.accept(UiEvent.ShowQuestBanner(QuestBannerType.PROGRESS, "w1_mq02", "Shift Clearance"))
+        state.accept(UiEvent.ShowQuestDetail(
+            "w1_mq01", QuestBannerType.COMPLETED, "Wake Up Call", "", emptyList(), showPopup = false
+        ))
+        progress("confirm_governor_bypass", "test_cutter")
+        assertEquals(listOf("w1_mq01", "w1_mq02"), state.updates.map { it.questId })
+        assertEquals(QuestBannerType.COMPLETED, state.updates.first().type)
+        assertTrue(state.important.isEmpty())
+        assertEquals(2, state.unreadQuestCount)
     }
 
     @Test fun questPresentationRetainsProgressDuringSetpiecesUntilCompletionSupersedesIt() {

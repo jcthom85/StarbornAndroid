@@ -31,6 +31,9 @@ class RingArrayProgressionRegressionTest {
                 assertEquals("w2_stasis_$step", runtime.uiState.value.activeDialogue?.line?.id)
                 runtime.onDialogueChoiceSelected("correct")
             }
+            compose.waitUntil(5000) { runtime.uiState.value.cinematic?.sceneId == "scene_w2_orion_awakening" }
+            runtime.skipCinematic()
+            compose.waitUntil(5000) { runtime.uiState.value.cinematic == null }
             assertTrue("ms_w2_stasis_awake" in services.sessionStore.state.value.completedMilestones)
             assertTrue("align_stasis_rings" in services.sessionStore.state.value.questTasksCompleted["w2_mq03"].orEmpty())
             assertNull(runtime.uiState.value.activeDialogue)

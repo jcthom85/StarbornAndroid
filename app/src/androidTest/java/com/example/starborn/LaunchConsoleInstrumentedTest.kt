@@ -51,7 +51,17 @@ class LaunchConsoleInstrumentedTest {
                 vm.closeQuestDetails()
                 vm.onNpcInteraction("Jed")
                 assertEquals("jed_w1_mq04_sacrifice_1", vm.uiState.value.activeDialogue?.line?.id)
-                repeat(7) { vm.advanceDialogue() }
+                // Follow the actual breakfast callback and make a farewell choice
+                // before expecting the radio. The number of lines varies by route.
+                for (step in 1..16) {
+                    val state = vm.uiState.value
+                    if (state.activeDialogue?.line?.id == "jed_w1_mq04_sacrifice_7") break
+                    val choices = state.dialogueChoices
+                    if (choices.isEmpty()) vm.advanceDialogue()
+                    else vm.onDialogueChoiceSelected(choices.single { it.id == "jed_opt_farewell_return" }.id)
+                }
+                assertEquals("jed_w1_mq04_sacrifice_7", vm.uiState.value.activeDialogue?.line?.id)
+                vm.advanceDialogue()
             }
             compose.setContent {
                 MaterialTheme {
@@ -83,6 +93,11 @@ class LaunchConsoleInstrumentedTest {
             assertEquals(listOf("nova", "zeke"), services.sessionStore.state.value.partyMembers)
             compose.waitUntil(5_000) { "north" !in vm.uiState.value.blockedDirections }
             assertEquals(1, services.inventoryService.snapshot()["ghost_signal_cell"])
+            val prompts = services.promptManager.state.value
+            val pickups = (listOfNotNull(prompts.current) + prompts.queue)
+                .filterIsInstance<com.example.starborn.domain.prompt.ItemGrantedPrompt>()
+            assertEquals(listOf("ghost_signal_cell" to 1, "medkit" to 1, "ration_pack" to 2),
+                pickups.map { it.itemId to it.quantity })
             compose.runOnIdle { vm.openQuestDetails("w1_mq04") }
             compose.waitUntil(5_000) { vm.uiState.value.questDetail?.completed == true }
             assertTrue("Jed’s Chime" in requireNotNull(vm.uiState.value.questDetail).rewards)

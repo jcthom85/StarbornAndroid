@@ -117,8 +117,8 @@ class DesktopRestStandardsTest {
                     }
                 }
             }
-            assertEquals("Every authored rest spot was checked", 15, rests)
-            assertEquals("Every authored cooking station was checked", 14, cooks)
+            assertEquals("Every authored rest spot was checked", 17, rests)
+            assertEquals("Every authored cooking station was checked", 15, cooks)
         } finally { scope.cancel(); s.close(); directory.deleteRecursively() }
     }
 }

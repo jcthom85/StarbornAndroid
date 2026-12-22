@@ -313,6 +313,30 @@ class World1RecentChangesTest {
         assertEquals(1, h.state.inventory["black_coffee"])
     }
 
+    @Test fun liftCallAndOptionalCorrectionSurviveReloadWithoutAnotherPayout() {
+        val h = Harness(GameSessionState(roomId = "mine_junction"))
+        h.action("evt_mine_power_on")
+        assertTrue("w1_lift_request" in h.state.completedEvents)
+        h.action("w1_return_board")
+        assertTrue(h.messages.last().contains("Side Shunt 4"))
+        val shunt = Harness(h.state.copy(roomId = "mine_shunt"))
+        shunt.action("w1_restore_roll")
+        assertFalse("ms_w1_roll_restored" in shunt.state.completedMilestones)
+        shunt.store.setMilestone("ms_w1_sq05_completed")
+        val before = shunt.state
+        shunt.action("w1_restore_roll")
+        assertTrue("ms_w1_roll_restored" in shunt.state.completedMilestones)
+        assertEquals(before.inventory, shunt.state.inventory)
+        assertEquals(before.playerXp, shunt.state.playerXp)
+        val resumed = Harness(diskRoundTrip(shunt.state))
+        resumed.action("w1_restore_roll")
+        assertTrue(resumed.messages.isEmpty())
+        val back = Harness(resumed.state.copy(roomId = "mine_junction"))
+        back.action("w1_return_board")
+        assertTrue(back.messages.last().contains("12 CLOCKED IN"))
+        assertEquals("mechanic_mira_roll", back.dialogue.startDialogue("Mira")?.current()?.id)
+    }
+
     private class Harness(initial: GameSessionState = GameSessionState()) {
         val store = GameSessionStore().apply { restore(initial) }
         val state get() = store.state.value

@@ -86,13 +86,16 @@
     "name": "Burrow",
     "character": "collapse_wyrm",
     "type": "enemy",
-    "description": "Dives underground to avoid attacks.",
+    "description": "Dives underground to brace against incoming attacks. Chilled, brittle claws cannot grip stone to burrow.",
     "combat_tags": [
       "support"
     ],
     "base_power": 0,
     "scaling": "atk",
     "cooldown": 3,
+    "conditions": [
+      "self_not_brittle"
+    ],
     "status_applications": [
       "guard"
     ]
@@ -323,9 +326,10 @@
     "name": "Smoke Bomb",
     "character": "nova",
     "type": "active",
+    "targeting": "self",
     "base_power": 0,
     "cooldown": 3,
-    "description": "A dense smoke cloud raises Nova’s Evasion by 15 for 2 turns.",
+    "description": "A dense smoke cloud grants Nova Shielded and raises her Evasion by 15 for 2 turns.",
     "combat_tags": [
       "support"
     ],
@@ -465,9 +469,9 @@
     "combat_tags": [
       "debuff"
     ],
-    "base_power": 80,
+    "base_power": 72,
     "scaling": "focus",
-    "cooldown": 2,
+    "cooldown": 3,
     "status_applications": [
       "dazzled",
       "weak"

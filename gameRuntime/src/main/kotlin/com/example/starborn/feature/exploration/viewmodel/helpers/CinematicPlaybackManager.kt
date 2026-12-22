@@ -31,7 +31,8 @@ object CinematicPlaybackManager {
         playback: CinematicPlaybackState,
         resolveEmotePortrait: (String, String?) -> String?,
         resolvePortraitKey: (String) -> String?,
-        hasMailSlip: Boolean = false
+        hasMailSlip: Boolean = false,
+        sawFactorySweep: Boolean = true
     ): CinematicUiState {
         val steps = playback.scene.steps
         if (steps.isEmpty()) {
@@ -57,7 +58,12 @@ object CinematicPlaybackManager {
         val safeIndex = playback.stepIndex.coerceIn(0, steps.lastIndex)
         // Keep the recorded traveler and the final reply identical on both routes.
         val original = steps[safeIndex]
-        val step = if (hasMailSlip && playback.scene.id == "scene_w6_receiver_home") {
+        val step = if (playback.scene.id == "scene_cutter_sweep" && safeIndex == 0 && !sawFactorySweep) {
+            original.copy(
+                text = "Jed  “You’ve done this before.”\nNova  “Every shift.”",
+                captionStyle = com.example.starborn.domain.cinematic.CinematicCaptionStyle.NARRATION
+            )
+        } else if (hasMailSlip && playback.scene.id == "scene_w6_receiver_home") {
             when (safeIndex) {
                 0 -> original.copy(interaction = CinematicInteraction(
                     kind = CinematicInteractionKind.SLIDE_ALIGN,

@@ -836,6 +836,17 @@
       ]
     },
     {
+      "id": "music_intro_nova_coda",
+      "type": "music",
+      "title": "Nova’s Theme (Title Coda)",
+      "category": "cinematic",
+      "loop": false,
+      "gain": 0.7,
+      "fade_in_ms": 0,
+      "fade_out_ms": 200,
+      "duration_ms": 5950
+    },
+    {
       "id": "music_intro_nova_wordmark",
       "type": "music",
       "title": "Nova\u2019s Theme (Prologue)",

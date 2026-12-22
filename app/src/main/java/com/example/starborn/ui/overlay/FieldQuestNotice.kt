@@ -43,6 +43,7 @@ import com.example.starborn.ui.events.questObjectiveFeedbackProgress
 import com.example.starborn.ui.haptics.HapticType
 import com.example.starborn.ui.haptics.Haptics
 import com.example.starborn.ui.theme.OxaniumFont
+import com.example.starborn.domain.quest.nextObjectiveText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -59,7 +60,8 @@ internal fun FieldQuestNotice(
     showPulse: Boolean,
     onObjectiveChecked: () -> Unit,
     onOpenJournal: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    roomId: String? = null
 ) {
     val update = state.updates.firstOrNull() ?: return
     val context = LocalContext.current
@@ -129,7 +131,10 @@ internal fun FieldQuestNotice(
         QuestBannerType.COMPLETED -> "Quest completed"
         QuestBannerType.FAILED -> "Quest failed"
     }
-    val next = update.objectives.firstOrNull { it.role == QuestObjectiveRole.NEXT }?.text
+    // A notice can wait behind dialogue or a completion while the player keeps walking.
+    val next = update.objectives.firstOrNull { it.role == QuestObjectiveRole.NEXT }?.let {
+        nextObjectiveText(update.questId, it.id, roomId, it.text)
+    }
     val minHorizontalThresholdPx = with(density) { 64.dp.toPx() }
     val verticalDismissThresholdPx = with(density) { 36.dp.toPx() }
     val maxDownwardRubberPx = with(density) { 12.dp.toPx() }

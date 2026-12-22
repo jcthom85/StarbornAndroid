@@ -1,0 +1,318 @@
+# Hold the Stars · World 1 polish plan
+
+**The Mines · Full campaign · Spoilers through the World 2 landing**
+
+World 1’s strongest scenes give the player a job to do with someone they care about. At the bench, Jed holds the housing while Nova fits the coil. At the lift, he holds the brake alone. By the time the Warden targets the crew, the player should know how to take the other side of a job with Zeke.
+
+Use that relationship as the standard for the next pass. The question after a scene is “What did the player do that made this matter to them?”
+
+## Creative decisions to preserve
+
+- **Nova and Jed share Nova’s theme by design.** Jed has too little screen time for a separate melody to build the emotional weight his sacrifice deserves. Time spent with Nova gives the player time to grow attached to the music they share. At the lift, the familiar melody carries those memories into his farewell. Keep the melody recognizable through changes in arrangement, instrumentation and silence. Do not introduce a separate Jed theme.
+- **Give items through the ordinary item cards.** At breakfast, keep one Cryo-Inductor, two Scrap Metal and one Ration Pack as three normal pickups. Keep the workshop and lift payouts on the same system. No special kit or compact rewards popup.
+- **Polish the main campaign through the crash.** Preserve the transition to World 2 on Android and desktop and protect existing saves. Standalone demo production comes later. The old BurgQuest demo has no bearing on this work.
+- **Keep the chapter’s scope stable.** Spend the effort on existing encounters, rooms and relationships. Avoid extra compulsory fights, major systems, currencies, party members and tutorial sequences.
+
+The checklist below tracks future work. Dialogue, staging and timing suggestions are experiments. Check them against the playable build and later story before treating them as final.
+
+## Development order
+
+| Milestone | Deliverable | Pass |
+|---|---|---|
+| A | Combat audit, balance measurements and encounter redesign | 1 (Complete) |
+| B | Iron Warden partnership encounter | 1 (Complete) |
+| C | Nova’s ambition, Jed’s farewell and Zeke’s complicity | 2 |
+| D | Environmental interaction and visible consequences | 3 |
+| E | Logistics pacing, descent and Fork | 4 |
+| F | Signature illustrations and the answering lamps | 5 |
+| G | Interface hierarchy and physical feedback | 5–6 |
+| H | Music, sound design and emotional timing | 6 |
+| I | Campaign regression and blind playtests | 7 |
+| J | Revisions based on observed player behavior | 7 |
+
+A and B are complete. Continue with C. Recheck the campaign after each major systems change and collect first-time reactions throughout development.
+
+## Pass 1 · Make every fight ask a different question
+
+**Critical · Large**
+
+### A · Audit the entire chapter
+
+- [x] Inventory every required, optional and roaming encounter. Record party state, enemy behavior, available skills, talent paths, gear, healing supply and opportunities to rest.
+- [x] Trace damage, Stability, Guard, elemental effects, statuses, cooldowns, costs, action timing and interruptions. Check how clearly the player can see cause and effect.
+- [x] Compare earned main-route and completionist saves. Include unspent AP, both initial talent choices, sensible alternative equipment, fast and deliberate inputs, and runs with and without healing.
+- [x] Compare basic attacks, defensive play, targeted abilities and coordinated play. Record battle duration, actions, damage taken, knockouts, items, retries and whether the intended mechanic mattered.
+- [x] Tune one related group of variables at a time. Keep basic attacks useful. Check whether thoughtful choices make a visible difference before making enemies tougher.
+
+| Encounter | Decision to bring forward |
+|---|---|
+| Faulted Loader | What advantage can I earn by inspecting the relay first? |
+| Security Post Bulwark | How can I get through Guard? |
+| Echo Borers | What do their behavior and elemental responses tell me to try? |
+| Riot Control Post | Can I use what I learned under greater pressure for optional supplies? |
+| Pressure Hauler | Is my build ready for a substantial optional challenge? |
+| Cargo Lift | When does Blast Wave justify hitting the whole group? |
+| Launch Checkpoint | Which threat needs to go down first? |
+| Iron Warden | How can Nova and Zeke protect each other, and in which order should they act? |
+
+#### Milestone A audit findings, measurements and tuning (completed)
+
+Automated multi-seed simulation harness: `World1CombatAuditTest` (14 earned campaign checkpoints from `GameBootstrap.newGame`, 20 seeds per cell across basic, delayed-input, defensive, greedy-skill, target-priority, and coordinated policies, plus 0-AP, Saboteur, Improviser, Protector, Disruptor, and completionist geared loadouts).
+
+##### 1. Chapter inventory & economy baseline
+- **Progression & AP budget**: Main route reaches `Lv 4` (`6 AP` before Iron Warden from `w1_mq01`, `w1_sq03`, `w1_mq03`; `8 AP` entering World 2 after `w1_mq05`), unlocking `Arc Tether` (start), `Cryo Vent` (`w1_mq01`), `Hydraulic Kick` (`w1_sq03`), `Blast Wave` (`w1_mq03`), plus Lv 4 `Smoke Bomb` (Nova) and `Bulwark Stance` (Zeke). Completionist route reaches `Lv 5` before Iron Warden with the same `6 AP` pre-Warden / `8 AP` post-Warden budget, `SCOUTED` riot-frame vent intel (`ms_w1_warden_vent_intel`), and crafted/looted gear (`Arc-Welder Rig`, `Brawler Rig`, `Corrosive Rounds`, `Impact Node`, `Recoil Dampener`, `Armor Plating Mk I`, `Papaw's Marine Slide Rule`, `Stability Gyro`, `Focus Conduit`, `Precision Sight`, `Starbar Crunch`).
+- **Sustain & shop boundary**: Players accumulate `7–13 Medkits`, `12–15 Ration Packs`, and `505–746 Credits` by Launch Bay, with repeatable free rest stops at `mine_shoring` (completionist) and `launch_lift` (pre- and post-farewell). Both World 1 merchants (`General Store` and `Scrapper's Contraband`) live in Homestead Trade Row (`hub_1_homestead`); once Nova crosses into Logistics (`w1_mq02`), Field Kit Tinkering is the sole equipment customization path for the remainder of World 1.
+
+##### 2. Baseline defects & balance gaps identified
+1. **Faulted Loader (`workshop_yard`)**: Stale solo-Nova `enemy_instances` overrides (`55 Max HP, 18 Stability`) in `rooms.json` clobbered `EnemyPresentation`'s duo Guest-Jed scaling. Jed's `Prybar Pin` + Nova's `Arc Tether` killed the Loader in two hits (`0.0` enemy turns, `0.0` damage), skipping the `"Opening Exploited!"` tutorial payoff modal and producing `0.0%` combat difference between unscouted (`01a`) and relay-scouted (`01b`) runs.
+2. **Guard-Break encounters (`admin_security`, `mine_checkpoint`, `launch_lift`)**: `Acoustic Bulwark` entered combat with `statusEffects = []` and `Speed 8` (`0.20–0.60` ATB). On coordinated play, `E.Guard = 0.00` and `G.Brk = 0.00` across all three encounters: the Bulwark died in `3.1` actions (`0.0` damage) at Security Post before ever raising `Barrier Field`, contradicting the tutorial prompt, never firing `GUARD BROKEN!`, and giving `Blast Wave` zero barriers to break at Cargo Lift.
+3. **Med-Bay Siren Skimmers (`medbay_vents`)**: Dual `Speed 21` Skimmers outsped solo Lv 2 Nova (`Speed 19`), resisted Physical (`+50`), and cycled 2-turn `Sonic Shriek` (`Optics Static` + `Discord`) and `Volatile Swell` (`Shield`), dragging basic-attack runs to `117.9s` (`33.6` enemy actions) and coordinated runs to `48.3s` (longer than The Iron Warden boss).
+4. **Echo Borers (`mine_alpha`, `launch_access`)**: Aggressive/Striker AI weights scored `Gnaw` above `Burrow` on every turn (`0.00` `Burrow` uses across 280 baseline fights), and Shock-insulated (`+50` Shock) Borers could still be 100% turn-skipped by `Arc Tether`'s `Short` status, allowing blind Shock/skill spam to outperform `Cryo Vent` (`Brittle`) + Physical follow-ups.
+5. **Mid-chapter flat-DR cliff & Pressure Hauler (`mine_conveyor`)**: Legacy `STR 3–6` non-boss stats against `Flux Liner` (`DR 5`) and `Surge Harness` (`DR 9`) dealt `1–3` HP per hit (`0.0–9.6` total damage per encounter, including `0.0` damage and `0.0` turns from the elite optional `Pressure Hauler`), rendering `Guard`, `Discord`, `Protector` talents, and healing items irrelevant until a sudden 30x damage cliff at The Iron Warden (`STR 24`, `184–341` damage).
+6. **Level-4 `Smoke Bomb` (`nova_smoke_bomb`)**: `CombatActionProcessor.applySkillSpecialCases` returned `handled = true` after applying `+15` Evasion, dropping its authored `status_applications: ["shield"]` (`25%` incoming damage reduction).
+
+##### 3. Implemented changes & before/after measurements (20 seeds per cell, `0 AP` default gear unless noted)
+- **Group 1 (Opening & Med-Bay)**: Restored duo `Faulted Loader` stats (`175 Max HP, 120 Stability, STR 10, SPD 12`, `0.62` opening ATB) and wired `ms_w1_mq01_loader_inspected` into `ExplorationBossIntel` (`SCOUTED: SPLIT RELAY STRIP` — `Exposed` 2 turns, `-25%` Stability, Nova `+1 Momentum`). Trimmed solo `medbay_vents` `Siren Skimmer` (`46 Max HP, 22 Stability, SPD 18`) and `sonic_shriek` (`72` power, `3`-turn cooldown).
+- **Group 2 (Active barriers & Guard Break)**: Seeded initial active barriers on World 1 `Acoustic Bulwark` (`Guard` + `Shield`, 2 turns) in `admin_security`, `mine_checkpoint`, and `launch_lift` (plus initial `Shield` on `launch_lift`'s `Resonance Buoy`), and tuned duo Bulwark stats/opening ATB so unstripped barriers punish passive play without softlocking basic attacks.
+- **Group 3 (Echo Borer behavior & Shock insulation)**: Added `AuthoredEnemyPattern` (`burrow -> gnaw -> gnaw`, staggered offset, `echo_borer#1` starting burrowed in `mine_alpha`), gated `burrow` on `self_not_brittle` so `Cryo Vent` freezes claws above ground, and prevented hostile `Short` application against enemies with `Shock >= 50` insulation.
+- **Group 4 (Target priority, elite build check & `Smoke Bomb`)**: Restored `Smoke Bomb`'s `Shielded` + `+15` Evasion self-application; tuned duo `Resonance Buoy`, `Dominion Dampener`, and roaming `Pressure Hauler` (`520 Max HP, 180 Stability, STR 18, SPD 13, 35% status resist`, `0.88` opening `Slide Slam` into accelerated `0.72` ATB `Hydraulic Overheat` follow-up).
+
+| Encounter & comparison | Baseline (Dur / P.Act / DmgIn / Key) | Tuned (Dur / P.Act / DmgIn / Key) | Tactical question verified |
+|---|---|---|---|
+| **Faulted Loader** (`BASIC_NO_HEAL`: Unscouted → Scouted) | `28.1s / 8.2 / 2.6` → `28.1s / 8.2 / 2.6` (`0%` delta) | `29.4s / 8.2 / 40.7` → `19.9s / 6.1 / 23.1` (`-43%` DmgIn) | Relay inspection visibly cuts actions & damage |
+| **Faulted Loader** (`COORDINATED`: Unscouted → Scouted) | `15.3s / 5.2 / 0.0` → `15.3s / 5.2 / 0.0` (dies mid-tutorial) | `15.4s / 5.2 / 1.2` → `13.0s / 4.0 / 0.0` (Turn-1 Break) | Preserves tutorial payoff + rewards scouting |
+| **Security Post Bulwark** (`BASIC_NO_HEAL` vs `COORDINATED`) | `14.1s / 5.0 / 0.3` vs `7.6s / 3.1 / 0.0` (`0.00` G.Brk) | `50.2s / 15.7 / 41.9` vs `20.0s / 6.8 / 7.4` (`1.80` G.Brk) | `Hydraulic Kick` strips active Guard (`-82%` DmgIn) |
+| **Med-Bay Skimmers** (`BASIC_NO_HEAL` vs `COORDINATED`) | `117.9s / 20.8 / 18.3` vs `48.3s / 9.1 / 6.3` | `62.6s / 11.6 / 6.8` vs `22.1s / 4.6 / 2.0` | `Cryo Vent` drops flyers fast without 2m slog |
+| **Echo Borers** (`BASIC` vs `GREEDY` vs `COORDINATED`) | `35.5s / 7.3` vs `29.0s / 4.5` vs `26.8s / 3.1` (`0.00` Burrow) | `47.0s / 52.7` vs `36.7s / 31.2` vs `30.7s / 29.6` (`2.55` Burrow) | Freeze locks `Burrow`; Physical punishes `Brittle` |
+| **Riot Control Post** (`BASIC_DELAY_1500` vs `COORDINATED` vs `Geared`) | `47.9s / 11.8` (`0` KO) vs `20.5s / 1.7` vs `27.8s / 4.6` | `51.6s / 86.7` (`4` KOs) vs `33.8s / 45.8` (`0` KO) vs `33.4s / 37.0` | Real optional pressure; Guard Break + gear shine |
+| **Pressure Hauler** (`BASIC` vs `0-AP COORD` vs `Geared COORD`) | `19.3s / 1.6` vs `14.9s / 0.0` vs `20.2s / 0.0` (`0.0` E.Act) | `44.8s / 106.5` vs `24.4s / 30.2` vs `22.4s / 21.8` | Elite check rewards `4 AP` investment & mods |
+| **Cargo Lift** (`NO_BLAST` single-target vs `COORDINATED` `Blast Wave`) | `22.3s / 7.2 / 7.9` (`0.00` G.Brk) vs `17.3s / 5.9 / 1.2` | `28.6s / 9.1 / 33.7` vs `20.1s / 6.6 / 24.9` (`2.25` G.Brk) | `Blast Wave` shatters dual shields & stuns group |
+| **Launch Checkpoint** (`FOCUS_DAMPENER_FIRST` vs `COORDINATED`) | `20.7s / 7.0 / 8.6` vs `17.3s / 6.1 / 2.1` | `22.5s / 7.4 / 36.9` vs `20.8s / 6.9 / 24.1` (`19.3` Saboteur) | Dropping fast Buoy first cuts blind/weak & damage |
+| **Iron Warden** (`0-AP`: `BASIC 0ms` / `1.5s` / `3.0s` vs `VENT` / `WEDGE`) | `20/20` (`184`) / `19/20` (`324`) / `17/20` (`341`) vs `126` / `131` | `20/20` (`184`) / `19/20` (`323`) / `16/20` (`335`) vs `126` / `125` | Baseline preserved; confirms Milestone B timing gap |
+
+##### 4. Remaining concerns & recommendations for Milestone B and later passes
+- **Iron Warden opening decision window (Milestone B priority)**: On the earned main-route save (`Lv 4`, `0 AP` spent), zero-delay `BASIC_NO_HEAL` still out-races the first lock (`20/20` wins, `184.0` DmgIn, `0.05` bursts/fight), whereas realistic reading/selection delays (`1.5s` and `3.0s` before tapping a ready portrait) drop basic-attack win rates to `19/20` (`7` KOs, `1.40` bursts/fight) and `16/20` (`13` KOs, `2.15` bursts/fight). Conversely, deliberate partnership responses—`WARDEN_VENT` (`Zeke Shatter Blow -> Nova Arc Tether`, `126.0` DmgIn, `18/20` vents) and `WARDEN_WEDGE` (`Nova Arc Tether -> Zeke Shatter Blow`, `124.9` DmgIn, `17/20` wedges)—cut damage by `~32%` below zero-delay basic attacks and `~49%` below `WARDEN_MISS` (`243.2` DmgIn), while completionist `SCOUTED` intel + geared builds reduce incoming damage to `37.5–55.4`. Milestone B should focus directly on giving slower readers a protected first-lock window and unmistakable non-numeric feedback for Vent, Wedge, Guard, and Stability Break.
+- **Zeke Shock infusion vs. `Brittle` Physical follow-ups**: Because Zeke's `Shock Fists` infuse untyped `Shatter Blow` with Shock (`ModLoadoutCombatTest` & `WardenLockOn` contract, later customizable via World 2+ `Cryo Bypass`), Nova herself is the Physical `Brittle` cash-in partner in World 1 (`Hydraulic Kick`, `Breaker Bolt`, `Scatter Charge`, `Mining Pistol`) while Zeke provides `Discord` mitigation and `Zeke's Opening`. Keep this role split intact so `WardenLockOn` Shock grounding is unaffected.
+- **Consumable stockpile & Logistics merchant cutoff (Pass 4 review)**: Even with smoother mid-chapter enemy pressure (`20–55` incoming damage per encounter), free rest stops around `launch_lift` allow players to carry `7–13 Medkits`, `12–15 Ration Packs`, and `505–746` unspent Credits into the World 2 crash. During Pass 4's pickup pacing audit, verify whether `launch_checkpoint`'s extra ground consumables are still needed on top of the post-farewell rest stop or should be conserved as Sector 9 crash-site cushion.
+
+### B · Make the Warden a test of partnership
+
+The [previous timing study](WORLD_1_DEMO_PLAN.md#what-the-new-timing-runs-show) found that immediate basic attacks without healing broke the first lock and won 30 of 30 main-route fights. With a three-second delay before character selection, the same strategy broke only three first locks and still won 27 fights. These are controller results from specific earned states. Use them to test whether players can win without understanding the attack.
+
+- [x] Give the first target warning room to register. Test a protected opening decision before the active clock resumes. Check targeting, skill availability and the view with the action drawer open.
+- [x] Make the outcomes below recognizable through motion, sound and the enemy’s visible state. A player should be able to tell what happened even with damage numbers hidden.
+
+| Response | Intended result |
+|---|---|
+| Zeke uses Shatter Blow, then Nova uses Arc Tether | Vents discharge, Triple Burst stops and the Warden is exposed |
+| Nova acts first with Arc Tether, then Zeke uses Shatter Blow | A weaker burst and a brief opening through the shield |
+| The target defends | Substantially reduced damage |
+| Another strategy breaks Stability in time | A clearly attributed interruption |
+| The party ignores the warning | A meaningful, recoverable hit |
+
+- [x] Stage Zeke holding the mechanism open. Try “Nova! I’ve got it!” Give the player the next action. Let the workshop parallel land without an explanatory flashback.
+- [x] Review attack impacts, hit timing, sound sync, reactions, breaks, numbers, knockouts and victory transitions across the chapter.
+
+**Ready when** deliberate play has a measurable advantage, slower players can respond, several strategies work and first-time players can explain why they won.
+
+#### Milestone B status (Complete)
+
+The first shield lock waits for a ready portrait before its 3.2-second protection starts. Committing an action ends the hold. For an eligible pair, the first ready portrait also sets a minimum on the slower partner’s gauge so both can be ready within three seconds. This prevents desktop auto-selection from opening Nova’s menu and freezing a late Zeke. Manual selection stays available. A deterministic test uses 79.99% and 40% starting gauges and checks that the Warden stays at 20% until both are ready. Zeke’s Shock Fists now count as grounded Shock during the lock, so an ordinary attack no longer gets an unintended fourfold Stability bonus. In the 30 immediate main-route fights, all 30 first bursts fired and the party still won every fight.
+
+Zeke holds the seam and calls “Nova! I’ve got it!” Nova moves to the front with a full gauge. The player still chooses her action. Vent cancels the burst and exposes the Warden with the shield still up. Wedge weakens the burst and leaves a gap. Both skill drawers keep the relevant response visible. The workshop parallel plays out through the controls.
+
+##### What caused the regression
+
+The comparison used the same 20 main-route seeds for each change. ATB is the combat turn gauge. Damage is mean incoming damage per fight, including losses, before subtracting any healing.
+
+| Change from the code at handoff | Vent damage | Wedge damage |
+|---|---:|---:|
+| No change, 0.82 gauge floor and two turns of Exposed | 121.5 | 120.0 |
+| Remove only the floor | 188.1 | 198.1 |
+| Shorten only Exposed to one turn | 107.4 | 120.0 |
+| Reconstruct the earlier run with neither edit | 198.2 | 198.1 |
+
+The reported damage near 198 matches the version before the last two edits. Keep the 0.82 floor after Vent and Wedge. Keep two turns of Exposed so recovery can consume one and still leave a usable opening. Neither individual change moved three-second basic wins above 4/20.
+
+The audit advances the production controller in 50 ms steps. The first shield lock stayed at 0.20 through the three-second selection delay. Disabling the hold also gave 4/20 wins. Restoring Zeke’s old basic attack gave 17/20 wins at the cost of 19 accidental first breaks. With the unintended break fixed, the crew repeatedly took gas while choosing a portrait. Starting only the later burst at 0.20 gave 8/20 wins. Starting only gas at 0.50 gave 19/20.
+
+In the Launch Bay with Zeke, gas and unshielded burst preparations now start at 0.50 instead of 0.68. The shield lock still starts at 0.20. This gives players half a gauge to respond later in the fight without changing damage, health, saves or other encounters.
+
+##### Main route · 20 seeds per strategy
+
+`World1CombatAuditTest` with `W1_AUDIT_TAG=milestone_b`, earned level 4 save, no AP spent. Cells give wins and mean damage. Basic attacks here use no healing. Immediate response and missed-warning policies allow emergency healing, so the comparable healing-enabled attack control is 20/20 at 200.9 damage in the final run.
+
+| Strategy | Milestone A | Reported at handoff | Final |
+|---|---:|---:|---:|
+| Basic, immediate | 20/20 · 184.0 | 20/20 · 183.5 | 20/20 · 176.6 |
+| Basic, 1.5 s | 19/20 · 322.5 | 18/20 · 351.1 | 19/20 · 265.7 |
+| Basic, 3 s | 16/20 · 334.6 | 4/20 · 438.8 | 19/20 · 206.6 |
+| Guard | 20/20 · 149.3 | 20/20 · 150.3 | 20/20 · 140.2 |
+| Vent | 20/20 · 126.0 | 20/20 · 198.2 | 20/20 · 100.1 |
+| Wedge | 20/20 · 124.9 | 20/20 · 198.1 | 20/20 · 113.6 |
+| Ignore | 20/20 · 243.2 | 20/20 · 272.5 | 20/20 · 270.3 |
+
+**Three seconds before every ready portrait, no healing**
+
+| Strategy | Wins | Mean damage | Crew KOs |
+|---|---:|---:|---:|
+| Basic | 19/20 | 206.6 | 2 (35 at handoff) |
+| Vent | 20/20 | 142.6 | 0 |
+| Wedge | 19/20 | 229.4 | 2 |
+| Guard | 20/20 | 198.6 | 0 |
+
+Delayed Vent cut damage by 31% against the same-delay control. Eighteen first locks vented and two broke through Stability. Guard also prevented every KO. Delayed Wedge is less forgiving. Taking a weaker shot to get an opening can still cost more over the whole fight than attacking. The audit now checks for slow wins, deliberate interrupts and the damage advantage of immediate responses.
+
+**Completionist exception.** With the fully equipped `comp_geared_built` build, basic attacks broke 18/20 first locks immediately and 20/20 at 1.5 seconds. All five strategies won 20/20. Mean damage was 22.6 for immediate attacks, 14.0 for Vent and 15.9 for Wedge. This is a reward for preparation, but these players may miss the partnership beat. Include a fully equipped player in the blind test before deciding whether the fight needs more pressure.
+
+##### Independent timing check · 30 seeds per condition
+
+`LegalRouteCampaignRunnerTest.wardenTimingAndHealingFromEarnedLaunchSave` used earned launch saves. Main-route basic attacks without healing are shown below.
+
+| Delay | Handoff wins → final | Mean damage before → after | Crew KOs before → after | Final first bursts fired |
+|---|---:|---:|---:|---:|
+| Immediate | 30 → 30 | 167.6 → 162.2 | 0 → 0 | 30 |
+| 750 ms | 30 → 30 | 244.9 → 139.2 | 3 → 0 | 30 |
+| 1.5 s | 28 → 30 | 352.8 → 243.7 | 7 → 2 | 29 |
+| 3 s | 13 → 29 | 432.8 → 199.4 | 41 → 3 | 29 |
+
+All healing-enabled and completionist conditions won 30/30. The full matrix covers 480 fights. Timing changes turn order, so damage need not rise steadily with delay. In the separate 72-fight scouted and unscouted comparison, every strategy won. All 12 planned and 12 late Vents cancelled. Ten Wedges weakened the shot and two locks broke first. In the six scouted seeds, Vent and attacks took essentially equal total damage (179.3 and 179.2). The cancellation is reliable here, the overall damage advantage varies by build and seed.
+
+The full audit covers 3,580 fights at 14 checkpoints. The root scratch folder `build/reports/world1-combat-audit/` contains `milestone_b-fights.csv`, `milestone_b-summary.md`, `warden-timing.csv`, `warden.csv` and the `b_handoff-*` comparisons. The encounter captures live in `desktopApp/build/reports/authored-encounters/`.
+
+**Verification.** The runtime suite passed 45 tests, the selected app suites passed 316 and the full desktop suite passed 357. Two additional tests require external player saves and were skipped, one on each platform. Android instrumentation compiled and all three Warden cases passed on the emulator. The review archive `build/reports/world1-combat-audit/Warden-review.zip` includes the tables, raw comparisons and captures.
+
+##### Readability and remaining playtest work
+
+With damage numbers off, the desktop captures distinguish all five outcomes. Vent clears the target and shows cyan discharge and Exposed. Wedge keeps the target, shows the gold wedge, then the gap. Guard shows a blue shield and GUARDED. A cracked shell and STABILITY BROKEN identify the other interruption. An undefended burst shows BURST HIT on the target without the shield. The compact drawer covers part of the boss, but keeps the threat and response hints readable. The Android emulator also passed the scouted Vent, unscouted Wedge and compact 1.3× text cases. With numbers enabled, the compact hit briefly overlaps the wedge. The gold gap remains visible afterward.
+
+The shared impact timing follows the 360 ms skill wind-up. Triple Burst uses three recoil and sound beats. Guard and Stability breaks have separate labels and sounds, and the killing blow stays visible into victory. Still check live audio sync, KO readability and brief impact labels on a small phone with first-time players. Ask them to explain the two orders unaided. A 3.5-second exploratory basic-attack run won only 7/20, so the three-second result does not establish accessibility at longer delays.
+
+**Carry into C.** Check Nova’s ambition against later lore before committing to the optional projector. Let the player recognize the workshop partnership at the Warden without a flashback. Preserve the spare, farewell, ordinary item grants and shared Jed/Nova melody. Test whether “Hold to transmit” leaves room for Zeke’s answer and whether the emotional beat works for players who missed the bunk scene.
+
+## Pass 2 · Give Nova something ordinary to lose
+
+**Critical · Medium**
+
+- [ ] Check the campaign lore for what Nova has seen beyond the shield and what she wants before the Fork. Give her one specific ambition that exists independently of the escape.
+- [ ] Prototype an optional homemade star projector in her bunk. Seven lights crawl across the ceiling. An eighth flickers out. Let the exchange with Jed feel like an old argument.
+
+> **Jed** — Get that eighth star working yet?
+>
+> **Nova** — Seven’s a constellation.
+>
+> **Jed** — Seven’s a wiring problem.
+
+- [ ] If the idea fits, pay it off as the pod clears the shield. Give Nova a moment with the real sky before the controls fail. Try silence first, then compare “There are so many.” Keep the scene intelligible for players who missed the projector.
+- [ ] Preserve the breakfast callbacks, spare, bent wrench, lamp and “Go, Nova. Let me get you this far.” Test moving the fallback line into an ordinary farewell path. Trim surrounding dialogue if the scene starts to feel crowded.
+
+> I kept fixing that cutter so you’d come home. Now get somewhere they can’t send you back.
+
+- [ ] Compare “Hold to call Zeke” with “Hold to transmit.” Let the player hear static before Zeke answers with “I’m here. Look for my light.” Preserve a clear interaction cue and accessible alternatives.
+- [ ] Give Zeke one quiet moment after recruitment when he recognizes another disposal review. Let his hesitation establish complicity. Keep the twelve families and the full confession available through The Lost Shift.
+
+**Ready when** players can describe Nova’s dream, what leaving costs her and why Zeke is personally invested in helping her.
+
+## Pass 3 · Reward looking at the world
+
+**Critical · Large**
+
+- [ ] Audit existing art interactions before adding hotspots. Retain highlighted text, keyboard access and accessible labels. Prioritize details that reward observation or change a decision.
+
+| Place | Interaction to check or prototype |
+|---|---|
+| Nova’s and Jed’s bunks | Lamp, panel, projector, tools and old repair records |
+| Workshop Yard and Jed’s Shutter | Damaged relay, physical cutter controls and power lever |
+| Search Bay and Zeke’s Booth | Badge reader and printed disposal order |
+| Security Post and Cavern Junction | Clamp, breaker and track diverter |
+| Side Shunt 4 and the Heart | Crew datapad and the Fork itself |
+| Cargo Lift, Pod Bay and Pod Core | Bent wrench, brake, gallery lamps and Chime socket |
+
+- [ ] Add a few restrained signs of life where they clarify the setting. Try a passing cage, welding light, struggling fan, steam, worker silhouette or changed warning display. Check reduced motion.
+- [ ] Reward visual clues such as a damaged panel, a cable connecting two machines or a shift photograph that gains meaning later. Some discoveries can simply change what the player understands.
+- [ ] Revisit completed quests in the world. Check the Scrapper’s operation, restored ventilation and mess, released clamp, Protocol Override’s promised benefit, and the restored roll and Mira’s response. Test a subtle connection between the roll and one answering lamp while keeping the main ending complete for everyone.
+
+**Ready when** players find something through the art, remember a change they caused and can still complete the route using text alone.
+
+## Pass 4 · Tighten the route and trust the player
+
+**High · Medium**
+
+- [ ] Record an uninterrupted New Game with tutorials on, then a curious detour and a resumed run. Time decisions, reading, travel and forced acknowledgments separately.
+
+| Initial pacing target | Beat |
+|---|---|
+| 0–1 minute | Prologue and signal |
+| 1–3 minutes | Nova’s bunk, personality and fault |
+| 3–5 minutes | Breakfast, Jed and the cutter |
+| 5–8 minutes | First meaningful fight |
+| 8–12 minutes | Repair and governor decision |
+
+Use these as hypotheses. Preserve room to read and explore.
+
+- [ ] Carry the disposal order into Logistics through a changed scanner, a denied privilege, a Compliance announcement or Boggs’ behavior. Cut repeated instructions. Each mandatory stop should add pressure or reveal something.
+- [ ] Shape the descent from recognizable industry through failing machinery and concealed evidence into rock that resembles architecture, then the impossible chamber. Coordinate light, sound, descriptions and enemies.
+- [ ] At the Fork, let the default diagnostic describe what the waves are doing. Put explicit directions behind the available hint. Preserve tolerances, non-color cues, fine controls and recovery. Reward cancellation with a clear audiovisual release.
+- [ ] Audit quest reminders, tutorials, unlocks, victory screens and pickups around urgent scenes. Let the radio exchange and reunion finish before ordinary item cards appear.
+
+**Ready when** new players can reach Hank and the lift unaided, explain the quota risk, describe why the waves cancel and feel the urgency survive the trip through Logistics.
+
+## Pass 5 · Give the strongest moments room on screen
+
+**High · Medium to large**
+
+- [ ] Storyboard before commissioning. Prioritize the answering lamps, then test the projector, an ordinary moment with Jed, Zeke facing the order and Zeke holding the Warden’s mechanism. Consider the sky reveal if Nova’s ambition survives the story pass.
+- [ ] In the Pod Bay, let the warnings die away. Zeke lifts Jed’s lamp. One worker answers across the void, then two more. Separate their warm light from the runway lighting and show distant human silhouettes. Let the image register before restoring the normal interface. Keep a static reduced-motion version and an accessible description.
+- [ ] Review room panel size, portrait placement, opacity, text links, minimap, enemy intent, targeting, ability selection, empty space and transitions on phone and desktop.
+- [ ] Use responsive portraits for conversation, restrained camera motion for discovery, sharp cuts for danger, longer holds for intimacy and a deliberate release after victory.
+
+**Ready when** players notice the lights without prompting and understand who answered and why the Warden wanted witnesses.
+
+## Pass 6 · Let the sound carry the relationship
+
+**High · Medium**
+
+### One shared theme for Nova and Jed
+
+**Nova’s theme is Jed’s theme.** Hearing it with Nova builds familiarity even when Jed is absent. His sacrifice is the payoff for that accumulated listening time. Preserve the shared melodic identity in every arrangement.
+
+- [ ] Listen continuously from the title through breakfast, workshop, lift, lamps and escape. Map where the shared melody is already audible and where a quieter variation or silence would have more impact. Avoid playing it at every opportunity.
+- [ ] Review the existing title cut (`music_intro_nova_coda`), Nova’s theme (`music_nova_theme`) and farewell arrangement (`music_nova_farewell`) together. The catalog also contains `music_jed_theme`. Its name does not imply a separate melodic identity. Check actual playback before changing any bindings.
+- [ ] Compare the lift against earlier scenes at ordinary listening volume. Ask what the music brought to mind only after collecting unprompted reactions.
+
+### Resonance, silence and touch
+
+- [ ] Trace the hum from bunk to cutter, disconnected workshop, mine, missing shift, Fork, Chime and pod. Preserve a recognizable sound as its context changes.
+- [ ] Audition silence around the printer, wave cancellation, bent wrench, closing shutters, radio static and first answering lamp. Keep the pauses that strengthen the scene.
+- [ ] Review movement, object taps, menus, pickups, equipment, puzzle controls, levers, combat selection, critical hits, breaks and signature abilities. Align sound, animation and optional haptics.
+- [ ] Test phone speaker, headphones, muted play, resume, reduced motion and disabled haptics. Check loops, transitions and whether critical cues survive the loudest mix.
+
+**Ready when** the farewell feels musically familiar, the hum is recognizable across locations and key interactions remain clear with sound off.
+
+## Pass 7 · Observe, revise and verify
+
+**Essential · Ongoing**
+
+Recruit at least ten unfamiliar players across two rounds, mixing experienced RPG players with narrative-game players. Observe without coaching. Record where help became necessary, where players left and which optional scenes they actually saw. Revise between rounds.
+
+Start with unaided recall. Use these prompts afterward, avoiding spoilers for missed discoveries.
+
+| Ask | Listen for |
+|---|---|
+| What did Nova want before her shift went wrong? | A personal ambition |
+| Why push the cutter past its limit? | A link between safety and wages |
+| What do you think of Zeke? | An opinion about his choices |
+| What happened to the missing shift? | The workers and consequences, if discovered |
+| How did you quiet the Fork? | An explanation of the waves |
+| Why couldn’t Jed come along? | The brake and the cost of letting go |
+| How did you beat the Warden? | An intentional decision and its effect |
+| What did the lights mean? | Workers witnessed the escape |
+| What stayed with you? | A specific moment, checked again the next day |
+
+Offer a genuine opportunity to stop or continue into World 2. Record what players choose and how many reached the offer. Separate observed behavior from stated enthusiasm.
+
+- [ ] Verify fresh main and completionist paths, alternate orders, older saves, cold starts, combat recovery and the World 2 handoff. Check Android and desktop after shared changes.
+- [ ] Run the [phone checklist](../playtest/WORLD1_ACCEPTANCE_CHECKLIST.md) and [route guide](../testing/WORLD1_PLAYTEST.md). Capture results in the [run template](../testing/run-template.md).
+- [ ] Prioritize repeated friction and misunderstood moments. Retest with fresh players. Keep changes that improve understanding, satisfaction or emotional recall.
+
+See the [earlier campaign plan and evidence](WORLD_1_DEMO_PLAN.md) and [workshop and launch storyboard](WORLD_1_STORYBOARD.md) for the starting point.

@@ -29,16 +29,32 @@ class DesktopStabilityBreakTest {
 
     @Test fun breakBurstAndBadgeRenderAtMidAnimation() {
         compose.mainClock.autoAdvance = false
-        val cue = DesktopCombatCue(1L, "enemy", "STABILITY BREAK!", Color(0xFF00E5FF), kind = DesktopCueKind.BREAK)
+        var cue by mutableStateOf(
+            DesktopCombatCue(1L, "enemy", "STABILITY BREAK!", Color(0xFF00E5FF), kind = DesktopCueKind.BREAK)
+        )
         compose.setContent {
             Box(Modifier.size(300.dp)) {
                 DesktopCombatHit(cue, false, Modifier.size(300.dp))
             }
         }
         compose.mainClock.advanceTimeBy(200)
-        compose.onNodeWithText("SHIELD BREAK!").assertExists()
+        compose.onNodeWithText("STABILITY BREAK!").assertExists()
         val file = File("build/reports/combat-clarity/stability-break.png").apply { parentFile.mkdirs() }
         ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", file)
+
+        compose.runOnIdle {
+            cue = DesktopCombatCue(
+                token = 2L,
+                targetId = "enemy",
+                label = "GUARD BROKEN!",
+                color = Color(0xFFFFCA62),
+                kind = DesktopCueKind.BREAK,
+                isGuardBreak = true,
+                isStabilityBreak = false
+            )
+        }
+        compose.mainClock.advanceTimeBy(200)
+        compose.onNodeWithText("GUARD BROKEN!").assertExists()
     }
 
     @Test fun mobileBrokenFieldIsVisibleWhileBrokenAndDisappearsOnRecoveryOrDeath() {

@@ -1298,6 +1298,16 @@ fun ExplorationScreen(
                 alpha = if (outgoingBackgroundPath != null && bp < 1f) (0.35f + 0.65f * bp) else 1f
             }
         )
+        if (currentRoom?.id == "launch_bay" && !effectsTransitioning) {
+            com.example.starborn.ui.AnsweringLamps(
+                uiState.completedMilestones, uiState.roomState["lamps_answered"] == true,
+                effectiveDisableFlashes || effectiveDisableScreenshake, viewModel.runtime::markAnsweringLampsSeen
+            ) { width, height ->
+                com.example.starborn.domain.environment.EnvironmentalGeometry.fit(
+                    width, height, backgroundPainter.intrinsicSize.width, backgroundPainter.intrinsicSize.height, crop = true
+                )
+            }
+        }
         val vignetteIntensity = 0.48f * darknessAlpha
         VignetteOverlay(
             visible = uiState.settings.vignetteEnabled && vignetteIntensity > 0f,
@@ -2423,6 +2433,7 @@ fun ExplorationScreen(
         if (showQuestNotice) {
             FieldQuestNotice(
                 state = questPresentations,
+                roomId = uiState.currentRoom?.id,
                 palette = questPalette,
                 reducedMotion = uiState.settings.disableScreenshake,
                 showPulse = !uiState.settings.disableFlashes,
@@ -2755,12 +2766,6 @@ fun ExplorationScreen(
                 com.example.starborn.ui.vfx.rememberAndroidEnvironmentSteam(true),uiState.roomState,uiState.completedMilestones,
                 onCopy={clipboard.setText(androidx.compose.ui.text.AnnotatedString(it))},onClose={environmentalPreview=false})
         }
-        com.example.starborn.ui.ShiftSupplies(
-            uiState.shiftSupplies, uiState.currentRoom?.id == "pit_jed_bunk",
-            !blockingOverlayActive && uiState.activeDialogue == null && !importantQuestPopupVisible && !roomTransitionInProgress,
-            viewModel.runtime::dismissShiftSupplies, { openFieldMenuImmediately(MenuTab.INVENTORY) },
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 40.dp, vertical = 136.dp).zIndex(2f)
-        )
         if (roomSetpiece == null && (!blockingOverlayActive || uiState.activeDialogue != null) && !showInventoryTargetDialog && saveLoadMode == null) {
             val directionTopClearance = if (topHudHeightPx > 0 && uiState.currentRoom?.id != "astra_bridge") {
                 (with(hudDensity) { topHudHeightPx.toDp() } + 8.dp).coerceIn(112.dp, 460.dp)
@@ -8240,147 +8245,6 @@ fun ItemGrantedBanner(
 }
 
 @Composable
-fun StarterKitCardBanner(
-    kit: com.example.starborn.domain.prompt.StarterKitPreview,
-    modifier: Modifier = Modifier
-) {
-    BackHandler(onBack = kit.onLater)
-    val tone = com.example.starborn.ui.components.StarbornDialogTone.SKY
-    val shape = RoundedCornerShape(22.dp)
-    val materialsLine = remember(kit.materials) {
-        kit.materials.joinToString(" · ") { "${it.name}\u00A0×${it.quantity}" }
-    }
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .widthIn(min = 280.dp, max = 560.dp)
-            .maestroTag("starter-kit-card"),
-        color = Color.Transparent,
-        shape = shape,
-        border = BorderStroke(1.dp, tone.accent.copy(alpha = 0.42f)),
-        shadowElevation = 18.dp
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(tone.glassTop, tone.glassBottom)))
-        ) {
-            com.example.starborn.ui.components.StarbornDialogHairline(tone = tone)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    com.example.starborn.ui.components.StarbornDialogBadge(
-                        label = "Starter Loadout",
-                        color = com.example.starborn.ui.components.StarbornDialogTokens.Gold
-                    )
-                    Text(
-                        text = kit.title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = com.example.starborn.ui.theme.OxaniumFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 21.sp
-                        ),
-                        color = com.example.starborn.ui.components.StarbornDialogTokens.Cream
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    kit.gearItems.forEach { gear ->
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color.White.copy(alpha = 0.045f),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = gear.name,
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 17.sp
-                                        ),
-                                        color = com.example.starborn.ui.components.StarbornDialogTokens.Cream
-                                    )
-                                    if (gear.currentlyEquippedName != null) {
-                                        Text(
-                                            text = "Slot occupied by ${gear.currentlyEquippedName}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = com.example.starborn.ui.components.StarbornDialogTokens.Gold
-                                        )
-                                    }
-                                }
-                                if (gear.statSummary.isNotBlank()) {
-                                    Text(
-                                        text = gear.statSummary,
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            fontFeatureSettings = "tnum"
-                                        ),
-                                        color = com.example.starborn.ui.components.StarbornDialogTokens.Sky
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                if (materialsLine.isNotBlank()) {
-                    Text(
-                        text = materialsLine,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 15.sp),
-                        color = com.example.starborn.ui.components.StarbornDialogTokens.Muted
-                    )
-                }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    com.example.starborn.ui.components.StarbornDialogPrimaryButton(
-                        label = kit.primaryLabel,
-                        onClick = kit.onWearKit,
-                        tone = com.example.starborn.ui.components.StarbornDialogTone.GOLD,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .maestroTag("starter-kit-wear")
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        com.example.starborn.ui.components.StarbornDialogGhostButton(
-                            label = kit.reviewLabel,
-                            onClick = kit.onReviewGear,
-                            accentColor = com.example.starborn.ui.components.StarbornDialogTokens.Sky,
-                            modifier = Modifier
-                                .weight(1f)
-                                .maestroTag("starter-kit-review")
-                        )
-                        com.example.starborn.ui.components.StarbornDialogGhostButton(
-                            label = kit.laterLabel,
-                            onClick = kit.onLater,
-                            modifier = Modifier
-                                .weight(1f)
-                                .maestroTag("starter-kit-later")
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun ItemBatchGrantedBanner(
     summary: String,
     onDismiss: () -> Unit,
@@ -9319,7 +9183,7 @@ internal fun IllustratedCinematicOverlay(
     }
 
     LaunchedEffect(stepKey, audioCuePlayer) {
-        if (state.step.musicCue == "music_intro_nova_wordmark" && duckedByHold) {
+        if (state.step.musicCue == "music_intro_nova_coda" && duckedByHold) {
             duckedByHold = false
             audioCuePlayer?.execute(
                 listOf(
@@ -9519,7 +9383,7 @@ internal fun IllustratedCinematicOverlay(
     // at full opacity beneath the incoming one so black doesn't show through.
     val transitionMs = when {
         continuousShot != null || state.step.transition == CinematicTransition.CUT -> 0
-        isAnimatedTitleCard -> 6500
+        isAnimatedTitleCard -> 1200
         else -> 520
     }
     val enter = remember(stepKey) { CoreAnimatable(if (transitionMs == 0) 1f else 0f) }
@@ -10853,22 +10717,22 @@ private fun AnimatedStarbornTitleCard(
     val p = progress.coerceIn(0f, 1f)
     val smoothProgress = FastOutSlowInEasing.transform(p)
 
-    // Slow 3D orbital pull-back + gentle diagonal drift across the 29.2s stinger.
+    // Slow 3D orbital pull-back + gentle diagonal drift across the six-second coda.
     val backdropScale = lerp(1.105f, 1.01f, p)
     val backdropDriftXDp = lerp(-7f, 7f, p)
     val backdropDriftYDp = lerp(12f, -9f, p)
 
-    // Dramatic slow wordmark emergence (3.2s -> 10.2s) after the cosmos has begun waking,
-    // and slow dissolve back into the starfield (21.5s -> 26.8s) so the gold star lingers after.
-    val rawEnter = ((p - 0.110f) / 0.240f).coerceIn(0f, 1f)
+    // Let the title reach full opacity at 1.5 seconds,
+    // then leave the star visible after the letters dissolve.
+    val rawEnter = ((p - 0.035f) / 0.215f).coerceIn(0f, 1f)
     val smoothEnter = rawEnter * rawEnter * (3f - 2f * rawEnter)
     val wordmarkEnter = Math.pow(smoothEnter.toDouble(), 1.35).toFloat()
-    val rawExit = ((p - 0.736f) / 0.182f).coerceIn(0f, 1f)
+    val rawExit = ((p - 0.750f) / 0.20f).coerceIn(0f, 1f)
     val wordmarkExit = 1f - (rawExit * rawExit * (3f - 2f * rawExit))
     val wordmarkAlpha = (wordmarkEnter * wordmarkExit).coerceIn(0f, 1f)
     val logoScale = lerp(0.94f, 1.045f, smoothProgress)
 
-    // Crest harmonic luminescence right around the ~20.0s D-add9 musical climax (progress ~ 0.685).
+    // Crest harmonic luminescence right around the four-second D-add9 musical climax (progress ~ 0.685).
     val climaxDelta = (p - 0.685f) / 0.15f
     val climaxCrest = kotlin.math.exp((-climaxDelta * climaxDelta).toDouble()).toFloat()
 

@@ -10,6 +10,8 @@ object QuestJournalGrouping {
     fun group(questId: String): String = Regex("^w([1-6])_", RegexOption.IGNORE_CASE)
         .find(questId)?.groupValues?.get(1)?.let { titles.getValue(it) } ?: "Other quests"
 
+    // The Security Post clamp gates the main route. Keep its original save and payout ID.
     fun isMainQuest(questId: String): Boolean =
+        questId.equals("w1_sq03", ignoreCase = true) ||
         Regex("(^|_)mq\\d+", RegexOption.IGNORE_CASE).containsMatchIn(questId)
 }

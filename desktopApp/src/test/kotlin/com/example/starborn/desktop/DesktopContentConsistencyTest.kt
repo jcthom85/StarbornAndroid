@@ -72,7 +72,10 @@ class DesktopContentConsistencyTest {
         assertEquals(20, seed.playerLevel)
         assertEquals(1234, seed.playerXp)
         assertEquals(8000, seed.playerCredits)
-        assertEquals(setOf("ms_master_protocol_active"), seed.completedMilestones)
+        assertEquals(setOf(
+            "ms_master_protocol_active", "ms_tutorial_encounter_defeat",
+            "ms_fishing_hook_briefed", "ms_fishing_reel_briefed", "tut_tinker_open_menu_shown"
+        ), seed.completedMilestones)
         assertEquals("pit_nova_bunk", seed.roomId)
         assertTrue(seed.activeQuests.isEmpty())
     }

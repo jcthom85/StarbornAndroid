@@ -193,7 +193,13 @@ fun resolveRoomDescription(
             variant.forbiddenMilestones.none { it in completedMilestones } &&
             variant.requiresEvents.all { it in completedEvents }
     }
-    return variant?.description ?: room.description
+    val description = variant?.description ?: room.description
+    if (room.id == "mine_junction" && "ms_mine_power_on" in completedMilestones) {
+        val status = if ("ms_w1_roll_restored" in completedMilestones) "12 CLOCKED IN · LIFT NEVER SENT"
+            else "LIFT REQUEST PENDING"
+        return "The [action:return board|return board] reads 4-C · $status. East to the conveyor.\n\n$description"
+    }
+    return description
 }
 
 fun resolveRoomBackground(

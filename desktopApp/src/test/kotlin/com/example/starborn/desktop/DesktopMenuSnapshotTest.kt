@@ -28,10 +28,11 @@ class DesktopMenuSnapshotTest {
             assertTrue(services.startNewGame())
             services.inventoryService.addItem("medkit", 3)
             services.inventoryService.addItem("scrap_metal", 4)
-            services.inventoryService.addItem("mining_pistol", 1)
+            // New Game already owns one pistol. Assign that copy to Zeke for the ownership check.
+            assertEquals(1, services.sessionStore.state.value.inventory["mining_pistol"])
             services.sessionStore.restore(services.sessionStore.state.value.copy(
                 partyMemberHp = mapOf("nova" to 1),
-                equippedWeapons = services.sessionStore.state.value.equippedWeapons + ("zeke" to "mining_pistol"),
+                equippedWeapons = mapOf("zeke" to "mining_pistol"),
                 roomStates = services.sessionStore.state.value.roomStates + ("pit_L2_corridor" to mapOf("visited" to true, "discovered" to true))
             ))
             compose.setContent { DesktopStarbornTheme {

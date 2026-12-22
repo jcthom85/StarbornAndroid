@@ -26,6 +26,24 @@ class ExplorationBossIntelTest {
     }
 
     @Test
+    fun world1LoaderRelayScoutingExposesLoaderTrimsStabilityAndGrantsMomentum() {
+        val start = initialState(
+            listOf(hero("nova", "Nova"), hero("jed", "Jed")),
+            listOf(enemy("faulted_loader", "Faulted Loader", stability = 120))
+        )
+        assertNull(ExplorationBossIntel.apply(start, emptySet()))
+
+        val applied = ExplorationBossIntel.apply(start, setOf("ms_w1_mq01_loader_inspected"))
+        assertNotNull(applied)
+        val loader = applied!!.state.combatants.getValue("faulted_loader")
+        val nova = applied.state.combatants.getValue("nova")
+        assertEquals(90, loader.stability)
+        assertTrue(loader.statusEffects.any { it.id == "exposed" && it.remainingTurns == 2 })
+        assertEquals(1, nova.momentum)
+        assertEquals("SCOUTED: SPLIT RELAY STRIP", applied.bannerPrimary)
+    }
+
+    @Test
     fun world1WardenIntelOpensBattleAndVentsBrittleOnBarrierStripAndOverclock() {
         val start = initialState(
             listOf(hero("nova", "Nova"), hero("zeke", "Zeke")),

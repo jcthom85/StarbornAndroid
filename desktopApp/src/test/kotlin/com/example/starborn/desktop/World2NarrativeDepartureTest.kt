@@ -96,7 +96,13 @@ class World2NarrativeDepartureTest {
         repeat(12) { if (runtime.uiState.value.activeDialogue != null) runtime.advanceDialogue() }
         compose.waitUntil(5_000) { "orion" in s.sessionStore.state.value.partyMembers }
         assertEquals("sector9_stasis_chamber", runtime.uiState.value.currentRoom?.id)
-        act(s, "w2_mq03_recover_bridge")
+        // Finish Orion’s last line before interacting with the separate cradle.
+        if (runtime.uiState.value.activeDialogue?.line?.id == "orion_w2_awakening_depart") runtime.advanceDialogue()
+        compose.waitUntil(5_000) { runtime.uiState.value.activeDialogue == null &&
+            runtime.uiState.value.actions.filterIsInstance<GenericAction>().any { it.actionEvent == "w2_mq03_recover_bridge" } }
+        runtime.onActionSelected(runtime.uiState.value.actions.filterIsInstance<GenericAction>().single {
+            it.actionEvent == "w2_mq03_recover_bridge"
+        })
         compose.waitUntil(5_000) { "w2_mq03" in s.sessionStore.state.value.completedQuests }
     }
     @Test fun fifthBotanistScanReviewsWithZekeAtItsActualLocationAndRewardsOnce() = runWith { s ->

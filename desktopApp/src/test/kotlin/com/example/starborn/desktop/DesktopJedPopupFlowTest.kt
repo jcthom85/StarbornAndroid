@@ -142,6 +142,8 @@ class DesktopJedPopupFlowTest {
             }
             action("w1_mq01_cutter_surge")
             compose.waitUntil(5000) { runtime.uiState.value.activeDialogue?.line?.id == "w1_workshop_governor_choice" }
+            compose.onNodeWithContentDescription("Factory limit. 88 percent of quota. 12 percent short.").assertIsDisplayed()
+            capture("governor-forecast")
             // Hold the illustrated scene on screen while checking foreground ownership.
             compose.mainClock.autoAdvance = false
             compose.runOnIdle { runtime.onDialogueChoiceSelected("push_past_limit") }

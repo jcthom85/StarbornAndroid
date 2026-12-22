@@ -165,7 +165,8 @@ fun StabilityBrokenField(
 fun StabilityBreakBurst(
     eventKey: Any,
     modifier: Modifier = Modifier,
-    flashesDisabled: Boolean = false
+    flashesDisabled: Boolean = false,
+    isStabilityBreak: Boolean = true
 ) {
     val anim = remember(eventKey) { Animatable(0f) }
     LaunchedEffect(eventKey) {
@@ -177,8 +178,8 @@ fun StabilityBreakBurst(
     }
     val t = anim.value.coerceIn(0f, 1f)
     val alpha = (1f - t * t).coerceIn(0f, 1f) * if (flashesDisabled) 0.25f else 1f
-    val shieldColor = Color(0xFF00E5FF)
-    val coreColor = Color(0xFFE0F7FA)
+    val shieldColor = if (isStabilityBreak) Color(0xFF00E5FF) else Color(0xFFFFCA7A)
+    val coreColor = if (isStabilityBreak) Color(0xFFE0F7FA) else Color(0xFFFFF3E0)
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -231,12 +232,12 @@ fun StabilityBreakBurst(
             }
         }
 
-        // 3. Floating "BREAK!" badge
+        // 3. Floating break badge (distinguishing Guard Break from Stability Break)
         val badgeScale = (1f + 0.4f * sin(t * PI.toFloat())).coerceAtLeast(0.8f)
         val badgeOffset = (-36).dp * (t * 0.8f)
         Text(
-            text = "SHIELD BREAK!",
-            color = Color(0xFF00E5FF).copy(alpha = alpha),
+            text = if (isStabilityBreak) "STABILITY BREAK!" else "GUARD BROKEN!",
+            color = shieldColor.copy(alpha = alpha),
             fontWeight = FontWeight.Black,
             fontSize = 13.sp,
             letterSpacing = 1.2.sp,

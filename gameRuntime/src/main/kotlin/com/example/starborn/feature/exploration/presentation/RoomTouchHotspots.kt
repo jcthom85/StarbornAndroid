@@ -70,6 +70,15 @@ object RoomTouchHotspots {
             bounds = NormalizedRect(left = 0.065f, top = 0.60f, right = 0.20f, bottom = 0.77f),
             label = "Inspect cargo netting"
         ),
+        RoomTouchHotspot(
+            id = "pit_nova_bunk_panel",
+            roomId = "pit_nova_bunk",
+            artPathSuffix = "world_1/upgraded/pit_nova_bunk.webp",
+            actionName = "door control panel",
+            actionEvent = "w1_mq01_inspect_safety_fault",
+            bounds = NormalizedRect(left = 0.824f, top = 0.332f, right = 0.931f, bottom = 0.436f),
+            label = "Inspect door control panel"
+        ),
         // T01: Pod Row sleeping pods (left and right stacks resolve to one action)
         RoomTouchHotspot(
             id = "pit_L2_corridor_pods_left",

@@ -48,26 +48,52 @@ class DesktopActionReachabilityAuditTest {
                     (raw["requires_milestones"] as? List<*>)?.filterIsInstance<String>().orEmpty()).toSet()
                 // Model the authored prerequisite of Orion's briefing: alignment has already woken him.
                 // The separate legacy-state tests cover incomplete/corrupt milestone combinations.
-                val canonicalMilestones = if ("ms_w2_orion_briefed" in milestones) milestones + "ms_w2_stasis_awake" else milestones
+                val canonicalMilestones = milestones.toMutableSet().apply {
+                    if ("ms_w2_orion_briefed" in this) add("ms_w2_stasis_awake")
+                    if ("ms_w1_roll_restored" in this) add("ms_w1_sq05_completed")
+                    if ("ms_w1_mq01_cutter_under_load" in this ||
+                        variant?.requiresState?.get("cryo_inductor_installed") == true ||
+                        "w1_mq01_confirm_governor" in variant?.requiresEvents.orEmpty()) {
+                        add("ms_w1_mq01_cryo_repaired")
+                    }
+                }
                 val completedFromVariant = variant?.requiresMilestones.orEmpty().mapNotNull {
                     Regex("ms_(w[1-6]_[ms]q[0-9]+)_complete").matchEntire(it)?.groupValues?.get(1)
                 }.toSet() + if ("ms_w1_mq01_cutter_surge" in variant?.requiresMilestones.orEmpty()) setOf("w1_mq01") else emptySet()
+                // Entering with a repaired coil automatically fits it. The last anchor
+                // triggers the bridge build in the same event chain.
+                val impliedFlags = buildMap {
+                    if (room.id == "workshop_floor" && "ms_w1_mq01_cryo_repaired" in canonicalMilestones)
+                        put("cryo_inductor_installed", true)
+                    if (room.id == "source_memory_bridge" && listOf("zeke", "ghost", "orion", "nova")
+                            .all { "ms_w6_bridge_${it}_anchor" in canonicalMilestones })
+                        put("bridge_built", true)
+                }
                 val flags = room.state.mapNotNull { (k,v) -> (v as? Boolean)?.let { k to it } }.toMap() +
                     variant?.requiresState.orEmpty() + variant?.forbiddenState.orEmpty().mapValues { !it.value } +
-                    listOfNotNull((raw["show_when_state"] as? String)?.let { it to true }, (raw["hide_when_state"] as? String)?.let { it to false }).toMap()
+                    listOfNotNull((raw["show_when_state"] as? String)?.let { it to true }, (raw["hide_when_state"] as? String)?.let { it to false }).toMap() + impliedFlags
                 val active = conditions.filter { it.type == "quest_active" }.mapNotNull { it.questId }.toSet() + listOfNotNull(raw["show_when_quest_active"] as? String)
                 val tasks = conditions.filter { it.type == "quest_task_done" }.groupBy { requireNotNull(it.questId) }.mapValues { (_,c) -> c.mapNotNull { it.taskId }.toSet() }
+                val completedEvents = variant?.requiresEvents.orEmpty().toSet()
+                val impliedTasks = if (completedEvents.any { it.startsWith("w6_mq30_defeat_") })
+                    tasks + ("w6_mq30" to (tasks["w6_mq30"].orEmpty() + "confront_vale"))
+                else tasks
                 val state = GameSessionState(roomId = room.id, activeQuests = active - completedFromVariant,
                     completedQuests = conditions.filter { it.type == "quest_completed" }.mapNotNull { it.questId }.toSet() + completedFromVariant,
-                    completedMilestones = canonicalMilestones, questTasksCompleted = tasks, roomStates = mapOf(room.id to flags),
+                    completedMilestones = canonicalMilestones, completedEvents = completedEvents, questTasksCompleted = impliedTasks, roomStates = mapOf(room.id to flags),
                     inventory = conditions.filter { it.type == "item" }.associate { requireNotNull(it.itemId ?: it.item) to (it.quantity ?: 1) }).migrateOpeningNarrativeState()
                 val currentFlags = state.roomStates[room.id].orEmpty()
                 if (!narrativeActionVisible(raw, room.state.mapValues { it.value as? Boolean ?: false }, currentFlags, state.completedMilestones)) continue
-                if (event != null) {
+                // Inspect-only links appear once their event is complete. At that
+                // point the original one-shot trigger is no longer available.
+                if (raw["inspect_only"] == true) {
+                    if (raw["inspection_completion_milestone"] !in state.completedMilestones &&
+                        (raw["inspection_completion_event"] ?: eventId) !in state.completedEvents) continue
+                } else if (event != null) {
                     val store = GameSessionStore().apply { restore(state) }
                     if (!EventManager(listOf(event), store).canHandleTrigger("player_action", EventPayload.Action(requireNotNull(eventId)))) continue
                 }
-                val prose = resolveRoomDescription(room, currentFlags, state.completedMilestones, false)
+                val prose = resolveRoomDescription(room, currentFlags, state.completedMilestones, false, state.completedEvents)
                 val actions = room.actions.filter { narrativeActionVisible(it, room.state.mapValues { e -> e.value as? Boolean ?: false }, currentFlags, state.completedMilestones) }
                     .filter { (it["show_when_quest_active"] as? String)?.let { q -> q in active } != false }
                     .mapNotNull { a -> (a["name"] as? String)?.let { GenericAction(it, a["type"] as? String ?: "generic", hideInline = a["hide_inline"] as? Boolean ?: false) } }

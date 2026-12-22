@@ -16,6 +16,7 @@ object ExplorationBossIntel {
         val accentKey: String
     )
 
+    const val INTEL_LOADER_SPLIT_RELAY = "w1_loader_split_relay"
     const val INTEL_WARDEN_VENT_TIMING = "w1_warden_vent_timing"
     const val INTEL_BEAST_PREDATOR_TELL = "w2_predator_tell"
     const val INTEL_ADMIN_DRONE_GEOMETRY = "w3_drone_geometry"
@@ -34,6 +35,38 @@ object ExplorationBossIntel {
         if (enemies.isEmpty()) return null
         val players = state.combatants.values.filter { it.combatant.side == CombatSide.PLAYER && it.isAlive }
         if (players.isEmpty()) return null
+
+        // World 1 Opening: Faulted Loader — Workshop Yard hanging diagnostic strip
+        val loader = enemies.singleOrNull { it.combatant.id == "faulted_loader" }
+        if (loader != null && "ms_w1_mq01_loader_inspected" in completedMilestones) {
+            val lead = players.firstOrNull { it.combatant.id == "nova" } ?: players.first()
+            val trimmedStab = (loader.stability * 0.75).roundToInt().coerceAtLeast(1)
+            val updatedLoader = loader.copy(
+                stability = trimmedStab,
+                statusEffects = putStatus(loader.statusEffects, "exposed", 2, lead.combatant.id)
+            )
+            val updatedLead = lead.copy(momentum = (lead.momentum + 1).coerceAtMost(3))
+            val detail = "Diagnostic strip read — Faulted Loader starts Exposed (-25% Stability) and ${lead.combatant.name} gains +1 Momentum!"
+            val next = state.copy(
+                combatants = state.combatants + mapOf(
+                    loader.combatant.id to updatedLoader,
+                    lead.combatant.id to updatedLead
+                ),
+                authored = state.authored.copy(activeBossIntel = state.authored.activeBossIntel + INTEL_LOADER_SPLIT_RELAY),
+                log = state.log + CombatLogEntry.PassiveTriggered(
+                    turn = state.round,
+                    actorId = lead.combatant.id,
+                    label = "Field Intel",
+                    detail = detail
+                )
+            )
+            return Result(
+                state = next,
+                bannerPrimary = "SCOUTED: SPLIT RELAY STRIP",
+                bannerSecondary = "Faulted Loader starts Exposed (-25% Stability); Nova starts with +1 Momentum.",
+                accentKey = "NOVA"
+            )
+        }
 
         // World 1: The Iron Warden — Boggs's server racks or Sealed Munitions Stash vent schematics
         val warden = enemies.firstOrNull { it.combatant.id.startsWith("the_iron_warden") }

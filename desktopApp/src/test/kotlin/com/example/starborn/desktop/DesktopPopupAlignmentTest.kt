@@ -65,7 +65,7 @@ class DesktopPopupAlignmentTest {
             compose.runOnIdle {assertEquals(0,advances);assertEquals(0,skips)}
             javax.imageio.ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png",java.io.File("build/reports/desktop/popup-cinematic.png"))
             compose.onNodeWithText(text).assertExists()
-            compose.onNodeWithText("Continue").performClick()
+            compose.onNodeWithText("Continue ▸").performClick()
             compose.runOnIdle {assertEquals(1,advances);assertEquals(0,skips)}
             compose.onNodeWithText("Skip").performClick()
             compose.runOnIdle {assertEquals(1,skips)}

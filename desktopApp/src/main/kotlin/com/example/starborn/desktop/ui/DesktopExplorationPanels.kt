@@ -300,10 +300,6 @@ private fun DesktopIndependentHud(services: DesktopAppServices, ui: ExplorationU
 
 @Composable
 private fun DesktopObjectiveCard(services: DesktopAppServices, ui: ExplorationUiState, blocked: Boolean, onMenu: (DesktopMenuTab) -> Unit) {
-    com.example.starborn.ui.ShiftSupplies(
-        ui.shiftSupplies, ui.currentRoom?.id == "pit_jed_bunk", !blocked && ui.activeDialogue == null,
-        services.exploration::dismissShiftSupplies, { onMenu(DesktopMenuTab.INVENTORY) }
-    )
     DesktopTrackedQuestCard(services, ui, blocked) { onMenu(DesktopMenuTab.JOURNAL) }
 }
 

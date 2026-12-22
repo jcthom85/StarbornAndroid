@@ -204,10 +204,14 @@ private fun DesktopCombatContent(
         isImmune: Boolean = false,
         isBrokenBonus: Boolean = false,
         isGuardBreak: Boolean = false,
+        isStabilityBreak: Boolean = true,
+        braceDamagePrevented: Int = 0,
+        guardDamagePrevented: Int = 0,
         element: String? = null,
         sourceId: String? = null,
         statusId: String? = null,
-        heroFxStyle: DesktopAttackFxStyle? = null
+        heroFxStyle: DesktopAttackFxStyle? = null,
+        isTripleBurst: Boolean = false
     ) {
         val cue = DesktopCombatCue(
             token = ++cueToken,
@@ -225,9 +229,13 @@ private fun DesktopCombatContent(
             isImmune = isImmune,
             isBrokenBonus = isBrokenBonus,
             isGuardBreak = isGuardBreak,
+            isStabilityBreak = isStabilityBreak,
+            braceDamagePrevented = braceDamagePrevented,
+            guardDamagePrevented = guardDamagePrevented,
             element = element,
             sourceId = sourceId,
             statusId = statusId,
+            isTripleBurst = isTripleBurst,
             heroFxStyle = heroFxStyle
         )
         cues.add(cue)
@@ -265,6 +273,8 @@ private fun DesktopCombatContent(
                     val tags = listOfNotNull(
                         "IMMUNE".takeIf { effect.isImmune },
                         "RESISTED".takeIf { effect.isResisted && !effect.isImmune },
+                        "BRACED".takeIf { effect.braceDamagePrevented > 0 },
+                        "GUARDED".takeIf { effect.guardDamagePrevented > 0 && effect.braceDamagePrevented == 0 },
                         "CRITICAL".takeIf { effect.critical && !effect.isImmune },
                         "WEAKNESS".takeIf { effect.isWeakness },
                         "VANTAGE".takeIf { isVantageHit },
@@ -283,8 +293,10 @@ private fun DesktopCombatContent(
                     val heroFxStyle = if (effect.showAttackFx) {
                         resolveDesktopAttackFxStyle(effect.sourceId, runtime.state.value, playerIdSet)
                     } else null
-                    if (effect.critical || effect.isGuardBreak) {
-                        triggerStageShake(effect.isGuardBreak)
+                    val defendedHit = effect.guardDamagePrevented > 0 || effect.braceDamagePrevented > 0
+                    val heavyIncoming = effect.targetId.lowercase() in playerIdSet && effect.amount >= 28
+                    if (!defendedHit && (effect.critical || effect.isGuardBreak || heavyIncoming)) {
+                        triggerStageShake(effect.isGuardBreak || heavyIncoming)
                     } else if (!settings.disableHaptics) {
                         when {
                             effect.isWeakness || effect.isBrokenBonus -> services.gamepadService.rumbleHeavyHit(0.76f)
@@ -307,6 +319,9 @@ private fun DesktopCombatContent(
                         isImmune = effect.isImmune,
                         isBrokenBonus = effect.isBrokenBonus,
                         isGuardBreak = effect.isGuardBreak,
+                        braceDamagePrevented = effect.braceDamagePrevented,
+                        guardDamagePrevented = effect.guardDamagePrevented,
+                        isTripleBurst = effect.isTripleBurst,
                         element = effect.element,
                         sourceId = effect.sourceId,
                         heroFxStyle = heroFxStyle
@@ -345,8 +360,18 @@ private fun DesktopCombatContent(
                 }
                 is CombatFxEvent.ShieldBreak -> {
                     triggerStageShake(true)
-                    showCue(effect.targetId, "STABILITY BREAK!", Color(0xFF00E5FF), AttackLungeStyle.CAST, true, DesktopCueKind.BREAK)
-                    record("${name(effect.targetId)}: stability broken")
+                    val breakLabel = if (effect.isStabilityBreak) "STABILITY BREAK!" else "GUARD BROKEN!"
+                    val breakColor = if (effect.isStabilityBreak) Color(0xFF00E5FF) else Color(0xFFFFCA7A)
+                    showCue(
+                        target = effect.targetId,
+                        label = breakLabel,
+                        color = breakColor,
+                        style = AttackLungeStyle.CAST,
+                        strong = true,
+                        kind = DesktopCueKind.BREAK,
+                        isStabilityBreak = effect.isStabilityBreak
+                    )
+                    record("${name(effect.targetId)}: ${if (effect.isStabilityBreak) "stability broken" else "guard broken"}")
                 }
                 is CombatFxEvent.Knockout -> {
                     showCue(effect.targetId, "DEFEATED", Color(0xFFBECAD0), kind = DesktopCueKind.KNOCKOUT)
@@ -425,7 +450,8 @@ private fun DesktopCombatContent(
 
     // Require the player to select the ready character during training.
     LaunchedEffect(actorId, meters, timedPrompt, targetAction, menu, battle.outcome, tutorial) {
-        if (actorId == null && timedPrompt == null && targetAction == null && menu == null && battle.outcome == null && tutorial == null) {
+        if (actorId == null && timedPrompt == null && targetAction == null && menu == null &&
+            battle.outcome == null && tutorial == null && !runtime.isWaitingForProtectedPairReady()) {
             val readyMember = party.firstOrNull { (meters[it.combatant.id] ?: 0f) >= 0.999f && it.isAlive }
             if (readyMember != null) {
                 runtime.selectReadyPlayer(readyMember.combatant.id)
@@ -434,7 +460,17 @@ private fun DesktopCombatContent(
     }
 
     var victoryPayload by remember(runtime) { mutableStateOf<com.example.starborn.navigation.CombatResultPayload?>(null) }
+    var defeatOverlayReady by remember(runtime) { mutableStateOf(false) }
     LaunchedEffect(runtime, battle.outcome) {
+        if (battle.outcome is CombatOutcome.Defeat) {
+            delay(CombatController.MAX_IMPACT_DELAY_MS + 16L)
+            while (activeKnockouts.isNotEmpty()) {
+                delay(16L)
+            }
+            delay(220L)
+            defeatOverlayReady = true
+            return@LaunchedEffect
+        }
         val outcome = battle.outcome as? CombatOutcome.Victory ?: return@LaunchedEffect
         val summaries = runtime.consumeLevelUpSummaries()
         // Wait for any active boss/enemy death choreography, then let victory settle cleanly.
@@ -889,7 +925,9 @@ private fun DesktopCombatContent(
                         }
                     }
                 }
-                val victoryEmotesActive = battle.outcome is CombatOutcome.Victory && runtime.encounterEnemyIds != listOf("ascended_vale")
+                val victoryEmotesActive = battle.outcome is CombatOutcome.Victory &&
+                    runtime.encounterEnemyIds != listOf("ascended_vale") &&
+                    (victoryPayload != null || (lungeActor == null && activeKnockouts.isEmpty() && pendingEnemyKnockouts.isEmpty()))
                 DesktopCombatPartyRoster(
                     party = party,
                     services = services,
@@ -949,6 +987,20 @@ private fun DesktopCombatContent(
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(if (menu == "skills") "Abilities" else "Items", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                             TextButton(onClick = { menu = null; runtime.onCombatTutorialSkillDialogDismissed() }) { Text("Back") }
+                        }
+                        val activeThreats = resolveIncomingThreats(battle, runtime.enemies, runtime::canOfferCounter, runtime::skillDisplayName)
+                        activeThreats.firstOrNull()?.let { threat ->
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = Color(0xFF1A151B),
+                                border = BorderStroke(1.dp, Color(0xFFFF9C88).copy(alpha = 0.55f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("${threat.actionLabel} → ${threat.targetSummary}", color = Color(0xFFFF9C88), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                                    Text(threat.shieldHint ?: threat.counterHint, color = Color(0xFFF2E7CC), style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
                         }
                     val menuListState = rememberLazyListState()
                     Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -1012,6 +1064,9 @@ private fun DesktopCombatContent(
                                             }
                                             CombatElements.brittleHint(skill, weaponElement, runtime.hasBrittleEnemy(), runtime.hasCryoBypass(requireNotNull(actorId)))?.let {
                                                 Text(it, color = Color(0xFFFFBB55), style = MaterialTheme.typography.labelSmall)
+                                            }
+                                            runtime.tacticalHintForSkill(requireNotNull(actorId), skill)?.let { hint ->
+                                                Text(hint, color = Color(0xFFFFD48B), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold))
                                             }
                                             runtime.skillUnavailableReason(requireNotNull(actorId), skill)?.takeUnless { it == "On cooldown" }?.let { reason ->
                                                 Text(reason, color = Color(0xFFFFBB55), style = MaterialTheme.typography.bodySmall)
@@ -1397,11 +1452,14 @@ DesktopBattleFormation(enemies, services, Modifier.fillMaxWidth().weight(if (wid
                 Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
                     if (com.example.starborn.ui.combat.hasAuthoredPreparation(battle))
                         com.example.starborn.ui.combat.AuthoredEncounterPanel(battle, runtime.enemies,
-                            runtime::focusEnemyTarget, compact = true, skillName = runtime::skillDisplayName)
+                            runtime::focusEnemyTarget, compact = true, canOfferCounter = runtime::canOfferCounter,
+                            skillName = runtime::skillDisplayName)
                     else com.example.starborn.ui.combat.AuthoredEncounterStatus(battle)
                 }
                 if (!wide && targetAction != null) Text(instruction ?: "Choose a target", color = Color(0xFF63E6FF), style = MaterialTheme.typography.labelMedium)
-                val victoryEmotesActive = battle.outcome is CombatOutcome.Victory && runtime.encounterEnemyIds != listOf("ascended_vale")
+                val victoryEmotesActive = battle.outcome is CombatOutcome.Victory &&
+                    runtime.encounterEnemyIds != listOf("ascended_vale") &&
+                    (victoryPayload != null || (lungeActor == null && activeKnockouts.isEmpty() && pendingEnemyKnockouts.isEmpty()))
 DesktopBattleFormation(party, services, Modifier.fillMaxWidth().weight(if (wide) .42f else .36f), false,
                     choosingId = actorId, executingId = lungeActor.takeIf { lungeToken > 0 }, authoredState = battle,
                     sprite = { id ->
@@ -1526,10 +1584,6 @@ DesktopBattleFormation(party, services, Modifier.fillMaxWidth().weight(if (wide)
                     .lastOrNull { it.label == "Crew Follow-up" }?.detail,
                 theme = runtime.theme
             )
-        } ?: run {
-            (battle.outcome as? CombatOutcome.Victory)?.let { victory ->
-                DesktopCombatOutcomeOverlay(victory, party, services)
-            }
         }
         if (showRetreatConfirm) {
             val policy = runtime.retreatPolicy()
@@ -1561,7 +1615,7 @@ DesktopBattleFormation(party, services, Modifier.fillMaxWidth().weight(if (wide)
                 }
             )
         }
-        battle.outcome?.takeUnless { it is CombatOutcome.Victory }?.let { outcome ->
+        battle.outcome?.takeIf { it is CombatOutcome.Retreat || (it is CombatOutcome.Defeat && defeatOverlayReady) }?.let { outcome ->
             val isSimulation = runtime.retreatPolicy().isSimulation
             val defeatSession by services.sessionStore.state.collectAsState()
             val defeatPresentation = if (outcome is CombatOutcome.Defeat) {

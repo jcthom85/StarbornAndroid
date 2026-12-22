@@ -446,14 +446,30 @@ class CrewOpeningInteractionTest {
 
     @Test fun ventSpendsBothMarksAndInterruptsOnlyTheCurrentLock() {
         val start = lockedWarden()
+        val unavailable = resolveIncomingThreats(start, canOfferCounter = { actor, _ -> actor != "zeke" })
+        assertEquals("Guard or break Stability", unavailable.single().shieldHint)
+        val broken = start.copy(combatants = start.combatants + ("nova" to start.combatants.getValue("nova").copy(breakTurns = 1)))
+        assertEquals("Guard or break Stability", resolveIncomingThreats(broken).single().shieldHint)
         val seam = start.act(shatter)
         assertEquals("zeke", openingOn(seam, warden)?.sourceId)
+        assertTrue(WardenLockOn.zekeHoldingSeam(seam, warden))
+        val holdEntry = seam.log.filterIsInstance<CombatLogEntry.PassiveTriggered>()
+            .single { it.label == WardenLockOn.HOLD }
+        assertEquals("“Nova! I’ve got it!”", holdEntry.detail)
+        assertEquals(TurnGaugeGain("nova", 1f), holdEntry.turnGaugeGain)
+        assertTrue(resolveIncomingThreats(seam).single().shieldHint!!.contains("“Nova! I’ve got it!”"))
         assertTrue(resolveIncomingThreats(seam).single().shieldHint!!.contains("Arc Tether"))
+        assertEquals(
+            "Zeke holds the seam · Discharges vents & stops burst",
+            com.example.starborn.feature.combat.presentation.skillTacticalHint(seam, "nova", WardenLockOn.TETHER, warden)
+        )
         val vented = seam.act(tether)
         assertNull(openingOn(vented, warden))
         assertTrue(vented.authored.preparations.isEmpty())
         assertTrue(warden in vented.authored.recovery)
+        assertTrue(WardenLockOn.ventsDischarging(vented, warden))
         assertTrue(vented.combatants.getValue(warden).statusEffects.any { it.id == "shield" })
+        assertTrue(vented.combatants.getValue(warden).statusEffects.any { it.id == "exposed" })
         assertEquals(1, vented.log.filterIsInstance<CombatLogEntry.TurnSkipped>().count { it.actorId == warden })
         val blocked = seam.withBoss { it.copy(statusEffects = it.statusEffects + StatusEffect("invulnerable", 2)) }
             .act(tether)

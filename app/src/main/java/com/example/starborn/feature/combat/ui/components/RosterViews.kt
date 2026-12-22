@@ -91,6 +91,7 @@ import kotlin.random.Random
 
 val LocalCombatFlashesDisabled = compositionLocalOf { false }
 val LocalCombatHitStop = compositionLocalOf { false }
+val LocalShowDamageNumbers = compositionLocalOf { true }
 
 data class CompositeEnemyEntry(
     val enemy: com.example.starborn.domain.model.Enemy,
@@ -920,6 +921,12 @@ fun EnemyRoster(
                                         damageFx.lastOrNull { it.targetId == combatantId && it.usedCrewOpening }?.id,
                                         Modifier.align(Alignment.Center).size(drawnSpriteSize)
                                     )
+                                    com.example.starborn.ui.combat.WardenBattlefieldOverlay(
+                                        state = combatState,
+                                        combatantId = combatantId,
+                                        reducedMotion = LocalCombatFlashesDisabled.current || LocalConditionMotionDisabled.current,
+                                        modifier = Modifier.align(Alignment.Center).size(drawnSpriteSize)
+                                    )
                                     if (isAlive && isSelected) {
                                         CombatTargetCorners(Modifier.align(Alignment.Center).size(targetSize))
                                     }
@@ -951,6 +958,10 @@ fun EnemyRoster(
                                             .zIndex(6f)
                                     )
                                 }
+                                val enemyLastDamageIdx = combatState.log.indexOfLast {
+                                    it is CombatLogEntry.Damage && it.targetId == combatantId && !(it.amount == 0 && it.element == "miss")
+                                }
+                                val enemyBarImpactDelayMs = hitContactDelayForLogIndex(combatState.log, enemyLastDamageIdx)
                                 if (!wideCard) Spacer(modifier = Modifier.height(labelSpacer))
                                 EnemyStatusLabel(
                                     name = encounterCombatantName(combatState, combatantId) ?: enemy.name,
@@ -972,7 +983,8 @@ fun EnemyRoster(
                                     phaseLabel = combatState.authored.phases[combatantId],
                                     tier = tier,
                                     compact = compactLabels,
-                                    showAtb = true
+                                    showAtb = true,
+                                    impactDelayMs = enemyBarImpactDelayMs
                                 )
                             }
                         }
@@ -1512,6 +1524,7 @@ fun EnemyStatusLabel(
     inlineAffinities: Boolean = false,
     charges: List<EnemyChargeUi> = emptyList(),
     phaseLabel: String? = null,
+    impactDelayMs: Long = 85L,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null
 ) {
@@ -1627,6 +1640,7 @@ fun EnemyStatusLabel(
                 color = Color(0xFFFF5252),
                 background = Color.Black.copy(alpha = 0.5f),
                 height = if (compact) 4.dp else 7.dp,
+                impactDelayMs = impactDelayMs,
                 modifier = barModifier
             )
             if (showAtb) AtbBar(
@@ -1651,6 +1665,7 @@ fun EnemyStatusLabel(
                     color = if (isBroken) Color(0xFFE57373) else Color(0xFF7E57C2),
                     background = Color.Black.copy(alpha = 0.45f),
                     height = if (compact) 3.dp else 5.dp,
+                    impactDelayMs = impactDelayMs,
                     modifier = Modifier.weight(1f)
                 )
                 EnemyTierBadge(tier, Modifier.size(if (compact) 10.dp else 13.dp))
@@ -1693,6 +1708,26 @@ fun EnemyStatusLabel(
 private fun encounterLabelTier(enemy: Enemy?): EnemyPresentationTier =
     if (enemy?.authored?.linkedTo != null) EnemyPresentationTier.STANDARD else enemyPresentationTier(enemy?.tier)
 
+private fun hitContactDelayForLogIndex(log: List<CombatLogEntry>, damageIndex: Int): Long {
+    if (damageIndex <= 0 || damageIndex > log.size) return 85L
+    val queued = log.subList(0, damageIndex)
+        .lastOrNull { it is CombatLogEntry.ActionQueued } as? CombatLogEntry.ActionQueued
+    val introMs = when (queued?.action) {
+        is com.example.starborn.domain.combat.CombatAction.SkillUse,
+        is com.example.starborn.domain.combat.CombatAction.ItemUse,
+        is com.example.starborn.domain.combat.CombatAction.SnackUse -> 360L
+        else -> 0L
+    }
+    return introMs + 85L
+}
+
+private fun hitQueuedSkillId(log: List<CombatLogEntry>, damageIndex: Int): String? {
+    if (damageIndex <= 0 || damageIndex > log.size) return null
+    val queued = log.subList(0, damageIndex)
+        .lastOrNull { it is CombatLogEntry.ActionQueued } as? CombatLogEntry.ActionQueued
+    return (queued?.action as? com.example.starborn.domain.combat.CombatAction.SkillUse)?.skillId
+}
+
 @Composable
 fun rememberDamageFlash(
     targetId: String,
@@ -1708,7 +1743,7 @@ fun rememberDamageFlash(
     LaunchedEffect(damageIndex) {
         if (damageIndex >= 0 && damageIndex > lastIndex.value) {
             lastIndex.value = damageIndex
-            delay(85L)
+            delay(hitContactDelayForLogIndex(log, damageIndex))
             anim.snapTo(1f)
             delay(36L)
             anim.animateTo(0f, animationSpec = tween(durationMillis = 165, easing = FastOutSlowInEasing))
@@ -1736,12 +1771,18 @@ fun rememberDamageShake(
     val anim = remember { Animatable(0f) }
     val direction = remember { mutableStateOf(1f) }
     val isCrit = lastHit?.critical == true
+    val defended = (lastHit?.guardDamagePrevented ?: 0) > 0 || (lastHit?.braceDamagePrevented ?: 0) > 0
     LaunchedEffect(damageIndex) {
         if (damageIndex >= 0 && damageIndex > lastIndex.value) {
             lastIndex.value = damageIndex
-            delay(85L)
+            delay(hitContactDelayForLogIndex(log, damageIndex))
             direction.value = if (Random.nextBoolean()) 1f else -1f
-            anim.snapTo(if (isCrit) 1.6f else 1f)
+            val peak = when {
+                defended -> 0.42f
+                isCrit -> 1.6f
+                else -> 1f
+            }
+            anim.snapTo(peak)
             anim.animateTo(
                 targetValue = 0f,
                 animationSpec = spring(dampingRatio = 0.38f, stiffness = Spring.StiffnessMedium)
@@ -1771,16 +1812,31 @@ fun rememberHitRecoil(
     val anim = remember { Animatable(0f) }
     val density = LocalDensity.current
     val critical = lastHit?.critical == true
-    val distance = if (critical) 24.dp else 14.dp
+    val defended = (lastHit?.guardDamagePrevented ?: 0) > 0 || (lastHit?.braceDamagePrevented ?: 0) > 0
+    val baseDistance = if (critical) 24.dp else 14.dp
+    val distance = if (defended) baseDistance * 0.45f else baseDistance
     LaunchedEffect(hitIndex) {
         if (hitIndex >= 0 && hitIndex > lastIndex.value) {
             lastIndex.value = hitIndex
-            delay(85L)
-            anim.snapTo(1f)
-            anim.animateTo(
-                targetValue = 0f,
-                animationSpec = spring(dampingRatio = 0.42f, stiffness = Spring.StiffnessMediumLow)
-            )
+            delay(hitContactDelayForLogIndex(log, hitIndex))
+            val skillId = hitQueuedSkillId(log, hitIndex)
+            if (skillId == "triple_burst" && !defended) {
+                repeat(3) { burstIdx ->
+                    if (burstIdx > 0) delay(35L)
+                    anim.snapTo(1f - burstIdx * 0.08f)
+                    anim.animateTo(0.28f, tween(70, easing = FastOutSlowInEasing))
+                }
+                anim.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow)
+                )
+            } else {
+                anim.snapTo(1f)
+                anim.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(dampingRatio = 0.42f, stiffness = Spring.StiffnessMediumLow)
+                )
+            }
         }
     }
     val distancePx = with(density) { distance.toPx() }
@@ -1808,7 +1864,7 @@ fun rememberHitPulse(
     LaunchedEffect(hitIndex) {
         if (hitIndex >= 0 && hitIndex > lastIndex.value) {
             lastIndex.value = hitIndex
-            delay(85L)
+            delay(hitContactDelayForLogIndex(log, hitIndex))
             anim.snapTo(if (critical) 1.8f else 1f)
             anim.animateTo(
                 targetValue = 0f,
@@ -1911,15 +1967,16 @@ fun StatBar(
     color: Color,
     background: Color,
     height: Dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    impactDelayMs: Long = 85L
 ) {
     val targetRatio = (if (max <= 0) 0f else current.coerceAtLeast(0).coerceAtMost(max).toFloat() / max.toFloat()).coerceIn(0f, 1f)
     val liveAnim = remember { Animatable(targetRatio) }
     val ghostAnim = remember { Animatable(targetRatio) }
     LaunchedEffect(targetRatio) {
         if (targetRatio < liveAnim.value) {
-            // Hold HP bar until attacker lunge lands (~85ms), then snap live bar & drain trauma ghost bar!
-            delay(85L)
+            // Hold HP/Stability bar until attacker lunge/skill contact lands, then snap live bar & drain trauma ghost bar.
+            delay(impactDelayMs.coerceAtLeast(0L))
             liveAnim.animateTo(targetRatio, animationSpec = tween(durationMillis = 95, easing = FastOutSlowInEasing))
             delay(95L)
             ghostAnim.animateTo(targetRatio, animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing))

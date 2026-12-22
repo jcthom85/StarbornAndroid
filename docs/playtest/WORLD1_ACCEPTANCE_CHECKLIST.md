@@ -13,19 +13,27 @@ Use a fresh production route through the World 2 crash site, with no debug grant
 
 - [ ] Play the full intro once; review text speed, fades, portraits and the opening reveal.
 - [ ] Find bunk light, door panel, movement and Jed without guessing every object.
-- [ ] Accept equipment teaching and manually equip both slots. On a separate start, defer, relaunch, and verify the kit is still in inventory with both slots empty and the offer does not nag during travel.
+- [ ] Confirm the Mining Pistol and Flux Liner start equipped. After breakfast, verify the normal item cards for one Cryo-Inductor, two Scrap Metal and one Ration Pack in order. Close and reload. Verify no duplicate grants or cards.
 - [ ] On a first playthrough, ask the player to find Jed’s shutter using his directions. After the cutter test, have them find Hank. Record any missed turns or occasions when they needed help.
 - [ ] Try both loader orders: inspect then fight, and fight before reading its strip. Mira appears after victory; no duplicate Flux Liner is granted.
-- [ ] Craft the Cryo-Inductor, patch the suit, confirm governor bypass and run the cutter test. Confirm the journal clearly orders these steps.
+- [ ] Repair the Cryo-Inductor and check the automatic strap repair in the journal. Try the factory sweep and the direct bypass on separate runs. Cut bench power. After Jed’s last line, collect 80 credits, two rations and one medkit on the standard cards. Check the completion notice and journal history. Walk south, west, then north. Repeat with a detour to the loft and verify the next direction updates.
 - [ ] Let Hank reject the badge; complete Zeke's override. Check the badge reward once and onward routing.
-- [ ] Complete Boggs' Guard Break certification using Hydraulic Kick. Workshop loader/cargo practice is optional; deep-mine authorization follows certification and return dialogue.
+- [ ] Check that Heavy Lifting appears under Main Story. Use Hydraulic Kick to break the Bulwark’s Guard at Security Post and defeat it. Check the lift unlocks without a return trip to Boggs. Workshop loader and cargo practice remain optional.
 - [ ] Take the mine descent from the Logistics map. Fight actual mine enemies, restore junction power and reach The Heart.
 - [ ] Explain the counter-tune clues before solving. Try a wrong value, leave/return midway, and finish all three stages. Confirm useful feedback, consumed Cryo-Inductor, Fork/Blast Wave and the post-acquisition background.
-- [ ] Follow lockdown instructions, clear Cargo Lift security and receive Jed's Chime. Check backtracking dialogue and urgency.
+- [ ] Follow lockdown instructions, clear Cargo Lift security and receive Jed's Chime. After the radio exchange, check the three item cards for the Chime, one medkit and two rations. Check backtracking dialogue and urgency.
 - [ ] Talk to Zeke before and after the Warden. Defeat the boss, authorize the pod with the Chime and reach World 2 with The Launch completed and A Strange Coast active.
 - [ ] On a separate earned escape save, defeat the Warden before Jed, return for the handoff, and verify onward progress without a second boss/reward.
 
+## Launch and recovery
+
+- [ ] After the Warden, watch the left and right galleries, then enter the pod immediately. Try talking to Zeke first on another run. Reload after the lights settle. Repeat with reduced motion.
+- [ ] Interrupt the launch. Resume the pending scene, then skip it. Check XP, inventory and one crash. Repeat with natural playback and muted audio.
+- [ ] At the wreck, check on Zeke and use the console. Continue to the stream. Verify that a cold start with an autosave and no live session still offers Continue.
+
 ## Completionist and systems
+
+- [ ] Power the junction. Check the return board, walk south then east and recover the log. Try leaving without restoring the roll. Reload, restore it and return to the junction and Mira. Verify twelve names and one quest payout.
 
 - [ ] Before giving directions, ask which places in Homestead the player wants to visit and why. Record whether they noticed the market steps and Pam’s grille, what they expected to find, and whether either detour felt compulsory.
 - [ ] After the vent repair, return to Pam’s counter. After the cache turn-in, cross Jed’s yard. Check what the player notices has changed.

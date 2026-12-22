@@ -217,18 +217,47 @@ private fun DesktopBattleFigure(
         val damaged = state.hp < previousHp
         previousHp = state.hp
         if (damaged) {
-            kotlinx.coroutines.delay(85L)
+            val log = authoredState?.log.orEmpty()
+            val dmgIdx = log.indexOfLast {
+                it is com.example.starborn.domain.combat.CombatLogEntry.Damage &&
+                    it.targetId == state.combatant.id &&
+                    !(it.amount == 0 && it.element == "miss")
+            }
+            val hitEntry = if (dmgIdx >= 0) log[dmgIdx] as? com.example.starborn.domain.combat.CombatLogEntry.Damage else null
+            val queued = if (dmgIdx > 0) {
+                log.subList(0, dmgIdx).lastOrNull { it is com.example.starborn.domain.combat.CombatLogEntry.ActionQueued }
+                    as? com.example.starborn.domain.combat.CombatLogEntry.ActionQueued
+            } else null
+            val introMs = when (queued?.action) {
+                is com.example.starborn.domain.combat.CombatAction.SkillUse,
+                is com.example.starborn.domain.combat.CombatAction.ItemUse,
+                is com.example.starborn.domain.combat.CombatAction.SnackUse -> 360L
+                else -> 0L
+            }
+            val defended = (hitEntry?.guardDamagePrevented ?: 0) > 0 || (hitEntry?.braceDamagePrevented ?: 0) > 0
+            val burstSalvo = (queued?.action as? com.example.starborn.domain.combat.CombatAction.SkillUse)?.skillId == "triple_burst" && !defended
+            kotlinx.coroutines.delay(introMs + 85L)
             if (!settings.disableFlashes) {
                 launch {
-                    hitFlash.snapTo(1f)
+                    hitFlash.snapTo(if (defended) 0.55f else 1f)
                     kotlinx.coroutines.delay(36L)
                     hitFlash.animateTo(0f, tween(160, easing = FastOutSlowInEasing))
                 }
             }
             if (!settings.disableScreenshake) {
+                val recoilAmp = if (defended) -5.5f * direction else -12f * direction
                 recoil.snapTo(0f)
-                recoil.animateTo(-12f * direction, tween(65, easing = FastOutSlowInEasing))
-                recoil.animateTo(0f, tween(150, easing = FastOutSlowInEasing))
+                if (burstSalvo) {
+                    repeat(3) { burstIdx ->
+                        if (burstIdx > 0) kotlinx.coroutines.delay(35L)
+                        recoil.animateTo(recoilAmp * (1f - burstIdx * 0.08f), tween(45, easing = FastOutSlowInEasing))
+                        recoil.animateTo(recoilAmp * 0.25f, tween(60, easing = FastOutSlowInEasing))
+                    }
+                    recoil.animateTo(0f, tween(140, easing = FastOutSlowInEasing))
+                } else {
+                    recoil.animateTo(recoilAmp, tween(65, easing = FastOutSlowInEasing))
+                    recoil.animateTo(0f, tween(150, easing = FastOutSlowInEasing))
+                }
             }
         }
     }
@@ -259,8 +288,12 @@ Column(Modifier.heightIn(min = if (enemySide) 56.dp else 68.dp).fillMaxWidth().p
             val ringFreqStatus = if (enemySide) {
                 state.statusEffects.firstOrNull { frequencyShiftColor(it.id) != null }
             } else null
+            val wardenVisualState = if (enemySide) {
+                com.example.starborn.ui.combat.resolveWardenFieldVisualState(authoredState, state.combatant.id)
+            } else null
             val notice: Pair<String, Color>? = when {
                 state.isAlive && enemySide && state.breakTurns > 0 -> "STABILITY BROKEN" to Color(0xFFFF8A80)
+                wardenVisualState != null -> wardenVisualState.statusLabel to wardenVisualState.statusColor
                 intent != null -> intent to Color(0xFFFFBB55)
                 ringFreqStatus != null -> (CombatClarity.ringStatusLabel(ringFreqStatus.id) ?: ringFreqStatus.id) to (frequencyShiftColor(ringFreqStatus.id) ?: Color(0xFFFFBB55))
                 enemySide && state.statusEffects.any { CombatClarity.ringStatusLabel(it.id) != null } -> {
@@ -383,6 +416,12 @@ Column(Modifier.heightIn(min = if (enemySide) 56.dp else 68.dp).fillMaxWidth().p
                         followUpId = null,
                         modifier = Modifier.align(Alignment.BottomCenter).width(visibleWidth).height(visibleHeight)
                     )
+                    com.example.starborn.ui.combat.WardenBattlefieldOverlay(
+                        state = authoredState,
+                        combatantId = state.combatant.id,
+                        reducedMotion = settings.disableScreenshake || settings.disableFlashes,
+                        modifier = Modifier.align(Alignment.BottomCenter).width(visibleWidth).height(visibleHeight)
+                    )
                 }
             }
             if (activeKnockout != null) {
@@ -432,7 +471,9 @@ Column(Modifier.heightIn(min = if (enemySide) 56.dp else 68.dp).fillMaxWidth().p
             cues.forEach { cue ->
                 key(cue.token) {
                     if (cue.kind == DesktopCueKind.HIT || cue.kind == DesktopCueKind.HEAL) {
-                        DesktopDamageBubble(cue, Modifier.align(Alignment.Center))
+                        if (cue.kind == DesktopCueKind.HIT || settings.showDamageNumbers) {
+                            DesktopDamageBubble(cue, Modifier.align(Alignment.Center), showDamageNumbers = settings.showDamageNumbers)
+                        }
                     } else if (cue.kind == DesktopCueKind.BREAK || (!enemySide && cue.kind == DesktopCueKind.TELEGRAPH)) {
                         // Break uses its shared badge; party telegraphs use DesktopTargetedWarningBadge.
                     } else {

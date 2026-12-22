@@ -4,8 +4,17 @@ package com.example.starborn.domain.model
 fun Enemy.forEncounterRoom(roomId: String?, hasGuestJed: Boolean = false): Enemy =
     if (id == "faulted_loader" && roomId == "workshop_yard" && hasGuestJed) {
         copy(
-            hp = 170,
-            stability = 45
+            hp = 155,
+            vitality = 2,
+            strength = 10,
+            speed = 11,
+            stability = 120
+        )
+    } else if (id == "siren_skimmer" && roomId == "medbay_vents") {
+        copy(
+            hp = 26,
+            stability = 22,
+            speed = 11
         )
     } else if (id == "acoustic_bulwark" && roomId == "admin_security") {
         copy(
@@ -35,7 +44,8 @@ fun Enemy.forEncounterRoom(roomId: String?, hasGuestJed: Boolean = false): Enemy
 fun Enemy.forLaunchCrew(roomId: String?, hasZeke: Boolean): Enemy {
     if (!hasZeke || roomId == null) return this
     return when (roomId to id) {
-        "launch_checkpoint" to "dominion_dampener" -> copy(hp = 145, stability = 42)
+        "admin_security" to "acoustic_bulwark" -> copy(hp = 175, stability = 58, strength = 12, speed = 11)
+        "launch_checkpoint" to "dominion_dampener" -> copy(hp = 170, stability = 48, strength = 13, speed = 11)
         "launch_bay" to "the_iron_warden" -> copy(
             hp = 625,
             stability = 150,
@@ -54,12 +64,30 @@ fun Enemy.forLaunchCrew(roomId: String?, hasZeke: Boolean): Enemy {
                 roomId.startsWith("echo_") ||
                 roomId.startsWith("launch_")
             if (!isWorld1DuoZone) this else when (id) {
-                "resonance_buoy" -> copy(hp = 65, stability = 28)
-                "echo_borer" -> copy(hp = 105, stability = 45)
-                "siren_skimmer" -> copy(hp = 60, stability = 35)
-                "acoustic_bulwark" -> copy(hp = 130, stability = 42)
-                "dominion_dampener" -> copy(hp = 125, stability = 42)
-                "pressure_hauler" -> copy(hp = 220, stability = 95)
+                "resonance_buoy" -> copy(hp = 72, stability = 30, strength = 9, focus = 11, speed = 13)
+                "echo_borer" -> copy(
+                    hp = 115,
+                    stability = 48,
+                    strength = 12,
+                    speed = 11,
+                    authored = AuthoredEnemyPattern(
+                        cycle = listOf("burrow", "gnaw", "gnaw"),
+                        duplicateCycleOffset = 1
+                    )
+                )
+                "siren_skimmer" -> copy(hp = 60, stability = 30, focus = 6, speed = 13)
+                "acoustic_bulwark" -> copy(hp = 160, stability = 54, strength = 13, speed = 11)
+                "dominion_dampener" -> copy(hp = 145, stability = 46, strength = 13, speed = 10)
+                "pressure_hauler" -> copy(
+                    hp = 440,
+                    stability = 180,
+                    strength = 18,
+                    speed = 13,
+                    statusResistance = 35,
+                    authored = AuthoredEnemyPattern(
+                        cycle = listOf("slide_slam", "hydraulic_overheat", "slide_slam")
+                    )
+                )
                 else -> this
             }
         }

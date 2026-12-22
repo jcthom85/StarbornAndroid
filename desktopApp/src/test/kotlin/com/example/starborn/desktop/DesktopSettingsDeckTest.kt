@@ -62,7 +62,7 @@ class DesktopSettingsDeckTest {
 
             compose.onNodeWithText("Controls").performClick()
             compose.waitForIdle()
-            compose.onNodeWithText("Tactical Keyboard Reference").assertExists()
+            compose.onNodeWithText("Tactical Input & Controller Deck").assertExists()
 
             compose.onNodeWithText("Save Archive").performClick()
             compose.waitForIdle()

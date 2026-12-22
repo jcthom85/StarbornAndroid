@@ -295,6 +295,9 @@ class Worlds456PublicInteractionTest {
         assertNull(ui.value.narrationPrompt)
         assertNull(ui.value.activeDialogue)
         assertNull(ui.value.prompt)
+        // Quest rewards are delivered asynchronously after the dock loads.
+        compose.waitUntil(5000) { s.inventoryService.snapshot()["composite_plate"] != null &&
+            "mod_orbital_deflector" in s.sessionStore.state.value.learnedSchematics }
         assertEquals(4, s.inventoryService.snapshot()["composite_plate"])
         assertTrue("mod_orbital_deflector" in s.sessionStore.state.value.learnedSchematics)
         compose.waitUntil(5000) { s.questPresentations.updates.any { it.questId == "w5_mq21" } }

@@ -17,7 +17,9 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.starborn.desktop.ui.*
+import com.example.starborn.feature.combat.viewmodel.CombatController
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -182,6 +184,349 @@ class AuthoredEncounterDesktopTest {
                 }
             }
         } finally { compose.runOnIdle { services.close() };dir.deleteRecursively() }
+    }
+
+    @Test fun wardenPartnershipOutcomesAndOpenDrawerStayLegibleWithoutDamageNumbers() {
+        val dir = Files.createTempDirectory("warden-partnership-desktop").toFile()
+        val services = DesktopAppServices(dir, RecordingAudioDriver())
+        val output = File("build/reports/authored-encounters").apply { mkdirs() }
+        try {
+            runBlocking {
+                services.userSettingsStore.setTutorialsEnabled(false)
+                services.userSettingsStore.setScreenshakeDisabled(false)
+                services.userSettingsStore.setFlashesDisabled(false)
+                services.userSettingsStore.setShowDamageNumbers(false)
+            }
+            val stats = StatBlock(685, 24, 12, 4, 10, 4, 21, stability = 150)
+            val heroStats = StatBlock(150, 14, 10, 8, 12, 5, 21, stability = 100)
+            val wardenCombatant = Combatant("the_iron_warden", "The Iron Warden", CombatSide.ENEMY, stats, ResistanceProfile(shock = -100))
+            val novaCombatant = Combatant("nova", "Nova", CombatSide.PLAYER, heroStats)
+            val zekeCombatant = Combatant("zeke", "Zeke", CombatSide.PLAYER, heroStats)
+            val lock = EnemyPreparation("the_iron_warden", "the_iron_warden", "triple_burst", listOf("nova"), "Burst lock-on", shieldLock = true)
+            val baseWarden = CombatantState(wardenCombatant, 685, 150, statusEffects = listOf(StatusEffect("shield", 3, 1, "the_iron_warden")))
+            val baseNova = CombatantState(novaCombatant, 150, 100)
+            val baseZeke = CombatantState(zekeCombatant, 168, 100)
+            val baseState = CombatState(
+                turnOrder = listOf(TurnSlot("the_iron_warden", 0), TurnSlot("nova", 1), TurnSlot("zeke", 2)),
+                activeTurnIndex = 1,
+                combatants = mapOf("the_iron_warden" to baseWarden, "nova" to baseNova, "zeke" to baseZeke),
+                authored = AuthoredEncounterState(preparations = mapOf("the_iron_warden" to lock))
+            )
+            var state by mutableStateOf(baseState)
+            var cues by mutableStateOf<List<DesktopCombatCue>>(emptyList())
+            compose.setContent {
+                DesktopStarbornTheme(services) {
+                    Column(Modifier.size(1024.dp, 768.dp).padding(12.dp)) {
+                        DesktopBattleFormation(
+                            members = listOf(state.combatants.getValue("the_iron_warden")),
+                            services = services,
+                            modifier = Modifier.fillMaxWidth().weight(0.56f),
+                            enemySide = true,
+                            sprite = { "images/enemies/the_iron_warden_combat.png" },
+                            selectedId = "the_iron_warden",
+                            validTargets = emptySet(),
+                            targeting = false,
+                            meters = mapOf("the_iron_warden" to 0.20f),
+                            intents = emptyMap(),
+                            feedback = emptyMap(),
+                            cues = cues,
+                            lungeStyle = com.example.starborn.feature.combat.viewmodel.AttackLungeStyle.MELEE,
+                            lungeActor = null,
+                            lungeToken = 0,
+                            missActor = null,
+                            missToken = 0,
+                            authoredState = state,
+                            enemySize = { "large" },
+                            onSelect = {}
+                        )
+                        Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
+                            if (com.example.starborn.ui.combat.hasAuthoredPreparation(state)) {
+                                com.example.starborn.ui.combat.AuthoredEncounterPanel(
+                                    state = state,
+                                    enemies = emptyList(),
+                                    onTarget = {},
+                                    compact = true,
+                                    skillName = { if (it == "triple_burst") "Triple Burst" else it }
+                                )
+                            }
+                        }
+                        DesktopBattleFormation(
+                            members = listOf(state.combatants.getValue("nova"), state.combatants.getValue("zeke")),
+                            services = services,
+                            modifier = Modifier.fillMaxWidth().weight(0.44f),
+                            enemySide = false,
+                            sprite = { "images/characters/emotes/${it}_confident.png" },
+                            selectedId = "nova",
+                            validTargets = emptySet(),
+                            targeting = false,
+                            meters = mapOf("nova" to 1f, "zeke" to 1f),
+                            intents = emptyMap(),
+                            feedback = emptyMap(),
+                            cues = cues,
+                            lungeStyle = com.example.starborn.feature.combat.viewmodel.AttackLungeStyle.MELEE,
+                            lungeActor = null,
+                            lungeToken = 0,
+                            missActor = null,
+                            missToken = 0,
+                            authoredState = state,
+                            onSelect = {}
+                        )
+                    }
+                }
+            }
+            compose.waitForIdle()
+
+            // 1. Zeke holds seam open ("Nova! I've got it!")
+            val seamWarden = baseWarden.copy(
+                hp = 640,
+                statusEffects = baseWarden.statusEffects + StatusEffect("weak", 2, 1, "zeke") +
+                    StatusEffect(com.example.starborn.domain.leveling.CrewBuildPrototype.OPENING_STATUS, 2, 1, "zeke")
+            )
+            compose.runOnIdle { state = baseState.copy(combatants = baseState.combatants + ("the_iron_warden" to seamWarden)) }
+            compose.waitForIdle()
+            compose.onNodeWithTag("warden-field-seam", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithText("SEAM HELD OPEN", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithText("“Nova! I’ve got it!”", substring = true, useUnmergedTree = true).assertIsDisplayed()
+            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(output, "warden-desktop-1-seam-held.png"))
+
+            // 2. Zeke -> Nova Vent discharge (Triple Burst stops, Warden exposed, target reticle gone)
+            val ventWarden = baseWarden.copy(
+                hp = 590,
+                statusEffects = baseWarden.statusEffects + StatusEffect("exposed", 1, 1, "nova")
+            )
+            val ventLog = listOf(
+                CombatLogEntry.TurnSkipped(1, "the_iron_warden", "Burst lock-on interrupted"),
+                CombatLogEntry.PassiveTriggered(1, "nova", WardenLockOn.VENT, "Burst stopped · Warden exposed")
+            )
+            compose.runOnIdle {
+                state = baseState.copy(
+                    combatants = baseState.combatants + ("the_iron_warden" to ventWarden),
+                    authored = AuthoredEncounterState(recovery = setOf("the_iron_warden")),
+                    log = ventLog
+                )
+            }
+            compose.waitForIdle()
+            compose.onNodeWithTag("warden-field-vent", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithText("VENTS DISCHARGED · EXPOSED", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("combat-threat-target-nova", useUnmergedTree = true).assertDoesNotExist()
+            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(output, "warden-desktop-2-vent-exposed.png"))
+
+            // 3. Nova -> Zeke Wedge -> Shield Gap Open
+            val wedgeWarden = baseWarden.copy(
+                hp = 590,
+                statusEffects = baseWarden.statusEffects + StatusEffect("weak", 2, 1, "zeke")
+            )
+            compose.runOnIdle {
+                state = baseState.copy(
+                    combatants = baseState.combatants + ("the_iron_warden" to wedgeWarden),
+                    authored = AuthoredEncounterState(preparations = mapOf("the_iron_warden" to lock), wedgedShield = "the_iron_warden")
+                )
+            }
+            compose.waitForIdle()
+            compose.onNodeWithTag("warden-field-wedge", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithText("SHIELD WEDGED · WEAKER BURST", useUnmergedTree = true).assertIsDisplayed()
+            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(output, "warden-desktop-3a-shield-wedged.png"))
+
+            compose.runOnIdle {
+                state = state.copy(
+                    authored = AuthoredEncounterState(wedgedShield = "the_iron_warden"),
+                    log = listOf(CombatLogEntry.PassiveTriggered(1, "nova", WardenLockOn.GAP, "Next hit bypasses shield"))
+                )
+            }
+            compose.waitForIdle()
+            compose.onNodeWithTag("warden-field-gap", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithText("SHIELD GAP OPEN", useUnmergedTree = true).assertIsDisplayed()
+            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(output, "warden-desktop-3b-shield-gap.png"))
+
+            // 4. Target Defends with damage numbers hidden: shield deflection + GUARDED callout visible, numeric "18" hidden!
+            val guardedNova = baseNova.copy(hp = 132, statusEffects = listOf(StatusEffect("guard", 1, 1, "nova")))
+            compose.mainClock.autoAdvance = false
+            compose.runOnIdle {
+                state = baseState.copy(
+                    combatants = baseState.combatants + ("nova" to guardedNova),
+                    authored = AuthoredEncounterState()
+                )
+                cues = listOf(
+                    DesktopCombatCue(
+                        token = 99L,
+                        targetId = "nova",
+                        label = "-18 GUARDED / PHYSICAL",
+                        color = Color(0xFFA3E1FF),
+                        amount = 18,
+                        guardDamagePrevented = 34,
+                        isTripleBurst = true,
+                        element = "physical"
+                    )
+                )
+            }
+            compose.mainClock.advanceTimeBy(180)
+            compose.onNodeWithTag("combat-defended-shield-nova", useUnmergedTree = true).assertExists()
+            compose.onNodeWithText("GUARDED", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithText("18", useUnmergedTree = true).assertDoesNotExist()
+            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(output, "warden-desktop-4-guarded-no-numbers.png"))
+            // Identical attack without Guard must read as a hit with floating numbers off.
+            compose.runOnIdle {
+                state = state.copy(combatants = state.combatants + ("nova" to baseNova.copy(hp = 98)))
+                cues = listOf(DesktopCombatCue(
+                    token = 100L, targetId = "nova", label = "-52 PHYSICAL",
+                    color = Color(0xFFFF9679), amount = 52, element = "physical", isTripleBurst = true
+                ))
+            }
+            compose.mainClock.advanceTimeBy(180)
+            compose.onNodeWithText("BURST HIT", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithText("GUARDED", useUnmergedTree = true).assertDoesNotExist()
+            compose.onNodeWithText("52", useUnmergedTree = true).assertDoesNotExist()
+            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(output, "warden-desktop-4b-burst-hit.png"))
+            compose.mainClock.autoAdvance = true
+
+            // 5. Stability Break interrupts Triple Burst
+            val brokenWarden = baseWarden.copy(hp = 540, stability = 0, breakTurns = 1)
+            compose.runOnIdle {
+                cues = emptyList()
+                state = baseState.copy(
+                    combatants = baseState.combatants + ("the_iron_warden" to brokenWarden),
+                    authored = AuthoredEncounterState(recovery = setOf("the_iron_warden"))
+                )
+            }
+            compose.waitForIdle()
+            compose.onNodeWithTag("combat-broken-field-the_iron_warden", useUnmergedTree = true).assertExists()
+            compose.onNodeWithText("STABILITY BROKEN", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("combat-threat-target-nova", useUnmergedTree = true).assertDoesNotExist()
+            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(output, "warden-desktop-5-stability-break.png"))
+        } finally {
+            compose.runOnIdle { services.close() }
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun desktopWaitsForLateZekeWithinTheFirstLockGrace() {
+        val dir = Files.createTempDirectory("warden-late-partner").toFile()
+        val services = DesktopAppServices(dir, RecordingAudioDriver())
+        try {
+            assertTrue(compose.runOnIdle { services.startDebugScenario("tut_npc_dialogue") })
+            compose.waitUntil(10_000) { !services.exploration.uiState.value.isLoading }
+            val scope = TestScope()
+            val clock = scope.testScheduler
+            val rolls = object : CombatRandom by SeededCombatRandom(1) {
+                var first = true
+                override fun nextDouble(from: Double, until: Double): Double {
+                    if (from == 0.4 && until == 0.8 && first) {
+                        first = false
+                        return 0.7999
+                    }
+                    return from
+                }
+            }
+            services.sessionStore.restore(services.sessionStore.state.value.copy(
+                worldId = "world_1", hubId = "hub_2_logistics", roomId = "launch_bay",
+                partyMembers = listOf("nova", "zeke"), partyMemberLevels = mapOf("nova" to 4, "zeke" to 4),
+                equippedWeapons = mapOf("nova" to "mining_pistol", "zeke" to "zeke_shock_fists"),
+                partyMemberHp = mapOf("nova" to 150, "zeke" to 168),
+                completedMilestones = setOf("ms_w1_zeke_recruited")
+            ))
+            val boss = "the_iron_warden"
+            val runtime = with(services) {
+                CombatController(worldDataSource, combatEngine, statusRegistry, sessionStore, inventoryService,
+                    itemRepository, levelingManager, progressionData, audioRouter, themeRepository, environmentThemeManager,
+                    encounterCoordinator, listOf(boss), tutorialsEnabled = false, parentScope = scope,
+                    elapsedRealtime = { clock.currentTime }, random = rolls)
+            }
+            try {
+                var firstReadyTick = -1
+                for (tick in 1..180) {
+                    clock.advanceTimeBy(50)
+                    if (runtime.buildHint.value != null) runtime.dismissBuildHint()
+                    val meters = runtime.atbMeters.value
+                    if (meters["nova"] != 1f || !WardenLockOn.active(runtime.combatState!!, boss)) continue
+                    if (firstReadyTick < 0) firstReadyTick = tick
+                    assertEquals(0.20f, meters.getValue(boss), 0.001f)
+                    if (meters["zeke"] == 1f) {
+                        assertFalse(runtime.isWaitingForProtectedPairReady())
+                        assertTrue("Late partner should fill within three seconds", tick - firstReadyTick in 1..60)
+                        return
+                    }
+                    assertTrue("Nova's menu would freeze Zeke at $meters on tick $tick", runtime.isWaitingForProtectedPairReady())
+                }
+                fail("Both partners must be available during the first lock")
+            } finally { runtime.close() }
+        } finally { services.close(); dir.deleteRecursively() }
+    }
+
+    @Test @OptIn(ExperimentalTestApi::class)
+    fun wardenOpenAbilitiesDrawerAndProtectedOpeningPairStayReadyOnDesktop() {
+        val dir = Files.createTempDirectory("warden-open-drawer-desktop").toFile()
+        val services = DesktopAppServices(dir, RecordingAudioDriver())
+        val output = File("build/reports/authored-encounters").apply { mkdirs() }
+        var wide by mutableStateOf(true)
+        try {
+            runBlocking {
+                services.userSettingsStore.setTutorialsEnabled(false)
+                services.userSettingsStore.setScreenshakeDisabled(true)
+                services.userSettingsStore.setFlashesDisabled(true)
+            }
+            assertTrue(compose.runOnIdle { services.startDebugScenario("tut_npc_dialogue") })
+            compose.waitUntil(10_000) { !services.exploration.uiState.value.isLoading }
+            compose.runOnIdle {
+                services.sessionStore.restore(
+                    services.sessionStore.state.value.copy(
+                        worldId = "world_1",
+                        hubId = "hub_2_logistics",
+                        roomId = "launch_bay",
+                        partyMembers = listOf("nova", "zeke"),
+                        partyMemberLevels = mapOf("nova" to 4, "zeke" to 4),
+                        partyMemberHp = mapOf("nova" to 150, "zeke" to 168),
+                        unlockedSkills = setOf("nova_arc_tether", "nova_hydraulic_kick", "zeke_shatter_blow"),
+                        equippedWeapons = mapOf("nova" to "mining_pistol", "zeke" to "zeke_shock_fists"),
+                        completedMilestones = setOf("ms_w1_zeke_recruited", "ms_w1_warden_vent_intel")
+                    )
+                )
+            }
+            compose.setContent {
+                DesktopStarbornTheme(services) {
+                    CompositionLocalProvider(LocalDesktopForeground provides true) {
+                        Box(Modifier.size(if (wide) 1024.dp else 390.dp, 720.dp)) {
+                            DesktopCombatScreen(services, listOf("the_iron_warden"), {}, {}, {})
+                        }
+                    }
+                }
+            }
+            // Wait until the protected opening lock-on appears AND the pair is ready to act
+            compose.waitUntil(30_000) {
+                val skillsBtn = compose.onAllNodesWithTag("combat-action-skills").fetchSemanticsNodes().singleOrNull()
+                val lockVisible = compose.onAllNodesWithTag("combat-preparation-the_iron_warden").fetchSemanticsNodes().isNotEmpty()
+                lockVisible && skillsBtn?.config?.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled) == false
+            }
+            // Open Abilities drawer in wide mode and verify target warning + tactical lock-on hint + Warden sprite all remain visible
+            compose.onNodeWithTag("combat-action-skills").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithTag("combat-sprite-the_iron_warden", useUnmergedTree = true).assertIsDisplayed()
+            compose.onAllNodesWithText("Triple Burst", substring = true, useUnmergedTree = true).onFirst().assertIsDisplayed()
+            compose.onNodeWithText("Marks shield so Zeke can wedge a gap through", useUnmergedTree = true).assertIsDisplayed()
+            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(output, "warden-desktop-drawer-wide.png"))
+
+            // Switch to Zeke via his ready roster card during the protected opening window (proves Zeke ALSO reached 1.0f ready!)
+            compose.onNodeWithText("Back").performClick()
+            compose.waitForIdle()
+            val zeke = compose.onNodeWithTag("combat-party-card-zeke")
+            zeke.performScrollTo().assertIsDisplayed().assertIsEnabled()
+            // Invoke the card directly so an animated scroll cannot redirect the mouse click.
+            zeke.performSemanticsAction(SemanticsActions.OnClick)
+            zeke.assertIsNotEnabled()
+            compose.onNodeWithTag("combat-party-card-nova").assertIsEnabled()
+            compose.onNodeWithTag("combat-action-skills").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithText("Holds seam open so Nova can stop Triple Burst", useUnmergedTree = true).assertIsDisplayed()
+
+            // Switch to narrow/portrait layout with Abilities drawer open and verify threat summary stays visible inside the drawer
+            compose.runOnIdle { wide = false }
+            compose.waitForIdle()
+            compose.onAllNodesWithText("Triple Burst", substring = true, useUnmergedTree = true).onFirst().assertIsDisplayed()
+            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(output, "warden-desktop-drawer-compact.png"))
+        } finally {
+            compose.runOnIdle { services.close() }
+            dir.deleteRecursively()
+        }
     }
 
 }

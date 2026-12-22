@@ -44,7 +44,10 @@ class OpeningQuestHandoffInstrumentedTest {
         try {
             runBlocking { services.userSettingsStore.setTutorialsEnabled(false) }
             compose.runOnUiThread {
-                assertTrue(services.startDebugScenario("campaign_w1_mq02"))
+                // The earned MQ02 checkpoint has already received the workshop payout.
+                // Start at the live switch so this test exercises the real grant.
+                assertTrue(services.startDebugScenario(com.example.starborn.debug.DebugSetpieceScenarios.CUTTER))
+                services.sessionStore.setMilestone("ms_w1_mq01_cutter_under_load")
                 vm = ExplorationViewModelFactory(services).create(ExplorationViewModel::class.java)
             }
             val runtime = vm.runtime
@@ -58,10 +61,12 @@ class OpeningQuestHandoffInstrumentedTest {
             fun awaitRoom(room: String) = compose.waitUntil(12_000) {
                 compose.mainClock.advanceTimeBy(80)
                 val state = vm.uiState.value
-                state.currentRoom?.id == room && !state.isLoading && state.roomTransition == null
+                state.currentRoom?.id == room && !state.isLoading && state.roomTransition?.scriptedStyle == null
             }
             fun talk(name: String) {
-                compose.runOnUiThread { runtime.onNpcInteraction(name) }
+                if (vm.uiState.value.activeDialogue == null) {
+                    compose.runOnUiThread { runtime.onNpcInteraction(name) }
+                }
                 compose.waitUntil(5_000) { vm.uiState.value.activeDialogue != null }
                 repeat(20) {
                     val state = vm.uiState.value
@@ -76,17 +81,56 @@ class OpeningQuestHandoffInstrumentedTest {
             }
 
             awaitRoom("workshop_floor")
+            compose.runOnUiThread {
+                runtime.onActionSelected(vm.uiState.value.actions.filterIsInstance<com.example.starborn.domain.model.GenericAction>()
+                    .single { it.actionEvent == "w1_mq01_cut_test_power" })
+            }
+            compose.waitUntil(8_000) { vm.uiState.value.cinematic?.sceneId == "scene_cutter_surge" }
+            compose.runOnUiThread { runtime.skipCinematic() }
+            compose.waitUntil(8_000) { vm.uiState.value.activeDialogue != null }
             talk("Jed")
             assertTrue("w1_mq01" in services.sessionStore.state.value.completedQuests)
             assertTrue("w1_mq02" in services.sessionStore.state.value.activeQuests)
-            compose.runOnUiThread { services.sessionStore.setRoom("checkpoint_queue") }
-            awaitRoom("checkpoint_queue")
+            // The entire payout should be visible here, before stepping outside.
+            val payouts = mutableListOf<Pair<String?, Int>>()
+            compose.waitUntil(20_000) {
+                compose.mainClock.advanceTimeBy(120)
+                val prompt = vm.uiState.value.prompt
+                val pickup = compose.onAllNodesWithTag("item-granted-continue").fetchSemanticsNodes()
+                val clearance = compose.onAllNodesWithTag("quest-continue-new-w1_mq02").fetchSemanticsNodes()
+                when {
+                    clearance.isNotEmpty() -> compose.onNodeWithTag("quest-continue-new-w1_mq02").performClick()
+                    prompt is com.example.starborn.domain.prompt.ItemGrantedPrompt && pickup.isNotEmpty() -> {
+                        compose.mainClock.advanceTimeBy(500)
+                        payouts.add(prompt.itemId to prompt.quantity)
+                        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+                        File(context.cacheDir, "workshop-${prompt.itemId}.png").outputStream().use {
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+                        }
+                        compose.onNodeWithTag("item-granted-continue").performClick()
+                    }
+                    vm.uiState.value.levelUpPrompt != null -> compose.runOnUiThread { vm.dismissLevelUpPrompt() }
+                    vm.uiState.value.narrationPrompt != null -> compose.runOnUiThread { vm.dismissNarration() }
+                    prompt != null && prompt !is com.example.starborn.domain.prompt.ItemGrantedPrompt ->
+                        compose.runOnUiThread { vm.dismissPrompt(prompt.id) }
+                }
+                payouts.size >= 3
+            }
+            assertEquals(listOf("currency_credits" to 1, "ration_pack" to 2, "medkit" to 1), payouts)
+            fun walk(direction: String, destination: String) {
+                compose.runOnUiThread { runtime.travel(direction) }
+                awaitRoom(destination)
+                // Ordinary travel retains its transition metadata after the 240 ms animation.
+                compose.mainClock.advanceTimeBy(400)
+            }
+            walk("south", "workshop_yard")
+            walk("west", "checkpoint_queue")
+            walk("north", "checkpoint_bay")
             talk("Guard Hank")
             assertTrue("ms_w1_mq02_hank_denied" in services.sessionStore.state.value.completedMilestones)
             compose.waitUntil(15_000) {
                 compose.mainClock.advanceTimeBy(100)
-                // Jed's preceding reward and quest handoff may still be queued when the
-                // test navigates directly to Hank. Acknowledge those as a player would.
+                // The quest handoff can still be pending on direct navigation.
                 val shiftContinue = compose.onAllNodesWithTag("quest-continue-new-w1_mq02").fetchSemanticsNodes()
                 when {
                     shiftContinue.isNotEmpty() -> compose.onNodeWithTag("quest-continue-new-w1_mq02").performClick()
@@ -132,8 +176,7 @@ class OpeningQuestHandoffInstrumentedTest {
             compose.onNodeWithTag("exploration-quest-drawer").assertIsDisplayed()
             compose.onNodeWithContentDescription("Close Quest Peek").performClick()
             compose.mainClock.advanceTimeBy(250)
-            compose.runOnUiThread { services.sessionStore.setRoom("checkpoint_booth") }
-            awaitRoom("checkpoint_booth")
+            walk("east", "checkpoint_booth")
             talk("Zeke")
             compose.waitUntil(8_000) {
                 "w1_mq02" in services.sessionStore.state.value.completedQuests &&
@@ -232,9 +275,9 @@ class OpeningQuestHandoffInstrumentedTest {
         compose.onNodeWithText("Check the console.").assertIsDisplayed()
         assertEquals(3, state.unreadQuestCount)
 
-        // Small horizontal drag below threshold must not dismiss.
+        // Exceed touch slop on dense screens while staying below the dismissal threshold.
         compose.onNodeWithTag("exploration-quest-notice").performTouchInput {
-            swipeRight(startX = centerX, endX = centerX + 20f, durationMillis = 120)
+            swipeRight(startX = centerX, endX = centerX + 24.dp.toPx(), durationMillis = 180)
         }
         compose.waitForIdle()
         compose.onNodeWithText("Check the console.").assertIsDisplayed()

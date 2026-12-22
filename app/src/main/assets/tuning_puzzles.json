@@ -3,7 +3,7 @@
     "id": "w1_echo_counter_tune",
     "presentation": "counter_tune",
     "title": "Counter-Tune the Fork",
-    "prompt": "Match the repeating cutter pulse before the cold loop overheats.",
+    "prompt": "Steady the cutter. Quiet the return.",
     "success_event": "w1_mq03_touch_relic",
     "success_message": "The cutter, suit ground, and operator loop lock into phase.",
     "failure_hint": "Match the pulse spacing first. Steady the cold loop, then turn the ground phase until the waves cancel.",

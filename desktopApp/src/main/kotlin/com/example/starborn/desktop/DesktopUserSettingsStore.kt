@@ -72,7 +72,8 @@ class DesktopUserSettingsStore(
             themeBandsEnabled = prefs[THEME_BANDS_ENABLED] ?: false,
             fullDirections = prefs[booleanPreferencesKey("full_directions")] ?: false,
             modernFieldMenu = prefs[booleanPreferencesKey("modern_field_menu")] ?: true,
-            environmentalEffectsQuality = com.example.starborn.data.local.EnvironmentalEffectsQuality.fromId(prefs[stringPreferencesKey("environmental_effects_quality")])
+            environmentalEffectsQuality = com.example.starborn.data.local.EnvironmentalEffectsQuality.fromId(prefs[stringPreferencesKey("environmental_effects_quality")]),
+            showDamageNumbers = prefs[booleanPreferencesKey("show_damage_numbers")] ?: true
         )
     }
 
@@ -82,6 +83,10 @@ class DesktopUserSettingsStore(
 
     override suspend fun setEnvironmentalEffectsQuality(value: com.example.starborn.data.local.EnvironmentalEffectsQuality) {
         dataStore.edit { it[stringPreferencesKey("environmental_effects_quality")] = value.name }
+    }
+
+    override suspend fun setShowDamageNumbers(enabled: Boolean) {
+        dataStore.edit { it[booleanPreferencesKey("show_damage_numbers")] = enabled }
     }
 
     override suspend fun setMusicVolume(value: Float) {

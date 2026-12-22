@@ -181,7 +181,7 @@ class Hub1CriticalFlowTest {
         harness.events.handleTrigger("enter_room", EventPayload.EnterRoom("checkpoint_queue"))
         assertTrue(harness.tutorialRequests.none { it.first in setOf("menu_save", "mod_slots_basics") })
         val handoffReward = harness.rewards.single { it.credits == 80 }
-        assertEquals("toast", handoffReward.presentation)
+        assertEquals(null, handoffReward.presentation)
         assertEquals(mapOf("ration_pack" to 2, "medkit" to 1),
             handoffReward.items.associate { it.itemId to it.quantity })
     }

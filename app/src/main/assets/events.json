@@ -792,11 +792,6 @@
       {
         "type": "set_milestone",
         "milestone": "ms_w1_mq01_loader_cleared"
-      },
-      {
-        "type": "narrate",
-        "message": "The loader's cracked relay flares out in a shower of sparks. The machine locks, shudders, and collapses into the scrap. The route to Jed is clear.",
-        "tap_to_dismiss": true
       }
     ]
   },
@@ -1211,8 +1206,7 @@
                   "item_id": "medkit",
                   "quantity": 1
                 }
-              ],
-              "presentation": "toast"
+              ]
             }
           }
         ]
@@ -1924,7 +1918,7 @@
       },
       {
         "type": "show_message",
-        "message": "Zeke yanks the security clamp key from the console. Deep Mine Lift status: UNLOCKED."
+        "message": "Zeke pulls the clamp key. The lift light turns green. Head west through Customer Service and the Concourse Lobby, then north at the lift."
       }
     ]
   },
@@ -2169,7 +2163,7 @@
       },
       {
         "type": "narrate",
-        "message": "Fluorescent strips buzz to life down the shafts—and somewhere deeper along the conveyor line, heavy hydraulic treads grind awake."
+        "message": "Strips of light buzz to life. East along the conveyor line, heavy hydraulic treads grind awake."
       }
     ],
     "repeatable": true
@@ -2562,7 +2556,7 @@
       },
       {
         "type": "narrate",
-        "message": "The Dominion concrete ends in a sheared seam. Beyond it, dark stone rises in smooth, impossible angles—and the hum in Nova's cutter answers through the soles of her boots."
+        "message": "The hum in Nova’s cutter answers through the soles of her boots."
       }
     ]
   },
@@ -2978,7 +2972,6 @@
           {
             "type": "give_reward",
             "reward": {
-              "presentation": "toast",
               "items": [
                 {
                   "item_id": "ghost_signal_cell",
@@ -16910,7 +16903,7 @@
       },
       {
         "type": "show_message",
-        "message": "Nova touches the spoofed Server Room board to the scanning arch. The Dominion audit flashes green and unlatches the emergency ordnance rack before cycling dark."
+        "message": "The isolated output symbol on the Server Room board matches the scanning arch. The emergency ordnance rack clicks open.\n\nZeke grins. “The spoof held.”"
       }
     ]
   },
@@ -20910,6 +20903,104 @@
         "layer": "ui",
         "cue_id": "sfx_left_boot",
         "fade_ms": 0
+      }
+    ]
+  },
+  {
+    "id": "w1_lift_request",
+    "description": "The powered board reveals the unanswered lift call once.",
+    "trigger": {
+      "type": "player_action",
+      "action": "evt_mine_power_on"
+    },
+    "conditions": [
+      {
+        "type": "milestone_set",
+        "milestone": "ms_mine_power_on"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w1_sq05_completed"
+      }
+    ],
+    "actions": [
+      {
+        "type": "audio_layer",
+        "layer": "ui",
+        "cue_id": "sfx_ui_button_click"
+      },
+      {
+        "type": "narrate",
+        "message": "Behind Nova, one line comes back on the return board.\n\n4-C · LIFT REQUEST PENDING"
+      }
+    ]
+  },
+  {
+    "id": "w1_return_board",
+    "description": "Read the pending lift call without changing the tracked quest.",
+    "repeatable": true,
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_return_board"
+    },
+    "conditions": [
+      {
+        "type": "in_room",
+        "room_id": "mine_junction"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_mine_power_on"
+      }
+    ],
+    "actions": [
+      {
+        "type": "if_milestone_set",
+        "milestone": "ms_w1_roll_restored",
+        "do": [
+          {
+            "type": "show_message",
+            "message": "4-C · 12 CLOCKED IN · LIFT NEVER SENT"
+          }
+        ],
+        "elseDo": [
+          {
+            "type": "show_message",
+            "message": "4-C · LIFT REQUEST PENDING\nSide Shunt 4. South to Main Tunnel Alpha, then east. The conveyor continues east from here."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "w1_restore_roll",
+    "description": "Copy the shift list to the local return board. Keep the original log intact.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_restore_roll"
+    },
+    "conditions": [
+      {
+        "type": "in_room",
+        "room_id": "mine_shunt"
+      },
+      {
+        "type": "milestone_set",
+        "milestone": "ms_w1_sq05_completed"
+      },
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w1_roll_restored"
+      }
+    ],
+    "actions": [
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w1_roll_restored"
+      },
+      {
+        "type": "show_message",
+        "message": "Twelve names scroll onto the local board. The original log stays on the datapad."
       }
     ]
   }

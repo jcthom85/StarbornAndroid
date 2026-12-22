@@ -561,6 +561,11 @@
     "toast": "The Lost Shift complete."
   },
   {
+    "id": "ms_w1_roll_restored",
+    "name": "Twelve Names",
+    "description": "Nova and Zeke put the missing shift back on the local return board."
+  },
+  {
     "id": "ms_w2_chime_recovered",
     "name": "Chime Recovered",
     "description": "Nova recovered the Chime from the wrecked navigation console.",

@@ -29,6 +29,34 @@ import org.junit.Test
 class QuestRuntimeManagerTest {
 
     @Test
+    fun queuedWorkshopCreditCannotFollowThePlayerIntoAnEarlierSave() = runTest {
+        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+        val quest = Quest(id = "w1_mq01", title = "Wake Up Call", stages = listOf(
+            QuestStage(id = "report_to_jed", title = "Report to Jed", tasks = listOf(
+                QuestTask(id = "reach_workshop", text = "Reach the workshop."),
+                QuestTask(id = "use_tinkering_table", text = "Repair the cutter.")
+            ))
+        ))
+        val store = GameSessionStore()
+        val manager = QuestRuntimeManager(createRepository(quest), store, scope, UiEventBus())
+        store.startQuest(quest.id, track = true)
+        store.setRoom("pit_jed_bunk")
+        advanceUntilIdle()
+        val before = store.state.value
+        store.setRoom("workshop_floor")
+        manager.markTaskComplete(quest.id, "reach_workshop")
+        store.restore(before)
+        advanceUntilIdle()
+        assertTrue(manager.completedTaskIds(quest.id).isEmpty())
+        assertTrue(store.state.value.questTasksCompleted[quest.id].isNullOrEmpty())
+        store.setRoom("workshop_floor")
+        manager.markTaskComplete(quest.id, "reach_workshop")
+        advanceUntilIdle()
+        assertEquals(setOf("reach_workshop"), manager.completedTaskIds(quest.id))
+        scope.cancel()
+    }
+
+    @Test
     fun stageAdvancementUpdatesState() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val scope = CoroutineScope(SupervisorJob() + dispatcher)

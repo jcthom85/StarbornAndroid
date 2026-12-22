@@ -103,9 +103,9 @@ fun CounterTunePanel(
         CounterTuneStep.GROUND -> "Quiet the feedback"
     }
     val instruction = when (step) {
-        CounterTuneStep.PULSE -> "Cyan is the Fork. Gold is your cutter. Adjust the sweep until their peaks line up."
+        CounterTuneStep.PULSE -> "Line up the peaks of the dashed Fork trace and the solid cutter trace."
         CounterTuneStep.COOLING -> "Hold the sweep. Use cooling to bring the gold wave to the same height as cyan."
-        CounterTuneStep.GROUND -> "Hold sweep and cooling. Oppose the Fork's wave with the suit ground; watch the combined signal below."
+        CounterTuneStep.GROUND -> "Turn the ground phase until the lower signal flattens."
     }
     val controlLabel = when (step) {
         CounterTuneStep.PULSE -> "Phase sweep"
@@ -188,8 +188,8 @@ fun CounterTunePanel(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("● FORK CARRIER", color = ForkCyan, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                            Text("● CUTTER RIG", color = CutterGold, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            Text("┄ FORK", color = ForkCyan, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            Text("━ CUTTER", color = CutterGold, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                         }
                         Text(
                             if (ready) "PHASE SYNCED" else "LIVE TRACE",
@@ -240,8 +240,14 @@ fun CounterTunePanel(
             feedback?.takeIf { it.isNotBlank() }?.let {
                 DiagnosticReadoutStrip(text = it, accent = ErrorCoral, isError = true)
             }
+            var showHint by remember(step) { mutableStateOf(false) }
+            if (!ready) {
+                TextButton(onClick = { showHint = !showHint }, modifier = Modifier.testTag("counter-tune-hint")) {
+                    Text(if (showHint) "Hide hint" else "Show hint")
+                }
+            }
             DiagnosticReadoutStrip(
-                text = signal.diagnostic(step),
+                text = if (showHint && !ready) signal.adjustmentHint(step) else signal.diagnostic(step),
                 accent = ForkCyan,
                 isLocked = ready
             )
@@ -337,7 +343,7 @@ fun CounterTunePanel(
                         when (step) {
                             CounterTuneStep.PULSE -> "Hold sweep"
                             CounterTuneStep.COOLING -> "Hold cold loop"
-                            CounterTuneStep.GROUND -> "Engage handshake"
+                            CounterTuneStep.GROUND -> "Hold phase"
                         },
                         fontWeight = FontWeight.Bold
                     )
@@ -428,6 +434,7 @@ private fun SignalTrace(
         } else {
             drawGlowingPath(
                 path = buildWavePath { it.fork },
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 4.dp.toPx())),
                 color = ForkCyan,
                 coreWidthPx = 2.2.dp.toPx(),
                 glowAlpha = 0.28f

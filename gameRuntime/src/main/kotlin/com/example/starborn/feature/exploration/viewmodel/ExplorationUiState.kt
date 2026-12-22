@@ -19,7 +19,6 @@ data class ExplorationUiState(
     val currentWorld: World? = null,
     val currentHub: Hub? = null,
     val currentRoom: Room? = null,
-    val shiftSupplies: String? = null,
     val roomTransition: RoomTransitionUi? = null,
     val areaEntry: AreaEntryUi? = null,
     val availableConnections: Map<String, String?> = emptyMap(),
