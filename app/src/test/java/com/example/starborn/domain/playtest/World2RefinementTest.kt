@@ -364,6 +364,9 @@ class World2RefinementTest {
         assertEquals("Wide", optics("freq", -20f).axisStatus("freq"))
         assertEquals("Crossed", optics("freq", 20f).axisStatus("freq"))
         assertTrue(optics("lux", 20f).feedback.contains("overloaded"))
+        // Optical coupling: a wide/unfocused beam spills light outside the iris, dimming effective receiver glow.
+        assertEquals(-1, optics("freq", -35f).glowState)
+        assertTrue(optics("freq", -35f).effectiveGlow < optics().effectiveGlow)
     }
 
     private class Harness(initial: GameSessionState) {

@@ -109,7 +109,7 @@ fun PrismOpticsPanel(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    "Steer the refracted Aethel beam into the Sanctuary iris aperture, focus chromatic fringe to zero, and temper lumen intensity.",
+                    "Steer the refracted Aethel beam into the Sanctuary iris aperture. Tightening focus concentrates beam intensity—close the fringe first, then balance lumen output.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFFC9E2EA)
                 )

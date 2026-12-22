@@ -28,11 +28,15 @@ class PrismOptics(val dials: List<SignalDial>) {
         get() = if (focus.matched) 0f else
             ((focus.value - focus.target) / (focus.max - focus.min)).coerceIn(-1f, 1f)
 
+    /** Effective luminance at the iris drops when a defocused beam spills outside the aperture. */
+    val effectiveGlow: Float
+        get() = (glow.value - fringe * 22f).coerceIn(glow.min, glow.max)
+
     /** Non-color intensity state: -1 = dim/under-powered, 0 = balanced, +1 = overloaded/blooming. */
     val glowState: Int
         get() = when {
-            glow.matched -> 0
-            glow.value < glow.target -> -1
+            abs(effectiveGlow - glow.target) <= glow.tolerance -> 0
+            effectiveGlow < glow.target -> -1
             else -> 1
         }
 

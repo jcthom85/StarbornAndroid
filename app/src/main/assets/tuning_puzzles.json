@@ -168,7 +168,7 @@
     "id": "w4_conveyor_override",
     "presentation": "conveyor_override",
     "title": "Conveyor Override",
-    "prompt": "Use the Timing Tower cycle and Roller Underpass marks to lift clear of the crusher, stop at the crawl notch, and pin the underpass latch.",
+    "prompt": "Use the Timing Tower cycle and Roller Underpass marks to set the crusher beat, belt stop, and underpass latch before running the line.",
     "success_event": "w4_mq19_throw_override_paddle",
     "failure_hint": "The belt is still unsafe. Check the crusher clearance, stop point, and underpass latch.",
     "audio_cue": "sfx_workshop_success",

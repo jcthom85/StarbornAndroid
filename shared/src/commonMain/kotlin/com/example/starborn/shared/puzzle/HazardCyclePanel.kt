@@ -27,9 +27,9 @@ import kotlin.math.sin
 
 private val safeguards = listOf("Coolant spray", "Pressure vent", "Belt advance")
 private val phaseTelemetry = mapOf(
-    "heat" to ("Phase I · 940°C Thermal Surge" to 0.88f),
-    "pressure" to ("Phase II · 210 PSI Seal Lock" to 0.78f),
-    "quiet" to ("Phase III · 0 kN Retract Gap" to 0.22f)
+    "heat" to ("Phase I · Bay A Telemetry" to 0.88f),
+    "pressure" to ("Phase II · Bay B Telemetry" to 0.78f),
+    "quiet" to ("Phase III · Bay C Telemetry" to 0.22f)
 )
 
 @Composable

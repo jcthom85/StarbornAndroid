@@ -4226,7 +4226,7 @@
       },
       {
         "id": "wrong",
-        "text": "Force pressure through the memory shell.",
+        "text": "Route pressure straight through the inner shell core.",
         "next": "w2_stasis_1_retry"
       },
       {
@@ -4257,7 +4257,7 @@
     "options": [
       {
         "id": "wrong",
-        "text": "Collapse the bands into one stronger signal.",
+        "text": "Bridge the carrier bands onto a single shared bus.",
         "next": "w2_stasis_2_retry"
       },
       {
@@ -4289,7 +4289,7 @@
     "portrait": "images/npcs/lab_terminal.webp",
     "choice_style": "puzzle",
     "choice_heading": "Return ring",
-    "text": "Return ring: coolant is stable and the load is coming down. Once the bypass settles, open the return path.",
+    "text": "Return ring: coolant is stable and the load is coming down. Choose the sequence to open the return path.",
     "options": [
       {
         "id": "correct",
@@ -4298,7 +4298,7 @@
       },
       {
         "id": "wrong",
-        "text": "Close the bypass and return everything at once.",
+        "text": "Close the outer bypass first, then open the return line.",
         "next": "w2_stasis_3_retry"
       },
       {
@@ -4375,7 +4375,7 @@
       },
       {
         "id": "wrong",
-        "text": "Feed root pressure back into the horn.",
+        "text": "Loop the root pressure back through the resonant horn.",
         "next": "w2_gate_1_retry"
       },
       {
@@ -4404,7 +4404,7 @@
     "options": [
       {
         "id": "wrong",
-        "text": "Boost the lock supply to overpower the barrier.",
+        "text": "Step up the lock supply to clear the stuck latch.",
         "next": "w2_gate_2_retry"
       },
       {
@@ -4730,12 +4730,12 @@
       },
       {
         "id": "feed",
-        "text": "Send relief back into red FEED.",
+        "text": "Cycle relief pressure back through red FEED.",
         "next": "w3_prism_pressure_retry"
       },
       {
         "id": "audit",
-        "text": "Vent pressure into gold AUTHORIZATION.",
+        "text": "Bleed pressure along gold AUTHORIZATION.",
         "next": "w3_prism_audit_retry"
       },
       {
@@ -4772,7 +4772,7 @@
     "options": [
       {
         "id": "cut",
-        "text": "Cut the gold tether.",
+        "text": "Drop the gold audit line directly.",
         "next": "w3_prism_audit_retry"
       },
       {
