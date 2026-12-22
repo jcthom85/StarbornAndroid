@@ -9012,7 +9012,7 @@
       },
       {
         "type": "show_message",
-        "message": "Firewall Alpha drops! Its diverted coolant steadies Elara's relay while Alpha's stripped cipher floods east into Beta's recursion buffer."
+        "message": "Firewall Alpha drops! Its diverted coolant steadies Elara's relay while Alpha's stripped cipher floods east into Beta's recursion buffer. Over the aisle intercom, Vale’s voice stays calm: “Thorne’s coolant trick only buys you minutes, mechanic. Leave the cold rail alone.”"
       }
     ]
   },
@@ -9057,7 +9057,7 @@
       },
       {
         "type": "show_message",
-        "message": "Firewall Beta folds Alpha's overflow into a dead sink and cuts its return rail! Downstream, Gamma's hard-light projector drops to emergency capacitor power while Elara's voice comes through clean."
+        "message": "Firewall Beta folds Alpha's overflow into a dead sink and cuts its return rail! Downstream, Gamma's hard-light projector drops to emergency capacitor power while Elara's voice comes through clean. Static cracks overhead—Vale again, sharper now: “You’re cutting into a live ward to pull one person out. I won’t let you leave them in the dark.”"
       }
     ]
   },

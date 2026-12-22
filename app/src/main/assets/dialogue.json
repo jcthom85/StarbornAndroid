@@ -760,7 +760,7 @@
     "id": "zeke_w1_mq02_override_4",
     "speaker": "Zeke",
     "emote": "scared",
-    "text": "Mandatory retirement. Asset liability exceeds projected value. Disposition: recycle. Nova, don't put your badge back in the reader.",
+    "text": "Mandatory retirement. Dominion Compliance stamp—countersigned by Officer Vale. Asset liability exceeds projected value. Disposition: recycle. Nova, don't put your badge back in the reader.",
     "next": "zeke_w1_mq02_override_5",
     "music": "music_w3_archive_stealth"
   },
@@ -1112,7 +1112,7 @@
   {
     "id": "bogs_w1_mq03_intro_3",
     "speaker": "Foreman Boggs",
-    "text": "Thorne froze the whole shift’s pay when the Sector 4 relays went down. Get the junction running and I can put completed work beside your name.",
+    "text": "Director Thorne up in Dominion Spire froze the whole shift’s pay when the Sector 4 relays went down. Get the junction running and I can put completed work beside your name.",
     "next": "bogs_w1_mq03_intro_4",
     "emote": "worried"
   },
@@ -1170,7 +1170,7 @@
   {
     "id": "warden_w1_pre_handoff_1",
     "speaker": "The Warden",
-    "text": "Nova Vance. Your disposal order is under review. Step away from the pod before the sweep closes the cargo lift.",
+    "text": "Nova Vance. Dominion Compliance escalated your disposal order the second that Shaft 4 monitor lit up. Step away from the pod before the sweep closes the cargo lift.",
     "condition": "room:launch_bay,quest_active:w1_mq04,milestone_not_set:ms_w1_mq04_complete,milestone_not_set:ms_w1_warden_defeated",
     "next": "warden_w1_pre_handoff_2",
     "music": "music_w1_boss_warden"
@@ -1577,7 +1577,7 @@
   {
     "id": "ghost_w2_post_beast_idle",
     "speaker": "Gh0st",
-    "text": "I keep checking the channel. Nothing. You would think silence was easy to get used to.",
+    "text": "I keep checking the Dominion channel. Nothing from Vale’s office. You would think silence was easy to get used to.",
     "condition": "milestone:ms_w2_mq04_complete,milestone_not_set:ms_w2_mq05_complete"
   },
   {
@@ -1624,7 +1624,7 @@
     "id": "w3_mq12_jax_intro",
     "speaker": "Jax",
     "condition": "quest_active:w3_mq12,quest_task_not_done:w3_mq12:talk_jax",
-    "text": "Thorne closed the public lifts when the sweeps started. Her freight still goes up. We can use that.",
+    "text": "Director Thorne closed every public lift in Dominion Spire the hour your pod cleared Sector 9. Her Harmony freight still goes up. We can use that.",
     "next": "nova_w3_mq12_request_codes"
   },
   {
@@ -1780,7 +1780,7 @@
     "id": "zeke_w3_mq13_console_intro",
     "speaker": "Zeke",
     "condition": "quest_active:w3_mq13,quest_task_done:w3_mq13:blend_in,quest_task_not_done:w3_mq13:disable_sensors",
-    "text": "Same scanner grid as the mine. Here’s the maintenance login—they left it taped inside the laundry cabinet. Billions in Upper City security, beaten by a sticky note.",
+    "text": "Same Dominion scanner grid as the mine—same Compliance flags, shinier paint. Here’s the maintenance login—they left it taped inside the laundry cabinet. Billions in Upper City security, beaten by a sticky note.",
     "next": "zeke_w3_mq13_console_end",
     "emote": "cool"
   },
@@ -2287,7 +2287,7 @@
     "id": "thorne_w5_mq22_intro",
     "speaker": "Thorne",
     "condition": "quest_active:w5_mq22,quest_task_done:w5_mq22:access_mainframe,quest_task_not_done:w5_mq22:find_thorne",
-    "text": "I sold Harmony by the seat. The Foundry supplied the hardware, and I signed the orders that kept the seats filled. Vale copied my command cipher while your Lens was still warm. Now I can’t open my own doors.",
+    "text": "I ran Dominion’s Harmony grid and sold it by the seat. The Foundry supplied the hardware, and I signed the orders that kept the seats filled. Vale copied my command cipher while your Lens was still warm. Now I can’t open my own doors.",
     "next": "thorne_w5_mq22_intro_beat_1",
     "music": "music_thorne_theme"
   },
@@ -2296,7 +2296,7 @@
     "speaker": "Vale",
     "scripted_only": true,
     "condition": "quest_active:w5_mq22",
-    "text": "Welcome to the Ring. Director Thorne is unavailable. Orbital Compliance is acting command. For your safety, remain where you are.",
+    "text": "Welcome to the Dominion Ring. Director Thorne is unavailable. Orbital Compliance is acting command. For your safety, remain where you are.",
     "emote": "cool"
   },
   {
@@ -2456,7 +2456,7 @@
     "id": "vale_w6_final_confrontation",
     "speaker": "Vale",
     "condition": "quest_active:w6_mq30,quest_task_not_done:w6_mq30:confront_vale",
-    "text": "Thorne charged for every voice she let into Harmony. I can reach every room in the Colony at once. No parent will have to tell a child why someone isn’t coming home.",
+    "text": "Dominion built Harmony so Thorne could charge for every voice she let inside. I can reach every room in the Colony at once. No parent will have to tell a child why someone isn’t coming home.",
     "trigger": "music_silence_persist",
     "next": "nova_w6_final_jed",
     "music": "music_vale_theme",
@@ -4329,7 +4329,7 @@
   {
     "id": "orion_w2_awakening_time_zeke",
     "speaker": "Zeke",
-    "text": "Dominion took Sector 9 off the charts and sealed it under the Shield. What happened down here?",
+    "text": "Dominion took Sector 9 off the charts and sealed it under the Shield on Director Thorne’s order. What happened down here?",
     "next": "orion_w2_awakening_breach",
     "emote": "worried"
   },
