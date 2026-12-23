@@ -1085,7 +1085,8 @@ fun ExplorationScreen(
             // The west door and its amber work light are already in the left edge of
             // the shaft painting. Keep that edge visible even on tall phones.
             fun roomAlignment(path: String?) = if (path?.endsWith("/pit_shaft.webp") == true)
-                Alignment.CenterStart else Alignment.Center
+                Alignment.CenterStart else androidx.compose.ui.BiasAbsoluteAlignment(
+                    com.example.starborn.feature.exploration.presentation.RoomTouchHotspots.horizontalBias(path), 0f)
             Image(
                 painter = backgroundPainter,
                 alignment = roomAlignment(resolvedBackgroundPath),
@@ -1154,7 +1155,8 @@ fun ExplorationScreen(
                             artHeight = hotspot.artHeight,
                             viewWidth = backdropSize.width.toFloat(),
                             viewHeight = backdropSize.height.toFloat(),
-                            minTouchSizePx = minHotspotTouchPx
+                            minTouchSizePx = minHotspotTouchPx,
+                            horizontalBias = com.example.starborn.feature.exploration.presentation.RoomTouchHotspots.horizontalBias(resolvedBackgroundPath)
                         ) ?: return@mapNotNull null
                         ResolvedRoomHotspot(
                             hotspot = hotspot,
@@ -1198,6 +1200,7 @@ fun ExplorationScreen(
                     hotspots = resolvedHotspots,
                     lastTappedHotspotId = lastTappedHotspotId,
                     onPullLeverActivated = ::activateSetpieceAction,
+                    onInspect = viewModel::inspectRoomAction,
                     disableFlashes = effectiveDisableFlashes,
                     reducedMotion = effectiveDisableScreenshake,
                     showDebugOverlay = false,
@@ -1298,6 +1301,13 @@ fun ExplorationScreen(
                 alpha = if (outgoingBackgroundPath != null && bp < 1f) (0.35f + 0.65f * bp) else 1f
             }
         )
+        if (currentRoom?.id == "admin_security" && !effectsTransitioning) {
+            com.example.starborn.ui.LiftClampDisplay("ms_w1_guardbreak_trained" in uiState.completedMilestones) { width, height ->
+                com.example.starborn.domain.environment.EnvironmentalGeometry.fit(
+                    width, height, backgroundPainter.intrinsicSize.width, backgroundPainter.intrinsicSize.height, crop = true
+                )
+            }
+        }
         if (currentRoom?.id == "launch_bay" && !effectsTransitioning) {
             com.example.starborn.ui.AnsweringLamps(
                 uiState.completedMilestones, uiState.roomState["lamps_answered"] == true,
@@ -1344,6 +1354,11 @@ fun ExplorationScreen(
             )
         }
         val descriptionForPanel = baseRoomDescription
+        // Start every arrival and every changed room description with its text links available.
+        val canInspectArt = !isRoomDark && currentRoom?.backgroundImage?.startsWith("images/rooms/world_1/") == true &&
+            !isWeatherLab && resolvedHotspots.any { it.action != null }
+        var lookingAround by remember(currentRoom?.id, descriptionForPanel) { mutableStateOf(false) }
+        val roomDetailsHidden = canInspectArt && lookingAround
         val visibleNpcs = if (isRoomDark) emptyList() else uiState.npcs
         val visibleGroundItems = if (isRoomDark) emptyMap() else uiState.groundItems
         val hasLargeEnemy = !isRoomDark && uiState.visualEnemyParties.any { party ->
@@ -1475,10 +1490,10 @@ fun ExplorationScreen(
                     minimap = uiState.minimap,
                     minimapSize = minimapSize,
                     onReturnToHub = { viewModel.requestReturnToHub() },
+                    detailsHidden = if (canInspectArt) roomDetailsHidden else null,
                     onTitleClick = {
-                        if (isWeatherLab) {
-                            environmentalPreview=true
-                        }
+                        if (isWeatherLab) environmentalPreview = true
+                        else if (canInspectArt && gatewayEnabled) lookingAround = !lookingAround
                     },
                     onMapClick = {
                         if (!isRoomDark && !blockingOverlayActive) {
@@ -1488,7 +1503,7 @@ fun ExplorationScreen(
                     }
                 )
 
-                Column(
+                if (!roomDetailsHidden) Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
@@ -1513,6 +1528,8 @@ fun ExplorationScreen(
                     if (hasRoomEntities) {
                         RoomEntitySection(
                             npcs = visibleNpcs,
+                            centerNpcs = currentRoom?.id == "launch_bay" &&
+                                "ms_w1_warden_defeated" in uiState.completedMilestones,
                             npcPresenceNames = uiState.npcPresenceNames,
                             npcPortraitPaths = uiState.npcPortraitPaths,
                             npcTradeKeys = uiState.npcTradeKeys,
@@ -2848,6 +2865,7 @@ private fun RoomHeaderPanel(
     minimap: MinimapUiState?,
     minimapSize: Dp,
     onReturnToHub: () -> Unit = {},
+    detailsHidden: Boolean?,
     onTitleClick: () -> Unit,
     onMapClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -2963,29 +2981,45 @@ private fun RoomHeaderPanel(
             }
 
             val p = arrivalProgress.value
-            Text(
-                text = if (obscureTitle) "???" else roomTitle,
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontSize = 26.sp,
-                    lineHeight = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.15.sp,
-                    shadow = Shadow(
-                        color = Color(0xF0000000),
-                        offset = Offset(0f, 2f),
-                        blurRadius = 11f
-                    )
-                ),
-                color = Color.White.copy(alpha = if (isDark) 0.92f else 1f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .clickable(onClick = onTitleClick)
-                    .graphicsLayer {
-                        alpha = 0.45f + 0.55f * p
-                        translationX = (1f - p) * (-12f)
-                    }
-            )
+            val titleAction = detailsHidden?.let { if (it) "Show room details" else "View room artwork" }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clickable(
+                    enabled = titleAction != null || roomId == "weather_lab",
+                    role = androidx.compose.ui.semantics.Role.Button,
+                    onClickLabel = titleAction, onClick = onTitleClick
+                )
+            ) {
+                Text(
+                    text = if (obscureTitle) "???" else roomTitle,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontSize = 26.sp,
+                        lineHeight = 30.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.15.sp,
+                        shadow = Shadow(
+                            color = Color(0xF0000000),
+                            offset = Offset(0f, 2f),
+                            blurRadius = 11f
+                        )
+                    ),
+                    color = Color.White.copy(alpha = if (isDark) 0.92f else 1f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .graphicsLayer {
+                            alpha = 0.45f + 0.55f * p
+                            translationX = (1f - p) * (-12f)
+                        }
+                )
+                if (titleAction != null) {
+                    Icon(Icons.Filled.ChevronRight, titleAction, tint = palette.accentTint,
+                        modifier = Modifier.padding(start = 4.dp).size(24.dp).graphicsLayer {
+                            rotationZ = if (detailsHidden == true) 90f else -90f
+                        })
+                }
+            }
 
             Box(
                 modifier = Modifier
@@ -5957,7 +5991,8 @@ internal fun RoomEntitySection(
     onCollectAll: () -> Unit,
     onAction: (RoomAction) -> Unit,
     onTravel: (RoomAction) -> Unit = onAction,
-    hasLargeEnemy: Boolean = false
+    hasLargeEnemy: Boolean = false,
+    centerNpcs: Boolean = false
 ) {
     val itemEntries = remember(groundItems, itemDisplayName, itemIsEquipment) {
         groundItems.entries.sortedWith(
@@ -5988,7 +6023,8 @@ internal fun RoomEntitySection(
             )
         }
         if (npcs.isNotEmpty()) {
-            PresenceRailRow {
+            // Keep both Pod Bay galleries clear when the workers answer Jed’s lamp.
+            PresenceRailRow(centered = centerNpcs) {
                 npcs.forEach { npc ->
                     NpcPresenceChip(
                         npc = npc,
@@ -6263,6 +6299,7 @@ private fun ServiceActionIcon(
 
 @Composable
 private fun PresenceRailRow(
+    centered: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val scrollState = rememberScrollState()
@@ -6297,8 +6334,9 @@ private fun PresenceRailRow(
     ) {
         Row(
             modifier = Modifier
+                .align(if (centered) Alignment.TopCenter else Alignment.TopStart)
                 .horizontalScroll(scrollState)
-                .padding(end = 20.dp),
+                .padding(end = if (centered) 0.dp else 20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top
         ) {

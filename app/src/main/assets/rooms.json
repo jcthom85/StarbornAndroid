@@ -365,7 +365,7 @@
       {
         "name": "manuals",
         "type": "generic",
-        "condition_unmet_message": "'Advanced Hydraulics' and 'Ship Engine Maintenance'. They are well-thumbed."
+        "condition_unmet_message": "A repair log falls out of Advanced Hydraulics. “NOVA’S CUTTER. New grip. Moved trigger in two holes.” Three years later, in the same pencil, “Moved it back out.”"
       },
       {
         "name": "tool case",
@@ -545,7 +545,7 @@
     "env": "mine",
     "title": "Nova's Bunk",
     "background_image": "images/rooms/world_1/upgraded/pit_nova_bunk.webp",
-    "description": "Your bunk is a narrow sleeping shelf in the colony wall. The bunk light hangs above cargo netting holding your tools, a spare ration, and Jed's small metal carving. A rusty locker stands below it. A door control panel sits beside the exit, its wiring scorched. A [action:star projector|star projector] made from a soup tin sits by your pillow.",
+    "description": "Your bunk is a narrow sleeping shelf in the colony wall. The bunk light hangs above cargo netting holding your tools, a spare ration, and Jed's small metal carving. A rusty locker stands below it. A door control panel sits beside the exit, its wiring scorched. A violet [action:star projector|star projector] made from a soup tin sits on the drawers by the bunk.",
     "reveal_title_when_dark": true,
     "description_dark": "Darkness presses against the narrow sleeping shelf. Only the bunk light switch carries a faint emergency glow. Nova needs some light to find her way out.",
     "description_variants": [
@@ -554,13 +554,13 @@
           "light_on": true,
           "conduit_isolated": true
         },
-        "description": "The sparks die. The door slides open to the west. Under the bunk light, the maintenance ticket reads CLOSED · JED. His carved metal bird gleams in the cargo netting above the rusty locker. A [action:star projector|star projector] made from a soup tin sits by your pillow."
+        "description": "The sparks die. The door slides open to the west. Under the bunk light, the maintenance ticket reads CLOSED · JED. His carved metal bird gleams in the cargo netting above the rusty locker. A violet [action:star projector|star projector] made from a soup tin sits on the drawers by the bunk."
       },
       {
         "requires_state": {
           "light_on": true
         },
-        "description": "The bunk light buzzes above cargo netting—where Jed’s carved metal bird catches the glare—and a rusty locker. The door control panel spits sparks. Beneath it, a maintenance ticket reads CLOSED: WITHIN QUOTA. A [action:star projector|star projector] made from a soup tin sits by your pillow."
+        "description": "The bunk light buzzes above cargo netting—where Jed’s carved metal bird catches the glare—and a rusty locker. The door control panel spits sparks. Beneath it, a maintenance ticket reads CLOSED: WITHIN QUOTA. A violet [action:star projector|star projector] made from a soup tin sits on the drawers by the bunk."
       }
     ],
     "npcs": [],
@@ -2121,7 +2121,7 @@
       {
         "name": "datapad",
         "type": "generic",
-        "condition_unmet_message": "Encrypted and password-protected. Scrapper's ledger lists black-market contraband serial numbers."
+        "condition_unmet_message": "The ledger lists serial numbers, weights and prices. Where the buyers’ names should go, every line reads “Scrapper.”"
       }
     ],
     "environmental_effects": [
@@ -2138,6 +2138,14 @@
             "radius": 0.2
           }
         ]
+      }
+    ],
+    "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_w1_sq01_complete"
+        ],
+        "description": "The blind is up. A pair of miners pass parcels along the counter while [npc:Scrapper] files the serial numbers off a crate. His datapad lies open beside a fresh curl of steel."
       }
     ]
   },
@@ -2533,7 +2541,7 @@
     "env": "mine",
     "title": "Search Bay",
     "background_image": "images/rooms/world_1/upgraded/checkpoint_bay.webp",
-    "description": "Scanning arches hum at a pitch that makes your teeth itch. The reinforced counter is polished clean, but the shock-baton marks on the floor tell the older story.",
+    "description": "Three scanning arches hum in unison. A badge reader waits beside the middle gate. The reinforced counter shines above a row of shock-baton marks on the floor.",
     "npcs": [
       "guard_hank"
     ],
@@ -2559,6 +2567,11 @@
         "name": "counter",
         "type": "generic",
         "condition_unmet_message": "Scratched and dented, built to withstand the weight of a hundred mining rigs a day."
+      },
+      {
+        "name": "badge reader",
+        "type": "generic",
+        "condition_unmet_message": "The brass around the slot is worn smooth. Under the lip, someone has scratched “ONCE IS ENOUGH.”"
       }
     ],
     "environmental_effects": [
@@ -2568,6 +2581,20 @@
         "intensity": 0.26,
         "space": "viewport",
         "in_combat": false
+      }
+    ],
+    "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_w1_mq02_zeke_override"
+        ],
+        "description": "The badge reader shows a maintenance override. One of the three scanning arches has gone green. A relay ticks under the counter."
+      },
+      {
+        "requires_milestones": [
+          "ms_w1_mq02_hank_denied"
+        ],
+        "description": "The badge reader shows the last four digits of Nova’s ID. Beneath the counter, a thin cable runs from the scanning arches through the east wall to Zeke’s Booth."
       }
     ]
   },
@@ -2606,6 +2633,12 @@
         "action_event": "find_vhs_tape_02",
         "requires_milestone_not_set": "ms_tape_02_found",
         "condition_unmet_message": "The transit locker is empty except for shredded manifests."
+      },
+      {
+        "name": "printed order",
+        "type": "generic",
+        "condition_unmet_message": "The ink has rubbed off the top copy. On the sheet underneath, the pressure of the keys has left two lines. “DISPOSAL AUTHORIZED.” Then, deeper, “HOLD.”",
+        "show_when_milestone": "ms_w1_mq02_zeke_override"
       }
     ],
     "npc_presence": [
@@ -2638,6 +2671,14 @@
             "radius": 0.18
           }
         ]
+      }
+    ],
+    "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_w1_mq02_zeke_override"
+        ],
+        "description": "The speaker has gone quiet. A corner of the printed order sticks out of the slot below the window. The discarded document locker hangs open."
       }
     ]
   },
@@ -3142,7 +3183,7 @@
       {
         "name": "lift clamp",
         "type": "generic",
-        "condition_unmet_message": "Compliance's remote security lock for the Deep Mine lift, guarded by a riot barrier frame."
+        "condition_unmet_message": "Two steel jaws grip the lift cable under lockdown. The little diagram above the switch shows how far they have to open to let the cage through."
       },
       {
         "name": "monitors",
@@ -3176,7 +3217,18 @@
         "preset": "light.scanner",
         "intensity": 0.24,
         "space": "viewport",
-        "in_combat": false
+        "in_combat": false,
+        "forbidden_milestones": [
+          "ms_w1_guardbreak_trained"
+        ]
+      }
+    ],
+    "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_w1_guardbreak_trained"
+        ],
+        "description": "The lift clamp shows two open jaws in green. On the monitors, the first cage drops past the loading deck. An empty barrier frame leans against the racks."
       }
     ]
   },
@@ -5512,6 +5564,20 @@
           }
         ]
       }
+    ],
+    "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_w1_sq04_checkpoint_spoofed"
+        ],
+        "description": "The checkpoint display reads MAINTENANCE. Under the floodlights, two grenade clips and a medkit bracket hang empty."
+      },
+      {
+        "requires_milestones": [
+          "ms_w1_sq04_complete"
+        ],
+        "description": "A familiar split circuit glows on the checkpoint. The isolated output from the Server Room is wired to the emergency ordnance rack beneath the floodlights."
+      }
     ]
   },
   {
@@ -5583,6 +5649,23 @@
       }
     ],
     "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_w1_warden_defeated",
+          "ms_w1_mq04_complete",
+          "ms_w1_roll_restored",
+          "ms_w1_zeke_directed_to_pod"
+        ],
+        "description": "The escape pod hatch is open. Down the shaft, the first lamp still lights the 4-C strip on the cargo rails. Zeke is at the controls in the Pod Core."
+      },
+      {
+        "requires_milestones": [
+          "ms_w1_warden_defeated",
+          "ms_w1_mq04_complete",
+          "ms_w1_roll_restored"
+        ],
+        "description": "Nova braces the escape pod hatch. [npc:Zeke] lifts Jed’s lamp over the cargo rails. A worker answers on the left, lighting a strip of cloth marked 4-C. Two more lamps rise on the right."
+      },
       {
         "requires_milestones": [
           "ms_w1_warden_defeated",
@@ -5689,6 +5772,12 @@
         "unavailable_message": "The launch light is dark."
       },
       {
+        "name": "Chime socket",
+        "type": "generic",
+        "show_when_milestone": "ms_w1_chime_spliced",
+        "condition_unmet_message": "Zeke has wedged a folded corner of his clerk badge under the loose pin. The Chime holds a steady note."
+      },
+      {
         "name": "speaker",
         "type": "generic",
         "condition_unmet_message": "The little grille buzzes against its screws."
@@ -5736,7 +5825,7 @@
         "requires_milestones": [
           "ms_w1_chime_spliced"
         ],
-        "description": "The launch light shines green on the navigation console. [npc:Zeke] pulls his belt tight. The pod speaker hums above the two narrow seats."
+        "description": "The launch light shines green on the navigation console. [npc:Zeke] pulls his belt tight. A sliver of plastic sticks out of the [action:Chime socket|Chime socket]. The speaker hums."
       },
       {
         "requires_milestones": [

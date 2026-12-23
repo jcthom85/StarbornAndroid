@@ -44,62 +44,77 @@ data class RoomTouchHotspot(
     val interactionKind: HotspotInteractionKind = HotspotInteractionKind.TAP,
     val label: String,
     val hint: String? = null,
-    val requireRoomSetpiece: Boolean = false
+    val requireRoomSetpiece: Boolean = false,
+    val wideBounds: NormalizedRect? = null
 )
 
 object RoomTouchHotspots {
 
-    private val trialHotspots: List<RoomTouchHotspot> = listOf(
-        // T01: Nova's bunk bedside light switch
-        RoomTouchHotspot(
-            id = "pit_nova_bunk_light",
-            roomId = "pit_nova_bunk",
-            artPathSuffix = "world_1/upgraded/pit_nova_bunk.webp",
-            actionName = "bunk light",
-            bounds = NormalizedRect(left = 0.66f, top = 0.36f, right = 0.80f, bottom = 0.45f),
-            interactionKind = HotspotInteractionKind.TAP,
-            label = "Toggle bunk light",
-            hint = "Tap to toggle bunk light"
-        ),
-        RoomTouchHotspot(
-            id = "pit_nova_bunk_netting",
-            roomId = "pit_nova_bunk",
-            artPathSuffix = "world_1/upgraded/pit_nova_bunk.webp",
-            actionName = "cargo netting",
-            actionEvent = "w1_mq01_check_netting",
-            bounds = NormalizedRect(left = 0.065f, top = 0.60f, right = 0.20f, bottom = 0.77f),
-            label = "Inspect cargo netting"
-        ),
-        RoomTouchHotspot(
-            id = "pit_nova_bunk_panel",
-            roomId = "pit_nova_bunk",
-            artPathSuffix = "world_1/upgraded/pit_nova_bunk.webp",
-            actionName = "door control panel",
-            actionEvent = "w1_mq01_inspect_safety_fault",
-            bounds = NormalizedRect(left = 0.824f, top = 0.332f, right = 0.931f, bottom = 0.436f),
-            label = "Inspect door control panel"
-        ),
-        // T01: Pod Row sleeping pods (left and right stacks resolve to one action)
-        RoomTouchHotspot(
-            id = "pit_L2_corridor_pods_left",
-            roomId = "pit_L2_corridor",
-            artPathSuffix = "world_1/upgraded/pit_L2_corridor.webp",
-            actionName = "sleeping pods",
-            bounds = NormalizedRect(left = 0.05f, top = 0.34f, right = 0.23f, bottom = 0.72f),
-            interactionKind = HotspotInteractionKind.TAP,
-            label = "Inspect sleeping pods",
-            hint = "Tap to inspect sleeping pods"
-        ),
-        RoomTouchHotspot(
-            id = "pit_L2_corridor_pods_right",
-            roomId = "pit_L2_corridor",
-            artPathSuffix = "world_1/upgraded/pit_L2_corridor.webp",
-            actionName = "sleeping pods",
-            bounds = NormalizedRect(left = 0.77f, top = 0.34f, right = 0.95f, bottom = 0.72f),
-            interactionKind = HotspotInteractionKind.TAP,
-            label = "Inspect sleeping pods",
-            hint = "Tap to inspect sleeping pods"
-        ),
+    // A centered crop on a tall phone cuts the projector off the right side of the bunk.
+    fun horizontalBias(path: String?): Float =
+        if (path?.endsWith("/pit_nova_bunk.webp") == true) .75f else 0f
+
+    // The widescreen plates recompose the scene. Register the objects independently.
+    private fun mineObject(
+        room: String, key: String, action: String, label: String,
+        portrait: NormalizedRect, wide: NormalizedRect, event: String? = null
+    ): RoomTouchHotspot {
+        val folder = if (room == "workshop_yard" || room == "workshop_floor") "pilot" else "upgraded"
+        return RoomTouchHotspot(
+            id = "${room}_$key", roomId = room, artPathSuffix = "world_1/$folder/$room.webp",
+            actionName = action, label = label, actionEvent = event, bounds = portrait, wideBounds = wide
+        )
+    }
+
+    private val hotspots = listOf(
+        mineObject("pit_nova_bunk", "light", "bunk light", "Toggle bunk light",
+            NormalizedRect(.66f, .36f, .80f, .45f), NormalizedRect(.55f, .36f, .60f, .44f)),
+        mineObject("pit_nova_bunk", "netting", "cargo netting", "Inspect cargo netting",
+            NormalizedRect(.29f, .27f, .76f, .36f), NormalizedRect(.41f, .27f, .59f, .36f), "w1_mq01_check_netting"),
+        mineObject("pit_nova_bunk", "panel", "door control panel", "Inspect door control panel",
+            NormalizedRect(.82f, .33f, .93f, .43f), NormalizedRect(.60f, .33f, .64f, .43f), "w1_mq01_inspect_safety_fault"),
+        mineObject("pit_nova_bunk", "projector", "star projector", "Try the star projector",
+            NormalizedRect(.83f, .46f, .97f, .54f), NormalizedRect(.61f, .46f, .66f, .54f), "w1_bunk_projector"),
+        mineObject("pit_jed_bunk", "manuals", "manuals", "Read Jed’s repair notes",
+            NormalizedRect(.44f, .30f, .62f, .36f), NormalizedRect(.47f, .30f, .52f, .36f)),
+        mineObject("pit_jed_bunk", "case", "tool case", "Inspect Jed’s tool case",
+            NormalizedRect(.61f, .21f, .79f, .29f), NormalizedRect(.53f, .21f, .59f, .29f), "w1_loot_jed_bunk_tools"),
+        mineObject("pit_L2_corridor", "pods_left", "sleeping pods", "Inspect sleeping pods on the left",
+            NormalizedRect(.05f, .34f, .23f, .72f), NormalizedRect(.19f, .32f, .37f, .71f)),
+        mineObject("pit_L2_corridor", "pods_right", "sleeping pods", "Inspect sleeping pods on the right",
+            NormalizedRect(.77f, .34f, .95f, .72f), NormalizedRect(.63f, .32f, .81f, .71f)),
+        mineObject("workshop_yard", "diagnostic", "loader diagnostic strip", "Read the loader diagnostic strip",
+            NormalizedRect(.39f, .42f, .54f, .49f), NormalizedRect(.46f, .41f, .52f, .50f), "w1_mq01_inspect_loader_relay"),
+        mineObject("workshop_floor", "bench", "repair bench", "Use the repair bench",
+            NormalizedRect(.26f, .35f, .63f, .45f), NormalizedRect(.42f, .35f, .54f, .45f)),
+        mineObject("workshop_floor", "dial", "mining cutter", "Inspect the cutter governor",
+            NormalizedRect(.28f, .35f, .58f, .43f), NormalizedRect(.43f, .35f, .53f, .43f), "w1_mq01_cutter_governor_choice"),
+        mineObject("workshop_floor", "test", "live cutter test", "Run the live cutter test",
+            NormalizedRect(.86f, .28f, .97f, .38f), NormalizedRect(.65f, .30f, .72f, .43f), "w1_mq01_cutter_surge"),
+        mineObject("checkpoint_bay", "reader", "badge reader", "Read the badge scanner",
+            NormalizedRect(.49f, .43f, .60f, .52f), NormalizedRect(.49f, .43f, .54f, .52f)),
+        mineObject("checkpoint_booth", "slip", "printed order", "Read the printed order",
+            NormalizedRect(.61f, .46f, .80f, .52f), NormalizedRect(.53f, .46f, .60f, .52f)),
+        mineObject("admin_security", "clamp", "lift clamp", "Check the lift clamp",
+            NormalizedRect(.30f, .44f, .68f, .54f), NormalizedRect(.43f, .43f, .56f, .54f)),
+        mineObject("mine_junction", "power", "junction breaker box", "Check junction power",
+            NormalizedRect(.42f, .34f, .57f, .43f), NormalizedRect(.47f, .34f, .53f, .43f)),
+        mineObject("mine_junction", "diverter", "track diverter lever", "Operate the track diverter",
+            NormalizedRect(.37f, .57f, .63f, .66f), NormalizedRect(.45f, .57f, .55f, .66f)),
+        mineObject("mine_shunt", "datapad", "crew datapad", "Read the crew datapad",
+            NormalizedRect(.79f, .75f, .97f, .85f), NormalizedRect(.58f, .74f, .68f, .86f), "read_datapad_sq05"),
+        mineObject("mine_shunt", "roll", "Restore the roll", "Restore the shift roll",
+            NormalizedRect(.38f, .19f, .62f, .26f), NormalizedRect(.45f, .18f, .55f, .27f), "w1_restore_roll"),
+        mineObject("echo_heart", "fork", "tuning fork", "Inspect the tuning fork",
+            NormalizedRect(.39f, .28f, .60f, .52f), NormalizedRect(.46f, .28f, .54f, .52f)),
+        mineObject("launch_lift", "brake", "override panel", "Inspect the manual brake",
+            NormalizedRect(.83f, .51f, .98f, .62f), NormalizedRect(.60f, .50f, .66f, .61f)),
+        mineObject("launch_checkpoint", "rack", "checkpoint", "Check the ordnance rack",
+            NormalizedRect(.35f, .37f, .65f, .56f), NormalizedRect(.45f, .37f, .55f, .56f), "w1_sq04_checkpoint_override"),
+        mineObject("launch_bay", "hatch", "escape pod", "Inspect the escape pod",
+            NormalizedRect(.37f, .47f, .63f, .58f), NormalizedRect(.45f, .47f, .55f, .58f)),
+        mineObject("launch_pod", "socket", "Chime socket", "Inspect the Chime socket",
+            NormalizedRect(.39f, .47f, .61f, .60f), NormalizedRect(.45f, .47f, .55f, .60f)),
         // T01: Sector 9 Stasis Ring Array physical console
         RoomTouchHotspot(
             id = "sector9_stasis_ring_console",
@@ -132,10 +147,10 @@ object RoomTouchHotspots {
         hasActiveSetpiece: Boolean
     ): List<RoomTouchHotspot> {
         if (roomId.isNullOrBlank() || resolvedArtPath.isNullOrBlank()) return emptyList()
-        return trialHotspots.filter { hotspot ->
+        return hotspots.filter { hotspot ->
             hotspot.roomId.equals(roomId, ignoreCase = true) &&
                 resolvedArtPath.endsWith(hotspot.artPathSuffix, ignoreCase = true) &&
-                (!hotspot.requireRoomSetpiece || hasActiveSetpiece)
+                (hotspot.requireRoomSetpiece == hasActiveSetpiece)
         }
     }
 
@@ -155,9 +170,9 @@ object RoomTouchHotspots {
     }
 
     /**
-     * Projects normalized artwork coordinates onto the view using centered ContentScale.Crop math:
+     * Projects normalized artwork coordinates onto the view using ContentScale.Crop math:
      * s = max(viewWidth / artWidth, viewHeight / artHeight)
-     * x = (viewWidth - artWidth * s) / 2 + u * artWidth * s
+     * x = (viewWidth - artWidth * s) * (1 + horizontalBias) / 2 + u * artWidth * s
      * y = (viewHeight - artHeight * s) / 2 + v * artHeight * s
      */
     fun projectToView(
@@ -166,13 +181,14 @@ object RoomTouchHotspots {
         artHeight: Int,
         viewWidth: Float,
         viewHeight: Float,
-        minTouchSizePx: Float = 0f
+        minTouchSizePx: Float = 0f,
+        horizontalBias: Float = 0f
     ): ProjectedRect? {
         if (artWidth <= 0 || artHeight <= 0 || viewWidth <= 0f || viewHeight <= 0f) return null
         val aw = artWidth.toFloat()
         val ah = artHeight.toFloat()
         val scale = max(viewWidth / aw, viewHeight / ah)
-        val offsetX = (viewWidth - aw * scale) * 0.5f
+        val offsetX = (viewWidth - aw * scale) * 0.5f * (1f + horizontalBias)
         val offsetY = (viewHeight - ah * scale) * 0.5f
 
         var left = offsetX + bounds.left * aw * scale
@@ -193,15 +209,15 @@ object RoomTouchHotspots {
         if (minTouchSizePx > 0f) {
             val w = right - left
             if (w < minTouchSizePx) {
-                val pad = (minTouchSizePx - w) * 0.5f
-                left = (left - pad).coerceAtLeast(0f)
-                right = (right + pad).coerceAtMost(viewWidth)
+                val target = min(minTouchSizePx, viewWidth)
+                left = (left + (w - target) / 2f).coerceIn(0f, viewWidth - target)
+                right = left + target
             }
             val h = bottom - top
             if (h < minTouchSizePx) {
-                val pad = (minTouchSizePx - h) * 0.5f
-                top = (top - pad).coerceAtLeast(0f)
-                bottom = (bottom + pad).coerceAtMost(viewHeight)
+                val target = min(minTouchSizePx, viewHeight)
+                top = (top + (h - target) / 2f).coerceIn(0f, viewHeight - target)
+                bottom = top + target
             }
         }
         return ProjectedRect(left, top, right, bottom)

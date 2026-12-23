@@ -24,6 +24,33 @@ import org.junit.Test
 class WorldOneDiscoverabilityStateTest {
     private val reader = AssetJsonReader(DesktopAssetProvider(), MoshiProvider.instance)
 
+    @Test fun `room consequences respect progress and the optional roll adds no gate`() {
+        val rooms = reader.readList<Room>("rooms.json").associateBy { it.id }
+        fun prose(id: String, vararg flags: String) =
+            requireNotNull(resolveRoomDescription(rooms.getValue(id), emptyMap(), flags.toSet(), false))
+        assertTrue("Bulwark" in prose("admin_security"))
+        assertTrue("open jaws" in prose("admin_security", "ms_w1_guardbreak_trained"))
+        assertTrue("miners pass parcels" in prose("trade_scrapper", "ms_w1_sq01_complete"))
+        assertTrue("Onions" in prose("pit_mess", "ms_w1_sq02_vent_patched"))
+        assertTrue("ordnance rack" in prose("launch_checkpoint", "ms_w1_sq04_complete"))
+        assertTrue("empty" in prose("launch_checkpoint", "ms_w1_sq04_complete", "ms_w1_sq04_checkpoint_spoofed"))
+        val order = rooms.getValue("checkpoint_booth").actions.single { it["name"] == "printed order" }
+        for (flags in listOf(emptySet(), setOf("ms_w1_mq02_zeke_override"))) {
+            val visible = narrativeActionVisible(order, emptyMap(), emptyMap(), flags)
+            assertEquals(flags.isNotEmpty(), visible)
+            assertEquals(visible, "printed order" in prose("checkpoint_booth", *flags.toTypedArray()))
+        }
+        val cleared = arrayOf("ms_w1_warden_defeated", "ms_w1_mq04_complete")
+        val roll = "ms_w1_roll_restored"
+        assertFalse("4-C" in prose("launch_bay", *cleared))
+        assertFalse("4-C" in prose("launch_bay", roll))
+        assertTrue("4-C" in prose("launch_bay", *cleared, roll))
+        for (extra in listOf(emptyArray<String>(), arrayOf(roll))) {
+            assertTrue("[npc:Zeke]" in prose("launch_bay", *cleared, *extra))
+            assertFalse("[npc:Zeke]" in prose("launch_bay", *cleared, *extra, "ms_w1_zeke_directed_to_pod"))
+        }
+    }
+
     @Test fun `pod descriptions place Zeke on the correct side of the hatch on either Warden route`() {
         val rooms = reader.readList<Room>("rooms.json").associateBy { it.id }
         val defeated = "ms_w1_warden_defeated"

@@ -36,6 +36,67 @@ class WorldOneCampaignInstrumentedTest {
         image.recycle()
     }
 
+    @Test fun touchTheProjectorOnTheLitBunkArt() = checkBunk(travel = false)
+
+    @Test fun swipeAcrossTheProjectorTravelsWithoutInspectingIt() = checkBunk(travel = true)
+
+    private fun checkBunk(travel: Boolean) {
+        val services = compose.runOnUiThread { AppServices(IsolatedProgressionContext(app), isTestSession = true) }
+        runBlocking { services.userSettingsStore.setTutorialsEnabled(false) }
+        val vm = compose.runOnUiThread {
+            services.sessionStore.restore(GameSessionState(
+                worldId = "world_1", hubId = "hub_1_homestead", roomId = "pit_nova_bunk",
+                playerId = "nova", partyMembers = listOf("nova"), activeQuests = setOf("w1_mq01"),
+                trackedQuestId = "w1_mq01", completedMilestones = setOf("ms_w1_mq01_bunk_light_on", "ms_w1_mq01_fault_visible"),
+                roomStates = mapOf("pit_nova_bunk" to mapOf("dark" to false, "light_on" to true,
+                    "fault_visible" to true, "conduit_isolated" to travel)),
+                questTasksCompleted = mapOf("w1_mq01" to if (travel) setOf("turn_on_bunk_light", "inspect_safety_fault")
+                    else setOf("turn_on_bunk_light"))
+            ))
+            ExplorationViewModelFactory(services).create(ExplorationViewModel::class.java)
+        }
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.setContent { StarbornTheme {
+                ExplorationScreen(vm, services.audioCuePlayer, services.uiEventBus, services.questPresentations, isTestSession = true)
+            } }
+            val label = "Try the star projector"
+            compose.waitUntil(15_000) {
+                compose.mainClock.advanceTimeBy(150)
+                compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.mainClock.advanceTimeBy(1200)
+            if (travel) {
+                val tin = compose.onNodeWithContentDescription(label).fetchSemanticsNode().boundsInRoot.center
+                compose.onRoot().performTouchInput { swipe(tin, centerLeft, 400L) }
+                compose.waitUntil(10_000) {
+                    compose.mainClock.advanceTimeBy(200)
+                    vm.uiState.value.currentRoom?.id == "pit_L2_corridor"
+                }
+                assertFalse("ms_w1_projector_seen" in services.sessionStore.state.value.completedMilestones)
+                compose.onNodeWithTag("exploration-room-description").assertIsDisplayed()
+                return
+            }
+            capture("lit-bunk")
+            compose.onNodeWithTag("exploration-room-description").assertIsDisplayed()
+            compose.onNodeWithContentDescription("View room artwork").performClick()
+            compose.mainClock.advanceTimeBy(200)
+            compose.onNodeWithTag("exploration-room-description").assertDoesNotExist()
+            capture("bunk-art")
+            compose.onNodeWithContentDescription("Show room details").performClick()
+            compose.mainClock.advanceTimeBy(300)
+            compose.onNodeWithTag("exploration-room-description").assertIsDisplayed()
+            compose.onNodeWithContentDescription(label).performTouchInput { click() }
+            compose.waitUntil(8_000) {
+                compose.mainClock.advanceTimeBy(150)
+                vm.uiState.value.cinematic?.sceneId == "scene_w1_projector"
+            }
+            assertTrue("ms_w1_projector_seen" in services.sessionStore.state.value.completedMilestones)
+        } finally {
+            compose.runOnUiThread { vm.runtime.close(); vm.viewModelScope.cancel(); services.release() }
+        }
+    }
+
     @Test fun jedGivesThreeOrdinaryItemCards() {
         val services = compose.runOnUiThread { AppServices(IsolatedProgressionContext(app), isTestSession = true) }
         runBlocking { services.userSettingsStore.setTutorialsEnabled(false) }
@@ -91,13 +152,18 @@ class WorldOneCampaignInstrumentedTest {
             .fromJson(app.assets.open("playtest/world1/world1_w1_mq05.json").bufferedReader().use { it.readText() })
     )
 
-    @Test fun lampsAnswerOnceAfterVictory() {
+    @Test fun lampsAnswerOnceAfterVictory() = checkGallery(restored = false)
+
+    @Test fun restoredShiftLightsTheFirstGallery() = checkGallery(restored = true)
+
+    private fun checkGallery(restored: Boolean) {
         val services = compose.runOnUiThread { AppServices(IsolatedProgressionContext(app), isTestSession = true) }
         val arrival = launchCheckpoint()
         runBlocking { services.userSettingsStore.setTutorialsEnabled(false) }
         val vm = compose.runOnUiThread {
             services.restoreDebugCheckpoint(arrival.copy(roomId = "launch_bay",
-                completedMilestones = arrival.completedMilestones + "ms_w1_warden_defeated",
+                completedMilestones = (arrival.completedMilestones - "ms_w1_roll_restored") +
+                    "ms_w1_warden_defeated" + if (restored) setOf("ms_w1_roll_restored") else emptySet(),
                 roomStates = arrival.roomStates + ("launch_bay" to mapOf("encounter_cleared:the_iron_warden" to true))))
             ExplorationViewModelFactory(services).create(ExplorationViewModel::class.java)
         }
@@ -111,8 +177,13 @@ class WorldOneCampaignInstrumentedTest {
                 services.sessionStore.state.value.roomStates["launch_bay"]?.get("lamps_answered") == true
             }
             compose.mainClock.advanceTimeBy(3000)
-            compose.onNodeWithContentDescription("Three workers on the galleries answer Jed’s lamp.").assertIsDisplayed()
-            capture("answering-lamps")
+            val label = "Three workers on the galleries answer Jed’s lamp." +
+                if (restored) " The first lights a strip marked 4-C." else ""
+            compose.onNodeWithContentDescription(label).assertIsDisplayed()
+            val chip = compose.onNodeWithContentDescription("Talk to Zeke", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
+            assertTrue("Leave the gallery lights uncovered", chip.left > screen.width * .20f && chip.right < screen.width * .80f)
+            capture(if (restored) "answering-lamps-roll" else "answering-lamps")
         } finally {
             compose.runOnUiThread { vm.runtime.close(); vm.viewModelScope.cancel(); services.release() }
         }

@@ -22,7 +22,7 @@ The checklist below tracks future work. Dialogue, staging and timing suggestions
 | A | Combat audit, balance measurements and encounter redesign | 1 (Complete) |
 | B | Iron Warden partnership encounter | 1 (Complete) |
 | C | Nova’s ambition, Jed’s farewell and Zeke’s complicity | 2 (In progress) |
-| D | Environmental interaction and visible consequences | 3 |
+| D | Environmental interaction and visible consequences | 3 (In progress) |
 | E | Logistics pacing, descent and Fork | 4 |
 | F | Signature illustrations and the answering lamps | 5 |
 | G | Interface hierarchy and physical feedback | 5–6 |
@@ -30,7 +30,7 @@ The checklist below tracks future work. Dialogue, staging and timing suggestions
 | I | Campaign regression and blind playtests | 7 |
 | J | Revisions based on observed player behavior | 7 |
 
-A and B are complete. C is playable and awaiting review. Recheck the campaign after each major systems change and collect first-time reactions throughout development.
+A and B are complete. The C prototype shipped to Internal testing in 1.3.215 (299). Phone audio and player recall are open. D is in progress. Recheck the campaign after each major systems change and collect first-time reactions throughout development.
 
 ## Pass 1 · Make every fight ask a different question
 
@@ -230,7 +230,7 @@ The shared impact timing follows the 360 ms skill wind-up. Triple Burst uses thr
 
 **Critical · Large**
 
-- [ ] Audit existing art interactions before adding hotspots. Retain highlighted text, keyboard access and accessible labels. Prioritize details that reward observation or change a decision.
+- [x] Audit existing art interactions before adding hotspots. Retain highlighted text, keyboard access and accessible labels. Prioritize details that reward observation or change a decision.
 
 | Place | Interaction to check or prototype |
 |---|---|
@@ -241,11 +241,34 @@ The shared impact timing follows the 360 ms skill wind-up. Triple Burst uses thr
 | Side Shunt 4 and the Heart | Crew datapad and the Fork itself |
 | Cargo Lift, Pod Bay and Pod Core | Bent wrench, brake, gallery lamps and Chime socket |
 
-- [ ] Add a few restrained signs of life where they clarify the setting. Try a passing cage, welding light, struggling fan, steam, worker silhouette or changed warning display. Check reduced motion.
-- [ ] Reward visual clues such as a damaged panel, a cable connecting two machines or a shift photograph that gains meaning later. Some discoveries can simply change what the player understands.
-- [ ] Revisit completed quests in the world. Check the Scrapper’s operation, restored ventilation and mess, released clamp, Protocol Override’s promised benefit, and the restored roll and Mira’s response. Test a subtle connection between the roll and one answering lamp while keeping the main ending complete for everyone.
+- [x] Add a few restrained signs of life where they clarify the setting. Try a passing cage, welding light, struggling fan, steam, worker silhouette or changed warning display. Check reduced motion.
+- [x] Reward visual clues such as a damaged panel, a cable connecting two machines or a shift photograph that gains meaning later. Some discoveries can simply change what the player understands.
+- [x] Revisit completed quests in the world. Check the Scrapper’s operation, restored ventilation and mess, released clamp, Protocol Override’s promised benefit, and the restored roll and Mira’s response. Test a subtle connection between the roll and one answering lamp while keeping the main ending complete for everyone.
 
 **Ready when** players find something through the art, remember a change they caused and can still complete the route using text alone.
+
+### Milestone D status (in progress)
+
+**Artwork audit.** Compared portrait and widescreen artwork in 17 rooms. Android already supported the bunk light, door panel, cargo netting, two pod stacks and the emergency lever. Desktop only used the lever. The two compositions shift objects relative to the frame. In the current prototype, 24 tap regions across 15 rooms use separate coordinates for each composition. The pull-down lever remains a separate interaction during the surge. Text and the actions menu use the same available room actions as the artwork.
+
+| Place | What to try |
+|---|---|
+| Bunks and Pod Row | Switch on the light. Try the violet tin on the drawers, the netting and the door panel. Read how Jed adjusted the cutter grip as Nova grew. Inspect the tool case or either row of pods. |
+| Scrap Yard and Jed’s Shutter | Read the cyan diagnostic display before the loader fight. The work surface becomes the governor control after repair. Use the side console for the test. Only the cutoff lever should respond during the surge. |
+| Search Bay and Zeke’s Booth | Read the warning under the middle scanner. Follow the cable east after Hank rejects Nova’s badge. Check the pressure marks on the sheet left in the printer after Zeke intervenes. |
+| Security Post and Cavern Junction | Check the clamp before and after release. The scanner stops and the monitor jaws open, changing both shape and color. Try the junction breaker and diverter independently. |
+| Side Shunt 4 and the Heart | Check the illuminated datapad, then the local board after learning about 4-C. Try the Fork directly. The existing roll correction and Mira response remain optional. |
+| Cargo Lift through Pod Core | Inspect the bent wrench at the manual brake. Look for the ordnance rack if Protocol Override succeeded. Inspect the hatch, then the socket after Zeke makes the splice. Only the navigation console launches the pod. |
+
+**Consequences.** Scrapper’s counter opens up after the cache job. Keep the existing ventilation effects, Pam’s rag and the smell of onions. Protocol Override reveals the connection to the rack and leaves it visibly empty in the room description after one payout. Restoring the roll adds a strip marked 4-C at the first answering lamp, with matching prose and an accessible description. Both routes keep all three replies. The scene uses the existing save flags.
+
+**Phone framing.** In rooms with interactive art, tap the chevron beside the title to hide the text and interaction chips. Tap it again to restore them. Arrival and changed prose restore the links automatically. The bunk crop now keeps the violet tin in frame, with the netting target on the upper shelf. After the Warden, Zeke’s Talk button moves to the center so the left lamp stays visible. Both right-hand lamps keep their spacing on tall phones.
+
+**Gallery prototype.** The runway darkens and three silhouettes raise warm lanterns over the gallery rails. The ordinary and 4-C versions use the same timing and a still version for reduced motion. In F, check whether the scene deserves a dedicated full-frame illustration, especially Zeke holding Jed’s lamp beside the pod.
+
+**Verification.** 79 app tests, 17 desktop tests and 7 Android emulator checks passed. Swiping west across the projector reached Pod Row without firing the inspection. Desktop mouse input and the keyboard chooser both open the projector. The Android emulator exercised the title toggle, artwork tap, accessible action, both versions of the lamps, lift radio and World 2 handoff. The link audit checked 953 conditions and all ten earned checkpoints match the room data. See `app/build/reports/world1-room-art/` for full Android captures and `desktopApp/build/reports/desktop/screenshots/mine-*.png` for the static comparisons.
+
+**Still to observe.** Watch a first-time player use a narrow phone without pointing out the artwork. Record which discoveries they make, which changed room they remember and whether a travel swipe ever triggers an inspection. Repeat using text and keyboard controls. Check the lamp against the final gallery illustration in F.
 
 ## Pass 4 · Tighten the route and trust the player
 

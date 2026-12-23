@@ -409,11 +409,31 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
             DesktopEnvironmentalEffects(services, room, incomingGeometry, ui.roomState, ui.completedMilestones,
                 dark = isDark, paused = !foreground || sceneBlocked, opacity = if (moving) progress else 1f,
                 transition = moving, sceneMemory = environmentMemory)
+            if (room?.id == "admin_security" && !moving) {
+                com.example.starborn.ui.LiftClampDisplay("ms_w1_guardbreak_trained" in ui.completedMilestones) { _, _ ->
+                    incomingGeometry
+                }
+            }
             if (room?.id == "launch_bay" && !moving) {
                 com.example.starborn.ui.AnsweringLamps(
                     ui.completedMilestones, ui.roomState["lamps_answered"] == true,
                     settings.disableFlashes || settings.disableScreenshake, runtime::markAnsweringLampsSeen
                 ) { _, _ -> incomingGeometry }
+            }
+            if (roomSetpiece == null && !moving && !blocked && !ui.isLoading) {
+                val wide = remember(background, services.assetProvider) {
+                    resolveDesktopWidescreenPath(background, services.assetProvider) != null
+                }
+                val objects = remember(room?.id, background) {
+                    RoomTouchHotspots.forRoom(room?.id, background, hasActiveSetpiece = false)
+                }
+                for (obj in objects) {
+                    // Desktop uses a fitted art plate, not the cropped Android viewport.
+                    val bounds = if (wide) obj.wideBounds ?: continue else obj.bounds
+                    val action = RoomTouchHotspots.resolveAction(obj, ui.actions) ?: continue
+                    if (isDark && obj.id != "pit_nova_bunk_light") continue
+                    DesktopArtAction(layout.center, bounds, obj.label) { runtime.inspectRoomAction(action) }
+                }
             }
             if (!isDark) DesktopExplorationEnemyStage(services, ui, hudLayout, blocked)
             if (roomSetpiece == null) DesktopExplorationPanels(
@@ -621,6 +641,23 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
         }
     }
     }
+}
+
+@Composable
+private fun DesktopArtAction(art: Rect, bounds: NormalizedRect, label: String, activate: () -> Unit) {
+    val density = LocalDensity.current
+    val width = art.width * (bounds.right - bounds.left)
+    val height = art.height * (bounds.bottom - bounds.top)
+    Box(
+        Modifier.offset {
+            IntOffset((art.left + art.width * bounds.left).roundToInt(),
+                (art.top + art.height * bounds.top).roundToInt())
+        }
+            .size(with(density) { width.toDp() }, with(density) { height.toDp() })
+            .semantics { contentDescription = label }
+            .desktopPointerHover()
+            .clickable(role = Role.Button, onClick = activate)
+    )
 }
 
 @Composable

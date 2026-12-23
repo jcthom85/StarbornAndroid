@@ -31,11 +31,14 @@ class DesktopOpeningAcceptanceTest {
             compose.waitUntil(20_000) { !services.exploration.uiState.value.isLoading }
             clearPresentations(services)
             compose.mainClock.autoAdvance = true
+            compose.onNodeWithContentDescription("Try the star projector").assertDoesNotExist()
             compose.onNodeWithContentDescription("bunk light", useUnmergedTree = true).performClick()
             compose.waitUntil(5_000) { services.sessionStore.state.value.roomStates["pit_nova_bunk"]?.get("light_on") == true }
             clearPresentations(services)
             val beforeProjector = services.sessionStore.state.value
-            compose.onAllNodesWithContentDescription("star projector", useUnmergedTree = true)[0].performClick()
+            // Keep the text alternative, but use a real pointer event on the artwork.
+            compose.onAllNodesWithContentDescription("star projector", useUnmergedTree = true)[0].assertExists()
+            compose.onNodeWithContentDescription("Try the star projector").performMouseInput { click() }
             compose.waitUntil(5_000) { services.exploration.uiState.value.cinematic?.sceneId == "scene_w1_projector" }
             compose.waitUntil(5_000) { compose.onAllNodesWithText("Seven stars", substring = true).fetchSemanticsNodes().isNotEmpty() }
             val folder = File("build/reports/desktop/screenshots").apply { mkdirs() }
@@ -45,6 +48,14 @@ class DesktopOpeningAcceptanceTest {
             assertTrue("ms_w1_projector_seen" in afterProjector.completedMilestones)
             assertEquals(beforeProjector.inventory, afterProjector.inventory)
             assertEquals(beforeProjector.questTasksCompleted, afterProjector.questTasksCompleted)
+            // The same scene remains reachable through the keyboard chooser after inspection.
+            compose.onRoot().performKeyInput { pressKey(Key.Q) }
+            compose.onNodeWithText("Room interactions").assertIsDisplayed()
+            val slot = services.exploration.uiState.value.actions.indexOfFirst { it.name == "star projector" }
+            val numbers = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)
+            compose.onNodeWithTag("room-interaction-$slot").performKeyInput { pressKey(numbers[slot]) }
+            compose.waitUntil(5_000) { services.exploration.uiState.value.cinematic?.sceneId == "scene_w1_projector" }
+            clearPresentations(services)
             // Optional cargo-netting keepsake inspection is visible once lit, yet not required to exit.
             assertTrue(compose.onAllNodesWithContentDescription("cargo netting", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
             compose.onAllNodesWithContentDescription("door control panel", useUnmergedTree = true)[0].performClick()

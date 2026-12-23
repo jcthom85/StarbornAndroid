@@ -13,6 +13,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.starborn.di.AppServices
 import com.example.starborn.domain.model.GenericAction
 import com.example.starborn.domain.session.GameSessionPersistence
+import com.example.starborn.feature.exploration.presentation.RoomTouchHotspots
+import com.example.starborn.feature.exploration.ui.ResolvedRoomHotspot
+import com.example.starborn.feature.exploration.ui.RoomTouchHotspotOverlay
 import com.example.starborn.feature.exploration.ui.hud.DirectionIndicatorsOverlay
 import com.example.starborn.feature.exploration.viewmodel.*
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +28,29 @@ import java.io.File
 
 class OpeningRevisionInstrumentedTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun projectorHasAnAccessibleActionOnlyWhileAvailable() {
+        val art = "images/rooms/world_1/upgraded/pit_nova_bunk.webp"
+        val target = RoomTouchHotspots.forRoom("pit_nova_bunk", art, false).single { it.actionName == "star projector" }
+        val bounds = requireNotNull(RoomTouchHotspots.projectToView(target.bounds, 1088, 1920, 360f, 800f, 48f))
+        val action = GenericAction("star projector", "generic", actionEvent = "w1_bunk_projector")
+        val lit = mutableStateOf(false)
+        val calls = mutableListOf<String>()
+        compose.setContent {
+            val available = if (lit.value) listOf(action) else emptyList()
+            RoomTouchHotspotOverlay(
+                hotspots = listOf(ResolvedRoomHotspot(target, bounds, RoomTouchHotspots.resolveAction(target, available))),
+                lastTappedHotspotId = null, onPullLeverActivated = { error("Unexpected lever") },
+                onInspect = { calls.add(it.name) }, disableFlashes = true, reducedMotion = true,
+                showDebugOverlay = false, resolvedArtPath = art
+            )
+        }
+        compose.onNodeWithContentDescription(target.label).assertDoesNotExist()
+        lit.value = true
+        compose.onNodeWithContentDescription(target.label).assertHasClickAction()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        assertEquals(listOf("star projector"), calls)
+    }
 
     @Test fun cutterForecastShowsTheCostBeforeCommitmentWithoutChargingCredits() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

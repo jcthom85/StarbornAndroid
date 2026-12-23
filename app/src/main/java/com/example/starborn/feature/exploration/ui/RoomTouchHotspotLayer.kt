@@ -40,6 +40,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
@@ -63,6 +64,7 @@ fun RoomTouchHotspotOverlay(
     hotspots: List<ResolvedRoomHotspot>,
     lastTappedHotspotId: String?,
     onPullLeverActivated: (RoomAction) -> Unit,
+    onInspect: (RoomAction) -> Unit,
     disableFlashes: Boolean,
     reducedMotion: Boolean,
     showDebugOverlay: Boolean,
@@ -101,9 +103,19 @@ fun RoomTouchHotspotOverlay(
 
         // Hit area can grow for accessibility. The drawing stays registered to the art.
         hotspots.forEach { entry ->
-            if (entry.hotspot.interactionKind != HotspotInteractionKind.PULL_DOWN) return@forEach
             val action = entry.action ?: return@forEach
             val rect = entry.rect
+            if (entry.hotspot.interactionKind == HotspotInteractionKind.TAP) {
+                // Leave pointer input on the swipe layer so dragging across an object still travels.
+                Box(Modifier.offset { IntOffset(rect.left.roundToInt(), rect.top.roundToInt()) }
+                    .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
+                    .semantics {
+                        role = Role.Button
+                        contentDescription = entry.hotspot.label
+                        onClick { onInspect(action); true }
+                    })
+                return@forEach
+            }
             val travel = with(density) { maxOf(40.dp.toPx(), rect.height * 0.55f) }
             var progress by remember(entry.hotspot.id, resolvedArtPath) { mutableFloatStateOf(0f) }
             var committed by remember(entry.hotspot.id, resolvedArtPath) { mutableStateOf(false) }

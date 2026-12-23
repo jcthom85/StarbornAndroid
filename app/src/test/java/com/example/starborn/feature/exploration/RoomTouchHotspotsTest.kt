@@ -12,6 +12,33 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RoomTouchHotspotsTest {
+    @Test fun mineArtTargetsHaveActionsOnBothPlatesAndStayOnScreen() {
+        val reader = com.example.starborn.data.assets.AssetJsonReader(
+            com.example.starborn.core.platform.DesktopAssetProvider(), com.example.starborn.core.MoshiProvider.instance)
+        val rooms = reader.readList<com.example.starborn.domain.model.Room>("rooms.json")
+        val ids = mutableSetOf<String>()
+        for (room in rooms.filter { it.backgroundImage.contains("world_1/") }) {
+            val targets = RoomTouchHotspots.forRoom(room.id, room.backgroundImage, false)
+            for (target in targets) {
+                assertTrue(target.id, ids.add(target.id))
+                assertTrue(target.id, room.actions.any { it["name"] == target.actionName &&
+                    (target.actionEvent == null || it["action_event"] == target.actionEvent) })
+                assertTrue(target.id, target.label.isNotBlank())
+                val wide = requireNotNull(target.wideBounds)
+                assertTrue(target.id, wide.left >= 0 && wide.top >= 0 && wide.right <= 1 && wide.bottom <= 1 &&
+                    wide.right > wide.left && wide.bottom > wide.top)
+                for (width in listOf(360f, 412f)) {
+                    val hit = requireNotNull(RoomTouchHotspots.projectToView(target.bounds,
+                        target.artWidth, target.artHeight, width, 800f, 48f,
+                        RoomTouchHotspots.horizontalBias(room.backgroundImage))) { target.id }
+                    assertTrue(target.id, hit.left >= 0 && hit.right <= width && hit.width >= 47.99f && hit.height >= 47.99f)
+                }
+            }
+        }
+        assertTrue(ids.containsAll(listOf("pit_nova_bunk_projector", "mine_shunt_datapad",
+            "launch_checkpoint_rack", "echo_heart_fork", "workshop_yard_diagnostic")))
+    }
+
 
     @Test
     fun centeredCropProjectionMatchesReferenceNarrowAndTallViewports() {

@@ -94,8 +94,10 @@ fun AndroidRoomEnvironmentalEffects(room:Room?, artworkSize:Size, roomState:Map<
     var measuredSize by remember { mutableStateOf(IntSize.Zero) }
     val width = if (measuredSize.width > 0) measuredSize.width.toFloat() else fallbackWidth
     val height = if (measuredSize.height > 0) measuredSize.height.toFloat() else fallbackHeight
-    val base = remember(width, height, artworkSize.width, artworkSize.height) {
-        EnvironmentalGeometry.fit(width, height, artworkSize.width, artworkSize.height, crop = true)
+    val bias = com.example.starborn.feature.exploration.presentation.RoomTouchHotspots.horizontalBias(room.backgroundImage)
+    val base = remember(width, height, artworkSize.width, artworkSize.height, bias) {
+        val fitted = EnvironmentalGeometry.fit(width, height, artworkSize.width, artworkSize.height, crop = true)
+        fitted.copy(imageX = fitted.imageX * (1f + bias))
     }
     val geometry = remember(base, width, height, translationX, translationY, scale) {
         if (translationX == 0f && translationY == 0f && scale == 1f) base
