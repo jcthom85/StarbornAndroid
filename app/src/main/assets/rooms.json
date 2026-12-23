@@ -545,7 +545,7 @@
     "env": "mine",
     "title": "Nova's Bunk",
     "background_image": "images/rooms/world_1/upgraded/pit_nova_bunk.webp",
-    "description": "Your bunk is a narrow sleeping shelf in the colony wall. The bunk light hangs above cargo netting holding your tools, a spare ration, and Jed's small metal carving. A rusty locker stands below it. A door control panel sits beside the exit, its wiring scorched.",
+    "description": "Your bunk is a narrow sleeping shelf in the colony wall. The bunk light hangs above cargo netting holding your tools, a spare ration, and Jed's small metal carving. A rusty locker stands below it. A door control panel sits beside the exit, its wiring scorched. A [action:star projector|star projector] made from a soup tin sits by your pillow.",
     "reveal_title_when_dark": true,
     "description_dark": "Darkness presses against the narrow sleeping shelf. Only the bunk light switch carries a faint emergency glow. Nova needs some light to find her way out.",
     "description_variants": [
@@ -554,13 +554,13 @@
           "light_on": true,
           "conduit_isolated": true
         },
-        "description": "The sparks die. The door slides open to the west. Under the bunk light, the maintenance ticket reads CLOSED · JED. His carved metal bird gleams in the cargo netting above the rusty locker."
+        "description": "The sparks die. The door slides open to the west. Under the bunk light, the maintenance ticket reads CLOSED · JED. His carved metal bird gleams in the cargo netting above the rusty locker. A [action:star projector|star projector] made from a soup tin sits by your pillow."
       },
       {
         "requires_state": {
           "light_on": true
         },
-        "description": "The bunk light buzzes above cargo netting—where Jed’s carved metal bird catches the glare—and a rusty locker. The door control panel spits sparks. Beneath it, a maintenance ticket reads CLOSED: WITHIN QUOTA."
+        "description": "The bunk light buzzes above cargo netting—where Jed’s carved metal bird catches the glare—and a rusty locker. The door control panel spits sparks. Beneath it, a maintenance ticket reads CLOSED: WITHIN QUOTA. A [action:star projector|star projector] made from a soup tin sits by your pillow."
       }
     ],
     "npcs": [],
@@ -621,6 +621,13 @@
         "unavailable_message": "Turn on the bunk light to see the door controls.",
         "inspect_after_completion": true,
         "completed_inspection_message": "The bypass is holding. The bunk door is open."
+      },
+      {
+        "name": "star projector",
+        "type": "generic",
+        "show_when_state": "light_on",
+        "action_event": "w1_bunk_projector",
+        "condition_unmet_message": "The little motor turns when Nova nudges the tin."
       },
       {
         "name": "cargo netting",

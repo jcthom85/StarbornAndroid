@@ -16,7 +16,7 @@
     "zeke": 4
   },
   "partyMemberHp": {
-    "nova": 222,
+    "nova": 205,
     "zeke": 299
   },
   "trackedQuestId": "w1_mq05",
@@ -172,7 +172,6 @@
     "crew_datapad": 1,
     "tuning_fork": 1,
     "stability_gyro": 1,
-    "armor_plate": 1,
     "ghost_signal_cell": 1
   },
   "equippedItems": {},

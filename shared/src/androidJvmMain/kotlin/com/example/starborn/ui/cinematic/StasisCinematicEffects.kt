@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.painter.Painter
 import com.example.starborn.domain.audio.AudioCommand
 import com.example.starborn.domain.audio.AudioCueType
@@ -15,7 +16,7 @@ import com.example.starborn.feature.exploration.viewmodel.CinematicUiState
 import kotlin.math.sin
 
 private const val HARMONY_RECEIVER_REPLY = "harmony_receiver_reply"
-internal val panelCinematicEffects = setOf(HARMONY_RECEIVER_REPLY)
+internal val panelCinematicEffects = setOf(HARMONY_RECEIVER_REPLY, "bunk_projector", "shield_stars")
 
 @Composable
 fun rememberCinematicPanelPainter(
@@ -28,7 +29,7 @@ fun rememberCinematicPanelPainter(
     val effect = state.step.vfx.firstOrNull { it in panelCinematicEffects } ?: return painter
     if (effect == HARMONY_RECEIVER_REPLY && suppressFlashes) return painter
     val duration = (state.step.durationSeconds ?: 3.5).toFloat()
-    val currentProgress = rememberUpdatedState(progress)
+    val currentProgress = rememberUpdatedState(if (suppressFlashes) 1f else progress)
     return remember(painter, effect, duration, wideStasisArtwork) {
         CinematicPanelPainter(painter, effect, duration) { currentProgress.value }
     }
@@ -43,10 +44,19 @@ private class CinematicPanelPainter(
     override val intrinsicSize get() = artwork.intrinsicSize
 
     override fun DrawScope.onDraw() {
-        with(artwork) { draw(size) }
+        if (effect == "shield_stars") {
+            // The title artwork includes a planet. Keep the horizon out of the pod's view.
+            scale(1.33f, pivot = Offset(size.width * .5f, 0f)) {
+                with(artwork) { draw(size) }
+            }
+        } else {
+            with(artwork) { draw(size) }
+        }
         val time = progress()
         when (effect) {
             HARMONY_RECEIVER_REPLY -> receiverReply(time * duration)
+            "bunk_projector" -> drawNovaStars(time * duration, projected = true)
+            "shield_stars" -> drawNovaStars(time * duration, projected = false)
         }
     }
 

@@ -21,7 +21,7 @@ The checklist below tracks future work. Dialogue, staging and timing suggestions
 |---|---|---|
 | A | Combat audit, balance measurements and encounter redesign | 1 (Complete) |
 | B | Iron Warden partnership encounter | 1 (Complete) |
-| C | Nova’s ambition, Jed’s farewell and Zeke’s complicity | 2 |
+| C | Nova’s ambition, Jed’s farewell and Zeke’s complicity | 2 (In progress) |
 | D | Environmental interaction and visible consequences | 3 |
 | E | Logistics pacing, descent and Fork | 4 |
 | F | Signature illustrations and the answering lamps | 5 |
@@ -30,7 +30,7 @@ The checklist below tracks future work. Dialogue, staging and timing suggestions
 | I | Campaign regression and blind playtests | 7 |
 | J | Revisions based on observed player behavior | 7 |
 
-A and B are complete. Continue with C. Recheck the campaign after each major systems change and collect first-time reactions throughout development.
+A and B are complete. C is playable and awaiting review. Recheck the campaign after each major systems change and collect first-time reactions throughout development.
 
 ## Pass 1 · Make every fight ask a different question
 
@@ -194,8 +194,8 @@ The shared impact timing follows the 360 ms skill wind-up. Triple Burst uses thr
 
 **Critical · Medium**
 
-- [ ] Check the campaign lore for what Nova has seen beyond the shield and what she wants before the Fork. Give her one specific ambition that exists independently of the escape.
-- [ ] Prototype an optional homemade star projector in her bunk. Seven lights crawl across the ceiling. An eighth flickers out. Let the exchange with Jed feel like an old argument.
+- [x] Check the campaign lore for what Nova has seen beyond the shield and what she wants before the Fork. Give her one specific ambition that exists independently of the escape.
+- [x] Prototype an optional homemade star projector in her bunk. Seven lights crawl across the ceiling. An eighth flickers out. Let the exchange with Jed feel like an old argument.
 
 > **Jed** — Get that eighth star working yet?
 >
@@ -203,15 +203,28 @@ The shared impact timing follows the 360 ms skill wind-up. Triple Burst uses thr
 >
 > **Jed** — Seven’s a wiring problem.
 
-- [ ] If the idea fits, pay it off as the pod clears the shield. Give Nova a moment with the real sky before the controls fail. Try silence first, then compare “There are so many.” Keep the scene intelligible for players who missed the projector.
-- [ ] Preserve the breakfast callbacks, spare, bent wrench, lamp and “Go, Nova. Let me get you this far.” Test moving the fallback line into an ordinary farewell path. Trim surrounding dialogue if the scene starts to feel crowded.
+- [ ] Give Nova a glimpse of the real sky through the Shield before the controls fail. Compare silence with “There are so many.” Check whether players who missed the projector understand the moment.
+- [x] Preserve the breakfast callbacks, spare, bent wrench, lamp and “Go, Nova. Let me get you this far.” Test moving the fallback line into an ordinary farewell path. Trim surrounding dialogue if the scene starts to feel crowded.
 
 > I kept fixing that cutter so you’d come home. Now get somewhere they can’t send you back.
 
 - [ ] Compare “Hold to call Zeke” with “Hold to transmit.” Let the player hear static before Zeke answers with “I’m here. Look for my light.” Preserve a clear interaction cue and accessible alternatives.
-- [ ] Give Zeke one quiet moment after recruitment when he recognizes another disposal review. Let his hesitation establish complicity. Keep the twelve families and the full confession available through The Lost Shift.
+- [x] Give Zeke one quiet moment after recruitment when he recognizes another disposal review. Let his hesitation establish complicity. Keep the twelve families and the full confession available through The Lost Shift.
 
 **Ready when** players can describe Nova’s dream, what leaving costs her and why Zeke is personally invested in helping her.
+
+### Milestone C status (in progress)
+
+- **Nova’s plan.** She’s saving for a projector lens so she can put the whole night sky on the Mess Hall ceiling. Half a shift’s lost pay costs her the lens. Everyone hears that at breakfast, even if they go straight to the door. Inspecting the soup tin in the lit bunk adds the three-line argument with Jed. The new flag `ms_w1_projector_seen` only gates that exchange. The interaction is repeatable and gives no items or quest credit.
+- **Continuity.** Jed’s line about the real stars and Kasey’s lesson about constellations support the idea. Leave open exactly what Nova has seen. The pod hits the planetary Shield in World 1. World 3 still distinguishes the local security curtain from the Shield, and the breach comes in World 4. Give Nova a glimpse **through** it between rail launch and Zeke losing control.
+- **Farewell.** Choosing to tear their sky down gets Jed’s cutter line in place of his old reply. No extra tap at the brake. Saves without a breakfast choice get a memory of hearing the cutter on the stairs. Preserve all three breakfast callbacks, ordinary pickups and the shared theme.
+- **Zeke.** When Nova confronts Boggs, a second disposal review comes up. Recruited Zeke recognizes his stamp. Leave the number of families and the reason he signed the slips to *The Lost Shift*.
+- **At launch.** The same pattern returns with the eighth light intact. The playable version gives it 2.6 seconds, fades the music down and cuts back to the controls without asking for input. In the desktop comparison, “There are so many.” draws attention to the dialogue box just as the pattern becomes visible. Keep that version in the screenshot test for comparison.
+- **At the lift.** “Hold to call Zeke” tells the player who to expect before they hear static. “Hold to transmit” names the action and leaves Zeke’s answer open. Try the latter with the same 0.8-second hold, carrier cue and accessible activation. Check for hesitation and listen for the gap before “I’m here. Look for my light.” on a phone speaker.
+
+**Checked in the prototype.** All 72 targeted app tests passed, including the three campaign routes, both breakfast paths, the legacy farewell and cinematic skip checks. All 20 targeted desktop tests passed. After the final widescreen crop and cut, the nine desktop sky and consistency checks passed again. Both Android emulator tests passed, including the short tap versus hold, reunion, normal item cards, launch, brace and World 2 handoff. Desktop captures are under `desktopApp/build/reports/desktop/screenshots/` as `nova-projector.png`, `nova-sky-silent.png` and `nova-sky-spoken.png`. Live phone audio and first-time reactions remain open.
+
+**Next check with new players.** Record who found the projector and who took the direct route. Ask what Nova was saving for, what leaving cost her and what they think Zeke did before joining her. Ask what they remember seeing on the way up before mentioning the stars. If only the projector group understands the launch shot, revisit the staging before adding a line.
 
 ## Pass 3 · Reward looking at the world
 

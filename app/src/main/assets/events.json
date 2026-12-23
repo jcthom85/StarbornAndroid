@@ -630,6 +630,24 @@
     ]
   },
   {
+    "id": "w1_bunk_projector",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_bunk_projector"
+    },
+    "repeatable": true,
+    "actions": [
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w1_projector_seen"
+      },
+      {
+        "type": "play_cinematic",
+        "scene_id": "scene_w1_projector"
+      }
+    ]
+  },
+  {
     "id": "w1_mq01_check_netting",
     "description": "Lets Nova inspect her possessions during Wake Up Call.",
     "trigger": {

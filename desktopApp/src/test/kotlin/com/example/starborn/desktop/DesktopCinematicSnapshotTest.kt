@@ -178,6 +178,46 @@ class DesktopCinematicSnapshotTest {
         } finally { services.close(); directory.deleteRecursively() }
     }
 
+    @Test fun theEighthStarReturnsBeforeTheShieldImpact() {
+        val directory = Files.createTempDirectory("starborn-eighth-star-").toFile()
+        val services = DesktopAppServices(directory, RecordingAudio())
+        try {
+            val launch = requireNotNull(services.cinematicService.scene("scene_launch_crash"))
+            val sky = buildDesktopScreeningUiState(launch, 1)
+            assertTrue("shield_stars" in sky.step.vfx)
+            assertTrue(sky.step.text.isEmpty())
+            assertEquals(CinematicAdvanceMode.AUTO, sky.step.advanceMode)
+            assertEquals(0f, launch.steps[1].musicGain)
+            assertEquals(1f, launch.steps[2].musicGain)
+            assertTrue(launch.steps[2].text.contains("pulling left"))
+            val comparison = sky.copy(step = sky.step.copy(type = CinematicStepType.DIALOGUE,
+                captionStyle = CinematicCaptionStyle.DIALOGUE, speaker = "Nova", text = "There are so many.",
+                advanceMode = CinematicAdvanceMode.TAP))
+            val scene = mutableStateOf(sky)
+            val folder = File("build/reports/desktop/screenshots").apply { mkdirs() }
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                DesktopStarbornTheme {
+                    Box(Modifier.requiredSize(896.dp, 504.dp).testTag("nova-sky")) {
+                        DesktopCinematicOverlay(scene.value, services, onAdvance = {}, onSkip = {})
+                    }
+                }
+            }
+            val view = compose.onNodeWithTag("nova-sky")
+            for ((name, frame) in listOf("silent" to sky, "spoken" to comparison)) {
+                compose.runOnIdle { scene.value = frame }
+                compose.mainClock.advanceTimeBy(1800)
+                compose.waitUntil(10_000) {
+                    compose.mainClock.advanceTimeByFrame()
+                    val image = view.captureToImage().asAwtImage()
+                    val colors = image.getRGB(380, 80, 128, 128, null, 0, 128).toSet()
+                    colors.size > 100
+                }
+                ImageIO.write(view.captureToImage().asAwtImage(), "png", File(folder, "nova-sky-$name.png"))
+            }
+        } finally { services.close(); directory.deleteRecursively() }
+    }
+
     @Test fun cargoLiftKeepsNovasFarewellThemeThroughTheRadioCall() {
         val directory = Files.createTempDirectory("starborn-cargo-lift-").toFile()
         val audio = RecordingAudio()
@@ -217,7 +257,7 @@ class DesktopCinematicSnapshotTest {
             awaitStep(0)
             assertFalse(heard("sfx_cine_zeke_radio_squelch"))
             awaitStep(1)
-            assertEquals("HOLD TO CALL ZEKE", runtime.uiState.value.cinematic?.step?.interaction?.prompt)
+            assertEquals("HOLD TO TRANSMIT", runtime.uiState.value.cinematic?.step?.interaction?.prompt)
             assertFalse(heard("sfx_cine_zeke_radio_squelch"))
             compose.runOnIdle { runtime.advanceCinematic() }
             awaitStep(2)

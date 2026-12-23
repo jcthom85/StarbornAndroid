@@ -493,6 +493,24 @@
     ]
   },
   {
+    "id": "scene_w1_projector",
+    "title": "Seven Stars",
+    "presentation": "illustrated",
+    "backdrop": "black",
+    "skippable": true,
+    "steps": [
+      {
+        "type": "narration",
+        "text": "Seven stars crawl across the ceiling. An eighth flickers out. Nova taps the tin twice. Still seven.",
+        "image": "images/rooms/world_1/upgraded/pit_nova_bunk.webp",
+        "duration_seconds": 4.0,
+        "advance_mode": "tap",
+        "caption_style": "narration",
+        "vfx": "bunk_projector"
+      }
+    ]
+  },
+  {
     "id": "scene_launch_crash",
     "title": "Planetary Impact",
     "steps": [
@@ -511,11 +529,25 @@
         "vfx": "launch_streaks"
       },
       {
+        "type": "narration",
+        "text": "",
+        "image": "images/cinematics/intro_title_space_backdrop_portrait.webp",
+        "duration_seconds": 2.6,
+        "transition": "cut",
+        "camera_start_scale": 1.24,
+        "camera_end_scale": 1.24,
+        "caption_style": "none",
+        "advance_mode": "auto",
+        "music_gain": 0.0,
+        "vfx": "shield_stars"
+      },
+      {
         "type": "dialogue",
+        "music_gain": 1.0,
         "text": "I\u2019m pulling left. Why are we still on that heading?",
         "duration_seconds": 4.4,
         "image": "images/cinematics/w1_pod_controls_override_v1_redo.webp",
-        "transition": "fade",
+        "transition": "cut",
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.1,
         "camera_start_y": 8.0,
@@ -1746,7 +1778,7 @@
         "music_gain": 0.64,
         "interaction": {
           "kind": "hold",
-          "prompt": "HOLD TO CALL ZEKE",
+          "prompt": "HOLD TO TRANSMIT",
           "hold_seconds": 0.8,
           "anchor_x": 0.54,
           "anchor_y": 0.66,

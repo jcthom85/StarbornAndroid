@@ -394,6 +394,11 @@
     "toast": "The route to Jed is clear."
   },
   {
+    "id": "ms_w1_projector_seen",
+    "name": "Seven Stars",
+    "description": "Nova tried her homemade projector before breakfast."
+  },
+  {
     "id": "ms_w1_mq01_netting_checked",
     "name": "Gear Accounted For",
     "description": "Nova checked the cargo netting before leaving her bunk.",

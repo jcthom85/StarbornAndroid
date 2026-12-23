@@ -74,7 +74,7 @@ class LaunchConsoleInstrumentedTest {
                 compose.mainClock.advanceTimeBy(3_000)
                 compose.onNodeWithContentDescription("Tap to continue cinematic").performClick()
             }
-            val callZeke = "HOLD TO CALL ZEKE"
+            val callZeke = "HOLD TO TRANSMIT"
             compose.waitUntil(30_000) { compose.onAllNodesWithContentDescription(callZeke).fetchSemanticsNodes().isNotEmpty() }
             assertFalse("w1_mq05" in services.sessionStore.state.value.activeQuests)
             assertEquals(listOf("nova"), services.sessionStore.state.value.partyMembers)

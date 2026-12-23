@@ -31,6 +31,61 @@ class Hub1CriticalFlowTest {
     )
 
     @Test
+    fun projectorAddsAnOldArgumentButEveryBreakfastGivesNovaAPlan() {
+        for (seen in listOf(false, true)) {
+            val h = Hub1Harness(initialState = openingState())
+            h.events.handleTrigger("player_action", EventPayload.Action("w1_mq01_turn_on_bunk_light"))
+            if (seen) h.events.handleTrigger("player_action", EventPayload.Action("w1_bunk_projector"))
+            assertEquals(seen, "ms_w1_projector_seen" in h.store.state.value.completedMilestones)
+            val session = requireNotNull(h.dialogue.startDialogueAt("jed_w1_mq01_intro_1"))
+            val lines = mutableListOf<String>()
+            while (session.choices().isEmpty() && lines.size < 10) {
+                lines += requireNotNull(session.current()).text
+                session.advance()
+            }
+            assertEquals(seen, "Seven’s a constellation." in lines)
+            assertEquals(seen, "Seven’s a wiring problem." in lines)
+            assertTrue(lines.any { "Mess Hall ceiling" in it && "shift" in it })
+            assertEquals(
+                listOf("jed_opt_split_ration", "jed_opt_invoice", "jed_opt_hum"),
+                session.choices().filterNot(session::isExitOption).map { it.id }
+            )
+        }
+    }
+
+    @Test
+    fun onlyRecruitedZekeRecognizesTheSecondReview() {
+        for (recruited in listOf(false, true)) {
+            val h = Hub1Harness()
+            if (recruited) h.store.setMilestone("ms_w1_zeke_recruited")
+            val session = requireNotNull(h.dialogue.startDialogueAt("bogs_w1_mq03_intro_4"))
+            session.advance()
+            if (recruited) {
+                assertEquals("zeke_w1_second_review", session.current()?.id)
+                session.advance()
+            }
+            assertEquals("bogs_w1_mq03_intro_5", session.current()?.id)
+        }
+    }
+
+    @Test
+    fun everyBreakfastCallbackCanReachTheCutterFarewell() {
+        for ((choice, callback) in listOf("split_ration" to "ration", "invoice" to "invoice", "hum" to "hum", "" to "default")) {
+            val h = Hub1Harness()
+            if (choice.isNotEmpty()) h.store.setMilestone("ms_w1_jed_choice_$choice")
+            val session = requireNotNull(h.dialogue.startDialogueAt("jed_w1_mq04_sacrifice_5"))
+            session.advance()
+            assertEquals("jed_w1_mq04_cb_$callback", session.current()?.id)
+            session.advance()
+            assertEquals("jed_w1_mq04_sacrifice_6", session.current()?.id)
+            session.choose("jed_opt_farewell_fight")
+            assertTrue(requireNotNull(session.current()).text.contains("fixing that cutter"))
+            session.advance()
+            assertEquals("Go, Nova. Let me get you this far.", session.current()?.text)
+        }
+    }
+
+    @Test
     fun openingSafetyFaultPrecedesMovementAndDefersJournal() {
         val harness = Hub1Harness(initialState = openingState())
 

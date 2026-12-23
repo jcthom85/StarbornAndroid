@@ -14,6 +14,7 @@ import com.example.starborn.desktop.DesktopAppServices
 import com.example.starborn.feature.exploration.viewmodel.ExplorationUiState
 
 private val DESKTOP_CINEMATIC_ALIASES = mapOf(
+    "intro_title_space_backdrop_portrait" to "images/cinematics/intro_title_space_backdrop.webp",
     "intro_v3_01_breach_hall" to "images/desktop/cinematics/prologue_01_breach_hall.webp",
     "intro_v3_02_door_buckling" to "images/desktop/cinematics/prologue_02_door_buckling.webp",
     "intro_v3_04_chime_launch" to "images/desktop/cinematics/prologue_04_chime_launch.webp",

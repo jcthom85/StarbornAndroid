@@ -327,7 +327,7 @@
     "speaker": "Jed",
     "emote": "sad",
     "condition": "milestone_not_set:ms_w1_jed_choice_split_ration,milestone_not_set:ms_w1_jed_choice_invoice,milestone_not_set:ms_w1_jed_choice_hum",
-    "text": "I kept fixing that cutter so you'd come home. Now get somewhere they can't send you back.",
+    "text": "I used to listen for that cutter rattling up the stairs. Then I knew you were home.",
     "next": "jed_w1_mq04_sacrifice_6"
   },
   {
@@ -373,8 +373,8 @@
   {
     "id": "jed_w1_mq04_reply_fight",
     "speaker": "Jed",
-    "emote": "confident",
-    "text": "Just make sure you leave room up there to breathe when you're done.",
+    "emote": "sad",
+    "text": "I kept fixing that cutter so you'd come home. Now get somewhere they can't send you back.",
     "next": "jed_w1_mq04_sacrifice_7"
   },
   {
@@ -390,6 +390,33 @@
     "emote": "happy",
     "text": "You look like you slept inside the ventilation shaft. Sit. I saved you the chair that doesn't bite.",
     "condition": "quest_active:w1_mq01,milestone_not_set:ms_w1_mq01_jed_talked",
+    "next": "jed_w1_eighth_star"
+  },
+  {
+    "id": "jed_w1_eighth_star",
+    "speaker": "Jed",
+    "scripted_only": true,
+    "condition": "milestone:ms_w1_projector_seen",
+    "emote": "happy",
+    "text": "Get that eighth star working yet?",
+    "next": "nova_w1_constellation"
+  },
+  {
+    "id": "nova_w1_constellation",
+    "speaker": "Nova",
+    "scripted_only": true,
+    "condition": "milestone:ms_w1_projector_seen",
+    "emote": "happy",
+    "text": "Seven’s a constellation.",
+    "next": "jed_w1_wiring"
+  },
+  {
+    "id": "jed_w1_wiring",
+    "speaker": "Jed",
+    "scripted_only": true,
+    "condition": "milestone:ms_w1_projector_seen",
+    "emote": "happy",
+    "text": "Seven’s a wiring problem.",
     "next": "jed_w1_mq01_intro_2"
   },
   {
@@ -410,7 +437,7 @@
     "id": "jed_w1_mq01_intro_4",
     "speaker": "Nova",
     "emote": "worried",
-    "text": "If you strip it now, I'm late. Another late mark docks half my shift.",
+    "text": "If I’m late again, they dock half my shift. There goes my projector lens, Jed. I want to put the whole night sky on the Mess Hall ceiling.",
     "next": "jed_w1_mq01_intro_5"
   },
   {
@@ -1134,8 +1161,17 @@
     "id": "bogs_w1_mq03_intro_4",
     "speaker": "Nova",
     "text": "You know my disposal review is still active. You're sending me down there because if the mine takes me, you don't have to file the paperwork.",
-    "next": "bogs_w1_mq03_intro_5",
+    "next": "zeke_w1_second_review",
     "emote": "angry"
+  },
+  {
+    "id": "zeke_w1_second_review",
+    "speaker": "Zeke",
+    "scripted_only": true,
+    "condition": "milestone:ms_w1_zeke_recruited",
+    "emote": "worried",
+    "text": "[A second disposal review flashes red. Zeke mouths the number.]\n\nI stamped that one yesterday.",
+    "next": "bogs_w1_mq03_intro_5"
   },
   {
     "id": "bogs_w1_mq03_intro_5",

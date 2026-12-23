@@ -103,7 +103,7 @@ object DebugSetpieceScenarios {
             "At the Cargo Lift after the gauntlet, with Jed holding the override.",
             listOf(
                 "Talk to Jed at the lift controls and ride the lift across.",
-                "Hold to call Zeke on the communicator, meet him at the upper landing, then head into Security Checkpoint B."
+                "Hold to transmit on the communicator, meet him at the upper landing, then head into Security Checkpoint B."
             ),
             listOf(
                 "Jed’s theme carries through the radio call and the reunion.",
