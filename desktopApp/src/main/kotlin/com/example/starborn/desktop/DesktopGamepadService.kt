@@ -362,8 +362,19 @@ class DesktopGamepadService(
         }
     }
 
+    @Volatile internal var hapticsEnabled = true
+
+    internal fun rumbleForCue(cueId: String) {
+        when (cueId) {
+            "sfx_ui_item_pickup" -> rumbleConfirm()
+            "sfx_ui_equip_item" -> rumbleClick()
+            "sfx_ui_menu_open", "sfx_ui_cancel", "sfx_ui_button_click", "sfx_ui_tab_switch" -> rumbleTick(0.30f)
+            else -> rumbleLightHit(0.72f)
+        }
+    }
+
     fun rumble(lowFrequency: Float, highFrequency: Float, durationMs: Int = 160) {
-        if (!context.isWindowForeground) return
+        if (!hapticsEnabled || !context.isWindowForeground) return
         backend.rumble(lowFrequency, highFrequency, durationMs)
     }
 

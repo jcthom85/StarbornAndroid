@@ -495,7 +495,12 @@ class DesktopAudioDriver private constructor(
         polyphonicSfx.forEach { (key, voices) -> voices.forEach { applyGain(key.first, it) } }
     }
 
+    @Volatile internal var onHaptic: ((String) -> Unit)? = null
+
     override fun execute(command: AudioCommand) {
+        if (!released && command is AudioCommand.Play && command.triggerHaptic) {
+            onHaptic?.invoke(command.cueId)
+        }
         val worker = when (command) {
             is AudioCommand.Play -> workerFor(command.type)
             is AudioCommand.Stop -> workerFor(command.type)
@@ -1312,6 +1317,7 @@ class DesktopAudioDriver private constructor(
 
     override fun release() {
         released = true
+        onHaptic = null
         musicWorker.shutdownNow()
         sfxWorker.shutdownNow()
         audioLoader.shutdownNow()

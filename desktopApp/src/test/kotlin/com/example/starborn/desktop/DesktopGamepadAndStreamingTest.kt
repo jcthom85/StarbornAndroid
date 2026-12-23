@@ -93,6 +93,39 @@ class DesktopGamepadAndStreamingTest {
         } as SourceDataLine
     }
 
+    @Test fun menuPickupAndEquipRespectMuteDisabledHapticsAndWindowFocus() {
+        val dir = Files.createTempDirectory("starborn-touch-").toFile()
+        val backend = MockGamepadBackend()
+        val gamepad = DesktopGamepadService(backend)
+        val driver = DesktopAudioDriver(DesktopAssetProvider(), prewarmDefaults = false, clipFactory = { TestAudioClip().clip })
+        val services = DesktopAppServices(dir, audioDriverOverride = driver, gamepadServiceOverride = gamepad)
+        fun fire(key: String) = services.audioRouter.commandsForUi(key).forEach(driver::execute)
+        try {
+            runBlocking {
+                services.userSettingsStore.setSfxVolume(0f)
+                services.userSettingsStore.setHapticsDisabled(true)
+            }
+            compose.waitUntil(5_000) { !gamepad.hapticsEnabled }
+            fire("item_pickup")
+            gamepad.rumbleShieldBreak()
+            assertTrue(backend.rumbles.isEmpty())
+            runBlocking { services.userSettingsStore.setHapticsDisabled(false) }
+            compose.waitUntil(5_000) { gamepad.hapticsEnabled }
+            driver.setUserGain(AudioCueType.UI, 0f)
+            fire("menu_open")
+            fire("equip_item")
+            fire("item_pickup")
+            fire("turn_start")
+            assertEquals(listOf(18, 26, 42), backend.rumbles.map { it.third })
+            gamepad.context = gamepad.context.copy(isWindowForeground = false)
+            fire("equip_item")
+            assertEquals(3, backend.rumbles.size)
+        } finally {
+            services.close()
+            dir.deleteRecursively()
+        }
+    }
+
     @Test
     fun gamepadServiceRoutesContextButtonsSwitchesXboxAndPlayStationGlyphsAndRumbles() {
         val dir = Files.createTempDirectory("starborn-gamepad-test-").toFile()

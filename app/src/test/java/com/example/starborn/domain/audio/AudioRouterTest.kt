@@ -6,6 +6,17 @@ import org.junit.Test
 
 class AudioRouterTest {
 
+    @Test fun onlyCommittedUiEventsRequestFeedbackFromTheDriver() {
+        val tactile = listOf("menu_open", "menu_close", "menu_action", "tab_switch", "item_pickup", "equip_item")
+        val separate = listOf("click", "action_inspect", "turn_start", "confirm", "quest_update", "error")
+        val router = AudioRouter(AudioBindings(ui = (tactile + separate).associateWith { "shared_click" }))
+        for (key in tactile + separate) {
+            val play = router.commandsForUi(key).single() as AudioCommand.Play
+            assertEquals(key, key in tactile, play.triggerHaptic)
+        }
+    }
+
+
     @Test fun blankAmbientOverrideSilencesRoomWeatherAndTagFallbacksUntilReleased() {
         val router = AudioRouter(
             AudioBindings(ambience = mapOf("launch_bay" to "amb_launch_alarm"), weather = mapOf("storm" to "rain")),

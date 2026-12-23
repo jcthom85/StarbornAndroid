@@ -71,6 +71,9 @@ import com.example.starborn.ui.cinematic.rememberCinematicExit
 import com.example.starborn.domain.model.actionKey
 import com.example.starborn.domain.model.GenericAction
 import com.example.starborn.domain.model.Room
+import com.example.starborn.domain.model.RoomAction
+import com.example.starborn.domain.model.ToggleAction
+import com.example.starborn.domain.model.TravelAction
 import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import java.util.Locale
 import kotlinx.coroutines.flow.collect
@@ -120,10 +123,21 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
     val cutoffAction = roomSetpiece?.actions?.filterIsInstance<GenericAction>()
         ?.firstOrNull { it.actionEvent == "w1_mq01_cut_test_power" }
     var cutoffActivated by remember(cutoffAction) { mutableStateOf(false) }
+    fun inspectWithFeedback(action: RoomAction) {
+        if (!settings.disableHaptics) {
+            when {
+                ui.actionHints[action.actionKey()]?.locked == true -> services.gamepadService.rumbleReject()
+                (action as? GenericAction)?.actionEvent == "w1_mq01_cut_test_power" -> services.gamepadService.rumbleConfirm()
+                action is ToggleAction -> services.gamepadService.rumbleClick()
+                action !is TravelAction -> services.gamepadService.rumbleTick(0.36f)
+            }
+        }
+        runtime.inspectRoomAction(action)
+    }
     fun cutBenchPower() {
         if (cutoffAction == null || cutoffActivated) return
         cutoffActivated = true
-        runtime.inspectRoomAction(cutoffAction)
+        inspectWithFeedback(cutoffAction)
     }
     val menuOpen = ui.isMenuOverlayVisible
     val foreground = LocalDesktopForeground.current
@@ -194,6 +208,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                 weather = ui.currentRoom?.weather
             )
             stepCue?.let { cueId ->
+                if (!settings.disableHaptics) services.gamepadService.rumbleTick(0.22f)
                 val stepPan = com.example.starborn.domain.audio.AudioRouter.directionToStereoPan(roomTransition.direction)
                 val stepPitch = 0.96f + kotlin.random.Random.nextFloat() * 0.08f
                 services.audioDriver.executeAll(
@@ -279,7 +294,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
     fun interactFirst() {
         if (!blocked) (roomSetpiece?.actions ?: ui.actions)
             .firstOrNull { ui.actionHints[it.actionKey()]?.locked != true }
-            ?.let(runtime::inspectRoomAction)
+            ?.let(::inspectWithFeedback)
     }
 
     val acknowledgeForeground: (() -> Unit)? = when {
@@ -361,7 +376,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
         if (actionsOpen) DesktopRoomInteractionDialog(services, ui, onDismiss = { runtime.dismissRoomActions() }) { target ->
             runtime.dismissRoomActions()
             when (target) {
-                is InlineActionTarget.Room -> runtime.inspectRoomAction(target.action)
+                is InlineActionTarget.Room -> inspectWithFeedback(target.action)
                 is InlineActionTarget.Npc -> runtime.onNpcInteraction(target.name)
                 is InlineActionTarget.Enemy -> runtime.engageEnemy(target.id)
             }
@@ -430,7 +445,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                     val bounds = if (wide) obj.wideBounds ?: continue else obj.bounds
                     val action = RoomTouchHotspots.resolveAction(obj, ui.actions) ?: continue
                     if (isDark && obj.id != "pit_nova_bunk_light") continue
-                    DesktopArtAction(layout.center, bounds, obj.label) { runtime.inspectRoomAction(action) }
+                    DesktopArtAction(layout.center, bounds, obj.label) { inspectWithFeedback(action) }
                 }
             }
             if (!isDark) DesktopExplorationEnemyStage(services, ui, hudLayout, blocked)
@@ -471,7 +486,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                         CarbonCinemaActionButton(
                             label = roomActionLabel(action),
                             showDesktopKeyHint = isCutoff,
-                            onClick = { if (isCutoff) cutBenchPower() else runtime.inspectRoomAction(action) }
+                            onClick = { if (isCutoff) cutBenchPower() else inspectWithFeedback(action) }
                         )
                     }
                 }

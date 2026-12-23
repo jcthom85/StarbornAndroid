@@ -354,6 +354,7 @@ private fun DesktopCombatContent(
                     record("${name(effect.targetId)}: $label")
                 }
                 is CombatFxEvent.SupportCue -> {
+                    if (!settings.disableHaptics) services.gamepadService.rumbleConfirm()
                     showCue(effect.actorId, effect.skillName, Color(0xFF80E7A0), AttackLungeStyle.BUFF, kind = DesktopCueKind.SUPPORT)
                     effect.targetIds.filter { it != effect.actorId }.forEach { showCue(it, effect.skillName, Color(0xFF80E7A0), AttackLungeStyle.BUFF, kind = DesktopCueKind.SUPPORT) }
                     record("${name(effect.actorId)}: ${effect.skillName}")
@@ -421,6 +422,7 @@ private fun DesktopCombatContent(
 
     fun chooseTarget(requirement: TargetRequirement, label: String, action: (String?) -> Unit) {
         menu = null
+        if (!settings.disableHaptics) services.gamepadService.rumbleTick(0.38f)
         if (requirement == TargetRequirement.NONE) { action(null); return }
         targetRequirement = requirement
         instruction = label

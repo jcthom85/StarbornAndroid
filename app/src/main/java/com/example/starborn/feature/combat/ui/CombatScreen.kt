@@ -639,6 +639,7 @@ fun CombatScreen(
                     }
                 }
                 is CombatFxEvent.SupportCue -> {
+                    Haptics.confirmRise(context)
                     val fx = SupportFxUi(
                         id = UUID.randomUUID().toString(),
                         actorId = event.actorId,

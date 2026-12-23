@@ -171,7 +171,8 @@ class AudioRouter(
                 loop = false,
                 fadeMs = meta?.fadeInMs ?: 0L,
                 gain = (baseGain * gainJitter).coerceIn(0f, 1f),
-                triggerHaptic = false,
+                // Only committed actions. Combat, puzzle, movement and room taps own their feedback.
+                triggerHaptic = eventKey in UI_HAPTIC_EVENTS,
                 pitch = pitch,
                 pan = pan.coerceIn(-1f, 1f)
             )
@@ -667,6 +668,10 @@ class AudioRouter(
             "sfx_intro_chime_charge",
             "sfx_astra_chime_elara",
             "sfx_w6_silence_breaks"
+        )
+
+        private val UI_HAPTIC_EVENTS = setOf(
+            "menu_open", "menu_close", "menu_action", "tab_switch", "item_pickup", "equip_item"
         )
 
         fun shouldHumanizeUiCue(normalizedCueId: String): Boolean {

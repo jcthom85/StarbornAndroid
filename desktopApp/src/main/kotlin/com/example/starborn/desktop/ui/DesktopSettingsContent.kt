@@ -413,7 +413,7 @@ internal fun DesktopSettingsContent(
                                 }
                             }
                         }
-                        DesktopSettingToggle("Controller vibration (combat rumble)", !userSettings.disableHaptics) { enabled ->
+                        DesktopSettingToggle("Controller vibration", !userSettings.disableHaptics) { enabled ->
                             scope.launch { services.userSettingsStore.setHapticsDisabled(!enabled) }
                         }
                     }

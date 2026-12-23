@@ -26,6 +26,7 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider
 import com.example.starborn.core.platform.AudioDriver
+import com.example.starborn.ui.haptics.Haptics
 import java.nio.ByteBuffer
 import java.util.EnumMap
 import java.util.concurrent.ConcurrentHashMap
@@ -586,6 +587,8 @@ class AudioCuePlayer(
     private fun playCommand(command: AudioCommand.Play) {
         val normalized = command.cueId.trim().lowercase()
         if (normalized.isBlank()) return
+        // Dispatch once with the action, even when muted or waiting for SoundPool to load.
+        triggerHapticIfNeeded(command)
         when (command.type) {
             AudioCueType.MUSIC -> playStreaming(musicPlayer, AudioCueType.MUSIC, normalized, command)
             AudioCueType.AMBIENT -> playAmbientStreaming(normalized, command)
@@ -666,7 +669,6 @@ class AudioCuePlayer(
             player.volume = targetVol
             player.play()
         }
-        triggerHapticIfNeeded(command)
     }
 
     private fun stopStingerStreaming(cueId: String, fadeMs: Long) {
@@ -752,7 +754,6 @@ class AudioCuePlayer(
             }
             list
         }
-        triggerHapticIfNeeded(command)
     }
 
     private fun fadeOutAndStopShortStream(
@@ -1446,12 +1447,18 @@ class AudioCuePlayer(
 
     private fun triggerHapticIfNeeded(command: AudioCommand.Play) {
         if (!command.triggerHaptic || !hapticsEnabled) return
-        performHapticPulse()
+        when (command.cueId) {
+            "sfx_ui_item_pickup" -> Haptics.confirmRise(context)
+            "sfx_ui_equip_item" -> Haptics.mechanicalClick(context)
+            "sfx_ui_menu_open", "sfx_ui_cancel", "sfx_ui_button_click", "sfx_ui_tab_switch" ->
+                Haptics.microTick(context, scale = 0.30f)
+            else -> performHapticPulse()
+        }
     }
 
     private fun performHapticPulse() {
-        if (!hapticsEnabled || userSfxGain <= 0.001f) return
-        com.example.starborn.ui.haptics.Haptics.lightImpact(context, intensity = 0.72f, enabledOverride = hapticsEnabled)
+        if (!hapticsEnabled) return
+        Haptics.lightImpact(context, intensity = 0.72f, enabledOverride = hapticsEnabled)
     }
 
     override fun execute(command: AudioCommand) {

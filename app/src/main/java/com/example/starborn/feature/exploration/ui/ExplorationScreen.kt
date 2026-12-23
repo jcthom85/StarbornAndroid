@@ -729,6 +729,7 @@ fun ExplorationScreen(
         }
     }
 
+    val context = LocalContext.current
     LaunchedEffect(roomTransition?.id) {
         roomTransition ?: return@LaunchedEffect
         roomTransitionActive = true
@@ -741,6 +742,7 @@ fun ExplorationScreen(
                     weather = uiState.currentRoom?.weather
                 )
                 stepCue?.let { cueId ->
+                    Haptics.microTick(context, scale = 0.22f, enabledOverride = !uiState.settings.disableHaptics)
                     val stepPan = com.example.starborn.domain.audio.AudioRouter.directionToStereoPan(roomTransition.direction)
                     val stepPitch = 0.96f + kotlin.random.Random.nextFloat() * 0.08f
                     audioCuePlayer.execute(
@@ -870,10 +872,14 @@ fun ExplorationScreen(
         return true
     }
 
-    val context = LocalContext.current
-    fun activateSetpieceAction(action: RoomAction) {
-        if ((action as? GenericAction)?.actionEvent == "w1_mq01_cut_test_power") {
-            Haptics.lockIn(context, enabledOverride = !uiState.settings.disableHaptics)
+    fun inspectWithFeedback(action: RoomAction) {
+        if (!uiState.settings.disableHaptics) {
+            when {
+                uiState.actionHints[action.actionKey()]?.locked == true -> Haptics.rejectDouble(context)
+                (action as? GenericAction)?.actionEvent == "w1_mq01_cut_test_power" -> Haptics.lockIn(context)
+                action is ToggleAction -> Haptics.mechanicalClick(context)
+                action !is TravelAction -> Haptics.microTick(context, scale = 0.36f)
+            }
         }
         viewModel.inspectRoomAction(action)
     }
@@ -1193,8 +1199,7 @@ fun ExplorationScreen(
                         if (now - lastHotspotActivationMs < 350L) return@detectTapGestures
                         lastHotspotActivationMs = now
                         lastTappedHotspotId = hit.hotspot.id
-                        Haptics.lockIn(context, enabledOverride = !uiState.settings.disableHaptics)
-                        viewModel.inspectRoomAction(hit.action!!)
+                        inspectWithFeedback(hit.action!!)
                     }
                 )
             }
@@ -1209,8 +1214,8 @@ fun ExplorationScreen(
                 RoomTouchHotspotOverlay(
                     hotspots = resolvedHotspots,
                     lastTappedHotspotId = lastTappedHotspotId,
-                    onPullLeverActivated = ::activateSetpieceAction,
-                    onInspect = viewModel::inspectRoomAction,
+                    onPullLeverActivated = ::inspectWithFeedback,
+                    onInspect = ::inspectWithFeedback,
                     disableFlashes = effectiveDisableFlashes,
                     reducedMotion = effectiveDisableScreenshake,
                     showDebugOverlay = false,
@@ -1521,7 +1526,7 @@ fun ExplorationScreen(
                         description = descriptionForPanel,
                         plan = inlinePlan,
                         isDark = isRoomDark,
-                        onAction = { action -> viewModel.inspectRoomAction(action) },
+                        onAction = { action -> inspectWithFeedback(action) },
                         onNpcClick = { name -> viewModel.onNpcInteraction(name) },
                         onEnemyClick = { enemyId -> viewModel.engageEnemy(enemyId) },
                         borderColor = panelBorderColor,
@@ -1755,7 +1760,7 @@ fun ExplorationScreen(
                     val isDark = com.example.starborn.feature.exploration.presentation.resolveRoomDarkness(uiState)
                     uniqueActions.forEach { action ->
                         Surface(
-                            onClick = { viewModel.inspectRoomAction(action) },
+                            onClick = { inspectWithFeedback(action) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .maestroTag("room-action-${action.name}"),
@@ -2488,7 +2493,7 @@ fun ExplorationScreen(
                         label = roomActionLabel(action),
                         showDesktopKeyHint = false,
                         modifier = Modifier.maestroTag("room-action-${action.name}"),
-                        onClick = { activateSetpieceAction(action) }
+                        onClick = { inspectWithFeedback(action) }
                     )
                 }
             }

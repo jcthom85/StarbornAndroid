@@ -467,11 +467,14 @@ class DesktopAppServices(
     }
 
     init {
+        gamepadService.hapticsEnabled = false // Wait for the saved preference before the first pulse.
+        (audioDriver as? DesktopAudioDriver)?.onHaptic = gamepadService::rumbleForCue
         runtimeScope.launch(Dispatchers.Main.immediate, start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
             uiEventBus.events.collect { questPresentations.accept(it) }
         }
         runtimeScope.launch(Dispatchers.IO) {
             userSettingsStore.settings.collectLatest { settings ->
+                gamepadService.hapticsEnabled = !settings.disableHaptics
                 (audioDriver as? DesktopAudioDriver)?.setMasterGain(settings.masterVolume)
                 audioDriver.setUserGain(com.example.starborn.domain.audio.AudioCueType.MUSIC, settings.musicVolume)
                 audioDriver.setUserGain(com.example.starborn.domain.audio.AudioCueType.AMBIENT, settings.ambienceVolume)
