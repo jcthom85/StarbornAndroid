@@ -39,7 +39,8 @@ private val WarmNpcKeywords = listOf(
 
 fun resolveDialogueSpeakerPalette(
     speaker: String,
-    hasPortrait: Boolean
+    hasPortrait: Boolean,
+    isRadio: Boolean = false
 ): DialogueSpeakerPalette {
     val normalized = speaker.trim().lowercase(Locale.ROOT)
     if (!hasPortrait && (normalized.isEmpty() || normalized == "narrator" || normalized == "narration")) {
@@ -63,7 +64,7 @@ fun resolveDialogueSpeakerPalette(
             eyebrow = "TERMINAL"
         )
     }
-    return when {
+    val base = when {
         normalized == "nova" || normalized == "player" -> DialogueSpeakerPalette(
             accent = Color(0xFFE879F9),
             secondary = Color(0xFFFB923C),
@@ -130,6 +131,7 @@ fun resolveDialogueSpeakerPalette(
             kind = DialoguePresentationKind.CHARACTER
         )
     }
+    return if (isRadio) base.copy(eyebrow = "RADIO") else base
 }
 
 private val StageDirectionRegex = Regex("\\[([^\\]]+)]")

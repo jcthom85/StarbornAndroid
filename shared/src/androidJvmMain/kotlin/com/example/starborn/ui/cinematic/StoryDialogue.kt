@@ -48,7 +48,7 @@ fun StoryDialogue(
         val wide = maxWidth > maxHeight
         val folder = if (wide) "images/desktop/cinematics" else "images/cinematics"
         val art = loadArt("$folder/${shot.file}.webp")
-        val staged = dialogue.copy(portrait = null)
+        val staged = dialogue.copy(portrait = null, counterpartPortrait = null, speakerOnRight = false)
         if (wide && shot == DialogueShot.BREAKFAST) {
             // Four replies leave little vertical space for the offer on short windows.
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {

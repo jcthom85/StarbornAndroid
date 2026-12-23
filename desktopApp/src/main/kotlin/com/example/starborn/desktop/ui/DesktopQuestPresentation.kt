@@ -39,8 +39,14 @@ private fun questHeading(type: QuestBannerType) = when (type) {
 }
 
 @Composable
-internal fun DesktopQuestPresentation(services: DesktopAppServices, state: QuestPresentationState,
-    sceneBlocked: Boolean, onDetails: (String) -> Unit) {
+internal fun DesktopQuestPresentation(
+    services: DesktopAppServices,
+    state: QuestPresentationState,
+    sceneBlocked: Boolean,
+    maxBannerWidth: androidx.compose.ui.unit.Dp = 560.dp,
+    topPadding: androidx.compose.ui.unit.Dp = 20.dp,
+    onDetails: (String) -> Unit
+) {
     val current = state.important.firstOrNull()
     val visible = current != null && !sceneBlocked
     fun dismissCurrent() { current?.let(state::dismissImportant) }
@@ -139,7 +145,7 @@ internal fun DesktopQuestPresentation(services: DesktopAppServices, state: Quest
         LaunchedEffect(update, showUpdate) {
             if (showUpdate) { delay(3200); updateShowing = false }
         }
-        AnimatedVisibility(showUpdate && updateShowing, Modifier.align(Alignment.TopCenter).padding(top = 20.dp, start = 24.dp, end = 24.dp),
+        AnimatedVisibility(showUpdate && updateShowing, Modifier.align(Alignment.TopCenter).padding(top = topPadding, start = 16.dp, end = 16.dp),
             enter = slideInVertically(tween(220, easing = LinearOutSlowInEasing)) { -it } + fadeIn(tween(220)),
             exit = slideOutVertically(tween(180, easing = FastOutLinearInEasing)) { -it } + fadeOut(tween(180))) {
             Surface(Modifier.graphicsLayer { translationX = updateSwipe }.pointerInput(update) {
@@ -147,8 +153,8 @@ internal fun DesktopQuestPresentation(services: DesktopAppServices, state: Quest
                     onDragCancel = { updateSwipe = 0f },
                     onDragEnd = { if (kotlin.math.abs(updateSwipe) >= 56.dp.toPx()) updateShowing = false else updateSwipe = 0f },
                     onHorizontalDrag = { change, amount -> change.consume(); updateSwipe += amount })
-            }.clickable { updateShowing = false }.widthIn(max = 560.dp).fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, color = FieldMenuDesign.panel, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, accent.copy(alpha = .5f))) {
-                Row(Modifier.padding(18.dp)) {
+            }.clickable { updateShowing = false }.widthIn(max = maxBannerWidth).fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, color = FieldMenuDesign.panel, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, accent.copy(alpha = .5f))) {
+                Row(Modifier.padding(horizontal = 15.dp, vertical = 12.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Quest Updated", color = accent, style = MaterialTheme.typography.labelLarge)
                         Text(update?.questTitle.orEmpty(), style = MaterialTheme.typography.titleMedium)
@@ -180,8 +186,8 @@ internal fun DesktopQuestPresentation(services: DesktopAppServices, state: Quest
         val toast = state.toasts.firstOrNull()
         val showToast = toast != null && !sceneBlocked && current == null && update == null
         LaunchedEffect(toast, showToast) { if (showToast) { delay(1800); if (state.toasts.firstOrNull() == toast) state.toasts.removeAt(0) } }
-        if (showToast) Surface(Modifier.align(Alignment.BottomCenter).padding(24.dp).widthIn(max = 560.dp).clickable { if (state.toasts.firstOrNull() == toast) state.toasts.removeAt(0) }, color = FieldMenuDesign.panel, shape = RoundedCornerShape(10.dp)) {
-            Text(toast!!.text, Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        if (showToast) Surface(Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 68.dp).widthIn(max = maxBannerWidth).clickable { if (state.toasts.firstOrNull() == toast) state.toasts.removeAt(0) }, color = FieldMenuDesign.panel, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, accent.copy(alpha = .32f))) {
+            Text(toast!!.text, Modifier.padding(horizontal = 15.dp, vertical = 11.dp).semantics { liveRegion = LiveRegionMode.Polite })
         }
     }
 }

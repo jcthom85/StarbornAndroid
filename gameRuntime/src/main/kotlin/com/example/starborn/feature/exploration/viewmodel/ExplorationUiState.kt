@@ -338,6 +338,12 @@ data class CinematicStepUi(
     }
 }
 
+enum class DialogueSceneMode {
+    ROUTINE,
+    STORY_SINGLE,
+    INTIMATE_DUAL
+}
+
 data class DialogueUi(
     val line: com.example.starborn.domain.model.DialogueLine,
     val portrait: String?,
@@ -348,7 +354,13 @@ data class DialogueUi(
     val isPuzzleChoice: Boolean = false,
     val choiceHeading: String? = null,
     val skipTypewriter: Boolean = false,
-    val remainingBridgePieces: Set<String>? = null
+    val remainingBridgePieces: Set<String>? = null,
+    val sceneMode: DialogueSceneMode = DialogueSceneMode.ROUTINE,
+    val speakerOnRight: Boolean = false,
+    val counterpartSpeaker: String? = null,
+    val counterpartPortrait: String? = null,
+    val counterpartOnRight: Boolean = false,
+    val isRadioTransmission: Boolean = false
 )
 
 data class MinimapUiState(

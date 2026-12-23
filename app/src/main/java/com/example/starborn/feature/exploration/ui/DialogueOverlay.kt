@@ -84,7 +84,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.example.starborn.feature.exploration.viewmodel.DialogueChoiceUi
+import com.example.starborn.feature.exploration.viewmodel.DialogueSceneMode
 import com.example.starborn.feature.exploration.viewmodel.DialogueUi
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import com.example.starborn.ui.background.rememberCachedAssetPainterOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -213,12 +217,17 @@ fun DialogueOverlay(
     val portraitPainter = loadedPortraitPainter ?: lastLoadedPortraitPainter
     val hasPortrait = portraitPath != null
 
-    val palette = remember(speakerLabel, hasPortrait) {
-        resolveDialogueSpeakerPalette(speaker = speakerLabel, hasPortrait = hasPortrait)
+    val isRadio = dialogue.isRadioTransmission ||
+        portraitPath?.contains("comms_radio", ignoreCase = true) == true ||
+        line.id.contains("_comms_", ignoreCase = true)
+    val palette = remember(speakerLabel, hasPortrait, isRadio) {
+        resolveDialogueSpeakerPalette(speaker = speakerLabel, hasPortrait = hasPortrait, isRadio = isRadio)
     }
     val accentColor = palette.accent
     val isTerminal = palette.kind == DialoguePresentationKind.TERMINAL
     val isNarration = palette.kind == DialoguePresentationKind.NARRATION
+    val isStoryCloseUp = hasPortrait && !isRadio && dialogue.sceneMode != DialogueSceneMode.ROUTINE
+    val speakerOnRight = isStoryCloseUp && dialogue.speakerOnRight
 
     val tapToAdvanceAllowed = canDismissByTap && (choices.isEmpty() || !revealFinished)
     val tapInteraction = remember { MutableInteractionSource() }
@@ -243,9 +252,12 @@ fun DialogueOverlay(
             }
         }
 
+    val largeText = density.fontScale >= 1.25f
     val bustSize: Dp = when {
         !hasPortrait -> 0.dp
-        compact -> 84.dp
+        compact -> if (isStoryCloseUp) 90.dp else 84.dp
+        isStoryCloseUp && choices.isNotEmpty() -> if (largeText) 118.dp else 128.dp
+        isStoryCloseUp -> if (largeText) 134.dp else 146.dp
         choices.isNotEmpty() -> 112.dp
         else -> 130.dp
     }
@@ -294,11 +306,16 @@ fun DialogueOverlay(
             BareRimSpeakerHeader(
                 speaker = speakerLabel,
                 palette = palette,
-                startPadding = if (hasPortrait) bustSize + 10.dp else 10.dp,
+                sidePadding = if (hasPortrait) bustSize + 10.dp else 10.dp,
+                alignRight = speakerOnRight,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
-                    .padding(top = (cardTopOffset - 27.dp).coerceAtLeast(0.dp), end = 10.dp)
+                    .padding(
+                        top = (cardTopOffset - 27.dp).coerceAtLeast(0.dp),
+                        start = if (speakerOnRight) 10.dp else 0.dp,
+                        end = if (speakerOnRight) 0.dp else 10.dp
+                    )
                     .zIndex(1f)
             )
         }
@@ -330,18 +347,26 @@ fun DialogueOverlay(
                         .align(Alignment.TopStart)
                         .fillMaxWidth()
                         .padding(
-                            start = if (hasPortrait) bustSize + 8.dp else 16.dp,
-                            end = 18.dp
+                            start = if (hasPortrait && !speakerOnRight) bustSize + 8.dp else 18.dp,
+                            end = if (hasPortrait && speakerOnRight) bustSize + 8.dp else 18.dp
                         )
                         .height(2.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(
                             Brush.horizontalGradient(
-                                listOf(
-                                    accentColor.copy(alpha = 0.90f),
-                                    palette.secondary.copy(alpha = 0.42f),
-                                    Color.Transparent
-                                )
+                                colors = if (speakerOnRight) {
+                                    listOf(
+                                        Color.Transparent,
+                                        palette.secondary.copy(alpha = 0.42f),
+                                        accentColor.copy(alpha = 0.90f)
+                                    )
+                                } else {
+                                    listOf(
+                                        accentColor.copy(alpha = 0.90f),
+                                        palette.secondary.copy(alpha = 0.42f),
+                                        Color.Transparent
+                                    )
+                                }
                             )
                         )
                 )
@@ -563,7 +588,7 @@ fun DialogueOverlay(
             }
         }
 
-        // Unboxed Floating Transparent Character Bust rising freely over top-left corner of the card
+        // Unboxed Floating Transparent Character Bust rising freely over top corner of the card
         if (hasPortrait) {
             FloatingPortraitBust(
                 painter = portraitPainter,
@@ -572,10 +597,15 @@ fun DialogueOverlay(
                 speakerContentDescription = speakerLabel,
                 palette = palette,
                 bustSize = bustSize,
+                speakerOnRight = speakerOnRight,
+                blendBottomRim = isStoryCloseUp,
                 reduceMotion = reduceMotion,
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 6.dp)
+                    .align(if (speakerOnRight) Alignment.TopEnd else Alignment.TopStart)
+                    .padding(
+                        start = if (speakerOnRight) 0.dp else 6.dp,
+                        end = if (speakerOnRight) 6.dp else 0.dp
+                    )
                     .offset(y = bustTopOffset)
                     .zIndex(2f)
             )
@@ -587,21 +617,42 @@ fun DialogueOverlay(
 private fun BareRimSpeakerHeader(
     speaker: String,
     palette: DialogueSpeakerPalette,
-    startPadding: Dp,
+    sidePadding: Dp,
+    alignRight: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val isTerminal = palette.kind == DialoguePresentationKind.TERMINAL
+    val hasEyebrow = !palette.eyebrow.isNullOrBlank()
     Row(
-        modifier = modifier.padding(start = startPadding),
+        modifier = modifier.padding(
+            start = if (alignRight) 0.dp else sidePadding,
+            end = if (alignRight) sidePadding else 0.dp
+        ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (isTerminal && !palette.eyebrow.isNullOrBlank()) {
+        if (alignRight) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color.Transparent,
+                                palette.accent.copy(alpha = 0.65f)
+                            )
+                        )
+                    )
+            )
+        }
+        if (hasEyebrow) {
             Text(
                 text = "▸ ${palette.eyebrow}",
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Black,
+                    fontFamily = FontFamily.Monospace,
                     letterSpacing = 1.3.sp,
                     shadow = Shadow(
                         color = Color(0xF0000000),
@@ -628,19 +679,21 @@ private fun BareRimSpeakerHeader(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .height(1.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            palette.accent.copy(alpha = 0.65f),
-                            Color.Transparent
+        if (!alignRight) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                palette.accent.copy(alpha = 0.65f),
+                                Color.Transparent
+                            )
                         )
                     )
-                )
-        )
+            )
+        }
     }
 }
 
@@ -652,32 +705,53 @@ private fun FloatingPortraitBust(
     speakerContentDescription: String,
     palette: DialogueSpeakerPalette,
     bustSize: Dp,
+    speakerOnRight: Boolean = false,
+    blendBottomRim: Boolean = false,
     reduceMotion: Boolean,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
     var previousSpeakerKey by remember { mutableStateOf<String?>(null) }
+    var previousPortraitKey by remember { mutableStateOf<String?>(null) }
     val slideX = remember { Animatable(0f) }
     val fadeAlpha = remember { Animatable(1f) }
 
-    LaunchedEffect(speakerKey, portraitKey, reduceMotion) {
+    LaunchedEffect(speakerKey, portraitKey, speakerOnRight, reduceMotion) {
         if (reduceMotion) {
             slideX.snapTo(0f)
             fadeAlpha.snapTo(1f)
             previousSpeakerKey = speakerKey
+            previousPortraitKey = portraitKey
             return@LaunchedEffect
         }
-        val speakerChanged = previousSpeakerKey != null && previousSpeakerKey != speakerKey
+        val firstEntrance = previousSpeakerKey == null
+        val speakerChanged = !firstEntrance && previousSpeakerKey != speakerKey
+        val expressionChanged = !firstEntrance && !speakerChanged && previousPortraitKey != portraitKey
         previousSpeakerKey = speakerKey
-        if (speakerChanged) {
-            slideX.snapTo(-12f)
-            fadeAlpha.snapTo(0f)
-            launch { slideX.animateTo(0f, tween(220, easing = FastOutSlowInEasing)) }
-            launch { fadeAlpha.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
-        } else {
-            slideX.snapTo(0f)
-            fadeAlpha.snapTo(0.45f)
-            fadeAlpha.animateTo(1f, tween(150, easing = FastOutSlowInEasing))
+        previousPortraitKey = portraitKey
+        val slideOffset = if (speakerOnRight) 10f else -10f
+        when {
+            firstEntrance -> {
+                slideX.snapTo(slideOffset)
+                fadeAlpha.snapTo(0f)
+                launch { slideX.animateTo(0f, tween(220, easing = FastOutSlowInEasing)) }
+                launch { fadeAlpha.animateTo(1f, tween(220, easing = FastOutSlowInEasing)) }
+            }
+            speakerChanged -> {
+                slideX.snapTo(slideOffset)
+                fadeAlpha.snapTo(0f)
+                launch { slideX.animateTo(0f, tween(160, easing = FastOutSlowInEasing)) }
+                launch { fadeAlpha.animateTo(1f, tween(160, easing = FastOutSlowInEasing)) }
+            }
+            expressionChanged -> {
+                slideX.snapTo(0f)
+                fadeAlpha.snapTo(0.72f)
+                fadeAlpha.animateTo(1f, tween(120, easing = FastOutSlowInEasing))
+            }
+            else -> {
+                slideX.snapTo(0f)
+                fadeAlpha.snapTo(1f)
+            }
         }
     }
 
@@ -703,12 +777,30 @@ private fun FloatingPortraitBust(
                 )
         )
         if (painter != null) {
+            val imageModifier = if (blendBottomRim) {
+                Modifier
+                    .size(bustSize)
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                0.0f to Color.Transparent,
+                                0.78f to Color.Transparent,
+                                1.0f to Color(0x8C060910)
+                            ),
+                            blendMode = BlendMode.SrcAtop
+                        )
+                    }
+            } else {
+                Modifier.size(bustSize)
+            }
             Image(
                 painter = painter,
                 contentDescription = speakerContentDescription,
                 alignment = Alignment.BottomCenter,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(bustSize)
+                modifier = imageModifier
             )
         }
     }

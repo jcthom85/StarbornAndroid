@@ -154,14 +154,14 @@ private fun DesktopNarrativeArea(services: DesktopAppServices, ui: ExplorationUi
     val contentAlpha = if (transitionProgress < 1f) (transitionProgress / 0.85f).coerceIn(0f, 1f) else 1f
     BoxWithConstraints(modifier) {
         val narrativeHeightLimit = maxHeight * .6f
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(Modifier.fillMaxWidth().heightIn(max = narrativeHeightLimit).testTag("exploration-narrative")
                 .graphicsLayer {
                     alpha = contentAlpha
                 },
-                shape = RoundedCornerShape(12.dp), color = if (settings.highContrastMode) Color.Black else Color(0xEB07111A), border = BorderStroke(1.dp, if (settings.highContrastMode) Color.White else accent.copy(alpha = .24f))) {
+                shape = RoundedCornerShape(12.dp), color = if (settings.highContrastMode) Color.Black else Color(0xF3060E17), border = BorderStroke(1.dp, if (settings.highContrastMode) Color.White else accent.copy(alpha = .30f))) {
                 Column(Modifier.drawBehind { drawRect(accent.copy(alpha = .85f), size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height)) }
-                    .padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    .padding(horizontal = 17.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
                             DesktopRoomHeading(if (isDark && ui.currentRoom?.revealTitleWhenDark != true) "Dark room" else ui.currentRoom?.title ?: "Loading?",
@@ -170,7 +170,7 @@ private fun DesktopNarrativeArea(services: DesktopAppServices, ui: ExplorationUi
                     }
                     DesktopExplorationScrollPane(bodyScroll, Modifier.weight(1f, fill = false).fillMaxWidth()) {
                     key(ui.currentRoom?.id) {
-                    RoomDescription(plan, description, isDark, Color(0xFFF0F3F5),
+                    RoomDescription(plan, description, isDark, Color(0xFFF5F8FA),
                         onAction = { if (!blocked) runtime.inspectRoomAction(it) },
                         onNpcClick = { if (!blocked && !isDark) runtime.onNpcInteraction(it) },
                         onEnemyClick = { if (!blocked && !isDark) runtime.engageEnemy(it) }, accentColor = PanelCyan,
@@ -253,7 +253,7 @@ private fun DesktopContextualControls(services: DesktopAppServices, ui: Explorat
         }
         if (remaining.isNotEmpty() || (!isDark && ui.groundItems.isNotEmpty()) || specialExits.isNotEmpty()) {
             ExplorationHudCard(Modifier.testTag("exploration-context")) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     remaining.forEach { target ->
                         when (target) {
                             is InlineActionTarget.Room -> DesktopExplorationActionRow(target.action.name.replaceFirstChar { it.titlecase() },

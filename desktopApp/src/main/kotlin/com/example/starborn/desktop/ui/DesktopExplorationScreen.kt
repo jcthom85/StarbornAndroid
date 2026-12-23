@@ -209,7 +209,8 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                     )
                 )
             }
-            moveProgress.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
+            val stepDurationMs = if (settings.disableScreenshake || settings.disableFlashes) 160 else 260
+            moveProgress.animateTo(1f, tween(stepDurationMs, easing = FastOutSlowInEasing))
         } else {
             com.example.starborn.ui.exploration.animateScriptedTravel(moveProgress, style,
                 settings.disableScreenshake, playCue) { runtime.onScriptedRoomRevealed(roomTransition.id) }
@@ -645,7 +646,25 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                 services = services)
         }
         DesktopRuntimeOverlays(services, runtime, ui, restNotice != null || actionsOpen || quickLoadOpen || environmentPreview || menuOpen || shopId != null || controlsOpen || cookingSource != null)
-        DesktopQuestPresentation(services, questPresentations, sceneBlocked || cinematicExit.active) { questId ->
+        val questDensity = LocalDensity.current
+        val questHudLayout = portraitBackdropLayout(
+            androidx.compose.ui.geometry.Size(with(questDensity) { maxWidth.toPx() }, with(questDensity) { maxHeight.toPx() }),
+            androidx.compose.ui.geometry.Size(1088f, 1920f)
+        )
+        val questWide = hasThreePanelSpace(questHudLayout, questDensity.density)
+        val questMaxBannerWidth = if (questWide) {
+            (with(questDensity) { questHudLayout.center.width.toDp() } - 24.dp).coerceIn(280.dp, 520.dp)
+        } else {
+            480.dp
+        }
+        val questTopPadding = if (questWide) 20.dp else 68.dp
+        DesktopQuestPresentation(
+            services = services,
+            state = questPresentations,
+            sceneBlocked = sceneBlocked || cinematicExit.active,
+            maxBannerWidth = questMaxBannerWidth,
+            topPadding = questTopPadding
+        ) { questId ->
             runtime.openQuestDetails(questId)
             runtime.openMenuOverlay(com.example.starborn.feature.exploration.viewmodel.MenuTab.JOURNAL)
         }

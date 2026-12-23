@@ -1844,12 +1844,105 @@ class ExplorationController(
         "w6_roots_hold", "w6_blue_hold", "w6_lamp_seen", "w6_lamp_unseen"
     )
 
-    private fun buildDialogueUi(line: DialogueLine?): DialogueUi? {
-        if (line == null) return null
-        val portrait = if (line.speaker == "Prism Controls") null else line.portrait?.takeIf { it.isNotBlank() }?.let { sanitizePortraitPath(it) }
+    private class ActiveDialogueScenePlan(
+        val session: DialogueSession,
+        val mode: DialogueSceneMode,
+        val rightSpeakerKey: String?,
+        val initialPortraits: Map<String, String>,
+        val speakerLabels: Map<String, String>,
+        val livePortraits: MutableMap<String, String> = LinkedHashMap(initialPortraits)
+    )
+
+    private var activeDialogueScenePlan: ActiveDialogueScenePlan? = null
+
+    private fun normalizeDialogueSpeakerKey(raw: String): String = when (val trimmed = raw.trim().lowercase(Locale.ROOT)) {
+        "player" -> "nova"
+        "ghost" -> "gh0st"
+        else -> trimmed
+    }
+
+    private fun resolveDialogueLinePortrait(line: DialogueLine): String? =
+        if (line.speaker == "Prism Controls") null
+        else line.portrait?.takeIf { it.isNotBlank() }?.let { sanitizePortraitPath(it) }
             ?: resolveEmotePortrait(line.speaker, line.emote)
             ?: resolvePortraitKey(line.speaker)
+
+    private fun isRadioDialogueLine(line: DialogueLine, portrait: String?): Boolean =
+        portrait?.contains("comms_radio", ignoreCase = true) == true ||
+            line.id.contains("_comms_", ignoreCase = true) ||
+            line.id.contains("_radio_", ignoreCase = true) ||
+            line.speaker.contains("(Radio)", ignoreCase = true) ||
+            line.voiceCue?.contains("radio", ignoreCase = true) == true
+
+    private fun resolveDialogueDisplaySpeaker(rawSpeaker: String): String? =
+        if (rawSpeaker.equals("Orion", true) && !orionIdentityKnown(sessionStore.state.value)) "???" else null
+
+    private fun planForDialogueSession(session: DialogueSession): ActiveDialogueScenePlan {
+        activeDialogueScenePlan?.takeIf { it.session === session }?.let { return it }
+        val lines = session.reachableLines
+        val initialPortraits = LinkedHashMap<String, String>()
+        val speakerLabels = LinkedHashMap<String, String>()
+        var anyRadio = false
+        val tradeSpeakers = _uiState.value.npcTradeKeys.map { it.trim().lowercase(Locale.ROOT) }.toSet()
+        var anyTradeSpeaker = false
+        for (node in lines) {
+            val nodePortrait = resolveDialogueLinePortrait(node)
+            if (isRadioDialogueLine(node, nodePortrait)) {
+                anyRadio = true
+                continue
+            }
+            val key = normalizeDialogueSpeakerKey(node.speaker)
+            if (key.isBlank() || key == "narrator" || key == "narration" || key == "system") continue
+            if (key in tradeSpeakers || activeDialogueNpcName?.trim()?.lowercase(Locale.ROOT) in tradeSpeakers) {
+                anyTradeSpeaker = true
+            }
+            if (nodePortrait != null && key !in initialPortraits) {
+                initialPortraits[key] = nodePortrait
+                speakerLabels[key] = resolveDialogueDisplaySpeaker(node.speaker) ?: node.speaker.trim()
+            }
+        }
+        val singleAmbientBark = lines.size <= 1 && lines.firstOrNull()?.options.isNullOrEmpty()
+        val mode = when {
+            session.hasHubOrPuzzleLoop || session.hasShopTrigger || anyTradeSpeaker || anyRadio || singleAmbientBark || initialPortraits.isEmpty() ->
+                DialogueSceneMode.ROUTINE
+            initialPortraits.size == 2 ->
+                DialogueSceneMode.INTIMATE_DUAL
+            else ->
+                DialogueSceneMode.STORY_SINGLE
+        }
+        val speakers = initialPortraits.keys.toList()
+        val rightSpeakerKey = when (mode) {
+            DialogueSceneMode.ROUTINE -> null
+            DialogueSceneMode.STORY_SINGLE -> "nova"
+            DialogueSceneMode.INTIMATE_DUAL -> if ("nova" in speakers) "nova" else speakers.getOrNull(1)
+        }
+        return ActiveDialogueScenePlan(
+            session = session,
+            mode = mode,
+            rightSpeakerKey = rightSpeakerKey,
+            initialPortraits = initialPortraits,
+            speakerLabels = speakerLabels
+        ).also { activeDialogueScenePlan = it }
+    }
+
+    private fun buildDialogueUi(line: DialogueLine?): DialogueUi? {
+        if (line == null) return null
+        val portrait = resolveDialogueLinePortrait(line)
+        val isRadio = isRadioDialogueLine(line, portrait)
         val session = activeDialogueSession
+        val plan = session?.let(::planForDialogueSession)
+        val curKey = normalizeDialogueSpeakerKey(line.speaker)
+        if (plan != null && portrait != null && !isRadio && curKey in plan.initialPortraits) {
+            plan.livePortraits[curKey] = portrait
+        }
+        val effectiveMode = if (isRadio || portrait == null) DialogueSceneMode.ROUTINE else (plan?.mode ?: DialogueSceneMode.ROUTINE)
+        val speakerOnRight = effectiveMode != DialogueSceneMode.ROUTINE && portrait != null && curKey == plan?.rightSpeakerKey
+        val counterpartKey = if (effectiveMode == DialogueSceneMode.INTIMATE_DUAL && plan != null) {
+            plan.initialPortraits.keys.firstOrNull { it != curKey }
+        } else null
+        val counterpartPortrait = counterpartKey?.let { key -> plan?.livePortraits?.get(key) ?: plan?.initialPortraits?.get(key) }
+        val counterpartSpeaker = counterpartKey?.let { key -> plan?.speakerLabels?.get(key) }
+        val counterpartOnRight = counterpartKey != null && counterpartKey == plan?.rightSpeakerKey
         return DialogueUi(
             line = line,
             portrait = portrait,
@@ -1864,8 +1957,13 @@ class ExplorationController(
             choiceHeading = session?.choiceHeading(),
             // The recording has the same cadence each time Nova tests the latch.
             skipTypewriter = session?.isCurrentLineRevisited() == true && !line.replayOnRevisit,
-            displaySpeaker = if (line.speaker.equals("Orion", true) &&
-                !orionIdentityKnown(sessionStore.state.value)) "???" else null
+            displaySpeaker = resolveDialogueDisplaySpeaker(line.speaker),
+            sceneMode = effectiveMode,
+            speakerOnRight = speakerOnRight,
+            counterpartSpeaker = counterpartSpeaker,
+            counterpartPortrait = counterpartPortrait,
+            counterpartOnRight = counterpartOnRight,
+            isRadioTransmission = isRadio
         )
     }
 

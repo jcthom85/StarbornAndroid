@@ -83,7 +83,8 @@ internal fun DesktopRoomTransitionBackdrop(
         rememberDesktopRoomPainter("images/rooms/astra/bridge_shutters.webp", services.assetProvider)
     }
     val outgoing = rememberDesktopRoomPainter(ui.roomTransition?.fromBackgroundImage, services.assetProvider)
-    val reducedMotion = LocalExplorationSettings.current.disableScreenshake
+    val settings = LocalExplorationSettings.current
+    val reducedMotion = settings.disableScreenshake || settings.disableFlashes
     val direction = ui.roomTransition?.direction
 
     // Physical travel direction:
@@ -105,8 +106,8 @@ internal fun DesktopRoomTransitionBackdrop(
         // Smooth hermite curve for tactile, fluid deceleration
         val eased = clampedProgress * clampedProgress * (3f - 2f * clampedProgress)
 
-        val travelDistanceX = layout.center.width * 0.28f
-        val travelDistanceY = layout.center.height * 0.28f
+        val travelDistanceX = layout.center.width * 0.11f
+        val travelDistanceY = layout.center.height * 0.11f
 
         // Extension background atmosphere crossfades cleanly
         DesktopPortraitBackdrop(painter, null,
@@ -124,7 +125,7 @@ internal fun DesktopRoomTransitionBackdrop(
                 translationX = if (reducedMotion) 0f else moveSignX * travelDistanceX * (1f - eased)
                 translationY = if (reducedMotion) 0f else moveSignY * travelDistanceY * (1f - eased)
                 alpha = if (moving) (eased * 1.15f).coerceIn(0f, 1f) else 1f
-                scaleX = if (reducedMotion) 1f else 0.98f + 0.02f * eased
+                scaleX = if (reducedMotion) 1f else 0.99f + 0.01f * eased
                 scaleY = scaleX
             })
 
@@ -135,7 +136,7 @@ internal fun DesktopRoomTransitionBackdrop(
                     translationX = if (reducedMotion) 0f else -moveSignX * travelDistanceX * eased
                     translationY = if (reducedMotion) 0f else -moveSignY * travelDistanceY * eased
                     alpha = (1f - eased).coerceIn(0f, 1f)
-                    scaleX = if (reducedMotion) 1f else 1f - 0.02f * eased
+                    scaleX = if (reducedMotion) 1f else 1f - 0.01f * eased
                     scaleY = scaleX
                 })
         }

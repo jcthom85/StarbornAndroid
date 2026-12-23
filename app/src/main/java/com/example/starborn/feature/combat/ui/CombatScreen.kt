@@ -864,7 +864,11 @@ fun CombatScreen(
         }
 
         fun focusPendingTarget(targetId: String) {
+            val changed = targetCursorId != targetId
             targetCursorId = targetId
+            if (changed && !disableHaptics) {
+                Haptics.microTick(context, scale = 0.35f)
+            }
             if (targetId in enemyCombatantIds) viewModel.focusEnemyTarget(targetId) else viewModel.playUiClick()
         }
 

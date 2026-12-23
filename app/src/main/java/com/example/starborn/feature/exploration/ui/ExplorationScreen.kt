@@ -322,6 +322,8 @@ import com.example.starborn.feature.exploration.viewmodel.FullMapUiState
 import com.example.starborn.feature.exploration.viewmodel.MinimapCellUi
 import com.example.starborn.feature.exploration.viewmodel.MinimapService
 import com.example.starborn.feature.exploration.viewmodel.MenuTab
+import androidx.compose.ui.platform.LocalConfiguration
+import com.example.starborn.feature.exploration.ui.hud.hasMeaningfulRoute
 import com.example.starborn.feature.exploration.viewmodel.MinimapUiState
 import com.example.starborn.feature.exploration.viewmodel.NarrationPrompt
 import com.example.starborn.ui.components.StarbornDialogTone
@@ -432,9 +434,13 @@ fun ExplorationScreen(
     val areaEntry = uiState.areaEntry ?: hubAreaEntry
     var finishedAreaEntryId by rememberSaveable { mutableStateOf<Long?>(null) }
     val areaEntryActive = areaEntry != null && areaEntry.id != finishedAreaEntryId
+    val systemReducedMotion by com.example.starborn.ui.accessibility.rememberSystemReducedMotion()
+    val effectiveDisableScreenshake = uiState.settings.disableScreenshake || systemReducedMotion
+    val effectiveDisableFlashes = uiState.settings.disableFlashes || systemReducedMotion
+    val effectiveReduceMotion = effectiveDisableScreenshake || effectiveDisableFlashes
     val areaArrivalScale by animateFloatAsState(
-        targetValue = if (areaEntryActive && !uiState.settings.disableScreenshake) 1.055f else 1f,
-        animationSpec = tween(durationMillis = 720, easing = FastOutSlowInEasing),
+        targetValue = if (areaEntryActive && !effectiveReduceMotion) 1.026f else 1f,
+        animationSpec = tween(durationMillis = 560, easing = FastOutSlowInEasing),
         label = "areaArrivalScale"
     )
     val environmentSettings = rememberEnvironmentalSettings()
@@ -466,12 +472,9 @@ fun ExplorationScreen(
         listOf(null, "dust", "rain", "storm", "snow", "cave_drip", "starfall", "steam", "fog", "gas", "resonance", "sparks")
     }
     var approachingCombat by remember { mutableStateOf(false) }
-    val systemReducedMotion by com.example.starborn.ui.accessibility.rememberSystemReducedMotion()
-    val effectiveDisableScreenshake = uiState.settings.disableScreenshake || systemReducedMotion
-    val effectiveDisableFlashes = uiState.settings.disableFlashes || systemReducedMotion
     val hostileApproachScale by animateFloatAsState(
-        targetValue = if (approachingCombat && !effectiveDisableScreenshake) 1.06f else 1f,
-        animationSpec = tween(300, easing = FastOutSlowInEasing),
+        targetValue = if (approachingCombat && !effectiveReduceMotion) 1.045f else 1f,
+        animationSpec = tween(240, easing = FastOutSlowInEasing),
         label = "hostileApproach"
     )
     val gateReveal = com.example.starborn.ui.exploration.rememberTempleGateReveal(
@@ -1096,9 +1099,9 @@ fun ExplorationScreen(
                     .graphicsLayer {
                         val bp = readBackdropProgress()
                         val remaining = 1f - bp
-                        translationX = if (effectiveDisableScreenshake) 0f else enterX * size.width * 0.12f * remaining
-                        translationY = if (effectiveDisableScreenshake) 0f else enterY * size.height * 0.12f * remaining
-                        val baseScale = if (effectiveDisableScreenshake) 1f else 0.99f + (0.01f * bp)
+                        translationX = if (effectiveReduceMotion) 0f else enterX * size.width * 0.085f * remaining
+                        translationY = if (effectiveReduceMotion) 0f else enterY * size.height * 0.085f * remaining
+                        val baseScale = if (effectiveReduceMotion) 1f else 0.992f + (0.008f * bp)
                         scaleX = baseScale * areaArrivalScale
                         scaleY = scaleX
                     },
@@ -1123,10 +1126,10 @@ fun ExplorationScreen(
                         .fillMaxSize()
                         .graphicsLayer {
                             val exitProgress = readBackdropProgress()
-                            translationX = if (effectiveDisableScreenshake) 0f else exitX * size.width * 0.78f * exitProgress
-                            translationY = if (effectiveDisableScreenshake) 0f else exitY * size.height * 0.78f * exitProgress
-                            alpha = (1f - (exitProgress / 0.82f)).coerceIn(0f, 1f)
-                            scaleX = if (effectiveDisableScreenshake) 1f else 1f - (0.025f * exitProgress)
+                            translationX = if (effectiveReduceMotion) 0f else exitX * size.width * 0.22f * exitProgress
+                            translationY = if (effectiveReduceMotion) 0f else exitY * size.height * 0.22f * exitProgress
+                            alpha = (1f - (exitProgress / 0.85f)).coerceIn(0f, 1f)
+                            scaleX = if (effectiveReduceMotion) 1f else 1f - (0.012f * exitProgress)
                             scaleY = scaleX
                         }
                         .zIndex(0.5f),
@@ -1134,18 +1137,25 @@ fun ExplorationScreen(
                 )
             }
             var backdropSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+            val screenConfig = LocalConfiguration.current
+            val hotspotDensity = LocalDensity.current
+            val fallbackWidthPx = with(hotspotDensity) { screenConfig.screenWidthDp.dp.roundToPx() }
+            val fallbackHeightPx = with(hotspotDensity) { screenConfig.screenHeightDp.dp.roundToPx() }
+            val effectiveBackdropWidth = if (backdropSize.width > 0) backdropSize.width else fallbackWidthPx
+            val effectiveBackdropHeight = if (backdropSize.height > 0) backdropSize.height else fallbackHeightPx
             var lastTappedHotspotId by remember { mutableStateOf<String?>(null) }
             var lastHotspotActivationMs by remember { mutableStateOf(0L) }
-            val minHotspotTouchPx = with(LocalDensity.current) { 48.dp.toPx() }
+            val minHotspotTouchPx = with(hotspotDensity) { 48.dp.toPx() }
             val resolvedHotspots = remember(
                 uiState.currentRoom?.id,
                 resolvedBackgroundPath,
                 roomSetpiece != null,
                 uiState.actions,
-                backdropSize,
+                effectiveBackdropWidth,
+                effectiveBackdropHeight,
                 minHotspotTouchPx
             ) {
-                if (backdropSize.width <= 0 || backdropSize.height <= 0) emptyList()
+                if (effectiveBackdropWidth <= 0 || effectiveBackdropHeight <= 0) emptyList()
                 else com.example.starborn.feature.exploration.presentation.RoomTouchHotspots
                     .forRoom(uiState.currentRoom?.id, resolvedBackgroundPath, roomSetpiece != null)
                     .mapNotNull { hotspot ->
@@ -1153,8 +1163,8 @@ fun ExplorationScreen(
                             bounds = hotspot.bounds,
                             artWidth = hotspot.artWidth,
                             artHeight = hotspot.artHeight,
-                            viewWidth = backdropSize.width.toFloat(),
-                            viewHeight = backdropSize.height.toFloat(),
+                            viewWidth = effectiveBackdropWidth.toFloat(),
+                            viewHeight = effectiveBackdropHeight.toFloat(),
                             minTouchSizePx = minHotspotTouchPx,
                             horizontalBias = com.example.starborn.feature.exploration.presentation.RoomTouchHotspots.horizontalBias(resolvedBackgroundPath)
                         ) ?: return@mapNotNull null
@@ -1293,9 +1303,9 @@ fun ExplorationScreen(
             layerTransform = {
                 val bp = readBackdropProgress().coerceIn(0f, 1f)
                 val rem = 1f - bp
-                translationX = effectEnterX * size.width * 0.12f * rem
-                translationY = effectEnterY * size.height * 0.12f * rem
-                val s = 0.99f + 0.01f * bp
+                translationX = if (effectiveReduceMotion) 0f else effectEnterX * size.width * 0.085f * rem
+                translationY = if (effectiveReduceMotion) 0f else effectEnterY * size.height * 0.085f * rem
+                val s = if (effectiveReduceMotion) 1f else 0.992f + 0.008f * bp
                 scaleX = s
                 scaleY = s
                 alpha = if (outgoingBackgroundPath != null && bp < 1f) (0.35f + 0.65f * bp) else 1f
@@ -1424,7 +1434,7 @@ fun ExplorationScreen(
                 .statusBarsPadding()
             .navigationBarsPadding()
             .padding(bottom = ExplorationControlSpacing.sceneBottomClearance - bossBottomAllowance)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
             .clipToBounds()
         ) {
             val density = hudDensity
@@ -1461,7 +1471,7 @@ fun ExplorationScreen(
                         }
                     }
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(11.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val currentCell = uiState.minimap?.cells?.firstOrNull { it.isCurrent }
                 val sectorLabel = remember(uiState.currentHub?.title, uiState.currentWorld?.title) {
@@ -3046,12 +3056,13 @@ private fun RoomHeaderPanel(
                     )
             )
         }
+        val showFullMinimap = minimap.hasMeaningfulRoute(isDark)
         MinimapWidget(
             minimap = minimap,
             onLegend = onMapClick,
             obscured = isDark,
             accentColor = palette.accentTint,
-            modifier = Modifier.requiredSize(minimapSize)
+            modifier = if (showFullMinimap) Modifier.requiredSize(minimapSize) else Modifier
         )
     }
 }

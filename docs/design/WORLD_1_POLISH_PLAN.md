@@ -25,12 +25,12 @@ The checklist below tracks future work. Dialogue, staging and timing suggestions
 | D | Environmental interaction and visible consequences | 3 (In progress) |
 | E | Logistics pacing, descent and Fork | 4 (Implemented, first-time playtest pending) |
 | F | Signature illustrations and the answering lamps | 5 (Complete · first-time recall check in I) |
-| G | Interface hierarchy and physical feedback | 5–6 |
+| G | Interface hierarchy and physical feedback | 5–6 (Complete · first-time observation in I) |
 | H | Music, sound design and emotional timing | 6 |
 | I | Campaign regression and blind playtests | 7 |
 | J | Revisions based on observed player behavior | 7 |
 
-A and B are complete. The C and D prototypes reached Internal testing in 1.3.215 (299) and 1.3.216 (300) respectively. Build 1.3.217 (301) brought E, the revised Loader lesson and the defeated-enemy fix to Internal testing. The matching playtest build is installed on the Pixel 8a. Phone audio, discovery and player recall still need observation.
+A and B are complete. The C and D prototypes reached Internal testing in 1.3.215 (299) and 1.3.216 (300) respectively. Build 1.3.217 (301) brought E, the revised Loader lesson and the defeated-enemy fix to Internal testing, 1.3.218 (302) added the five Milestone F illustrations and answering lamps, and 1.3.219 (303) brings the Milestone G interface, four-tier dialogue and transition pass to the Pixel 8a playtest build. Phone audio, discovery and player recall still need observation.
 
 ## Pass 1 · Make every fight ask a different question
 
@@ -359,8 +359,22 @@ This familiar route reached combat and repair earlier than the initial targets. 
 
 ### Milestone G · Interface and transitions
 
-- [ ] Review room panel size, portrait placement, opacity, text links, minimap, enemy intent, targeting, ability selection, empty space and transitions on phone and desktop.
-- [ ] Use responsive portraits for conversation, restrained camera motion for discovery, sharp cuts for danger, longer holds for intimacy and a deliberate release after victory.
+- [x] Review room panel size, portrait placement, opacity, text links, minimap, enemy intent, targeting, ability selection, empty space and transitions on phone and desktop.
+- [x] Use responsive portraits for conversation, restrained camera motion for discovery, sharp cuts for danger, longer holds for intimacy and a deliberate release after victory.
+
+### Milestone G status (implemented, observation pending)
+
+**Combat targeting and battlefield space.** Narrow desktop battlefields (`< 840 dp`) now collapse the `280 dp` right-hand command drawer during target selection and replace it with a compact top targeting bar (`combat-compact-targeting-bar`) carrying the action instruction, active target, incoming enemy threat summary and cancel control, leaving four-enemy formations unobstructed. Wide desktop battlefields use a slimmer targeting card inside the drawer while keeping incoming threats visible. Selected enemies use dark-backed gold corner reticles with mid-edge ticks and a single-line `SELECTED TARGET` badge; narrow bottom key legends switch to compact keycaps (`Tab`, `Enter`, `Esc`, `L`) below `600 dp`, and target cycling uses restrained micro-tick haptics and softened controller rumble.
+
+**Exploration hierarchy.** Room narrative cards on phone and desktop use denser dark backing and tighter padding so text links remain legible over bright plates without wasting vertical space. Single-room minimaps with no revealed adjacent rooms or node/hub exits collapse into a compact `Map` pill (preserving accessible map actions) and expand automatically once a route appears. Desktop `Quest Updated` banners constrain their width to the center art column in three-panel mode and clear the top bar in narrow mode.
+
+**Four-tier scene-locked dialogue.** Conversations lock their presentation tier at session start so layouts never jump mid-scene. Character lines keep the floating bare-rim speaker header (mirrored for right-side speakers), reserving monospace `▸ TERMINAL` and `▸ RADIO` eyebrows for consoles and radio transmissions. Routine topic hubs, shops, puzzles, radio calls and single-line barks use one anchored compact bust; group story scenes with three or more speakers use a single active close-up from Line 1 (`Nova` right, others left); intimate two-speaker story scenes stage both portraits on desktop (`>= 620 dp`, silent listener dimmed with ambient rim blending and compact scaling when choices expand or height drops below `620 dp`) and alternating close-ups on phone (`146 dp`, scaling to `134 dp` at `>= 1.25x` font scale); Milestone F signature illustrations suppress duplicate portraits.
+
+**Transitions, parallax and hotspot readiness.** Room steps use conservative directional parallax (`11%` desktop, `8.5%` incoming / `22%` outgoing phone) that zeros cleanly under reduced motion, disabled screenshake or disabled flashes. Combat entry uses a sharper `420 ms` danger cut (`240 ms` flash-suppressed), and post-knockout victory holds for `400 ms` after lunge return before releasing over `310–320 ms`. Phone room art hotspots fall back immediately to `LocalConfiguration` pixel dimensions on frame 1 so `pit_nova_bunk`’s star projector hotspot never lags initial layout measurement.
+
+**Verification and captures.** `:gameRuntime:test`, `:app:testDebugUnitTest`, `:app:compileDebugAndroidTestKotlin` and the 55-test `:desktopApp:test` UI/parity suite passed. Visual captures are in `desktopApp/build/reports/milestone-g/` (`dialogue-intimate-dual.png`, `dialogue-four-crew-single.png`, `narrow-combat-targeting-collapsed.png`, `exploration-map-pill-and-quest-clearance.png`) and `desktopApp/build/reports/desktop/screenshots/`.
+
+**Still to observe.** Watch first-time phone players in `1.3.219` at `100%` and `135%` system font scale across breakfast, the workshop, four-enemy mine fights and the Pod Bay to confirm portrait shifts, compact map discovery and target cycling read effortlessly without mis-taps.
 
 ## Pass 6 · Let the sound carry the relationship
 

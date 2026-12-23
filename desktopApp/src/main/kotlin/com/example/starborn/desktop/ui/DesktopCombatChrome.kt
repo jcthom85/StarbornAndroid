@@ -580,65 +580,70 @@ internal fun DesktopCombatBottomKeyLegend(
         shadowElevation = 8.dp,
         modifier = Modifier.fillMaxWidth().heightIn(min = 38.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val compactLegend = maxWidth < 600.dp
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = if (compactLegend) 10.dp else 14.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                when {
-                    timedPrompt -> {
-                        DesktopKeyBadge("Space", "Intercept / Guard Strike", highlighted = true)
-                    }
-                    targeting -> {
-                        DesktopKeyBadge("Tab / Arrows", "Cycle Target", highlighted = true)
-                        DesktopKeyBadge("Space / Enter", "Confirm Target", highlighted = true)
-                        DesktopKeyBadge("Esc", "Cancel", onClick = onCancelTarget)
-                    }
-                    menu == "skills" -> {
-                        DesktopKeyBadge("1 - 9", "Select Ability", highlighted = true)
-                        DesktopKeyBadge("Esc", "Back to Actions", onClick = onCancelTarget)
-                    }
-                    menu == "items" -> {
-                        DesktopKeyBadge("1 - 9", "Choose item", highlighted = true)
-                        DesktopKeyBadge("Esc", "Back to Actions", onClick = onCancelTarget)
-                    }
-                    actorAvailable -> {
-                        DesktopKeyBadge("1", "Attack", highlighted = true)
-                        DesktopKeyBadge("2", "Abilities")
-                        DesktopKeyBadge("3", "Items")
-                        DesktopKeyBadge("4", "Snack")
-                        DesktopKeyBadge("Tab", "Switch character")
-                        DesktopKeyBadge("R", "Retreat")
-                    }
-                    else -> {
-                        Text("Waiting for a turn", color = Color(0xFF91A8B3), style = MaterialTheme.typography.labelSmall)
-                        DesktopKeyBadge("Tab", "Ready characters")
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(if (compactLegend) 6.dp else 8.dp)
+                ) {
+                    when {
+                        timedPrompt -> {
+                            DesktopKeyBadge("Space", if (compactLegend) "Intercept" else "Intercept / Guard Strike", highlighted = true)
+                        }
+                        targeting -> {
+                            DesktopKeyBadge(if (compactLegend) "Tab" else "Tab / Arrows", if (compactLegend) "Cycle" else "Cycle Target", highlighted = true)
+                            DesktopKeyBadge(if (compactLegend) "Enter" else "Space / Enter", if (compactLegend) "Confirm" else "Confirm Target", highlighted = true)
+                            DesktopKeyBadge("Esc", "Cancel", onClick = onCancelTarget)
+                        }
+                        menu == "skills" -> {
+                            DesktopKeyBadge("1 - 9", if (compactLegend) "Ability" else "Select Ability", highlighted = true)
+                            DesktopKeyBadge("Esc", if (compactLegend) "Back" else "Back to Actions", onClick = onCancelTarget)
+                        }
+                        menu == "items" -> {
+                            DesktopKeyBadge("1 - 9", if (compactLegend) "Item" else "Choose item", highlighted = true)
+                            DesktopKeyBadge("Esc", if (compactLegend) "Back" else "Back to Actions", onClick = onCancelTarget)
+                        }
+                        actorAvailable -> {
+                            DesktopKeyBadge("1", "Attack", highlighted = true)
+                            DesktopKeyBadge("2", "Abilities")
+                            DesktopKeyBadge("3", "Items")
+                            if (!compactLegend) {
+                                DesktopKeyBadge("4", "Snack")
+                                DesktopKeyBadge("Tab", "Switch character")
+                                DesktopKeyBadge("R", "Retreat")
+                            }
+                        }
+                        else -> {
+                            Text("Waiting for a turn", color = Color(0xFF91A8B3), style = MaterialTheme.typography.labelSmall)
+                            if (!compactLegend) DesktopKeyBadge("Tab", "Ready characters")
+                        }
                     }
                 }
-            }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                DesktopKeyBadge(
-                    keyGlyph = "L",
-                    label = "Battle Log",
-                    onClick = onToggleLog
-                )
-                if (onTogglePause != null && !targeting && menu == null && !timedPrompt) {
-                    Box(Modifier.testTag("combat-pause-button")) {
-                        DesktopKeyBadge(
-                            keyGlyph = "Esc",
-                            label = "Pause / Settings",
-                            onClick = onTogglePause
-                        )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(if (compactLegend) 6.dp else 8.dp)
+                ) {
+                    DesktopKeyBadge(
+                        keyGlyph = "L",
+                        label = if (compactLegend) "Log" else "Battle Log",
+                        onClick = onToggleLog
+                    )
+                    if (onTogglePause != null && !targeting && menu == null && !timedPrompt) {
+                        Box(Modifier.testTag("combat-pause-button")) {
+                            DesktopKeyBadge(
+                                keyGlyph = "Esc",
+                                label = if (compactLegend) "Pause" else "Pause / Settings",
+                                onClick = onTogglePause
+                            )
+                        }
                     }
                 }
             }

@@ -73,6 +73,45 @@ class DialogueSession(
     private val chosenOptions = mutableSetOf<Pair<String, String>>()
     private var currentLineRevisited: Boolean = false
 
+    val reachableLines: List<DialogueLine> by lazy {
+        val ordered = mutableListOf<DialogueLine>()
+        val seen = HashSet<String>()
+        val queue = ArrayDeque<String>()
+        queue.add(start.id)
+        while (queue.isNotEmpty() && ordered.size < 96) {
+            val id = queue.removeFirst()
+            if (!seen.add(id)) continue
+            val node = dialogueById[id] ?: continue
+            ordered += node
+            node.next?.let { if (it !in seen) queue.add(it) }
+            node.options?.forEach { opt ->
+                opt.next?.let { if (it !in seen) queue.add(it) }
+            }
+        }
+        ordered
+    }
+
+    val hasHubOrPuzzleLoop: Boolean by lazy {
+        start.id.endsWith("_default_talk") || reachableLines.any { node ->
+            node.id.endsWith("_default_talk") ||
+                node.choiceStyle.equals("puzzle", ignoreCase = true) ||
+                node.id in PUZZLE_HEADINGS_BY_LINE_ID ||
+                node.options.orEmpty().any { opt ->
+                    val targetId = opt.next
+                    opt.id.equals("wrong", ignoreCase = true) ||
+                        opt.id.equals("correct", ignoreCase = true) ||
+                        (targetId != null && dialogueById[targetId]?.next == node.id)
+                }
+        }
+    }
+
+    val hasShopTrigger: Boolean by lazy {
+        reachableLines.any { node ->
+            node.trigger?.contains("shop", ignoreCase = true) == true ||
+                node.options.orEmpty().any { it.trigger?.contains("shop", ignoreCase = true) == true }
+        }
+    }
+
     fun current(): DialogueLine? = currentId?.let { dialogueById[it] }
 
     fun isCurrentLineRevisited(): Boolean = currentLineRevisited

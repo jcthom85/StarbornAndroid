@@ -6,10 +6,12 @@ import com.example.starborn.ui.combat.CombatTargetCorners
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.testTag
@@ -346,7 +348,29 @@ Column(Modifier.heightIn(min = if (enemySide) 56.dp else 68.dp).fillMaxWidth().p
                 !targeting || activeCrew -> actionState
                 else -> null
             }
-            if (focusLabel != null) Text(focusLabel, color = accent, style = MaterialTheme.typography.labelSmall)
+            if (focusLabel != null) {
+                if (targeting && targetLocked && validTarget) {
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = Color(0xE6080D14),
+                        border = BorderStroke(1.dp, accent.copy(alpha = 0.85f))
+                    ) {
+                        Text(
+                            text = focusLabel,
+                            color = accent,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                        )
+                    }
+                } else {
+                    Text(focusLabel, color = accent, style = MaterialTheme.typography.labelSmall)
+                }
+            }
         }
     }
     val interactionSource = remember { MutableInteractionSource() }
@@ -374,9 +398,15 @@ Column(Modifier.heightIn(min = if (enemySide) 56.dp else 68.dp).fillMaxWidth().p
                 if (state.isAlive && (activeCrew || isHovered || targeting && validTarget)) {
                     val ringColor = if (activeCrew || isHovered && !targetLocked) CombatActorCyan else accent
                     val ringWidth = minOf(size.width * .76f, size.height * .9f)
-                    drawOval(ringColor.copy(alpha = if (activeCrew) .95f else .45f),
+                    val ringAlpha = when {
+                        activeCrew -> .95f
+                        targeting && targetLocked -> .92f
+                        else -> .38f
+                    }
+                    val ringStroke = if (targeting && targetLocked) 2.6.dp.toPx() else 2.dp.toPx()
+                    drawOval(ringColor.copy(alpha = ringAlpha),
                         Offset((size.width - ringWidth) / 2, size.height * .86f),
-                        androidx.compose.ui.geometry.Size(ringWidth, size.height * .12f), style = Stroke(2.dp.toPx()))
+                        androidx.compose.ui.geometry.Size(ringWidth, size.height * .12f), style = Stroke(ringStroke))
                 }
             }
             Box(

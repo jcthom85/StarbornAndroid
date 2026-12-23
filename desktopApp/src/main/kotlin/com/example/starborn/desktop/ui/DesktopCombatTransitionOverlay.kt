@@ -98,7 +98,10 @@ internal fun DesktopCombatTransitionOverlay(
                 progress.snapTo(0f)
                 progress.animateTo(
                     targetValue = 0.72f,
-                    animationSpec = tween(durationMillis = 580, easing = LinearEasing)
+                    animationSpec = tween(
+                        durationMillis = if (suppressFlashes) 240 else 420,
+                        easing = FastOutSlowInEasing
+                    )
                 )
                 onFinished()
             }
@@ -109,7 +112,7 @@ internal fun DesktopCombatTransitionOverlay(
                 withFrameNanos { }
                 progress.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)
+                    animationSpec = tween(durationMillis = if (suppressFlashes) 180 else 260, easing = FastOutSlowInEasing)
                 )
                 onFinished()
             }
@@ -117,13 +120,13 @@ internal fun DesktopCombatTransitionOverlay(
                 progress.snapTo(0f)
                 progress.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 880, easing = LinearEasing)
+                    animationSpec = tween(durationMillis = if (suppressFlashes) 480 else 760, easing = LinearEasing)
                 )
                 onFinished()
             }
             TransitionMode.QUICK_CLOSE -> {
                 progress.snapTo(0f)
-                val closeDuration = if (mainText.isNotBlank()) 680 else 250
+                val closeDuration = if (mainText.isNotBlank()) 680 else 310
                 progress.animateTo(
                     targetValue = 1f,
                     animationSpec = tween(durationMillis = closeDuration, easing = FastOutSlowInEasing)
@@ -135,7 +138,7 @@ internal fun DesktopCombatTransitionOverlay(
                 withFrameNanos { }
                 progress.animateTo(
                     targetValue = 0f,
-                    animationSpec = tween(durationMillis = 230, easing = LinearOutSlowInEasing)
+                    animationSpec = tween(durationMillis = 320, easing = LinearOutSlowInEasing)
                 )
                 onFinished()
             }
@@ -164,7 +167,7 @@ internal fun DesktopCombatTransitionOverlay(
                 val h = size.height
                 val cy = h * 0.5f
                 drawRect(color = bgColor.copy(alpha = coverAlpha))
-                val seamAlpha = (sin(coverAlpha * PI.toFloat()) * 0.85f).coerceIn(0f, 1f)
+                val seamAlpha = if (suppressFlashes) 0f else (sin(coverAlpha * PI.toFloat()) * 0.55f).coerceIn(0f, 1f)
                 if (seamAlpha > 0.02f) {
                     val halfSpan = w * (0.18f + 0.32f * sin(coverAlpha * PI.toFloat()))
                     drawLine(

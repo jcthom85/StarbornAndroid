@@ -78,7 +78,15 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.example.starborn.desktop.DesktopAppServices
 import com.example.starborn.feature.exploration.viewmodel.DialogueChoiceUi
+import com.example.starborn.feature.exploration.viewmodel.DialogueSceneMode
 import com.example.starborn.feature.exploration.viewmodel.DialogueUi
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -174,12 +182,35 @@ fun DesktopAuthoredDialogueOverlay(
     val hasPortrait = portraitPath != null
     val speakerLabel = (dialogue.displaySpeaker ?: line.speaker).trim()
     val speakerKey = speakerLabel.lowercase(Locale.ROOT)
-    val palette = remember(speakerLabel, hasPortrait) {
-        resolveDialogueSpeakerPalette(speaker = speakerLabel, hasPortrait = hasPortrait)
+    val isRadio = dialogue.isRadioTransmission ||
+        portraitPath?.contains("comms_radio", ignoreCase = true) == true ||
+        line.id.contains("_comms_", ignoreCase = true)
+    val palette = remember(speakerLabel, hasPortrait, isRadio) {
+        resolveDialogueSpeakerPalette(speaker = speakerLabel, hasPortrait = hasPortrait, isRadio = isRadio)
     }
     val accentColor = palette.accent
     val isTerminal = palette.kind == DialoguePresentationKind.TERMINAL
     val isNarration = palette.kind == DialoguePresentationKind.NARRATION
+
+    val density = LocalDensity.current
+    val winSize = LocalWindowInfo.current.containerSize
+    val winWidthDp = if (winSize.width > 0) with(density) { winSize.width.toDp() } else 1280.dp
+    val winHeightDp = if (winSize.height > 0) with(density) { winSize.height.toDp() } else 720.dp
+    val shortWindow = winHeightDp < 620.dp
+    val wideEnoughForDual = !compact && winWidthDp >= 620.dp
+
+    val isStoryCloseUp = hasPortrait && !isRadio && dialogue.sceneMode != DialogueSceneMode.ROUTINE
+    val speakerOnRight = isStoryCloseUp && dialogue.speakerOnRight
+    val counterpartPath = remember(dialogue.counterpartPortrait, isStoryCloseUp, dialogue.sceneMode, wideEnoughForDual) {
+        dialogue.counterpartPortrait?.takeIf {
+            it.isNotBlank() && isStoryCloseUp && dialogue.sceneMode == DialogueSceneMode.INTIMATE_DUAL && wideEnoughForDual
+        }
+    }
+    val counterpartPainter = rememberDesktopAssetPainter(counterpartPath, services.assetProvider)
+    val hasCounterpart = counterpartPath != null
+    val counterpartPalette = remember(dialogue.counterpartSpeaker, hasCounterpart) {
+        resolveDialogueSpeakerPalette(dialogue.counterpartSpeaker.orEmpty(), hasPortrait = hasCounterpart)
+    }
 
     val tapToAdvanceAllowed = canDismissByTap && (choices.isEmpty() || !revealFinished)
     val tapInteraction = remember { MutableInteractionSource() }
@@ -203,11 +234,18 @@ fun DesktopAuthoredDialogueOverlay(
             }
         }
 
+    val compactHeight = shortWindow || choices.isNotEmpty()
     val bustSize: Dp = when {
         !hasPortrait -> 0.dp
-        compact -> 80.dp
+        compact -> if (isStoryCloseUp) 88.dp else 80.dp
+        isStoryCloseUp -> if (compactHeight) 168.dp else 198.dp
         choices.isNotEmpty() -> 118.dp
         else -> 136.dp
+    }
+    val listenerBustSize: Dp = if (hasCounterpart) {
+        if (compactHeight) 156.dp else 184.dp
+    } else {
+        0.dp
     }
     val bustOverlapIntoCard = 10.dp
     val cardTopOffset = when {
@@ -216,7 +254,6 @@ fun DesktopAuthoredDialogueOverlay(
         else -> 0.dp
     }
 
-    val density = LocalDensity.current
     val showContinueChevron = revealFinished && choices.isEmpty() && canDismissByTap
     val continueBounceY = if (showContinueChevron && !reduceMotion) {
         val transition = rememberInfiniteTransition(label = "desktopDialogueContinuePulse")
@@ -248,14 +285,18 @@ fun DesktopAuthoredDialogueOverlay(
     ) {
         // Bare Rim Speaker Name perched above top rim of the card (no pill, no Replay button)
         if (!isNarration && speakerLabel.isNotBlank()) {
+            val activeSideInset = if (hasPortrait) bustSize + 12.dp else 10.dp
+            val oppositeSideInset = if (hasCounterpart) listenerBustSize + 12.dp else 12.dp
             DesktopBareRimSpeakerHeader(
                 speaker = speakerLabel,
                 palette = palette,
-                startPadding = if (hasPortrait) bustSize + 12.dp else 10.dp,
+                sidePadding = activeSideInset,
+                oppositePadding = oppositeSideInset,
+                alignRight = speakerOnRight,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
-                    .padding(top = (cardTopOffset - 27.dp).coerceAtLeast(0.dp), end = 12.dp)
+                    .padding(top = (cardTopOffset - 27.dp).coerceAtLeast(0.dp))
                     .zIndex(1f)
             )
         }
@@ -284,18 +325,26 @@ fun DesktopAuthoredDialogueOverlay(
                         .align(Alignment.TopStart)
                         .fillMaxWidth()
                         .padding(
-                            start = if (hasPortrait) bustSize + 10.dp else 16.dp,
-                            end = 18.dp
+                            start = if (hasPortrait && !speakerOnRight) bustSize + 10.dp else 18.dp,
+                            end = if (hasPortrait && speakerOnRight) bustSize + 10.dp else 18.dp
                         )
                         .height(2.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(
                             Brush.horizontalGradient(
-                                listOf(
-                                    accentColor.copy(alpha = 0.90f),
-                                    palette.secondary.copy(alpha = 0.42f),
-                                    Color.Transparent
-                                )
+                                colors = if (speakerOnRight) {
+                                    listOf(
+                                        Color.Transparent,
+                                        palette.secondary.copy(alpha = 0.42f),
+                                        accentColor.copy(alpha = 0.90f)
+                                    )
+                                } else {
+                                    listOf(
+                                        accentColor.copy(alpha = 0.90f),
+                                        palette.secondary.copy(alpha = 0.42f),
+                                        Color.Transparent
+                                    )
+                                }
                             )
                         )
                 )
@@ -473,6 +522,33 @@ fun DesktopAuthoredDialogueOverlay(
             }
         }
 
+        if (hasCounterpart) {
+            val listenerOnRight = dialogue.counterpartOnRight
+            val listenerOffsetY = 11.dp + (bustSize - listenerBustSize)
+            DesktopFloatingPortraitBust(
+                painter = counterpartPainter,
+                speakerKey = dialogue.counterpartSpeaker.orEmpty().lowercase(Locale.ROOT),
+                portraitKey = counterpartPath.orEmpty(),
+                speakerContentDescription = null,
+                palette = counterpartPalette,
+                bustSize = listenerBustSize,
+                speakerOnRight = listenerOnRight,
+                dimmedListener = true,
+                blendBottomRim = true,
+                reduceMotion = reduceMotion,
+                modifier = Modifier
+                    .align(if (listenerOnRight) Alignment.TopEnd else Alignment.TopStart)
+                    .padding(
+                        start = if (listenerOnRight) 0.dp else 10.dp,
+                        end = if (listenerOnRight) 10.dp else 0.dp
+                    )
+                    .offset(y = listenerOffsetY)
+                    .zIndex(1.8f)
+                    .testTag("dialogue-listener-portrait")
+                    .clearAndSetSemantics { }
+            )
+        }
+
         if (hasPortrait) {
             DesktopFloatingPortraitBust(
                 painter = portraitPainter,
@@ -481,12 +557,19 @@ fun DesktopAuthoredDialogueOverlay(
                 speakerContentDescription = speakerLabel,
                 palette = palette,
                 bustSize = bustSize,
+                speakerOnRight = speakerOnRight,
+                dimmedListener = false,
+                blendBottomRim = isStoryCloseUp,
                 reduceMotion = reduceMotion,
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 8.dp)
+                    .align(if (speakerOnRight) Alignment.TopEnd else Alignment.TopStart)
+                    .padding(
+                        start = if (speakerOnRight) 0.dp else 8.dp,
+                        end = if (speakerOnRight) 8.dp else 0.dp
+                    )
                     .offset(y = 11.dp)
-                    .zIndex(2f)
+                    .zIndex(2.2f)
+                    .testTag("dialogue-active-portrait")
             )
         }
     }
@@ -496,21 +579,40 @@ fun DesktopAuthoredDialogueOverlay(
 private fun DesktopBareRimSpeakerHeader(
     speaker: String,
     palette: DialogueSpeakerPalette,
-    startPadding: Dp,
+    sidePadding: Dp,
+    oppositePadding: Dp = 12.dp,
+    alignRight: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val isTerminal = palette.kind == DialoguePresentationKind.TERMINAL
+    val hasEyebrow = !palette.eyebrow.isNullOrBlank()
     Row(
-        modifier = modifier.padding(start = startPadding),
+        modifier = modifier.padding(
+            start = if (alignRight) oppositePadding else sidePadding,
+            end = if (alignRight) sidePadding else oppositePadding
+        ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (isTerminal && !palette.eyebrow.isNullOrBlank()) {
+        if (alignRight) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, palette.accent.copy(alpha = 0.65f))
+                        )
+                    )
+            )
+        }
+        if (hasEyebrow) {
             Text(
                 text = "▸ ${palette.eyebrow}",
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Black,
+                    fontFamily = FontFamily.Monospace,
                     letterSpacing = 1.3.sp,
                     shadow = Shadow(color = Color(0xF0000000), offset = Offset(0f, 2f), blurRadius = 8f)
                 ),
@@ -529,53 +631,88 @@ private fun DesktopBareRimSpeakerHeader(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .height(1.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(palette.accent.copy(alpha = 0.65f), Color.Transparent)
+        if (!alignRight) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(palette.accent.copy(alpha = 0.65f), Color.Transparent)
+                        )
                     )
-                )
-        )
+            )
+        }
     }
 }
+
+private val DimmedListenerColorFilter = ColorFilter.colorMatrix(
+    ColorMatrix(
+        floatArrayOf(
+            0.58f, 0f, 0f, 0f, -4f,
+            0f, 0.59f, 0f, 0f, -3f,
+            0f, 0f, 0.64f, 0f, 2f,
+            0f, 0f, 0f, 0.90f, 0f
+        )
+    )
+)
 
 @Composable
 private fun DesktopFloatingPortraitBust(
     painter: Painter,
     speakerKey: String,
     portraitKey: String,
-    speakerContentDescription: String,
+    speakerContentDescription: String?,
     palette: DialogueSpeakerPalette,
     bustSize: Dp,
+    speakerOnRight: Boolean = false,
+    dimmedListener: Boolean = false,
+    blendBottomRim: Boolean = false,
     reduceMotion: Boolean,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
     var previousSpeakerKey by remember { mutableStateOf<String?>(null) }
+    var previousPortraitKey by remember { mutableStateOf<String?>(null) }
     val slideX = remember { Animatable(0f) }
     val fadeAlpha = remember { Animatable(1f) }
 
-    LaunchedEffect(speakerKey, portraitKey, reduceMotion) {
+    LaunchedEffect(speakerKey, portraitKey, speakerOnRight, dimmedListener, reduceMotion) {
         if (reduceMotion) {
             slideX.snapTo(0f)
             fadeAlpha.snapTo(1f)
             previousSpeakerKey = speakerKey
+            previousPortraitKey = portraitKey
             return@LaunchedEffect
         }
-        val speakerChanged = previousSpeakerKey != null && previousSpeakerKey != speakerKey
+        val firstEntrance = previousSpeakerKey == null
+        val speakerChanged = !firstEntrance && previousSpeakerKey != speakerKey
+        val expressionChanged = !firstEntrance && !speakerChanged && previousPortraitKey != portraitKey
         previousSpeakerKey = speakerKey
-        if (speakerChanged) {
-            slideX.snapTo(-12f)
-            fadeAlpha.snapTo(0f)
-            launch { slideX.animateTo(0f, tween(220, easing = FastOutSlowInEasing)) }
-            launch { fadeAlpha.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
-        } else {
-            slideX.snapTo(0f)
-            fadeAlpha.snapTo(0.45f)
-            fadeAlpha.animateTo(1f, tween(150, easing = FastOutSlowInEasing))
+        previousPortraitKey = portraitKey
+        val slideOffset = if (speakerOnRight) 10f else -10f
+        when {
+            firstEntrance -> {
+                slideX.snapTo(if (dimmedListener) slideOffset * 0.5f else slideOffset)
+                fadeAlpha.snapTo(0f)
+                launch { slideX.animateTo(0f, tween(220, easing = FastOutSlowInEasing)) }
+                launch { fadeAlpha.animateTo(1f, tween(220, easing = FastOutSlowInEasing)) }
+            }
+            speakerChanged && !dimmedListener -> {
+                slideX.snapTo(slideOffset)
+                fadeAlpha.snapTo(0f)
+                launch { slideX.animateTo(0f, tween(160, easing = FastOutSlowInEasing)) }
+                launch { fadeAlpha.animateTo(1f, tween(160, easing = FastOutSlowInEasing)) }
+            }
+            expressionChanged -> {
+                slideX.snapTo(0f)
+                fadeAlpha.snapTo(0.75f)
+                fadeAlpha.animateTo(1f, tween(120, easing = FastOutSlowInEasing))
+            }
+            else -> {
+                slideX.snapTo(0f)
+                fadeAlpha.snapTo(1f)
+            }
         }
     }
 
@@ -595,16 +732,38 @@ private fun DesktopFloatingPortraitBust(
                 .size(width = bustSize * 0.86f, height = bustSize * 0.56f)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(palette.glow, Color.Transparent)
+                        colors = listOf(
+                            if (dimmedListener) palette.glow.copy(alpha = palette.glow.alpha * 0.35f) else palette.glow,
+                            Color.Transparent
+                        )
                     )
                 )
         )
+        val imageModifier = if (blendBottomRim) {
+            Modifier
+                .size(bustSize)
+                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            0.0f to Color.Transparent,
+                            0.78f to Color.Transparent,
+                            1.0f to Color(0x8C060910)
+                        ),
+                        blendMode = BlendMode.SrcAtop
+                    )
+                }
+        } else {
+            Modifier.size(bustSize)
+        }
         Image(
             painter = painter,
             contentDescription = speakerContentDescription,
             alignment = Alignment.BottomCenter,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.size(bustSize)
+            colorFilter = if (dimmedListener) DimmedListenerColorFilter else null,
+            modifier = imageModifier
         )
     }
 }

@@ -475,10 +475,10 @@ private fun DesktopCombatContent(
         val summaries = runtime.consumeLevelUpSummaries()
         // Wait for any active boss/enemy death choreography, then let victory settle cleanly.
         delay(900)
-        while (activeKnockouts.isNotEmpty() || pendingEnemyKnockouts.isNotEmpty()) {
+        while (lungeActor != null || activeKnockouts.isNotEmpty() || pendingEnemyKnockouts.isNotEmpty()) {
             delay(16)
         }
-        delay(300)
+        delay(400)
         runtime.playVictoryMusic()
         if (summaries.isNotEmpty()) {
             runtime.playLevelUpCue()
@@ -625,7 +625,7 @@ private fun DesktopCombatContent(
                             val delta = if (event.key == Key.DirectionLeft || event.key == Key.DirectionUp) -1 else 1
                             keyboardTarget = Math.floorMod(keyboardTarget + delta, targetCandidates.size)
                             services.audioDriver.executeAll(services.audioRouter.commandsForUi("click"))
-                            if (!settings.disableHaptics) services.gamepadService.rumbleTick(0.42f)
+                            if (!settings.disableHaptics) services.gamepadService.rumbleTick(0.26f)
                             true
                         } else false
                     }
@@ -644,7 +644,7 @@ private fun DesktopCombatContent(
                             val delta = if (event.isShiftPressed) -1 else 1
                             keyboardTarget = Math.floorMod(keyboardTarget + delta, targetCandidates.size)
                             services.audioDriver.executeAll(services.audioRouter.commandsForUi("click"))
-                            if (!settings.disableHaptics) services.gamepadService.rumbleTick(0.42f)
+                            if (!settings.disableHaptics) services.gamepadService.rumbleTick(0.26f)
                             true
                         } else {
                             val ready = party.filter { (meters[it.combatant.id] ?: 0f) >= 1f && it.isAlive }
@@ -956,33 +956,99 @@ private fun DesktopCombatContent(
         val accentValues = runtime.theme?.accent
         val commandAccent = if (accentValues != null && accentValues.size >= 3) Color(accentValues[0], accentValues[1], accentValues[2], accentValues.getOrElse(3) { 1f }) else Color(0xFFFFBB55)
         val commandColors = MaterialTheme.colorScheme.copy(primary = commandAccent, onPrimary = Color(0xFF050A10))
+        val activeTargetingThreats = remember(battle, runtime.enemies, intents.toMap()) {
+            resolveIncomingThreats(battle, runtime.enemies, runtime::canOfferCounter, runtime::skillDisplayName)
+                .map { "${it.actionLabel} → ${it.targetSummary}" }
+                .ifEmpty {
+                    enemies.filter { it.isAlive }.mapNotNull { member ->
+                        intents[member.combatant.id]?.let { "${member.combatant.name}: $it" }
+                    }
+                }
+        }
         val commands: @Composable () -> Unit = {
             MaterialTheme(colorScheme = commandColors) {
             if (actor == null && menu == null && targetAction == null) {
                 DesktopCombatReadyPrompt(commandAccent, party.any { it.isAlive && (meters[it.combatant.id] ?: 0f) >= .999f }, settings)
-            } else DesktopMenuCard(Modifier.fillMaxWidth().then(if (menu != null) Modifier.fillMaxHeight() else Modifier)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            } else DesktopMenuCard(Modifier.fillMaxWidth().then(if (menu != null && targetAction == null) Modifier.fillMaxHeight() else Modifier)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     actor?.let { member ->
-                        runtime.playerParty.firstOrNull { it.id == member.combatant.id }?.miniIconPath?.let { path ->
-                            Image(rememberDesktopAssetPainter(path, services.assetProvider), null, Modifier.size(64.dp), contentScale = ContentScale.Fit)
-                        }
-                        Text(member.combatant.name, style = MaterialTheme.typography.headlineSmall, color = Color(0xFFFFBB55))
-                        Text("HP ${member.hp}/${member.combatant.stats.maxHp} / Momentum ${member.momentum}", style = MaterialTheme.typography.bodySmall)
-                        LinearProgressIndicator(progress = { (meters[member.combatant.id] ?: 0f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-                        member.weaponCharge?.let { Text("Charging: ${it.remainingTurns} turns", color = Color(0xFFFFDE70), style = MaterialTheme.typography.bodySmall) }
-                        if (member.statusEffects.isNotEmpty() || member.buffs.isNotEmpty()) {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                member.statusEffects.forEach { DesktopCombatStatusChip(it, services) }
-                                member.buffs.forEach { DesktopCombatBuffChip(it, services) }
+                        if (targetAction != null) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                runtime.playerParty.firstOrNull { it.id == member.combatant.id }?.miniIconPath?.let { path ->
+                                    Image(rememberDesktopAssetPainter(path, services.assetProvider), null, Modifier.size(32.dp), contentScale = ContentScale.Fit)
+                                }
+                                Text(member.combatant.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color(0xFFFFBB55), modifier = Modifier.weight(1f))
+                                Text("HP ${member.hp}/${member.combatant.stats.maxHp}", style = MaterialTheme.typography.labelMedium, color = Color(0xFF91A8B3))
+                            }
+                        } else {
+                            runtime.playerParty.firstOrNull { it.id == member.combatant.id }?.miniIconPath?.let { path ->
+                                Image(rememberDesktopAssetPainter(path, services.assetProvider), null, Modifier.size(64.dp), contentScale = ContentScale.Fit)
+                            }
+                            Text(member.combatant.name, style = MaterialTheme.typography.headlineSmall, color = Color(0xFFFFBB55))
+                            Text("HP ${member.hp}/${member.combatant.stats.maxHp} / Momentum ${member.momentum}", style = MaterialTheme.typography.bodySmall)
+                            LinearProgressIndicator(progress = { (meters[member.combatant.id] ?: 0f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+                            member.weaponCharge?.let { Text("Charging: ${it.remainingTurns} turns", color = Color(0xFFFFDE70), style = MaterialTheme.typography.bodySmall) }
+                            if (member.statusEffects.isNotEmpty() || member.buffs.isNotEmpty()) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    member.statusEffects.forEach { DesktopCombatStatusChip(it, services) }
+                                    member.buffs.forEach { DesktopCombatBuffChip(it, services) }
+                                }
                             }
                         }
                     }
                     if (targetAction != null) {
-                        Text(instruction ?: "Choose a target", color = Color(0xFF63E6FF))
-                        Text("Selected: " + (targetCandidates.getOrNull(keyboardTarget)?.combatant?.name ?: "No valid target"),
-                            color = Color(0xFFFFBB55), modifier = Modifier.testTag("combat-selected-target"))
-                        Text("Arrows select  |  Enter confirms  |  Esc cancels", style = MaterialTheme.typography.bodySmall, color = Color(0xFF91A8B3))
-                        TextButton(onClick = { cancelActiveSelectionOrMenu() }, modifier = Modifier.desktopPointerHover()) { Text("Cancel") }
+                        val candidate = targetCandidates.getOrNull(keyboardTarget)
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color(0xFF0A141E),
+                            border = BorderStroke(1.2.dp, Color(0xFFFFC857).copy(alpha = 0.72f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(instruction ?: "Choose a target", color = Color(0xFF63E6FF), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                                Text(
+                                    text = "Selected: " + (candidate?.combatant?.name ?: "No valid target"),
+                                    color = Color(0xFFFFC857),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                    modifier = Modifier.testTag("combat-selected-target")
+                                )
+                                candidate?.let { tgt ->
+                                    Text(
+                                        text = "HP ${tgt.hp}/${tgt.combatant.stats.maxHp}" +
+                                            if (tgt.combatant.side == com.example.starborn.domain.combat.CombatSide.ENEMY) "  ·  Stability ${tgt.stability}/${tgt.combatant.stats.stability}" else "",
+                                        color = Color(0xFFB8CAD6),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            }
+                        }
+                        activeTargetingThreats.firstOrNull()?.let { threatLine ->
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = Color(0xFF1A151B),
+                                border = BorderStroke(1.dp, Color(0xFFFF9C88).copy(alpha = 0.55f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "Incoming: $threatLine",
+                                    color = Color(0xFFFF9C88),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Click / Arrows  |  Enter confirms", style = MaterialTheme.typography.labelSmall, color = Color(0xFF91A8B3))
+                            TextButton(onClick = { cancelActiveSelectionOrMenu() }, modifier = Modifier.desktopPointerHover()) { Text("Cancel") }
+                        }
                     } else if (menu != null && actorId != null) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(if (menu == "skills") "Abilities" else "Items", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -1456,7 +1522,7 @@ DesktopBattleFormation(enemies, services, Modifier.fillMaxWidth().weight(if (wid
                             skillName = runtime::skillDisplayName)
                     else com.example.starborn.ui.combat.AuthoredEncounterStatus(battle)
                 }
-                if (!wide && targetAction != null) Text(instruction ?: "Choose a target", color = Color(0xFF63E6FF), style = MaterialTheme.typography.labelMedium)
+                if (!wide && targetAction == null && actor != null && false) Unit
                 val victoryEmotesActive = battle.outcome is CombatOutcome.Victory &&
                     runtime.encounterEnemyIds != listOf("ascended_vale") &&
                     (victoryPayload != null || (lungeActor == null && activeKnockouts.isEmpty() && pendingEnemyKnockouts.isEmpty()))
@@ -1502,18 +1568,80 @@ DesktopBattleFormation(party, services, Modifier.fillMaxWidth().weight(if (wide)
             } else {
                 var compactCommands by remember { mutableStateOf(false) }
                 var compactContext by remember { mutableStateOf(false) }
-                LaunchedEffect(actorId, menu, targetAction != null) { if (actorId != null) { compactCommands = true; compactContext = false } }
-                Row(Modifier.align(Alignment.TopCenter).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { compactContext = !compactContext; compactCommands = false }) { Text("Battle") }
-                    OutlinedButton(onClick = { compactCommands = !compactCommands; compactContext = false }) { Text("Commands") }
+                val isTargeting = targetAction != null
+                LaunchedEffect(actorId, menu, isTargeting) {
+                    if (isTargeting) {
+                        compactCommands = false
+                        compactContext = false
+                    } else if (actorId != null) {
+                        compactCommands = true
+                        compactContext = false
+                    }
+                }
+                if (isTargeting) {
+                    val candidate = targetCandidates.getOrNull(keyboardTarget)
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (settings.highContrastMode) Color.Black else Color(0xEE08111A),
+                        border = BorderStroke(1.2.dp, Color(0xFFFFC857).copy(alpha = 0.78f)),
+                        shadowElevation = 10.dp,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .widthIn(max = 560.dp)
+                            .fillMaxWidth()
+                            .testTag("combat-compact-targeting-bar")
+                    ) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = instruction ?: "Choose a target",
+                                        color = Color(0xFF63E6FF),
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                    Text(
+                                        text = "Selected: " + (candidate?.combatant?.name ?: "No valid target"),
+                                        color = Color(0xFFFFC857),
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                        modifier = Modifier.testTag("combat-selected-target")
+                                    )
+                                }
+                                TextButton(
+                                    onClick = { cancelActiveSelectionOrMenu() },
+                                    modifier = Modifier.desktopPointerHover()
+                                ) {
+                                    Text("Cancel")
+                                }
+                            }
+                            activeTargetingThreats.firstOrNull()?.let { threatLine ->
+                                Text(
+                                    text = "Incoming: $threatLine",
+                                    color = Color(0xFFFF9C88),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Row(Modifier.align(Alignment.TopCenter).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { compactContext = !compactContext; compactCommands = false }) { Text("Battle") }
+                        OutlinedButton(onClick = { compactCommands = !compactCommands; compactContext = false }) { Text("Commands") }
+                    }
                 }
                 tutorial?.takeIf { !it.showsModal }?.let { training ->
-                    Box(Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 16.dp).widthIn(max = 520.dp)) {
+                    Box(Modifier.align(Alignment.TopCenter).padding(top = if (isTargeting) 74.dp else 56.dp, start = 16.dp, end = 16.dp).widthIn(max = 520.dp)) {
                         DesktopCombatTutorialOverlay(training, Color(0xFF7BE4FF), settings.highContrastMode,
                             runtime::onCombatTutorialContinue, runtime::skipCombatTutorial)
                     }
                 }
-                if (compactCommands || compactContext) {
+                if (!isTargeting && (compactCommands || compactContext)) {
                     Box(Modifier.align(Alignment.CenterEnd).padding(top = 64.dp, bottom = 12.dp, end = 12.dp)
                         .width(280.dp).fillMaxHeight(.85f)) {
                         if (compactContext) context() else commands()

@@ -427,11 +427,15 @@ fun RoomDescriptionPanel(
     }
 
     val activeBorder = lerp(
-        if (isDark) Color(0x4794A3B8) else accentColor.copy(alpha = 0.32f),
+        if (isDark) Color(0x5294A3B8) else accentColor.copy(alpha = if (highContrast) 0.72f else 0.38f),
         accentColor.copy(alpha = 0.92f),
         stateShiftAnim.value
     )
-    val cardBg = Color(0xFF070D15).copy(alpha = if (isDark) 0.84f else 0.74f)
+    val cardBg = if (highContrast) {
+        Color(0xFA03060A)
+    } else {
+        Color(0xFF060C14).copy(alpha = if (isDark) 0.90f else 0.84f)
+    }
     val overflowSlopPx = with(LocalDensity.current) { 6.dp.roundToPx() }
     val isScrollable = scrollState.maxValue != Int.MAX_VALUE && scrollState.maxValue > overflowSlopPx
     val barStartColor = if (isDark) Color(0xFF94A3B8).copy(alpha = 0.60f) else accentColor.copy(alpha = 0.92f)
@@ -439,7 +443,7 @@ fun RoomDescriptionPanel(
     Surface(
         modifier = modifier,
         color = cardBg,
-        shape = RoundedCornerShape(15.dp),
+        shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, activeBorder),
         shadowElevation = 8.dp
     ) {
@@ -455,7 +459,7 @@ fun RoomDescriptionPanel(
                                 stateShiftAnim.value
                             ),
                             Color.Transparent,
-                            Color.Black.copy(alpha = 0.08f)
+                            Color.Black.copy(alpha = 0.12f)
                         )
                     )
                 )
@@ -463,8 +467,8 @@ fun RoomDescriptionPanel(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(horizontal = 13.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     modifier = Modifier

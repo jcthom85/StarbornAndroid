@@ -34,6 +34,11 @@ class DialogueSpeakerStyleTest {
         val radioWithPortrait = resolveDialogueSpeakerPalette("Zeke", hasPortrait = true)
         assertEquals(DialoguePresentationKind.CHARACTER, radioWithPortrait.kind)
         assertNotEquals(console.accent, radioWithPortrait.accent)
+
+        val radioEyebrow = resolveDialogueSpeakerPalette("Zeke", hasPortrait = true, isRadio = true)
+        assertEquals(DialoguePresentationKind.CHARACTER, radioEyebrow.kind)
+        assertEquals("RADIO", radioEyebrow.eyebrow)
+        assertEquals(radioWithPortrait.accent, radioEyebrow.accent)
     }
 
     @Test
