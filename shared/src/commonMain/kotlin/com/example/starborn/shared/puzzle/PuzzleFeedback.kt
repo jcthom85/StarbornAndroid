@@ -3,6 +3,7 @@ package com.example.starborn.shared.puzzle
 enum class PuzzleCueKind {
     DIAL_TICK,
     STAGE_LOCK,
+    CANCELLATION,
     SIMULATION_STEP,
     CHOIR_VOICE,
     CHOIR_CHORD,

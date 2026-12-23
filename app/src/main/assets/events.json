@@ -1933,10 +1933,6 @@
       {
         "type": "track_quest",
         "quest_id": "w1_mq03"
-      },
-      {
-        "type": "show_message",
-        "message": "Zeke pulls the clamp key. The lift light turns green. Head west through Customer Service and the Concourse Lobby, then north at the lift."
       }
     ]
   },
@@ -2394,7 +2390,7 @@
     "actions": [
       {
         "type": "show_message",
-        "message": "Zeke's override opens the Logistics gate, but the badge display flashes FOREMAN REVIEW REQUIRED."
+        "message": "VANCE, NOVA · DISPOSAL ORDER\nDeferred by clerk override. Copy sent to Compliance."
       }
     ]
   },
@@ -2571,10 +2567,6 @@
         "type": "advance_quest_stage",
         "quest_id": "w1_mq03",
         "to_stage_id": "relic_sync"
-      },
-      {
-        "type": "narrate",
-        "message": "The hum in Nova’s cutter answers through the soles of her boots."
       }
     ]
   },
@@ -20390,7 +20382,7 @@
     "actions": [
       {
         "type": "show_message",
-        "message": "The retinal scanner holds a steady green chime. Foreman Boggs' authorization and Zeke's override keep the deep mine lift unlocked."
+        "message": "Boggs signed for the descent. Nova’s badge still calls the lift, but someone crossed her name off the return roster."
       }
     ],
     "repeatable": true

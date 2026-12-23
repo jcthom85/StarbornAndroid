@@ -35,7 +35,7 @@ object RoomReactions {
         Reaction(
             id = "w1_mine_landing_zeke",
             roomId = "mine_landing",
-            line = "Zeke: “Air tastes like wet copper down here. Keep that cutter lamp high—clerk orientation definitely stopped at Floor 1.”",
+            line = "Zeke: “They gave us a map of the first floor at orientation. I think we’re off it.”",
             requiresParty = setOf("zeke")
         ),
         Reaction(
@@ -47,13 +47,13 @@ object RoomReactions {
         Reaction(
             id = "w1_mine_threshold_zeke",
             roomId = "mine_threshold",
-            line = "Zeke: “Look where the drill scars stop dead at that black seam. Dominion didn’t dig this shaft, Nova—they built the colony on top of it.”",
+            line = "Zeke: “Nova, the survey ends here. Who cut the stairs?”",
             requiresParty = setOf("zeke")
         ),
         Reaction(
             id = "w1_echo_walkway_zeke",
             roomId = "echo_walkway",
-            line = "Zeke: “...My boots stopped making noise. Why aren’t our boots making any noise?”",
+            line = "Zeke: “Can you hear me?”",
             requiresParty = setOf("zeke")
         ),
         // World 2

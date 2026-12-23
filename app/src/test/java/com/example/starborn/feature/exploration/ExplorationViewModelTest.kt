@@ -1,5 +1,7 @@
 package com.example.starborn.feature.exploration
 
+import com.example.starborn.navigation.CombatResultPayload
+import com.example.starborn.domain.movement.EnemyMovementParty
 import com.example.starborn.data.assets.WorldAssetDataSource
 import com.example.starborn.data.repository.MilestoneRepository
 import com.example.starborn.data.repository.QuestRepository
@@ -638,6 +640,7 @@ class ExplorationViewModelTest {
         dialogueService: DialogueService = mock<DialogueService>(),
         isBurgQuestSession: Boolean = false,
         initialSettings: UserSettings = UserSettings(),
+        initialSession: GameSessionState? = null,
         eventDefinitions: List<com.example.starborn.domain.model.GameEvent> = emptyList()
     ): ExplorationViewModel {
         val worldAssets = mock<WorldAssetDataSource> {
@@ -648,6 +651,7 @@ class ExplorationViewModelTest {
             on { loadSkills() } doReturn emptyList()
         }
         val sessionStore = GameSessionStore()
+        initialSession?.let(sessionStore::restore)
         val inventoryFlow = MutableStateFlow<List<InventoryEntry>>(emptyList())
         val inventoryService = mock<InventoryService> {
             on { state } doReturn inventoryFlow
@@ -1153,6 +1157,137 @@ class ExplorationViewModelTest {
             movement.stateSnapshot().getValue("spire_rooftop_assassin").defeated
         )
         viewModel.close()
+    }
+
+    private val encounterAssets by lazy {
+        WorldAssetDataSource(com.example.starborn.data.assets.AssetJsonReader(
+            com.example.starborn.core.platform.DesktopAssetProvider(),
+            com.example.starborn.core.MoshiProvider.instance
+        ))
+    }
+
+    private fun authoredEncounterRoom(
+        roomId: String,
+        events: Set<String> = emptySet(),
+        party: EnemyMovementParty? = null
+    ): ExplorationViewModel {
+        val authored = encounterAssets
+        val vm = createViewModel(initialSession = GameSessionState(
+            roomId = roomId, activeQuests = setOfNotNull(party?.requiresActiveQuest),
+            completedMilestones = setOfNotNull(party?.requiresMilestone ?: "ms_w1_mq03_complete"),
+            completedEvents = events
+        ))
+        val assets = getPrivateField<WorldAssetDataSource>(vm, "worldAssets")
+        whenever(assets.loadRooms()).thenReturn(authored.loadRooms())
+        whenever(assets.loadEnemies()).thenReturn(authored.loadEnemies())
+        whenever(assets.loadEnemyMovement()).thenReturn(authored.loadEnemyMovement())
+        whenever(assets.loadHubNodes()).thenReturn(authored.loadHubNodes())
+        whenever(assets.loadHubs()).thenReturn(authored.loadHubs())
+        whenever(assets.loadWorlds()).thenReturn(authored.loadWorlds())
+        return vm
+    }
+
+    @Test
+    fun everyCampaignPatrolClearsExactlyOnceEvenWhenCombatLosesItsPartyId() {
+        val parties = encounterAssets.loadEnemyMovement().parties.filterNot { it.id.startsWith("debug") }
+        assertTrue(parties.isNotEmpty())
+        val duplicates = mutableListOf<String>()
+        for (party in parties) {
+            val vm = authoredEncounterRoom(party.startRoom, party = party)
+            try {
+                dispatcher.scheduler.runCurrent()
+                val store = getPrivateField<GameSessionStore>(vm, "sessionStore")
+                val before = vm.uiState.value.visualEnemyParties
+                val id = "moving_${party.id}"
+                assertEquals(party.id, vm.uiState.value.enemies.sorted(), before.flatMap { it.enemies }.sorted())
+                assertTrue(party.id, before.any { it.id == id })
+                vm.engageEnemy(party.enemies.first())
+                assertTrue(party.id, store.state.value.pendingBattleJson.contains(party.id))
+                vm.onCombatVictory(CombatResultPayload(CombatResultPayload.Outcome.VICTORY,
+                    enemyIds = party.enemies, roomId = party.startRoom))
+                assertEquals(party.id, true, store.state.value.enemyPartyStates[party.id]?.defeated)
+                val after = vm.uiState.value.visualEnemyParties
+                assertEquals(party.id, before.filterNot { it.id == id }, after)
+                assertTrue(party.id, store.state.value.pendingBattleJson.isBlank())
+                if (party.replacesStaticEncounter && after.any { it.enemies.sorted() == party.enemies.sorted() }) {
+                    duplicates.add(party.id)
+                }
+            } finally { vm.close() }
+        }
+        assertEquals(emptyList<String>(), duplicates)
+    }
+
+    @Test
+    fun initialStaticEncountersClearTheirOwnFormationAcrossCampaignRooms() {
+        val rooms = encounterAssets.loadRooms().filterNot { it.id.startsWith("debug") }
+            .filter { !it.enemyParties.isNullOrEmpty() || !it.enemies.isNullOrEmpty() }
+        assertTrue(rooms.isNotEmpty())
+        for (room in rooms) {
+            val vm = authoredEncounterRoom(room.id)
+            try {
+                dispatcher.scheduler.runCurrent()
+                val formations = vm.uiState.value.visualEnemyParties.filter { it.id.startsWith("static_") }
+                assertTrue(room.id, formations.isNotEmpty())
+                for (formation in formations) {
+                    vm.onCombatVictory(CombatResultPayload(CombatResultPayload.Outcome.VICTORY,
+                        enemyIds = formation.enemies, roomId = room.id))
+                    val after = vm.uiState.value.visualEnemyParties
+                    assertFalse(room.id, after.any { it.enemies == formation.enemies })
+                    assertEquals(room.id, after.flatMap { it.enemies }.sorted(), vm.uiState.value.enemies.sorted())
+                    // A later wave can legitimately contain another copy of the same enemy type.
+                    val store = getPrivateField<GameSessionStore>(vm, "sessionStore")
+                    for (gone in formation.enemies - vm.uiState.value.enemies.toSet()) {
+                        vm.engageEnemy(gone)
+                        assertTrue(room.id, store.state.value.pendingBattleJson.isBlank())
+                    }
+                }
+            } finally { vm.close() }
+        }
+    }
+
+    @Test
+    fun lockdownVictoryRecoversMissingPartyFromArmedEncounter() {
+        val vm = authoredEncounterRoom("launch_access")
+        try {
+            dispatcher.scheduler.runCurrent()
+            val store = getPrivateField<GameSessionStore>(vm, "sessionStore")
+            val sweep = "w1_launch_access_sweep"
+            vm.engageEnemy("echo_borer")
+            assertTrue(store.state.value.pendingBattleJson.contains(sweep))
+            vm.onCombatVictory(CombatResultPayload(CombatResultPayload.Outcome.VICTORY,
+                enemyIds = listOf("siren_skimmer", "echo_borer"), roomId = "launch_access"))
+            assertEquals(true, store.state.value.enemyPartyStates[sweep]?.defeated)
+            assertTrue(vm.uiState.value.enemies.isEmpty())
+            assertTrue(vm.uiState.value.visualEnemyParties.isEmpty())
+            assertNull(vm.uiState.value.enemyAggression)
+            vm.engageEnemy("echo_borer")
+            assertTrue(store.state.value.pendingBattleJson.isBlank())
+        } finally { vm.close() }
+    }
+
+    @Test
+    fun liftVictoryDeliveredBeforeRoomsLoadStillClearsTheBulwark() {
+        val vm = authoredEncounterRoom("launch_lift")
+        try {
+            assertTrue(vm.uiState.value.isLoading)
+            vm.onCombatVictory(CombatResultPayload(CombatResultPayload.Outcome.VICTORY,
+                enemyIds = listOf("acoustic_bulwark", "resonance_buoy"), roomId = "launch_lift"))
+            dispatcher.scheduler.runCurrent()
+            assertEquals("launch_lift", vm.uiState.value.currentRoom?.id)
+            assertTrue(vm.uiState.value.enemies.isEmpty())
+            assertTrue(vm.uiState.value.visualEnemyParties.isEmpty())
+        } finally { vm.close() }
+    }
+
+    @Test
+    fun liftQuestVictoryRepairsMissingClearOnLoadAndIgnoresLateTaps() {
+        val vm = authoredEncounterRoom("launch_lift", setOf("w1_mq04_gauntlet_victory"))
+        try {
+            dispatcher.scheduler.runCurrent()
+            assertTrue(vm.uiState.value.visualEnemyParties.isEmpty())
+            vm.engageEnemy("acoustic_bulwark")
+            assertTrue(getPrivateField<GameSessionStore>(vm, "sessionStore").state.value.pendingBattleJson.isBlank())
+        } finally { vm.close() }
     }
 
     @Test

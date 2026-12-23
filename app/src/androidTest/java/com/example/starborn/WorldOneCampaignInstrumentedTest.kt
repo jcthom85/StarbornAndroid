@@ -2,6 +2,11 @@ package com.example.starborn
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.runtime.mutableStateOf
+import com.example.starborn.feature.exploration.ui.TuningPuzzleDialog
+import com.example.starborn.feature.exploration.viewmodel.TuningPuzzleUi
+import com.example.starborn.feature.exploration.viewmodel.TuningSliderUi
+import com.example.starborn.shared.puzzle.PuzzleCueKind
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.viewModelScope
@@ -34,6 +39,53 @@ class WorldOneCampaignInstrumentedTest {
             image.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
         image.recycle()
+    }
+
+    @Test fun forkKeepsTheHintOptionalAndReleasesOnlyWhenTheReturnCancels() {
+        val puzzle = mutableStateOf(TuningPuzzleUi(
+            id = "w1_echo_counter_tune", title = "Counter-Tune the Fork", presentation = "counter_tune",
+            prompt = "Quiet the return.", failureHint = "", successMessage = null,
+            sliders = listOf(
+                TuningSliderUi("frequency", "Phase Sweep", 40f, 120f, 84f, 87f, 2f, " kHz"),
+                TuningSliderUi("coolant", "Cold Loop", 0f, 100f, 64f, 68f, 3f, "%"),
+                TuningSliderUi("ground_phase", "Ground Phase", 0f, 360f, 170f, 180f, 6f, "°")
+            )
+        ))
+        val cues = mutableListOf<PuzzleCueKind>()
+        var submits = 0
+        compose.setContent { StarbornTheme {
+            TuningPuzzleDialog(
+                puzzle.value, onSliderChange = { id, value ->
+                    puzzle.value = puzzle.value.copy(sliders = puzzle.value.sliders.map {
+                        if (it.id == id) it.copy(value = value) else it
+                    })
+                },
+                onSubmit = { submits++ }, onDismiss = {}, reducedMotion = true,
+                onCue = { kind, _ -> cues += kind }
+            )
+        } }
+        fun tap(tag: String) = compose.onNodeWithTag("counter-tune-$tag").performScrollTo().performClick()
+        compose.onNodeWithText("Raise the sweep", substring = true).assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(600)
+        // The Android dialog window fades in on the real system clock.
+        android.os.SystemClock.sleep(350)
+        capture("fork-pulse")
+        tap("hint")
+        compose.onNodeWithText("Raise the sweep", substring = true).assertExists()
+        repeat(2) {
+            tap("inc")
+            tap("advance")
+        }
+        tap("prev")
+        tap("advance")
+        compose.onNodeWithTag("counter-tune-advance").assertIsNotEnabled()
+        tap("inc")
+        compose.onNodeWithText("RETURN · QUIET").performScrollTo().assertIsDisplayed()
+        capture("fork-quiet")
+        tap("inc")
+        compose.runOnIdle { assertEquals(1, cues.count { it == PuzzleCueKind.CANCELLATION }) }
+        tap("advance")
+        compose.runOnIdle { assertEquals(1, submits) }
     }
 
     @Test fun touchTheProjectorOnTheLitBunkArt() = checkBunk(travel = false)

@@ -20,6 +20,48 @@ class DesktopCombatFlowTest {
     val composeTestRule = createComposeRule()
 
     @Test
+    fun loaderTutorialHandsControlBackWhileTheTargetIsBroken() {
+        val directory = java.nio.file.Files.createTempDirectory("starborn-loader-").toFile()
+        val services = DesktopAppServices(directory, RecordingAudioDriver())
+        try {
+            services.startNewGame()
+            kotlinx.coroutines.runBlocking { services.userSettingsStore.setTutorialsEnabled(true) }
+            services.sessionStore.restore(services.sessionStore.state.value.copy(
+                worldId = "world_1", roomId = "workshop_yard", playerId = "nova",
+                partyMembers = listOf("nova"), unlockedSkills = setOf("nova_arc_tether"),
+                completedMilestones = setOf("ms_w1_mq01_jed_talked", "ms_w1_mq01_loader_inspected")
+            ))
+            with(composeTestRule) {
+                setContent {
+                    DesktopStarbornTheme(services) {
+                        DesktopCombatScreen(services = services, enemyIds = listOf("faulted_loader"),
+                            onVictory = {}, onDefeat = {}, onFlee = {})
+                    }
+                }
+                fun awaitControl(matcher: SemanticsMatcher): SemanticsNodeInteraction {
+                    waitUntil(10_000) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+                    return onNode(matcher)
+                }
+                awaitControl(hasText("Engage")).performClick()
+                for (actor in listOf("jed", "nova")) {
+                    awaitControl(hasTestTag("combat-figure-$actor")).performClick()
+                    awaitControl(hasTestTag("combat-action-skills") and isEnabled()).performClick()
+                    awaitControl(hasText("Choose target") and isEnabled()).performScrollTo().performClick()
+                    onNodeWithTag("combat-figure-faulted_loader").performClick()
+                    if (actor == "jed") awaitControl(hasText("Weak to Shock", substring = true))
+                }
+                awaitControl(hasText("Take your shot")).performClick()
+                awaitControl(hasTestTag("combat-action-attack") and isEnabled()).assertIsDisplayed()
+                onNodeWithTag("combat-figure-faulted_loader").assertTextContains("Broken +25%")
+                onNodeWithTag("combat-action-items").assertIsEnabled()
+            }
+        } finally {
+            services.close()
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
     fun testDesktopCombatScreenRendersControlsAndAffinityRadar() {
         val tempSaveDir = File(System.getProperty("java.io.tmpdir"), "starborn_combat_ui_test_${System.currentTimeMillis()}")
         tempSaveDir.mkdirs()

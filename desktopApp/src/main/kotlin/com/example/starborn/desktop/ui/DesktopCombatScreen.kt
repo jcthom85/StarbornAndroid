@@ -759,7 +759,7 @@ private fun DesktopCombatContent(
                                     )
                                 }
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text("Stability ${target.stability}/$maxStability", color = Color(0xFFB39DDB), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("Stability ${if (isBroken) 0 else target.stability}/$maxStability", color = Color(0xFFB39DDB), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                     LinearProgressIndicator(
                                         progress = { (if (isBroken) 0f else target.stability.toFloat() / maxStability).coerceIn(0f, 1f) },
                                         modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(999.dp)),
@@ -776,7 +776,7 @@ private fun DesktopCombatContent(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        "STABILITY BROKEN · ${target.breakTurns} ${if (target.breakTurns == 1) "turn" else "turns"} remaining (+25% damage)",
+                                        "STABILITY BROKEN · +25% direct damage until recovery",
                                         color = Color(0xFFFFAB91),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,

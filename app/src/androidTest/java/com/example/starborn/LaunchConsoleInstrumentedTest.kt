@@ -68,8 +68,15 @@ class LaunchConsoleInstrumentedTest {
                     CinematicOverlayHost(vm.uiState.collectAsState().value.cinematic, vm::advanceCinematic)
                 }
             }
+            fun assertNoLiftRewards() {
+                val prompts = services.promptManager.state.value
+                assertTrue((listOfNotNull(prompts.current) + prompts.queue)
+                    .none { it is com.example.starborn.domain.prompt.ItemGrantedPrompt })
+                assertFalse("ghost_signal_cell" in services.inventoryService.snapshot())
+            }
             fun readAndContinue(line: String) {
                 compose.waitUntil(30_000) { compose.onAllNodes(hasText(line)).fetchSemanticsNodes().isNotEmpty() }
+                assertNoLiftRewards()
                 // Typewriter layout exposes the whole string while it is still appearing.
                 compose.mainClock.advanceTimeBy(3_000)
                 compose.onNodeWithContentDescription("Tap to continue cinematic").performClick()
@@ -79,6 +86,7 @@ class LaunchConsoleInstrumentedTest {
             assertFalse("w1_mq05" in services.sessionStore.state.value.activeQuests)
             assertEquals(listOf("nova"), services.sessionStore.state.value.partyMembers)
             assertTrue("north" in vm.uiState.value.blockedDirections)
+            assertNoLiftRewards()
             val radio = compose.onNodeWithContentDescription(callZeke)
             radio.performTouchInput { down(center); up() }
             compose.waitForIdle()

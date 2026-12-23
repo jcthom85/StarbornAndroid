@@ -888,21 +888,21 @@
     "speaker": "Zeke",
     "emote": "worried",
     "condition": "room:admin_window,milestone:ms_w1_mq02_complete,milestone_not_set:ms_w1_mq03_complete,milestone_not_set:ms_w1_zeke_window_talked",
-    "text": "Nova—duck below the partition! Compliance didn't wait fifteen minutes. They suspended my badge and stationed a Lockdown Bulwark next door on the lift clamp.",
+    "text": "Down, Nova. They’re checking the booths one at a time.",
     "next": "zeke_w1_admin_window_2"
   },
   {
     "id": "zeke_w1_admin_window_2",
     "speaker": "Nova",
     "emote": "surprised",
-    "text": "Zeke, get out via the transit stairs while your pass still opens the Pit.",
+    "text": "The transit stairs. Go while your pass still works.",
     "next": "zeke_w1_admin_window_3"
   },
   {
     "id": "zeke_w1_admin_window_3",
     "speaker": "Zeke",
     "emote": "sad",
-    "text": "My pass flashed HOLD FOR INQUIRY thirty seconds ago. There's no booth left for me to go back to.",
+    "text": "[He turns his badge over. HOLD FOR INQUIRY.] I tried.",
     "next": "zeke_w1_admin_window_4"
   },
   {
@@ -1083,7 +1083,7 @@
   {
     "id": "bogs_w1_mq03_review_1",
     "speaker": "Foreman Boggs",
-    "text": "Keep moving, Vance. Your temporary override is flashing red across my whole shipment board.",
+    "text": "[Boggs turns his monitor away from the windows.] Vance. How many people saw that slip?",
     "condition": "quest_active:w1_mq03,milestone_not_set:ms_w1_guardbreak_trained,milestone_not_set:ms_w1_sq03_started,milestone_not_set:ms_w1_guard_drill_won",
     "next": "bogs_w1_mq03_review_2",
     "emote": "angry"
@@ -1091,13 +1091,13 @@
   {
     "id": "bogs_w1_mq03_review_2",
     "speaker": "Nova",
-    "text": "Sector 4's relays are dead and Thorne froze your shift pay. Clear the Deep Lift and I'll fix your junction.",
+    "text": "Enough. Thorne froze our pay over those dead relays. Get me to Sector 4 and I’ll fix them.",
     "next": "bogs_w1_mq03_review_3"
   },
   {
     "id": "bogs_w1_mq03_review_3",
     "speaker": "Foreman Boggs",
-    "text": "Compliance already clamped the Deep Lift from Security Post, two doors east. A Lockdown Bulwark is sitting on the lock console.",
+    "text": "Compliance clamped the lift. Lockdown Bulwark on the console at Security Post, two doors east.",
     "next": "bogs_w1_mq03_review_4",
     "emote": "worried"
   },
@@ -1105,13 +1105,13 @@
     "id": "bogs_w1_mq03_review_4",
     "speaker": "Nova",
     "emote": "puzzled",
-    "text": "And you're not calling security on me?",
+    "text": "And if they ask who let me down there?",
     "next": "bogs_w1_mq03_review_5"
   },
   {
     "id": "bogs_w1_mq03_review_5",
     "speaker": "Foreman Boggs",
-    "text": "You trip that Bulwark and drop into Sector 4, either my relays run or my liability vanishes. Take this boot-ram—break its shield, pull the clamp, and don't come back to my desk.",
+    "text": "[He slides a boot-ram under the counter.] Kick through its Guard. Either my relays come back on or your disposal order takes care of itself.",
     "trigger": "start_quest:w1_sq03,track_quest:w1_sq03,set_quest_task_done:w1_sq03:talk_to_bogs,set_quest_task_done:w1_sq03:learn_hydraulic_kick,unlock_skill:nova_hydraulic_kick,set_milestone:ms_w1_sq03_started,set_milestone:ms_w1_sq03_hydraulic_kick_ready,advance_quest_stage:w1_sq03:guard_break_training,player_action:w1_sq03_register_drill",
     "emote": "confident"
   },

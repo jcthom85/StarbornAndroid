@@ -2,6 +2,7 @@ package com.example.starborn.shared.puzzle
 
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -48,7 +49,7 @@ class CounterTuneSignal(val dials: List<SignalDial>) {
         val sweepRatio = sweep.value / sweep.target
         return SignalSample(
             fork = sin(animatedAngle).toFloat(),
-            cutter = (sin(animatedAngle * sweepRatio + phase) * amplitude).toFloat()
+            cutter = (sin(spatialAngle * sweepRatio + timePhase + phase) * amplitude).toFloat()
         )
     }
 
@@ -58,6 +59,16 @@ class CounterTuneSignal(val dials: List<SignalDial>) {
             value * value
         } / 121.0
         return sqrt(meanSquare).toFloat()
+    }
+
+    // Reference the strongest return (both matched waves cresting together).
+    val returnPercent: Int get() {
+        if (balanced) return 0
+        val peakReturn = sqrt((0..120).map { index ->
+            val peak = 2.0 * sample(index / 120f, CounterTuneStep.GROUND).fork
+            peak * peak
+        }.average())
+        return (100 * residual / peakReturn).roundToInt().coerceIn(1, 100)
     }
 
     fun adjustmentHint(step: CounterTuneStep): String = when {
@@ -72,22 +83,18 @@ class CounterTuneSignal(val dials: List<SignalDial>) {
         else -> diagnostic(step)
     }
 
-    fun diagnostic(step: CounterTuneStep): String = when (step) {
-        CounterTuneStep.PULSE -> when {
-            sweep.matched -> "Pulse locked. Jed’s cutter was set to 87 kHz."
-            sweep.value < sweep.target -> "Cutter pulses are too far apart. Speed up the sweep."
-            else -> "Cutter pulses are too close together. Slow down the sweep."
-        }
-        CounterTuneStep.COOLING -> when {
-            !sweep.matched -> "The sweep has drifted. Match pulse spacing first."
-            cooling.matched -> "Heights balanced. The workshop’s cold loop held at 68%."
-            cooling.value < cooling.target -> "The cutter wave is too tall: heat is building. Add cooling."
-            else -> "The cutter wave is too short. Ease the cooling to recover its output."
-        }
-        CounterTuneStep.GROUND -> when {
-            !sweep.matched || !cooling.matched -> "Match pulse spacing and signal height before grounding."
-            ground.matched -> "The waves oppose each other. The combined signal is quiet."
-            else -> "Match each solid peak to a dashed trough."
-        }
+    fun diagnostic(step: CounterTuneStep): String = when {
+        !sweep.matched -> if (sweep.value < sweep.target)
+            "The cutter peaks are farther apart than the Fork’s."
+        else "The cutter peaks are closer together than the Fork’s."
+        step == CounterTuneStep.PULSE -> "The peaks keep time. Just like Jed’s cutter on the bench."
+        !cooling.matched -> if (cooling.value < cooling.target)
+            "The cutter wave rises above the Fork’s. The coil runs hot."
+        else "The cutter wave falls short of the Fork’s. The coil runs cold."
+        step == CounterTuneStep.COOLING -> "Both waves reach the same height."
+        ground.matched -> "Each peak fills a trough. The waves cancel."
+        abs(ground.value - ground.target) >= 135f -> "Peak meets peak. The return swells."
+        abs(ground.value - ground.target) >= 45f -> "The peaks are staggered. The return is weaker."
+        else -> "The cutter peaks almost fill the Fork’s troughs. A faint pulse remains."
     }
 }

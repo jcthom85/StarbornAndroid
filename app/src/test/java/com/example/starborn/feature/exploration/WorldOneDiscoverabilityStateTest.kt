@@ -103,10 +103,16 @@ class WorldOneDiscoverabilityStateTest {
         assertTrue(tasks.getValue("talk_to_bogs").text.contains(rooms.getValue("admin_lobby").title))
         assertTrue(tasks.getValue("use_deep_elevator").text.contains(rooms.getValue("admin_elevator").title))
         assertTrue(tasks.getValue("break_riot_guard").text.contains(rooms.getValue("mine_checkpoint").title))
-        // Base prose is shared by authorized and unauthorized states; do not
-        // announce successful authorization before the cross-room gate checks it.
+        val lobby = rooms.getValue("admin_lobby")
+        fun prose(room: Room, vararg flags: String) =
+            requireNotNull(resolveRoomDescription(room, emptyMap(), flags.toSet(), false))
+        assertTrue(prose(lobby, "ms_w1_mq02_complete").contains("one"))
+        assertTrue(prose(lobby, "ms_w1_mq02_complete", "ms_w1_sq03_started").contains("Security Post"))
+        assertTrue(prose(lobby, "ms_w1_mq02_complete", "ms_w1_sq03_started", "ms_w1_mq03_bogs_talked")
+            .contains("west to the Elevator Lobby"))
         val elevator = rooms.getValue("admin_elevator")
-        assertFalse(elevator.description.orEmpty().contains("shows green"))
+        assertFalse(prose(elevator).contains("DESCENT APPROVED"))
+        assertTrue(prose(elevator, "ms_w1_mq03_bogs_talked").contains("DESCENT APPROVED"))
         listOf(emptySet(), setOf("ms_w1_mq03_bogs_talked")).forEach { milestones ->
             val prose = requireNotNull(resolveRoomDescription(elevator, emptyMap(), milestones, false))
             listOf("warning signs", "scanner", "cables").forEach { assertTrue(prose.contains(it, ignoreCase = true)) }

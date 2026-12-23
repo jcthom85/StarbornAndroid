@@ -969,6 +969,7 @@ fun EnemyRoster(
                                     maxHp = maxHp,
                                     currentStability = currentStability,
                                     maxStability = maxStability,
+                                    labelStability = enemy.id == "faulted_loader",
                                     breakTurns = enemyState?.breakTurns ?: 0,
                                     atbProgress = atbProgress,
                                     isAlive = isAlive,
@@ -1525,6 +1526,7 @@ fun EnemyStatusLabel(
     charges: List<EnemyChargeUi> = emptyList(),
     phaseLabel: String? = null,
     impactDelayMs: Long = 85L,
+    labelStability: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null
 ) {
@@ -1648,6 +1650,17 @@ fun EnemyStatusLabel(
                 modifier = barModifier.height(3.dp),
                 color = if (isActive) Color(0xFFFFD36E) else Color(0xFFFF9F43)
             )
+            if (labelStability && isAlive) {
+                Text(
+                    text = if (isBroken) "Broken +25%" else "Stability $currentStability",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp, lineHeight = 14.sp
+                    ),
+                    color = if (isBroken) Color(0xFFFFAB91) else Color(0xFFD1C4E9),
+                    modifier = barModifier
+                )
+            }
             Row(
                 modifier = barModifier,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),

@@ -43,17 +43,38 @@ class CounterTuneSignalTest {
         assertTrue(signal(87f, 68f, 0f).residual > 1f)
     }
 
-    @Test fun diagnosticDirectionsAgreeWithTraceAdjustments() {
-        assertTrue(signal(frequency = 52f).diagnostic(CounterTuneStep.PULSE).contains("Speed up"))
-        assertTrue(signal(frequency = 110f).diagnostic(CounterTuneStep.PULSE).contains("Slow down"))
+    @Test fun diagnosticsDescribeTheTraceWithoutGivingDialDirections() {
+        assertTrue(signal(frequency = 52f).diagnostic(CounterTuneStep.PULSE).contains("farther apart"))
+        assertTrue(signal(frequency = 110f).diagnostic(CounterTuneStep.PULSE).contains("closer together"))
         val hot = signal(87f, 35f)
         val balanced = signal(87f, 68f)
         val overcooled = signal(87f, 95f)
-        assertTrue(hot.diagnostic(CounterTuneStep.COOLING).contains("Add cooling"))
-        assertTrue(overcooled.diagnostic(CounterTuneStep.COOLING).contains("Ease"))
+        assertTrue(hot.diagnostic(CounterTuneStep.COOLING).contains("rises above"))
+        assertTrue(overcooled.diagnostic(CounterTuneStep.COOLING).contains("falls short"))
         val position = 0.08f
         assertTrue(abs(hot.sample(position, CounterTuneStep.COOLING).cutter) > abs(balanced.sample(position, CounterTuneStep.COOLING).cutter))
         assertTrue(abs(overcooled.sample(position, CounterTuneStep.COOLING).cutter) < abs(balanced.sample(position, CounterTuneStep.COOLING).cutter))
+    }
+
+    @Test fun phaseDescribesTheReturnOnBothSidesOfTheNull() {
+        val step = CounterTuneStep.GROUND
+        val phases = listOf(0f, 90f, 165f, 180f)
+        val readings = phases.map { signal(87f, 68f, it) }
+        assertTrue(readings.zipWithNext().all { (a, b) -> a.residual > b.residual })
+        phases.zip(readings).forEach { (phase, reading) ->
+            assertEquals(reading.diagnostic(step), signal(87f, 68f, 360f - phase).diagnostic(step))
+        }
+        assertEquals(4, readings.map { it.diagnostic(step) }.distinct().size)
+        assertTrue(readings.last().diagnostic(step).contains("cancel"))
+    }
+
+    @Test fun sweepSpacingDoesNotJumpWhenTheAnimationLoops() {
+        val trace = signal()
+        for (i in 0..20) {
+            val a = trace.sample(i / 20f, CounterTuneStep.PULSE, 0f)
+            val b = trace.sample(i / 20f, CounterTuneStep.PULSE, (2 * kotlin.math.PI).toFloat())
+            assertEquals(a.cutter, b.cutter, 0.00001f)
+        }
     }
 
     @Test fun tolerancesAreInclusiveAndRejectJustOutsideValues() {

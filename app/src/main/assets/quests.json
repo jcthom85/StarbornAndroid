@@ -195,7 +195,7 @@
           },
           {
             "id": "use_deep_elevator",
-            "text": "With Boggs' authorization, head west to the Elevator Lobby and take the north lift down into the Deep Mine."
+            "text": "Go west to the Elevator Lobby. Take the north lift into the Deep Mine."
           }
         ]
       },
@@ -590,7 +590,8 @@
         "item_id": "heavy_gear",
         "quantity": 1
       }
-    ]
+    ],
+    "show_completion_popup": false
   },
   {
     "id": "w1_sq04",

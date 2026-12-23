@@ -114,11 +114,11 @@ fun DesktopTuningPuzzleDialog(
                     if (hapticsEnabled) services.gamepadService.rumbleTick(0.40f)
                 }
             }
-            PuzzleCueKind.STAGE_LOCK -> {
+            PuzzleCueKind.STAGE_LOCK, PuzzleCueKind.CANCELLATION -> {
                 services.audioDriver.execute(
                     AudioCommand.Play(
                         type = AudioCueType.UI,
-                        cueId = "sfx_workshop_success",
+                        cueId = if (kind == PuzzleCueKind.CANCELLATION) "sfx_w1_resonance_pair" else "sfx_workshop_success",
                         loop = false,
                         gain = 0.68f,
                         pitch = pitch.coerceIn(0.8f, 1.4f)
@@ -264,6 +264,10 @@ fun DesktopTuningPuzzleDialog(
                 val unitStep = if (step == CounterTuneStep.GROUND) 5f else 1f
                 val coarseStep = unitStep * 5f
                 return when {
+                    key == Key.H -> {
+                        if (!signal.ready(step)) hintVisible = !hintVisible
+                        true
+                    }
                     key == Key.DirectionLeft -> {
                         stepContinuousDial(active.id, -(if (keyEvent.isShiftPressed) coarseStep else unitStep))
                         true
@@ -299,7 +303,7 @@ fun DesktopTuningPuzzleDialog(
                                 counterTuneStep += 1
                             }
                         } else {
-                            feedback = puzzle.failureHint?.takeIf { it.isNotBlank() } ?: signal.diagnostic(step)
+                            feedback = "Signal still active."
                             playPuzzleCue(PuzzleCueKind.SUBMIT_ERROR)
                         }
                         true
@@ -451,6 +455,8 @@ fun DesktopTuningPuzzleDialog(
         DesktopInputDevice.GAMEPAD_XBOX_DECK -> "D-Pad: Select/Tune · LB/RB: Coarse · (A): Confirm · (B): Cancel"
         DesktopInputDevice.KEYBOARD_MOUSE -> if (choicePanel == ChoicePuzzlePanel.CHOIR_LOCK) {
             "Arrows to select · H for hint · Enter to join · Esc to cancel"
+        } else if (puzzle.presentation == "counter_tune") {
+            "Arrows to tune · Q/E for coarse steps · H for hint · Enter to hold · Esc to cancel"
         } else "Arrows: Select/Tune · Shift+Arrows: Coarse · Enter: Confirm · Esc: Cancel"
     }
 
@@ -469,7 +475,10 @@ fun DesktopTuningPuzzleDialog(
         onDismissRequest = onDismiss
     ) {
         val dialogFocus = remember { FocusRequester() }
-        LaunchedEffect(Unit, puzzle.id) {
+        // When the focused hint disables on lock, keep Enter and the next dial's keys in the dialog.
+        val dialLocked = puzzle.presentation == "counter_tune" &&
+            CounterTuneSignal(currentDials()).ready(CounterTuneStep.entries[counterTuneStep])
+        LaunchedEffect(puzzle.id, counterTuneStep, dialLocked) {
             withFrameNanos { }
             runCatching { dialogFocus.requestFocus() }
         }
@@ -479,8 +488,8 @@ fun DesktopTuningPuzzleDialog(
                 .heightIn(max = 750.dp)
                 .testTag("calibration-terminal-dialog")
                 .focusRequester(dialogFocus)
-                .focusable()
-                .onPreviewKeyEvent(::handleKeyEvent),
+                .onPreviewKeyEvent(::handleKeyEvent)
+                .focusable(),
             shape = RoundedCornerShape(16.dp),
             color = TerminalDark,
             border = BorderStroke(1.5.dp, if (showReadyBadge) ScopeGreen else themeAccent.copy(alpha = 0.85f)),
@@ -623,6 +632,8 @@ fun DesktopTuningPuzzleDialog(
                                     sliderValues[id] = value
                                     feedback = null
                                 },
+                                hintVisible = hintVisible,
+                                onHintChange = { hintVisible = it },
                                 onHandshake = {
                                     if (isCurrentlyTuned()) completePuzzle(playCue = false) else {
                                         feedback = puzzle.failureHint

@@ -52,9 +52,35 @@ class EnemyInspectionInstrumentedTest {
         compose.onAllNodesWithText("Shock",substring=true).assertCountEquals(0)
         compose.onNodeWithText("Drone").performTouchInput {click()}
         compose.runOnIdle {assertEquals(0,closed)}
-        compose.onNodeWithText("Close").performScrollTo().performClick()
+        compose.onNodeWithText("Close").assertIsDisplayed().performClick()
         compose.runOnIdle {assertEquals(1,closed)}
     }
+    @Test fun brokenEnemyShowsTheEmptyBarAndTheActualBonus() {
+        compose.setContent {
+            MaterialTheme {
+                EnemyInspectionSheet(enemy, state.copy(breakTurns = 1), emptyList(), onClose = {})
+            }
+        }
+        compose.onNodeWithText("Stability 0/", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("+25% direct damage", substring = true).assertIsDisplayed()
+    }
+
+    @Test fun closeStaysVisibleAboveTheFoldWhenInspectionOverflows() {
+        var closed = false
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.fillMaxWidth().height(280.dp)) {
+                    EnemyInspectionSheet(
+                        enemy.copy(flavor = "Long field report. ".repeat(80)), state, emptyList(),
+                        onClose = { closed = true }
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("Close").assertIsDisplayed().performTouchInput { click() }
+        compose.runOnIdle { assertTrue(closed) }
+    }
+
     @Test fun inspectionLeavesBattlefieldTargetsTappableAndKeepsArrowSelection() {
         var targetTaps = 0
         var next = 0

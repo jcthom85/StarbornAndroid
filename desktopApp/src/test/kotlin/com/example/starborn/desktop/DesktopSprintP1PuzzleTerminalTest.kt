@@ -82,8 +82,15 @@ class DesktopSprintP1PuzzleTerminalTest {
         // Initial stage 1: 52 kHz -> target 87 kHz (7 coarse steps of +5 via 'E' = +35 -> 87 kHz)
         compose.waitForIdle()
         compose.onNodeWithText("52 kHz").assertExists()
+        compose.onNodeWithText("farther apart", substring = true).assertExists()
+        compose.onNodeWithText("Raise the sweep", substring = true).assertDoesNotExist()
+        compose.onNodeWithTag("counter-tune-hint").performClick()
+        compose.onNodeWithText("Raise the sweep", substring = true).assertExists()
+        compose.onNodeWithTag("counter-tune-hint").performClick()
         compose.onNodeWithTag("counter-tune-advance").assertIsNotEnabled()
         val dialog = compose.onNodeWithTag("calibration-terminal-dialog")
+        dialog.performKeyInput { pressKey(Key.H) }
+        compose.onNodeWithText("Raise the sweep", substring = true).assertExists()
         dialog.performKeyInput {
             repeat(7) { pressKey(Key.E) }
         }
@@ -104,6 +111,10 @@ class DesktopSprintP1PuzzleTerminalTest {
         compose.onNodeWithText("0°").assertExists()
         dialog.performKeyInput {
             repeat(7) { pressKey(Key.E) }       // 7 * 25° = 175°
+        }
+        compose.onNodeWithText("RETURN · QUIET").assertExists()
+        compose.onNodeWithText("The waves cancel.", substring = true).assertExists()
+        dialog.performKeyInput {
             pressKey(Key.DirectionRight)        // +5° = 180°
             pressKey(Key.Enter)                 // Engage handshake!
         }

@@ -17,6 +17,8 @@ import com.example.starborn.domain.session.GameSessionState
 import com.example.starborn.domain.session.GameSessionStore
 import com.example.starborn.domain.theme.EnvironmentThemeManager
 import com.example.starborn.feature.combat.viewmodel.CombatController as CombatViewModel
+import com.example.starborn.feature.combat.viewmodel.CombatTutorialStep
+import com.example.starborn.feature.combat.presentation.CombatTutorialCopy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -111,6 +113,81 @@ class OpeningCombatRuntimeTest {
             }
         } finally {
             vm.viewModelScope.cancel()
+        }
+    }
+
+    @Test fun loaderTutorialShowsTheBreakAndLeavesAnActionForThePlayer() {
+        val target = "faulted_loader"
+        for (scouted in listOf(false, true)) for (seed in 1..20) {
+            val session = GameSessionStore().apply {
+                restore(GameSessionState(worldId = "world_1", roomId = "workshop_yard",
+                    playerId = "nova", partyMembers = listOf("nova"),
+                    completedMilestones = setOf("ms_w1_mq01_jed_talked"),
+                    progressionPrototypeVersion = com.example.starborn.domain.leveling.CrewBuildPrototype.VERSION,
+                    unlockedSkills = setOf("nova_arc_tether")))
+                if (scouted) setMilestone("ms_w1_mq01_loader_inspected")
+            }
+            val vm = createCombat(session, random = SeededCombatRandom(seed), tutorialsEnabled = true)
+            try {
+                fun enemy() = requireNotNull(vm.combatState).combatants.getValue(target)
+                fun act(actor: String, skill: String) {
+                    vm.selectReadyPlayer(actor)
+                    assertTrue(vm.onCombatTutorialCommand("Abilities"))
+                    assertTrue(vm.onCombatTutorialSkillSelected(skill))
+                    vm.useSkill(vm.skillsForPlayer(actor).first { it.id == skill }, listOf(target))
+                    dispatcher.scheduler.advanceTimeBy(2500)
+                    dispatcher.scheduler.runCurrent()
+                }
+                vm.onCombatTutorialContinue()
+                val start = enemy().stability
+                act(GuestCombatants.JED_ID, GuestCombatants.PRYBAR_PIN_SKILL)
+                val pin = enemy().stability
+                act("nova", "nova_arc_tether")
+                assertTrue(pin in 1 until start)
+                assertEquals(scouted, enemy().breakTurns > 0)
+                fun waitForReadyActor(): String {
+                    repeat(200) {
+                        dispatcher.scheduler.advanceTimeBy(100)
+                        dispatcher.scheduler.runCurrent()
+                        if (vm.lungeActorId.value != null) vm.onLungeFinished(vm.lungeToken.value)
+                        if (vm.missLungeActorId.value != null) vm.onMissLungeFinished(vm.missLungeToken.value)
+                        listOf("nova", GuestCombatants.JED_ID).firstOrNull {
+                            (vm.atbMeters.value[it] ?: 0f) >= 0.999f
+                        }?.let { return it }
+                    }
+                    error("No ready crew member for seed $seed, scouted=$scouted")
+                }
+                if (!scouted) {
+                    assertNull(vm.combatTutorial.value)
+                    assertTrue(enemy().stability in 1 until pin)
+                    assertTrue(vm.combatBanner.value?.secondary.orEmpty().contains("${enemy().stability} Stability left"))
+                    var attempts = 0
+                    while (enemy().breakTurns == 0 && attempts++ < 6) {
+                        vm.selectReadyPlayer(waitForReadyActor())
+                        vm.playerAttack(target)
+                        dispatcher.scheduler.advanceTimeBy(1500)
+                        dispatcher.scheduler.runCurrent()
+                    }
+                }
+                assertTrue(enemy().isAlive && enemy().breakTurns > 0)
+                val lesson = requireNotNull(vm.combatTutorial.value)
+                assertEquals(CombatTutorialStep.SUCCESS, lesson.step)
+                assertTrue("25%" in CombatTutorialCopy.message(lesson))
+                assertEquals("Take your shot", CombatTutorialCopy.continueLabel(lesson))
+                vm.onCombatTutorialContinue()
+                assertNull(vm.combatTutorial.value)
+                val actor = waitForReadyActor()
+                dispatcher.scheduler.advanceTimeBy(3000)
+                assertTrue(enemy().breakTurns > 0)
+                vm.selectReadyPlayer(actor)
+                assertEquals(actor, vm.awaitingAction.value)
+                assertTrue(vm.isCombatTutorialCommandEnabled("Guard"))
+                assertTrue(vm.isCombatTutorialCommandEnabled("Abilities"))
+                vm.playerAttack(target)
+                dispatcher.scheduler.advanceTimeBy(1000)
+                assertTrue("Seed $seed, scouted=$scouted", vm.combatState!!.log
+                    .filterIsInstance<CombatLogEntry.Damage>().any { it.targetId == target && it.isBrokenBonus })
+            } finally { vm.close() }
         }
     }
 
@@ -1300,7 +1377,7 @@ class OpeningCombatRuntimeTest {
     private fun createCombat(initialSession: GameSessionStore? = null,
                              enemyIds: List<String> = listOf("faulted_loader"),
                              random: CombatRandom = DefaultCombatRandom,
-                             avatarRecovery: Boolean = false): CombatViewModel {
+                             avatarRecovery: Boolean = false, tutorialsEnabled: Boolean = false): CombatViewModel {
         val finaleNoStagger = enemyIds == listOf("ascended_god") && System.getenv("FINALE_NO_STAGGER") == "1"
         val combatAssets = if (avatarRecovery || finaleNoStagger) spy(assets) else assets
         if (finaleNoStagger) {
@@ -1344,7 +1421,7 @@ class OpeningCombatRuntimeTest {
             audioRouter = AudioRouter(AudioBindings()), themeRepository = themes,
             environmentThemeManager = EnvironmentThemeManager(themes),
             encounterCoordinator = EncounterCoordinator(), enemyIds = enemyIds,
-            tutorialsEnabled = false, elapsedRealtime = { dispatcher.scheduler.currentTime }, random = random
+            tutorialsEnabled = tutorialsEnabled, elapsedRealtime = { dispatcher.scheduler.currentTime }, random = random
         )
     }
 }

@@ -2841,6 +2841,26 @@
         "space": "viewport",
         "in_combat": false
       }
+    ],
+    "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_w1_mq03_bogs_talked"
+        ],
+        "description": "Beyond the windows, the first cage drops into the pit. A green arrow on the board points west to the Elevator Lobby. Nova’s name is still red."
+      },
+      {
+        "requires_milestones": [
+          "ms_w1_sq03_started"
+        ],
+        "description": "Boggs watches the windows. Two doors east, past Customer Service, a steel foot scrapes the floor at Security Post."
+      },
+      {
+        "requires_milestones": [
+          "ms_w1_mq02_complete"
+        ],
+        "description": "The windows look straight down into the pit. Every badge gets a two-note chime. Nova gets one. A strip of paper curls out beside Foreman Boggs."
+      }
     ]
   },
   {
@@ -3149,6 +3169,14 @@
             "radius": 0.14
           }
         ]
+      }
+    ],
+    "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_w1_mq03_bogs_talked"
+        ],
+        "description": "The scanner lights up. DESCENT APPROVED. Under RETURN, a blank space. The cables tighten behind the warning signs on the north lift."
       }
     ]
   },
@@ -4183,7 +4211,7 @@
     "env": "mine",
     "title": "Conveyor Belt",
     "background_image": "images/rooms/world_1/upgraded/mine_conveyor.webp",
-    "description": "The conveyor belt shudders. A fresh set of heavy treads loops around the motor and heads north toward the sifter.",
+    "description": "The conveyor belt jerks a handspan at a time. Oil from the motor fills two deep tread marks leading north.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -4202,12 +4230,12 @@
       {
         "name": "conveyor belt",
         "type": "generic",
-        "condition_unmet_message": "A never-ending loop of industrial rubber."
+        "condition_unmet_message": "Every fourth splice is wire. Someone used up the last of the rivets a long way back."
       },
       {
         "name": "motor",
         "type": "generic",
-        "condition_unmet_message": "Overheated and leaking oil. It's a miracle it's still running."
+        "condition_unmet_message": "The motor stops. A second, heavier rhythm keeps going."
       }
     ],
     "environmental_effects": [
@@ -4234,7 +4262,7 @@
       {
         "id": "conveyor_dust",
         "preset": "interior.dust_motes",
-        "intensity": 0.22,
+        "intensity": 0.16,
         "space": "scene"
       }
     ]
@@ -4332,7 +4360,7 @@
     "weather": "dust",
     "title": "Ore Sifter",
     "background_image": "images/rooms/world_1/upgraded/mine_sifter.webp",
-    "description": "Ore rattles through the machinery. In the white strobes, two lines of dust kick up in time with the treads.",
+    "description": "The machinery runs empty. With each flash of the strobes, two tracks cut through the dust. Someone painted over a survey mark on the wall.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -4356,19 +4384,19 @@
       {
         "name": "dust",
         "type": "generic",
-        "condition_unmet_message": "The air is thick enough to chew. Your suit's filter is working overtime."
+        "condition_unmet_message": "Nova wipes the paint with a dusty glove. Underneath, a survey arrow points north. The date is a week older than the first blast."
       },
       {
         "name": "strobes",
         "type": "generic",
-        "condition_unmet_message": "Flickering emergency lights, painting the room in staccato orange."
+        "condition_unmet_message": "One lamp in three still fires. The other two have been stripped for parts."
       }
     ],
     "environmental_effects": [
       {
         "id": "sifter_lamps",
         "preset": "lighting.mine_torchlight",
-        "intensity": 0.74,
+        "intensity": 0.54,
         "space": "scene",
         "in_combat": false,
         "dark_visibility": "emissive",
@@ -4394,7 +4422,7 @@
       {
         "id": "sifter_sparks",
         "preset": "machinery.sparks",
-        "intensity": 0.24,
+        "intensity": 0.16,
         "space": "scene",
         "emitters": [
           {
@@ -4478,7 +4506,7 @@
     "env": "mine",
     "title": "Deep Shoring",
     "background_image": "images/rooms/world_1/upgraded/mine_shoring.webp",
-    "description": "Unstable support beams groan under the canyon walls above. Past the fresh debris and an abandoned survey crew bench, the industrial noise thins until only the impossible hum remains.",
+    "description": "Bent support beams creak over the survey crew bench. Among the debris, a slab of black stone has six identical steps cut into it. The last motor winds down.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -4502,7 +4530,7 @@
       {
         "name": "debris",
         "type": "generic",
-        "condition_unmet_message": "A fresh collapse. You'll have to climb over the sharp edges to proceed."
+        "condition_unmet_message": "A drill tooth sits in the rubble. The edge has folded back on itself."
       },
       {
         "name": "survey crew bench",
@@ -4516,7 +4544,7 @@
       {
         "id": "shoring_torches",
         "preset": "lighting.mine_torchlight",
-        "intensity": 0.82,
+        "intensity": 0.36,
         "space": "scene",
         "in_combat": false,
         "dark_visibility": "emissive",
@@ -4542,7 +4570,7 @@
       {
         "id": "shoring_dust",
         "preset": "interior.dust_motes",
-        "intensity": 0.22,
+        "intensity": 0.12,
         "space": "scene"
       }
     ]
@@ -4552,7 +4580,7 @@
     "env": "mine",
     "title": "Ancient Threshold",
     "background_image": "images/rooms/world_1/upgraded/mine_threshold.webp",
-    "description": "Dominion tape ends at a clean seam. Beyond it the black walls turn west, their geometry just a little off.",
+    "description": "The drill scars stop at a seam. Black walls fold west in the same stepped geometry. The hum in Nova’s cutter comes up through her boots.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -4583,7 +4611,7 @@
       {
         "id": "threshold_torch",
         "preset": "lighting.mine_torchlight",
-        "intensity": 0.72,
+        "intensity": 0.22,
         "space": "scene",
         "in_combat": false,
         "dark_visibility": "emissive",
@@ -4598,7 +4626,7 @@
       {
         "id": "threshold_harmonic",
         "preset": "lighting.deep_harmonic",
-        "intensity": 0.7,
+        "intensity": 0.46,
         "space": "scene",
         "in_combat": false,
         "dark_visibility": "emissive",
@@ -4623,7 +4651,7 @@
     "env": "mine",
     "title": "The Long Slope",
     "background_image": "images/rooms/world_1/upgraded/mine_slope.webp",
-    "description": "The slope falls away under Nova’s boots. A single white pillar lights the turn north.",
+    "description": "A white pillar lights the turn north. Its shadow falls up the slope, toward the light.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -4642,14 +4670,14 @@
       {
         "name": "pillar",
         "type": "generic",
-        "condition_unmet_message": "A monolithic structure covered in symbols that seem to dance when you aren't looking."
+        "condition_unmet_message": "Nova passes a hand through the light. The shadow of her fingers climbs the pillar ahead of her."
       }
     ],
     "environmental_effects": [
       {
         "id": "slope_harmonic",
         "preset": "lighting.deep_harmonic",
-        "intensity": 0.68,
+        "intensity": 0.55,
         "space": "scene",
         "in_combat": false,
         "dark_visibility": "emissive",
@@ -4679,7 +4707,7 @@
     "env": "mine",
     "title": "Echo Antechamber",
     "background_image": "images/rooms/world_1/upgraded/mine_antechamber.webp",
-    "description": "The work light dies. Black stone stretches up past the reach of its last flicker.",
+    "description": "The work light dies. Far above, a second floor of black stone hangs in place of a ceiling. Two pools of light move across it with them.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -4698,7 +4726,7 @@
       {
         "name": "ceiling",
         "type": "generic",
-        "condition_unmet_message": "The nearest work light cannot reach the ceiling."
+        "condition_unmet_message": "Nova stops. One light stops. Zeke takes another step and the other light follows."
       },
       {
         "name": "stone",
@@ -4710,7 +4738,7 @@
       {
         "id": "antechamber_glow",
         "preset": "lighting.deep_harmonic",
-        "intensity": 0.78,
+        "intensity": 0.48,
         "space": "scene",
         "in_combat": false,
         "dark_visibility": "emissive",
@@ -4740,7 +4768,7 @@
     "env": "space",
     "title": "Geometric Gap",
     "background_image": "images/rooms/world_1/upgraded/echo_gap.webp",
-    "description": "The drill bit lies worn flat. The stone beneath it hasn’t a scratch. A thin line of paint ends at its tip.",
+    "description": "A drill bit lies worn flat on unbroken stone. A survey line crosses the gap in midair, paint hanging drop by drop.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -4762,7 +4790,7 @@
       {
         "name": "line",
         "type": "generic",
-        "condition_unmet_message": "The rock has been atomized, leaving a seam so fine it's almost invisible."
+        "condition_unmet_message": "The drops are still wet. Zeke leans out to blow on one. It stays put."
       }
     ],
     "environmental_effects": [
@@ -4865,7 +4893,7 @@
       {
         "id": "heart_cradle_glow",
         "preset": "lighting.deep_harmonic",
-        "intensity": 0.88,
+        "intensity": 0.96,
         "space": "scene",
         "in_combat": false,
         "dark_visibility": "emissive",
@@ -4882,13 +4910,13 @@
     "weather": "resonance",
     "title": "The Heart",
     "background_image": "images/rooms/world_1/upgraded/echo_heart.webp",
-    "description": "A cyan pulse runs through the cracked geometry of the tuning fork. On Nova’s cutter a gold trace answers. The peaks are out of step.",
+    "description": "A tuning fork hangs in the cracked geometry of the chamber. With every pulse, the teeth of Nova’s cutter ring against each other. A shutter marked RESONANCE SEAL shudders over the tunnel south.",
     "description_variants": [
       {
         "requires_milestones": [
           "ms_w1_mq03_echo_marked"
         ],
-        "description": "The tuning fork is quiet now, its cradle geometry dark and spent. The silence is not silence. Underneath it Nova can hear the room breathing, the rock settling, her own blood; everything the noise was covering."
+        "description": "The tuning fork hangs quiet in the dark geometry of its cradle. Nova hears the rock settle, then her own pulse. The shutter to the south slams shut."
       }
     ],
     "npcs": [],
@@ -10485,11 +10513,6 @@
         "inspect_message": "The polished gold mirrors outside the hull angle smoothly against the starfield, concentrating synthetic sunlight onto the Executive Gardens below. A manual control lever feels warm to the touch, humming with channeled orbital solar flux."
       }
     ],
-    "enemy_parties": [
-      [
-        "prism_surveyor"
-      ]
-    ],
     "enemy_flavor": {
       "prism_surveyor": "Prepares three brief squad damage boosts. Interrupt the alignment or remove the supported attacker."
     },
@@ -11126,12 +11149,6 @@
         "action_event": "w5_mq23_firewall_beta_console",
         "condition_unmet_message": "The second node is protected by a recursive Dominion lock."
       }
-    ],
-    "enemy_parties": [
-      [
-        "void_turret",
-        "null_g_drone"
-      ]
     ],
     "enemy_flavor": {
       "void_turret": "Charges a beam before firing, then vents. Interrupt the charge or guard and punish the opening.",
@@ -18378,12 +18395,6 @@
         "type": "generic",
         "condition_unmet_message": "A fluorescent spray-painted chalk arrow marking runoff toward the lower filter sump."
       }
-    ],
-    "enemy_parties": [
-      [
-        "sewer_crawler",
-        "sewer_crawler"
-      ]
     ]
   },
   {
@@ -19254,12 +19265,6 @@
         "type": "generic",
         "condition_unmet_message": "The shear reveals the Shield rhythm in the clouds."
       }
-    ],
-    "enemy_parties": [
-      [
-        "aero_drone",
-        "concierge_relay"
-      ]
     ]
   },
   {

@@ -599,7 +599,9 @@ class Hub1CriticalFlowTest {
         harness.events.handleTrigger("enter_room", EventPayload.EnterRoom("admin_lobby"))
         val afterLobby = harness.store.state.value
         assertTrue(afterLobby.questTasksCompleted["w1_mq03"].orEmpty().contains("enter_logistics_sector"))
-        assertTrue(harness.messages.contains("Zeke's override opens the Logistics gate, but the badge display flashes FOREMAN REVIEW REQUIRED."))
+        assertTrue(harness.messages.any {
+            "DISPOSAL ORDER" in it && "Deferred by clerk override" in it && "Compliance" in it
+        })
     }
 
     @Test

@@ -82,7 +82,7 @@ fun EnemyOverview(
                 if (inspecting) Text("Paused", style = MaterialTheme.typography.labelMedium, color = Color(0xFF7BE4FF))
             }
             Text(
-                "HP ${state.hp}/${state.combatant.stats.maxHp}  •  Stability ${state.stability}/${state.combatant.stats.stability}",
+                "HP ${state.hp}/${state.combatant.stats.maxHp}  •  Stability ${if (state.breakTurns > 0) 0 else state.stability}/${state.combatant.stats.stability}",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.85f)
             )
@@ -179,377 +179,378 @@ fun EnemyInspectionSheet(
                 shadowElevation = 12.dp,
                 tonalElevation = 6.dp
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 440.dp)
-                        .verticalScroll(rememberScrollState())
-                        .padding(start = 14.dp, top = 16.dp, end = 14.dp, bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    IncomingThreatStrip(incomingThreats, onInspectThreat)
-                    phase?.let { PhaseStatusCard(it, Modifier.fillMaxWidth()) }
-                    if (charges.isNotEmpty()) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            charges.forEach { EnemyChargeReadout(it) }
-                        }
-                    }
-                    // Header: unit thumbnail, classification eyebrow + name, and target cycling.
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Surface(
-                            modifier = Modifier.size(46.dp),
-                            shape = RoundedCornerShape(11.dp),
-                            color = Color(0xFF141C28),
-                            border = BorderStroke(1.dp, tierColor.copy(alpha = 0.55f))
-                        ) {
-                            Image(
-                                painter = enemyPainter,
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(4.dp),
-                                contentScale = ContentScale.Fit
-                            )
-                        }
-
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            if (tierLabel.isNotEmpty() || enemyCount > 1) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    EnemyTierBadge(tier, announceTier = false)
-                                    val count = if (enemyCount > 1) "${enemyIndex + 1}/$enemyCount" else ""
-                                    Text(
-                                        text = listOf(tierLabel, count).filter { it.isNotEmpty() }.joinToString(" · "),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = tierColor,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                            Text(
-                                text = titleCaseName(displayName),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = CombatNameFont,
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                color = Color.White,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        if (enemyCount > 1 && onPreviousEnemy != null && onNextEnemy != null) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Surface(
-                                    color = Color(0xFF1E2534),
-                                    shape = RoundedCornerShape(10.dp),
-                                    border = BorderStroke(1.dp, border.copy(alpha = 0.45f))
-                                ) {
-                                    IconButton(
-                                        onClick = onPreviousEnemy,
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.ChevronLeft,
-                                            contentDescription = "Previous enemy",
-                                            tint = accent
-                                        )
-                                    }
-                                }
-                                Surface(
-                                    color = Color(0xFF1E2534),
-                                    shape = RoundedCornerShape(10.dp),
-                                    border = BorderStroke(1.dp, border.copy(alpha = 0.45f))
-                                ) {
-                                    IconButton(
-                                        onClick = onNextEnemy,
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.ChevronRight,
-                                            contentDescription = "Next enemy",
-                                            tint = accent
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Box(
+                Column(Modifier.heightIn(max = 440.dp)) {
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(2.dp)
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(
-                                        accent.copy(alpha = 0.78f),
-                                        border.copy(alpha = 0.28f),
-                                        Color.Transparent
-                                    )
-                                )
-                            )
-                    )
-
-                    // 2-Column Vitals Telemetry Strip
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = Color(0xFF121A26).copy(alpha = 0.85f),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, border.copy(alpha = 0.28f))
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState())
+                            .padding(start = 14.dp, top = 16.dp, end = 14.dp, bottom = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        text = "HP ${state.hp}/${maxHp}",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = CombatNameFont,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = Color.White
-                                        ),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    StatBar(
-                                        current = state.hp,
-                                        max = maxHp,
-                                        color = Color(0xFFFF5252),
-                                        background = Color.Black.copy(alpha = 0.55f),
-                                        height = 7.dp,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        text = "Stability ${state.stability}/${maxStability}",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = CombatNameFont,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = Color.White
-                                        ),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    StatBar(
-                                        current = if (isBroken) 0 else state.stability,
-                                        max = maxStability,
-                                        color = if (isBroken) Color(0xFFE57373) else Color(0xFF7E57C2),
-                                        background = Color.Black.copy(alpha = 0.55f),
-                                        height = 7.dp,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            }
-                            if (isBroken) {
-                                Text(
-                                    text = "Broken · ${state.breakTurns} turns remaining",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = Color(0xFFFFAB91)
-                                )
+                        IncomingThreatStrip(incomingThreats, onInspectThreat)
+                        phase?.let { PhaseStatusCard(it, Modifier.fillMaxWidth()) }
+                        if (charges.isNotEmpty()) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                charges.forEach { EnemyChargeReadout(it) }
                             }
                         }
-                    }
-
-                    // Weaknesses & Active Effects Card
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = Color.White.copy(alpha = if (highContrastMode) 0.08f else 0.05f),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, border.copy(alpha = 0.25f))
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        // Header: unit thumbnail, classification eyebrow + name, and target cycling.
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(
-                                text = "Elemental Affinities",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = CombatNameFont,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.5.sp
-                                ),
-                                color = accent.copy(alpha = 0.92f)
-                            )
-                            if (affinities.isEmpty()) {
-                                Text(
-                                    text = "Use elemental attacks or Scan to discover affinities",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFFB8C9D4)
+                            Surface(
+                                modifier = Modifier.size(46.dp),
+                                shape = RoundedCornerShape(11.dp),
+                                color = Color(0xFF141C28),
+                                border = BorderStroke(1.dp, tierColor.copy(alpha = 0.55f))
+                            ) {
+                                Image(
+                                    painter = enemyPainter,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(4.dp),
+                                    contentScale = ContentScale.Fit
                                 )
-                            } else {
-                                val groups = listOf(
-                                    Triple("Weaknesses (2×)", AffinityTier.WEAKNESS, affinities.filter { it.tier == AffinityTier.WEAKNESS }),
-                                    Triple("Vantage (1.5×)", AffinityTier.VANTAGE, affinities.filter { it.tier == AffinityTier.VANTAGE }),
-                                    Triple("Resists (0.5×)", AffinityTier.RESIST, affinities.filter { it.tier == AffinityTier.RESIST }),
-                                    Triple("Immunities (0×)", AffinityTier.IMMUNE, affinities.filter { it.tier == AffinityTier.IMMUNE }),
-                                    Triple("Neutral", AffinityTier.NEUTRAL, affinities.filter { it.tier == AffinityTier.NEUTRAL })
-                                ).filter { it.third.isNotEmpty() }
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    groups.forEach { (heading, tier, items) ->
-                                        val tierColor = combatAffinityColor(tier)
+                            }
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                if (tierLabel.isNotEmpty() || enemyCount > 1) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        EnemyTierBadge(tier, announceTier = false)
+                                        val count = if (enemyCount > 1) "${enemyIndex + 1}/$enemyCount" else ""
                                         Text(
-                                            text = heading,
-                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                            color = tierColor
+                                            text = listOf(tierLabel, count).filter { it.isNotEmpty() }.joinToString(" · "),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = tierColor,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            items.forEach { affinity ->
-                                                val elemColor = weaknessTintColor(affinity.element)
-                                                val pillTint = when (tier) {
-                                                    AffinityTier.WEAKNESS, AffinityTier.VANTAGE -> elemColor
-                                                    AffinityTier.RESIST -> Color(0xFFCFD8DC)
-                                                    AffinityTier.IMMUNE -> Color(0xFFFFCDD2)
-                                                    AffinityTier.NEUTRAL -> Color(0xFFD6E0E7)
-                                                }
-                                                val borderTint = when (tier) {
-                                                    AffinityTier.WEAKNESS -> elemColor.copy(alpha = 0.65f)
-                                                    AffinityTier.VANTAGE -> tierColor.copy(alpha = 0.60f)
-                                                    AffinityTier.RESIST -> tierColor.copy(alpha = 0.42f)
-                                                    AffinityTier.IMMUNE -> tierColor.copy(alpha = 0.55f)
-                                                    AffinityTier.NEUTRAL -> tierColor.copy(alpha = 0.35f)
-                                                }
-                                                val bgTint = when (tier) {
-                                                    AffinityTier.WEAKNESS, AffinityTier.VANTAGE -> elemColor.copy(alpha = 0.16f)
-                                                    else -> tierColor.copy(alpha = 0.13f)
-                                                }
-                                                Surface(
-                                                    color = bgTint,
-                                                    shape = RoundedCornerShape(8.dp),
-                                                    border = BorderStroke(1.dp, borderTint)
-                                                ) {
-                                                    Row(
-                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                                    ) {
-                                                        ElementGlyph(
-                                                            element = affinity.element,
-                                                            tint = if (tier == AffinityTier.RESIST) elemColor.copy(alpha = 0.72f) else elemColor,
-                                                            modifier = Modifier.size(12.dp)
-                                                        )
-                                                        Text(
-                                                            text = affinity.label,
-                                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                                fontWeight = FontWeight.Bold,
-                                                                color = pillTint
-                                                            )
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
                                     }
                                 }
-                            }
-
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
-
-                            if (!openingSummary.isNullOrBlank()) {
-                                Surface(
-                                    color = CrewOpeningRose.copy(alpha = .14f),
-                                    shape = RoundedCornerShape(10.dp),
-                                    border = BorderStroke(1.dp, CrewOpeningRose.copy(alpha = .48f)),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(
-                                        text = openingSummary,
-                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = CrewOpeningRose,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                                    )
-                                }
-                            }
-
-                            if (effects.isEmpty()) {
                                 Text(
-                                    text = "Active effects: None",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFFB8C9D4)
+                                    text = titleCaseName(displayName),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = CombatNameFont,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = Color.White,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                            } else {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(
-                                        text = "Active Effects",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = CombatNameFont,
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 0.5.sp
-                                        ),
-                                        color = accent.copy(alpha = 0.92f)
-                                    )
-                                    effects.forEach { chip ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                            }
+
+                            if (enemyCount > 1 && onPreviousEnemy != null && onNextEnemy != null) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Surface(
+                                        color = Color(0xFF1E2534),
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(1.dp, border.copy(alpha = 0.45f))
+                                    ) {
+                                        IconButton(
+                                            onClick = onPreviousEnemy,
+                                            modifier = Modifier.size(48.dp)
                                         ) {
-                                            Surface(
-                                                color = chip.tint.copy(alpha = 0.85f),
-                                                contentColor = Color.White,
-                                                shape = CircleShape,
-                                                modifier = Modifier.size(22.dp)
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    StatusDetailIcon(chip, tint = Color.White, sizeDp = 15.dp)
-                                                }
-                                            }
-                                            Text(
-                                                text = chip.description,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = Color.White.copy(alpha = 0.92f),
-                                                modifier = Modifier.weight(1f)
+                                            Icon(
+                                                imageVector = Icons.Rounded.ChevronLeft,
+                                                contentDescription = "Previous enemy",
+                                                tint = accent
+                                            )
+                                        }
+                                    }
+                                    Surface(
+                                        color = Color(0xFF1E2534),
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(1.dp, border.copy(alpha = 0.45f))
+                                    ) {
+                                        IconButton(
+                                            onClick = onNextEnemy,
+                                            modifier = Modifier.size(48.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.ChevronRight,
+                                                contentDescription = "Next enemy",
+                                                tint = accent
                                             )
                                         }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    enemy.flavor.takeIf { it.isNotBlank() }?.let { notes ->
-                        Text(
-                            text = notes,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontStyle = FontStyle.Italic,
-                                lineHeight = 16.sp
-                            ),
-                            color = Color(0xFFB8C9D4),
-                            modifier = Modifier.padding(horizontal = 2.dp)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(2.dp)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colors = listOf(
+                                            accent.copy(alpha = 0.78f),
+                                            border.copy(alpha = 0.28f),
+                                            Color.Transparent
+                                        )
+                                    )
+                                )
                         )
-                    }
 
-                    // Single tactical Close action matching CommandPalette / SkillsDialog style
+                        // 2-Column Vitals Telemetry Strip
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Color(0xFF121A26).copy(alpha = 0.85f),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, border.copy(alpha = 0.28f))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = "HP ${state.hp}/${maxHp}",
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontFamily = CombatNameFont,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color.White
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        StatBar(
+                                            current = state.hp,
+                                            max = maxHp,
+                                            color = Color(0xFFFF5252),
+                                            background = Color.Black.copy(alpha = 0.55f),
+                                            height = 7.dp,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = "Stability ${if (isBroken) 0 else state.stability}/$maxStability",
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontFamily = CombatNameFont,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color.White
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        StatBar(
+                                            current = if (isBroken) 0 else state.stability,
+                                            max = maxStability,
+                                            color = if (isBroken) Color(0xFFE57373) else Color(0xFF7E57C2),
+                                            background = Color.Black.copy(alpha = 0.55f),
+                                            height = 7.dp,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                }
+                                if (isBroken) {
+                                    Text(
+                                        text = "Broken · +25% direct damage until recovery",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = Color(0xFFFFAB91)
+                                    )
+                                }
+                            }
+                        }
+
+                        // Weaknesses & Active Effects Card
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Color.White.copy(alpha = if (highContrastMode) 0.08f else 0.05f),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, border.copy(alpha = 0.25f))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Elemental Affinities",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = CombatNameFont,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.5.sp
+                                    ),
+                                    color = accent.copy(alpha = 0.92f)
+                                )
+                                if (affinities.isEmpty()) {
+                                    Text(
+                                        text = "Use elemental attacks or Scan to discover affinities",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color(0xFFB8C9D4)
+                                    )
+                                } else {
+                                    val groups = listOf(
+                                        Triple("Weaknesses (2×)", AffinityTier.WEAKNESS, affinities.filter { it.tier == AffinityTier.WEAKNESS }),
+                                        Triple("Vantage (1.5×)", AffinityTier.VANTAGE, affinities.filter { it.tier == AffinityTier.VANTAGE }),
+                                        Triple("Resists (0.5×)", AffinityTier.RESIST, affinities.filter { it.tier == AffinityTier.RESIST }),
+                                        Triple("Immunities (0×)", AffinityTier.IMMUNE, affinities.filter { it.tier == AffinityTier.IMMUNE }),
+                                        Triple("Neutral", AffinityTier.NEUTRAL, affinities.filter { it.tier == AffinityTier.NEUTRAL })
+                                    ).filter { it.third.isNotEmpty() }
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        groups.forEach { (heading, tier, items) ->
+                                            val tierColor = combatAffinityColor(tier)
+                                            Text(
+                                                text = heading,
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                color = tierColor
+                                            )
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                items.forEach { affinity ->
+                                                    val elemColor = weaknessTintColor(affinity.element)
+                                                    val pillTint = when (tier) {
+                                                        AffinityTier.WEAKNESS, AffinityTier.VANTAGE -> elemColor
+                                                        AffinityTier.RESIST -> Color(0xFFCFD8DC)
+                                                        AffinityTier.IMMUNE -> Color(0xFFFFCDD2)
+                                                        AffinityTier.NEUTRAL -> Color(0xFFD6E0E7)
+                                                    }
+                                                    val borderTint = when (tier) {
+                                                        AffinityTier.WEAKNESS -> elemColor.copy(alpha = 0.65f)
+                                                        AffinityTier.VANTAGE -> tierColor.copy(alpha = 0.60f)
+                                                        AffinityTier.RESIST -> tierColor.copy(alpha = 0.42f)
+                                                        AffinityTier.IMMUNE -> tierColor.copy(alpha = 0.55f)
+                                                        AffinityTier.NEUTRAL -> tierColor.copy(alpha = 0.35f)
+                                                    }
+                                                    val bgTint = when (tier) {
+                                                        AffinityTier.WEAKNESS, AffinityTier.VANTAGE -> elemColor.copy(alpha = 0.16f)
+                                                        else -> tierColor.copy(alpha = 0.13f)
+                                                    }
+                                                    Surface(
+                                                        color = bgTint,
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        border = BorderStroke(1.dp, borderTint)
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                                        ) {
+                                                            ElementGlyph(
+                                                                element = affinity.element,
+                                                                tint = if (tier == AffinityTier.RESIST) elemColor.copy(alpha = 0.72f) else elemColor,
+                                                                modifier = Modifier.size(12.dp)
+                                                            )
+                                                            Text(
+                                                                text = affinity.label,
+                                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    color = pillTint
+                                                                )
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
+
+                                if (!openingSummary.isNullOrBlank()) {
+                                    Surface(
+                                        color = CrewOpeningRose.copy(alpha = .14f),
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(1.dp, CrewOpeningRose.copy(alpha = .48f)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = openingSummary,
+                                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                            color = CrewOpeningRose,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                        )
+                                    }
+                                }
+
+                                if (effects.isEmpty()) {
+                                    Text(
+                                        text = "Active effects: None",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color(0xFFB8C9D4)
+                                    )
+                                } else {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(
+                                            text = "Active Effects",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = CombatNameFont,
+                                                fontWeight = FontWeight.Bold,
+                                                letterSpacing = 0.5.sp
+                                            ),
+                                            color = accent.copy(alpha = 0.92f)
+                                        )
+                                        effects.forEach { chip ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Surface(
+                                                    color = chip.tint.copy(alpha = 0.85f),
+                                                    contentColor = Color.White,
+                                                    shape = CircleShape,
+                                                    modifier = Modifier.size(22.dp)
+                                                ) {
+                                                    Box(contentAlignment = Alignment.Center) {
+                                                        StatusDetailIcon(chip, tint = Color.White, sizeDp = 15.dp)
+                                                    }
+                                                }
+                                                Text(
+                                                    text = chip.description,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = Color.White.copy(alpha = 0.92f),
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        enemy.flavor.takeIf { it.isNotBlank() }?.let { notes ->
+                            Text(
+                                text = notes,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontStyle = FontStyle.Italic,
+                                    lineHeight = 16.sp
+                                ),
+                                color = Color(0xFFB8C9D4),
+                                modifier = Modifier.padding(horizontal = 2.dp)
+                            )
+                        }
+                    }
+                    // Keep dismissal in reach even when status effects fill the sheet.
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -566,7 +567,7 @@ fun EnemyInspectionSheet(
                             shape = RoundedCornerShape(10.dp),
                             border = BorderStroke(1.dp, border.copy(alpha = 0.55f)),
                             modifier = Modifier
-                                .heightIn(min = 40.dp)
+                                .heightIn(min = 48.dp)
                                 .clickable(onClick = onClose)
                         ) {
                             Row(

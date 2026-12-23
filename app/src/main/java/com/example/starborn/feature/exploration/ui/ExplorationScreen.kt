@@ -1922,12 +1922,12 @@ fun ExplorationScreen(
                                 )
                             }
                         }
-                        com.example.starborn.shared.puzzle.PuzzleCueKind.STAGE_LOCK -> {
+                        com.example.starborn.shared.puzzle.PuzzleCueKind.STAGE_LOCK, com.example.starborn.shared.puzzle.PuzzleCueKind.CANCELLATION -> {
                             audioCuePlayer.execute(
                                 listOf(
                                     AudioCommand.Play(
                                         type = AudioCueType.UI,
-                                        cueId = "sfx_workshop_success",
+                                        cueId = if (kind == com.example.starborn.shared.puzzle.PuzzleCueKind.CANCELLATION) "sfx_w1_resonance_pair" else "sfx_workshop_success",
                                         loop = false,
                                         fadeMs = 0L,
                                         gain = 0.68f,
@@ -3992,6 +3992,8 @@ internal fun TuningPuzzleDialog(
                     },
                     onChange = onSliderChange,
                     onHandshake = onSubmit,
+                    hintVisible = hintVisible,
+                    onHintChange = { hintVisible = it },
                     modifier = Modifier.fillMaxWidth(),
                     feedback = puzzle.feedback,
                     reducedMotion = reducedMotion,

@@ -1,6 +1,9 @@
 package com.example.starborn
 
 import android.content.Context
+import android.graphics.Bitmap
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -35,7 +38,9 @@ class LoaderTutorialInstrumentedTest {
                 playerId = "nova",
                 partyMembers = listOf("nova"),
                 activeQuests = setOf("w1_mq01"),
-                completedMilestones = setOf("ms_w1_mq01_jed_talked")
+                progressionPrototypeVersion = com.example.starborn.domain.leveling.CrewBuildPrototype.VERSION,
+                unlockedSkills = setOf("nova_arc_tether"),
+                completedMilestones = setOf("ms_w1_mq01_jed_talked", "ms_w1_mq01_loader_inspected")
             ))
             CombatViewModelFactory(services, listOf("faulted_loader")).create(CombatViewModel::class.java)
         }
@@ -55,6 +60,18 @@ class LoaderTutorialInstrumentedTest {
                 compose.mainClock.advanceTimeBy(100)
                 compose.onAllNodesWithText("Engage").fetchSemanticsNodes().isNotEmpty()
             }
+            fun capture(name: String) {
+                compose.mainClock.advanceTimeBy(300)
+                compose.waitForIdle()
+                val image = requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
+                File(context.cacheDir, "loader-$name.png").outputStream().use {
+                    image.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
+                image.recycle()
+            }
+            compose.onNodeWithText("Break Stability").assertIsDisplayed()
+            compose.onNodeWithText("Shock weakness", substring = true).assertIsDisplayed()
+            capture("start")
             compose.onNodeWithText("Engage").performSemanticsAction(SemanticsActions.OnClick)
             compose.waitUntil(5_000) {
                 compose.mainClock.advanceTimeBy(100)
@@ -75,6 +92,32 @@ class LoaderTutorialInstrumentedTest {
             compose.onNodeWithTag("combat-enemy-faulted_loader", useUnmergedTree = true).performTouchInput { click() }
             compose.mainClock.advanceTimeBy(250)
             assertNotEquals(CombatTutorialStep.TARGET_PRYBAR_PIN, vm.combatTutorial.value?.step)
+            compose.waitUntil(8_000) {
+                compose.mainClock.advanceTimeBy(100)
+                vm.combatTutorial.value?.step == CombatTutorialStep.SELECT_NOVA_SKILL
+            }
+            val stability = vm.combatState!!.combatants.getValue("faulted_loader").stability
+            compose.onNodeWithText("Stability $stability", useUnmergedTree = true).assertIsDisplayed()
+            capture("weakness")
+            compose.onNodeWithTag("combat-ready-nova").performClick()
+            compose.mainClock.advanceTimeBy(350)
+            compose.onNodeWithTag("combat-command-abilities", useUnmergedTree = true).performClick()
+            compose.mainClock.advanceTimeBy(350)
+            compose.onNodeWithContentDescription("Use Arc Tether").performScrollTo().performClick()
+            compose.mainClock.advanceTimeBy(250)
+            compose.onNodeWithTag("combat-enemy-faulted_loader", useUnmergedTree = true).performTouchInput { click() }
+            compose.waitUntil(8_000) {
+                compose.mainClock.advanceTimeBy(100)
+                compose.onAllNodesWithText("Take your shot").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("25% more damage", substring = true).assertIsDisplayed()
+            capture("broken")
+            compose.onNodeWithText("Take your shot").performClick()
+            compose.mainClock.advanceTimeBy(300)
+            compose.onNodeWithText("Broken +25%", useUnmergedTree = true).assertIsDisplayed()
+            capture("follow-up")
+            assertEquals(null, vm.combatTutorial.value)
+            assertEquals(null, vm.combatState?.outcome)
         } finally {
             compose.runOnUiThread {
                 vm.runtime.close()

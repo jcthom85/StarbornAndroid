@@ -5,8 +5,8 @@
     "title": "Counter-Tune the Fork",
     "prompt": "Steady the cutter. Quiet the return.",
     "success_event": "w1_mq03_touch_relic",
-    "success_message": "The cutter, suit ground, and operator loop lock into phase.",
-    "failure_hint": "Match the pulse spacing first. Steady the cold loop, then turn the ground phase until the waves cancel.",
+    "success_message": "The return falls silent.",
+    "failure_hint": "The cutter is still ringing. A trace is out of balance.",
     "audio_cue": "sfx_chime_splice",
     "sliders": [
       {

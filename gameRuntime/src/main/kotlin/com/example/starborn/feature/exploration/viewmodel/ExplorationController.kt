@@ -1095,14 +1095,31 @@ class ExplorationController(
         )
     }
 
+    // Navigation can return a result before a recreated field has loaded its rooms and patrols.
+    private var victoryDuringLoad: Pair<Long, CombatResultPayload>? = null
+
     fun onCombatVictory(result: CombatResultPayload) {
         if (result.isPlaceholder || result.outcome != CombatResultPayload.Outcome.VICTORY) return
-        val pendingBattle = sessionStore.state.value.pendingBattleJson
-        // Victory is one operation on both platforms. Moving parties have their own persisted identity.
-        if (result.sourcePartyId == null) {
-            removeEnemiesFromRoom(result.roomId ?: _uiState.value.currentRoom?.id, result.enemyIds)
+        if (_uiState.value.isLoading) {
+            victoryDuringLoad = sessionStore.restorationVersion to result
+            return
+        }
+        val session = sessionStore.state.value
+        val pendingBattle = session.pendingBattleJson
+        val roomId = result.roomId ?: session.roomId ?: _uiState.value.currentRoom?.id
+        // The in-memory encounter is consumed once. A recreated battle can lose the party ID.
+        // Only recover it from the same room and full roster, never just the tapped enemy.
+        val partyId = result.sourcePartyId?.takeIf { it.isNotBlank() } ?: pendingBattle.takeIf {
+            it.isNotBlank() && roomId == session.roomId
+        }?.let { json ->
+            runCatching { battleDescriptorAdapter.fromJson(json) }.getOrNull()
+                ?.takeIf { partiesMatch(it.enemies.map { slot -> slot.enemyId }, result.enemyIds) }
+                ?.sourcePartyId
+        }
+        if (partyId == null) {
+            removeEnemiesFromRoom(roomId, result.enemyIds)
         } else {
-            enemyMovementManager?.party(result.sourcePartyId)?.let { party ->
+            enemyMovementManager?.party(partyId)?.let { party ->
                 setRoomStateValue(
                     roomIdOrNull = party.startRoom,
                     stateKey = EnemyRespawnRules.partyEverDefeatedStateKey(party.id),
@@ -1111,8 +1128,8 @@ class ExplorationController(
                 )
             }
         }
-        val outcomeMessage = combatHandler.processVictory(
-            result = result,
+        combatHandler.processVictory(
+            result = result.copy(roomId = roomId, sourcePartyId = partyId),
             enemyMovementManager = enemyMovementManager,
             onVictoryProcessed = {
                 persistEnemyMovementState()
@@ -3007,8 +3024,8 @@ class ExplorationController(
                     equippedItems = sessionState.equippedItems,
                     equippedWeapons = sessionState.equippedWeapons,
                     equippedArmors = sessionState.equippedArmors,
-                    visualEnemyParties = initialRoom?.let { room ->
-                        val staticVisuals = roomEnemyParties(room).mapIndexed { index, members ->
+                    visualEnemyParties = initialRoomBase?.let { room ->
+                        val staticVisuals = visibleStaticEnemyParties(room).mapIndexed { index, members ->
                             VisualEnemyParty(id = "static_$index", enemies = members)
                         }
                         val movingVisuals = enemyMovementManager?.partiesInRoom(room.id, sessionState).orEmpty().map { party ->
@@ -3024,6 +3041,13 @@ class ExplorationController(
                     isBurgQuestSession = isBurgQuestSession
                 )
             }
+            withContext(dispatchers.main) {
+                val deferred = victoryDuringLoad
+                victoryDuringLoad = null
+                if (deferred != null && deferred.first == sessionStore.restorationVersion) {
+                    onCombatVictory(deferred.second)
+                }
+            }
             initialRoom?.let { room ->
                 handleRoomEntryTutorials(room)
                 if (!isRoomDark(room)) {
@@ -3035,9 +3059,11 @@ class ExplorationController(
             // The screen is already interactive. A slow audio load can outlive a slot
             // switch or the controller itself. Never replay that room in the new save.
             if (!isActive || sessionStore.restorationVersion != initialVersion) return@launch
-            updateMinimap(initialRoom)
+            updateMinimap(_uiState.value.currentRoom)
             refreshMovementPresence()
-            val recoveringBattle = sessionStore.state.value.pendingBattleJson.takeIf { it.isNotBlank() }
+            val recoveringBattle = existingState.pendingBattleJson.takeIf {
+                it.isNotBlank() && it == sessionStore.state.value.pendingBattleJson
+            }
             if (!hubMenu && recoveringBattle != null) {
                 val descriptor = runCatching { battleDescriptorAdapter.fromJson(recoveringBattle) }.getOrNull()
                 if (descriptor != null && descriptor.enemies.isNotEmpty()) {
@@ -4966,7 +4992,7 @@ class ExplorationController(
             )
         }
         val room = roomsById[roomId]
-        val staticVisuals = room?.let { roomEnemyParties(it) }.orEmpty().mapIndexed { index, members ->
+        val staticVisuals = room?.let(::visibleStaticEnemyParties).orEmpty().mapIndexed { index, members ->
             VisualEnemyParty(id = "static_$index", enemies = members)
         }
         val movingVisuals = manager.partiesInRoom(roomId, sessionStore.state.value).map { party ->
@@ -5023,6 +5049,7 @@ class ExplorationController(
         val displayRoom = roomWithMovement(baseRoom)
         val session = sessionStore.state.value
         val manager = enemyMovementManager
+        val movementStates = manager?.stateSnapshot().orEmpty()
 
         _uiState.update { current ->
             val staticVisuals = visibleStaticEnemyParties(baseRoom).mapIndexed { index, members ->
@@ -5045,7 +5072,8 @@ class ExplorationController(
                     } else {
                         nextVisuals.add(prev.copy(enteringFrom = null))
                     }
-                } else if (prev.leavingTo != null) {
+                } else if (prev.leavingTo != null &&
+                    movementStates[prev.id.removePrefix("moving_")]?.defeated != true) {
                     nextVisuals.add(prev)
                 }
             }
@@ -5075,7 +5103,7 @@ class ExplorationController(
                 if (prev.id.startsWith("static_")) return@forEach
                 if (prev.id !in activeMovingIds && prev.leavingTo == null) {
                     val activeId = prev.id.removePrefix("moving_")
-                    val currentPartyState = manager?.stateSnapshot()?.get(activeId)
+                    val currentPartyState = movementStates[activeId]
                     if (currentPartyState?.defeated == true) return@forEach
                     val leaveEvent = events.firstOrNull { it.type == EnemyMovementEvent.Type.LEFT && it.partyId == activeId }
                     val leavingTo = if (leaveEvent != null) {
@@ -5118,6 +5146,10 @@ class ExplorationController(
                 enemyIcons = buildEnemyIconMap(displayRoom, finalVisuals.map { it.enemies }),
                 blockedDirections = computeBlockedDirections(displayRoom),
                 directionIndicators = buildDirectionIndicators(displayRoom, current.nearbyThreatDirection),
+                enemyAggression = current.enemyAggression?.takeIf { "moving_${it.partyId}" in activeMovingIds },
+                enemyMovementNotice = current.enemyMovementNotice.takeUnless {
+                    movementStates[current.enemyAggression?.partyId]?.defeated == true
+                },
                 visualEnemyParties = finalVisuals
             )
         }
@@ -5146,10 +5178,11 @@ class ExplorationController(
 
     fun engageEnemy(enemyId: String) {
         if (sessionStore.state.value.pendingBattleJson.isNotBlank()) return
-        val room = _uiState.value.currentRoom
-        val parties = room?.let { roomEnemyParties(it) }.orEmpty()
+        // A click can arrive after the target dies or moves. Resolve against live room contents.
+        val room = roomsById[_uiState.value.currentRoom?.id] ?: return
+        val parties = roomEnemyParties(roomWithMovement(room))
         val normalizedEnemyId = enemyId.trim()
-        if (room?.id == "source_center" && normalizedEnemyId in setOf("ascended_vale", "ascended_god")) {
+        if (room.id == "source_center" && normalizedEnemyId in setOf("ascended_vale", "ascended_god")) {
             if (parties.none { normalizedEnemyId in it }) return
             val state = sessionStore.state.value
             if (normalizedEnemyId == "ascended_vale" &&
@@ -5159,52 +5192,39 @@ class ExplorationController(
                 return
             }
         }
-        if (room?.id == "spire_landing_pad_roof" &&
+        if (room.id == "spire_landing_pad_roof" &&
             normalizedEnemyId.equals("administrator_boss", ignoreCase = true) &&
             parties.none { "administrator_boss" in it }) return
         val encounterIds = when {
-            parties.isEmpty() -> listOfNotNull(enemyId.takeIf { it.isNotBlank() })
-            normalizedEnemyId.isBlank() -> parties.firstOrNull().orEmpty()
+            normalizedEnemyId.isBlank() -> parties.firstOrNull() ?: return
             else -> parties.firstOrNull { party ->
                 party.firstOrNull()?.equals(normalizedEnemyId, ignoreCase = true) == true
             } ?: parties.firstOrNull { party ->
                 party.any { member -> member.equals(normalizedEnemyId, ignoreCase = true) }
-            } ?: parties.firstOrNull().orEmpty()
+            } ?: return
         }
-        if (encounterIds.isNotEmpty()) {
-            val state = sessionStore.state.value
-            if (room?.id in setOf("launch_checkpoint", "launch_bay") && "w1_mq04" in state.activeQuests &&
-                "ms_w1_mq04_complete" !in state.completedMilestones) {
-                postStatus("Go back to the Cargo Lift and talk to Jed at the bypass.")
+        val state = sessionStore.state.value
+        if (room.id in setOf("launch_checkpoint", "launch_bay") && "w1_mq04" in state.activeQuests &&
+            "ms_w1_mq04_complete" !in state.completedMilestones) {
+            postStatus("Go back to the Cargo Lift and talk to Jed at the bypass.")
+            return
+        }
+        if (room.id == "launch_bay" && "the_iron_warden" in encounterIds) {
+            if ("ms_w1_warden_defeated" in state.completedMilestones ||
+                parties.none { "the_iron_warden" in it }) return
+            if ("w1_mq05" in state.activeQuests &&
+                "survive_warden_intro" !in state.questTasksCompleted["w1_mq05"].orEmpty()) {
+                startImmediateDialogue("The Warden")
                 return
             }
-            if (room?.id == "launch_bay" && "the_iron_warden" in encounterIds) {
-                if ("ms_w1_warden_defeated" in state.completedMilestones ||
-                    parties.none { "the_iron_warden" in it }) return
-                if ("w1_mq05" in state.activeQuests &&
-                    "survive_warden_intro" !in state.questTasksCompleted["w1_mq05"].orEmpty()) {
-                    startImmediateDialogue("The Warden")
-                    return
-                }
-            }
-            val matchedParty = room?.id?.let { roomId ->
-                enemyMovementManager
-                    ?.partiesInRoom(roomId, sessionStore.state.value)
-                    ?.firstOrNull { party ->
-                        partiesMatch(party.enemies, encounterIds)
-                    }
-            }
-            val sourcePartyId = matchedParty?.id
-            val isPreemptive = matchedParty != null &&
-                matchedParty.aggression.equals("aggressive", ignoreCase = true) &&
-                _uiState.value.enemyAggression?.partyId == matchedParty.id
-            room?.let {
-                preparePendingEncounter(it, encounterIds, sourcePartyId, isPreemptive = isPreemptive)
-            } ?: encounterCoordinator.clear()
-            emitEvent(ExplorationEvent.EnterCombat(encounterIds))
-        } else {
-            encounterCoordinator.clear()
         }
+        val matchedParty = enemyMovementManager?.partiesInRoom(room.id, state)
+            ?.firstOrNull { partiesMatch(it.enemies, encounterIds) }
+        val isPreemptive = matchedParty != null &&
+            matchedParty.aggression.equals("aggressive", ignoreCase = true) &&
+            _uiState.value.enemyAggression?.partyId == matchedParty.id
+        preparePendingEncounter(room, encounterIds, matchedParty?.id, isPreemptive = isPreemptive)
+        emitEvent(ExplorationEvent.EnterCombat(encounterIds))
     }
 
     private fun preparePendingEncounter(
@@ -5788,7 +5808,10 @@ class ExplorationController(
         val updated = roomsById.toMutableMap()
         roomStates.forEach { (roomId, states) ->
             val room = updated[roomId] ?: return@forEach
-            if (states.isEmpty()) return@forEach
+            if (states.isEmpty()) {
+                updated[roomId] = applyEncounterClearedStates(room, states)
+                return@forEach
+            }
             val mergedState = room.state.toMutableMap()
             states.forEach { (key, value) ->
                 if (key.isNotBlank()) {
@@ -6262,6 +6285,11 @@ class ExplorationController(
         if (room.id == "workshop_yard" && (states["loader_cleared"] == true ||
                 "w1_mq01_faulted_loader_victory" in sessionStore.state.value.completedEvents)) {
             updated = removeDefeatedEnemies(updated, listOf("faulted_loader"))
+        }
+        val session = sessionStore.state.value
+        if (room.id == "launch_lift" && ("w1_mq04_gauntlet_victory" in session.completedEvents ||
+                "clear_escape_gauntlet" in session.questTasksCompleted["w1_mq04"].orEmpty())) {
+            updated = removeDefeatedEnemies(updated, listOf("acoustic_bulwark", "resonance_buoy"))
         }
         states.forEach { (key, value) ->
             if (!value) return@forEach

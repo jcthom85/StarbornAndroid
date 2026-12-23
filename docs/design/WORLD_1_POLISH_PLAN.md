@@ -23,14 +23,14 @@ The checklist below tracks future work. Dialogue, staging and timing suggestions
 | B | Iron Warden partnership encounter | 1 (Complete) |
 | C | Nova’s ambition, Jed’s farewell and Zeke’s complicity | 2 (In progress) |
 | D | Environmental interaction and visible consequences | 3 (In progress) |
-| E | Logistics pacing, descent and Fork | 4 |
+| E | Logistics pacing, descent and Fork | 4 (Implemented, first-time playtest pending) |
 | F | Signature illustrations and the answering lamps | 5 |
 | G | Interface hierarchy and physical feedback | 5–6 |
 | H | Music, sound design and emotional timing | 6 |
 | I | Campaign regression and blind playtests | 7 |
 | J | Revisions based on observed player behavior | 7 |
 
-A and B are complete. The C prototype shipped to Internal testing in 1.3.215 (299). Phone audio and player recall are open. D is in progress. Recheck the campaign after each major systems change and collect first-time reactions throughout development.
+A and B are complete. The C and D prototypes reached Internal testing in 1.3.215 (299) and 1.3.216 (300) respectively. E and the revised Loader lesson are local changes. Phone audio, discovery and player recall still need observation.
 
 ## Pass 1 · Make every fight ask a different question
 
@@ -46,7 +46,7 @@ A and B are complete. The C prototype shipped to Internal testing in 1.3.215 (29
 
 | Encounter | Decision to bring forward |
 |---|---|
-| Faulted Loader | What advantage can I earn by inspecting the relay first? |
+| Faulted Loader | How does exploiting a weakness break Stability, and what can I do while the target is Broken? |
 | Security Post Bulwark | How can I get through Guard? |
 | Echo Borers | What do their behavior and elemental responses tell me to try? |
 | Riot Control Post | Can I use what I learned under greater pressure for optional supplies? |
@@ -94,6 +94,19 @@ Automated multi-seed simulation harness: `World1CombatAuditTest` (14 earned camp
 - **Iron Warden opening decision window (Milestone B priority)**: On the earned main-route save (`Lv 4`, `0 AP` spent), zero-delay `BASIC_NO_HEAL` still out-races the first lock (`20/20` wins, `184.0` DmgIn, `0.05` bursts/fight), whereas realistic reading/selection delays (`1.5s` and `3.0s` before tapping a ready portrait) drop basic-attack win rates to `19/20` (`7` KOs, `1.40` bursts/fight) and `16/20` (`13` KOs, `2.15` bursts/fight). Conversely, deliberate partnership responses—`WARDEN_VENT` (`Zeke Shatter Blow -> Nova Arc Tether`, `126.0` DmgIn, `18/20` vents) and `WARDEN_WEDGE` (`Nova Arc Tether -> Zeke Shatter Blow`, `124.9` DmgIn, `17/20` wedges)—cut damage by `~32%` below zero-delay basic attacks and `~49%` below `WARDEN_MISS` (`243.2` DmgIn), while completionist `SCOUTED` intel + geared builds reduce incoming damage to `37.5–55.4`. Milestone B should focus directly on giving slower readers a protected first-lock window and unmistakable non-numeric feedback for Vent, Wedge, Guard, and Stability Break.
 - **Zeke Shock infusion vs. `Brittle` Physical follow-ups**: Because Zeke's `Shock Fists` infuse untyped `Shatter Blow` with Shock (`ModLoadoutCombatTest` & `WardenLockOn` contract, later customizable via World 2+ `Cryo Bypass`), Nova herself is the Physical `Brittle` cash-in partner in World 1 (`Hydraulic Kick`, `Breaker Bolt`, `Scatter Charge`, `Mining Pistol`) while Zeke provides `Discord` mitigation and `Zeke's Opening`. Keep this role split intact so `WardenLockOn` Shock grounding is unaffected.
 - **Consumable stockpile & Logistics merchant cutoff (Pass 4 review)**: Even with smoother mid-chapter enemy pressure (`20–55` incoming damage per encounter), free rest stops around `launch_lift` allow players to carry `7–13 Medkits`, `12–15 Ration Packs`, and `505–746` unspent Credits into the World 2 crash. During Pass 4's pickup pacing audit, verify whether `launch_checkpoint`'s extra ground consumables are still needed on top of the post-farewell rest stop or should be conserved as Sector 9 crash-site cushion.
+
+#### Loader tutorial follow-up during Milestone E
+
+Jed’s Prybar Pin boosts Nova’s hit. Arc Tether exploits the Shock weakness for double Stability damage. The enemy card labels the bar, then shows **Broken +25%** while the bonus applies. Inspection shows zero Stability during recovery. The victory recap attributes the Momentum gain to Jed’s opening.
+
+The old lesson declared success after Arc Tether even if the Loader still had Stability. The new lesson waits for a real break. The crew charges normally while the Loader waits. Once a crew member is ready, the player has 3.2 seconds of protected decision time. Opening a command menu still pauses combat. The first direct attack in that window cannot randomly miss. An action ends the protection, including a choice to guard. Tutorials-off combat keeps its ordinary timing and hit rolls.
+
+| Production assets, seeds 1–20 | Stability before Pin | After Pin | After Arc Tether | Bonus hit after a 3-second wait |
+|---|---|---|---|---|
+| Relay inspected | 90 | 67 | Broken in 20/20 | 20/20 |
+| Relay skipped | 120 | 102 | 33 left in 20/20 | 20/20 after finishing the break with basic attacks |
+
+`OpeningCombatRuntimeTest.loaderTutorialShowsTheBreakAndLeavesAnActionForThePlayer` uses a level-one fixture, real combat rules and scripted input. These results measure the opportunity to act. Ask first-time players which hit broke the Loader and why their next move mattered.
 
 ### B · Make the Warden a test of partnership
 
@@ -274,7 +287,7 @@ The shared impact timing follows the 360 ms skill wind-up. Triple Burst uses thr
 
 **High · Medium**
 
-- [ ] Record an uninterrupted New Game with tutorials on, then a curious detour and a resumed run. Time decisions, reading, travel and forced acknowledgments separately.
+- [x] Record an uninterrupted New Game with tutorials on, then a curious detour and a resumed run. Time decisions, reading, travel and forced acknowledgments separately.
 
 | Initial pacing target | Beat |
 |---|---|
@@ -286,12 +299,38 @@ The shared impact timing follows the 360 ms skill wind-up. Triple Burst uses thr
 
 Use these as hypotheses. Preserve room to read and explore.
 
-- [ ] Carry the disposal order into Logistics through a changed scanner, a denied privilege, a Compliance announcement or Boggs’ behavior. Cut repeated instructions. Each mandatory stop should add pressure or reveal something.
-- [ ] Shape the descent from recognizable industry through failing machinery and concealed evidence into rock that resembles architecture, then the impossible chamber. Coordinate light, sound, descriptions and enemies.
-- [ ] At the Fork, let the default diagnostic describe what the waves are doing. Put explicit directions behind the available hint. Preserve tolerances, non-color cues, fine controls and recovery. Reward cancellation with a clear audiovisual release.
-- [ ] Audit quest reminders, tutorials, unlocks, victory screens and pickups around urgent scenes. Let the radio exchange and reunion finish before ordinary item cards appear.
+- [x] Carry the disposal order into Logistics through a changed scanner, a denied privilege, a Compliance announcement or Boggs’ behavior. Cut repeated instructions. Each mandatory stop should add pressure or reveal something.
+- [x] Shape the descent from recognizable industry through failing machinery and concealed evidence into rock that resembles architecture, then the impossible chamber. Coordinate light, sound, descriptions and enemies.
+- [x] At the Fork, let the default diagnostic describe what the waves are doing. Put explicit directions behind the available hint. Preserve tolerances, non-color cues, fine controls and recovery. Reward cancellation with a clear audiovisual release.
+- [x] Audit quest reminders, tutorials, unlocks, victory screens and pickups around urgent scenes. Let the radio exchange and reunion finish before ordinary item cards appear.
 
 **Ready when** new players can reach Hank and the lift unaided, explain the quota risk, describe why the waves cancel and feel the urgency survive the trip through Logistics.
+
+### Milestone E status (implemented, observation pending)
+
+**Opening baseline.** A tutorials-on emulator run of build 300 followed New Game through the governor decision, took a detour to Jed’s chair and resumed from a quicksave. This predates the revised Loader tutorial. The local recording is `app/build/reports/world1-pacing/opening-300.mp4`. Use `taps-seconds.txt` for elapsed times because the silent video compresses pauses. These are observed input intervals, including time spent operating the emulator. They do not measure how fast a new player reads.
+
+| Activity | Elapsed from New Game | Observation |
+|---|---|---|
+| Opening and reading | 0:00–1:10 | Signal at 0:26 and seal at 0:48. The bunk appears around 1:10. |
+| Travel and exploration | 1:28–1:41 | A closet detour precedes Jed’s bunk. The route from breakfast to the yard takes another five seconds at 2:42–2:47. |
+| Dialogue and choice | 1:45–2:30 | Breakfast choice appears at 2:08. The split ration decision takes 14 seconds. |
+| Required acknowledgments | 2:30–2:38 | Three ordinary pickups take eight seconds. Keep each on its own card. |
+| Combat and inspection | 2:57–4:41 | Engage at 3:02. The old guide ends at 3:38 with HP left. An overflowed inspection close control costs about 20 seconds. The close button now stays visible. |
+| Repair and decision | 4:46–6:12 | Repair confirmed at 5:17. The governor choice appears at 6:01 with 11 seconds to the first selection. |
+| Detour and resume | 6:31–7:25 | Step away, inspect the chair, save at 6:43, restart, continue at 7:05 and reopen the console at 7:07. Pull the lever at 7:25. |
+
+This familiar route reached combat and repair earlier than the initial targets. Keep the shorter path until blind runs show where players want more room. Avoid adding mandatory pauses to meet a stopwatch target.
+
+**Logistics and descent.** Nova’s badge gives one tone instead of two. Compliance gets a copy of the disposal order and Boggs puts the frozen pay and the lift clamp in the same conversation. The return roster omits Nova, though the badge still calls the lift. The room text and journal carry the route once Zeke releases the clamp. Tracks and failing equipment lead past the survey marks, the cut stone and the inverted shadow. Machinery gives way to dripping water and the facility ambience. The south shutter at the Fork foreshadows the actual loss of access to the upper mine.
+
+**Fork.** Compare spacing, height and phase. The traces use different line styles and the diagnostic describes what the player can see. Show hint or H gives a direction. The final return flattens, the motion stops and the resonance cue plays once on entering tolerance. The same tolerances and fine controls apply with reduced motion. On desktop, Enter keeps working after the focused hint disables.
+
+**Interruption and supply audit.** Removed the extra clamp reminder, the Heavy Lifting completion popup and a repeated cutter narration. The launch radio and reunion finish before the ordinary Ghost Signal Cell, Medkit and two-Ration-Pack cards. Keep the optional Medkit and Ration Pack at Launch Checkpoint for now. The earned completionist save already has five Medkits and thirteen Ration Packs at the lift. The seed-17 main route used neither in the checkpoint or Warden fight. Check whether wounded players who skip the recess need those supplies before removing them. The Fork closes the way back to the shops.
+
+**Verification.** The final pass covered 45 runtime tests, 218 app tests, 37 desktop tests and 16 Android emulator tests. A further desktop UI test played Jed’s Pin and Nova’s Arc Tether, then confirmed Attack and Items were available while the Loader still showed Broken +25%. All passed. The campaign route reached credits with saves and reloads. All ten earned World 1 checkpoints match the updated assets. Android captures for the Loader and Fork are under `app/build/reports/world1-pacing/` in this workspace.
+
+**Still to observe.** On phone and desktop, let first-time players find Hank and the lift without directions. Ask why the shift’s pay is at risk and why the signal went quiet. Record hint use, whether they noticed the return route close, and whether any interruption displaced the radio exchange. Verify the descent mix and the cancellation cue on a physical phone.
 
 ## Pass 5 · Give the strongest moments room on screen
 

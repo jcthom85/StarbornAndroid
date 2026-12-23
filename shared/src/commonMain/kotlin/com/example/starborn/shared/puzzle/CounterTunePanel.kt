@@ -43,6 +43,8 @@ fun CounterTunePanel(
     dials: List<SignalDial>,
     onChange: (String, Float) -> Unit,
     onHandshake: () -> Unit,
+    hintVisible: Boolean,
+    onHintChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     feedback: String? = null,
     reducedMotion: Boolean = false,
@@ -59,7 +61,7 @@ fun CounterTunePanel(
     }
 
     val step = CounterTuneStep.entries[stepIndex]
-    val signal = CounterTuneSignal(dials)
+    val signal = remember(dials) { CounterTuneSignal(dials) }
     val active = when (step) {
         CounterTuneStep.PULSE -> signal.sweep
         CounterTuneStep.COOLING -> signal.cooling
@@ -69,7 +71,11 @@ fun CounterTunePanel(
     var wasReady by remember(stepIndex) { mutableStateOf(ready) }
     LaunchedEffect(ready, stepIndex) {
         if (ready && !wasReady) {
-            onCue(PuzzleCueKind.STAGE_LOCK, 1.08f + stepIndex * 0.08f)
+            if (step == CounterTuneStep.GROUND) {
+                onCue(PuzzleCueKind.CANCELLATION, 1f)
+            } else {
+                onCue(PuzzleCueKind.STAGE_LOCK, 1.08f + stepIndex * 0.08f)
+            }
         }
         wasReady = ready
     }
@@ -95,17 +101,12 @@ fun CounterTunePanel(
         ),
         label = "counter_tune_phase"
     )
-    val timePhase = if (reducedMotion) 0f else animatedPhase
+    val timePhase = if (reducedMotion || (step == CounterTuneStep.GROUND && ready)) 0f else animatedPhase
 
     val title = when (step) {
         CounterTuneStep.PULSE -> "Find the pulse"
         CounterTuneStep.COOLING -> "Balance the cold loop"
         CounterTuneStep.GROUND -> "Quiet the feedback"
-    }
-    val instruction = when (step) {
-        CounterTuneStep.PULSE -> "Line up the peaks of the dashed Fork trace and the solid cutter trace."
-        CounterTuneStep.COOLING -> "Hold the sweep. Use cooling to bring the gold wave to the same height as cyan."
-        CounterTuneStep.GROUND -> "Turn the ground phase until the lower signal flattens."
     }
     val controlLabel = when (step) {
         CounterTuneStep.PULSE -> "Phase sweep"
@@ -117,7 +118,9 @@ fun CounterTunePanel(
         CounterTuneStep.COOLING -> "%"
         CounterTuneStep.GROUND -> "°"
     }
-    val stageLabels = listOf("01 PULSE", "02 COOL", "03 NULL")
+    LaunchedEffect(step, ready) {
+        if (ready) onHintChange(false)
+    }
 
     Surface(
         modifier = modifier.testTag("counter-tune-panel"),
@@ -140,40 +143,18 @@ fun CounterTunePanel(
             ) {
                 Text(
                     "${stepIndex + 1} / 3 · $title",
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    CounterTuneStep.entries.forEachIndexed { idx, s ->
-                        val done = idx < stepIndex || (idx == stepIndex && signal.ready(s))
-                        val activeChip = idx == stepIndex
-                        val chipColor = when {
-                            done -> QuietGreen
-                            activeChip -> CutterGold
-                            else -> Color(0xFF7A8FA3)
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = chipColor.copy(alpha = if (done || activeChip) 0.18f else 0.06f),
-                            border = BorderStroke(1.dp, chipColor.copy(alpha = if (done || activeChip) 0.85f else 0.25f))
-                        ) {
-                            Text(
-                                text = stageLabels[idx],
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = chipColor
-                            )
-                        }
-                    }
+                TextButton(
+                    onClick = { onHintChange(!hintVisible) },
+                    enabled = !ready,
+                    modifier = Modifier.testTag("counter-tune-hint")
+                ) {
+                    Text(if (hintVisible) "Hide hint" else "Show hint")
                 }
             }
-
-            Text(
-                instruction,
-                style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFFCDE0EC)
-            )
 
             // Dual-Beam Phosphor Oscilloscope Viewport
             Surface(
@@ -192,7 +173,11 @@ fun CounterTunePanel(
                             Text("━ CUTTER", color = CutterGold, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                         }
                         Text(
-                            if (ready) "PHASE SYNCED" else "LIVE TRACE",
+                            when {
+                                !ready -> "LIVE TRACE"
+                                step == CounterTuneStep.GROUND -> "CANCELLED"
+                                else -> "LOCKED"
+                            },
                             color = if (ready) QuietGreen else CutterGold.copy(alpha = 0.85f),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold
@@ -216,7 +201,7 @@ fun CounterTunePanel(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "DESTRUCTIVE INTERFERENCE · ${(signal.residual * 100).roundToInt()}% RESIDUAL NOISE",
+                                if (ready) "RETURN · QUIET" else remember(signal) { "RETURN · ${signal.returnPercent}%" },
                                 color = if (ready) QuietGreen else ForkCyan,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold
@@ -240,14 +225,8 @@ fun CounterTunePanel(
             feedback?.takeIf { it.isNotBlank() }?.let {
                 DiagnosticReadoutStrip(text = it, accent = ErrorCoral, isError = true)
             }
-            var showHint by remember(step) { mutableStateOf(false) }
-            if (!ready) {
-                TextButton(onClick = { showHint = !showHint }, modifier = Modifier.testTag("counter-tune-hint")) {
-                    Text(if (showHint) "Hide hint" else "Show hint")
-                }
-            }
             DiagnosticReadoutStrip(
-                text = if (showHint && !ready) signal.adjustmentHint(step) else signal.diagnostic(step),
+                text = if (hintVisible && !ready) signal.adjustmentHint(step) else signal.diagnostic(step),
                 accent = ForkCyan,
                 isLocked = ready
             )
@@ -426,7 +405,8 @@ private fun SignalTrace(
                 )
             }
             drawGlowingPath(
-                path = buildWavePath { it.combined },
+                // The phase latch holds the null throughout the accepted range.
+                path = buildWavePath { if (quiet) 0f else it.combined },
                 color = if (quiet) QuietGreen else CutterGold,
                 coreWidthPx = if (quiet) 2.8.dp.toPx() else 2.2.dp.toPx(),
                 glowAlpha = if (quiet) 0.36f else 0.24f

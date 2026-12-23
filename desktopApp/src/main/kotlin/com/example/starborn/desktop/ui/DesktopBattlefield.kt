@@ -275,6 +275,10 @@ Column(Modifier.heightIn(min = if (enemySide) 56.dp else 68.dp).fillMaxWidth().p
             com.example.starborn.ui.menu.ReadableEnemyName(state.combatant.name + if (!enemySide && !state.isAlive) " · KO" else "", baseSize = 11)
             LinearProgressIndicator(progress = { readiness }, modifier = Modifier.fillMaxWidth().height(4.dp), color = Color(0xFF2F9BE8), trackColor = Color(0xCC070B12))
             LinearProgressIndicator(progress = { hp.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp), color = Color(0xFFFF4D59), trackColor = Color(0xCC070B12))
+            if (enemySide && state.combatant.id == "faulted_loader" && state.isAlive) {
+                Text(if (isBroken) "Broken +25%" else "Stability ${state.stability}",
+                    fontSize = 11.sp, color = if (isBroken) Color(0xFFFFAB91) else Color(0xFFD1C4E9))
+            }
             if (enemySide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (isBroken) Icons.Rounded.FlashOn else Icons.Rounded.Bolt,
                     contentDescription = if (isBroken) "Broken: takes 25% more direct damage" else "Stability (Stagger)",

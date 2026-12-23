@@ -196,6 +196,9 @@ class CombatController(
     private var bannerSession: BannerSession? = null
     private val _combatBanner = MutableStateFlow<CombatBannerMessage?>(null)
     val combatBanner: StateFlow<CombatBannerMessage?> = _combatBanner.asStateFlow()
+    // If Shock leaves Stability, release the command gates until the player earns the break.
+    private var pendingLoaderBreak: CombatTutorialState? = null
+    private var loaderBreakGraceSeconds = 0f
     private val _combatTutorial = MutableStateFlow<CombatTutorialState?>(null)
     val combatTutorial: StateFlow<CombatTutorialState?> = _combatTutorial.asStateFlow()
     private val _buildHint = MutableStateFlow<com.example.starborn.domain.tutorial.TutorialEntry?>(null)
@@ -565,7 +568,10 @@ class CombatController(
             itemLookup = { itemId -> itemCatalog.findItem(itemId) },
             forcePhysicalHit = { attackerId, targetId ->
                 val tutorial = _combatTutorial.value
-                (tutorial?.step == CombatTutorialStep.AWAIT_BASIC_RESULT ||
+                // The first free follow-up teaches the bonus. A random miss would hide it.
+                val guidedFollowUp = loaderBreakGraceSeconds > 0f && targetId == "faulted_loader" &&
+                    attackerId in playerIdList && (_state.value?.combatants?.get(targetId)?.breakTurns ?: 0) > 0
+                guidedFollowUp || (tutorial?.step == CombatTutorialStep.AWAIT_BASIC_RESULT ||
                     tutorial?.step == CombatTutorialStep.AWAIT_JED_PIN ||
                     tutorial?.step == CombatTutorialStep.AWAIT_SHIELD_BREAK) &&
                     attackerId == tutorial.expectedActorId &&
@@ -1190,8 +1196,8 @@ class CombatController(
     private fun postJedOpeningBanner() {
         _combatBanner.value = CombatBannerMessage(
             id = UUID.randomUUID().toString(),
-            primary = "JED AT THE SHUTTER",
-            secondary = "“I’ll pin the arm. You take the relay.”",
+            primary = "Jed",
+            secondary = "“I’ll pin it. You hit it.”",
             accent = CombatBannerAccent.ZEKE,
             icon = CombatBannerIcon.STATUS,
             importance = CombatBannerImportance.IMPORTANT
@@ -1200,6 +1206,9 @@ class CombatController(
 
     fun onCombatTutorialContinue() {
         val before = _combatTutorial.value
+        if (before?.step == CombatTutorialStep.SUCCESS && before.tutorialType == CombatTutorialType.LOADER_WEAKNESS) {
+            loaderBreakGraceSeconds = LOADER_BREAK_GRACE_SECONDS
+        }
         tutorialTracker.onCombatTutorialContinue()
         if (before?.step == CombatTutorialStep.BRIEF &&
             before.tutorialType == CombatTutorialType.LOADER_WEAKNESS &&
@@ -2042,6 +2051,10 @@ class CombatController(
             updated.authored.phases.isNotEmpty()) {
             maybePlayTelegraphCue()
         }
+        if (updated.outcome != null && pendingLoaderBreak != null) {
+            sessionStore.markTutorialCompleted(COMBAT_LOADER_TUTORIAL_ID)
+            pendingLoaderBreak = null
+        }
         if (updated.outcome != null && _combatTutorial.value != null) {
             tutorialExplanationJob?.cancel()
             tutorialTracker.completeCombatTutorial()
@@ -2148,9 +2161,12 @@ class CombatController(
                         entry.sourceId == COMBAT_TUTORIAL_PLAYER_ID &&
                         entry.targetId == tutorial.targetId
                     ) {
-                        if (targetDefeated && tutorial.tutorialType == CombatTutorialType.LOADER_WEAKNESS) {
-                            tutorialTracker.completeCombatTutorial()
-                        } else if (tutorial.tutorialType == CombatTutorialType.LOADER_WEAKNESS || isGuardBroken || targetDefeated) {
+                        if (tutorial.tutorialType == CombatTutorialType.LOADER_WEAKNESS) {
+                            if (!targetDefeated && updated.combatants[entry.targetId]?.breakTurns == 0) {
+                                pendingLoaderBreak = tutorial
+                                _combatTutorial.value = null
+                            }
+                        } else if (isGuardBroken || targetDefeated) {
                             scheduleTutorialExplanation(tutorial, CombatTutorialStep.SUCCESS, effectDelayMs)
                         }
                     }
@@ -2289,6 +2305,20 @@ class CombatController(
             val before = previous.combatants[id]?.breakTurns ?: 0
             if (before <= 0 && updatedState.breakTurns > 0) id else null
         }
+        val loaderLesson = pendingLoaderBreak ?: _combatTutorial.value?.takeIf {
+            it.tutorialType == CombatTutorialType.LOADER_WEAKNESS && it.step == CombatTutorialStep.AWAIT_SHIELD_BREAK
+        }
+        val earnedBreak = loaderLesson?.takeIf {
+            updated.outcome == null && (updated.combatants[it.targetId]?.breakTurns ?: 0) > 0 &&
+                (it.targetId in newlyBroken || newEntries.filterIsInstance<CombatLogEntry.Damage>().any { hit ->
+                    hit.targetId == it.targetId && hit.sourceId == COMBAT_TUTORIAL_PLAYER_ID
+                })
+        }
+        if (earnedBreak != null) {
+            pendingLoaderBreak = null
+            _combatTutorial.value = earnedBreak
+            scheduleTutorialExplanation(earnedBreak, CombatTutorialStep.SUCCESS, actionEffectDelayMs(currentAction))
+        }
         if (newlyBroken.isNotEmpty()) {
             maybePlayStabilityBreakCue()
             newlyBroken.forEach { emitShieldBreak(it, actionEffectDelayMs(currentAction), isStabilityBreak = true) }
@@ -2344,6 +2374,24 @@ class CombatController(
         }
         val loaderFollowUp = newEntries.filterIsInstance<CombatLogEntry.PassiveTriggered>()
             .lastOrNull { it.label == "Crew Follow-up" }
+        // Keep the real break banner above cooldown and crew notices. On an unscouted
+        // approach, report the remaining bar instead of claiming the Loader is Broken.
+        if (earnedBreak != null) return
+        if (loaderLesson != null && newEntries.filterIsInstance<CombatLogEntry.Damage>().any {
+                it.targetId == loaderLesson.targetId && it.isWeakness && !it.targetDefeated
+            }) {
+            val left = updated.combatants.getValue(loaderLesson.targetId).stability
+            _combatBanner.value = CombatBannerMessage(
+                id = UUID.randomUUID().toString(),
+                primary = "Shock · 2× Stability damage",
+                secondary = "$left Stability left. Keep attacking to break it.",
+                accent = CombatBannerAccent.SHOCK,
+                icon = CombatBannerIcon.BURST,
+                importance = CombatBannerImportance.IMPORTANT,
+                isResolution = true
+            )
+            return
+        }
         val feedback = loaderFollowUp?.let {
             bannerForPassiveTriggered(it, updated).copy(tags = emptyList(), isResolution = true)
         } ?: response?.let { bannerForPassiveTriggered(it, updated).copy(isResolution = true, tags = emptyList()) }
@@ -2728,6 +2776,10 @@ class CombatController(
         val meters = _atbMeters.value.toMutableMap()
         val recoveredBreaks = mutableListOf<String>()
         val newlyReadyPlayers = mutableListOf<String>()
+        // Only the first guided break gets reading time. The crew charges normally.
+        if (loaderBreakGraceSeconds > 0f && readyQueue.any { it in playerIdList }) {
+            loaderBreakGraceSeconds = (loaderBreakGraceSeconds - deltaSeconds).coerceAtLeast(0f)
+        }
         val holdEnemyFirstLock = if (firstShieldLockGraceSeconds > 0f) {
             if (currentState.authored.preparations.keys.any { WardenLockOn.active(currentState, it) }) {
                 if (readyQueue.any { it in playerIdList }) {
@@ -2760,6 +2812,7 @@ class CombatController(
                 meters[id] = 1f
                 return@forEach
             }
+            if (loaderBreakGraceSeconds > 0f && id == "faulted_loader" && combatantState.breakTurns > 0) return@forEach
             if (holdEnemyFirstLock && combatantState.combatant.side == CombatSide.ENEMY) {
                 return@forEach
             }
@@ -3336,7 +3389,8 @@ class CombatController(
     }
 
     private fun concludeActorTurn(actorId: String) {
-        if (actorId in playerIdList && firstShieldLockGraceSeconds > 0f) {
+        if (actorId in playerIdList) {
+            loaderBreakGraceSeconds = 0f
             firstShieldLockGraceSeconds = 0f
         }
         removeFromReadyQueue(actorId, updateActive = false)
@@ -4747,6 +4801,7 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
         private const val COMBAT_TUTORIAL_QUEST_STAGE = "guard_break_training"
         private const val STATUS_SOURCE_PREFIX = "status_"
         private const val ATB_SPEED_SCALE = 90f
+        private const val LOADER_BREAK_GRACE_SECONDS = 3.2f
         private const val FIRST_SHIELD_LOCK_GRACE_SECONDS = 3.2f
         private const val FIRST_SHIELD_PAIR_SECONDS = 3.0f
         private val CONTACT_SYNCED_SKILL_CUES = setOf(

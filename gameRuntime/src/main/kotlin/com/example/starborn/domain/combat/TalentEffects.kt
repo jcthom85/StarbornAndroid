@@ -268,7 +268,7 @@ object TalentEffects {
                 val loaderFollowUp = sourceId == "jed" && targetId == "faulted_loader" &&
                     action.actorId == "nova" && action is CombatAction.SkillUse && action.skillId == "nova_arc_tether"
                 val detail = when {
-                    loaderFollowUp -> "Jed pinned the arm. Nova hit the relay."
+                    loaderFollowUp -> "Nova used Jed’s opening and gained 1 Momentum."
                     isSilenceEncounter -> "$actorName answered ${sourceName}’s opening — two voices cut through the Silence! (+1 Momentum)"
                     else -> "$actorName used ${sourceName}’s opening (+1 Momentum)."
                 }
