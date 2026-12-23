@@ -26,7 +26,7 @@ The checklist below tracks future work. Dialogue, staging and timing suggestions
 | E | Logistics pacing, descent and Fork | 4 (Implemented, first-time playtest pending) |
 | F | Signature illustrations and the answering lamps | 5 (Complete · first-time recall check in I) |
 | G | Interface hierarchy and physical feedback | 5–6 (Complete · first-time observation in I) |
-| H | Music, sound design and emotional timing | 6 |
+| H | Music, sound design and emotional timing | 6 (Engineering complete · listening and device feel pending in I) |
 | I | Campaign regression and blind playtests | 7 |
 | J | Revisions based on observed player behavior | 7 |
 
@@ -384,18 +384,42 @@ This familiar route reached combat and repair earlier than the initial targets. 
 
 **Nova’s theme is Jed’s theme.** Hearing it with Nova builds familiarity even when Jed is absent. His sacrifice is the payoff for that accumulated listening time. Preserve the shared melodic identity in every arrangement.
 
-- [ ] Listen continuously from the title through breakfast, workshop, lift, lamps and escape. Map where the shared melody is already audible and where a quieter variation or silence would have more impact. Avoid playing it at every opportunity.
-- [ ] Review the existing title cut (`music_intro_nova_coda`), Nova’s theme (`music_nova_theme`) and farewell arrangement (`music_nova_farewell`) together. The catalog also contains `music_jed_theme`. Its name does not imply a separate melodic identity. Check actual playback before changing any bindings.
-- [ ] Compare the lift against earlier scenes at ordinary listening volume. Ask what the music brought to mind only after collecting unprompted reactions.
+- [ ] Listen continuously from the title through breakfast, workshop, lift, lamps and escape. Note when the melody registers without prompting.
+- [ ] Review the title cut (`music_intro_nova_coda`), Nova’s theme (`music_nova_theme`), the bench and the farewell together at ordinary listening volume.
+- [ ] Collect unprompted reactions after the lift and Pod Bay before asking what the music brought to mind.
 
 ### Resonance, silence and touch
 
-- [ ] Trace the hum from bunk to cutter, disconnected workshop, mine, missing shift, Fork, Chime and pod. Preserve a recognizable sound as its context changes.
-- [ ] Audition silence around the printer, wave cancellation, bent wrench, closing shutters, radio static and first answering lamp. Keep the pauses that strengthen the scene.
-- [ ] Review movement, object taps, menus, pickups, equipment, puzzle controls, levers, combat selection, critical hits, breaks and signature abilities. Align sound, animation and optional haptics.
-- [ ] Test phone speaker, headphones, muted play, resume, reduced motion and disabled haptics. Check loops, transitions and whether critical cues survive the loudest mix.
+- [x] Trace the cue bindings from bunk to cutter, disconnected workshop, mine, missing shift, Fork, Chime and pod.
+- [x] Review movement, object taps, menus, pickups, equipment, puzzle controls, levers, combat selection, critical hits, breaks and signature abilities in code on both platforms.
+- [ ] Listen for a recognizable hum across locations. Audition the pauses at the printer, wave cancellation, bent wrench, shutters, radio static and first answering lamp.
+- [ ] On the Pixel 8a, compare speaker and headphones, then test muted play, resume, reduced motion and disabled haptics. Check loops, transitions, tactile strength and cue clarity during the loudest combat. Compare with a physical gamepad on desktop.
 
-**Ready when** the farewell feels musically familiar, the hum is recognizable across locations and key interactions remain clear with sound off.
+**Ready when** the farewell feels musically familiar, the hum is recognizable across locations and key interactions remain clear with sound off. These judgments belong to Milestone I.
+
+### Milestone H status
+
+**Score and assets.** Nova and Jed keep one melody. The approved Suno Take A files for `music_nova_bench_intimate` and `music_nova_farewell` match the local masters. The two separate Jed tracks (`music_jed_theme` and `music_w1_jed_workshop`) occur only in the audio catalog among the game’s content JSON files. Breakfast scoring is unchanged. The bench cue is on `jed_w1_mq01_repair_done_1`. The farewell begins at `jed_w1_mq04_sacrifice_5` and continues into the lift. The same farewell asset is also referenced in World 6.
+
+The 13 ElevenLabs files match the recommended processed takes in `audio_studio/takes/milestone_h/manifest.json` byte for byte. The [audition board](../../tools/milestone_h_audition_board.html) uses the packaged copies for the selected effects and ambience. Alternate takes and raw recordings require the local audio studio archive. No new takes were generated during verification.
+
+**What the runtime does**
+
+- The projector uses `sfx_w1_projector_tin_tap`. The cutter plays the seam cue under load and during the surge. The actual power-cut event sets `ms_w1_mq01_cutter_surge`, confirmed by the critical-flow tests. The workshop then uses `amb_w1_workshop_disconnected` and suppresses Homestead music until Zeke’s override.
+- The mine layers in `amb_w1_mine_seam_hum`. Restoring the roll plays `sfx_w1_roll_tag_restore`. The printer cue accompanies the Logistics fade before the disposal form. The Dominion Compliance profile records the existing male fallback on both platforms.
+- The Fork uses the normal `echo_heart` room binding. The unreachable room override was removed. The catalog gain for `amb_w2_stasis_chamber` is 0.22. Cancellation plays `sfx_w1_wave_cancel_null` and ducks music and ambience to 0.04 and 0.05 for up to two seconds, restoring on early dismissal. The parsed sync scene uses `amb_w1_fork_87khz_lock` and omits Orion’s theme. The Chime and navigation console reuse the harmonic lock. The crash score is configured to play once.
+- The wrench strain accompanies Jed’s brake line. The training victory releases the lift clamp. The farewell stops the alarm. The lift scene parser reads `duck_music_on_hold`. Both renderers defer to the authored 0.14 radio-step gain so pressing or cancelling cannot raise the music over the carrier. The controller issues 0.52 on Zeke’s reply.
+- In the post-Warden bay a blank override also suppresses weather and tag fallbacks. The first lamp reply is scheduled at 650 ms on the left and the second at 1,200 ms on the right. Reduced motion uses one reply. The reveal returns to `amb_bunkroom_hum` without restarting the escape score or alarm. Dismissing during image loading records the dismissal before restoring room sound.
+
+**Touch review.** Ordinary movement follows the material footstep. Room actions distinguish inspection, locked targets, levers and the cutter cutoff. Menu actions tick, equipment clicks and pickups confirm. The Fork has separate dial, lock and cancellation responses. Combat keeps target selection, critical impacts and break feedback on their existing events. Support skills now confirm with the displayed effect. The driver handles flagged cues once at dispatch, so SFX volume and the haptics switch work independently. The desktop gamepad also checks the saved vibration preference and window focus. These changes add no flash or camera shake.
+
+**Verification for 1.3.220 (304)**
+
+- Pushed the score and timing work in `89a8e6b2` and the touch pass in `080e41aa`. Reinstalled the latter with `:app:installPlaytest` on the Pixel 8a. Android reported `1.3.220-playtest` and version code 304. The installed APK matched the local build by SHA-256. All 15 new or replaced cues in the playtest APK and desktop asset archive matched the source files.
+- The final full run passed `:gameRuntime:test` (45), `:app:compileDebugAndroidTestKotlin`, `:app:testDebugUnitTest` (1,122 passed, one skipped) and `:desktopApp:test` (369 passed, one skipped). Both skipped tests require external player saves. The desktop room-return tests passed three consecutive runs after combat actions were moved to the UI thread in the test harness. The gamepad test used a mock backend and checked mute, disabled haptics and focus loss.
+- Fourteen instrumented tests passed on an Android emulator. They covered cue lookup and opening the packaged files, score resume and restart, the radio hold, Fork cancellation, both lamp variants and an early exit, Warden responses and compact warning, portrait motion and launching the pod.
+- The separate completionist run finished all ten quests and the cart detour at `sector9_crash_site` with zero assisted actions. Imported and checked all ten earned checkpoints. Maestro structure passed for 133 flows and 309 references. No Maestro device run was performed.
+- Physical listening and tactile evaluation remain open. In particular, check whether the farewell recalls the bench, whether static leaves Zeke intelligible, and whether the first lamp reads clearly on a small speaker. Collect unaided reactions first.
 
 ## Pass 7 · Observe, revise and verify
 
