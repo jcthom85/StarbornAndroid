@@ -18,6 +18,7 @@ import com.example.starborn.domain.model.Quest
 import com.example.starborn.domain.model.Room
 import com.example.starborn.domain.model.TuningPuzzle
 import com.example.starborn.data.local.Theme
+import com.example.starborn.feature.exploration.presentation.resolveRoomDescription
 import com.squareup.moshi.Types
 import java.io.File
 import java.util.Locale
@@ -194,7 +195,12 @@ class DataIntegrityTest {
         val missing = mutableListOf<String>()
         for (room in w1Rooms) {
             val allDescs = listOf(room.description.orEmpty()) + room.descriptionVariants.map { it.description }
-            val combinedText = allDescs.joinToString(" ").lowercase(Locale.getDefault())
+            // Some actions, including the powered return board, appear in runtime text.
+            val gatedDescriptions = room.actions.mapNotNull { it["show_when_milestone"] as? String }
+                .distinct().mapNotNull { milestone ->
+                    resolveRoomDescription(room, emptyMap(), setOf(milestone), isRoomDark = false)
+                }
+            val combinedText = (allDescs + gatedDescriptions).joinToString(" ").lowercase(Locale.ROOT)
 
             for (action in room.actions) {
                 val name = action["name"] as? String ?: continue
@@ -205,7 +211,7 @@ class DataIntegrityTest {
                     name.replace('-', ' '),
                     name.replace('’', '\'')
                 )
-                val found = variants.any { combinedText.contains(it.lowercase(Locale.getDefault())) }
+                val found = variants.any { combinedText.contains(it.lowercase(Locale.ROOT)) }
                 if (!found) {
                     missing.add("${room.id} -> action '${name}'")
                 }

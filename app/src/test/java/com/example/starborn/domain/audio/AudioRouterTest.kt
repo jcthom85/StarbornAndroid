@@ -6,6 +6,22 @@ import org.junit.Test
 
 class AudioRouterTest {
 
+    @Test fun blankAmbientOverrideSilencesRoomWeatherAndTagFallbacksUntilReleased() {
+        val router = AudioRouter(
+            AudioBindings(ambience = mapOf("launch_bay" to "amb_launch_alarm"), weather = mapOf("storm" to "rain")),
+            AudioCatalog(tracks = listOf(AudioTrackMetadata(id = "tagFallback", type = "ambient", tags = listOf("metal"))))
+        )
+        fun room(override: String?, weather: String? = null) =
+            router.commandsForRoom(null, "launch_bay", weatherId = weather, tags = setOf("metal"), ambientOverride = override)
+        assertEquals("amb_launch_alarm", room(null).filterIsInstance<AudioCommand.Play>().single().cueId)
+        val silent = room("", "storm")
+        assertEquals("amb_launch_alarm", silent.filterIsInstance<AudioCommand.Stop>().single().cueId)
+        assertTrue(silent.none { it is AudioCommand.Play })
+        assertTrue(room("").isEmpty())
+        assertEquals("amb_bunkroom_hum", room("amb_bunkroom_hum").filterIsInstance<AudioCommand.Play>().single().cueId)
+    }
+
+
     @Test fun temporaryActivitiesRestoreExplorationWithoutRestartingAndRespectNewOwners() {
         val router = AudioRouter(AudioBindings(music = mapOf("hub" to "exploration", "other" to "next_world")))
         router.commandsForRoom("hub", "room")

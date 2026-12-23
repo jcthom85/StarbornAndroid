@@ -76,8 +76,10 @@ class AudioRouter(
         val desiredAmbientLayers = parseCueLayers(
             ambientOverride ?: roomId?.let { bindings.ambience[it] } ?: hubId?.let { bindings.ambience[it] }
         )
-        val weatherLayers = parseCueLayers(weatherId?.let { bindings.weather[it] })
-        val ambientFromTags = if (desiredAmbientLayers.isEmpty() && weatherLayers.isEmpty()) {
+        // A blank override requests silence, including weather and tag fallbacks.
+        val suppressAmbience = ambientOverride?.isBlank() == true
+        val weatherLayers = if (suppressAmbience) emptyList() else parseCueLayers(weatherId?.let { bindings.weather[it] })
+        val ambientFromTags = if (!suppressAmbience && desiredAmbientLayers.isEmpty() && weatherLayers.isEmpty()) {
             findTracksByTags(tags, AudioCueType.AMBIENT)
         } else emptyList()
         val combinedAmbientLayers = (desiredAmbientLayers + weatherLayers + ambientFromTags).distinct()

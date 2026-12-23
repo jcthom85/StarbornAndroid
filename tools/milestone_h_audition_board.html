@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Hold the Stars · World 1 Milestone H Audio Audition Board</title>
+<style>
+  :root {
+    --bg: #070c13;
+    --panel: #0e1622;
+    --panel-rec: #132233;
+    --border: #1f3347;
+    --gold: #ffc857;
+    --cyan: #63e6ff;
+    --green: #7fe8a8;
+    --text: #eaf3f8;
+    --muted: #93a8b8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 24px 72px;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; }
+  header {
+    padding: 24px 28px; border-radius: 16px;
+    background: linear-gradient(135deg, #101c2b, #0a111a);
+    border: 1px solid var(--border); margin-bottom: 24px;
+  }
+  h1 { margin: 0 0 8px; font-size: 26px; color: #fff; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; }
+  .cue-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px 24px; margin-bottom: 18px;
+  }
+  .cue-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .cue-num { color: var(--cyan); font-size: 13px; font-weight: 600; }
+  .cue-num code { color: var(--gold); font-size: 13px; }
+  h2 { margin: 4px 0 4px; font-size: 19px; }
+  .cue-scene { font-size: 13px; color: var(--muted); }
+  .cue-scene strong { color: var(--text); }
+  .kind-pill {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+    padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+  }
+  .kind-sfx { background: rgba(255, 200, 87, 0.14); color: var(--gold); border: 1px solid rgba(255, 200, 87, 0.45); }
+  .kind-amb { background: rgba(99, 230, 255, 0.14); color: var(--cyan); border: 1px solid rgba(99, 230, 255, 0.45); }
+  .prompt { font-size: 13px; color: var(--muted); margin: 10px 0 14px; }
+  .takes-grid { display: grid; gap: 10px; }
+  .take-row {
+    padding: 12px 14px; border-radius: 10px;
+    background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.07);
+  }
+  .take-rec {
+    background: var(--panel-rec); border-color: rgba(127, 232, 168, 0.55);
+  }
+  .take-head {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    margin-bottom: 8px; font-size: 14px;
+  }
+  .rec-badge {
+    background: rgba(127, 232, 168, 0.18); color: var(--green);
+    border: 1px solid rgba(127, 232, 168, 0.5);
+    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  }
+  .metrics { color: var(--muted); font-size: 12px; margin-left: auto; font-family: ui-monospace, SFMono-Regular, monospace; }
+  audio { width: 100%; height: 36px; }
+  .raw-toggle { margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .raw-toggle summary { cursor: pointer; user-select: none; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Hold the Stars · World 1 Milestone H SFX &amp; D2/A2 Hum Audition Board</h1>
+    <p class="sub">36 ElevenLabs takes across 13 World 1 cues — mastered to project loudness targets with D2 (73.4 Hz) &amp; A2 (110 Hz) harmonic thread anchoring and seamless ambient crossfades. No game bindings changed yet.</p>
+  </header>
+
+    <section class="cue-card" id="suno-tracks" style="border-color: rgba(99, 230, 255, 0.6); background: linear-gradient(135deg, #102030, #0b131e);">
+    <div class="cue-header">
+      <div>
+        <div class="cue-num">SUNO v6.1 TAKES · <code>Starborn OST</code> Workspace (0 Download Credits Spent Yet)</div>
+        <h2>Nova &amp; Jed Shared Leitmotif Songs — Audition &amp; Thumbs-Up Winner on Suno</h2>
+        <div class="cue-scene">Built directly from <code>motif_nova_70bpm.mid</code> and <code>motif_nova_60bpm.mid</code> so both tracks sing Nova's exact Bar-1 D-Minor melody.</div>
+      </div>
+      <span class="kind-pill kind-amb">SUNO v6.1 · 4 TAKES</span>
+    </div>
+    <div class="takes-grid" style="margin-top: 14px;">
+      <div class="take-row take-rec">
+        <div class="take-head">
+          <strong>1A · Jed's Bench (Steady Hands) — Take A</strong> <span class="rec-badge">★ Loop-Friendly</span>
+          <span class="metrics">70.9s · 69.9 BPM · D Minor · Motif @ 0.20s · No Drums/Vocals · <a href="https://suno.com/song/aa8b3df2-7f5f-47a1-a1e2-d6df924eb62d" target="_blank" style="color:#63e6ff;">Listen on Suno ↗</a></span>
+        </div>
+        <div style="font-size:12.5px;color:#93a8b8;">Fingerpicked steel-string lead @ 0.2s, woody upright bass foundation, soft Rhodes midrange bed, sustained loop-friendly tail.</div>
+      </div>
+      <div class="take-row">
+        <div class="take-head">
+          <strong>1B · Jed's Bench (Steady Hands) — Take B</strong>
+          <span class="metrics">78.0s · 69.4 BPM · D Minor · Motif @ 0.20s · No Drums/Vocals · <a href="https://suno.com/song/1a33da3d-188b-477a-ae21-f06d8882dbea" target="_blank" style="color:#63e6ff;">Listen on Suno ↗</a></span>
+        </div>
+        <div style="font-size:12.5px;color:#93a8b8;">Prominent plucked/arpeggiated acoustic guitar lead @ 0.2s, subtle upright bass + soft Rhodes bed, resolved cadence ending.</div>
+      </div>
+      <div class="take-row take-rec">
+        <div class="take-head">
+          <strong>2A · Hold the Brake (Jed's Farewell) — Take A</strong> <span class="rec-badge">★ Recommended</span>
+          <span class="metrics">86.7s · 60.6 BPM · D Minor · Motif @ 0.18s · Cello @ 12.1s · <a href="https://suno.com/song/782f203c-b0e1-42cf-80de-d3a087e2c5f8" target="_blank" style="color:#63e6ff;">Listen on Suno ↗</a></span>
+        </div>
+        <div style="font-size:12.5px;color:#93a8b8;">Fragile close-miked felt upright piano states D–F–G–A at 0.18s; lyrical solo cello enters at 12.1s; zero percussion/vocals; clean resonant piano decay.</div>
+      </div>
+      <div class="take-row">
+        <div class="take-head">
+          <strong>2B · Hold the Brake (Jed's Farewell) — Take B</strong>
+          <span class="metrics">82.8s · 60.4 BPM · D Minor · Motif @ 0.00s · Cello @ 12.0s · <a href="https://suno.com/song/85f8d53e-f2ec-451c-aea3-6bd2e46fbfac" target="_blank" style="color:#63e6ff;">Listen on Suno ↗</a></span>
+        </div>
+        <div style="font-size:12.5px;color:#93a8b8;">Felt piano + plucked acoustic guitar harmonics right at 0.0s, solo cello swell around 12s, fades into quiet room resonance at 1:22.</div>
+      </div>
+    </div>
+  </section>
+
+
+  <section class="cue-card" id="midi-seeds" style="border-color: rgba(255, 200, 87, 0.55); background: linear-gradient(135deg, #131f30, #0d1520);">
+    <div class="cue-header">
+      <div>
+        <div class="cue-num">LEITMOTIF SEEDS · <code>motif_nova</code> (D Minor · D4–F4–G4–A4–C5 / D5)</div>
+        <h2>Nova &amp; Jed Shared MIDI Motif Seeds (CoreAudio Reference Renders)</h2>
+        <div class="cue-scene">Compare the canonical 92 BPM seed against the re-timed <strong>70 BPM Workshop Bench</strong> and <strong>60 BPM Lift Farewell</strong> seeds fed into Suno.</div>
+      </div>
+      <span class="kind-pill kind-sfx">MIDI + WAV/MP3 SEEDS</span>
+    </div>
+    <div class="takes-grid" style="margin-top: 14px;">
+      <div class="take-row">
+        <div class="take-head">
+          <strong>Canonical 92 BPM Seed</strong>
+          <span class="metrics">20.9s · <code>audio_studio/midi_motifs/motif_nova.mid</code></span>
+        </div>
+        <audio controls preload="metadata" src="../audio_studio/reference_audio/motif_nova.mp3"></audio>
+      </div>
+      <div class="take-row take-rec">
+        <div class="take-head">
+          <strong>70 BPM Workshop Bench Seed (Rhodes + Steel-String Guitar)</strong> <span class="rec-badge">Bench Target</span>
+          <span class="metrics">27.4s · <code>audio_studio/midi_motifs/motif_nova_70bpm.mid</code></span>
+        </div>
+        <audio controls preload="metadata" src="../audio_studio/reference_audio/motif_nova_70bpm.mp3"></audio>
+      </div>
+      <div class="take-row take-rec">
+        <div class="take-head">
+          <strong>60 BPM Cargo Lift Farewell Seed (Piano + Strings/Cello)</strong> <span class="rec-badge">Farewell Target</span>
+          <span class="metrics">32.0s · <code>audio_studio/midi_motifs/motif_nova_60bpm.mid</code></span>
+        </div>
+        <audio controls preload="metadata" src="../audio_studio/reference_audio/motif_nova_60bpm.mp3"></audio>
+      </div>
+    </div>
+  </section>
+
+
+    <section class="cue-card" id="sfx_w1_projector_tin_tap">
+      <div class="cue-header">
+        <div>
+          <div class="cue-num">#01 · <code>sfx_w1_projector_tin_tap</code></div>
+          <h2>Bunk Soup-Tin Star Projector & Double Tap</h2>
+          <div class="cue-scene">Scene / Hook: <strong>scene_w1_projector (Nova's Bunk)</strong></div>
+        </div>
+        <span class="kind-pill kind-sfx">ONE-SHOT FOLEY / RESONANCE</span>
+      </div>
+      <p class="prompt">Prompt: <em>Tiny homemade 1980s DC toy motor spinning softly inside a hollow metal soup tin, fragile incandescent bulb filament sputtering and flickering out, followed by two gentle hollow fingertip taps on the thin tin can, intimate quiet bedroom foley, no music.</em></p>
+      <div class="takes-grid">
+
+        <div class="take-row take-rec">
+          <div class="take-head">
+            <strong>Take 1 (Mastered)</strong> <span class="rec-badge">★ Recommended</span>
+            <span class="metrics">3.2s · -19.5 dB RMS · -1.4 dBTP · 4008 Hz · sha:89f0cecde4</span>
+          </div>
+          <audio controls preload="metadata"  src="../app/src/main/res/raw/sfx_w1_projector_tin_tap.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 1 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_projector_tin_tap/take_01_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 2 (Mastered)</strong>
+            <span class="metrics">3.2s · -21.1 dB RMS · -1.3 dBTP · 3290 Hz · sha:8f9760b5ed</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_projector_tin_tap/take_02_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 2 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_projector_tin_tap/take_02_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 3 (Mastered)</strong>
+            <span class="metrics">3.2s · -21.0 dB RMS · -1.8 dBTP · 4156 Hz · sha:81834e2d85</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_projector_tin_tap/take_03_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 3 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_projector_tin_tap/take_03_raw.mp3"></audio>
+          </details>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="cue-card" id="sfx_w1_cutter_seam_resonance">
+      <div class="cue-header">
+        <div>
+          <div class="cue-num">#02 · <code>sfx_w1_cutter_seam_resonance</code></div>
+          <h2>Cutter Overload Sympathetic Seam Hum (D2/A2)</h2>
+          <div class="cue-scene">Scene / Hook: <strong>scene_cutter_sweep / scene_cutter_surge (Jed's Workshop)</strong></div>
+        </div>
+        <span class="kind-pill kind-sfx">ONE-SHOT FOLEY / RESONANCE</span>
+      </div>
+      <p class="prompt">Prompt: <em>Industrial mining laser cutter beam humming into ancient stone seam, deep sympathetic low D2 73Hz and A2 110Hz stone resonance swelling beneath heavy analog electrical transformer strain, gritty 1980s sci-fi industrial foley, no music.</em></p>
+      <div class="takes-grid">
+
+        <div class="take-row take-rec">
+          <div class="take-head">
+            <strong>Take 1 (Mastered)</strong> <span class="rec-badge">★ Recommended</span>
+            <span class="metrics">3.4s · -16.5 dB RMS · -8.5 dBTP · 1244 Hz · sha:afbc9cec6d</span>
+          </div>
+          <audio controls preload="metadata"  src="../app/src/main/res/raw/sfx_w1_cutter_seam_resonance.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 1 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_cutter_seam_resonance/take_01_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 2 (Mastered)</strong>
+            <span class="metrics">3.4s · -16.5 dB RMS · -8.5 dBTP · 2497 Hz · sha:e4cdae6254</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_cutter_seam_resonance/take_02_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 2 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_cutter_seam_resonance/take_02_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 3 (Mastered)</strong>
+            <span class="metrics">3.4s · -16.5 dB RMS · -9.0 dBTP · 369 Hz · sha:bc3d9a11fb</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_cutter_seam_resonance/take_03_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 3 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_cutter_seam_resonance/take_03_raw.mp3"></audio>
+          </details>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="cue-card" id="amb_w1_workshop_disconnected">
+      <div class="cue-header">
+        <div>
+          <div class="cue-num">#03 · <code>amb_w1_workshop_disconnected</code></div>
+          <h2>Disconnected Workshop Floor Slab Hum</h2>
+          <div class="cue-scene">Scene / Hook: <strong>workshop_floor (post-breaker trip)</strong></div>
+        </div>
+        <span class="kind-pill kind-amb">LOOPABLE AMBIENCE</span>
+      </div>
+      <p class="prompt">Prompt: <em>Quiet powered-down industrial mechanic workshop room tone after breaker trip, silent dead machinery, faint cooling metal tick, subtle mysterious deep 73Hz D2 harmonic hum vibrating gently up through the concrete floor slab, clean loopable analog room air.</em></p>
+      <div class="takes-grid">
+
+        <div class="take-row take-rec">
+          <div class="take-head">
+            <strong>Take 1 (Mastered)</strong> <span class="rec-badge">★ Recommended</span>
+            <span class="metrics">12.4s · -23.5 dB RMS · -12.2 dBTP · 284 Hz · sha:3c54d91bb9</span>
+          </div>
+          <audio controls preload="metadata" loop src="../world_assets/src/main/assets/audio/amb_w1_workshop_disconnected.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 1 (pre-D2/A2 master)</summary>
+            <audio controls preload="none" loop src="../audio_studio/takes/milestone_h/amb_w1_workshop_disconnected/take_01_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 2 (Mastered)</strong>
+            <span class="metrics">12.4s · -23.5 dB RMS · -15.7 dBTP · 435 Hz · sha:434a4406d0</span>
+          </div>
+          <audio controls preload="metadata" loop src="../audio_studio/takes/milestone_h/amb_w1_workshop_disconnected/take_02_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 2 (pre-D2/A2 master)</summary>
+            <audio controls preload="none" loop src="../audio_studio/takes/milestone_h/amb_w1_workshop_disconnected/take_02_raw.mp3"></audio>
+          </details>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="cue-card" id="amb_w1_mine_seam_hum">
+      <div class="cue-header">
+        <div>
+          <div class="cue-num">#04 · <code>amb_w1_mine_seam_hum</code></div>
+          <h2>Deep Mine Subterranean Seam Resonance</h2>
+          <div class="cue-scene">Scene / Hook: <strong>mine_junction -> mine_shoring (beneath cave drips)</strong></div>
+        </div>
+        <span class="kind-pill kind-amb">LOOPABLE AMBIENCE</span>
+      </div>
+      <p class="prompt">Prompt: <em>Deep subterranean rock shaft ambience, quiet cavern air pressure and faint mineral vibration carrying a low steady 73Hz D2 and 110Hz A2 resonant stone hum from deep below, restrained dark analog sci-fi atmosphere, no music, no loud water splashes.</em></p>
+      <div class="takes-grid">
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 1 (Mastered)</strong>
+            <span class="metrics">12.4s · -23.0 dB RMS · -16.0 dBTP · 135 Hz · sha:95d21257e3</span>
+          </div>
+          <audio controls preload="metadata" loop src="../audio_studio/takes/milestone_h/amb_w1_mine_seam_hum/take_01_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 1 (pre-D2/A2 master)</summary>
+            <audio controls preload="none" loop src="../audio_studio/takes/milestone_h/amb_w1_mine_seam_hum/take_01_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row take-rec">
+          <div class="take-head">
+            <strong>Take 2 (Mastered)</strong> <span class="rec-badge">★ Recommended</span>
+            <span class="metrics">12.4s · -23.0 dB RMS · -15.5 dBTP · 144 Hz · sha:5e3acb3be2</span>
+          </div>
+          <audio controls preload="metadata" loop src="../world_assets/src/main/assets/audio/amb_w1_mine_seam_hum.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 2 (pre-D2/A2 master)</summary>
+            <audio controls preload="none" loop src="../audio_studio/takes/milestone_h/amb_w1_mine_seam_hum/take_02_raw.mp3"></audio>
+          </details>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="cue-card" id="sfx_w1_roll_tag_restore">
+      <div class="cue-header">
+        <div>
+          <div class="cue-num">#05 · <code>sfx_w1_roll_tag_restore</code></div>
+          <h2>4-C Missing Shift Stamped Brass Tag Clink</h2>
+          <div class="cue-scene">Scene / Hook: <strong>w1_restore_roll (Missing Shift 4-C)</strong></div>
+        </div>
+        <span class="kind-pill kind-sfx">ONE-SHOT FOLEY / RESONANCE</span>
+      </div>
+      <p class="prompt">Prompt: <em>Tactile stamped brass miner shift tag clinking softly onto an iron hook on a dusty roster board, quiet metallic settle in a silent underground alcove, intimate physical foley.</em></p>
+      <div class="takes-grid">
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 1 (Mastered)</strong>
+            <span class="metrics">1.6s · -22.1 dB RMS · -1.2 dBTP · 2643 Hz · sha:9507c861b6</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_roll_tag_restore/take_01_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 1 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_roll_tag_restore/take_01_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row take-rec">
+          <div class="take-head">
+            <strong>Take 2 (Mastered)</strong> <span class="rec-badge">★ Recommended</span>
+            <span class="metrics">1.6s · -21.3 dB RMS · -1.2 dBTP · 2840 Hz · sha:c24decc728</span>
+          </div>
+          <audio controls preload="metadata"  src="../app/src/main/res/raw/sfx_w1_roll_tag_restore.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 2 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_roll_tag_restore/take_02_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 3 (Mastered)</strong>
+            <span class="metrics">1.6s · -22.9 dB RMS · -1.2 dBTP · 2624 Hz · sha:4bfbf9789b</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_roll_tag_restore/take_03_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 3 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_roll_tag_restore/take_03_raw.mp3"></audio>
+          </details>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="cue-card" id="sfx_w1_printer_ribbon_stop">
+      <div class="cue-header">
+        <div>
+          <div class="cue-num">#06 · <code>sfx_w1_printer_ribbon_stop</code></div>
+          <h2>Clerk Booth Printer Ribbon Jam & Abrupt Stop</h2>
+          <div class="cue-scene">Scene / Hook: <strong>zeke_w1_mq02_override_1..3 -> silence on Disposal Order</strong></div>
+        </div>
+        <span class="kind-pill kind-sfx">ONE-SHOT FOLEY / RESONANCE</span>
+      </div>
+      <p class="prompt">Prompt: <em>1980s office dot-matrix impact printer chattering rapidly across paper, dry ink ribbon catching and stuttering, then abruptly stopping dead mid-line with a sharp mechanical solenoid click into silence.</em></p>
+      <div class="takes-grid">
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 1 (Mastered)</strong>
+            <span class="metrics">2.2s · -18.0 dB RMS · -2.2 dBTP · 4987 Hz · sha:7050881153</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_printer_ribbon_stop/take_01_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 1 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_printer_ribbon_stop/take_01_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row take-rec">
+          <div class="take-head">
+            <strong>Take 2 (Mastered)</strong> <span class="rec-badge">★ Recommended</span>
+            <span class="metrics">2.2s · -17.9 dB RMS · -3.0 dBTP · 5526 Hz · sha:3196af9959</span>
+          </div>
+          <audio controls preload="metadata"  src="../app/src/main/res/raw/sfx_w1_printer_ribbon_stop.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 2 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_printer_ribbon_stop/take_02_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 3 (Mastered)</strong>
+            <span class="metrics">2.2s · -18.6 dB RMS · -1.9 dBTP · 6615 Hz · sha:167abcf5d2</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_printer_ribbon_stop/take_03_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 3 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_printer_ribbon_stop/take_03_raw.mp3"></audio>
+          </details>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="cue-card" id="sfx_w1_wave_cancel_null">
+      <div class="cue-header">
+        <div>
+          <div class="cue-num">#07 · <code>sfx_w1_wave_cancel_null</code></div>
+          <h2>Fork Counter-Tune Destructive Wave Cancellation Null</h2>
+          <div class="cue-scene">Scene / Hook: <strong>CounterTunePanel Step 3 -> RETURN · QUIET (2s room silence)</strong></div>
+        </div>
+        <span class="kind-pill kind-sfx">ONE-SHOT FOLEY / RESONANCE</span>
+      </div>
+      <p class="prompt">Prompt: <em>Two resonant analog oscilloscope sine-wave hums converging into exact phase-inverted destructive interference, pitch locking together and dropping into a sudden quiet acoustic vacuum hush, tactile 1980s analog lab foley.</em></p>
+      <div class="takes-grid">
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 1 (Mastered)</strong>
+            <span class="metrics">2.4s · -17.5 dB RMS · -8.4 dBTP · 382 Hz · sha:845ad03a13</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_wave_cancel_null/take_01_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 1 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_wave_cancel_null/take_01_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 2 (Mastered)</strong>
+            <span class="metrics">2.4s · -17.5 dB RMS · -9.4 dBTP · 304 Hz · sha:f99a124c0f</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_wave_cancel_null/take_02_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 2 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_wave_cancel_null/take_02_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row take-rec">
+          <div class="take-head">
+            <strong>Take 3 (Mastered)</strong> <span class="rec-badge">★ Recommended</span>
+            <span class="metrics">2.4s · -17.5 dB RMS · -8.0 dBTP · 254 Hz · sha:ff1f004e27</span>
+          </div>
+          <audio controls preload="metadata"  src="../app/src/main/res/raw/sfx_w1_wave_cancel_null.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 3 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_wave_cancel_null/take_03_raw.mp3"></audio>
+          </details>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="cue-card" id="amb_w1_fork_87khz_lock">
+      <div class="cue-header">
+        <div>
+          <div class="cue-num">#08 · <code>amb_w1_fork_87khz_lock</code></div>
+          <h2>Fork 87 kHz Monolith Chamber Lock (Replaces music_orion_theme)</h2>
+          <div class="cue-scene">Scene / Hook: <strong>scene_relic_sync Step 0..1 (until ground strap discharge)</strong></div>
+        </div>
+        <span class="kind-pill kind-amb">LOOPABLE AMBIENCE</span>
+      </div>
+      <p class="prompt">Prompt: <em>Ancient subterranean stone monolith chamber vibrating with a steady warm D2 and A2 harmonic tuning-fork resonance and subtle magnetic conduit hum, tense physical acoustic pressure, strictly non-musical ambient sound design, no flute, no choir.</em></p>
+      <div class="takes-grid">
+
+        <div class="take-row take-rec">
+          <div class="take-head">
+            <strong>Take 1 (Mastered)</strong> <span class="rec-badge">★ Recommended</span>
+            <span class="metrics">8.4s · -21.0 dB RMS · -9.3 dBTP · 1079 Hz · sha:df2ce5ca32</span>
+          </div>
+          <audio controls preload="metadata" loop src="../world_assets/src/main/assets/audio/amb_w1_fork_87khz_lock.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 1 (pre-D2/A2 master)</summary>
+            <audio controls preload="none" loop src="../audio_studio/takes/milestone_h/amb_w1_fork_87khz_lock/take_01_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 2 (Mastered)</strong>
+            <span class="metrics">8.4s · -21.0 dB RMS · -7.5 dBTP · 670 Hz · sha:bbadc770b8</span>
+          </div>
+          <audio controls preload="metadata" loop src="../audio_studio/takes/milestone_h/amb_w1_fork_87khz_lock/take_02_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 2 (pre-D2/A2 master)</summary>
+            <audio controls preload="none" loop src="../audio_studio/takes/milestone_h/amb_w1_fork_87khz_lock/take_02_raw.mp3"></audio>
+          </details>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="cue-card" id="sfx_w1_chime_harmonic_lock">
+      <div class="cue-header">
+        <div>
+          <div class="cue-num">#09 · <code>sfx_w1_chime_harmonic_lock</code></div>
+          <h2>Jed's Chime Socket Latch & D/A Fifth Harmonic Ring</h2>
+          <div class="cue-scene">Scene / Hook: <strong>w1_mq05_splice_chime & scene_launch_crash nav heading lock</strong></div>
+        </div>
+        <span class="kind-pill kind-sfx">ONE-SHOT FOLEY / RESONANCE</span>
+      </div>
+      <p class="prompt">Prompt: <em>Heavy brass and crystal tuning-fork relic latching into an analog ship console socket, tactile mechanical click followed by a pure warm D-and-A fifth harmonic chime decaying cleanly, 1980s cassette-futurist foley.</em></p>
+      <div class="takes-grid">
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 1 (Mastered)</strong>
+            <span class="metrics">2.2s · -17.9 dB RMS · -2.2 dBTP · 1902 Hz · sha:096f402c26</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_chime_harmonic_lock/take_01_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 1 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_chime_harmonic_lock/take_01_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row take-rec">
+          <div class="take-head">
+            <strong>Take 2 (Mastered)</strong> <span class="rec-badge">★ Recommended</span>
+            <span class="metrics">2.2s · -17.0 dB RMS · -2.3 dBTP · 1683 Hz · sha:e5e5c787cd</span>
+          </div>
+          <audio controls preload="metadata"  src="../app/src/main/res/raw/sfx_w1_chime_harmonic_lock.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 2 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_chime_harmonic_lock/take_02_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 3 (Mastered)</strong>
+            <span class="metrics">2.2s · -17.6 dB RMS · -1.5 dBTP · 1406 Hz · sha:82c574e6c6</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_chime_harmonic_lock/take_03_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 3 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_chime_harmonic_lock/take_03_raw.mp3"></audio>
+          </details>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="cue-card" id="sfx_w1_wrench_brake_strain">
+      <div class="cue-header">
+        <div>
+          <div class="cue-num">#10 · <code>sfx_w1_wrench_brake_strain</code></div>
+          <h2>Jed's Bent Wrench Straining in Lift Brake Teeth</h2>
+          <div class="cue-scene">Scene / Hook: <strong>jed_w1_mq04_sacrifice_3 (Cargo Lift)</strong></div>
+        </div>
+        <span class="kind-pill kind-sfx">ONE-SHOT FOLEY / RESONANCE</span>
+      </div>
+      <p class="prompt">Prompt: <em>Heavy forged steel pipe wrench wedged into iron elevator brake ratchet teeth groaning and bending under massive cable tension, stressed metal torque creak, gritty industrial foley.</em></p>
+      <div class="takes-grid">
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 1 (Mastered)</strong>
+            <span class="metrics">1.76s · -17.0 dB RMS · -3.5 dBTP · 4323 Hz · sha:0b67b054f6</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_wrench_brake_strain/take_01_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 1 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_wrench_brake_strain/take_01_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 2 (Mastered)</strong>
+            <span class="metrics">1.76s · -16.5 dB RMS · -1.5 dBTP · 4277 Hz · sha:c030d64937</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_wrench_brake_strain/take_02_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 2 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_wrench_brake_strain/take_02_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row take-rec">
+          <div class="take-head">
+            <strong>Take 3 (Mastered)</strong> <span class="rec-badge">★ Recommended</span>
+            <span class="metrics">1.76s · -16.9 dB RMS · -3.3 dBTP · 4140 Hz · sha:db6d12d8b6</span>
+          </div>
+          <audio controls preload="metadata"  src="../app/src/main/res/raw/sfx_w1_wrench_brake_strain.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 3 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_wrench_brake_strain/take_03_raw.mp3"></audio>
+          </details>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="cue-card" id="sfx_w1_lift_clamp_release">
+      <div class="cue-header">
+        <div>
+          <div class="cue-num">#11 · <code>sfx_w1_lift_clamp_release</code></div>
+          <h2>Cargo Lift Jaw Clamps Unlatching</h2>
+          <div class="cue-scene">Scene / Hook: <strong>LiftClampDisplay (Launch Lift console)</strong></div>
+        </div>
+        <span class="kind-pill kind-sfx">ONE-SHOT FOLEY / RESONANCE</span>
+      </div>
+      <p class="prompt">Prompt: <em>Heavy hydraulic cargo lift jaw clamps unlatching with a crisp solenoid clack and solid steel pawl separation thud, 1980s industrial sci-fi mechanism.</em></p>
+      <div class="takes-grid">
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 1 (Mastered)</strong>
+            <span class="metrics">1.36s · -18.0 dB RMS · -1.4 dBTP · 2768 Hz · sha:c5882c8039</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_lift_clamp_release/take_01_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 1 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_lift_clamp_release/take_01_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 2 (Mastered)</strong>
+            <span class="metrics">1.36s · -17.9 dB RMS · -1.4 dBTP · 2802 Hz · sha:1d905f713e</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_lift_clamp_release/take_02_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 2 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_lift_clamp_release/take_02_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row take-rec">
+          <div class="take-head">
+            <strong>Take 3 (Mastered)</strong> <span class="rec-badge">★ Recommended</span>
+            <span class="metrics">1.36s · -17.5 dB RMS · -1.8 dBTP · 2530 Hz · sha:019a76d316</span>
+          </div>
+          <audio controls preload="metadata"  src="../app/src/main/res/raw/sfx_w1_lift_clamp_release.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 3 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_lift_clamp_release/take_03_raw.mp3"></audio>
+          </details>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="cue-card" id="sfx_w1_lift_shutters_seal">
+      <div class="cue-header">
+        <div>
+          <div class="cue-num">#12 · <code>sfx_w1_lift_shutters_seal</code></div>
+          <h2>Heavy Iron Shaft Shutters Slamming Into Dead Cage Air</h2>
+          <div class="cue-scene">Scene / Hook: <strong>scene_w1_lift_separation Step 1 (cuts shaft & music into radio silence)</strong></div>
+        </div>
+        <span class="kind-pill kind-sfx">ONE-SHOT FOLEY / RESONANCE</span>
+      </div>
+      <p class="prompt">Prompt: <em>Heavy iron mine shaft fire shutters sliding together below an ascending cage and slamming airtight with a deep muffled steel thud that cuts off all external reverberation into dead enclosed silence.</em></p>
+      <div class="takes-grid">
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 1 (Mastered)</strong>
+            <span class="metrics">2.4s · -18.6 dB RMS · -1.3 dBTP · 3777 Hz · sha:79515b857d</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_lift_shutters_seal/take_01_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 1 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_lift_shutters_seal/take_01_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 2 (Mastered)</strong>
+            <span class="metrics">2.4s · -18.1 dB RMS · -1.2 dBTP · 1302 Hz · sha:5fc8ed6d73</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_lift_shutters_seal/take_02_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 2 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_lift_shutters_seal/take_02_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row take-rec">
+          <div class="take-head">
+            <strong>Take 3 (Mastered)</strong> <span class="rec-badge">★ Recommended</span>
+            <span class="metrics">2.4s · -17.7 dB RMS · -1.9 dBTP · 1539 Hz · sha:2a9a3a912a</span>
+          </div>
+          <audio controls preload="metadata"  src="../app/src/main/res/raw/sfx_w1_lift_shutters_seal.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 3 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_lift_shutters_seal/take_03_raw.mp3"></audio>
+          </details>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="cue-card" id="sfx_w1_distant_lamp_click">
+      <div class="cue-header">
+        <div>
+          <div class="cue-num">#13 · <code>sfx_w1_distant_lamp_click</code></div>
+          <h2>Distant Gallery Worker Brass Lamp Shutter Click</h2>
+          <div class="cue-scene">Scene / Hook: <strong>AnsweringLampReveal (0.65s left lamp, 1.20s right lamps in silent Pod Bay)</strong></div>
+        </div>
+        <span class="kind-pill kind-sfx">ONE-SHOT FOLEY / RESONANCE</span>
+      </div>
+      <p class="prompt">Prompt: <em>Very quiet distant brass miner lantern shutter clicking open across a vast silent underground hangar bay, subtle warm glass tick in open air reverb, delicate understated foley.</em></p>
+      <div class="takes-grid">
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 1 (Mastered)</strong>
+            <span class="metrics">1.48s · -27.8 dB RMS · -1.2 dBTP · 7411 Hz · sha:51b372c15b</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_distant_lamp_click/take_01_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 1 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_distant_lamp_click/take_01_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row take-rec">
+          <div class="take-head">
+            <strong>Take 2 (Mastered)</strong> <span class="rec-badge">★ Recommended</span>
+            <span class="metrics">1.48s · -24.8 dB RMS · -2.7 dBTP · 6987 Hz · sha:9086688a23</span>
+          </div>
+          <audio controls preload="metadata"  src="../app/src/main/res/raw/sfx_w1_distant_lamp_click.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 2 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_distant_lamp_click/take_02_raw.mp3"></audio>
+          </details>
+        </div>
+
+        <div class="take-row ">
+          <div class="take-head">
+            <strong>Take 3 (Mastered)</strong>
+            <span class="metrics">1.48s · -26.4 dB RMS · -1.3 dBTP · 7372 Hz · sha:e6740b708a</span>
+          </div>
+          <audio controls preload="metadata"  src="../audio_studio/takes/milestone_h/sfx_w1_distant_lamp_click/take_03_master.mp3"></audio>
+          <details class="raw-toggle">
+            <summary>Compare raw ElevenLabs take 3 (pre-D2/A2 master)</summary>
+            <audio controls preload="none"  src="../audio_studio/takes/milestone_h/sfx_w1_distant_lamp_click/take_03_raw.mp3"></audio>
+          </details>
+        </div>
+
+      </div>
+    </section>
+
+</div>
+</body>
+</html>

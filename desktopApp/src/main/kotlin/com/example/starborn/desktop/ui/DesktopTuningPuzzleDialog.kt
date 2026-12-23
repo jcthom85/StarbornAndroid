@@ -41,6 +41,7 @@ import com.example.starborn.shared.puzzle.SignalDial
 import com.example.starborn.shared.puzzle.dialPitch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private val ScopeCyan = Color(0xFF00F5D4)
 private val ScopeGreen = Color(0xFF00E676)
@@ -96,6 +97,21 @@ fun DesktopTuningPuzzleDialog(
         )
     }
 
+    val puzzleScope = rememberCoroutineScope()
+    var cancellationSilenced by remember { mutableStateOf(false) }
+    DisposableEffect(services) {
+        onDispose {
+            if (cancellationSilenced) {
+                services.audioDriver.executeAll(
+                    listOf(
+                        AudioCommand.Restore(AudioCueType.MUSIC, fadeMs = 450L),
+                        AudioCommand.Restore(AudioCueType.AMBIENT, fadeMs = 450L)
+                    )
+                )
+            }
+        }
+    }
+
     fun playPuzzleCue(kind: PuzzleCueKind, pitch: Float = 1f) {
         when (kind) {
             PuzzleCueKind.DIAL_TICK -> {
@@ -111,20 +127,49 @@ fun DesktopTuningPuzzleDialog(
                             pitch = pitch.coerceIn(0.65f, 1.5f)
                         )
                     )
-                    if (hapticsEnabled) services.gamepadService.rumbleTick(0.40f)
+                    if (hapticsEnabled) services.gamepadService.rumbleTick(0.28f)
                 }
             }
-            PuzzleCueKind.STAGE_LOCK, PuzzleCueKind.CANCELLATION -> {
+            PuzzleCueKind.STAGE_LOCK -> {
                 services.audioDriver.execute(
                     AudioCommand.Play(
                         type = AudioCueType.UI,
-                        cueId = if (kind == PuzzleCueKind.CANCELLATION) "sfx_w1_resonance_pair" else "sfx_workshop_success",
+                        cueId = "sfx_workshop_success",
                         loop = false,
                         gain = 0.68f,
                         pitch = pitch.coerceIn(0.8f, 1.4f)
                     )
                 )
-                if (hapticsEnabled) services.gamepadService.rumble(0.18f, 0.35f, 85)
+                if (hapticsEnabled) services.gamepadService.rumbleClick(0.55f)
+            }
+            PuzzleCueKind.CANCELLATION -> {
+                cancellationSilenced = true
+                services.audioDriver.executeAll(
+                    listOf(
+                        AudioCommand.Play(
+                            type = AudioCueType.UI,
+                            cueId = "sfx_w1_wave_cancel_null",
+                            loop = false,
+                            gain = 0.78f,
+                            pitch = 1f
+                        ),
+                        AudioCommand.Duck(AudioCueType.MUSIC, gain = 0.04f, fadeMs = 160L),
+                        AudioCommand.Duck(AudioCueType.AMBIENT, gain = 0.05f, fadeMs = 160L)
+                    )
+                )
+                if (hapticsEnabled) services.gamepadService.rumbleTick(0.32f)
+                puzzleScope.launch {
+                    kotlinx.coroutines.delay(2_000L)
+                    if (cancellationSilenced) {
+                        cancellationSilenced = false
+                        services.audioDriver.executeAll(
+                            listOf(
+                                AudioCommand.Restore(AudioCueType.MUSIC, fadeMs = 750L),
+                                AudioCommand.Restore(AudioCueType.AMBIENT, fadeMs = 750L)
+                            )
+                        )
+                    }
+                }
             }
             PuzzleCueKind.SIMULATION_STEP -> {
                 services.audioDriver.execute(

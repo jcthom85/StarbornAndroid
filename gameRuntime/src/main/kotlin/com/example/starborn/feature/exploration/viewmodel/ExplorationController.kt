@@ -884,6 +884,16 @@ class ExplorationController(
             stop = true,
             fadeMs = DIALOGUE_MUSIC_FADE_OUT_MS
         )
+        val silenceFarewellAlarm = if (trimmed.equals("music_nova_farewell", ignoreCase = true)) {
+            audioRouter.commandsForLayerOverride(
+                AudioCueType.AMBIENT,
+                stop = true,
+                fadeMs = 950L
+            )
+        } else emptyList()
+        if (silenceFarewellAlarm.isNotEmpty()) {
+            emitAudioCommands(silenceFarewellAlarm)
+        }
         if (stopCommands.isNotEmpty()) {
             emitAudioCommands(stopCommands)
             dialogueMusicTransitionJob = viewModelScope.launch(dispatchers.main) {
@@ -894,7 +904,7 @@ class ExplorationController(
                     audioRouter.commandsForLayerOverride(
                         AudioCueType.MUSIC,
                         cueId = trimmed,
-                        loop = true,
+                        loop = null,
                         fadeMs = DIALOGUE_MUSIC_FADE_IN_MS
                     )
                 )
@@ -904,7 +914,7 @@ class ExplorationController(
                 audioRouter.commandsForLayerOverride(
                     AudioCueType.MUSIC,
                     cueId = trimmed,
-                    loop = true,
+                    loop = null,
                     fadeMs = DIALOGUE_MUSIC_FADE_IN_MS
                 )
             )
@@ -946,6 +956,7 @@ class ExplorationController(
 
     private var cinematicMusicRevealPending = false
     private var novaIntroBridgeActive = false
+    private var answeringLampRevealActive = false
 
     fun fadeMusicForCinematicExit(durationMs: Int) {
         val scene = cinematicCoordinator.state.value?.scene ?: return
@@ -985,6 +996,7 @@ class ExplorationController(
         }
         val session = sessionStore.state.value
         val musicOverride = resolveRoomMusicOverride(roomId, hubNodeId, session)
+        val ambientOverride = resolveRoomAmbienceOverride(roomId, session)
         emitAudioCommands(
             audioRouter.commandsForRoom(
                 hubId = hubId,
@@ -995,8 +1007,7 @@ class ExplorationController(
                 hubNodeId = hubNodeId,
                 worldId = session.worldId,
                 musicOverride = musicOverride,
-                ambientOverride = if (roomId in setOf("astra_bridge", "astra_cargo_bay") &&
-                    "ms_w4_engine_stolen" in session.completedMilestones) "amb_astra_deep_core" else null,
+                ambientOverride = ambientOverride,
                 fadeOverrideMs = if (isNodeTransition || _uiState.value.areaEntry != null) 1_350L else null
             ).map { command ->
                 if (musicFadeInMs != null && command is AudioCommand.Play && command.type == AudioCueType.MUSIC) {
@@ -1006,9 +1017,27 @@ class ExplorationController(
         )
     }
 
+    private fun resolveRoomAmbienceOverride(roomId: String?, session: GameSessionState): String? {
+        val milestones = session.completedMilestones
+        return when {
+            roomId in setOf("astra_bridge", "astra_cargo_bay") && "ms_w4_engine_stolen" in milestones ->
+                "amb_astra_deep_core"
+            roomId == "workshop_floor" && "ms_w1_mq01_cutter_surge" in milestones ->
+                "amb_w1_workshop_disconnected"
+            "ms_w1_warden_defeated" in milestones && roomId in setOf("launch_bay", "launch_pod", "launch_rail") -> {
+                val lampsUnseen = roomId == "launch_bay" &&
+                    "ms_w1_mq04_complete" in milestones &&
+                    (answeringLampRevealActive || roomStates["launch_bay"]?.get("lamps_answered") != true)
+                if (lampsUnseen) "" else "amb_bunkroom_hum"
+            }
+            else -> null
+        }
+    }
+
     private fun resolveRoomMusicOverride(roomId: String?, hubNodeId: String?, session: GameSessionState): String? =
         when {
             roomId == "astra_bridge" && firstAstraDepartureInFlight(session) -> "music_zeke_theme"
+            "ms_w1_warden_defeated" in session.completedMilestones && hubNodeId == "launch_bay" -> null
             isWorld1LockdownActive(session) && hubNodeId in setOf("echo_chamber", "launch_bay") ->
                 "music_w1_launch_escape"
             hubNodeId == "admin_gate" && "ms_w1_mq02_complete" in session.completedMilestones ->
@@ -1018,9 +1047,19 @@ class ExplorationController(
 
     private fun shouldSuppressRoomMusic(room: Room?): Boolean {
         val roomId = room?.id ?: return false
-        if (!roomId.equals("pit_nova_bunk", ignoreCase = true)) return false
         val sessionState = sessionStore.state.value
-        val firstLightSeen = "ms_w1_mq01_bunk_light_on" in sessionState.completedMilestones
+        val milestones = sessionState.completedMilestones
+        if ("ms_w1_warden_defeated" in milestones && roomId in setOf("launch_bay", "launch_pod", "launch_rail")) {
+            return true
+        }
+        if (roomId.equals("workshop_floor", ignoreCase = true) &&
+            "ms_w1_mq01_cutter_surge" in milestones &&
+            "ms_w1_mq02_zeke_override" !in milestones
+        ) {
+            return true
+        }
+        if (!roomId.equals("pit_nova_bunk", ignoreCase = true)) return false
+        val firstLightSeen = "ms_w1_mq01_bunk_light_on" in milestones
         val lightOn = roomStates[roomId]?.get("light_on") == true
         return !firstLightSeen && !lightOn
     }
@@ -6018,6 +6057,49 @@ class ExplorationController(
         }
     }
 
+    fun onAnsweringLampStageAudio(stage: Int) {
+        when (stage) {
+            0 -> {
+                answeringLampRevealActive = true
+                emitAudioCommands(
+                    audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, stop = true, fadeMs = 260L) +
+                        audioRouter.commandsForLayerOverride(AudioCueType.AMBIENT, stop = true, fadeMs = 260L)
+                )
+            }
+            1 -> emitAudioCommands(
+                listOf(
+                    AudioCommand.Play(
+                        type = AudioCueType.UI,
+                        cueId = "sfx_w1_distant_lamp_click",
+                        loop = false,
+                        fadeMs = 0L,
+                        gain = 0.72f,
+                        pan = -0.36f
+                    )
+                )
+            )
+            2 -> emitAudioCommands(
+                listOf(
+                    AudioCommand.Play(
+                        type = AudioCueType.UI,
+                        cueId = "sfx_w1_distant_lamp_click",
+                        loop = false,
+                        fadeMs = 0L,
+                        gain = 0.56f,
+                        pitch = 0.93f,
+                        pan = 0.34f
+                    )
+                )
+            )
+            3 -> if (answeringLampRevealActive) {
+                answeringLampRevealActive = false
+                if (_uiState.value.currentRoom?.id == "launch_bay") {
+                    playRoomAudio(sessionStore.state.value.hubId, "launch_bay", musicFadeInMs = 1_200L)
+                }
+            }
+        }
+    }
+
     private fun setRoomStateValue(
         roomIdOrNull: String?,
         stateKey: String?,
@@ -6579,7 +6661,16 @@ class ExplorationController(
         val dedupeKey = normalized.lowercase(Locale.getDefault()).replace('-', '_')
         if (!force && dedupeKey == lastDialogueVoiceCue) return
         lastDialogueVoiceCue = dedupeKey
-        emitAudioCommands(listOf(AudioCommand.Play(AudioCueType.UI, dedupeKey, loop = false, fadeMs = 0L)))
+        val ambientDuck = when (dedupeKey) {
+            "sfx_w1_wrench_brake_strain" ->
+                audioRouter.commandsForLayerOverride(AudioCueType.AMBIENT, gain = 0.28f, fadeMs = 380L)
+            "sfx_w1_printer_ribbon_stop" ->
+                audioRouter.commandsForLayerOverride(AudioCueType.AMBIENT, gain = 0.42f, fadeMs = 320L)
+            else -> emptyList()
+        }
+        emitAudioCommands(
+            ambientDuck + AudioCommand.Play(AudioCueType.UI, dedupeKey, loop = false, fadeMs = 0L)
+        )
     }
 
     private fun isTinkeringUnlocked(): Boolean {

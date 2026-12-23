@@ -1117,6 +1117,12 @@
         "scene_id": "scene_cutter_sweep",
         "on_complete": [
           {
+            "type": "audio_layer",
+            "layer": "ui",
+            "cue_id": "sfx_w1_cutter_seam_resonance",
+            "fade_ms": 0
+          },
+          {
             "type": "set_milestone",
             "milestone": "ms_w1_mq01_cutter_under_load"
           }
@@ -1854,6 +1860,12 @@
       }
     ],
     "actions": [
+      {
+        "type": "audio_layer",
+        "layer": "ui",
+        "cue_id": "sfx_w1_lift_clamp_release",
+        "fade_ms": 0
+      },
       {
         "type": "set_quest_task_done",
         "quest_id": "w1_sq03",
@@ -3439,6 +3451,12 @@
     ],
     "actions": [
       {
+        "type": "audio_layer",
+        "layer": "ui",
+        "cue_id": "sfx_w1_chime_harmonic_lock",
+        "fade_ms": 0
+      },
+      {
         "type": "take_required_item",
         "item_id": "ghost_signal_cell",
         "quantity": 1
@@ -3477,6 +3495,12 @@
       }
     ],
     "actions": [
+      {
+        "type": "audio_layer",
+        "layer": "ui",
+        "cue_id": "sfx_w1_chime_harmonic_lock",
+        "fade_ms": 0
+      },
       {
         "type": "set_quest_task_done",
         "quest_id": "w1_mq05",
@@ -21004,6 +21028,12 @@
       }
     ],
     "actions": [
+      {
+        "type": "audio_layer",
+        "layer": "ui",
+        "cue_id": "sfx_w1_roll_tag_restore",
+        "fade_ms": 0
+      },
       {
         "type": "set_milestone",
         "milestone": "ms_w1_roll_restored"

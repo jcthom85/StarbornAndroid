@@ -305,6 +305,10 @@ class DesktopCinematicSnapshotTest {
             assertFalse(heard("sfx_cine_zeke_radio_squelch"))
             awaitStep(1)
             assertEquals("HOLD TO TRANSMIT", runtime.uiState.value.cinematic?.step?.interaction?.prompt)
+            val step = requireNotNull(runtime.uiState.value.cinematic).step
+            assertEquals(0.14f, step.musicGain)
+            assertFalse(step.useHoldRamp)
+            assertTrue(step.copy(musicGain = null).useHoldRamp)
             assertFalse(heard("sfx_cine_zeke_radio_squelch"))
             compose.runOnIdle { runtime.advanceCinematic() }
             awaitStep(2)
@@ -320,6 +324,7 @@ class DesktopCinematicSnapshotTest {
                 .filter { it.type == AudioCueType.MUSIC }
             assertTrue(music.filterIsInstance<AudioCommand.Play>().single().loop)
             assertFalse("Unexpected score stop during the farewell: $music", music.any { it is AudioCommand.Stop })
+            assertTrue(music.filterIsInstance<AudioCommand.Duck>().any { it.gain == 0.14f })
             assertTrue(music.filterIsInstance<AudioCommand.Duck>().any { it.gain == 0.52f })
             compose.runOnIdle { runtime.advanceCinematic() }
             compose.mainClock.autoAdvance = true

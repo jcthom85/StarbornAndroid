@@ -313,7 +313,7 @@ fun DesktopIllustratedCinematicOverlay(
         rememberCinematicStillPainter(imagePath)
     }
 
-    val sceneHasHoldDucking = remember(state.sceneId) { state.step.interaction?.duckMusicOnHold == true }
+    val sceneHasHoldDucking = remember(state.sceneId) { state.step.useHoldRamp }
     var duckedByHold by remember(state.sceneId) { mutableStateOf(false) }
     DisposableEffect(state.sceneId, services) {
         onDispose {
@@ -366,6 +366,10 @@ fun DesktopIllustratedCinematicOverlay(
         "sfx_intro_beast_strike" -> 0.86f
         "sfx_intro_wake_hum" -> 0.84f
         "sfx_w1_cutter_pass" -> 0.82f
+        "sfx_w1_cutter_seam_resonance" -> if (state.sceneId == "scene_cutter_surge") 0.56f else 0.78f
+        "sfx_w1_projector_tin_tap" -> 0.78f
+        "sfx_w1_chime_harmonic_lock" -> 0.82f
+        "sfx_w1_lift_shutters_seal" -> 0.88f
         "sfx_w1_bench_power_cut" -> 0.80f
         "sfx_w1_datapad_battery_dead" -> 0.84f
         "sfx_w2_orion_first_breath" -> 0.88f
@@ -410,14 +414,23 @@ fun DesktopIllustratedCinematicOverlay(
                     "sfx_combat_shield_deflect" -> services.gamepadService.rumbleHeavyHit(1.0f)
 
                     "sfx_door_airlock_close",
+                    "sfx_w1_lift_shutters_seal",
                     "sfx_combat_plasma_arc",
                     "sfx_w3_shield_anchor",
                     "wpn_orion_bowl_resonance" -> services.gamepadService.rumbleHeavyHit(0.75f)
 
                     "sfx_w2_stasis_release",
+                    "sfx_w1_chime_harmonic_lock",
                     "sfx_intro_chime_launch" -> services.gamepadService.rumbleConfirm()
 
                     "sfx_w1_cutter_pass" -> services.gamepadService.rumble(0.42f, 0.28f, 2400)
+                    "sfx_w1_cutter_seam_resonance" -> services.gamepadService.rumble(0.30f, 0.18f, 1300)
+                    "sfx_w1_projector_tin_tap" -> launch {
+                        delay(1450L)
+                        services.gamepadService.rumbleTick(0.28f)
+                        delay(240L)
+                        services.gamepadService.rumbleTick(0.32f)
+                    }
                     "sfx_w3_curtain_graze" -> services.gamepadService.rumble(0.22f, 0.32f, 460)
                     "sfx_w3_foundry_touchdown" -> services.gamepadService.rumbleLightHit(0.42f)
                     "sfx_w4_construct_fracture" -> services.gamepadService.rumbleLightHit(0.36f)
@@ -1046,7 +1059,7 @@ fun DesktopIllustratedCinematicOverlay(
                 interaction.startAudioCue?.takeIf { it.isNotBlank() }?.let { startCue ->
                     services.audioDriver.executeAll(listOf(AudioCommand.Stop(AudioCueType.UI, startCue, fadeMs = 90L)))
                 }
-                if (interaction.duckMusicOnHold && duckedByHold) {
+                if (state.step.useHoldRamp && duckedByHold) {
                     duckedByHold = false
                     services.audioDriver.executeAll(
                         listOf(
@@ -1080,7 +1093,7 @@ fun DesktopIllustratedCinematicOverlay(
                 val dt = ((now - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.08f)
                 lastNanos = now
                 interactionProgress = (interactionProgress + dt / holdSec).coerceIn(0f, 1f)
-                if (interaction.duckMusicOnHold) {
+                if (state.step.useHoldRamp) {
                     duckAccumMs += dt * 1000f
                     if (duckAccumMs >= 60f) {
                         duckAccumMs = 0f
@@ -1104,7 +1117,7 @@ fun DesktopIllustratedCinematicOverlay(
             interaction.startAudioCue?.takeIf { it.isNotBlank() }?.let { startCue ->
                 services.audioDriver.executeAll(listOf(AudioCommand.Stop(AudioCueType.UI, startCue, fadeMs = 90L)))
             }
-            if (interaction.duckMusicOnHold && duckedByHold) {
+            if (state.step.useHoldRamp && duckedByHold) {
                 duckedByHold = false
                 services.audioDriver.executeAll(
                     listOf(
@@ -1232,7 +1245,7 @@ fun DesktopIllustratedCinematicOverlay(
                                 val next = (baseProgress + travel).coerceIn(0f, 1f)
                                 interactionProgress = next
                                 val notch = (next * 8f).toInt()
-                                if (interaction.duckMusicOnHold && notch != lastDuckNotch) {
+                                if (state.step.useHoldRamp && notch != lastDuckNotch) {
                                     lastDuckNotch = notch
                                     duckedByHold = true
                                     services.audioDriver.executeAll(

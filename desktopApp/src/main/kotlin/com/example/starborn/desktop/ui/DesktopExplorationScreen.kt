@@ -482,7 +482,8 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
             com.example.starborn.ui.AnsweringLampReveal(
                 ui.completedMilestones, ui.roomState["lamps_answered"] == true,
                 settings.disableFlashes || settings.disableScreenshake, runtime::markAnsweringLampsSeen,
-                Modifier.zIndex(25f)
+                Modifier.zIndex(25f),
+                onStageAudio = runtime::onAnsweringLampStageAudio
             ) { path -> rememberDesktopAssetPainter(path, services.assetProvider) as? DesktopBitmapPainter }
         }
         if (room?.id == com.example.starborn.feature.exploration.presentation.GLADE_BALL_ROOM && !isDark) {

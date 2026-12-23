@@ -144,7 +144,7 @@
     {
       "id": "music_crash_flight",
       "type": "music",
-      "loop": true,
+      "loop": false,
       "fade_in_ms": 500,
       "fade_out_ms": 500,
       "gain": 1.0,
@@ -567,7 +567,7 @@
       "loop": true,
       "fade_in_ms": 900,
       "fade_out_ms": 900,
-      "gain": 0.34,
+      "gain": 0.22,
       "tags": [
         "world_2",
         "sector9",
@@ -838,7 +838,7 @@
     {
       "id": "music_intro_nova_coda",
       "type": "music",
-      "title": "Nova’s Theme (Title Coda)",
+      "title": "Nova\u2019s Theme (Title Coda)",
       "category": "cinematic",
       "loop": false,
       "gain": 0.7,
@@ -1478,11 +1478,20 @@
     {
       "id": "music_nova_farewell",
       "type": "music",
-      "title": "Nova\u2019s Theme (Farewell)",
+      "title": "Hold the Brake (Jed's Farewell)",
       "loop": true,
-      "fade_in_ms": 900,
-      "fade_out_ms": 1500,
-      "gain": 0.75
+      "fade_in_ms": 950,
+      "fade_out_ms": 1400,
+      "gain": 0.9,
+      "tags": [
+        "world_1",
+        "character",
+        "nova",
+        "jed",
+        "farewell",
+        "piano",
+        "cello"
+      ]
     },
     {
       "id": "music_jed_theme",
@@ -1903,6 +1912,65 @@
         "snow",
         "wind",
         "cold"
+      ]
+    },
+    {
+      "id": "music_nova_bench_intimate",
+      "type": "music",
+      "title": "Jed's Bench (Steady Hands)",
+      "loop": true,
+      "fade_in_ms": 850,
+      "fade_out_ms": 1100,
+      "gain": 0.9,
+      "tags": [
+        "world_1",
+        "character",
+        "nova",
+        "jed",
+        "acoustic",
+        "bench"
+      ]
+    },
+    {
+      "id": "amb_w1_workshop_disconnected",
+      "type": "ambient",
+      "loop": true,
+      "fade_in_ms": 900,
+      "fade_out_ms": 900,
+      "gain": 0.78,
+      "tags": [
+        "world_1",
+        "workshop",
+        "resonance",
+        "hum"
+      ]
+    },
+    {
+      "id": "amb_w1_mine_seam_hum",
+      "type": "ambient",
+      "loop": true,
+      "fade_in_ms": 1100,
+      "fade_out_ms": 1100,
+      "gain": 0.72,
+      "tags": [
+        "world_1",
+        "mine",
+        "resonance",
+        "hum"
+      ]
+    },
+    {
+      "id": "amb_w1_fork_87khz_lock",
+      "type": "ambient",
+      "loop": true,
+      "fade_in_ms": 650,
+      "fade_out_ms": 750,
+      "gain": 0.8,
+      "tags": [
+        "world_1",
+        "echo",
+        "fork",
+        "resonance"
       ]
     }
   ],
@@ -3819,6 +3887,96 @@
       "fade_in_ms": 0,
       "fade_out_ms": 150,
       "duration_ms": 478
+    },
+    {
+      "id": "sfx_w1_projector_tin_tap",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.84,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 3200
+    },
+    {
+      "id": "sfx_w1_cutter_seam_resonance",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.82,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 3400
+    },
+    {
+      "id": "sfx_w1_roll_tag_restore",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.86,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 1600
+    },
+    {
+      "id": "sfx_w1_printer_ribbon_stop",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.86,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 2200
+    },
+    {
+      "id": "sfx_w1_wave_cancel_null",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.84,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 2400
+    },
+    {
+      "id": "sfx_w1_chime_harmonic_lock",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.88,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 2200
+    },
+    {
+      "id": "sfx_w1_wrench_brake_strain",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.86,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 1760
+    },
+    {
+      "id": "sfx_w1_lift_clamp_release",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.88,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 1360
+    },
+    {
+      "id": "sfx_w1_lift_shutters_seal",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.9,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 2400
+    },
+    {
+      "id": "sfx_w1_distant_lamp_click",
+      "category": "sfx",
+      "priority": 6,
+      "gain": 0.74,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 1480
     }
   ]
 }

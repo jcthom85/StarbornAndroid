@@ -99,7 +99,8 @@ object CinematicPlaybackManager {
             captionStyle = step.captionStyle,
             advanceMode = step.advanceMode,
             vfx = step.vfx,
-            interaction = step.interaction
+            interaction = step.interaction,
+            musicGain = step.musicGain
         )
         return CinematicUiState(
             sceneId = playback.scene.id,

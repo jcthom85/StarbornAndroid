@@ -329,8 +329,12 @@ data class CinematicStepUi(
     val captionStyle: com.example.starborn.domain.cinematic.CinematicCaptionStyle = com.example.starborn.domain.cinematic.CinematicCaptionStyle.NARRATION,
     val advanceMode: com.example.starborn.domain.cinematic.CinematicAdvanceMode = com.example.starborn.domain.cinematic.CinematicAdvanceMode.DEFAULT,
     val vfx: List<String> = emptyList(),
-    val interaction: com.example.starborn.domain.cinematic.CinematicInteraction? = null
+    val interaction: com.example.starborn.domain.cinematic.CinematicInteraction? = null,
+    val musicGain: Float? = null
 ) {
+    // An authored step gain already owns the mix through press, cancellation and advance.
+    val useHoldRamp: Boolean get() = interaction?.duckMusicOnHold == true && musicGain == null
+
     fun resolvedAdvanceMode(): com.example.starborn.domain.cinematic.CinematicAdvanceMode = when {
         interaction != null -> com.example.starborn.domain.cinematic.CinematicAdvanceMode.INTERACT
         advanceMode != com.example.starborn.domain.cinematic.CinematicAdvanceMode.DEFAULT -> advanceMode

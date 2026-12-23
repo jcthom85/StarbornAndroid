@@ -281,7 +281,8 @@
     "speaker": "Jed",
     "emote": "worried",
     "text": "If I let go of this brake, the car locks in the shaft. I tried wedging it—my wrench bent clean through.",
-    "next": "jed_w1_mq04_sacrifice_4"
+    "next": "jed_w1_mq04_sacrifice_4",
+    "voice": "sfx_w1_wrench_brake_strain"
   },
   {
     "id": "jed_w1_mq04_sacrifice_4",
@@ -538,7 +539,8 @@
         "trigger": "set_milestone:ms_w1_jed_bench_rule_exact",
         "next": "jed_w1_mq01_repair_reply_twelve"
       }
-    ]
+    ],
+    "music": "music_nova_bench_intimate"
   },
   {
     "id": "jed_w1_mq01_repair_reply_exact",
@@ -781,7 +783,8 @@
     "emote": "worried",
     "text": "Sure. That flag should be yellow. Why’s it red?",
     "next": "zeke_w1_mq02_override_4",
-    "music": "fade_out"
+    "music": "fade_out",
+    "voice": "sfx_w1_printer_ribbon_stop"
   },
   {
     "id": "zeke_w1_mq02_override_4",
@@ -789,7 +792,8 @@
     "emote": "scared",
     "text": "Mandatory retirement.\n\n[His thumb stops on the paper.]",
     "next": "zeke_w1_disposal_form",
-    "music": "music_w3_archive_stealth"
+    "music": "silence",
+    "trigger": "music_silence_persist"
   },
   {
     "id": "zeke_w1_disposal_form",

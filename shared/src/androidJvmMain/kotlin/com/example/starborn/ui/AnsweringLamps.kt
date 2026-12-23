@@ -49,11 +49,16 @@ fun AnsweringLampReveal(
     markSeen: () -> Unit,
     modifier: Modifier = Modifier,
     gestures: Modifier = Modifier,
+    onStageAudio: (Int) -> Unit = {},
     loadArt: @Composable (String) -> Painter?
 ) {
     if (!hasWitnesses(milestones)) return
     // The save flag changes as soon as the first frame is ready. Don't cancel that frame's sequence.
     var showing by remember { mutableStateOf(!seen) }
+    DisposableEffect(Unit) {
+        if (showing) onStageAudio(0)
+        onDispose { onStageAudio(3) }
+    }
     if (!showing) return
     val restored = "ms_w1_roll_restored" in milestones
     val text = rememberTextMeasurer()
@@ -70,7 +75,11 @@ fun AnsweringLampReveal(
                 loading = false
             }
             if (loading) Box(Modifier.fillMaxSize().background(Color.Black).then(gestures)
-                .pointerInput(Unit) { detectTapGestures { showing = false } })
+                .pointerInput(Unit) { detectTapGestures {
+                    markSeen()
+                    onStageAudio(3)
+                    showing = false
+                } })
             return@BoxWithConstraints
         }
         var replies by remember { mutableIntStateOf(if (reducedMotion) 3 else 0) }
@@ -79,13 +88,22 @@ fun AnsweringLampReveal(
             if (!reducedMotion) {
                 delay(650)
                 replies = 1
+                onStageAudio(1)
                 delay(550)
+                replies = 3
+                onStageAudio(2)
+            } else {
+                replies = 3
+                onStageAudio(1)
             }
-            replies = 3
             delay(if (reducedMotion) 2400 else 1400)
+            onStageAudio(3)
             showing = false
         }
-        fun finish() { showing = false }
+        fun finish() {
+            onStageAudio(3)
+            showing = false
+        }
         Canvas(Modifier.fillMaxSize().background(Color.Black).then(gestures).pointerInput(Unit) {
             detectTapGestures { finish() }
         }.semantics {

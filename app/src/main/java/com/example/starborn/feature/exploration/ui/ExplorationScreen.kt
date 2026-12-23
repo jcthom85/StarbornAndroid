@@ -1901,7 +1901,23 @@ fun ExplorationScreen(
             )
         }
         uiState.tuningPuzzle?.let { puzzle ->
+            val puzzleContext = androidx.compose.ui.platform.LocalContext.current
+            val puzzleHapticsOk = !uiState.settings.disableHaptics
             var lastPuzzleTickMs by remember { mutableStateOf(0L) }
+            val puzzleAudioScope = rememberCoroutineScope()
+            var cancellationSilenced by remember { mutableStateOf(false) }
+            DisposableEffect(puzzle.id) {
+                onDispose {
+                    if (cancellationSilenced) {
+                        audioCuePlayer.execute(
+                            listOf(
+                                AudioCommand.Restore(AudioCueType.MUSIC, fadeMs = 450L),
+                                AudioCommand.Restore(AudioCueType.AMBIENT, fadeMs = 450L)
+                            )
+                        )
+                    }
+                }
+            }
             TuningPuzzleDialog(
                 puzzle = puzzle,
                 onSliderChange = { sliderId, value -> viewModel.updateTuningSlider(sliderId, value) },
@@ -1914,6 +1930,7 @@ fun ExplorationScreen(
                         com.example.starborn.shared.puzzle.PuzzleCueKind.DIAL_TICK -> {
                             if (now - lastPuzzleTickMs >= 32L) {
                                 lastPuzzleTickMs = now
+                                Haptics.microTick(puzzleContext, scale = 0.28f, enabledOverride = puzzleHapticsOk)
                                 audioCuePlayer.execute(
                                     listOf(
                                         AudioCommand.Play(
@@ -1923,26 +1940,58 @@ fun ExplorationScreen(
                                             fadeMs = 0L,
                                             gain = 0.42f,
                                             pitch = pitch.coerceIn(0.65f, 1.5f),
-                                            triggerHaptic = true
+                                            triggerHaptic = false
                                         )
                                     )
                                 )
                             }
                         }
-                        com.example.starborn.shared.puzzle.PuzzleCueKind.STAGE_LOCK, com.example.starborn.shared.puzzle.PuzzleCueKind.CANCELLATION -> {
+                        com.example.starborn.shared.puzzle.PuzzleCueKind.STAGE_LOCK -> {
+                            Haptics.mechanicalClick(puzzleContext, scale = 0.65f, enabledOverride = puzzleHapticsOk)
                             audioCuePlayer.execute(
                                 listOf(
                                     AudioCommand.Play(
                                         type = AudioCueType.UI,
-                                        cueId = if (kind == com.example.starborn.shared.puzzle.PuzzleCueKind.CANCELLATION) "sfx_w1_resonance_pair" else "sfx_workshop_success",
+                                        cueId = "sfx_workshop_success",
                                         loop = false,
                                         fadeMs = 0L,
                                         gain = 0.68f,
                                         pitch = pitch.coerceIn(0.8f, 1.4f),
-                                        triggerHaptic = true
+                                        triggerHaptic = false
                                     )
                                 )
                             )
+                        }
+                        com.example.starborn.shared.puzzle.PuzzleCueKind.CANCELLATION -> {
+                            cancellationSilenced = true
+                            Haptics.microTick(puzzleContext, scale = 0.42f, enabledOverride = puzzleHapticsOk)
+                            audioCuePlayer.execute(
+                                listOf(
+                                    AudioCommand.Play(
+                                        type = AudioCueType.UI,
+                                        cueId = "sfx_w1_wave_cancel_null",
+                                        loop = false,
+                                        fadeMs = 0L,
+                                        gain = 0.78f,
+                                        pitch = 1f,
+                                        triggerHaptic = false
+                                    ),
+                                    AudioCommand.Duck(AudioCueType.MUSIC, gain = 0.04f, fadeMs = 160L),
+                                    AudioCommand.Duck(AudioCueType.AMBIENT, gain = 0.05f, fadeMs = 160L)
+                                )
+                            )
+                            puzzleAudioScope.launch {
+                                kotlinx.coroutines.delay(2_000L)
+                                if (cancellationSilenced) {
+                                    cancellationSilenced = false
+                                    audioCuePlayer.execute(
+                                        listOf(
+                                            AudioCommand.Restore(AudioCueType.MUSIC, fadeMs = 750L),
+                                            AudioCommand.Restore(AudioCueType.AMBIENT, fadeMs = 750L)
+                                        )
+                                    )
+                                }
+                            }
                         }
                         com.example.starborn.shared.puzzle.PuzzleCueKind.SIMULATION_STEP -> {
                             audioCuePlayer.execute(
@@ -2798,7 +2847,8 @@ fun ExplorationScreen(
             com.example.starborn.ui.AnsweringLampReveal(
                 uiState.completedMilestones, uiState.roomState["lamps_answered"] == true,
                 effectiveDisableFlashes || effectiveDisableScreenshake, viewModel.runtime::markAnsweringLampsSeen,
-                Modifier.zIndex(25f), gestures = swipeGestureModifier
+                Modifier.zIndex(25f), gestures = swipeGestureModifier,
+                onStageAudio = viewModel.runtime::onAnsweringLampStageAudio
             ) { path -> com.example.starborn.ui.background.rememberCachedAssetPainterOrNull(path) }
         }
         if (roomSetpiece == null && (!blockingOverlayActive || uiState.activeDialogue != null) && !showInventoryTargetDialog && saveLoadMode == null) {
@@ -9168,7 +9218,7 @@ internal fun IllustratedCinematicOverlay(
     }
 
     // Ensure any real-time hold audio muffling is cleanly restored if the scene ends or is skipped mid-hold.
-    val sceneHasHoldDucking = remember(state.sceneId) { state.step.interaction?.duckMusicOnHold == true }
+    val sceneHasHoldDucking = remember(state.sceneId) { state.step.useHoldRamp }
     var duckedByHold by remember(state.sceneId) { mutableStateOf(false) }
     DisposableEffect(state.sceneId, audioCuePlayer) {
         onDispose {
@@ -9221,6 +9271,10 @@ internal fun IllustratedCinematicOverlay(
         "sfx_intro_beast_strike" -> 0.86f
         "sfx_intro_wake_hum" -> 0.84f
         "sfx_w1_cutter_pass" -> 0.82f
+        "sfx_w1_cutter_seam_resonance" -> if (state.sceneId == "scene_cutter_surge") 0.56f else 0.78f
+        "sfx_w1_projector_tin_tap" -> 0.78f
+        "sfx_w1_chime_harmonic_lock" -> 0.82f
+        "sfx_w1_lift_shutters_seal" -> 0.88f
         "sfx_w1_bench_power_cut" -> 0.80f
         "sfx_w1_datapad_battery_dead" -> 0.84f
         "sfx_w2_orion_first_breath" -> 0.88f
@@ -9262,14 +9316,23 @@ internal fun IllustratedCinematicOverlay(
                 "sfx_combat_shield_deflect" -> Haptics.heavyImpact(appContext, enabledOverride = hapticsOk, intensity = 1.0f)
 
                 "sfx_door_airlock_close",
+                "sfx_w1_lift_shutters_seal",
                 "sfx_combat_plasma_arc",
                 "sfx_w3_shield_anchor",
                 "wpn_orion_bowl_resonance" -> Haptics.heavyImpact(appContext, enabledOverride = hapticsOk, intensity = 0.76f)
 
                 "sfx_w2_stasis_release",
+                "sfx_w1_chime_harmonic_lock",
                 "sfx_intro_chime_launch" -> Haptics.lockIn(appContext, enabledOverride = hapticsOk)
 
                 "sfx_w1_cutter_pass" -> Haptics.sustainedRumble(appContext, durationMs = 2600L, peakIntensity = 0.56f, enabledOverride = hapticsOk)
+                "sfx_w1_cutter_seam_resonance" -> Haptics.sustainedRumble(appContext, durationMs = 1350L, peakIntensity = 0.42f, enabledOverride = hapticsOk)
+                "sfx_w1_projector_tin_tap" -> launch {
+                    delay(1450L)
+                    Haptics.microTick(appContext, scale = 0.34f, enabledOverride = hapticsOk)
+                    delay(240L)
+                    Haptics.microTick(appContext, scale = 0.38f, enabledOverride = hapticsOk)
+                }
                 "sfx_w3_curtain_graze" -> Haptics.sustainedRumble(appContext, durationMs = 460L, peakIntensity = 0.32f, enabledOverride = hapticsOk)
                 "sfx_w3_foundry_touchdown" -> Haptics.heavyImpact(appContext, enabledOverride = hapticsOk, intensity = 0.42f)
                 "sfx_w4_construct_fracture" -> Haptics.heavyImpact(appContext, enabledOverride = hapticsOk, intensity = 0.36f)
@@ -9962,7 +10025,7 @@ internal fun IllustratedCinematicOverlay(
                 interaction.startAudioCue?.takeIf { it.isNotBlank() }?.let { startCue ->
                     audioCuePlayer?.execute(listOf(AudioCommand.Stop(AudioCueType.UI, startCue, fadeMs = 90L)))
                 }
-                if (interaction.duckMusicOnHold && duckedByHold) {
+                if (state.step.useHoldRamp && duckedByHold) {
                     duckedByHold = false
                     audioCuePlayer?.execute(
                         listOf(
@@ -10012,7 +10075,7 @@ internal fun IllustratedCinematicOverlay(
                     hapticAccumMs = 0f
                     Haptics.chargeTick(appContext, interactionProgress, enabledOverride = !persistedSettings.disableHaptics)
                 }
-                if (interaction.duckMusicOnHold) {
+                if (state.step.useHoldRamp) {
                     duckAccumMs += dtMs
                     if (duckAccumMs >= 60f) {
                         duckAccumMs = 0f
@@ -10036,7 +10099,7 @@ internal fun IllustratedCinematicOverlay(
             interaction.startAudioCue?.takeIf { it.isNotBlank() }?.let { startCue ->
                 audioCuePlayer?.execute(listOf(AudioCommand.Stop(AudioCueType.UI, startCue, fadeMs = 90L)))
             }
-            if (interaction.duckMusicOnHold && duckedByHold) {
+            if (state.step.useHoldRamp && duckedByHold) {
                 duckedByHold = false
                 audioCuePlayer?.execute(
                     listOf(
@@ -10144,7 +10207,7 @@ internal fun IllustratedCinematicOverlay(
                                     lastNotch = notch
                                     Haptics.chargeTick(appContext, next, enabledOverride = !persistedSettings.disableHaptics)
                                 }
-                                if (interaction.duckMusicOnHold && notch != lastDuckNotch) {
+                                if (state.step.useHoldRamp && notch != lastDuckNotch) {
                                     lastDuckNotch = notch
                                     duckedByHold = true
                                     audioCuePlayer?.execute(

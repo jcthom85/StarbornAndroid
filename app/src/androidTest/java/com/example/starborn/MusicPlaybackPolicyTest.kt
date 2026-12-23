@@ -12,6 +12,44 @@ import org.junit.Test
 
 /** Uses real bundled tracks and ExoPlayer to check positions, not only command flags. */
 class MusicPlaybackPolicyTest {
+    @Test fun milestoneHCuesResolveFromInstalledAssetsAndResources() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val cues = listOf(
+            "music_nova_bench_intimate",
+            "music_nova_farewell",
+            "sfx_w1_projector_tin_tap",
+            "sfx_w1_cutter_seam_resonance",
+            "amb_w1_workshop_disconnected",
+            "amb_w1_mine_seam_hum",
+            "sfx_w1_roll_tag_restore",
+            "sfx_w1_printer_ribbon_stop",
+            "sfx_w1_wave_cancel_null",
+            "amb_w1_fork_87khz_lock",
+            "sfx_w1_chime_harmonic_lock",
+            "sfx_w1_wrench_brake_strain",
+            "sfx_w1_lift_clamp_release",
+            "sfx_w1_lift_shutters_seal",
+            "sfx_w1_distant_lamp_click",
+        )
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val driver = AudioCuePlayer(context)
+            try {
+                for (cue in cues) {
+                    assertTrue(cue, driver.hasCue(cue))
+                    val stream = if (cue.startsWith("sfx_")) {
+                        val id = context.resources.getIdentifier(cue, "raw", context.packageName)
+                        context.resources.openRawResource(id)
+                    } else {
+                        context.assets.open("audio/$cue.mp3")
+                    }
+                    stream.use { assertTrue(cue, it.read() >= 0) }
+                }
+            } finally {
+                driver.release()
+            }
+        }
+    }
+
     @Test fun temporaryShopMusicRestoresExplorationPositionWithFade() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = ApplicationProvider.getApplicationContext<Context>()

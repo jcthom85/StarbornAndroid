@@ -25,26 +25,32 @@ class DesktopExplorationReturnTest {
             assertTrue(s.startDebugScenario("tut_npc_dialogue"))
             s.sessionStore.restore(s.sessionStore.state.value.copy(roomId = room, completedEvents = emptySet(),
                 roomStates = emptyMap(), unlockedExits = emptySet(), activeQuests = setOf("w1_mq01")))
-            compose.waitUntil(10000) { s.exploration.uiState.value.currentRoom?.id == room }
+            compose.waitUntil(10000) {
+                val state = s.exploration.uiState.value
+                !state.isLoading && state.currentRoom?.id == room
+            }
             block(s)
         } finally { s.close(); directory.deleteRecursively() }
     }
     private fun victory(s: DesktopAppServices, room: String, enemies: List<String>, source: String? = null) {
-        s.exploration.onCombatVictory(CombatResultPayload(CombatResultPayload.Outcome.VICTORY,
-            enemyIds = enemies, roomId = room, sourcePartyId = source))
+        // Deliver the result on the UI thread alongside the room-state collector, as in game.
+        compose.runOnIdle {
+            s.exploration.onCombatVictory(CombatResultPayload(CombatResultPayload.Outcome.VICTORY,
+                enemyIds = enemies, roomId = room, sourcePartyId = source))
+        }
     }
 
     @Test fun loaderVictoryClearsEnemyOpensNorthAndSurvivesDiskReload() = withRoom("workshop_yard") { s ->
         assertTrue("faulted_loader" in s.exploration.uiState.value.enemies)
-        s.exploration.travel("north")
+        compose.runOnIdle { s.exploration.travel("north") }
         compose.waitUntil(5000) { s.exploration.uiState.value.blockedPrompt != null }
         assertNull(s.exploration.uiState.value.cinematic)
         assertNull(s.exploration.uiState.value.narrationPrompt)
-        s.exploration.dismissBlockedPrompt()
-        s.exploration.travel("north")
+        compose.runOnIdle { s.exploration.dismissBlockedPrompt() }
+        compose.runOnIdle { s.exploration.travel("north") }
         compose.waitUntil(5000) { s.exploration.uiState.value.blockedPrompt != null }
         assertNull(s.exploration.uiState.value.cinematic)
-        s.exploration.dismissBlockedPrompt()
+        compose.runOnIdle { s.exploration.dismissBlockedPrompt() }
         victory(s, "workshop_yard", listOf("faulted_loader"))
         compose.waitUntil(5000) { "faulted_loader" !in s.exploration.uiState.value.enemies }
         assertFalse("north" in s.exploration.uiState.value.blockedDirections)
@@ -53,7 +59,7 @@ class DesktopExplorationReturnTest {
         assertTrue(s.loadSlot(1))
         compose.waitUntil(10000) { !s.exploration.uiState.value.isLoading && s.exploration.uiState.value.currentRoom != null }
         assertFalse("faulted_loader" in s.exploration.uiState.value.enemies)
-        s.exploration.travel("north")
+        compose.runOnIdle { s.exploration.travel("north") }
         compose.waitUntil(5000) { s.sessionStore.state.value.roomId == "workshop_floor" }
     }
 
@@ -62,7 +68,7 @@ class DesktopExplorationReturnTest {
         val clearedPair = listOf("dominion_dampener", "resonance_buoy")
         val remaining = listOf("acoustic_bulwark", "echo_borer", "siren_skimmer")
         assertTrue(original.containsAll(clearedPair + remaining))
-        s.exploration.onCombatRetreat(clearedPair)
+        compose.runOnIdle { s.exploration.onCombatRetreat(clearedPair) }
         assertEquals(original, s.exploration.uiState.value.enemies)
         victory(s, "debug_presence_stress", clearedPair)
         compose.waitUntil(5000) { "dominion_dampener" !in s.exploration.uiState.value.enemies }

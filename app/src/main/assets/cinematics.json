@@ -42,7 +42,7 @@
       },
       {
         "type": "narration",
-        "text": "Check your objectives or inventory\u2014certain rooms need power restored or a keycard before they open."
+        "text": "Check your objectives or inventory—certain rooms need power restored or a keycard before they open."
       }
     ]
   },
@@ -56,7 +56,7 @@
       },
       {
         "type": "narration",
-        "text": "Clear nearby threats or prepare a pre-emptive strike\u2014some exits stay sealed until the ambush is dealt with."
+        "text": "Clear nearby threats or prepare a pre-emptive strike—some exits stay sealed until the ambush is dealt with."
       }
     ]
   },
@@ -76,7 +76,7 @@
         "speaker": "Ollie",
         "portrait": "images/characters/ollie_portrait.png",
         "caption_style": "dialogue",
-        "text": "Come on. If he\u2019s started clearing the bench, we\u2019ll have to help."
+        "text": "Come on. If he’s started clearing the bench, we’ll have to help."
       }
     ]
   },
@@ -269,7 +269,7 @@
       },
       {
         "type": "narration",
-        "text": "A low hum vibrates through the bunk plating\u2014then cuts out just before the shift alarm.",
+        "text": "A low hum vibrates through the bunk plating—then cuts out just before the shift alarm.",
         "duration_seconds": 2.0
       }
     ]
@@ -404,8 +404,8 @@
       {
         "type": "narration",
         "text": "87 kHz. The cutter steadies, then pulls her hand toward the Fork.",
-        "music_cue": "music_orion_theme",
-        "audio_cue": "sfx_chime_splice",
+        "music_cue": "stop",
+        "audio_cue": "sfx_w1_chime_harmonic_lock",
         "image": "images/cinematics/w1_relic_sync_lock_caption.webp",
         "camera_start_scale": 1.0,
         "camera_end_scale": 1.05,
@@ -421,7 +421,7 @@
         "speaker": "Nova",
         "portrait": "images/characters/emotes/nova_worried.png",
         "caption_style": "dialogue",
-        "text": "My hand\u2019s stuck. I can reach the ground strap.",
+        "text": "My hand’s stuck. I can reach the ground strap.",
         "image": "images/cinematics/w1_relic_sync_lock_caption.webp",
         "camera_start_scale": 1.05,
         "camera_end_scale": 1.12,
@@ -454,7 +454,8 @@
         "transition": "cut",
         "duration_seconds": 4.4,
         "advance_mode": "tap",
-        "vfx": "relic_discharge"
+        "vfx": "relic_discharge",
+        "music_cue": "silence"
       },
       {
         "type": "dialogue",
@@ -478,7 +479,7 @@
       },
       {
         "type": "narration",
-        "text": "Upper shaft \u00b7 Harmony monitor",
+        "text": "Upper shaft · Harmony monitor",
         "caption_style": "narration",
         "image": "images/cinematics/w1_harmony_receiver_v1.webp",
         "transition": "cut",
@@ -490,7 +491,8 @@
         "fade_out_seconds": 0.6,
         "vfx": "harmony_receiver_reply"
       }
-    ]
+    ],
+    "ambient_cue": "amb_w1_fork_87khz_lock"
   },
   {
     "id": "scene_w1_projector",
@@ -506,7 +508,8 @@
         "duration_seconds": 4.0,
         "advance_mode": "tap",
         "caption_style": "narration",
-        "vfx": "bunk_projector"
+        "vfx": "bunk_projector",
+        "audio_cue": "sfx_w1_projector_tin_tap"
       }
     ]
   },
@@ -544,7 +547,7 @@
       {
         "type": "dialogue",
         "music_gain": 1.0,
-        "text": "I\u2019m pulling left. Why are we still on that heading?",
+        "text": "I’m pulling left. Why are we still on that heading?",
         "duration_seconds": 4.4,
         "image": "images/cinematics/w1_pod_controls_override_v1_redo.webp",
         "transition": "cut",
@@ -577,7 +580,7 @@
         "speaker": "Nova",
         "emote": "worried",
         "caption_style": "dialogue",
-        "text": "Look at me. Grab the rail. I\u2019m here.",
+        "text": "Look at me. Grab the rail. I’m here.",
         "duration_seconds": 4.8,
         "image": "images/cinematics/w1_pod_unbraced_v1_redo.webp",
         "transition": "cut",
@@ -720,7 +723,7 @@
       },
       {
         "type": "narration",
-        "text": "\u201cThey sealed the doors from outside. Called it a biohazard. All we hit was a hum. We knock when the drills stop.\u201d",
+        "text": "“They sealed the doors from outside. Called it a biohazard. All we hit was a hum. We knock when the drills stop.”",
         "caption_style": "narration",
         "advance_mode": "tap",
         "transition": "cut",
@@ -732,7 +735,7 @@
       },
       {
         "type": "narration",
-        "text": "\u201cWe count the waves to keep time. Tell them we were here. We didn\u2019t abandon the shift.\u201d",
+        "text": "“We count the waves to keep time. Tell them we were here. We didn’t abandon the shift.”",
         "caption_style": "narration",
         "advance_mode": "tap",
         "transition": "cut",
@@ -787,7 +790,7 @@
       {
         "type": "message",
         "speaker": "SECTOR 9 // LAB PA",
-        "text": "CONTAINMENT BREACH \u2014 INNER SEAL FAILING",
+        "text": "CONTAINMENT BREACH — INNER SEAL FAILING",
         "caption_style": "alert_strip",
         "advance_mode": "tap",
         "vfx": "breach_sparks",
@@ -967,7 +970,8 @@
         "image": "images/cinematics/w1_cutter_clean_pass_v1_workshop.webp",
         "audio_cue": "sfx_w1_cutter_pass",
         "camera_start_scale": 1.04,
-        "camera_end_scale": 1.05
+        "camera_end_scale": 1.05,
+        "music_cue": "stop"
       },
       {
         "type": "narration",
@@ -1019,11 +1023,12 @@
         "vfx": "conduit_glow",
         "image": "images/cinematics/w1_cutter_surge_steady_v2_workshop.webp",
         "camera_start_scale": 1.03,
-        "camera_end_scale": 1.06
+        "camera_end_scale": 1.06,
+        "audio_cue": "sfx_w1_cutter_seam_resonance"
       },
       {
         "type": "narration",
-        "text": "Beneath Jed\u2019s workshop",
+        "text": "Beneath Jed’s workshop",
         "caption_style": "narration",
         "advance_mode": "auto",
         "transition": "cut",
@@ -1059,7 +1064,7 @@
         "type": "dialogue",
         "speaker": "Gh0st",
         "emote": "puzzled",
-        "text": "Vale\u2019s retrieval order is still in my head. I lowered the rifle anyway.",
+        "text": "Vale’s retrieval order is still in my head. I lowered the rifle anyway.",
         "caption_style": "dialogue",
         "image": "images/cinematics/w2_anchor_drill_truce_v1.webp",
         "camera_start_scale": 1.02,
@@ -1128,7 +1133,7 @@
         "type": "dialogue",
         "speaker": "Gh0st",
         "emote": "confident",
-        "text": "Take my hand if you want. I\u2019m here.",
+        "text": "Take my hand if you want. I’m here.",
         "caption_style": "dialogue",
         "image": "images/cinematics/w2_anchor_drill_open_hand_v1.webp",
         "camera_start_scale": 1.02,
@@ -1169,7 +1174,7 @@
         "type": "dialogue",
         "speaker": "Nova",
         "emote": "confident",
-        "text": "My hand\u2019s steady. You both all right?",
+        "text": "My hand’s steady. You both all right?",
         "caption_style": "dialogue",
         "image": "images/cinematics/w2_anchor_drill_circuit_v1.webp",
         "camera_start_scale": 1.05,
@@ -1191,7 +1196,7 @@
     "steps": [
       {
         "type": "dialogue",
-        "text": "I can hear people on the other side. They\u2019re asking for a way out.",
+        "text": "I can hear people on the other side. They’re asking for a way out.",
         "caption_style": "dialogue",
         "duration_seconds": 4.7,
         "image": "images/cinematics/w6_ending_circuit_v1.webp",
@@ -1339,7 +1344,7 @@
       },
       {
         "type": "dialogue",
-        "text": "I\u2019m here, brother. You left the light on.",
+        "text": "I’m here, brother. You left the light on.",
         "caption_style": "dialogue",
         "duration_seconds": 4.1,
         "image": "images/cinematics/w6_ending_catch_v1_arm_fix.webp",
@@ -1404,7 +1409,7 @@
       },
       {
         "type": "dialogue",
-        "text": "They asked if we\u2019d look at the receiver after breakfast.",
+        "text": "They asked if we’d look at the receiver after breakfast.",
         "caption_style": "dialogue",
         "duration_seconds": 4.7,
         "image": "images/cinematics/w6_ending_diner_v1.webp",
@@ -1417,7 +1422,7 @@
       },
       {
         "type": "dialogue",
-        "text": "Elara\u2019s already there. She told me to finish my eggs. Said she\u2019d wait.",
+        "text": "Elara’s already there. She told me to finish my eggs. Said she’d wait.",
         "caption_style": "dialogue",
         "duration_seconds": 4.95,
         "image": "images/cinematics/w6_ending_diner_v1.webp",
@@ -1430,7 +1435,7 @@
       },
       {
         "type": "dialogue",
-        "text": "Twenty years in the quiet, and it\u2019s the spoons against the saucers I keep listening to.",
+        "text": "Twenty years in the quiet, and it’s the spoons against the saucers I keep listening to.",
         "caption_style": "dialogue",
         "duration_seconds": 4.6,
         "image": "images/cinematics/w6_ending_diner_v1.webp",
@@ -1540,7 +1545,7 @@
       },
       {
         "type": "narration",
-        "text": "Aboard the Astra // Nova Vance \u00b7 Zeke \u00b7 Orion \u00b7 Gh0st",
+        "text": "Aboard the Astra // Nova Vance · Zeke · Orion · Gh0st",
         "caption_style": "title_plate",
         "image": "images/cinematics/w6_ending_crossing_wide_v2_revised.webp",
         "camera_start_scale": 1.02,
@@ -1552,7 +1557,7 @@
       },
       {
         "type": "narration",
-        "text": "Voices Across the Worlds // Jed \u00b7 Elara \u00b7 Ollie \u00b7 Rylos \u00b7 Director Thorne \u00b7 Arden Vale",
+        "text": "Voices Across the Worlds // Jed · Elara · Ollie · Rylos · Director Thorne · Arden Vale",
         "caption_style": "title_plate",
         "duration_seconds": 5.5,
         "transition": "fade",
@@ -1679,7 +1684,7 @@
       },
       {
         "type": "dialogue",
-        "text": "Power\u2019s steady. We got her flying.",
+        "text": "Power’s steady. We got her flying.",
         "caption_style": "dialogue",
         "advance_mode": "tap",
         "transition": "cut",
@@ -1723,7 +1728,7 @@
         "type": "dialogue",
         "speaker": "Zeke",
         "portrait": "images/characters/emotes/zeke_cool.png",
-        "text": "We\u2019re down. Keep the lights off.",
+        "text": "We’re down. Keep the lights off.",
         "caption_style": "dialogue",
         "advance_mode": "tap",
         "transition": "cut",
@@ -1746,7 +1751,7 @@
     "steps": [
       {
         "type": "narration",
-        "text": "The lift climbs. The shutters close over Jed\u2019s landing.",
+        "text": "The lift climbs. The shutters close over Jed’s landing.",
         "duration_seconds": 4.0,
         "image": "images/cinematics/w1_lift_separation_gap_v1_redo.webp",
         "audio_cue": "sfx_w3_elevator_rise",
@@ -1771,11 +1776,11 @@
         "camera_end_scale": 1.08,
         "camera_start_y": 6.0,
         "camera_end_y": -6.0,
-        "audio_cue": "sfx_door_airlock_close",
+        "audio_cue": "sfx_w1_lift_shutters_seal",
         "transition": "cut",
         "advance_mode": "interact",
         "caption_style": "none",
-        "music_gain": 0.64,
+        "music_gain": 0.14,
         "interaction": {
           "kind": "hold",
           "prompt": "HOLD TO TRANSMIT",
@@ -1784,14 +1789,15 @@
           "anchor_y": 0.66,
           "accent_hex": "#FFC857",
           "effect_style": "harmonic_charge",
-          "start_audio_cue": "sfx_w1_radio_carrier"
+          "start_audio_cue": "sfx_w1_radio_carrier",
+          "duck_music_on_hold": true
         }
       },
       {
         "type": "dialogue",
         "speaker": "Zeke",
         "portrait": "images/characters/emotes/zeke_worried.png",
-        "text": "I\u2019m here. Look for my light.",
+        "text": "I’m here. Look for my light.",
         "image": "images/cinematics/w1_lift_separation_zeke_light_v1_revised.webp",
         "caption_style": "dialogue",
         "advance_mode": "tap",
@@ -1808,7 +1814,7 @@
         "type": "dialogue",
         "speaker": "Zeke",
         "portrait": "images/characters/emotes/zeke_sad.png",
-        "text": "I heard the shutters. I\u2019m sorry, Nova.",
+        "text": "I heard the shutters. I’m sorry, Nova.",
         "duration_seconds": 4.2,
         "image": "images/cinematics/w1_lift_reunion_v1_revised.webp",
         "transition": "cut",
@@ -1865,7 +1871,7 @@
       },
       {
         "type": "dialogue",
-        "text": "Zeke. The Lens locked to my pulse\u2014I can see every weak seam in the room.",
+        "text": "Zeke. The Lens locked to my pulse—I can see every weak seam in the room.",
         "caption_style": "dialogue",
         "duration_seconds": 3.8,
         "image": "images/cinematics/w3_lens_recognition_v1.webp",
@@ -1893,7 +1899,7 @@
       },
       {
         "type": "dialogue",
-        "text": "Freight\u2019s sealed. Head for the roof. The Astra\u2019s still up there.",
+        "text": "Freight’s sealed. Head for the roof. The Astra’s still up there.",
         "caption_style": "dialogue",
         "duration_seconds": 3.8,
         "image": "images/cinematics/w3_spire_burn_notice_v1.png",
@@ -1970,7 +1976,7 @@
       },
       {
         "type": "dialogue",
-        "text": "We\u2019re clear. Keeping her low. Next stop, the Foundry.",
+        "text": "We’re clear. Keeping her low. Next stop, the Foundry.",
         "caption_style": "dialogue",
         "duration_seconds": 4.0,
         "image": "images/cinematics/w3_curtain_clear_v1.webp",
@@ -2072,7 +2078,7 @@
       },
       {
         "type": "dialogue",
-        "text": "You held it for a breath. That\u2019s enough to build on.",
+        "text": "You held it for a breath. That’s enough to build on.",
         "caption_style": "dialogue",
         "duration_seconds": 3.7,
         "image": "images/cinematics/w4_anvil_fracture_v1.webp",
@@ -2127,7 +2133,7 @@
       },
       {
         "type": "dialogue",
-        "text": "Leave it. There\u2019s a way out behind you.",
+        "text": "Leave it. There’s a way out behind you.",
         "caption_style": "dialogue",
         "duration_seconds": 4.3,
         "image": "images/cinematics/w4_rylos_hatch_caption.webp",
@@ -2181,7 +2187,7 @@
       },
       {
         "type": "dialogue",
-        "text": "Engine\u2019s holding. Bring the cutters online.",
+        "text": "Engine’s holding. Bring the cutters online.",
         "caption_style": "dialogue",
         "duration_seconds": 3.9,
         "image": "images/cinematics/w4_shield_approach_bridge_v1.webp",
@@ -2234,7 +2240,7 @@
       },
       {
         "type": "dialogue",
-        "text": "Ring Command. Open the register. Director Thorne\u2019s signature is no longer valid.",
+        "text": "Ring Command. Open the register. Director Thorne’s signature is no longer valid.",
         "caption_style": "dialogue",
         "duration_seconds": 4.5,
         "image": "images/cinematics/w4_coup_display_v2.webp",
@@ -2263,7 +2269,7 @@
       },
       {
         "type": "dialogue",
-        "text": "You gave me access at the Spire. I\u2019ve made it permanent. All sectors, lock down.",
+        "text": "You gave me access at the Spire. I’ve made it permanent. All sectors, lock down.",
         "caption_style": "dialogue",
         "duration_seconds": 5.0,
         "image": "images/cinematics/w4_coup_display_v2.webp",
@@ -2321,7 +2327,7 @@
       },
       {
         "type": "dialogue",
-        "text": "Collar\u2019s sealed. Fighters on our tail.",
+        "text": "Collar’s sealed. Fighters on our tail.",
         "caption_style": "dialogue",
         "duration_seconds": 4.0,
         "image": "images/cinematics/w4_ring_collar_held_v1.webp",
@@ -2360,7 +2366,7 @@
       },
       {
         "type": "narration",
-        "text": "The Anchor clamps onto Nova\u2019s pulse, locking the lunge frozen in midair.",
+        "text": "The Anchor clamps onto Nova’s pulse, locking the lunge frozen in midair.",
         "caption_style": "narration",
         "duration_seconds": 3.6,
         "image": "images/cinematics/w5_stasis_lunge_v2.webp",
@@ -2401,7 +2407,7 @@
       },
       {
         "type": "dialogue",
-        "text": "I\u2019m still wired in. Follow my cable to the Throne Room. I\u2019ll open the door.",
+        "text": "I’m still wired in. Follow my cable to the Throne Room. I’ll open the door.",
         "caption_style": "dialogue",
         "duration_seconds": 4.95,
         "image": "images/cinematics/w5_stasis_elara_v3.webp",
@@ -2643,7 +2649,7 @@
       },
       {
         "type": "dialogue",
-        "text": "Didn\u2019t think I\u2019d hear all three of you again. Stay by the fire.",
+        "text": "Didn’t think I’d hear all three of you again. Stay by the fire.",
         "caption_style": "dialogue",
         "duration_seconds": 3.8,
         "image": "images/cinematics/w6_campfire_reunion_v1.png",
@@ -2771,7 +2777,7 @@
       },
       {
         "type": "dialogue",
-        "text": "Is anybody there? We\u2019re still here.",
+        "text": "Is anybody there? We’re still here.",
         "caption_style": "dialogue",
         "duration_seconds": 4.35,
         "image": "images/cinematics/w6_silence_gone_v1.webp",
@@ -2798,7 +2804,7 @@
       },
       {
         "type": "dialogue",
-        "text": "The Key\u2019s answering. We can reach them from here.",
+        "text": "The Key’s answering. We can reach them from here.",
         "caption_style": "dialogue",
         "duration_seconds": 3.65,
         "image": "images/cinematics/w6_focus_answers_v1.webp",
@@ -2865,7 +2871,7 @@
       },
       {
         "type": "dialogue",
-        "text": "Then keep walking. The diner\u2019s open.",
+        "text": "Then keep walking. The diner’s open.",
         "caption_style": "dialogue",
         "duration_seconds": 3.6,
         "image": "images/cinematics/w6_receiving_home_v1.webp",
