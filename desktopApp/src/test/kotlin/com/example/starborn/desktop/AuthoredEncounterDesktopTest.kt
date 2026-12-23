@@ -216,7 +216,7 @@ class AuthoredEncounterDesktopTest {
             var cues by mutableStateOf<List<DesktopCombatCue>>(emptyList())
             compose.setContent {
                 DesktopStarbornTheme(services) {
-                    Column(Modifier.size(1024.dp, 768.dp).padding(12.dp)) {
+                    Column(Modifier.size(460.dp, 768.dp).padding(12.dp)) {
                         DesktopBattleFormation(
                             members = listOf(state.combatants.getValue("the_iron_warden")),
                             services = services,
@@ -282,12 +282,23 @@ class AuthoredEncounterDesktopTest {
                 statusEffects = baseWarden.statusEffects + StatusEffect("weak", 2, 1, "zeke") +
                     StatusEffect(com.example.starborn.domain.leveling.CrewBuildPrototype.OPENING_STATUS, 2, 1, "zeke")
             )
-            compose.runOnIdle { state = baseState.copy(combatants = baseState.combatants + ("the_iron_warden" to seamWarden)) }
+            val handoff = CombatLogEntry.PassiveTriggered(1, "zeke", WardenLockOn.HOLD, "“Nova! I’ve got it!”")
+            compose.runOnIdle {
+                state = baseState.copy(combatants = baseState.combatants + ("the_iron_warden" to seamWarden),
+                    log = listOf(handoff))
+            }
+            compose.waitUntil(5000) {
+                compose.onAllNodesWithTag("warden-hold-art", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("warden-hold-art", useUnmergedTree = true).assertIsDisplayed()
             compose.waitForIdle()
             compose.onNodeWithTag("warden-field-seam", useUnmergedTree = true).assertIsDisplayed()
             compose.onNodeWithText("SEAM HELD OPEN", useUnmergedTree = true).assertIsDisplayed()
             compose.onNodeWithText("“Nova! I’ve got it!”", substring = true, useUnmergedTree = true).assertIsDisplayed()
             ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(output, "warden-desktop-1-seam-held.png"))
+
+            compose.runOnIdle { state = state.copy(log = listOf(handoff, handoff)) }
+            compose.onNodeWithTag("warden-hold-art", useUnmergedTree = true).assertDoesNotExist()
 
             // 2. Zeke -> Nova Vent discharge (Triple Burst stops, Warden exposed, target reticle gone)
             val ventWarden = baseWarden.copy(

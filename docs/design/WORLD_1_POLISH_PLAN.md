@@ -24,13 +24,13 @@ The checklist below tracks future work. Dialogue, staging and timing suggestions
 | C | Nova’s ambition, Jed’s farewell and Zeke’s complicity | 2 (In progress) |
 | D | Environmental interaction and visible consequences | 3 (In progress) |
 | E | Logistics pacing, descent and Fork | 4 (Implemented, first-time playtest pending) |
-| F | Signature illustrations and the answering lamps | 5 |
+| F | Signature illustrations and the answering lamps | 5 (Complete · first-time recall check in I) |
 | G | Interface hierarchy and physical feedback | 5–6 |
 | H | Music, sound design and emotional timing | 6 |
 | I | Campaign regression and blind playtests | 7 |
 | J | Revisions based on observed player behavior | 7 |
 
-A and B are complete. The C and D prototypes reached Internal testing in 1.3.215 (299) and 1.3.216 (300) respectively. E and the revised Loader lesson are local changes. Phone audio, discovery and player recall still need observation.
+A and B are complete. The C and D prototypes reached Internal testing in 1.3.215 (299) and 1.3.216 (300) respectively. Build 1.3.217 (301) brought E, the revised Loader lesson and the defeated-enemy fix to Internal testing. The matching playtest build is installed on the Pixel 8a. Phone audio, discovery and player recall still need observation.
 
 ## Pass 1 · Make every fight ask a different question
 
@@ -336,12 +336,31 @@ This familiar route reached combat and repair earlier than the initial targets. 
 
 **High · Medium to large**
 
-- [ ] Storyboard before commissioning. Prioritize the answering lamps, then test the projector, an ordinary moment with Jed, Zeke facing the order and Zeke holding the Warden’s mechanism. Consider the sky reveal if Nova’s ambition survives the story pass.
-- [ ] In the Pod Bay, let the warnings die away. Zeke lifts Jed’s lamp. One worker answers across the void, then two more. Separate their warm light from the runway lighting and show distant human silhouettes. Let the image register before restoring the normal interface. Keep a static reduced-motion version and an accessible description.
-- [ ] Review room panel size, portrait placement, opacity, text links, minimap, enemy intent, targeting, ability selection, empty space and transitions on phone and desktop.
-- [ ] Use responsive portraits for conversation, restrained camera motion for discovery, sharp cuts for danger, longer holds for intimacy and a deliberate release after victory.
+- [x] Draft the [Milestone F storyboard](WORLD_1_STORYBOARD.md#3--milestone-f-illustration-plan) before commissioning. The ten illustrations cover five moments with separate portrait and landscape compositions. Reuse the silent sky reveal and the constellation shared with the projector.
+- [x] Review the first two illustrations in the Pod Bay against the playable sequence.
+- [x] Test the projector, breakfast with Jed, Zeke facing the disposal order and Zeke holding the Warden’s shield seam. Keep a shot only if the action reads better in play.
+- [x] In the Pod Bay, let the warnings die away. Zeke lifts Jed’s lamp. One worker answers across the void, then two more. Separate their warm light from the runway lighting and show distant human silhouettes. Let the image register before restoring the normal interface. Keep a static reduced-motion version and an accessible description.
 
 **Ready when** players notice the lights without prompting and understand who answered and why the Warden wanted witnesses.
+
+### Milestone F status (implemented, observation pending)
+
+**First return to the Pod Bay.** The [approved portrait and wide shots](WORLD_1_STORYBOARD.md#approved-pair--the-workers-answer) show Zeke raising Jed’s lamp. The game lights the left lantern at 0.65 seconds, the other two at 1.20 seconds and holds the final frame for 1.40 seconds. With reduced motion or flashes disabled, all three answers appear together for 2.40 seconds. Tap or click to return early. The optional 4-C strip and accessible description follow the existing roll flag. The original room and its steady lights return after the illustration. Saves with `lamps_answered` skip the reveal. A solo recovery still needs only the ordinary room.
+
+**The other four scenes.** The [phone and desktop illustrations](WORLD_1_STORYBOARD.md#in-game-art-for-the-other-four-scenes) appear at the existing story beats. The optional tin inspection keeps seven moving lights and the eighth flicker. The silent sky shot is unchanged. At breakfast, the ration stays visible above the replies on phone and beside them on desktop. The replies still lead to the ordinary item cards. Let the player read the disposal order before cutting to Zeke at the reader. Return to the usual dialogue layout for the decision.
+
+**Iron Warden.** Both versions use the third drawing of Zeke bracing the piston. His forearm tapers into the gauntlet with the same simple shading as at the lift. The inset appears on the first seam hold, hides during targeting and clears when the hold ends. It adds no pause, action or hit target. The five outcome signals still carry the combat information.
+
+**Verification.** 51 app unit tests, 17 desktop tests and 13 Android emulator tests passed. Both renderers sampled the lanterns before, during and after the replies. The desktop checks covered the four breakfast options at 960 × 540, the order cut and a narrow battlefield with damage numbers hidden. The emulator covered the exit swipe during the reveal, the three ordinary item cards and clearing the inset during targeting. One emulator run timed out waiting for the projector hotspot in the bunk. It passed alone and in the full rerun with the same 15-second limit. Watch for a recurrence.
+
+**Captures.** See `app/build/reports/world1-room-art/` and `app/build/reports/world1-art/` for phone views. Desktop story and combat frames are in `desktopApp/build/reports/desktop/screenshots/` and `desktopApp/build/reports/authored-encounters/`.
+
+**Still to observe.** Ask first-time players who saw them leave and why the Warden wanted them there. Check whether they read the raised lights as an answer before the room description returns. With damage numbers hidden, watch whether they act on Zeke’s opening in time. Remove the inset if it costs players their turn.
+
+### Milestone G · Interface and transitions
+
+- [ ] Review room panel size, portrait placement, opacity, text links, minimap, enemy intent, targeting, ability selection, empty space and transitions on phone and desktop.
+- [ ] Use responsive portraits for conversation, restrained camera motion for discovery, sharp cuts for danger, longer holds for intimacy and a deliberate release after victory.
 
 ## Pass 6 · Let the sound carry the relationship
 

@@ -3,6 +3,8 @@ package com.example.starborn
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.asAndroidBitmap
+import com.example.starborn.domain.environment.EnvironmentalGeometry
 import com.example.starborn.feature.exploration.ui.TuningPuzzleDialog
 import com.example.starborn.feature.exploration.viewmodel.TuningPuzzleUi
 import com.example.starborn.feature.exploration.viewmodel.TuningSliderUi
@@ -143,7 +145,62 @@ class WorldOneCampaignInstrumentedTest {
                 compose.mainClock.advanceTimeBy(150)
                 vm.uiState.value.cinematic?.sceneId == "scene_w1_projector"
             }
+            compose.waitUntil(5000) {
+                compose.mainClock.advanceTimeBy(60)
+                compose.onAllNodesWithText("Seven stars", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.mainClock.advanceTimeBy(1900)
+            captureStory("w1-projector")
             assertTrue("ms_w1_projector_seen" in services.sessionStore.state.value.completedMilestones)
+        } finally {
+            compose.runOnUiThread { vm.runtime.close(); vm.viewModelScope.cancel(); services.release() }
+        }
+    }
+
+    private fun captureStory(name: String) {
+        compose.mainClock.advanceTimeByFrame()
+        val frame = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(app.cacheDir, "$name.png").outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun disposalOrderShowsZekeBetweenTheFormAndTheChoice() {
+        val services = compose.runOnUiThread { AppServices(IsolatedProgressionContext(app), isTestSession = true) }
+        runBlocking { services.userSettingsStore.setTutorialsEnabled(false) }
+        val vm = compose.runOnUiThread {
+            services.sessionStore.restore(GameSessionState(
+                worldId = "world_1", hubId = "hub_1_homestead", roomId = "checkpoint_booth",
+                playerId = "nova", partyMembers = listOf("nova"), activeQuests = setOf("w1_mq02"),
+                trackedQuestId = "w1_mq02", completedMilestones = setOf("ms_w1_mq02_hank_denied")
+            ))
+            ExplorationViewModelFactory(services).create(ExplorationViewModel::class.java)
+        }
+        try {
+            compose.waitUntil(30_000) { vm.uiState.value.currentRoom?.id == "checkpoint_booth" && !vm.uiState.value.isLoading }
+            compose.mainClock.autoAdvance = false
+            compose.setContent { StarbornTheme {
+                ExplorationScreen(vm, services.audioCuePlayer, services.uiEventBus, services.questPresentations, isTestSession = true)
+            } }
+            compose.mainClock.advanceTimeBy(800)
+            compose.runOnUiThread { vm.runtime.onNpcInteraction("Zeke") }
+            compose.waitUntil(5_000) { vm.uiState.value.activeDialogue != null }
+            fun nextLine() {
+                compose.runOnUiThread { vm.runtime.advanceDialogue() }
+                compose.mainClock.advanceTimeBy(200)
+            }
+            repeat(4) { nextLine() }
+            assertEquals("zeke_w1_disposal_form", vm.uiState.value.activeDialogue?.line?.id)
+            compose.onNodeWithTag("w1_order_v1").assertDoesNotExist()
+            nextLine()
+            compose.waitUntil(5000) {
+                compose.mainClock.advanceTimeBy(80)
+                compose.onAllNodesWithTag("w1_order_v1").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.mainClock.advanceTimeBy(3000)
+            captureStory("w1-order")
+            repeat(2) { nextLine(); compose.onNodeWithTag("w1_order_v1").assertIsDisplayed() }
+            nextLine()
+            compose.onNodeWithTag("w1_order_v1").assertDoesNotExist()
+            assertEquals(3, vm.uiState.value.dialogueChoices.count { it.id.startsWith("zeke_w1_mq02_choose_") })
         } finally {
             compose.runOnUiThread { vm.runtime.close(); vm.viewModelScope.cancel(); services.release() }
         }
@@ -173,6 +230,15 @@ class WorldOneCampaignInstrumentedTest {
             repeat(16) {
                 val state = vm.uiState.value
                 if (state.activeDialogue != null) {
+                    if (state.activeDialogue?.line?.id == "jed_w1_mq01_intro_5") {
+                        compose.waitUntil(5000) {
+                            compose.mainClock.advanceTimeBy(100)
+                            compose.onAllNodesWithTag("w1_breakfast_v1").fetchSemanticsNodes().isNotEmpty()
+                        }
+                        compose.mainClock.advanceTimeBy(6000)
+                        assertEquals(3, state.dialogueChoices.count { it.id.startsWith("jed_opt_") })
+                        captureStory("w1-breakfast")
+                    }
                     compose.runOnUiThread {
                         val choice = state.dialogueChoices.firstOrNull()
                         if (choice == null) vm.runtime.advanceDialogue() else vm.runtime.onDialogueChoiceSelected(choice.id)
@@ -208,15 +274,21 @@ class WorldOneCampaignInstrumentedTest {
 
     @Test fun restoredShiftLightsTheFirstGallery() = checkGallery(restored = true)
 
-    private fun checkGallery(restored: Boolean) {
+    @Test fun swipeIntoPodDuringLampReveal() = checkGallery(restored = false, leaveImmediately = true)
+
+    private fun checkGallery(restored: Boolean, leaveImmediately: Boolean = false) {
         val services = compose.runOnUiThread { AppServices(IsolatedProgressionContext(app), isTestSession = true) }
         val arrival = launchCheckpoint()
-        runBlocking { services.userSettingsStore.setTutorialsEnabled(false) }
+        runBlocking {
+            services.userSettingsStore.setTutorialsEnabled(false)
+            services.userSettingsStore.setFlashesDisabled(restored)
+        }
         val vm = compose.runOnUiThread {
             services.restoreDebugCheckpoint(arrival.copy(roomId = "launch_bay",
                 completedMilestones = (arrival.completedMilestones - "ms_w1_roll_restored") +
                     "ms_w1_warden_defeated" + if (restored) setOf("ms_w1_roll_restored") else emptySet(),
-                roomStates = arrival.roomStates + ("launch_bay" to mapOf("encounter_cleared:the_iron_warden" to true))))
+                roomStates = arrival.roomStates + ("launch_bay" to mapOf(
+                    "encounter_cleared:the_iron_warden" to true, "warden_defeated" to true))))
             ExplorationViewModelFactory(services).create(ExplorationViewModel::class.java)
         }
         try {
@@ -228,14 +300,57 @@ class WorldOneCampaignInstrumentedTest {
                 compose.mainClock.advanceTimeBy(100)
                 services.sessionStore.state.value.roomStates["launch_bay"]?.get("lamps_answered") == true
             }
-            compose.mainClock.advanceTimeBy(3000)
+            val scene = compose.onNodeWithContentDescription("Zeke lifts Jed’s lamp.", substring = true)
+            scene.assertIsDisplayed()
+            if (leaveImmediately) {
+                scene.performTouchInput { swipeUp() }
+                compose.waitUntil(10_000) {
+                    compose.mainClock.advanceTimeBy(100)
+                    vm.uiState.value.currentRoom?.id == "launch_pod"
+                }
+                scene.assertDoesNotExist()
+                assertEquals(true, services.sessionStore.state.value.roomStates["launch_bay"]?.get("lamps_answered"))
+                return
+            }
+            fun checkLights(name: String, expected: Int) {
+                compose.mainClock.advanceTimeByFrame()
+                val frame = scene.captureToImage().asAndroidBitmap()
+                File(app.cacheDir, "$name.png").outputStream().use {
+                    frame.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
+                val w = frame.width.toFloat()
+                val h = frame.height.toFloat()
+                val art = EnvironmentalGeometry.fit(w, h, 1088f, 1920f, crop = w / h in 0.44f..0.65f)
+                listOf(.242f to .208f, .5885f to .2185f, .766f to .2005f).forEachIndexed { i, (x, y) ->
+                    val pixel = frame.getPixel(art.x(x, "scene").toInt(), art.y(y, "scene").toInt())
+                    assertEquals("$name lantern $i", i < expected,
+                        android.graphics.Color.red(pixel) > 200 && android.graphics.Color.green(pixel) > 160)
+                }
+            }
+            if (restored) {
+                checkLights("lamps-reduced-roll", 3)
+                scene.performClick()
+                compose.mainClock.advanceTimeBy(100)
+            } else {
+                checkLights("lamps-raised", 0)
+                compose.mainClock.advanceTimeBy(750)
+                checkLights("lamps-first", 1)
+                compose.mainClock.advanceTimeBy(600)
+                checkLights("lamps-all", 3)
+                compose.mainClock.advanceTimeBy(1600)
+            }
+            scene.assertDoesNotExist()
             val label = "Three workers on the galleries answer Jed’s lamp." +
                 if (restored) " The first lights a strip marked 4-C." else ""
             compose.onNodeWithContentDescription(label).assertIsDisplayed()
             val chip = compose.onNodeWithContentDescription("Talk to Zeke", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
             assertTrue("Leave the gallery lights uncovered", chip.left > screen.width * .20f && chip.right < screen.width * .80f)
-            capture(if (restored) "answering-lamps-roll" else "answering-lamps")
+            compose.mainClock.advanceTimeByFrame()
+            compose.onRoot().captureToImage().asAndroidBitmap().let { frame ->
+                val file = if (restored) "answering-lamps-roll" else "answering-lamps"
+                File(app.cacheDir, "$file.png").outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
         } finally {
             compose.runOnUiThread { vm.runtime.close(); vm.viewModelScope.cancel(); services.release() }
         }

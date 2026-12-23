@@ -119,6 +119,7 @@ class WardenLockOnInstrumentedTest {
                 compose.mainClock.advanceTimeBy(300)
                 compose.onNodeWithContentDescription("Use $skill").performScrollTo().performClick()
                 compose.mainClock.advanceTimeBy(250)
+                compose.onNodeWithTag("warden-hold-art", useUnmergedTree = true).assertDoesNotExist()
                 compose.onNodeWithTag("combat-target-${vm.enemies.single().name}", useUnmergedTree = true).performClick()
             }
             fun shatter() = choose("zeke", "Shatter Blow")
@@ -130,6 +131,10 @@ class WardenLockOnInstrumentedTest {
                     .fetchSemanticsNodes().isNotEmpty() && vm.lungeActorId.value == null
             }
             assertEquals(bounds, stage.fetchSemanticsNode().boundsInRoot)
+            if (vent) {
+                advanceUntil { compose.onAllNodesWithTag("warden-hold-art", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithTag("warden-hold-art", useUnmergedTree = true).assertIsDisplayed()
+            } else compose.onNodeWithTag("warden-hold-art", useUnmergedTree = true).assertDoesNotExist()
             capture(if (vent) "seam" else "relay")
             if (vent) tether() else shatter()
             val signal = if (vent) "warden-vent" else "warden-wedge"
@@ -140,6 +145,7 @@ class WardenLockOnInstrumentedTest {
             compose.onNode(notice, useUnmergedTree = true).assertIsDisplayed()
             assertEquals(!vent, vm.combatState!!.authored.preparations.containsKey(enemy))
             assertEquals(if (vent) null else enemy, vm.combatState!!.authored.wedgedShield)
+            compose.onNodeWithTag("warden-hold-art", useUnmergedTree = true).assertDoesNotExist()
             capture(if (vent) "vent" else "wedge")
             if (!vent) {
                 advanceUntil {
@@ -156,6 +162,7 @@ class WardenLockOnInstrumentedTest {
                 compose.mainClock.advanceTimeBy(300)
                 compose.onNodeWithTag("combat-command-attack").performClick()
                 compose.mainClock.advanceTimeBy(250)
+                compose.onNodeWithTag("warden-hold-art", useUnmergedTree = true).assertDoesNotExist()
                 compose.onNodeWithTag("combat-target-${vm.enemies.single().name}", useUnmergedTree = true).performClick()
                 advanceUntil { vm.combatState!!.authored.wedgedShield == null }
                 assertTrue(vm.combatState!!.combatants.getValue(enemy).statusEffects.any { it.id == "shield" })

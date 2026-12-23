@@ -502,7 +502,7 @@
       {
         "type": "narration",
         "text": "Seven stars crawl across the ceiling. An eighth flickers out. Nova taps the tin twice. Still seven.",
-        "image": "images/rooms/world_1/upgraded/pit_nova_bunk.webp",
+        "image": "images/cinematics/w1_projector_v1.webp",
         "duration_seconds": 4.0,
         "advance_mode": "tap",
         "caption_style": "narration",

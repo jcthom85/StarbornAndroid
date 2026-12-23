@@ -1309,10 +1309,7 @@ fun ExplorationScreen(
             }
         }
         if (currentRoom?.id == "launch_bay" && !effectsTransitioning) {
-            com.example.starborn.ui.AnsweringLamps(
-                uiState.completedMilestones, uiState.roomState["lamps_answered"] == true,
-                effectiveDisableFlashes || effectiveDisableScreenshake, viewModel.runtime::markAnsweringLampsSeen
-            ) { width, height ->
+            com.example.starborn.ui.AnsweringLamps(uiState.completedMilestones) { width, height ->
                 com.example.starborn.domain.environment.EnvironmentalGeometry.fit(
                     width, height, backgroundPainter.intrinsicSize.width, backgroundPainter.intrinsicSize.height, crop = true
                 )
@@ -2042,32 +2039,35 @@ fun ExplorationScreen(
             !fieldMenuVisibility.currentState && !fieldMenuVisibility.targetState && fieldMenuVisibility.isIdle &&
                 uiState.cinematic == null && !roomTransitionInProgress && !areaEntryActive && !uiState.isLoading
         }?.let { dialogue ->
-            DialogueOverlay(
-                dialogue = dialogue,
-                choices = uiState.dialogueChoices,
-                onAdvance = { viewModel.advanceDialogue() },
-                onChoice = { viewModel.onDialogueChoiceSelected(it) },
-                onPlayVoice = { viewModel.onDialogueVoiceRequested(it) },
-                onPlayMurmur = { cueId, pitch ->
-                    audioCuePlayer.execute(
-                        listOf(
-                            AudioCommand.Play(
-                                AudioCueType.VOICE,
-                                cueId,
-                                loop = false,
-                                fadeMs = 0L,
-                                gain = 0.50f,
-                                pitch = pitch
+            com.example.starborn.ui.cinematic.StoryDialogue(
+                dialogue, Modifier.align(Alignment.BottomCenter).zIndex(50f),
+                loadArt = { path -> com.example.starborn.ui.background.rememberCachedAssetPainterOrNull(path) }
+            ) { staged, cardModifier ->
+                DialogueOverlay(
+                    dialogue = staged,
+                    choices = uiState.dialogueChoices,
+                    onAdvance = { viewModel.advanceDialogue() },
+                    onChoice = { viewModel.onDialogueChoiceSelected(it) },
+                    onPlayVoice = { viewModel.onDialogueVoiceRequested(it) },
+                    onPlayMurmur = { cueId, pitch ->
+                        audioCuePlayer.execute(
+                            listOf(
+                                AudioCommand.Play(
+                                    AudioCueType.VOICE,
+                                    cueId,
+                                    loop = false,
+                                    fadeMs = 0L,
+                                    gain = 0.50f,
+                                    pitch = pitch
+                                )
                             )
                         )
-                    )
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = 18.dp)
-                    .zIndex(50f)
-            )
+                    },
+                    modifier = cardModifier
+                        .navigationBarsPadding()
+                        .padding(bottom = 18.dp)
+                )
+            }
         }
 
         uiState.shopGreeting?.let { greeting ->
@@ -2782,6 +2782,14 @@ fun ExplorationScreen(
                 viewModel.environmentalAssets.environmentalEffectsCatalog,rememberRoomBackgroundPainter(previewRoom.backgroundImage),
                 com.example.starborn.ui.vfx.rememberAndroidEnvironmentSteam(true),uiState.roomState,uiState.completedMilestones,
                 onCopy={clipboard.setText(androidx.compose.ui.text.AnnotatedString(it))},onClose={environmentalPreview=false})
+        }
+        if (currentRoom?.id == "launch_bay" && keyboardNavigationReady &&
+            !uiState.forceBlackScreen && uiState.fadeOverlay == null) {
+            com.example.starborn.ui.AnsweringLampReveal(
+                uiState.completedMilestones, uiState.roomState["lamps_answered"] == true,
+                effectiveDisableFlashes || effectiveDisableScreenshake, viewModel.runtime::markAnsweringLampsSeen,
+                Modifier.zIndex(25f), gestures = swipeGestureModifier
+            ) { path -> com.example.starborn.ui.background.rememberCachedAssetPainterOrNull(path) }
         }
         if (roomSetpiece == null && (!blockingOverlayActive || uiState.activeDialogue != null) && !showInventoryTargetDialog && saveLoadMode == null) {
             val directionTopClearance = if (topHudHeightPx > 0 && uiState.currentRoom?.id != "astra_bridge") {

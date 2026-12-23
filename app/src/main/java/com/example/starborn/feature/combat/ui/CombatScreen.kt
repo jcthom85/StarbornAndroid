@@ -1747,6 +1747,13 @@ fun CombatScreen(
                                     }
                                     if (multipart && !fitReadouts) multipartReadouts(orderedMultipartIds)
                                 }
+                                if (pendingTargetRequest == null) {
+                                    com.example.starborn.ui.combat.WardenHoldInsert(
+                                        state, wide = false,
+                                        modifier = Modifier.align(Alignment.TopStart).padding(4.dp)
+                                            .width(minOf(100.dp, maxWidth * .22f, maxHeight * .38f))
+                                    ) { path -> com.example.starborn.ui.background.rememberCachedAssetPainterOrNull(path) }
+                                }
                             }
                             combatTutorial?.takeUnless { it.showsModal }?.let { tutorial ->
                                 CombatTutorialOverlay(

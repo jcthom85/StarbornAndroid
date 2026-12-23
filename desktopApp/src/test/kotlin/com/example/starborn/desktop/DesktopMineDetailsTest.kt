@@ -16,6 +16,7 @@ import com.example.starborn.core.platform.DesktopAssetProvider
 import com.example.starborn.desktop.ui.DesktopBitmapPainter
 import com.example.starborn.desktop.ui.rememberDesktopAssetPainter
 import com.example.starborn.domain.environment.EnvironmentalGeometry
+import com.example.starborn.ui.AnsweringLampReveal
 import com.example.starborn.ui.AnsweringLamps
 import com.example.starborn.ui.LiftClampDisplay
 import org.junit.Rule
@@ -25,6 +26,75 @@ import javax.imageio.ImageIO
 
 class DesktopMineDetailsTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun answeringLampsLightThePaintedLanternsOnce() {
+        val assets = DesktopAssetProvider()
+        val ending = setOf("ms_w1_mq04_complete", "ms_w1_warden_defeated")
+        val milestones = mutableStateOf(ending - "ms_w1_mq04_complete")
+        val seen = mutableStateOf(false)
+        val inBay = mutableStateOf(true)
+        val reduced = mutableStateOf(false)
+        val dir = File("build/reports/desktop/screenshots").apply { mkdirs() }
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            if (inBay.value) {
+                AnsweringLampReveal(milestones.value, seen.value, reduced.value, {
+                    check(!seen.value)
+                    seen.value = true
+                }, Modifier.requiredSize(896.dp, 504.dp)) { path ->
+                    rememberDesktopAssetPainter(path, assets) as? DesktopBitmapPainter
+                }
+            }
+        }
+        val scene = compose.onNodeWithContentDescription("Zeke lifts Jed’s lamp.", substring = true)
+        scene.assertDoesNotExist()
+        compose.runOnIdle { milestones.value = ending }
+        fun awaitFrame() {
+            compose.waitUntil(10_000) {
+                compose.mainClock.advanceTimeBy(16)
+                compose.waitForIdle()
+                seen.value
+            }
+            scene.assertIsDisplayed()
+        }
+        fun checkLights(name: String, count: Int) {
+            val frame = scene.captureToImage().toAwtImage()
+            ImageIO.write(frame, "png", File(dir, "mine-lamp-$name.png"))
+            val points = listOf(.2985 to .2155, .6135 to .224, .7105 to .1998)
+            points.forEachIndexed { index, (x, y) ->
+                val pixel = java.awt.Color(frame.getRGB((frame.width * x).toInt(), (frame.height * y).toInt()))
+                check((pixel.red > 200 && pixel.green > 160) == (index < count)) {
+                    "$name lamp $index was $pixel"
+                }
+            }
+        }
+        awaitFrame()
+        checkLights("raised", 0)
+        compose.mainClock.advanceTimeBy(750)
+        checkLights("first", 1)
+        compose.mainClock.advanceTimeBy(600)
+        checkLights("all", 3)
+        compose.mainClock.advanceTimeBy(1500)
+        scene.assertDoesNotExist()
+        compose.runOnIdle { inBay.value = false }
+        compose.mainClock.advanceTimeBy(32)
+        compose.runOnIdle { inBay.value = true }
+        compose.mainClock.advanceTimeBy(100)
+        scene.assertDoesNotExist()
+        compose.runOnIdle { inBay.value = false }
+        compose.mainClock.advanceTimeBy(32)
+        compose.runOnIdle {
+            inBay.value = true
+            reduced.value = true
+            seen.value = false
+            milestones.value = ending + "ms_w1_roll_restored"
+        }
+        awaitFrame()
+        checkLights("steady", 3)
+        compose.onNodeWithContentDescription("4-C", substring = true).performClick()
+        compose.mainClock.advanceTimeBy(32)
+        scene.assertDoesNotExist()
+    }
 
     @OptIn(ExperimentalTestApi::class)
     @Test fun staticArtShowsTheClampAndOptionalShiftWithoutRequiringAnimation() {
@@ -47,7 +117,7 @@ class DesktopMineDetailsTest {
                 }
                 if (bay.value) {
                     AnsweringLamps(if (changed.value) ending + "ms_w1_roll_restored" else ending,
-                        seen = true, reducedMotion = true, markSeen = { error("Should not replay") }, geometry)
+                        geometry)
                 } else LiftClampDisplay(changed.value, geometry)
             }
         }

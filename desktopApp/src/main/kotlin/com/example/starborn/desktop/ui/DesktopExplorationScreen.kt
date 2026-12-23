@@ -415,10 +415,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                 }
             }
             if (room?.id == "launch_bay" && !moving) {
-                com.example.starborn.ui.AnsweringLamps(
-                    ui.completedMilestones, ui.roomState["lamps_answered"] == true,
-                    settings.disableFlashes || settings.disableScreenshake, runtime::markAnsweringLampsSeen
-                ) { _, _ -> incomingGeometry }
+                com.example.starborn.ui.AnsweringLamps(ui.completedMilestones) { _, _ -> incomingGeometry }
             }
             if (roomSetpiece == null && !moving && !blocked && !ui.isLoading) {
                 val wide = remember(background, services.assetProvider) {
@@ -478,6 +475,14 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                     }
                 }
             }
+        }
+        if (room?.id == "launch_bay" && foreground && !blocked && !ui.isLoading &&
+            !ui.forceBlackScreen && ui.fadeOverlay == null) {
+            com.example.starborn.ui.AnsweringLampReveal(
+                ui.completedMilestones, ui.roomState["lamps_answered"] == true,
+                settings.disableFlashes || settings.disableScreenshake, runtime::markAnsweringLampsSeen,
+                Modifier.zIndex(25f)
+            ) { path -> rememberDesktopAssetPainter(path, services.assetProvider) as? DesktopBitmapPainter }
         }
         if (room?.id == com.example.starborn.feature.exploration.presentation.GLADE_BALL_ROOM && !isDark) {
             com.example.starborn.ui.exploration.GladePuffball(
@@ -581,15 +586,20 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
         ui.activeDialogue?.takeIf { ui.cinematic == null && !scriptedTravelActive }?.let { dialogue ->
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .62f))
                 .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}, contentAlignment = Alignment.BottomCenter) {
-                DesktopAuthoredDialogueOverlay(services = services, dialogue = dialogue, choices = ui.dialogueChoices,
-                    onChoice = runtime::onDialogueChoiceSelected, onAdvance = runtime::advanceDialogue,
-                    onPlayVoice = { services.audioDriver.executeAll(listOf(com.example.starborn.domain.audio.AudioCommand.Play(com.example.starborn.domain.audio.AudioCueType.VOICE, it, fadeMs = 0))) },
-                    onPlayMurmur = { services.audioDriver.executeAll(listOf(com.example.starborn.domain.audio.AudioCommand.Play(com.example.starborn.domain.audio.AudioCueType.VOICE, it, fadeMs = 0))) },
-                    onPlayMurmurWithPitch = { cue, pitch ->
-                        services.audioDriver.executeAll(listOf(com.example.starborn.domain.audio.AudioCommand.Play(com.example.starborn.domain.audio.AudioCueType.VOICE, cue, fadeMs = 0, pitch = pitch)))
-                    },
-                    onRevealFinished = { dialogueRevealed = true }, revealAllRequest = dialogueRevealRequest,
-                    modifier = Modifier.padding(32.dp).widthIn(max = 960.dp).fillMaxWidth())
+                com.example.starborn.ui.cinematic.StoryDialogue(
+                    dialogue, Modifier,
+                    loadArt = { path -> rememberDesktopAssetPainter(path, services.assetProvider) as? DesktopBitmapPainter }
+                ) { staged, cardModifier ->
+                    DesktopAuthoredDialogueOverlay(services = services, dialogue = staged, choices = ui.dialogueChoices,
+                        onChoice = runtime::onDialogueChoiceSelected, onAdvance = runtime::advanceDialogue,
+                        onPlayVoice = { services.audioDriver.executeAll(listOf(com.example.starborn.domain.audio.AudioCommand.Play(com.example.starborn.domain.audio.AudioCueType.VOICE, it, fadeMs = 0))) },
+                        onPlayMurmur = { services.audioDriver.executeAll(listOf(com.example.starborn.domain.audio.AudioCommand.Play(com.example.starborn.domain.audio.AudioCueType.VOICE, it, fadeMs = 0))) },
+                        onPlayMurmurWithPitch = { cue, pitch ->
+                            services.audioDriver.executeAll(listOf(com.example.starborn.domain.audio.AudioCommand.Play(com.example.starborn.domain.audio.AudioCueType.VOICE, cue, fadeMs = 0, pitch = pitch)))
+                        },
+                        onRevealFinished = { dialogueRevealed = true }, revealAllRequest = dialogueRevealRequest,
+                        modifier = cardModifier.padding(32.dp).widthIn(max = 960.dp).fillMaxWidth())
+                }
             }
         }
         ui.cinematic?.let { cinematic ->

@@ -136,6 +136,13 @@ internal fun DesktopBattleFormation(
                 }
             }
         }
+        if (enemySide && !targeting) {
+            com.example.starborn.ui.combat.WardenHoldInsert(
+                authoredState, wide = true,
+                modifier = Modifier.align(Alignment.TopStart).padding(4.dp)
+                    .width(minOf(260.dp, maxWidth * .40f, maxHeight * .54f))
+            ) { path -> rememberDesktopAssetPainter(path, services.assetProvider) as? DesktopBitmapPainter }
+        }
 
     }
 }

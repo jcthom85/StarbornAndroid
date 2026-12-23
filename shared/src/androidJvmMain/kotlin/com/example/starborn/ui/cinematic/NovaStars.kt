@@ -17,7 +17,9 @@ internal fun DrawScope.drawNovaStars(seconds: Float, projected: Boolean) {
     val drift = if (projected) .08f * (seconds / 4f).coerceIn(0f, 1f) - .04f else 0f
     val origin = Offset(size.width * .5f, size.height * if (projected) .268f else .42f)
     if (projected) {
-        drawRect(Color(0xFF040B20).copy(alpha = .78f))
+        // The tin and Nova's hand are already lit in the dedicated still.
+        drawRect(Brush.verticalGradient(listOf(Color(0x44040B20), Color.Transparent),
+            endY = size.height * .52f))
     } else {
         // A trace of the red Shield stays between the pod and the stars.
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC210714)),

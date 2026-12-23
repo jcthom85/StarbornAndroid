@@ -1,53 +1,157 @@
 package com.example.starborn.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import com.example.starborn.domain.environment.EnvironmentalGeometry
 import kotlinx.coroutines.delay
 
-/** Lanterns fixed to the two galleries, independent of the red runway lights. */
+private fun hasWitnesses(milestones: Set<String>) =
+    "ms_w1_warden_defeated" in milestones && "ms_w1_mq04_complete" in milestones
+
+private fun rollDescription(restored: Boolean) =
+    if (restored) " The first lights a strip marked 4-C." else ""
+
+/** One unobstructed view before the exploration HUD returns. Only mount in the visible, unblocked bay. */
 @Composable
-fun AnsweringLamps(
+fun AnsweringLampReveal(
     milestones: Set<String>,
     seen: Boolean,
     reducedMotion: Boolean,
     markSeen: () -> Unit,
+    modifier: Modifier = Modifier,
+    gestures: Modifier = Modifier,
+    loadArt: @Composable (String) -> Painter?
+) {
+    if (!hasWitnesses(milestones)) return
+    // The save flag changes as soon as the first frame is ready. Don't cancel that frame's sequence.
+    var showing by remember { mutableStateOf(!seen) }
+    if (!showing) return
+    val restored = "ms_w1_roll_restored" in milestones
+    val text = rememberTextMeasurer()
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val wide = maxWidth > maxHeight
+        val path = if (wide) "images/desktop/cinematics/w1_answering_lamps_v1.webp"
+            else "images/cinematics/w1_answering_lamps_v1.webp"
+        val art = loadArt(path)
+        if (art == null) {
+            // Cover the room description while decoding. Don't lose the reveal to a slow 4K load.
+            var loading by remember { mutableStateOf(true) }
+            LaunchedEffect(Unit) {
+                delay(1500)
+                loading = false
+            }
+            if (loading) Box(Modifier.fillMaxSize().background(Color.Black).then(gestures)
+                .pointerInput(Unit) { detectTapGestures { showing = false } })
+            return@BoxWithConstraints
+        }
+        var replies by remember { mutableIntStateOf(if (reducedMotion) 3 else 0) }
+        LaunchedEffect(reducedMotion) {
+            if (!seen) markSeen()
+            if (!reducedMotion) {
+                delay(650)
+                replies = 1
+                delay(550)
+            }
+            replies = 3
+            delay(if (reducedMotion) 2400 else 1400)
+            showing = false
+        }
+        fun finish() { showing = false }
+        Canvas(Modifier.fillMaxSize().background(Color.Black).then(gestures).pointerInput(Unit) {
+            detectTapGestures { finish() }
+        }.semantics {
+            liveRegion = LiveRegionMode.Polite
+            contentDescription = "Zeke lifts Jed’s lamp. One worker answers on the left, then two on the right." +
+                rollDescription(restored)
+            onClick("Return to the Pod Bay") { finish(); true }
+        }) {
+            val source = art.intrinsicSize
+            val ratio = size.width / size.height
+            // Cover common screens. Fit extreme shapes rather than cropping out a worker.
+            val crop = if (wide) ratio in 1.25f..2.15f else ratio in 0.44f..0.65f
+            val frame = EnvironmentalGeometry.fit(size.width, size.height, source.width, source.height, crop)
+            translate(frame.imageX, frame.imageY) {
+                with(art) { draw(Size(frame.imageWidth, frame.imageHeight)) }
+            }
+            // Lanterns and people are inked into the plate. Add light only at the three glass centers.
+            fun illuminate(x: Float, y: Float): Offset {
+                val center = Offset(frame.x(x, "scene"), frame.y(y, "scene"))
+                val radius = frame.imageWidth * if (wide) .041f else .075f
+                drawCircle(Brush.radialGradient(
+                    0f to Color(0xFFFFFFEF), .1f to Color(0xFFFFFFEC), .16f to Color(0xFFFFE387),
+                    .23f to Color(0xC2FEAC3A), .41f to Color(0x61FF961D), 1f to Color.Transparent,
+                    center = center, radius = radius
+                ), radius, center, blendMode = BlendMode.Screen)
+                return center
+            }
+            if (replies >= 1) {
+                val first = if (wide) illuminate(.2985f, .2155f) else illuminate(.242f, .208f)
+                if (restored) drawRollStrip(first, frame.imageHeight * .031f, text)
+            }
+            if (replies == 3) {
+                if (wide) {
+                    illuminate(.6135f, .224f)
+                    illuminate(.7105f, .1998f)
+                } else {
+                    illuminate(.5885f, .2185f)
+                    illuminate(.766f, .2005f)
+                }
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawRollStrip(first: Offset, distance: Float, text: TextMeasurer) {
+    val label = text.measure("4-C", TextStyle(color = Color(0xFF3A1D10),
+        fontWeight = FontWeight.Bold, fontSize = 11.sp))
+    val w = label.size.width + 8.dp.toPx()
+    val left = (first.x - w / 2).coerceIn(0f, (size.width - w).coerceAtLeast(0f))
+    val origin = Offset(left, first.y + distance)
+    drawRect(Color(0xFFFFCC7D), origin, Size(w, label.size.height.toFloat()))
+    drawText(label, topLeft = origin + Offset(4.dp.toPx(), 0f))
+}
+
+/** Steady lights on the original interactive room artwork, including revisits and older saves. */
+@Composable
+fun AnsweringLamps(
+    milestones: Set<String>,
     geometry: (Float, Float) -> EnvironmentalGeometry
 ) {
-    if ("ms_w1_warden_defeated" !in milestones || "ms_w1_mq04_complete" !in milestones) return
-    var count by remember { mutableIntStateOf(if (seen || reducedMotion) 4 else 1) }
-    LaunchedEffect(reducedMotion) {
-        if (seen) return@LaunchedEffect
-        markSeen()
-        if (!reducedMotion) {
-            delay(650)
-            count = 2
-            delay(550)
-        }
-        count = 4
-    }
+    if (!hasWitnesses(milestones)) return
     val restored = "ms_w1_roll_restored" in milestones
     val text = rememberTextMeasurer()
     Canvas(Modifier.fillMaxSize().semantics {
         contentDescription = "Three workers on the galleries answer Jed’s lamp." +
-            if (restored) " The first lights a strip marked 4-C." else ""
+            rollDescription(restored)
     }) {
         val art = geometry(size.width, size.height)
         val unit = (art.imageHeight * .004f).coerceAtLeast(1.6f)
@@ -70,23 +174,10 @@ fun AnsweringLamps(
             return point
         }
         light(if (wide) .54f else .59f, .51f, 0)
-        if (count >= 2) {
-            val first = light(if (wide) .36f else .18f, .351f, -1)
-            if (restored) {
-                val label = text.measure("4-C", TextStyle(color = Color(0xFF3A1D10),
-                    fontWeight = FontWeight.Bold, fontSize = 11.sp))
-                val w = label.size.width + 8.dp.toPx()
-                val left = (first.x - w / 2).coerceIn(0f, (size.width - w).coerceAtLeast(0f))
-                val origin = Offset(left, first.y + unit * 10.5f)
-                drawRect(Color(0xFFFFCC7D), origin, Size(w, label.size.height.toFloat()))
-                drawText(label, topLeft = origin + Offset(4.dp.toPx(), 0f))
-            }
-        }
-        if (count == 4) {
-            // Keep both workers visible when the gallery is cropped on a tall phone.
-            light(if (wide) .626f else .802f, .35f, 1, roomForNext = 14f * unit)
-            light(if (wide) .677f else .896f, .363f, 1)
-        }
+        val first = light(if (wide) .36f else .18f, .351f, -1)
+        if (restored) drawRollStrip(first, unit * 10.5f, text)
+        light(if (wide) .626f else .802f, .35f, 1, roomForNext = 14f * unit)
+        light(if (wide) .677f else .896f, .363f, 1)
     }
 }
 

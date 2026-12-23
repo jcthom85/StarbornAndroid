@@ -1,6 +1,7 @@
 package com.example.starborn.desktop
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
@@ -30,6 +31,52 @@ class DesktopCinematicSnapshotTest {
         override fun execute(command: AudioCommand) { commands += command }
         override fun setUserGain(type: AudioCueType, gain: Float) {}
         override fun release() {}
+    }
+
+    @Test fun illustratedDialoguePreservesBreakfastRepliesAndOrderTiming() {
+        val directory = Files.createTempDirectory("starborn-w1-dialogue-").toFile()
+        val services = DesktopAppServices(directory, RecordingAudio())
+        try {
+            val lines = services.dialogueDataSource.loadDialogue().associateBy { it.id }
+            val id = mutableStateOf("jed_w1_mq01_intro_5")
+            val snapshots = File("build/reports/desktop/screenshots").apply { mkdirs() }
+            var answer: String? = null
+            compose.setContent {
+                DesktopStarbornTheme {
+                    val line = lines.getValue(id.value)
+                    val session = requireNotNull(services.dialogueService.startDialogueAt(line.id))
+                    val choices = session.choices().map { DialogueChoiceUi(it.id, it.text, isExit = session.isExitOption(it)) }
+                    Box(Modifier.requiredSize(960.dp, 540.dp).testTag("stage")) {
+                        com.example.starborn.ui.cinematic.StoryDialogue(
+                            DialogueUi(line, "images/characters/emotes/jed_happy.png", null), Modifier,
+                            loadArt = { path -> rememberDesktopAssetPainter(path, services.assetProvider) as? DesktopBitmapPainter }
+                        ) { staged, modifier ->
+                            DesktopAuthoredDialogueOverlay(services, staged, choices,
+                                onAdvance = {}, onChoice = { answer = it }, onPlayVoice = {},
+                                revealAllRequest = 1, modifier = modifier.padding(32.dp))
+                        }
+                    }
+                }
+            }
+            fun shot(name: String) {
+                compose.waitUntil(10_000) { compose.onAllNodesWithTag("w1_${name}_v1").fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithTag("w1_${name}_v1").assertIsDisplayed()
+                ImageIO.write(compose.onNodeWithTag("stage").captureToImage().asAwtImage(), "png",
+                    File(snapshots, "w1-$name.png"))
+            }
+            shot("breakfast")
+            for (choice in lines.getValue(id.value).options.orEmpty()) {
+                compose.onNodeWithText(choice.text, substring = true).assertIsDisplayed().performClick()
+                assertEquals(choice.id, answer)
+            }
+            compose.runOnIdle { id.value = "zeke_w1_disposal_form" }
+            compose.onNodeWithTag("w1_breakfast_v1").assertDoesNotExist()
+            compose.onNodeWithTag("w1_order_v1").assertDoesNotExist()
+            compose.runOnIdle { id.value = "zeke_w1_reader_warning" }
+            shot("order")
+            compose.runOnIdle { id.value = "zeke_w1_mq02_override_choice" }
+            compose.onNodeWithTag("w1_order_v1").assertDoesNotExist()
+        } finally { services.close(); directory.deleteRecursively() }
     }
 
     @OptIn(ExperimentalTestApi::class)
