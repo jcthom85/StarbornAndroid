@@ -11,16 +11,16 @@ appId: ${APP_ID}
 - takeScreenshot: fun-opening-suppressed-fault
 - tapOn: "door control panel"
 - extendedWaitUntil:
-    visible: ".*three repair requests.*closed automatically.*"
+    visible: "Three repair requests. All closed. Jed.s name on the last one."
     timeout: 15000
 - takeScreenshot: fun-opening-cover-up
-- tapOn: ".*three repair requests.*closed automatically.*"
+- tapOn: "Three repair requests. All closed. Jed.s name on the last one."
 - extendedWaitUntil:
     visible: "Swipe toward any open exit to move.*"
     timeout: 10000
 - tapOn: "CONTINUE"
 - extendedWaitUntil:
-    visible: ".*closed maintenance ticket remains.*"
+    visible: ".*maintenance ticket reads CLOSED · JED.*"
     timeout: 10000
 - assertVisible: "Travel west"
 - takeScreenshot: fun-opening-hook-complete

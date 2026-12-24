@@ -945,9 +945,9 @@
         "camera_start_scale": 0.94,
         "camera_end_scale": 1.03,
         "transition": "fade",
-        "music_cue": "music_intro_nova_coda",
-        "fade_out_seconds": 1.5,
-        "duration_seconds": 6.0
+        "music_cue": "music_intro_nova_wordmark",
+        "fade_out_seconds": 8.2,
+        "duration_seconds": 29.2
       }
     ]
   },

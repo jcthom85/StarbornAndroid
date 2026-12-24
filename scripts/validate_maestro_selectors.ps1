@@ -80,6 +80,21 @@ if ($cooldownTemplate.Success) {
     $normalizedHaystack += "`n1 turn$cooldownSuffix`n2 turns$cooldownSuffix"
 }
 
+# Map accessibility text combines an authored room title and a status in Kotlin.
+# Expand the current-location prefix only while the formatter still builds that pair.
+$mapSource = Join-Path $root "shared/src/androidJvmMain/kotlin/com/example/starborn/ui/map/MapPresentation.kt"
+if (Test-Path $mapSource) {
+    $formatter = [regex]::Match((Get-Content $mapSource -Raw),
+        '(?s)fun mapRoomDescription\([^)]*\): String = buildList \{\s*add\(cell\.title\)\s*add\(when \{\s*cell\.isCurrent -> "([^"]+)"[^\n]*\n.*?\n\}\.joinToString\("([^"]+)"\)')
+    if ($formatter.Success) {
+        $suffix = $formatter.Groups[2].Value + $formatter.Groups[1].Value
+        $labels = foreach ($room in ((Read-AssetText "rooms.json") | ConvertFrom-Json)) {
+            if ($room.title) { $room.title + $suffix }
+        }
+        $normalizedHaystack += [Environment]::NewLine + ($labels -join [Environment]::NewLine)
+    }
+}
+
 $findings = New-Object System.Collections.Generic.List[string]
 $checked = 0
 

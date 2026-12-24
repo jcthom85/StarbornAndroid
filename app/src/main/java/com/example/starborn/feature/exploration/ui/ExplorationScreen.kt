@@ -323,7 +323,6 @@ import com.example.starborn.feature.exploration.viewmodel.MinimapCellUi
 import com.example.starborn.feature.exploration.viewmodel.MinimapService
 import com.example.starborn.feature.exploration.viewmodel.MenuTab
 import androidx.compose.ui.platform.LocalConfiguration
-import com.example.starborn.feature.exploration.ui.hud.hasMeaningfulRoute
 import com.example.starborn.feature.exploration.viewmodel.MinimapUiState
 import com.example.starborn.feature.exploration.viewmodel.NarrationPrompt
 import com.example.starborn.ui.components.StarbornDialogTone
@@ -1463,6 +1462,15 @@ fun ExplorationScreen(
             val titleColor = themeColor(activeTheme?.accent, Color(0xFFBEE9FF))
             val warmTitleColor = Color(0xFFFF9F2E)
             if (uiState.currentRoom != null && !uiState.isLoading) {
+            // A scrollable container also catches touches in blank space beside a chip.
+            // Keep the same unbounded measurement and let visible artwork receive those taps.
+            val hudScroll = rememberScrollState()
+            val hudFits = topHudHeightPx in 1 until constraints.maxHeight
+            val hudLayout = if (canInspectArt && hudFits) {
+                Modifier.wrapContentHeight(align = Alignment.Top, unbounded = true)
+            } else {
+                Modifier.verticalScroll(hudScroll)
+            }
             Column(
                 modifier = Modifier
                     .maestroTag("room-${uiState.currentRoom?.id.orEmpty()}")
@@ -1475,7 +1483,7 @@ fun ExplorationScreen(
                             topHudHeightPx = size.height
                         }
                     }
-                    .verticalScroll(rememberScrollState()),
+                    .then(hudLayout),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val currentCell = uiState.minimap?.cells?.firstOrNull { it.isCurrent }
@@ -3111,13 +3119,12 @@ private fun RoomHeaderPanel(
                     )
             )
         }
-        val showFullMinimap = minimap.hasMeaningfulRoute(isDark)
         MinimapWidget(
             minimap = minimap,
             onLegend = onMapClick,
             obscured = isDark,
             accentColor = palette.accentTint,
-            modifier = if (showFullMinimap) Modifier.requiredSize(minimapSize) else Modifier
+            modifier = Modifier.requiredSize(minimapSize)
         )
     }
 }
@@ -9301,7 +9308,7 @@ internal fun IllustratedCinematicOverlay(
     }
 
     LaunchedEffect(stepKey, audioCuePlayer) {
-        if (state.step.musicCue == "music_intro_nova_coda" && duckedByHold) {
+        if (state.step.musicCue == "music_intro_nova_wordmark" && duckedByHold) {
             duckedByHold = false
             audioCuePlayer?.execute(
                 listOf(
@@ -9510,7 +9517,7 @@ internal fun IllustratedCinematicOverlay(
     // at full opacity beneath the incoming one so black doesn't show through.
     val transitionMs = when {
         continuousShot != null || state.step.transition == CinematicTransition.CUT -> 0
-        isAnimatedTitleCard -> 1200
+        isAnimatedTitleCard -> 6500
         else -> 520
     }
     val enter = remember(stepKey) { CoreAnimatable(if (transitionMs == 0) 1f else 0f) }
@@ -10844,22 +10851,22 @@ private fun AnimatedStarbornTitleCard(
     val p = progress.coerceIn(0f, 1f)
     val smoothProgress = FastOutSlowInEasing.transform(p)
 
-    // Slow 3D orbital pull-back + gentle diagonal drift across the six-second coda.
+    // Slow 3D orbital pull-back + gentle diagonal drift across the 29.2-second title sequence.
     val backdropScale = lerp(1.105f, 1.01f, p)
     val backdropDriftXDp = lerp(-7f, 7f, p)
     val backdropDriftYDp = lerp(12f, -9f, p)
 
-    // Let the title reach full opacity at 1.5 seconds,
+    // Bring the title up from 3.2 to 10.2 seconds,
     // then leave the star visible after the letters dissolve.
-    val rawEnter = ((p - 0.035f) / 0.215f).coerceIn(0f, 1f)
+    val rawEnter = ((p - 0.110f) / 0.240f).coerceIn(0f, 1f)
     val smoothEnter = rawEnter * rawEnter * (3f - 2f * rawEnter)
     val wordmarkEnter = Math.pow(smoothEnter.toDouble(), 1.35).toFloat()
-    val rawExit = ((p - 0.750f) / 0.20f).coerceIn(0f, 1f)
+    val rawExit = ((p - 0.736f) / 0.182f).coerceIn(0f, 1f)
     val wordmarkExit = 1f - (rawExit * rawExit * (3f - 2f * rawExit))
     val wordmarkAlpha = (wordmarkEnter * wordmarkExit).coerceIn(0f, 1f)
     val logoScale = lerp(0.94f, 1.045f, smoothProgress)
 
-    // Crest harmonic luminescence right around the four-second D-add9 musical climax (progress ~ 0.685).
+    // Crest harmonic luminescence right around the 20-second D-add9 musical climax (progress ~ 0.685).
     val climaxDelta = (p - 0.685f) / 0.15f
     val climaxCrest = kotlin.math.exp((-climaxDelta * climaxDelta).toDouble()).toFloat()
 

@@ -5,8 +5,10 @@ appId: ${APP_ID}
     clearState: true
 - extendedWaitUntil:
     visible:
-      id: title-scenarios
+      id: title-playtest-tools
     timeout: 90000
+- tapOn:
+    id: title-playtest-tools
 - tapOn:
     id: title-scenarios
 - extendedWaitUntil:

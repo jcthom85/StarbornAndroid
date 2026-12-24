@@ -318,6 +318,7 @@ $script:AcknowledgedVariantStrandings = @(
 )
 
 function Test-InlineActionIsInline($action) {
+    if ($action.hide_inline -eq $true) { return $false }
     $type = ([string]$action.type).Trim().ToLowerInvariant()
     if ($type -in @("shop", "tinkering", "firstaid", "first_aid", "rest_stop", "reststop", "rest", "fish", "fishing")) { return $false }
     return $true
@@ -335,14 +336,24 @@ function Test-VariantDisablesAction($variant, $action) {
     $variantMilestones = @(As-Array $variant.requires_milestones | ForEach-Object { [string]$_ })
     $variantForbidden = @(As-Array $variant.forbidden_milestones | ForEach-Object { [string]$_ })
 
-    # requires_milestone_not_set: the variant fires on the very milestone that retires the action.
-    $notSet = [string]$action.requires_milestone_not_set
-    if (-not [string]::IsNullOrWhiteSpace($notSet) -and $variantMilestones -contains $notSet) { return $true }
+    # Match ExplorationController visibility only when the variant proves the action is hidden.
+    # An unspecified state key is unknown, even when the room has an initial value.
+    $hideState = [string]$action.hide_when_state
+    if ($action.type -eq "container" -and $action.state_key -and
+        $variant.requires_state.($action.state_key) -eq $true) { return $true }
+    if ($hideState -and $variant.requires_state.$hideState -eq $true) { return $true }
+    $showState = [string]$action.show_when_state
+    if ($showState -and $variant.requires_state.$showState -eq $false) { return $true }
 
-    # requires_milestone(s): the variant forbids a milestone the action needs.
-    foreach ($required in @(As-Array $action.requires_milestones) + @([string]$action.requires_milestone)) {
-        if ([string]::IsNullOrWhiteSpace([string]$required)) { continue }
-        if ($variantForbidden -contains [string]$required) { return $true }
+    $hidden = $action.hide_when_milestone ?? $action.requires_milestone_not_set ?? $action.forbidden_milestone
+    foreach ($id in @($hidden) + @(As-Array $action.forbidden_milestones) + @(As-Array $action.hide_when_any_milestone)) {
+        if ($id -and $variantMilestones -contains $id) { return $true }
+    }
+
+    $requiredIds = @(As-Array $action.requires_milestones) + @(As-Array $action.show_when_milestones) +
+        @($action.requires_milestone, $action.show_when_milestone)
+    foreach ($required in $requiredIds) {
+        if ($required -and $variantForbidden -contains $required) { return $true }
     }
 
     return $false
@@ -649,11 +660,29 @@ $catalogIds = New-Object System.Collections.Generic.HashSet[string]
 $requiredAudioIds = New-Object System.Collections.Generic.HashSet[string]
 $requiredRuntimeAudioIds = @(
     "music_title_theme",
-    "music_victory_theme"
+    "music_intro_nova_wordmark",
+    "music_nova_bench_intimate",
+    "music_nova_farewell",
+    "music_victory_standard",
+    "music_victory_boss"
 )
+# Jed shares Nova's theme. The old cutter and victory cues are retired.
+# Keep catalog history, but fail if any of these leak into playable content.
+$catalogOnlyTracks = @(
+    "music_jed_theme", "music_w1_jed_workshop",
+    "music_cinematic_cutter_surge", "music_victory_theme"
+)
+$catalogOnlyPattern = '\b(' + ($catalogOnlyTracks -join '|') + ')\b'
+foreach ($file in Get-ChildItem -LiteralPath $assets -File -Filter '*.json') {
+    if ($file.Name -eq 'audio_catalog.json') { continue }
+    if ([IO.File]::ReadAllText($file.FullName) -match $catalogOnlyPattern) {
+        $errors.Add("Catalog-only audio track '$($Matches[1])' referenced by $($file.Name).")
+    }
+}
 foreach ($cueId in $requiredRuntimeAudioIds) { Add-SetValue $requiredAudioIds $cueId }
 foreach ($track in As-Array $audioCatalog.tracks) {
     Add-SetValue $catalogIds $track.id
+    if ($track.id -in $catalogOnlyTracks) { continue }
     $tags = @(As-Array $track.tags | ForEach-Object { [string]$_ })
     if ($track.id -like "music_w1_*" -or $track.id -eq "music_crash_flight" -or $tags -contains "world_1") {
         Add-SetValue $requiredAudioIds $track.id

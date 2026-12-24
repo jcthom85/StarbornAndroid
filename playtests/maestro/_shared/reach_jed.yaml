@@ -1,13 +1,17 @@
 appId: ${APP_ID}
 ---
 - runFlow: ../fun_opening_hook.yaml
-- tapOn: "Travel west"
+- tapOn:
+    id: travel-west
 - assertVisible: "Pod Row"
-- tapOn: "Travel south"
+- tapOn:
+    id: travel-south
 - assertVisible: "Lift Shaft"
-- tapOn: "Travel west"
+- tapOn:
+    id: travel-west
 - assertVisible: "Jed's Bunk"
-- tapOn: "Jed"
+- tapOn:
+    id: npc-jed
 - extendedWaitUntil:
     visible: "You look like you slept inside the ventilation shaft.*"
     timeout: 15000

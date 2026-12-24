@@ -11,7 +11,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -23,6 +25,7 @@ import com.example.starborn.feature.exploration.viewmodel.DialogueChoiceUi
 import com.example.starborn.feature.exploration.viewmodel.DialogueUi
 import com.example.starborn.ui.theme.StarbornTheme
 import com.squareup.moshi.Types
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,6 +34,39 @@ import java.io.File
 
 class DialogueTapInstrumentedTest {
     @get:Rule val rule = createComposeRule()
+
+    @Test fun continueArrowKeepsDialogueInPlaceAfterReveal() {
+        val text = "Take the yellow rail west from Pit Landing. Mind the loader blocking my shutter."
+        val dialogue = DialogueUi(DialogueLine("stable-reveal", "Jed", text), null, null)
+        var finished = false
+        var request by mutableIntStateOf(0)
+        fun layout(): Pair<androidx.compose.ui.geometry.Rect, TextLayoutResult> {
+            val node = rule.onNodeWithText(text, useUnmergedTree = true)
+            val results = mutableListOf<TextLayoutResult>()
+            node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            return node.fetchSemanticsNode().boundsInRoot to results.single()
+        }
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            StarbornTheme {
+                Box(Modifier.width(330.dp).fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
+                    DialogueOverlay(dialogue, emptyList(), onAdvance = {}, onChoice = {}, onPlayVoice = {},
+                        onRevealFinished = { finished = true }, revealAllRequest = request)
+                }
+            }
+        }
+        rule.mainClock.advanceTimeBy(300)
+        val (before, partial) = layout()
+        rule.runOnIdle { assertFalse(finished); request++ }
+        rule.mainClock.advanceTimeBy(100)
+        val (after, complete) = layout()
+        rule.runOnIdle { assertTrue(finished) }
+        assertTrue(complete.lineCount > 1)
+        assertEquals(partial.layoutInput.constraints.maxWidth, complete.layoutInput.constraints.maxWidth)
+        assertEquals(before, after)
+        assertEquals(partial.lineCount, complete.lineCount)
+        for (i in 0 until complete.lineCount) assertEquals(partial.getLineEnd(i), complete.getLineEnd(i))
+    }
 
     @Test fun overlappingPortraitsShareABaselineAndClearDialogueText() {
         val portraits = listOf(
@@ -77,6 +113,41 @@ class DialogueTapInstrumentedTest {
                 if (!isCompact && index < 2) capture("dialogue-portrait-${speaker.lowercase()}.png")
             }
         }
+    }
+
+    @Test fun roomLinksStayTogetherAndShortLastLinesBorrowAWord() {
+        val bunk = "The bunk light buzzes above cargo netting—where Jed’s carved metal bird catches the glare—and a rusty locker."
+        val shaft = "Steam beads on the ladder between the sleeping levels and Pit Landing. Jed’s amber work lamp hangs on the west jamb."
+        val actions = listOf("bunk light", "cargo netting").map { com.example.starborn.domain.model.GenericAction(it, "generic") }
+        val plan = com.example.starborn.feature.exploration.presentation.buildInlineActionPlan(bunk, actions, emptyMap(), null)
+        val selected = mutableListOf<String>()
+        rule.setContent {
+            StarbornTheme {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) {
+                    Column(Modifier.width(354.dp)) {
+                        for ((text, links) in listOf(bunk to plan, shaft to null)) {
+                            com.example.starborn.feature.exploration.ui.hud.RoomDescription(
+                                links, text, false, Color.White, { selected += it.name }, {}, {}, Color.Cyan,
+                                Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        fun layout(part: String): TextLayoutResult {
+            val results = mutableListOf<TextLayoutResult>()
+            rule.onNodeWithText(part, substring = true, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            return results.single()
+        }
+        val linked = layout("buzzes above")
+        assertEquals(bunk, linked.layoutInput.text.text.replace('\u00a0', ' '))
+        assertEquals(linked.getLineForOffset(bunk.indexOf("cargo")), linked.getLineForOffset(bunk.indexOf("netting")))
+        val plain = layout("Steam beads")
+        assertEquals(plain.getLineForOffset(shaft.indexOf("west")), plain.getLineForOffset(shaft.indexOf("jamb")))
+        rule.onNodeWithTag("room-action-cargo netting").performTouchInput { click() }
+        rule.runOnIdle { assertEquals(listOf("cargo netting"), selected) }
     }
 
     @Test fun rooftopShieldAndLaunchWordsAreDistinctTouchableActions() {

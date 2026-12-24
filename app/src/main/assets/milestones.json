@@ -417,6 +417,51 @@
     "toast": "Jed points you to the Tinker menu."
   },
   {
+    "id": "ms_w1_mq01_cutter_under_load",
+    "name": "Cutter Under Load",
+    "description": "Nova pushed the cutter past its limit. The bench is still live."
+  },
+  {
+    "id": "ms_w1_factory_sweep_seen",
+    "name": "Factory Sweep",
+    "description": "Nova checked the cutter at its factory setting."
+  },
+  {
+    "id": "ms_w1_zeke_window_talked",
+    "name": "Customer Service",
+    "description": "Zeke joined Nova at Customer Service."
+  },
+  {
+    "id": "ms_w1_sq04_complete",
+    "name": "Protocol Override",
+    "description": "Nova applied the rebel access override in the Server Room."
+  },
+  {
+    "id": "ms_w1_sq04_checkpoint_spoofed",
+    "name": "Ordnance Rack",
+    "description": "The override opened the emergency rack at Security Checkpoint B."
+  },
+  {
+    "id": "ms_w1_mine_gas_cache_claimed",
+    "name": "Toxic Pocket",
+    "description": "Nova pulled a salvage pack from the ore seam."
+  },
+  {
+    "id": "ms_w1_echo_well_claimed",
+    "name": "Harmonic Well",
+    "description": "Nova recovered a Power Cell and a Focusing Lens at the basin."
+  },
+  {
+    "id": "ms_w1_echo_memory_claimed",
+    "name": "Signal Alcove",
+    "description": "Nova opened the surveyor’s lockbox."
+  },
+  {
+    "id": "ms_w1_launch_fuel_looted",
+    "name": "Emergency Flight Locker",
+    "description": "Nova took the supplies from the Refueling Bay locker."
+  },
+  {
     "id": "ms_w1_mq01_complete",
     "name": "Live Test Complete",
     "description": "Nova's cutter test woke a buried conduit and logged the fault to her operator ID.",

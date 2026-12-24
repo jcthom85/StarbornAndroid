@@ -676,6 +676,22 @@ function Validate-DialogueExpression($raw, $context) {
                 $tutorialId = ($value.Split("|", 2)[0]).Trim()
                 Validate-Tutorial $tokenContext $tutorialId
             }
+            # Mirror DialogueTriggerParser, including its optional fade duration on stop.
+            { $_ -in @("music", "play_music", "music_persist", "play_music_persist",
+                       "sting", "play_sting", "motif", "play_motif") } {
+                if ([string]::IsNullOrWhiteSpace($value)) {
+                    $errors.Add("$tokenContext is missing an audio cue.")
+                } else {
+                    Validate-AudioCue $tokenContext $value
+                }
+            }
+            { $_ -in @("music_stop", "stop_music", "music_silence", "music_silence_persist",
+                       "music_stop_persist", "stop_music_persist") } {
+                if ($value) { Validate-RequiredInteger "$tokenContext fade duration" $value 0 }
+            }
+            "music_restore" {
+                if ($value) { $errors.Add("$tokenContext should not have a value.") }
+            }
             "play_cinematic" {
                 Validate-Cinematic $tokenContext $value
             }
@@ -861,14 +877,21 @@ foreach ($room in $rooms) {
 foreach ($actorId in @($world1ActorIds)) {
     $npc = $npcsById[$actorId]
     if ($null -eq $npc) { continue }
-    if (-not (Has-SetValue $dialogueSpeakers $npc.name)) {
-        $warnings.Add("World 1 NPC '$($npc.id)' ('$($npc.name)') has no dialogue speaker lines.")
-    }
+    $hasSpeakerLine = Has-SetValue $dialogueSpeakers $npc.name
     foreach ($interaction in As-Array $npc.interactions) {
         $interactionContext = "World 1 NPC '$($npc.id)' interaction '$($interaction.label)'"
         if (([string]$interaction.type).Trim().ToLowerInvariant() -eq "shop") {
             Validate-Shop $interactionContext $interaction.shop_id
             Add-SetValue $world1ShopIds $interaction.shop_id
+            # A merchant can greet the player directly through the bound shop.
+            if ($npc.trade_after_dialogue -eq $true -and (Has-SetValue $shopIds $interaction.shop_id)) {
+                $shop = Get-Prop $shops $interaction.shop_id
+                foreach ($line in As-Array $shop.dialogue.preface) {
+                    if ($line.speaker -eq $npc.name -and -not [string]::IsNullOrWhiteSpace($line.text)) {
+                        $hasSpeakerLine = $true
+                    }
+                }
+            }
         }
         $dialogueId = Get-Prop $interaction "dialogue_id"
         if (-not [string]::IsNullOrWhiteSpace($dialogueId) -and -not (Has-SetValue $dialogueIds $dialogueId)) {
@@ -878,6 +901,9 @@ foreach ($actorId in @($world1ActorIds)) {
             $line = $dialogueById[$dialogueId]
             if ($line) { Validate-PolishedCopy "World 1 NPC '$($npc.id)' interaction '$($interaction.label)' dialogue '$dialogueId'" $line.text }
         }
+    }
+    if (-not $hasSpeakerLine) {
+        $warnings.Add("World 1 NPC '$($npc.id)' ('$($npc.name)') has no dialogue speaker lines.")
     }
 }
 

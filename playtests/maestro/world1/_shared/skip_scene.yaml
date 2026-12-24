@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+---
+# This path exercises the player's skip and subsequent progression. Natural playback
+# and the music timing belong to the separate phone pass.
+- extendedWaitUntil:
+    visible: HOLD TO SKIP
+    timeout: 20000
+- longPressOn: HOLD TO SKIP
+- extendedWaitUntil:
+    notVisible: HOLD TO SKIP
+    timeout: 20000

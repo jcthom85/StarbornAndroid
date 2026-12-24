@@ -28,7 +28,7 @@ class IntroCinematicAssetIntegrityTest {
         assertEquals(true, intro.skippable)
         assertEquals("amb_intro_containment_pressure", intro.ambientCue)
         assertEquals(11, steps.size)
-        assertTrue(steps.sumOf { it.durationSeconds ?: 0.0 } in 39.0..40.0)
+        assertTrue(steps.sumOf { it.durationSeconds ?: 0.0 } in 62.2..63.2)
 
         val completeCopy = steps.joinToString("\n") { it.text.orEmpty() }
         listOf(
@@ -96,17 +96,19 @@ class IntroCinematicAssetIntegrityTest {
             "The portrait cosmic title backdrop must exist in world_assets",
             File("../world_assets/src/main/assets/images/cinematics/intro_title_space_backdrop_portrait.webp").isFile
         )
-        assertEquals(6.0, titleCard.durationSeconds!!.toDouble(), 0.01)
-        assertEquals("music_intro_nova_coda", titleCard.musicCue)
-        val coda = File("../world_assets/src/main/assets/audio/music_intro_nova_coda.wav")
-        val header = java.nio.ByteBuffer.wrap(coda.inputStream().use { it.readNBytes(44) })
+        assertEquals(29.2, titleCard.durationSeconds!!.toDouble(), 0.01)
+        assertEquals("music_intro_nova_wordmark", titleCard.musicCue)
+        assertEquals(8.2, titleCard.fadeOutSeconds!!.toDouble(), 0.01)
+        val music = File("../world_assets/src/main/assets/audio/music_intro_nova_wordmark.wav")
+        val header = java.nio.ByteBuffer.wrap(music.inputStream().use { it.readNBytes(44) })
             .order(java.nio.ByteOrder.LITTLE_ENDIAN)
-        assertEquals(coda.length() - 44L, header.getInt(40).toLong())
-        assertEquals(5.95, header.getInt(40).toDouble() / header.getInt(28), 0.01)
+        assertEquals(music.length() - 44L, header.getInt(40).toLong())
+        val seconds = header.getInt(40).toDouble() / header.getInt(28)
+        assertEquals(28.74, seconds, 0.02)
+        assertTrue("The full recording must fit the title", seconds <= titleCard.durationSeconds!!)
         val titleLeadIn = steps[steps.lastIndex - 1]
         assertEquals(null, titleLeadIn.imagePath)
         assertEquals(null, titleLeadIn.musicCue)
-        assertTrue(File("../world_assets/src/main/assets/audio/music_intro_nova_wordmark.wav").isFile)
         assertEquals("music_intro_prologue_pressure", steps.first().musicCue)
         assertTrue(steps.subList(1, steps.lastIndex).filterNot { it == beastStrikeStep }.all { it.musicCue.isNullOrBlank() })
         assertTrue(File("../world_assets/src/main/assets/audio/music_intro_prologue_pressure.wav").isFile)

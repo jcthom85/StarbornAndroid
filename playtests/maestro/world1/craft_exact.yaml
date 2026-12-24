@@ -5,18 +5,15 @@ appId: ${APP_ID}
     env:
       SCENARIO: recipe_cryo_exact
       ROOM: workshop_floor
-- tapOn: MENU
+- tapOn: Open menu
 - runFlow: _shared/drain.yaml
 - tapOn: Tinker
-- tapOn: Cryo-Inductor
-- tapOn: Choose a part
-- tapOn: Scrap Metal
-- scrollUntilVisible:
-    element: Synthesize
-    direction: DOWN
+- tapOn:
+    id: tinker-mode-quick-craft
+- extendedWaitUntil:
+    visible: Repair Cryo-Inductor
     timeout: 15000
-- tapOn: Synthesize
-- assertVisible:
-    id: crafting-feedback
-    text: "The Cryo-Inductor locks into the cutter.*"
+- tapOn: Repair Cryo-Inductor
+- assertVisible: Coil repaired
+- assertVisible: Functional Cryo-Inductor
 - takeScreenshot: world1-craft-exact

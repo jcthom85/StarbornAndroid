@@ -1,15 +1,16 @@
 appId: ${APP_ID}
 ---
+# Walking away without opening Party must not requeue any of the pickups.
 - runFlow: _shared/receive_starter_kit.yaml
 - tapOn:
-    id: starter-kit-later
-- assertNotVisible:
-    id: starter-kit-card
-- assertVisible: "Jed's Bunk"
-- tapOn: "Travel east"
-- assertVisible: "Lift Shaft"
+    id: travel-east
+- assertVisible:
+    id: room-pit_shaft
 - assertVisible:
     id: travel-south
 - assertNotVisible:
-    id: starter-kit-card
-- takeScreenshot: opening-equipment-deferred
+    id: item-granted-continue
+- tapOn: Open menu
+- assertVisible: Mining Pistol
+- assertVisible: Flux Liner
+- takeScreenshot: opening-equipment-after-travel

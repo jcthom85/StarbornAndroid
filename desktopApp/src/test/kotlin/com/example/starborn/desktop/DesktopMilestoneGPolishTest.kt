@@ -12,7 +12,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAwtImage
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import com.example.starborn.desktop.ui.*
@@ -37,6 +39,46 @@ class DesktopMilestoneGPolishTest {
     val compose = createComposeRule()
 
     private val reportDir = File("build/reports/milestone-g").apply { mkdirs() }
+
+    @Test fun continueArrowKeepsDialogueInPlaceAfterReveal() {
+        val text = "Take the yellow rail west from Pit Landing. Mind the loader blocking my shutter."
+        val dialogue = DialogueUi(DialogueLine("stable-reveal", "Jed", text), null, null)
+        var finished = false
+        var request by mutableIntStateOf(0)
+        fun layout(): Pair<androidx.compose.ui.geometry.Rect, TextLayoutResult> {
+            val node = compose.onNodeWithText(text, useUnmergedTree = true)
+            val results = mutableListOf<TextLayoutResult>()
+            node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            return node.fetchSemanticsNode().boundsInRoot to results.single()
+        }
+        compose.mainClock.autoAdvance = false
+        val dir = Files.createTempDirectory("starborn-dialogue-wrap-").toFile()
+        val services = DesktopAppServices(dir, RecordingAudioDriver())
+        try {
+            compose.setContent {
+                DesktopStarbornTheme(services) {
+                    Box(Modifier.size(500.dp, 420.dp), contentAlignment = Alignment.BottomCenter) {
+                        DesktopAuthoredDialogueOverlay(services, dialogue, emptyList(), {}, {}, {},
+                            onRevealFinished = { finished = true }, revealAllRequest = request)
+                    }
+                }
+            }
+            compose.mainClock.advanceTimeBy(300)
+            val (before, partial) = layout()
+            compose.runOnIdle { assertFalse(finished); request++ }
+            compose.mainClock.advanceTimeBy(100)
+            val (after, complete) = layout()
+            compose.runOnIdle { assertTrue(finished) }
+            assertTrue(complete.lineCount > 1)
+            assertEquals(partial.layoutInput.constraints.maxWidth, complete.layoutInput.constraints.maxWidth)
+            assertEquals(before, after)
+            assertEquals(partial.lineCount, complete.lineCount)
+            for (i in 0 until complete.lineCount) assertEquals(partial.getLineEnd(i), complete.getLineEnd(i))
+        } finally {
+            services.close()
+            dir.deleteRecursively()
+        }
+    }
 
     @Test
     fun dialogueFourTierHierarchyLocksSceneModeAndPositionsSpeakersCleanly() {
@@ -204,7 +246,7 @@ class DesktopMilestoneGPolishTest {
     }
 
     @Test
-    fun singleRoomMapPillAndCenteredQuestBannerAvoidExplorationPanelOverlap() {
+    fun singleRoomMinimapStaysFullSizeAndCenteredQuestBannerClearsPanels() {
         val dir = Files.createTempDirectory("starborn-milestone-g-exploration-").toFile()
         val services = DesktopAppServices(dir, RecordingAudioDriver())
         val presentations = QuestPresentationState()
@@ -297,10 +339,9 @@ class DesktopMilestoneGPolishTest {
             }
             compose.mainClock.advanceTimeBy(300)
 
-            // Single-room minimap renders as a compact Map pill instead of a 164dp single-dot box
             compose.onNodeWithContentDescription("Area minimap. Open full map").assertExists()
-            val pillHeight = compose.onNodeWithTag("hud-minimap").fetchSemanticsNode().boundsInRoot.height
-            assertTrue("Single-room Map pill should be compact (< 80px, was $pillHeight)", pillHeight < 80f)
+            val initialHeight = compose.onNodeWithTag("hud-minimap").fetchSemanticsNode().boundsInRoot.height
+            assertTrue("Single room should show the map canvas", initialHeight >= 164f)
 
             // Quest Updated banner fits cleanly inside the center art column without overlapping narrative or minimap
             val narrative = compose.onNodeWithTag("exploration-narrative").fetchSemanticsNode().boundsInRoot
@@ -308,13 +349,13 @@ class DesktopMilestoneGPolishTest {
             val questTitle = compose.onNodeWithText("Quest Updated").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             assertTrue("Quest notice clears left narrative panel (${questTitle.left} > ${narrative.right})", questTitle.left > narrative.right)
             assertTrue("Quest notice clears right status panel (${questTitle.right} < ${status.left})", questTitle.right < status.left)
-            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(reportDir, "exploration-map-pill-and-quest-clearance.png"))
+            ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(reportDir, "exploration-minimap-and-quest-clearance.png"))
 
-            // Discovering an adjacent room expands the minimap canvas automatically
+            // Discovery changes the route without moving the HUD
             compose.runOnIdle { currentMap = multiCell }
             compose.mainClock.advanceTimeBy(200)
             val fullHeight = compose.onNodeWithTag("hud-minimap").fetchSemanticsNode().boundsInRoot.height
-            assertTrue("Multi-room minimap expands above pill height ($fullHeight > $pillHeight)", fullHeight > pillHeight + 60f)
+            assertEquals(initialHeight, fullHeight, 0.5f)
         } finally {
             services.close()
             dir.deleteRecursively()

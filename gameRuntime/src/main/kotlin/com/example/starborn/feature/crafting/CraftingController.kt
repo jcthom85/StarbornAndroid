@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -170,21 +170,11 @@ class CraftingController(
 
     init {
         refreshState()
-        observeInventory()
-        observeSchematics()
-    }
-
-    private fun observeInventory() {
+        // A single quest reward may emit inventory, XP, party and milestone changes.
+        // Let the emitting transaction finish before rebuilding every bench and recipe.
         viewModelScope.launch {
-            inventoryService.state.collect {
-                refreshState()
-            }
-        }
-    }
-
-    private fun observeSchematics() {
-        viewModelScope.launch {
-            sessionStore.state.collect {
+            inventoryService.state.combine(sessionStore.state) { _, _ -> Unit }.collect {
+                kotlinx.coroutines.yield()
                 refreshState()
             }
         }

@@ -371,6 +371,10 @@ class World3PublicInteractionTest {
             activeQuests = setOf("w3_mq14"), completedQuests = emptySet(), completedEvents = emptySet(),
             completedMilestones = emptySet(), questTasksCompleted = emptyMap()))
         act(s, "w3_sq16_inspect_glass")
+        // Wait for the inspection receipt before taking the earlier timeline snapshot.
+        compose.waitUntil(5000) {
+            "inspect_glass" in s.sessionStore.state.value.questTasksCompleted["w3_sq16"].orEmpty()
+        }
         dismissNarration(s)
         assertTrue("inspect_glass" in s.sessionStore.state.value.questTasksCompleted["w3_sq16"].orEmpty())
         assertTrue(s.saveManager.saveGame(9, s.sessionStore.state.value))

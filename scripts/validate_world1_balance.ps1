@@ -160,8 +160,15 @@ foreach ($enemyId in @($world1EnemyIds)) {
     foreach ($abilityId in $abilityIds) {
         if (-not (Has-SetValue $skillIds $abilityId)) {
             $errors.Add("Enemy '$enemyId' references unknown ability '$abilityId'.")
-        } elseif (-not ([string]$skillsById[$abilityId].type).Equals("enemy", [System.StringComparison]::OrdinalIgnoreCase)) {
-            $errors.Add("Enemy '$enemyId' ability '$abilityId' is not typed as an enemy skill.")
+            continue
+        }
+        $skill = $skillsById[$abilityId]
+        # A recovery turn may be a non-damaging self action owned by this enemy.
+        $isSelfSupport = $skill.type -eq "support" -and $skill.character -eq $enemyId -and
+            $skill.targeting -eq "self" -and $skill.combat_tags -contains "support" -and
+            $null -ne $skill.base_power -and $skill.base_power -eq 0
+        if ($skill.type -ne "enemy" -and -not $isSelfSupport) {
+            $errors.Add("Enemy '$enemyId' ability '$abilityId' must be an enemy skill or its own zero-power self support.")
         }
     }
     foreach ($drop in As-Array $enemy.drops) {

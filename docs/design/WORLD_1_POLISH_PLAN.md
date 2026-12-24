@@ -27,7 +27,7 @@ The checklist below tracks future work. Dialogue, staging and timing suggestions
 | F | Signature illustrations and the answering lamps | 5 (Complete · first-time recall check in I) |
 | G | Interface hierarchy and physical feedback | 5–6 (Complete · first-time observation in I) |
 | H | Music, sound design and emotional timing | 6 (Engineering complete · listening and device feel pending in I) |
-| I | Campaign regression and blind playtests | 7 |
+| I | Campaign regression and blind playtests | 7 (In progress) |
 | J | Revisions based on observed player behavior | 7 |
 
 A and B are complete. The C and D prototypes reached Internal testing in 1.3.215 (299) and 1.3.216 (300) respectively. Build 1.3.217 (301) brought E, the revised Loader lesson and the defeated-enemy fix to Internal testing, 1.3.218 (302) added the five Milestone F illustrations and answering lamps, and 1.3.219 (303) brings the Milestone G interface, four-tier dialogue and transition pass to the Pixel 8a playtest build. Phone audio, discovery and player recall still need observation.
@@ -366,7 +366,7 @@ This familiar route reached combat and repair earlier than the initial targets. 
 
 **Combat targeting and battlefield space.** Narrow desktop battlefields (`< 840 dp`) now collapse the `280 dp` right-hand command drawer during target selection and replace it with a compact top targeting bar (`combat-compact-targeting-bar`) carrying the action instruction, active target, incoming enemy threat summary and cancel control, leaving four-enemy formations unobstructed. Wide desktop battlefields use a slimmer targeting card inside the drawer while keeping incoming threats visible. Selected enemies use dark-backed gold corner reticles with mid-edge ticks and a single-line `SELECTED TARGET` badge; narrow bottom key legends switch to compact keycaps (`Tab`, `Enter`, `Esc`, `L`) below `600 dp`, and target cycling uses restrained micro-tick haptics and softened controller rumble.
 
-**Exploration hierarchy.** Room narrative cards on phone and desktop use denser dark backing and tighter padding so text links remain legible over bright plates without wasting vertical space. Single-room minimaps with no revealed adjacent rooms or node/hub exits collapse into a compact `Map` pill (preserving accessible map actions) and expand automatically once a route appears. Desktop `Quest Updated` banners constrain their width to the center art column in three-panel mode and clear the top bar in narrow mode.
+**Exploration hierarchy.** Room narrative cards on phone and desktop use denser dark backing and tighter padding so text links remain legible over bright plates without wasting vertical space. The original G build collapsed a single room into a Map button. The Milestone I follow-up keeps the map canvas at its normal size in the lit bunk. Opening the door reveals a route in place. Desktop `Quest Updated` banners constrain their width to the center art column in three-panel mode and clear the top bar in narrow mode.
 
 **Four-tier scene-locked dialogue.** Conversations lock their presentation tier at session start so layouts never jump mid-scene. Character lines keep the floating bare-rim speaker header (mirrored for right-side speakers), reserving monospace `▸ TERMINAL` and `▸ RADIO` eyebrows for consoles and radio transmissions. Routine topic hubs, shops, puzzles, radio calls and single-line barks use one anchored compact bust; group story scenes with three or more speakers use a single active close-up from Line 1 (`Nova` right, others left); intimate two-speaker story scenes stage both portraits on desktop (`>= 620 dp`, silent listener dimmed with ambient rim blending and compact scaling when choices expand or height drops below `620 dp`) and alternating close-ups on phone (`146 dp`, scaling to `134 dp` at `>= 1.25x` font scale); Milestone F signature illustrations suppress duplicate portraits.
 
@@ -385,7 +385,7 @@ This familiar route reached combat and repair earlier than the initial targets. 
 **Nova’s theme is Jed’s theme.** Hearing it with Nova builds familiarity even when Jed is absent. His sacrifice is the payoff for that accumulated listening time. Preserve the shared melodic identity in every arrangement.
 
 - [ ] Listen continuously from the title through breakfast, workshop, lift, lamps and escape. Note when the melody registers without prompting.
-- [ ] Review the title cut (`music_intro_nova_coda`), Nova’s theme (`music_nova_theme`), the bench and the farewell together at ordinary listening volume.
+- [ ] Review the restored full title recording (`music_intro_nova_wordmark`), Nova’s theme (`music_nova_theme`), the bench and the farewell together at ordinary listening volume.
 - [ ] Collect unprompted reactions after the lift and Pod Bay before asking what the music brought to mind.
 
 ### Resonance, silence and touch
@@ -424,6 +424,20 @@ The 13 ElevenLabs files match the recommended processed takes in `audio_studio/t
 ## Pass 7 · Observe, revise and verify
 
 **Essential · Ongoing**
+
+### Milestone I status
+
+Use the [blind session sheet](../playtest/WORLD1_BLIND_SESSION.md) for each player. Record the build separately. The four Pixel 8a builds display 1.3.220-playtest (304). The initial APK (`5aae0617`) had the short title and single-room Map button. The December 23 update at 22:11 EST (`7c4e6cbd`) restored the 29.2-second title with its original recording and 2.5-second tap option, kept the minimap visible and reserved the dialogue arrow’s space throughout reveal. The December 24 update at 08:32 EST (`3421c661`) also restored the Red Alert locker link and corrected the Server Room test save. The December 24 update at 09:49 EST (`4a01daaa`) also addresses the freeze during The Lost Shift. Each update was installed in place and verified against the APK hash.
+
+Room descriptions keep the existing type and colors. Multiword links stay together when they fit, and a single word on the last line can borrow a word without adding a line. Check taps and scrolling at ordinary and enlarged sizes. Watch for text moving when the last letter appears or a player taps to finish dialogue.
+
+**Technical evidence.** See the [December run record](../testing/WORLD1_MILESTONE_I.md). Both legal host routes reached World 2. The campaign tests now mirror the milestone rewards used on both platforms. Ten earned checkpoints matched, including Hydraulic Kick before Security Post. Reload tests covered the lost shift board, the cart breach and cache, the Protocol Override rack, and retreat followed by victories at Launch Access and the lift. Resting repopulates the ordinary patrol to the south.
+
+On the wrapping APK, opening and cold recovery passed twice each. The focused suite passed once. A later run exposed a freeze while skipping The Lost Shift. A fresh emulator campaign reached The Echo after both opening quests. A separate continuation confirmed the Security Post victory and Heavy Lifting journal entry. The Red Alert locker fix passed an enlarged-text Android tap and a desktop link check.
+
+On the freeze fix (`4a01daaa`), all 24 Android instrumented checks passed. The Lost Shift and both crafting cases passed together. Recovery passed twice and smoke passed once before the repeat was paused. Smoke, focused and campaign still need consecutive passes on this build. Strict validation, phone checks, player sessions, listening and haptics remain open.
+
+### Player sessions
 
 Recruit at least ten unfamiliar players across two rounds, mixing experienced RPG players with narrative-game players. Observe without coaching. Record where help became necessary, where players left and which optional scenes they actually saw. Revise between rounds.
 

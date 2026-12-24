@@ -272,7 +272,9 @@ fun DialogueOverlay(
     val maximumCardHeight = (LocalConfiguration.current.screenHeightDp.dp - cardTopOffset - 132.dp)
         .coerceAtLeast(210.dp)
 
-    val showContinueChevron = revealFinished && choices.isEmpty() && canDismissByTap && !compact
+    // Reserve the final text width from the first glyph. Only the arrow's visibility changes.
+    val reserveChevron = choices.isEmpty() && canDismissByTap && !compact
+    val showContinueChevron = reserveChevron && revealFinished
     val continueBounceY = if (showContinueChevron && !reduceMotion) {
         val transition = rememberInfiniteTransition(label = "dialogueContinuePulse")
         val y by transition.animateFloat(
@@ -378,7 +380,7 @@ fun DialogueOverlay(
                             start = 16.dp,
                             top = if (hasPortrait) bustOverlapIntoCard + portraitTextClearance else 14.dp,
                             end = 16.dp,
-                            bottom = if (showContinueChevron) 15.dp else 14.dp
+                            bottom = if (reserveChevron) 15.dp else 14.dp
                         ),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -399,7 +401,7 @@ fun DialogueOverlay(
                                 .onSizeChanged { textViewportHeight = it.height }
                                 .verticalScroll(textScroll)
                                 .padding(
-                                    end = if (showContinueChevron) 16.dp else 0.dp,
+                                    end = if (reserveChevron) 16.dp else 0.dp,
                                     bottom = if (textLayout?.size?.height?.let { it > textViewportHeight } == true) 28.dp else 0.dp
                                 )
                                 .pointerInput(fullText, revealFinished) {

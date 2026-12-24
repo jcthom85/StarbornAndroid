@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+---
+# Prybar Pin weakens the Loader. Follow up with Shock to break Stability.
+- tapOn:
+    id: engage-faulted_loader
+- extendedWaitUntil:
+    visible: Break Stability
+    timeout: 20000
+- assertVisible: "The diagnostic strip revealed a Shock weakness.*"
+- tapOn: Engage
+- extendedWaitUntil:
+    visible:
+      id: combat-ready-jed
+    timeout: 20000
+- tapOn:
+    id: combat-ready-jed
+- tapOn:
+    id: combat-command-abilities
+- tapOn: Use Prybar Pin
+- tapOn:
+    id: combat-enemy-faulted_loader
+- extendedWaitUntil:
+    visible:
+      id: combat-ready-nova
+    timeout: 20000
+- tapOn:
+    id: combat-ready-nova
+- tapOn:
+    id: combat-command-abilities
+- tapOn: Use Arc Tether
+- tapOn:
+    id: combat-enemy-faulted_loader
+- extendedWaitUntil:
+    visible: Take your shot
+    timeout: 20000
+- assertVisible: ".*25% more damage.*"
+- takeScreenshot: world1-loader-broken
+- tapOn: Take your shot
+- runFlow:
+    file: finish_battle.yaml
+    env:
+      MODE: basic

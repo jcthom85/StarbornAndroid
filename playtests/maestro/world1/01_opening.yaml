@@ -21,10 +21,5 @@ appId: ${APP_ID}
     file: _shared/action.yaml
     env:
       ACTION: loader diagnostic strip
-- runFlow:
-    file: _shared/fight.yaml
-    env:
-      ENEMY: faulted_loader
-      GUIDED: "true"
-      SKILL: Arc Tether
+- runFlow: _shared/loader.yaml
 - runFlow: _shared/opening_workshop.yaml

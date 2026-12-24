@@ -2753,7 +2753,7 @@ class ExplorationController(
         if (step.musicCue.isNullOrBlank() && step.musicGain == null) return
         emitAudioCommands(listOf(AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 0f, fadeMs = 0L)))
         cinematicMusicActive = true
-        if (step.musicCue == "music_intro_nova_coda" && _uiState.value.forceBlackScreen) {
+        if (step.musicCue == "music_intro_nova_wordmark" && _uiState.value.forceBlackScreen) {
             novaIntroBridgeActive = true
         }
         dialogueMusicTransitionJob?.cancel()

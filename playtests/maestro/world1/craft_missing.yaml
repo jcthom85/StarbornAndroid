@@ -5,11 +5,17 @@ appId: ${APP_ID}
     env:
       SCENARIO: recipe_cryo_missing
       ROOM: workshop_floor
-- tapOn: MENU
+- tapOn: Open menu
 - runFlow: _shared/drain.yaml
 - tapOn: Tinker
-- tapOn: Cryo-Inductor
-- assertNotVisible:
-    text: Synthesize
-    enabled: true
+- tapOn:
+    id: tinker-mode-quick-craft
+- extendedWaitUntil:
+    visible: Repair Cryo-Inductor
+    timeout: 15000
+- assertVisible: "Scrap Metal 0/1"
+- assertVisible:
+    enabled: false
+    containsChild:
+      text: Repair Cryo-Inductor
 - takeScreenshot: world1-craft-missing

@@ -24,43 +24,18 @@ import com.example.starborn.feature.exploration.viewmodel.*
 import com.example.starborn.ui.map.*
 import kotlin.math.abs
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Map
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.text.font.FontWeight
-
 /** Desktop frame and connections, Android's centered pips, crosshair and exit glyphs. */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
 @Composable
 internal fun DesktopExplorationMinimap(state: MinimapUiState?, enabled: Boolean, obscured: Boolean = false, roomName: (String) -> String = { it }, onOpen: () -> Unit) {
     val cells = state?.cells.orEmpty().filter { abs(it.offsetX) <= 2 && abs(it.offsetY) <= 2 && (it.discovered || it.visited || it.isPreview || it.isCurrent) }
     if (cells.isEmpty() && !obscured) return
-    val hasMeaningfulRoute = obscured || cells.size > 1 || cells.any { it.nodeExits.isNotEmpty() || it.hubExit != null }
     val semanticDesc = if (obscured) {
         "Minimap obscured by darkness"
     } else {
         "Area minimap. " + cells.flatMap { it.nodeExits }.joinToString(". ") {
             "${it.direction} to ${it.destinationTitle}${if (it.blocked) ", blocked" else ""}"
         }.ifBlank { "Open full map" }
-    }
-    if (!hasMeaningfulRoute) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .explorationFeedback(enabled)
-                .clickable(enabled = enabled, onClickLabel = "Open full map", onClick = onOpen)
-                .clearAndSetSemantics { contentDescription = semanticDesc }
-                .padding(horizontal = 6.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.Map, contentDescription = null, tint = Color(0xFF63E6FF), modifier = Modifier.size(17.dp))
-                Text("Map", color = Color(0xFFF2F7FA), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
-            }
-            Text("Open", color = Color(0xFF63E6FF).copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
-        }
-        return
     }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     var hoverLabel by remember(state, obscured) { mutableStateOf(if (obscured) "Minimap obscured by darkness" else "Open full map") }

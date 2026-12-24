@@ -22,9 +22,8 @@ class DesktopActionReachabilityAuditTest {
         val events = reader.readList<GameEvent>("events.json")
         val failures = linkedSetOf<String>()
         var checked = 0
+        var checkedRedAlertLocker = false
         val knownAlphaUnlinkedRooms = setOf(
-            "mine_landing",
-            "launch_fuel",
             "sector9_hangar_bay",
             "foundry_obsidian_shelf_scale_01",
             "orbital_grand_concourse_scale_02",
@@ -99,11 +98,17 @@ class DesktopActionReachabilityAuditTest {
                     .mapNotNull { a -> (a["name"] as? String)?.let { GenericAction(it, a["type"] as? String ?: "generic", hideInline = a["hide_inline"] as? Boolean ?: false) } }
                 val plan = buildInlineActionPlan(prose, actions, emptyMap(), room)
                 checked++
+                if (room.id == "launch_fuel" && eventId == "w1_loot_launch_fuel" &&
+                    variant != null && prose == variant.description && "ms_w1_mq03_complete" in state.completedMilestones &&
+                    "ms_w1_mq04_complete" !in state.completedMilestones) {
+                    checkedRedAlertLocker = true
+                }
                 if (plan?.segments.orEmpty().none { (it.target as? InlineActionTarget.Room)?.action?.name == name }) failures += "${room.id}: $name (milestones=${state.completedMilestones})"
                 }
             }
         }
         File("build/reports/desktop-functional-link-check.txt").apply { parentFile.mkdirs(); writeText("Checked $checked condition-satisfying probes.\n" + failures.joinToString("\n")) }
+        assertTrue("Refueling Bay must be checked during Red Alert", checkedRedAlertLocker)
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 

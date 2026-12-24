@@ -3,7 +3,7 @@
   "suites": {
     "smoke": {
       "flow": "suite_smoke.yaml",
-      "description": "Title, fresh opening interactions, manual starter equipment and deferral",
+      "description": "Title, fresh opening interactions, breakfast pickups and equipped gear before and after travel",
       "status": "emulator-repeat-passed",
       "evidence": [
         "20261024-073156-e802fc41",

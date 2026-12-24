@@ -24,17 +24,36 @@ appId: ${APP_ID}
     env:
       DIRECTION: east
       ROOM: checkpoint_booth
-- runFlow:
-    file: _shared/talk.yaml
-    env:
-      NPC: zeke
-- tapOn: .*Grid Instability.*
+- tapOn:
+    id: npc-zeke
+- extendedWaitUntil:
+    visible:
+      id: dialogue-advance
+    timeout: 10000
+- repeat:
+    times: 24
+    while:
+      visible:
+        id: dialogue-advance
+      notVisible: "I can file this as Sector 4 Grid Instability.*"
+    commands:
+      - tapOn:
+          id: dialogue-advance
+- extendedWaitUntil:
+    visible: "Breathe. Say I reached through and hit Enter."
+    timeout: 20000
+- tapOn: "Breathe. Say I reached through and hit Enter."
 - runFlow:
     file: _shared/drain.yaml
     env:
-      STOP_ID: quest-continue-completed-w1_mq02|quest-summary-completed-w1_mq02
-- runFlow:
-    file: _shared/complete.yaml
-    env:
-      QUEST: w1_mq02
+      STOP_ID: quest-continue-new-w1_mq03
+- extendedWaitUntil:
+    visible:
+      id: quest-continue-new-w1_mq03
+    timeout: 20000
+- tapOn:
+    id: quest-continue-new-w1_mq03
+- runFlow: _shared/drain.yaml
+- assertVisible:
+    id: travel-west
 - takeScreenshot: world1-mq02-complete

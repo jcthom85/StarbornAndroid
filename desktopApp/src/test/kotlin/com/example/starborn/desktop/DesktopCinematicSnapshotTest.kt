@@ -194,13 +194,13 @@ class DesktopCinematicSnapshotTest {
                     it.type == AudioCueType.MUSIC && it.cueId == "music_intro_prologue_pressure" && it.fadeMs == 3_800L
                 }
             }
-            assertFalse(audio.commands.filterIsInstance<AudioCommand.Play>().any { it.cueId == "music_intro_nova_coda" })
+            assertFalse(audio.commands.filterIsInstance<AudioCommand.Play>().any { it.cueId == "music_intro_nova_wordmark" })
             awaitIntroStep(10)
             assertEquals(1, audio.commands.count { it == ambientRestore })
-            compose.mainClock.advanceTimeBy(1_800)
-            assertEquals("music_intro_nova_coda", services.exploration.uiState.value.cinematic?.step?.musicCue)
+            compose.mainClock.advanceTimeBy(6_400)
+            assertEquals("music_intro_nova_wordmark", services.exploration.uiState.value.cinematic?.step?.musicCue)
             ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(screenshots, "intro-starborn-title-card.png"))
-            compose.mainClock.advanceTimeBy(2_300)
+            compose.mainClock.advanceTimeBy(13_400)
             assertEquals(10, services.exploration.uiState.value.cinematic?.stepIndex)
             ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(screenshots, "intro-starborn-title-climax.png"))
             compose.waitUntil(60_000) {
@@ -373,11 +373,11 @@ class DesktopCinematicSnapshotTest {
                     speaker = null,
                     text = "Hold the Stars",
                     imagePath = "images/cinematics/intro_title_wordmark.webp",
-                    durationSeconds = 6.0,
-                    fadeOutSeconds = 1.5,
+                    durationSeconds = 29.2,
+                    fadeOutSeconds = 8.2,
                     advanceMode = CinematicAdvanceMode.AUTO,
                     captionStyle = CinematicCaptionStyle.NONE,
-                    musicCue = "music_intro_nova_coda"
+                    musicCue = "music_intro_nova_wordmark"
                 )
             )
             compose.mainClock.autoAdvance = false

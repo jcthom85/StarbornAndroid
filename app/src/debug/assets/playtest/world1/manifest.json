@@ -11,8 +11,8 @@
     "audio_catalog.json": "733b6f29a5a4a33af8a9de3279fe7801f35d2ee3c3f581f2a8190d20959815de",
     "autosave.json": "4ff62b24a5fcad6db4c8ca88f50caae5165141e926937d8db608e217a2c20959",
     "characters.json": "f0eb93eeb29b032bd141df33ab930156d4eecdf79ea4ce5cd75860cef25f00f7",
-    "cinematics.json": "9bf8ef2fec516102c73423954f4be9c8dddcff8b9f3c7059e653b3df10893adf",
-    "dialogue.json": "4c88d14a75cbbfabe4ce83b832e93e6fad05dd3c22b3e858a34b68c9c93355c8",
+    "cinematics.json": "626706656f18e00e533603e3a3276226a9043b4541c2a095311606cf4865ae95",
+    "dialogue.json": "4767079e2f006eaf75a7fddd09540dca99b6d9eb4a0e3301a1b44489930fca8f",
     "dialogue_voice_profiles.json": "dd668e328a609e54f1da78b5907e38a8a8825693e4195fc8b9a038b9f3b75291",
     "enemies.json": "41cbc88bcd57c96afbc2c8acec51262761ca01241a0c7b175fbce3ecc6747065",
     "enemy_movement.json": "9b2fecf3184a2e85dcd0303540aa56ef3d1cf9f2957138c040f8ea9a4e1506e6",
@@ -24,7 +24,7 @@
     "hubs.json": "334ceda4a513e903bf877f402c136ea7a1843754a00e6980d9b478cdd9f11569",
     "items.json": "8231e180a1abc833aa39ba0cebcae83c8a414c9ee39f868fe2c36596130dd979",
     "leveling_data.json": "e597e423c9ebb03c3a61f65e4d333cb01c8e9d7638833ac31837419e77f0cc43",
-    "milestones.json": "463007104d1fd16e433ade19d028997af3c6b92c1f8e4e9a0dfbd8d2f12c89af",
+    "milestones.json": "81779737aad165c0900f998bc791e83773a9eeb880daabeb5073b1f2edb35271",
     "node_transitions.json": "4febeabcf8ee4663c2af903935d00e817c060bf948735382647e550182d4f6f6",
     "npcs.json": "4110100a4deb296ed678a289b8e3227a8398c17c951f1319308a301bc5d0f34f",
     "progression.json": "3e28a9a09fb3f9d0788eceb6825dcb4f51187ed0f1fc3346b02d05c1b04cc59b",
@@ -33,7 +33,7 @@
     "recipes_cooking.json": "28eefc34571cbec157a6a63408cdf401f36c4d146c270f9783de4d45c606a2d9",
     "recipes_fishing.json": "7a6bee2027c23e7ceea9abc1a7b44e13b427e6abb8a94d371711a7a18f866861",
     "recipes_tinkering.json": "bcf21dd00a215a6ea24b6cf92b625987db5ea26afdb63892f55ede56fca4e81a",
-    "rooms.json": "412fd9b4ebcc9046b644397505a199f0e6bbf9edb9f2332b9afbee6697990e61",
+    "rooms.json": "0e766180bfa501782929f1edd76ee43404cbcd4ac32648f52af5e8d5bd10f31f",
     "save1.json": "624357fa23165a92327567932acd397cf3c9ee7bad72699a95030564021cc3a3",
     "save2.json": "36b96e8740be355a8d3dc9429073863822de076637c98bc822c4bd5df5fa370c",
     "save3.json": "905eca9107f36c6ea9881d79c0fe62774adad927c428fcc5d23da6c627668e72",
@@ -87,7 +87,7 @@
     "w1_sq04": {
       "file": "world1_w1_sq04.json",
       "roomId": "server_hub",
-      "sha256": "44c8bb38d1c4480bc5cb8304f3791092af26e5ed07bbba24eecd6e856a860cdd"
+      "sha256": "a823f7337c293adc26eab8d2cd112bbef53c24bbfc1758d7d2a0a80afb315f86"
     },
     "w1_sq05": {
       "file": "world1_w1_sq05.json",

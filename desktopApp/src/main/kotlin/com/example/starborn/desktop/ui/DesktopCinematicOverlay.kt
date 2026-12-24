@@ -391,7 +391,7 @@ fun DesktopIllustratedCinematicOverlay(
     }
 
     LaunchedEffect(stepKey, services) {
-        if (state.step.musicCue == "music_intro_nova_coda" && duckedByHold) {
+        if (state.step.musicCue == "music_intro_nova_wordmark" && duckedByHold) {
             duckedByHold = false
             services.audioDriver.executeAll(
                 listOf(
@@ -572,7 +572,7 @@ fun DesktopIllustratedCinematicOverlay(
     // at full opacity beneath the incoming one so black doesn't show through.
     val transitionMs = when {
         continuousShot != null || state.step.transition == CinematicTransition.CUT -> 0
-        isAnimatedTitleCard -> 1200
+        isAnimatedTitleCard -> 6500
         else -> 520
     }
     val enter = remember(stepKey) { CoreAnimatable(if (transitionMs == 0) 1f else 0f) }
@@ -1813,10 +1813,10 @@ private fun DesktopAnimatedStarbornTitleCard(
     val backdropDriftXDp = cinematicLerp(-7f, 7f, p)
     val backdropDriftYDp = cinematicLerp(12f, -9f, p)
 
-    val rawEnter = ((p - 0.035f) / 0.215f).coerceIn(0f, 1f)
+    val rawEnter = ((p - 0.110f) / 0.240f).coerceIn(0f, 1f)
     val smoothEnter = rawEnter * rawEnter * (3f - 2f * rawEnter)
     val wordmarkEnter = Math.pow(smoothEnter.toDouble(), 1.35).toFloat()
-    val rawExit = ((p - 0.750f) / 0.20f).coerceIn(0f, 1f)
+    val rawExit = ((p - 0.736f) / 0.182f).coerceIn(0f, 1f)
     val wordmarkExit = 1f - (rawExit * rawExit * (3f - 2f * rawExit))
     val wordmarkAlpha = (wordmarkEnter * wordmarkExit).coerceIn(0f, 1f)
     val logoScale = cinematicLerp(0.94f, 1.045f, smoothProgress)

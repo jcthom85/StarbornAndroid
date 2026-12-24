@@ -1,25 +1,10 @@
 appId: ${APP_ID}
 ---
-# Fresh production opening: rewards stay unequipped until the player acts.
 - runFlow: _shared/receive_starter_kit.yaml
-- tapOn:
-    id: starter-kit-review
-- assertVisible: "Party"
-- tapOn: "CONTINUE"
-- assertVisible: ".*Mining Pistol.*"
-- takeScreenshot: opening-equipment-guidance
-- scrollUntilVisible:
-    element: "Weapon"
-    direction: DOWN
-- assertVisible: "No weapon equipped"
-- tapOn: "Weapon"
-- tapOn: "Equip Mining Pistol"
-- assertVisible: "Mining Pistol"
-- scrollUntilVisible:
-    element: "Armor"
-    direction: DOWN
-- assertVisible: "No armor equipped"
-- tapOn: "Armor"
-- tapOn: "Equip Flux Liner"
-- assertVisible: "Flux Liner"
-- takeScreenshot: opening-equipment-complete
+- tapOn: Open menu
+- assertVisible: Party
+- assertVisible: Mining Pistol
+- assertVisible: Flux Liner
+- assertNotVisible:
+    id: item-granted-continue
+- takeScreenshot: opening-equipment-verified

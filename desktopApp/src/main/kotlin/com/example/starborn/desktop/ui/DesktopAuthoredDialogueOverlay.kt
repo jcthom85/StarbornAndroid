@@ -254,7 +254,9 @@ fun DesktopAuthoredDialogueOverlay(
         else -> 0.dp
     }
 
-    val showContinueChevron = revealFinished && choices.isEmpty() && canDismissByTap
+    // Reserve the final text width from the first glyph. Only the arrow's visibility changes.
+    val reserveChevron = choices.isEmpty() && canDismissByTap
+    val showContinueChevron = reserveChevron && revealFinished
     val continueBounceY = if (showContinueChevron && !reduceMotion) {
         val transition = rememberInfiniteTransition(label = "desktopDialogueContinuePulse")
         val y by transition.animateFloat(
@@ -394,7 +396,7 @@ fun DesktopAuthoredDialogueOverlay(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(end = if (showContinueChevron) 18.dp else 10.dp)
+                                .padding(end = if (reserveChevron) 18.dp else 10.dp)
                                 .verticalScroll(dialogueScroll)
                         ) {
                             Text(

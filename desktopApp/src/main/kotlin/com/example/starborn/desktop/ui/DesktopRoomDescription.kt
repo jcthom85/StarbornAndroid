@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.semantics.contentDescription
@@ -54,6 +55,7 @@ import com.example.starborn.domain.model.Room
 import com.example.starborn.domain.model.RoomAction
 import kotlin.math.roundToInt
 import com.example.starborn.feature.exploration.presentation.*
+import com.example.starborn.ui.exploration.rememberRoomProse
 import com.example.starborn.ui.exploration.actionHighlightAlpha
 import com.example.starborn.ui.exploration.needsAttention
 
@@ -155,13 +157,15 @@ fun RoomDescription(
         modifier = modifier
     ) { (targetPlan, targetDescription) ->
         if (targetPlan == null) {
-            Text(
-                text = targetDescription,
-                style = textStyle,
-                color = textColor,
-                textAlign = TextAlign.Start,
-                modifier = Modifier.fillMaxWidth()
-            )
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                Text(
+                    text = rememberRoomProse(AnnotatedString(targetDescription), textStyle, constraints.maxWidth),
+                    style = textStyle,
+                    color = textColor,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         } else {
             SinglePlanDescription(
                 plan = targetPlan,
@@ -248,9 +252,9 @@ private fun SinglePlanDescription(
         }
     }
 
-    Box(modifier = modifier) {
+    BoxWithConstraints(modifier = modifier) {
         ClickableText(
-            text = annotatedText,
+            text = rememberRoomProse(annotatedText, bodyStyle, constraints.maxWidth, plan.segments),
             style = bodyStyle,
             onTextLayout = { textLayout = it }
         ) { offset ->

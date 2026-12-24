@@ -1,14 +1,15 @@
 appId: ${APP_ID}
 ---
+# Completed notices expire. Verify the permanent entry in the player's journal.
 - runFlow: close_guidance.yaml
-- extendedWaitUntil:
-    visible:
-      id: quest-continue-completed-${QUEST}|quest-summary-completed-${QUEST}
-    timeout: 30000
-- assertVisible:
-    id: quest-continue-completed-${QUEST}|quest-summary-completed-${QUEST}
-- tapOn:
-    id: quest-continue-completed-${QUEST}|quest-summary-continue
-- runFlow:
-    file: drain.yaml
-- runFlow: close_guidance.yaml
+- tapOn: Open menu
+- tapOn: Journal
+- tapOn: 'Completed [(][0-9]+[)]'
+- tapOn: Expand The Mines
+- scrollUntilVisible:
+    element: ${QUEST_TITLE}
+    direction: DOWN
+    timeout: 15000
+    centerElement: false
+- assertVisible: ${QUEST_TITLE}
+- tapOn: Close field menu

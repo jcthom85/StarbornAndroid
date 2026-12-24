@@ -101,7 +101,9 @@ class World4NavigationPublicTest {
         compose.waitForIdle()
         assertEquals(listOf("gh0st_w4_phantom_intro", "nova_w4_phantom_prompt",
             "gh0st_w4_phantom_boundary", "nova_w4_phantom_wait"), seen)
-        assertTrue("access_phantom_terminal" in s.sessionStore.state.value.questTasksCompleted["w4_mq17"].orEmpty())
+        compose.waitUntil(5000) {
+            "access_phantom_terminal" in s.sessionStore.state.value.questTasksCompleted["w4_mq17"].orEmpty()
+        }
         dismissNarration(s)
         compose.waitUntil(5000) {
             s.exploration.uiState.value.actions.filterIsInstance<GenericAction>()

@@ -5,38 +5,53 @@ appId: ${APP_ID}
     env:
       DIRECTION: north
       ROOM: workshop_floor
-- tapOn: MENU
-- tapOn: Tinker
-- tapOn: Cryo-Inductor
-- tapOn: Scrap Metal
-- scrollUntilVisible:
-    element: Synthesize
-    direction: DOWN
+- tapOn:
+    id: room-action-repair bench
+- extendedWaitUntil:
+    visible: Repair Cryo-Inductor
     timeout: 15000
-- tapOn: Synthesize
-- assertVisible: "Cold loop: 68%.*"
+- tapOn: Repair Cryo-Inductor
+- assertVisible: Coil repaired
+- tapOn: Done
+- extendedWaitUntil:
+    visible: "Power off. Then pull the lead."
+    timeout: 20000
+- tapOn: "Power off. Then pull the lead."
 - runFlow: drain.yaml
 - runFlow: close_guidance.yaml
+- tapOn:
+    id: room-action-live cutter test
+- extendedWaitUntil:
+    visible: Push past the limit
+    timeout: 20000
+- assertVisible: Run a factory sweep
+- tapOn: Push past the limit
 - runFlow: drain.yaml
+- tapOn:
+    id: room-action-Cut bench power
+# The full-screen cutter scene pauses for input. Its completion releases Jed's
+# last exchange, then the three ordinary reward cards.
+- runFlow: skip_scene.yaml
+- extendedWaitUntil:
+    visible:
+      id: dialogue-advance
+    timeout: 20000
 - runFlow:
-    file: action.yaml
+    file: drain.yaml
     env:
-      ACTION: Flux Liner
-- runFlow:
-    file: action.yaml
-    env:
-      ACTION: mining cutter
-- runFlow:
-    file: action.yaml
-    env:
-      ACTION: live cutter test
-- runFlow:
-    file: action.yaml
-    env:
-      ACTION: Cut bench power
-      STOP_ID: quest-continue-completed-w1_mq01|quest-summary-completed-w1_mq01
-- runFlow:
-    file: complete.yaml
-    env:
-      QUEST: w1_mq01
+      STOP_ID: item-granted-continue
+- extendedWaitUntil:
+    visible: "Item acquired: [+]80 Credits."
+    timeout: 15000
+- tapOn:
+    id: item-granted-continue
+- assertVisible: "Item acquired: Ration Pack ×2."
+- tapOn:
+    id: item-granted-continue
+- assertVisible: "Item acquired: Medkit."
+- tapOn:
+    id: item-granted-continue
+- runFlow: drain.yaml
+- assertVisible:
+    id: travel-south
 - takeScreenshot: world1-mq01-complete

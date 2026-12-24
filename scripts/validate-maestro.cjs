@@ -91,18 +91,36 @@ const catalog = [
   'gameRuntime/src/main/kotlin/com/example/starborn/debug/DebugTestRegistry.kt',
   'gameRuntime/src/main/kotlin/com/example/starborn/debug/DebugCampaignScenarios.kt'
 ].map(file => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
+const assets = name => JSON.parse(fs.readFileSync(path.join(root, 'app/src/main/assets', name + '.json'), 'utf8'));
+const npcs = assets('npcs');
+const rooms = assets('rooms');
+const skills = assets('skills');
+const names = {
+  QUEST_TITLE: new Set(assets('quests').filter(q => q.id.startsWith('w1_')).map(q => q.title)),
+  SKILL: new Set(skills.map(skill => skill.name)),
+  ITEM: new Set(assets('items').map(item => item.name)),
+  ROOM: new Set(rooms.map(room => room.id)),
+};
 for (const file of supported) {
   const docs = YAML.parseAllDocuments(fs.readFileSync(file, 'utf8'));
   function checkScenarios(value) {
     if (!value || typeof value !== 'object') return;
+    // Journal assertions use the visible title. The completed notice can fade before the next step.
+    if (value.file?.endsWith('complete.yaml') && !value.env?.QUEST_TITLE) {
+      fail(file, 'Quest completion check needs a journal title');
+    }
+    for (const [key, known] of Object.entries(names)) {
+      const literal = value.env?.[key];
+      if (typeof literal === 'string' && !literal.includes('${') && !known.has(literal)) {
+        fail(file, `unknown ${key}: ${literal}`);
+      }
+    }
     const npc = value.env?.NPC;
     if (npc && !npc.includes('${')) {
-      const npcs = JSON.parse(fs.readFileSync(path.join(root, 'app/src/main/assets/npcs.json'), 'utf8'));
       if (!npcs.some(entry => entry.id === npc)) fail(file, `unknown NPC ID: ${npc}`);
     }
-    const action = value.env?.ACTION;
+    const action = value.env?.ACTION ?? value.tapOn?.id?.match(/^room-action-(.+)$/)?.[1];
     if (action && !action.includes('${')) {
-      const rooms = JSON.parse(fs.readFileSync(path.join(root, 'app/src/main/assets/rooms.json'), 'utf8'));
       if (!rooms.some(room => (room.actions?.some(entry => entry.name === action) || Object.values(room.special_exits || {}).includes(action)))) fail(file, `unknown room action: ${action}`);
     }
     const scenario = value.env?.SCENARIO;
@@ -118,7 +136,6 @@ for (const label of tutorialFlow[0].repeat.while.visible.split('|')) {
   if (!tutorialCopy.includes(JSON.stringify(label))) failures.push(`Combat tutorial continuation label drifted: ${label}`);
 }
 // Adaptive combat must still use real, current authored ability names.
-const skills = JSON.parse(fs.readFileSync(path.join(root, 'app/src/main/assets/skills.json'), 'utf8'));
 for (const name of ['Arc Tether', 'Hydraulic Kick', 'Blast Wave']) {
   if (!skills.some(skill => skill.name === name)) failures.push(`World 1 combat ability drifted: ${name}`);
 }

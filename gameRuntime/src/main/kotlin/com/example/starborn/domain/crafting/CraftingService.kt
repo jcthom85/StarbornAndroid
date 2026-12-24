@@ -241,7 +241,7 @@ class CraftingService(
     ).filterValues { abs(it.delta) >= 0.005 }
 
     fun copySummary(itemId: String): String {
-        val owned = inventoryService.snapshot()[itemId] ?: 0
+        val owned = inventoryService.quantityById(itemId)
         val equipped = ModEquipmentRules.locations(sessionStore.state.value, itemId).size
         return "Owned: $owned - Equipped: $equipped - Available: ${(owned - equipped).coerceAtLeast(0)}"
     }
@@ -357,7 +357,7 @@ class CraftingService(
         val snack = recipe.category == "snack"
         if (snack && (batch != 1 || inventoryService.hasItem(item.id))) return false
         val maxYield = recipe.resultQuantity.toLong() * batch + if (snack) 0 else batch
-        if (maxYield + (inventoryService.snapshot()[item.id] ?: 0) > Int.MAX_VALUE) return false
+        if (maxYield + inventoryService.quantityById(item.id) > Int.MAX_VALUE) return false
         return recipe.ingredients.all { (id, count) -> availableForCraft(id).toLong() >= count.toLong() * batch }
     }
 
@@ -397,35 +397,24 @@ class CraftingService(
         val result = inventoryService.catalogItem(recipe.result) ?: return false
         val totalYield = recipe.resultQuantity.toLong() * batch
         if (recipe.resultQuantity <= 0 ||
-            (inventoryService.snapshot()[result.id] ?: 0).toLong() + totalYield > Int.MAX_VALUE) return false
+            inventoryService.quantityById(result.id).toLong() + totalYield > Int.MAX_VALUE) return false
         val requirements = ingredientsFor(recipe)
         if (requirements.isEmpty()) return false
-        val inventoryCounts = inventoryTokenCounts()
         val hasIngredients = requirements.all { (id, needed) -> availableForCraft(id).toLong() >= needed.toLong() * batch }
         if (!hasIngredients) return false
+        // Most recipes need no tools. Only scan stock for a tool after ingredients pass.
         return recipe.tools.all { tool ->
-            val normalizedTool = normalizeToken(tool)
-            normalizedTool.isNotBlank() && (inventoryCounts[normalizedTool] ?: 0) >= 1
+            val key = normalizeToken(tool)
+            key.isNotBlank() && inventoryService.state.value.any { entry ->
+                val item = entry.item
+                entry.quantity > 0 && (normalizeToken(item.id) == key || normalizeToken(item.name) == key ||
+                    item.aliases.any { normalizeToken(it) == key })
+            }
         }
     }
 
     private fun normalizeToken(raw: String): String =
-        raw.trim().lowercase().replace("[^a-z0-9]+".toRegex(), "")
-
-    private fun inventoryTokenCounts(): Map<String, Int> {
-        val inventoryCounts = mutableMapOf<String, Int>()
-        inventoryService.state.value.forEach { entry ->
-            val tokens = buildList {
-                add(normalizeToken(entry.item.id))
-                add(normalizeToken(entry.item.name))
-                entry.item.aliases.forEach { add(normalizeToken(it)) }
-            }.distinct()
-            tokens.forEach { key ->
-                inventoryCounts[key] = inventoryCounts.getOrDefault(key, 0) + entry.quantity
-            }
-        }
-        return inventoryCounts
-    }
+        raw.lowercase().filter { it in 'a'..'z' || it in '0'..'9' }
 
     private fun matchingSchematicItemId(schematicId: String): String? {
         if (schematicId.isBlank()) return null
@@ -546,8 +535,10 @@ class CraftingService(
     fun availableForCraft(itemId: String): Int {
         val item = inventoryService.catalogItem(itemId) ?: return 0
         val session = sessionStore.state.value
-        val equipped = session.equippedItems.values + session.equippedWeapons.values + session.equippedArmors.values
-        return ((inventoryService.snapshot()[item.id] ?: 0) - equipped.count { it == item.id }).coerceAtLeast(0)
+        val equipped = session.equippedItems.values.count { it == item.id } +
+            session.equippedWeapons.values.count { it == item.id } +
+            session.equippedArmors.values.count { it == item.id }
+        return (inventoryService.quantityById(item.id) - equipped).coerceAtLeast(0)
     }
 
     fun resultSummary(recipe: TinkeringRecipe): String {

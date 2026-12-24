@@ -10,6 +10,17 @@ appId: ${APP_ID}
     env:
       DIRECTION: north
       ROOM: launch_access
+# Remain in the room until the sweep attacks. A win must remove its engage controls.
+- extendedWaitUntil:
+    visible:
+      id: combat-target-.*
+    timeout: 30000
+- runFlow:
+    file: _shared/battle.yaml
+    env:
+      SKILL: Arc Tether
+- assertNotVisible:
+    id: engage-(siren_skimmer|echo_borer).*
 - runFlow:
     file: _shared/travel.yaml
     env:
@@ -31,21 +42,36 @@ appId: ${APP_ID}
     env:
       ENEMY: acoustic_bulwark
       SKILL: Hydraulic Kick
+- assertNotVisible:
+    id: engage-(acoustic_bulwark|resonance_buoy).*
 - runFlow:
     file: _shared/talk.yaml
     env:
       NPC: jed
-      STOP_ID: quest-continue-completed-w1_mq04|quest-summary-completed-w1_mq04
 - extendedWaitUntil:
-    visible: HOLD TO CALL ZEKE
+    visible: "Power off. Then pull the lead. I won't forget."
     timeout: 15000
-- longPressOn: HOLD TO CALL ZEKE
+- tapOn: "Power off. Then pull the lead. I won't forget."
+- runFlow: _shared/drain.yaml
+- extendedWaitUntil:
+    visible: HOLD TO TRANSMIT
+    timeout: 30000
+- longPressOn: HOLD TO TRANSMIT
+- extendedWaitUntil:
+    visible: "I.m here. Look for my light."
+    timeout: 15000
+- tapOn: "I.m here. Look for my light."
+- extendedWaitUntil:
+    visible: "I heard the shutters. I.m sorry, Nova."
+    timeout: 15000
+- tapOn: "I heard the shutters. I.m sorry, Nova."
+- extendedWaitUntil:
+    notVisible: HOLD TO SKIP
+    timeout: 15000
 - runFlow:
     file: _shared/drain.yaml
-    env:
-      STOP_ID: quest-continue-completed-w1_mq04|quest-summary-completed-w1_mq04
 - runFlow:
     file: _shared/complete.yaml
     env:
-      QUEST: w1_mq04
+      QUEST_TITLE: "Red Alert"
 - takeScreenshot: world1-mq04-complete

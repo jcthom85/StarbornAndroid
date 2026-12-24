@@ -7,7 +7,7 @@ appId: ${APP_ID}
     when:
       true: ${output.ability === ""}
       visible:
-        id: combat-skill-${SKILL}
+        text: Use ${SKILL}
         enabled: true
     commands:
       - evalScript: ${output.ability = SKILL}
@@ -15,7 +15,7 @@ appId: ${APP_ID}
     when:
       true: ${output.ability === ""}
       visible:
-        id: combat-skill-Arc Tether
+        text: Use Arc Tether
         enabled: true
     commands:
       - evalScript: ${output.ability = "Arc Tether"}
@@ -23,7 +23,7 @@ appId: ${APP_ID}
     when:
       true: ${output.ability === ""}
       visible:
-        id: combat-skill-Hydraulic Kick
+        text: Use Hydraulic Kick
         enabled: true
     commands:
       - evalScript: ${output.ability = "Hydraulic Kick"}
@@ -31,7 +31,7 @@ appId: ${APP_ID}
     when:
       true: ${output.ability === ""}
       visible:
-        id: combat-skill-Blast Wave
+        text: Use Blast Wave
         enabled: true
     commands:
       - evalScript: ${output.ability = "Blast Wave"}
@@ -40,7 +40,7 @@ appId: ${APP_ID}
       true: ${output.ability !== ""}
     commands:
       - tapOn:
-          id: combat-skill-${output.ability}
+          text: Use ${output.ability}
           enabled: true
       - runFlow: select_target.yaml
       - evalScript: ${output.turnUsed = true}

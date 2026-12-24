@@ -1246,7 +1246,9 @@ class World1CombatAuditTest {
         val uiEventBus = UiEventBus()
         val promptManager = UIPromptManager()
         val questRuntimeManager = QuestRuntimeManager(questRepository, sessionStore, harnessScope, uiEventBus)
-        val milestoneManager = MilestoneRuntimeManager(milestoneRepository, sessionStore, promptManager, harnessScope)
+        val milestoneManager = MilestoneRuntimeManager(
+            milestoneRepository, sessionStore, promptManager, harnessScope, sessionStore::applyCampaignMilestoneEffects
+        )
         val environmentThemeManager = EnvironmentThemeManager(themeRepository)
         val cinematicService = CinematicService(cinematicDataSource)
         val cinematicCoordinator = CinematicCoordinator(cinematicService)

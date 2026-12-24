@@ -1,7 +1,7 @@
 appId: ${APP_ID}
 ---
 - runFlow: drain.yaml
-- tapOn: MENU
+- tapOn: Open menu
 - runFlow: drain.yaml
 - tapOn: Items
 - scrollUntilVisible:

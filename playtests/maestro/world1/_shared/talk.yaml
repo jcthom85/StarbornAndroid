@@ -12,3 +12,14 @@ env:
     file: drain.yaml
     env:
       STOP_ID: ${STOP_ID}
+# Scrapper offers trade after the quest dialogue. Leave his shop to release queued cards.
+- runFlow:
+    when:
+      true: ${NPC === "scrapper"}
+      visible: Ask about stashes
+    commands:
+      - tapOn: Back
+      - runFlow:
+          file: drain.yaml
+          env:
+            STOP_ID: ${STOP_ID}

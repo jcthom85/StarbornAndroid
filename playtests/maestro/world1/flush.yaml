@@ -27,6 +27,17 @@ appId: ${APP_ID}
     file: _shared/action.yaml
     env:
       ACTION: fans
+# Both Skimmers guard the intake. Verify the lock before and after the real encounter.
+- assertVisible:
+    id: room-action-toxic blockage
+    enabled: false
+- runFlow:
+    file: _shared/fight.yaml
+    env:
+      ENEMY: siren_skimmer.*
+      SKILL: Arc Tether
+- assertNotVisible:
+    id: engage-siren_skimmer.*
 - runFlow:
     file: _shared/action.yaml
     env:
@@ -45,9 +56,8 @@ appId: ${APP_ID}
     file: _shared/talk.yaml
     env:
       NPC: doc
-      STOP_ID: quest-continue-completed-w1_sq02|quest-summary-completed-w1_sq02
 - runFlow:
     file: _shared/complete.yaml
     env:
-      QUEST: w1_sq02
+      QUEST_TITLE: "System Flush"
 - takeScreenshot: world1-flush

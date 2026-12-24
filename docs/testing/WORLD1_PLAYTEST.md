@@ -2,7 +2,7 @@
 
 World 1 has four named Maestro suites. The continuous campaign starts at normal New Game, uses earned resources and actual combat, and ends at the World 2 crash site. Focused quest cases load earned completionist checkpoints. Recipe cases deliberately use synthetic exact/missing-material fixtures. These are different kinds of evidence.
 
-**Emulator acceptance passed:** each named suite passed twice consecutively on the final build. Windows execution, human phone acceptance and broader host/narrative checks remain open. An authored flow or a passing static check is not a device pass. See [current results and coverage](WORLD1_MAESTRO_REFRESH_2026-10-23.md). Do not run the full historical flow directory as a regression suite.
+The [October emulator passes](WORLD1_MAESTRO_REFRESH_2026-10-23.md) cover that build only. See the [Milestone I run record](WORLD1_MILESTONE_I.md) for the December build. Windows execution and human phone acceptance remain open. Do not run the full historical flow directory as a regression suite.
 
 ## Setup on macOS
 
@@ -30,7 +30,7 @@ Both platforms call `scripts/maestro_runner.py`, share `toolchain.json` and `sui
 
 | Suite | Purpose | Start and limits |
 | --- | --- | --- |
-| `smoke` | Title/scenario browser, opening interactions, starter equipment acceptance and deferral | Resets isolated app data between independent cases |
+| `smoke` | Title/scenario browser, opening interactions, three breakfast pickups and equipped gear before and after travel | Resets isolated app data between independent cases |
 | `campaign` | All five main quests and required certification through World 2 | One continuous fresh campaign; no injected inventory or debug victory |
 | `focused` | All five side quests, cart vault, recipe boundaries and menus | Independent earned checkpoints; earlier optional quests may already be completed |
 | `recovery` | Changed opening save, movement away, manual load, force-stop/relaunch and load | Opening only; later lifecycle and mid-battle acceptance also need the checklist |

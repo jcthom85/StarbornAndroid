@@ -32,6 +32,10 @@ class InventoryService(
         _state.value = items.values.toList()
     }
 
+    /** Exact catalog key, for callers that have already resolved names and aliases. */
+    @Synchronized
+    internal fun quantityById(itemId: String): Int = items[itemId]?.quantity?.coerceAtLeast(0) ?: 0
+
     @Synchronized
     fun snapshot(): Map<String, Int> = items.mapValues { it.value.quantity }.filterValues { it > 0 }
 

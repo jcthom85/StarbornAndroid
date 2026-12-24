@@ -1,24 +1,45 @@
 appId: ${APP_ID}
 ---
+# Jed's ordinary pickups. Both starting equipment slots are already filled.
 - runFlow: reach_jed.yaml
+# The full line enters the accessibility tree before the reply buttons appear.
+# Stop on that line so a late advance cannot select a reply.
 - repeat:
-    times: 30
+    times: 18
     while:
       visible:
         id: dialogue-advance
+      notVisible: "If that cold loop splits under load.*"
     commands:
       - tapOn:
           id: dialogue-advance
 - extendedWaitUntil:
-    visible:
-      id: starter-kit-card
+    visible: "You packed your own breakfast.*"
     timeout: 15000
-- assertVisible: "Mining Pistol"
-- assertVisible: "Flux Liner"
-- assertVisible: ".*Cryo-Inductor.*Scrap Metal.*Ration Pack.*"
+- tapOn: "You packed your own breakfast.*"
+- runFlow:
+    file: ../world1/_shared/drain.yaml
+    env:
+      STOP_ID: item-granted-continue
+- extendedWaitUntil:
+    visible: "Item acquired: Cryo-Inductor."
+    timeout: 15000
+- tapOn:
+    id: item-granted-continue
+- extendedWaitUntil:
+    visible: "Item acquired: Scrap Metal ×2."
+    timeout: 15000
+- tapOn:
+    id: item-granted-continue
+- extendedWaitUntil:
+    visible: "Item acquired: Ration Pack."
+    timeout: 15000
+- tapOn:
+    id: item-granted-continue
+- extendedWaitUntil:
+    notVisible:
+      id: item-granted-continue
+    timeout: 10000
 - assertVisible:
-    id: starter-kit-wear
-- assertVisible:
-    id: starter-kit-review
-- assertVisible:
-    id: starter-kit-later
+    id: room-pit_jed_bunk
+- takeScreenshot: breakfast-finished

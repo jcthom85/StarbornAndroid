@@ -17,17 +17,28 @@ appId: ${APP_ID}
     file: _shared/action.yaml
     env:
       ACTION: output ports
-- runFlow:
-    file: _shared/action.yaml
-    env:
-      ACTION: terminal
-- tapOn: .*[Bb]oard.*
+- tapOn:
+    id: room-action-terminal
+    enabled: true
+- extendedWaitUntil:
+    visible: "Spoof recovered.*"
+    timeout: 15000
+- repeat:
+    times: 4
+    while:
+      visible: "Spoof recovered.*"
+    commands:
+      - tapOn:
+          id: dialogue-advance
+- extendedWaitUntil:
+    visible: Write to the removable circuit board
+    timeout: 15000
+- tapOn: Write to the removable circuit board
+- runFlow: _shared/skip_scene.yaml
 - runFlow:
     file: _shared/drain.yaml
-    env:
-      STOP_ID: quest-continue-completed-w1_sq04|quest-summary-completed-w1_sq04
 - runFlow:
     file: _shared/complete.yaml
     env:
-      QUEST: w1_sq04
+      QUEST_TITLE: "Protocol Override"
 - takeScreenshot: world1-protocol

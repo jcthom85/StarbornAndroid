@@ -6,9 +6,11 @@ env:
 - extendedWaitUntil:
     visible:
       id: room-action-${ACTION}
+      enabled: true
     timeout: 15000
 - tapOn:
     id: room-action-${ACTION}
+    enabled: true
 - runFlow:
     when:
       visible:

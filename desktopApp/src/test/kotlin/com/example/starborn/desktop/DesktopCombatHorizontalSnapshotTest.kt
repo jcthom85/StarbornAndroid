@@ -52,7 +52,12 @@ class DesktopCombatHorizontalSnapshotTest {
                     }
                 }
             }
-            composeTestRule.onNodeWithText("Party defeated").assertExists()
+            // Defeat waits for impact and knockout animation before showing Regroup.
+            composeTestRule.waitUntil(5_000) {
+                composeTestRule.mainClock.advanceTimeBy(100)
+                composeTestRule.onAllNodesWithText("Party defeated").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeTestRule.onNodeWithText("Party defeated").assertIsDisplayed()
             composeTestRule.mainClock.advanceTimeBy(1_000)
             org.junit.Assert.assertFalse(acknowledged)
             composeTestRule.onNodeWithText("Regroup").performClick()

@@ -1,13 +1,13 @@
 appId: ${APP_ID}
 ---
-- tapOn: MENU
+- tapOn: Open menu
 - tapOn: Settings
 - scrollUntilVisible:
-    element: Save
+    element: Save Slot
     direction: DOWN
     timeout: 15000
     centerElement: false
-- tapOn: Save
+- tapOn: Save Slot
 - scrollUntilVisible:
     element:
       id: save-slot-1

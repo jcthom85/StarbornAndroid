@@ -1,0 +1,25 @@
+appId: ${APP_ID}
+env:
+  MODE: ${MODE || "auto"}
+  STOP_ID: ${STOP_ID || "__no_stop__"}
+---
+# Mirror the public controller policy: normal healing and enabled abilities.
+- repeat:
+    times: 40
+    commands:
+      - runFlow:
+          file: attack.yaml
+          env:
+            MODE: ${MODE}
+    while:
+      visible:
+        id: combat-target-.*
+- extendedWaitUntil:
+    visible:
+      id: combat-spoils-continue
+    timeout: 60000
+- runFlow:
+    file: drain.yaml
+    env:
+      STOP_ID: ${STOP_ID}
+- runFlow: close_guidance.yaml

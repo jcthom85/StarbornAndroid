@@ -2,7 +2,10 @@ package com.example.starborn
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.asAndroidBitmap
 import com.example.starborn.domain.environment.EnvironmentalGeometry
 import com.example.starborn.feature.exploration.ui.TuningPuzzleDialog
@@ -94,7 +97,10 @@ class WorldOneCampaignInstrumentedTest {
 
     @Test fun swipeAcrossTheProjectorTravelsWithoutInspectingIt() = checkBunk(travel = true)
 
-    private fun checkBunk(travel: Boolean) {
+    @Test fun litBunkProjectorBesideRestRemainsTouchableWithLargeText() =
+        checkBunk(travel = false, fontScale = 1.35f)
+
+    private fun checkBunk(travel: Boolean, fontScale: Float? = null) {
         val services = compose.runOnUiThread { AppServices(IsolatedProgressionContext(app), isTestSession = true) }
         runBlocking { services.userSettingsStore.setTutorialsEnabled(false) }
         val vm = compose.runOnUiThread {
@@ -111,15 +117,21 @@ class WorldOneCampaignInstrumentedTest {
         }
         try {
             compose.mainClock.autoAdvance = false
-            compose.setContent { StarbornTheme {
-                ExplorationScreen(vm, services.audioCuePlayer, services.uiEventBus, services.questPresentations, isTestSession = true)
-            } }
+            compose.setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale ?: density.fontScale)) {
+                    StarbornTheme {
+                        ExplorationScreen(vm, services.audioCuePlayer, services.uiEventBus, services.questPresentations, isTestSession = true)
+                    }
+                }
+            }
             val label = "Try the star projector"
             compose.waitUntil(15_000) {
                 compose.mainClock.advanceTimeBy(150)
                 compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty()
             }
             compose.mainClock.advanceTimeBy(1200)
+            compose.onNodeWithTag("area-minimap", useUnmergedTree = true).assertIsDisplayed()
             if (travel) {
                 val tin = compose.onNodeWithContentDescription(label).fetchSemanticsNode().boundsInRoot.center
                 compose.onRoot().performTouchInput { swipe(tin, centerLeft, 400L) }
@@ -131,7 +143,7 @@ class WorldOneCampaignInstrumentedTest {
                 compose.onNodeWithTag("exploration-room-description").assertIsDisplayed()
                 return
             }
-            capture("lit-bunk")
+            capture(if (fontScale == null) "lit-bunk" else "lit-bunk-large")
             compose.onNodeWithTag("exploration-room-description").assertIsDisplayed()
             compose.onNodeWithContentDescription("View room artwork").performClick()
             compose.mainClock.advanceTimeBy(200)
@@ -260,6 +272,84 @@ class WorldOneCampaignInstrumentedTest {
                 compose.onNodeWithTag("item-granted-continue").performClick()
             }
             assertTrue(services.promptManager.state.value.queue.none { it is ItemGrantedPrompt })
+        } finally {
+            compose.runOnUiThread { vm.runtime.close(); vm.viewModelScope.cancel(); services.release() }
+        }
+    }
+
+    @Test fun lostShiftCinematicReturnsWithRewardsWhileTheBenchIsObserving() {
+        val services = compose.runOnUiThread { AppServices(IsolatedProgressionContext(app), isTestSession = true) }
+        val save = requireNotNull(services.worldDataSource.loadWorld1Checkpoint("w1_sq05"))
+        runBlocking { services.userSettingsStore.setTutorialsEnabled(false) }
+        val vm = compose.runOnUiThread {
+            services.restoreDebugCheckpoint(save)
+            ExplorationViewModelFactory(services).create(ExplorationViewModel::class.java)
+        }
+        val bench = compose.runOnUiThread {
+            com.example.starborn.feature.crafting.CraftingController(
+                services.craftingService, services.inventoryService, services.sessionStore, vm.viewModelScope
+            )
+        }
+        try {
+            compose.waitUntil(20_000) { vm.uiState.value.actions.any { it.name == "crew datapad" } }
+            compose.runOnUiThread {
+                vm.onActionSelected(vm.uiState.value.actions.single { it.name == "crew datapad" })
+            }
+            compose.waitUntil(10_000) { vm.uiState.value.cinematic?.sceneId == "scene_sq05_datapad" }
+            val before = services.sessionStore.state.value
+            val elapsed = compose.runOnUiThread {
+                kotlin.system.measureTimeMillis { vm.skipCinematic() }
+            }
+            android.util.Log.i("LostShiftCheck", "skip and reward callback took $elapsed ms")
+            compose.waitUntil(10_000) {
+                "w1_sq05" in services.sessionStore.state.value.completedQuests &&
+                    vm.uiState.value.actions.any { it.name == "Restore the roll" }
+            }
+            val after = services.sessionStore.state.value
+            assertEquals(before.playerXp + 120, after.playerXp)
+            for (item in listOf("crew_datapad", "recoil_dampener")) {
+                assertEquals(before.inventory.getOrDefault(item, 0) + 1, after.inventory[item])
+            }
+            assertTrue(bench.uiState.value.totalSchematicCount > 0)
+        } finally {
+            compose.runOnUiThread { bench.close(); vm.runtime.close(); vm.viewModelScope.cancel(); services.release() }
+        }
+    }
+
+    @Test fun redAlertLockerGrantsItsSuppliesFromTheEnlargedRoomText() {
+        val services = compose.runOnUiThread { AppServices(IsolatedProgressionContext(app), isTestSession = true) }
+        val alert = requireNotNull(services.worldDataSource.loadWorld1Checkpoint("w1_mq04"))
+        runBlocking { services.userSettingsStore.setTutorialsEnabled(false) }
+        val vm = compose.runOnUiThread {
+            services.restoreDebugCheckpoint(alert.copy(roomId = "launch_fuel"))
+            ExplorationViewModelFactory(services).create(ExplorationViewModel::class.java)
+        }
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.35f)) {
+                    StarbornTheme {
+                        ExplorationScreen(vm, services.audioCuePlayer, services.uiEventBus, services.questPresentations, isTestSession = true)
+                    }
+                }
+            }
+            val tag = "room-action-emergency flight locker"
+            compose.waitUntil(20_000) {
+                compose.mainClock.advanceTimeBy(150)
+                compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.mainClock.advanceTimeBy(1200)
+            val before = services.inventoryService.snapshot()
+            compose.onNodeWithTag(tag).performScrollTo().assertIsEnabled().assertIsDisplayed()
+            capture("red-alert-locker-large")
+            compose.onNodeWithTag(tag).performTouchInput { click() }
+            compose.waitUntil(8_000) {
+                compose.mainClock.advanceTimeBy(150)
+                "ms_w1_launch_fuel_looted" in services.sessionStore.state.value.completedMilestones
+            }
+            val after = services.inventoryService.snapshot()
+            assertEquals(before.getOrDefault("medkit", 0) + 2, after["medkit"])
+            assertEquals(before.getOrDefault("pulse_grenade", 0) + 1, after["pulse_grenade"])
         } finally {
             compose.runOnUiThread { vm.runtime.close(); vm.viewModelScope.cancel(); services.release() }
         }

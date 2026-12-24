@@ -58,6 +58,11 @@ import com.example.starborn.domain.model.GameEvent
 import com.example.starborn.domain.model.Quest
 import com.example.starborn.domain.model.Room
 import com.example.starborn.domain.model.RoomAction
+import com.example.starborn.domain.model.TravelAction
+import com.example.starborn.feature.exploration.presentation.InlineActionTarget
+import com.example.starborn.feature.exploration.presentation.buildInlineActionPlan
+import com.example.starborn.feature.exploration.presentation.resolveRoomDarkness
+import com.example.starborn.feature.exploration.presentation.resolveRoomDescription
 import com.example.starborn.domain.model.actionKey
 import com.example.starborn.domain.prompt.UIPromptManager
 import com.example.starborn.domain.quest.QuestRuntimeManager
@@ -70,6 +75,7 @@ import com.example.starborn.domain.telemetry.NoOpPlaytestTelemetry
 import com.example.starborn.domain.theme.EnvironmentThemeManager
 import com.example.starborn.domain.tutorial.TutorialRuntimeManager
 import com.example.starborn.feature.combat.viewmodel.CombatController as CombatViewModel
+import com.example.starborn.feature.exploration.viewmodel.ShopDialogueAction
 import com.example.starborn.feature.exploration.viewmodel.ExplorationController as ExplorationViewModel
 import com.example.starborn.feature.hub.viewmodel.HubViewModel
 import com.example.starborn.navigation.CombatResultPayload
@@ -569,11 +575,226 @@ class LegalRouteCampaignRunnerTest {
         } finally { h.close() }
     }
 
+    private fun world1Checkpoint(id: String): GameSessionState {
+        val reader = AssetJsonReader(DesktopAssetProvider(listOf(assets, File(root, "app/src/debug/assets"))), moshi)
+        return requireNotNull(WorldAssetDataSource(reader).loadWorld1Checkpoint(id))
+    }
+
+    @Test
+    fun productionWorld1LockdownSweepSurvivesInterruptionAndRetreatButStaysClearedAfterVictory() {
+        useProductionCrewRules = true
+        val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = world1Checkpoint("w1_mq04"))
+        try {
+            val agent = LegalCampaignAgent(h)
+            agent.navigateLegalPath("launch_access")
+            val before = h.sessionStore.state.value
+            val sweep = "w1_launch_access_sweep"
+            h.explorationVm.engageEnemy("echo_borer")
+            h.settle()
+            val armed = h.sessionStore.state.value.pendingBattleJson
+            assertTrue(armed.contains(sweep))
+            val enemies = requireNotNull(moshi.adapter(com.example.starborn.domain.combat.EncounterDescriptor::class.java)
+                .fromJson(armed)).enemies.map { it.enemyId }
+            assertEquals(setOf("siren_skimmer", "echo_borer"), enemies.toSet())
+            val combat = h.publicCombat(enemies, seed = 17)
+            val saved = try {
+                combat.onScreenReady()
+                for (tick in 0 until 200) {
+                    testDispatcher.scheduler.advanceTimeBy(50)
+                    testDispatcher.scheduler.runCurrent()
+                    combat.selectReadyPlayer("nova")
+                    if (combat.awaitingAction.value == "nova") break
+                }
+                assertEquals("nova", combat.awaitingAction.value)
+                combat.playerAttack("echo_borer")
+                testDispatcher.scheduler.advanceTimeBy(500)
+                testDispatcher.scheduler.runCurrent()
+                val state = requireNotNull(combat.combatState)
+                assertTrue(state.log.filterIsInstance<CombatLogEntry.ActionQueued>().any { it.actorId == "nova" })
+                assertNull(state.outcome)
+                val checkpoint = requireNotNull(h.sessionStore.state.value.battleCheckpoint)
+                runBlocking { h.persistence.writeAutosave(h.sessionStore.state.value) }
+                val saved = requireNotNull(runBlocking { h.persistence.readAutosave() })
+                assertEquals(armed, saved.pendingBattleJson)
+                assertEquals(checkpoint.partyMemberHp, saved.partyMemberHp)
+                assertEquals(checkpoint.inventory, saved.inventory)
+                assertNull(saved.battleCheckpoint)
+                saved
+            } finally { combat.close() }
+            h.sessionStore.restore(saved)
+            h.inventoryService.restore(saved.inventory)
+            h.settle()
+            h.playPublicEncounter("echo_borer", pending = true, retreat = true)
+            assertTrue("echo_borer" in h.explorationVm.uiState.value.enemies)
+            assertEquals(before.playerXp, h.sessionStore.state.value.playerXp)
+            assertEquals(before.playerCredits, h.sessionStore.state.value.playerCredits)
+            h.playPublicEncounter("echo_borer")
+            fun assertCleared() {
+                val ui = h.explorationVm.uiState.value
+                assertTrue("Enemies left in ${ui.currentRoom?.id}: ${ui.enemies}", ui.enemies.isEmpty())
+                assertTrue(ui.visualEnemyParties.isEmpty())
+                assertNull(ui.enemyAggression)
+                assertTrue(h.sessionStore.state.value.pendingBattleJson.isBlank())
+                assertNull(h.sessionStore.state.value.battleCheckpoint)
+            }
+            assertCleared()
+            assertEquals(true, h.sessionStore.state.value.enemyPartyStates[sweep]?.defeated)
+            agent.navigateLegalPath("launch_lift")
+            agent.finishDialogue("correct")
+            // Resting deliberately repopulates the sweep. Check ordinary room changes first.
+            h.playPublicEncounter("acoustic_bulwark")
+            assertCleared()
+            val paid = h.saveSlot(8)
+            h.loadSlot(8)
+            assertCleared()
+            agent.navigateLegalPath("launch_access")
+            assertCleared()
+            agent.navigateLegalPath("launch_lift")
+            assertCleared()
+            assertEquals(paid.playerXp, h.sessionStore.state.value.playerXp)
+            assertEquals(paid.playerCredits, h.sessionStore.state.value.playerCredits)
+            h.restAtVisibleStop()
+            assertCleared()
+            agent.navigateLegalPath("launch_access")
+            assertTrue("Rest should repopulate the ordinary patrol", "echo_borer" in h.explorationVm.uiState.value.enemies)
+            assertTrue(assistance.isEmpty())
+        } finally { h.close() }
+    }
+
+    @Test
+    fun productionWorld1CartBreachAndCachePersistAfterLeavingAndReloading() {
+        useProductionCrewRules = true
+        val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope,
+            initialState = world1Checkpoint("w1_minecart_puzzle"))
+        try {
+            val agent = LegalCampaignAgent(h)
+            agent.performAction("w1_cart_inspect_rails")
+            agent.performAction("w1_cart_track_diverted")
+            agent.performAction("w1_cart_release")
+            assertTrue("ms_w1_cart_track_diverted" in h.sessionStore.state.value.completedMilestones)
+            agent.navigateLegalPath("mine_sealed_munitions_vault")
+            val before = h.inventoryService.snapshot()
+            agent.performAction("w1_munitions_cache_opened")
+            val after = h.inventoryService.snapshot()
+            for (item in listOf("impact_node", "scrap_metal", "power_cell")) {
+                assertEquals(item, before.getOrDefault(item, 0) + 1, after[item])
+            }
+            agent.navigateLegalPath("mine_junction")
+            assertEquals(h.saveSlot(8), h.loadSlot(8))
+            agent.navigateLegalPath("mine_sealed_munitions_vault")
+            val ui = h.explorationVm.uiState.value
+            assertTrue(ui.roomState["w1_munitions_cache_opened"] == true)
+            assertFalse(ui.actions.any { it.name == "dominion munitions cache" })
+            assertEquals(after, h.inventoryService.snapshot())
+            assertTrue(assistance.isEmpty())
+        } finally { h.close() }
+    }
+
+    @Test
+    fun productionWorld1ProtocolOverrideOpensTheCheckpointRackOnlyOnce() {
+        useProductionCrewRules = true
+        val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope,
+            initialState = world1Checkpoint("w1_mq05"))
+        try {
+            val agent = LegalCampaignAgent(h)
+            assertTrue("w1_sq04" in h.sessionStore.state.value.completedQuests)
+            agent.navigateLegalPath("launch_checkpoint")
+            val before = h.inventoryService.snapshot()
+            agent.performAction("w1_sq04_checkpoint_override")
+            val after = h.inventoryService.snapshot()
+            assertEquals(before.getOrDefault("medkit", 0) + 1, after["medkit"])
+            assertEquals(before.getOrDefault("pulse_grenade", 0) + 2, after["pulse_grenade"])
+            assertEquals(h.saveSlot(8), h.loadSlot(8))
+            assertTrue("ms_w1_sq04_checkpoint_spoofed" in h.sessionStore.state.value.completedMilestones)
+            agent.performAction("w1_sq04_checkpoint_override")
+            assertEquals(after, h.inventoryService.snapshot())
+            assertTrue(assistance.isEmpty())
+        } finally { h.close() }
+    }
+
+    @Test
+    fun productionWorld1RollLinksSurviveLeavingAndReloadWithoutPayingTwice() {
+        useProductionCrewRules = true
+        val checkpoint = world1Checkpoint("w1_sq05")
+        val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = checkpoint)
+        try {
+            val agent = LegalCampaignAgent(h)
+            agent.performAction("read_datapad_sq05")
+            agent.finishDialogue("correct")
+            val paid = h.sessionStore.state.value
+            assertTrue("w1_sq05" in paid.completedQuests)
+            assertFalse("ms_w1_roll_restored" in paid.completedMilestones)
+            fun checkBoard(text: String) {
+                agent.navigateLegalPath("mine_junction")
+                val ui = h.explorationVm.uiState.value
+                val prose = requireNotNull(resolveRoomDescription(
+                    ui.currentRoom, ui.roomState, ui.completedMilestones, false, ui.completedEvents
+                ))
+                assertTrue(prose, text in prose)
+                agent.performAction("w1_return_board")
+                assertEquals(paid.trackedQuestId, h.sessionStore.state.value.trackedQuestId)
+            }
+            checkBoard("LIFT REQUEST PENDING")
+            agent.navigateLegalPath("mine_shunt")
+            h.saveSlot(8)
+            h.loadSlot(8)
+            agent.performAction("w1_restore_roll")
+            h.saveSlot(8)
+            h.loadSlot(8)
+            assertTrue("ms_w1_roll_restored" in h.sessionStore.state.value.completedMilestones)
+            assertFalse(h.explorationVm.uiState.value.actions.any { it.name == "Restore the roll" })
+            checkBoard("12 CLOCKED IN · LIFT NEVER SENT")
+            val restored = h.sessionStore.state.value
+            assertEquals(paid.playerCredits, restored.playerCredits)
+            assertEquals(paid.playerXp, restored.playerXp)
+            assertEquals(paid.inventory, restored.inventory)
+            assertTrue(assistance.isEmpty())
+        } finally { h.close() }
+    }
+
+    @Test
+    fun productionWorld1ShopkeepOffersTradeFromTheMarketStrip() {
+        useProductionCrewRules = true
+        val checkpoint = world1Checkpoint("w1_sq01")
+        val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = checkpoint)
+        try {
+            val agent = LegalCampaignAgent(h)
+            agent.navigateLegalPath("trade_strip")
+            agent.talkToNpc("Shopkeep")
+            val greeting = requireNotNull(h.explorationVm.uiState.value.shopGreeting)
+            assertEquals("general_store", greeting.shopId)
+            assertTrue(greeting.lines.any { it.speaker == "Shopkeep" && it.text.isNotBlank() })
+            assertTrue(greeting.choices.any { it.enabled && it.action == ShopDialogueAction.ENTER_SHOP })
+            assertTrue(assistance.isEmpty())
+        } finally { h.close() }
+    }
+
+    @Test
+    fun productionWorld1RefuelingBayLockerIsReachableDuringRedAlert() {
+        useProductionCrewRules = true
+        val checkpoint = world1Checkpoint("w1_mq04")
+        val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = checkpoint)
+        try {
+            val agent = LegalCampaignAgent(h)
+            agent.navigateLegalPath("launch_fuel")
+            val before = h.inventoryService.snapshot()
+            assertTrue("w1_mq04" in h.sessionStore.state.value.activeQuests)
+            agent.performAction("w1_loot_launch_fuel")
+            val after = h.inventoryService.snapshot()
+            assertEquals(before.getOrDefault("medkit", 0) + 2, after["medkit"])
+            assertEquals(before.getOrDefault("pulse_grenade", 0) + 1, after["pulse_grenade"])
+            h.saveSlot(8)
+            h.loadSlot(8)
+            assertTrue("ms_w1_launch_fuel_looted" in h.sessionStore.state.value.completedMilestones)
+            assertEquals(after, h.inventoryService.snapshot())
+            assertTrue(assistance.isEmpty())
+        } finally { h.close() }
+    }
+
     @Test
     fun productionWorld1PreservesAnOldSoloWardenVictoryThroughTheCrash() {
         useProductionCrewRules = true
-        val checkpoint = requireNotNull(moshi.adapter(GameSessionState::class.java).fromJson(
-            File(root, "app/src/debug/assets/playtest/world1/world1_w1_mq05.json").readText()))
+        val checkpoint = world1Checkpoint("w1_mq05")
         val old = checkpoint.copy(
             partyMembers = listOf("nova"),
             completedMilestones = checkpoint.completedMilestones + "ms_w1_warden_defeated",
@@ -1931,8 +2152,7 @@ class LegalRouteCampaignRunnerTest {
     @Test
     fun wardenLockOnComparison() {
         useProductionCrewRules = true
-        val checkpoint = requireNotNull(moshi.adapter(GameSessionState::class.java).fromJson(
-            File(root, "app/src/debug/assets/playtest/world1/world1_w1_mq05.json").readText()))
+        val checkpoint = world1Checkpoint("w1_mq05")
         val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = checkpoint)
         try {
             h.settle()
@@ -1961,8 +2181,7 @@ class LegalRouteCampaignRunnerTest {
     @Test
     fun authoredWardenContinuesTheEarnedLaunchCheckpointThroughWorldTwoAndReload() {
         useProductionCrewRules = true
-        val checkpoint = requireNotNull(moshi.adapter(GameSessionState::class.java).fromJson(
-            File(root, "app/src/debug/assets/playtest/world1/world1_w1_mq05.json").readText()))
+        val checkpoint = world1Checkpoint("w1_mq05")
         val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = checkpoint)
         try {
             h.settle()
@@ -1988,8 +2207,7 @@ class LegalRouteCampaignRunnerTest {
     @Test
     fun authoredWorld2CompletionistRouteFromEarnedLaunchReachesWorld3AndReloads() {
         useProductionCrewRules = true
-        val checkpoint = requireNotNull(moshi.adapter(GameSessionState::class.java).fromJson(
-            File(root, "app/src/debug/assets/playtest/world1/world1_w1_mq05.json").readText()))
+        val checkpoint = world1Checkpoint("w1_mq05")
         val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = checkpoint)
         try {
             h.settle()
@@ -2016,8 +2234,7 @@ class LegalRouteCampaignRunnerTest {
     @Test
     fun authoredWorld2MainRouteFromEarnedLaunchReachesWorld3WithoutOptionalFights() {
         useProductionCrewRules = true
-        val checkpoint = requireNotNull(moshi.adapter(GameSessionState::class.java).fromJson(
-            File(root, "app/src/debug/assets/playtest/world1/world1_w1_mq05.json").readText()))
+        val checkpoint = world1Checkpoint("w1_mq05")
         val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = checkpoint)
         try {
             h.settle()
@@ -2207,6 +2424,24 @@ class LegalRouteCampaignRunnerTest {
             error("No public route from $currentRoomId to $targetRoomId")
         }
 
+        // A controller action can still exist after a description variant loses its link.
+        // Check the same resolved text, visibility and offsets used by the room panel.
+        private fun assertRoomLink(action: RoomAction) {
+            val ui = harness.explorationVm.uiState.value
+            val room = requireNotNull(ui.currentRoom)
+            val description = resolveRoomDescription(
+                room, ui.roomState, ui.completedMilestones, resolveRoomDarkness(ui), ui.completedEvents
+            )
+            val plan = buildInlineActionPlan(
+                description, ui.actions.filterNot { it is TravelAction }, ui.actionHints, room, ui.roomState
+            )
+            val link = plan?.segments?.firstOrNull { (it.target as? InlineActionTarget.Room)?.action == action }
+            check(plan != null && link != null && !link.locked &&
+                plan.description.substring(link.start, link.end).isNotBlank()) {
+                "Missing or locked room link for ${action.name} in ${room.id}: $description"
+            }
+        }
+
         fun performAction(actionId: String) {
             val matchingAction = harness.explorationVm.uiState.value.actions.firstOrNull { action ->
                 action.actionKey().contains(actionId, ignoreCase = true) ||
@@ -2215,6 +2450,7 @@ class LegalRouteCampaignRunnerTest {
                         (action.actionEventOn == actionId || action.actionEventOff == actionId))
             }
             if (matchingAction != null) {
+                if (harness.sessionStore.state.value.worldId == "world_1") assertRoomLink(matchingAction)
                 harness.explorationVm.onActionSelected(matchingAction)
                 if (matchingAction is com.example.starborn.domain.model.GenericAction &&
                     (matchingAction.travelLabel != null ||
@@ -2491,15 +2727,21 @@ class LegalRouteCampaignRunnerTest {
             navigateLegalPath("admin_lobby")
             captureWorld1Checkpoint("w1_sq03")
             talkToNpc("Foreman Boggs")
+            assertTrue("Drill must grant Hydraulic Kick before Security Post",
+                "nova_hydraulic_kick" in harness.sessionStore.state.value.unlockedSkills)
             if (completionist) {
                 navigateLegalPath("server_hub")
                 captureWorld1Checkpoint("w1_sq04")
+                val boards = harness.inventoryService.snapshot().getOrDefault("circuit_board", 0)
+                val xp = harness.sessionStore.state.value.playerXp
                 performAction("start_hack_sq04")
                 performAction("w1_sq04_thaw_console")
                 performAction("w1_sq04_read_ports")
                 performAction("start_hack_sq04")
                 finishDialogue("board")
                 assertTrue("w1_sq04" in harness.sessionStore.state.value.completedQuests)
+                assertEquals(boards + 1, harness.inventoryService.snapshot()["circuit_board"])
+                assertEquals(xp + 110, harness.sessionStore.state.value.playerXp)
             }
             navigateLegalPath("admin_window")
             finishDialogue("correct")
@@ -2535,6 +2777,7 @@ class LegalRouteCampaignRunnerTest {
             val tuningAction = harness.explorationVm.uiState.value.actions.single {
                 it is com.example.starborn.domain.model.TuningPuzzleAction && it.puzzleId == "w1_echo_counter_tune"
             }
+            assertRoomLink(tuningAction)
             harness.explorationVm.onActionSelected(tuningAction)
             harness.settle()
             val puzzle = requireNotNull(harness.explorationVm.uiState.value.tuningPuzzle)
@@ -3896,7 +4139,9 @@ class LegalRouteCampaignRunnerTest {
         val uiEventBus = UiEventBus()
         val promptManager = UIPromptManager()
         val questRuntimeManager = QuestRuntimeManager(questRepository, sessionStore, coroutineScope, uiEventBus)
-        val milestoneManager = MilestoneRuntimeManager(milestoneRepository, sessionStore, promptManager, coroutineScope)
+        val milestoneManager = MilestoneRuntimeManager(
+            milestoneRepository, sessionStore, promptManager, coroutineScope, sessionStore::applyCampaignMilestoneEffects
+        )
         val environmentThemeManager = EnvironmentThemeManager(themeRepository)
         val cinematicService = CinematicService(cinematicDataSource)
         val cinematicCoordinator = CinematicCoordinator(cinematicService)
@@ -4171,7 +4416,7 @@ class LegalRouteCampaignRunnerTest {
             world3RewardObservations += "Starborn earned accessory verified in actual combat setup: Strength+5, Focus+5, Luck+3, crit+15 percentage points; weapon element unchanged."
         }
 
-        private fun publicCombat(encounterIds: List<String>, seed: Int, tutorialsEnabled: Boolean = false): CombatViewModel {
+        fun publicCombat(encounterIds: List<String>, seed: Int, tutorialsEnabled: Boolean = false): CombatViewModel {
             val registry = StatusRegistry(worldDataSource.loadStatuses())
             return CombatViewModel(
                 worldAssets = worldDataSource,

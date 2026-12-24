@@ -40,11 +40,10 @@ appId: ${APP_ID}
       ENEMY: acoustic_bulwark
       GUIDED: "true"
       SKILL: Hydraulic Kick
-      STOP_ID: quest-continue-completed-w1_sq03|quest-summary-completed-w1_sq03
 - runFlow:
     file: _shared/complete.yaml
     env:
-      QUEST: w1_sq03
+      QUEST_TITLE: "Heavy Lifting: Release the Lift Clamp"
 - runFlow:
     file: _shared/travel.yaml
     env:
@@ -55,8 +54,4 @@ appId: ${APP_ID}
     env:
       DIRECTION: west
       ROOM: admin_lobby
-- runFlow:
-    file: _shared/talk.yaml
-    env:
-      NPC: foreman_bogs
 - takeScreenshot: world1-certification-complete

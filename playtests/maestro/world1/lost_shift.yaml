@@ -5,13 +5,28 @@ appId: ${APP_ID}
     env:
       SCENARIO: campaign_w1_sq05
       ROOM: mine_shunt
-- runFlow:
-    file: _shared/action.yaml
-    env:
-      ACTION: crew datapad
-      STOP_ID: quest-continue-completed-w1_sq05|quest-summary-completed-w1_sq05
+- tapOn:
+    id: room-action-crew datapad
+    enabled: true
+- runFlow: _shared/skip_scene.yaml
+- extendedWaitUntil:
+    visible:
+      id: item-granted-continue|dialogue-advance
+    timeout: 15000
+- runFlow: _shared/drain.yaml
+- assertVisible:
+    id: room-action-Restore the roll
+    enabled: true
 - runFlow:
     file: _shared/complete.yaml
     env:
-      QUEST: w1_sq05
+      QUEST_TITLE: "The Lost Shift"
 - takeScreenshot: world1-lost-shift
+- runFlow:
+    file: _shared/action.yaml
+    env:
+      ACTION: Restore the roll
+- assertNotVisible:
+    id: room-action-Restore the roll
+- assertVisible: "Twelve names glow on the local board.*"
+- takeScreenshot: world1-lost-shift-roll-restored

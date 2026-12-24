@@ -2,13 +2,20 @@ appId: ${APP_ID}
 ---
 - runFlow:
     file: ../fun_opening_hook.yaml
-- tapOn: MENU
+- tapOn: Open menu
 - assertVisible: Party
 - tapOn: Items
 - tapOn: Tinker
 - tapOn: Journal
 - tapOn: Map
+- assertVisible: "Nova's Bunk. You are here.*"
+- tapOn: Zoom in
+- tapOn: Center on current room
+- tapOn: Fit map
+- tapOn: Legend
 - assertVisible: Map Legend
+- assertVisible: Blocked route
+- tapOn: Back to Map
 - tapOn: Settings
 - scrollUntilVisible:
     element: Quick Save

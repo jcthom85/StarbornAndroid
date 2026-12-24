@@ -37,9 +37,8 @@ appId: ${APP_ID}
     file: _shared/talk.yaml
     env:
       NPC: scrapper
-      STOP_ID: quest-continue-completed-w1_sq01|quest-summary-completed-w1_sq01
 - runFlow:
     file: _shared/complete.yaml
     env:
-      QUEST: w1_sq01
+      QUEST_TITLE: "The Scavenger's Stash"
 - takeScreenshot: world1-stash

@@ -7,15 +7,19 @@ appId: ${APP_ID}
     visible: "New Game"
     timeout: 90000
 - assertVisible: "New Game"
-- assertVisible: "(Debug|Playtest) Scenarios"
+- assertVisible:
+    id: title-playtest-tools
 - assertVisible: "Load Game"
 - assertVisible: "Settings"
-- tapOn: "(Debug|Playtest) Scenarios"
+- tapOn:
+    id: title-playtest-tools
+- tapOn:
+    id: title-scenarios
 - extendedWaitUntil:
     visible: "Search world, quest, room, or system"
     timeout: 15000
 - tapOn: "Search world, quest, room, or system"
-- inputText: "Opening / Wake Up Call"
+- inputText: "campaign_w1_mq01"
 - hideKeyboard
 - assertVisible: "Opening / Wake Up Call"
 - tapOn: "Close"

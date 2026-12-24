@@ -1,13 +1,13 @@
 appId: ${APP_ID}
 ---
-- tapOn: MENU
+- tapOn: Open menu
 - tapOn: Settings
 - scrollUntilVisible:
-    element: Load
+    element: Load Slot
     direction: DOWN
     timeout: 15000
     centerElement: false
-- tapOn: Load
+- tapOn: Load Slot
 - scrollUntilVisible:
     element:
       id: load-slot-1

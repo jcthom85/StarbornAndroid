@@ -190,6 +190,31 @@ class CraftingServiceTest {
     }
 
     @Test
+    fun toolRequirementChecksLiveStockByIdNameAndAliasWithoutConsumingTheTool() {
+        val tool = item("rod_01", "Field Rod").copy(aliases = listOf("Basic Lure"))
+        val inventory = InventoryService(TestItemCatalog(listOf(tool, item("wire", "Wire"), item("hook", "Hook"))))
+        inventory.loadItems()
+        val recipe = TinkeringRecipe(
+            id = "hook", name = "Hook", category = "gear", method = "mod",
+            ingredients = mapOf("wire" to 1), result = "hook", tools = listOf("basic_lure")
+        )
+        val service = CraftingService(TestRecipeSource(tinkering = listOf(recipe)), inventory, sessionStore)
+        inventory.addItem("wire")
+        assertFalse(service.canCraft(recipe))
+        inventory.addItem(tool.id)
+        for (key in listOf("ROD 01", "field-rod", "basic_lure")) {
+            assertTrue(key, service.canCraft(recipe.copy(tools = listOf(key))))
+        }
+        assertFalse(service.canCraft(recipe.copy(tools = listOf("basic_lure", "pliers"))))
+        assertFalse(service.canCraft(recipe.copy(tools = listOf(" "))))
+        inventory.removeItem(tool.id)
+        assertFalse(service.canCraft(recipe))
+        inventory.addItem(tool.id)
+        assertTrue(service.craftTinkering(recipe.id) is CraftingOutcome.Success)
+        assertEquals(mapOf(tool.id to 1, "hook" to 1), inventory.snapshot())
+    }
+
+    @Test
     fun craftRecipeWithoutToolsStillSucceeds() {
         val catalog = TestItemCatalog(
             listOf(

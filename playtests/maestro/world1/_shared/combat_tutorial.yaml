@@ -1,9 +1,14 @@
 appId: ${APP_ID}
 ---
-# These are CombatTutorialCopy labels wired to onCombatTutorialContinue, not debug victory.
+# Dismiss both combat briefings and Zeke’s first-turn hint before waiting for Nova.
 - repeat:
     times: 4
     while:
       visible: Engage|Start Training|Exploit Weakness|Exploit Opening|Break The Guard|Take your shot|Finish The Fight
     commands:
       - tapOn: Engage|Start Training|Exploit Weakness|Exploit Opening|Break The Guard|Take your shot|Finish The Fight
+- runFlow:
+    when:
+      visible: Zeke is ready
+    commands:
+      - tapOn: Got it

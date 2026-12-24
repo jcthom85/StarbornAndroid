@@ -70,12 +70,10 @@ appId: ${APP_ID}
       ACTION: tuning fork
 - runFlow:
     file: counter_tune.yaml
-- runFlow:
-    file: drain.yaml
-    env:
-      STOP_ID: quest-continue-completed-w1_mq03|quest-summary-completed-w1_mq03
+- runFlow: skip_scene.yaml
+- runFlow: drain.yaml
 - runFlow:
     file: complete.yaml
     env:
-      QUEST: w1_mq03
+      QUEST_TITLE: "The Echo"
 - takeScreenshot: world1-mq03-complete
