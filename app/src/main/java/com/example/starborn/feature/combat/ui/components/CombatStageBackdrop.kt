@@ -1,6 +1,7 @@
 package com.example.starborn.feature.combat.ui.components
 
 import com.example.starborn.feature.feedback.SendFeedbackButton
+import com.example.starborn.ui.components.maestroTag
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.animation.expandHorizontally
@@ -243,6 +244,7 @@ fun CombatBuildHintOverlay(
                 ) {
                     Button(
                         onClick = onDismiss,
+                        modifier = Modifier.maestroTag("combat-hint-dismiss"),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = accent.copy(alpha = 0.92f),
                             contentColor = Color(0xFF041018)

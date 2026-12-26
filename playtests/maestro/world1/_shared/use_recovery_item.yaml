@@ -4,26 +4,41 @@ appId: ${APP_ID}
 - tapOn: Open menu
 - runFlow: drain.yaml
 - tapOn: Items
-- scrollUntilVisible:
-    element: ${ITEM}
-    direction: DOWN
-    timeout: 15000
-- tapOn: ${ITEM}
-- extendedWaitUntil:
-    visible:
-      text: Use Item
-      enabled: true
-    timeout: 15000
-- tapOn: Use Item
+- runFlow: drain.yaml
 - runFlow:
     when:
-      visible: Replace your meal.*
+      true: ${ITEM === "Ration Pack"}
     commands:
-      - tapOn: Replace meal
+      - tapOn: Food
 - runFlow:
     when:
-      visible: Choose who receives the effect.
+      true: ${ITEM === "Medkit"}
     commands:
-      - tapOn: Nova
+      - tapOn: Field
+- runFlow:
+    when:
+      visible: ${ITEM}
+    commands:
+      - tapOn: ${ITEM}
+      - runFlow: drain.yaml
+      - extendedWaitUntil:
+          visible:
+            text: Use Item
+            enabled: true
+          timeout: 15000
+      - tapOn: Use Item
+      - runFlow:
+          when:
+            visible: "Replace your meal.*"
+          commands:
+            - tapOn: "Replace Meal"
+      - runFlow:
+          when:
+            visible: ".*[Cc][Hh][Oo][Oo][Ss][Ee] [Cc][Rr][Ee][Ww] [Tt][Aa][Rr][Gg][Ee][Tt].*"
+          commands:
+            - tapOn:
+                text: "Nova.*"
+                index: 0
+      - runFlow: drain.yaml
 - tapOn: Close field menu
 - runFlow: drain.yaml

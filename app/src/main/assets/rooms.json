@@ -65,13 +65,13 @@
         "requires_milestones": [
           "ms_w1_sq02_vent_patched"
         ],
-        "description": "Onions hiss in the pan. Steam curls into the open return grille. [npc:Pam] has hung her rag over the sink. The north ward doors stand open. The broken Hyperion cabinet leans against the vintage mystery monitor."
+        "description": "Onions hiss in the pan. Steam curls into the open return grille. [npc:Pam] has hung her rag over the sink. The north ward doors stand open. The broken Hyperion cabinet leans beside the vintage mystery monitor and a ceramic rooster."
       },
       {
         "requires_milestones": [
           "ms_w1_mq01_cutter_surge"
         ],
-        "description": "Disinfectant stings Nova’s nose. [npc:Pam] wrings a wet rag under the return grille. A cough comes through the north ward doors. The broken Hyperion cabinet leans against the vintage mystery monitor."
+        "description": "Disinfectant stings Nova’s nose. [npc:Pam] wrings a wet rag under the return grille. A cough comes through the north ward doors. The broken Hyperion cabinet leans beside the vintage mystery monitor and a ceramic rooster."
       }
     ],
     "npcs": [
@@ -1095,7 +1095,10 @@
         "name": "mining cutter",
         "type": "generic",
         "action_event": "w1_mq01_cutter_governor_choice",
-        "hide_when_milestone": "ms_w1_mq01_cutter_under_load",
+        "hide_when_any_milestone": [
+          "ms_w1_mq01_cutter_under_load",
+          "ms_w1_mq01_cutter_surge"
+        ],
         "show_when_milestone": "ms_w1_mq01_cryo_repaired",
         "condition_unmet_message": "Repair the Cryo-Inductor first before setting the mining cutter governor.",
         "unavailable_message": "Repair the Cryo-Inductor first before setting the mining cutter governor.",
@@ -1106,7 +1109,10 @@
         "name": "Flux Liner",
         "type": "generic",
         "action_event": "w1_mq01_patch_flux_liner",
-        "hide_when_milestone": "ms_w1_mq01_cutter_under_load",
+        "hide_when_any_milestone": [
+          "ms_w1_mq01_cutter_under_load",
+          "ms_w1_mq01_cutter_surge"
+        ],
         "show_when_milestone": "ms_w1_mq01_cryo_repaired",
         "condition_unmet_message": "The suit’s sacrificial copper strap is clamped tight to the floor ground lug.",
         "unavailable_message": "The suit’s sacrificial copper strap is clamped tight to the floor ground lug.",
@@ -1121,12 +1127,16 @@
         "hide_when_state": "cutter_surge_complete",
         "condition_unmet_message": "Repair the Cryo-Inductor before running the live cutter test.",
         "unavailable_message": "Repair the Cryo-Inductor before running the live cutter test.",
-        "hide_when_milestone": "ms_w1_mq01_cutter_under_load"
+        "hide_when_any_milestone": [
+          "ms_w1_mq01_cutter_under_load",
+          "ms_w1_mq01_cutter_surge"
+        ]
       },
       {
         "name": "Cut bench power",
         "type": "generic",
         "action_event": "w1_mq01_cut_test_power",
+        "show_when_milestone": "ms_w1_mq01_cutter_under_load",
         "show_when_event_available": true
       }
     ],
@@ -3904,13 +3914,13 @@
         "requires_milestones": [
           "ms_w1_roll_restored"
         ],
-        "description": "Twelve names glow on the local board beside the sealed collapse. Light picks out a resonant vein between the support beams."
+        "description": "Twelve names glow on the local board beside the sealed collapse. Light picks out a resonant vein above the crates and support beams."
       },
       {
         "requires_milestones": [
           "ms_w1_sq05_completed"
         ],
-        "description": "Zeke turns the crew datapad toward Nova. “I can put their names back on the local board.”\n\n[action:Restore the roll|Restore the roll] · The tunnel west leads back to Alpha. A resonant vein glints above the crates."
+        "description": "Zeke turns the crew datapad toward Nova. “I can put their names back on the local board.”\n\n[action:Restore the roll|Restore the roll] · The tunnel west leads back to Alpha. A resonant vein glints between the crates and support beams."
       },
       {
         "requires_milestones": [
@@ -3952,7 +3962,10 @@
         "type": "generic",
         "action_event": "read_datapad_sq05",
         "show_when_milestone": "ms_mine_power_on",
-        "requires_milestone_not_set": "ms_w1_sq05_completed",
+        "hide_when_any_milestone": [
+          "ms_w1_sq05_completed",
+          "ms_w1_roll_restored"
+        ],
         "condition_unmet_message": "The final log of the lost shift has already been downloaded."
       },
       {
@@ -5443,11 +5456,13 @@
       {
         "name": "override panel",
         "type": "generic",
+        "hide_when_milestone": "ms_w1_mq04_complete",
         "condition_unmet_message": "The lever pulls hard against the closing shutters. Someone has to hold it while the lift crosses. A wrench lies bent beside the housing."
       },
       {
         "name": "hydraulics",
         "type": "generic",
+        "hide_when_milestone": "ms_w1_mq04_complete",
         "condition_unmet_message": "The hydraulics are failing under the strain of the lockdown, but they are still moving."
       },
       {
@@ -5699,7 +5714,7 @@
           "ms_w1_warden_defeated",
           "ms_w1_zeke_directed_to_pod"
         ],
-        "description": "The escape pod hatch is open. Down the shaft the answering lamps still burn. Zeke is at the controls in the Pod Core."
+        "description": "The escape pod hatch is open. Down the shaft, the answering lamps still burn above the cargo rails. Zeke is at the controls in the Pod Core."
       },
       {
         "requires_milestones": [
@@ -5853,7 +5868,7 @@
         "requires_milestones": [
           "ms_w1_chime_spliced"
         ],
-        "description": "The launch light shines green on the navigation console. [npc:Zeke] pulls his belt tight. A sliver of plastic sticks out of the [action:Chime socket|Chime socket]. The speaker hums."
+        "description": "The launch light shines green on the navigation console. [npc:Zeke] pulls his belt tight. A sliver of plastic sticks out of the [action:Chime socket|Chime socket]. The pod speaker hums."
       },
       {
         "requires_milestones": [
@@ -5861,7 +5876,7 @@
           "ms_w1_mq04_complete",
           "ms_w1_zeke_directed_to_pod"
         ],
-        "description": "Three lamps glow across the bay. [npc:Zeke] has the navigation console open across his knees. The overhead speaker crackles."
+        "description": "Three lamps glow across the bay. [npc:Zeke] has the navigation console open across his knees. The pod speaker crackles."
       },
       {
         "requires_milestones": [

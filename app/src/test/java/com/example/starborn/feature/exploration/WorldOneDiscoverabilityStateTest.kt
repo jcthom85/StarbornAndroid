@@ -247,4 +247,32 @@ class WorldOneDiscoverabilityStateTest {
         }
         assertFalse(room.description.contains("crew datapad", true))
     }
+
+    @Test fun `post-surge workshop and upper lift landing retire lower or blown equipment actions`() {
+        val rooms = reader.readList<Room>("rooms.json").associateBy { it.id }
+        val workshop = rooms.getValue("workshop_floor")
+        val postSurgeMilestones = setOf("ms_w1_mq01_cryo_repaired", "ms_w1_mq01_cutter_surge", "ms_w1_mq01_complete")
+        val postSurgeState = mapOf("cryo_inductor_installed" to true, "cutter_surge_complete" to true)
+        for (name in listOf("repair bench", "mining cutter", "Flux Liner", "live cutter test", "Cut bench power")) {
+            val action = workshop.actions.single { it["name"] == name }
+            assertFalse("workshop_floor:$name must retire after cutter surge",
+                narrativeActionVisible(action, emptyMap(), postSurgeState, postSurgeMilestones))
+        }
+
+        val lift = rooms.getValue("launch_lift")
+        for (name in listOf("override panel", "hydraulics")) {
+            val action = lift.actions.single { it["name"] == name }
+            assertTrue("launch_lift:$name should be inspectable before farewell",
+                narrativeActionVisible(action, emptyMap(), emptyMap(), setOf("ms_w1_mq03_complete")))
+            assertFalse("launch_lift:$name must retire at upper landing after farewell",
+                narrativeActionVisible(action, emptyMap(), emptyMap(), setOf("ms_w1_mq03_complete", "ms_w1_mq04_complete")))
+        }
+
+        val mess = rooms.getValue("pit_mess")
+        for (flags in listOf(emptySet(), setOf("ms_w1_mq01_cutter_surge"), setOf("ms_w1_sq02_vent_patched"))) {
+            val prose = requireNotNull(resolveRoomDescription(mess, emptyMap(), flags, false))
+            assertTrue("pit_mess should expose ceramic rooster across variants ($flags)",
+                prose.contains("ceramic rooster", ignoreCase = true))
+        }
+    }
 }

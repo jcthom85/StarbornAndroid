@@ -15,10 +15,6 @@ appId: ${APP_ID}
 - runFlow:
     file: _shared/use_recovery_item.yaml
     env:
-      ITEM: Medkit
-- runFlow:
-    file: _shared/use_recovery_item.yaml
-    env:
       ITEM: Ration Pack
 - runFlow:
     file: _shared/fight.yaml
@@ -49,7 +45,28 @@ appId: ${APP_ID}
     file: _shared/battle.yaml
     env:
       SKILL: Arc Tether
+- extendedWaitUntil:
+    visible:
+      id: room-launch_bay
+    timeout: 20000
+# Let the first-return Answering Lamps illustration finish so it does not consume Zeke's tap.
+- waitForAnimationToEnd:
+    timeout: 4500
 - runFlow:
+    when:
+      visible: "Zeke lifts Jed.s lamp.*"
+    commands:
+      - extendedWaitUntil:
+          notVisible: "Zeke lifts Jed.s lamp.*"
+          timeout: 15000
+- runFlow:
+    file: _shared/talk.yaml
+    env:
+      NPC: zeke
+- runFlow:
+    when:
+      visible:
+        id: npc-zeke
     file: _shared/talk.yaml
     env:
       NPC: zeke

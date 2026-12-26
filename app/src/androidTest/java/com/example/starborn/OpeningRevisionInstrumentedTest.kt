@@ -212,7 +212,8 @@ class OpeningRevisionInstrumentedTest {
         compose.mainClock.advanceTimeBy(100)
         assertCentered()
         compose.onNodeWithContentDescription("Jed’s lamp", substring = true).performClick()
-        assertEquals(listOf("west"), moves)
+        compose.onNodeWithTag("travel-threat-east").performClick()
+        assertEquals(listOf("west", "east"), moves)
     }
 
     // Unmodified production-format saves earned on 1.3.196 by LegalRouteCampaignRunnerTest.

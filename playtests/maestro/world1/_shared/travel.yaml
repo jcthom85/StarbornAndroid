@@ -3,13 +3,54 @@ appId: ${APP_ID}
 - runFlow: clear_route.yaml
 - extendedWaitUntil:
     visible:
-      id: travel-${DIRECTION}
+      id: travel-${DIRECTION}|travel-threat-${DIRECTION}
     timeout: 20000
 - tapOn:
-    id: travel-${DIRECTION}
+    id: travel-${DIRECTION}|travel-threat-${DIRECTION}
 - runFlow:
     file: drain.yaml
 - extendedWaitUntil:
     visible:
-      id: room-${ROOM}
+      id: room-${ROOM}|combat-target-.*|combat-ready-.*|combat-hint-dismiss
     timeout: 20000
+- runFlow:
+    when:
+      true: ${ROOM !== "mine_alpha" && ROOM !== "launch_access"}
+    commands:
+      - evalScript: ${output.arrivedInRoom = false}
+      - runFlow:
+          when:
+            visible:
+              id: room-${ROOM}
+          commands:
+            - evalScript: ${output.arrivedInRoom = true}
+      - runFlow:
+          when:
+            true: ${!output.arrivedInRoom}
+          commands:
+            - runFlow:
+                when:
+                  visible: Elemental Affinities
+                commands:
+                  - tapOn: Close
+            - runFlow:
+                file: battle.yaml
+                env:
+                  SKILL: Arc Tether
+            - runFlow:
+                when:
+                  notVisible:
+                    id: room-${ROOM}
+                commands:
+                  - extendedWaitUntil:
+                      visible:
+                        id: travel-${DIRECTION}|travel-threat-${DIRECTION}
+                      timeout: 20000
+                  - tapOn:
+                      id: travel-${DIRECTION}|travel-threat-${DIRECTION}
+                  - runFlow:
+                      file: drain.yaml
+      - extendedWaitUntil:
+          visible:
+            id: room-${ROOM}
+          timeout: 20000

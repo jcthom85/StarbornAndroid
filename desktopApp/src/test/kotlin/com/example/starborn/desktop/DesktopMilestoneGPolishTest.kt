@@ -361,4 +361,20 @@ class DesktopMilestoneGPolishTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun nearbyThreatDirectionMarkerRemainsClickableOnDesktop() {
+        val moves = mutableListOf<String>()
+        compose.setContent {
+            com.example.starborn.desktop.ui.DesktopDirectionMarker(
+                direction = "north",
+                status = com.example.starborn.feature.exploration.viewmodel.DirectionIndicatorStatus.NEARBY_THREAT,
+                blocked = false,
+                animate = false,
+                onTravel = { moves += it }
+            )
+        }
+        compose.onNodeWithTag("travel-north").performClick()
+        compose.runOnIdle { assertEquals(listOf("north"), moves) }
+    }
 }

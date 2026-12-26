@@ -7,10 +7,26 @@ env:
 ---
 - extendedWaitUntil:
     visible:
-      id: engage-${ENEMY}
-    timeout: 15000
-- tapOn:
-    id: engage-${ENEMY}
+      id: engage-${ENEMY}|combat-target-.*|combat-ready-.*|combat-hint-dismiss
+    timeout: 20000
+- evalScript: ${output.engagedManually = false}
+- runFlow:
+    when:
+      visible:
+        id: engage-${ENEMY}
+    commands:
+      - tapOn:
+          id: engage-${ENEMY}
+      - evalScript: ${output.engagedManually = true}
+- runFlow:
+    when:
+      true: ${!output.engagedManually}
+    commands:
+      - runFlow:
+          when:
+            visible: Elemental Affinities
+          commands:
+            - tapOn: Close
 - runFlow:
     file: battle.yaml
     env:

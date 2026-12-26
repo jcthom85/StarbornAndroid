@@ -13,3 +13,5 @@ appId: ${APP_ID}
     centerElement: false
 - assertVisible: ${QUEST_TITLE}
 - tapOn: Close field menu
+- runFlow: drain.yaml
+- runFlow: close_guidance.yaml

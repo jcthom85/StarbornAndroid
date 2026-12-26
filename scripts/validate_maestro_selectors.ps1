@@ -14,7 +14,8 @@
 # Exit code 1 on findings when -Strict is passed; otherwise warnings only.
 
 param(
-    [switch]$Strict
+    [switch]$Strict,
+    [switch]$IncludeHistorical
 )
 
 $ErrorActionPreference = "Stop"
@@ -105,7 +106,44 @@ function Test-AuthoredSelector([string]$Probe) {
     catch { return $false }
 }
 
-foreach ($flow in Get-ChildItem -Path $flowDir -Filter *.yaml -Recurse) {
+function Get-SupportedSuiteFlows([string]$maestroRoot) {
+    $manifestPath = Join-Path $maestroRoot "suites.json"
+    if (-not (Test-Path -LiteralPath $manifestPath)) {
+        return @(Get-ChildItem -Path $maestroRoot -Filter *.yaml -Recurse)
+    }
+    $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+    $visited = New-Object System.Collections.Generic.HashSet[string]([System.StringComparer]::OrdinalIgnoreCase)
+    $queue = [System.Collections.Generic.Queue[string]]::new()
+    foreach ($suiteProp in $manifest.suites.PSObject.Properties) {
+        $entryPath = [IO.Path]::GetFullPath((Join-Path $maestroRoot ([string]$suiteProp.Value.flow)))
+        if (Test-Path -LiteralPath $entryPath) {
+            if ($visited.Add($entryPath)) { $queue.Enqueue($entryPath) }
+        }
+    }
+    while ($queue.Count -gt 0) {
+        $current = $queue.Dequeue()
+        $dir = Split-Path -Parent $current
+        $uncommented = (Get-Content -LiteralPath $current) | Where-Object { $_ -notmatch '^\s*#' }
+        foreach ($line in $uncommented) {
+            foreach ($match in [regex]::Matches($line, '\b(?:runFlow|file)\s*:\s*["'']?([^"''\r\n#,}]+\.yaml)\b')) {
+                $childRel = $match.Groups[1].Value.Trim()
+                $childFull = [IO.Path]::GetFullPath((Join-Path $dir $childRel))
+                if ($childFull.StartsWith($maestroRoot, [System.StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath $childFull)) {
+                    if ($visited.Add($childFull)) { $queue.Enqueue($childFull) }
+                }
+            }
+        }
+    }
+    return @($visited | Sort-Object | ForEach-Object { Get-Item -LiteralPath $_ })
+}
+
+$targetFlows = if ($IncludeHistorical) {
+    @(Get-ChildItem -Path $flowDir -Filter *.yaml -Recurse)
+} else {
+    Get-SupportedSuiteFlows ([IO.Path]::GetFullPath($flowDir))
+}
+
+foreach ($flow in $targetFlows) {
     $lines = Get-Content $flow.FullName
     for ($i = 0; $i -lt $lines.Count; $i++) {
         $line = $lines[$i]
@@ -176,4 +214,4 @@ if ($findings.Count -gt 0) {
     exit 0
 }
 
-Write-Host "Maestro selector validation passed: $checked prose selector(s) matched authored content."
+Write-Host "Maestro selector validation passed: $checked prose selector(s) across $($targetFlows.Count) flow(s) matched authored content."

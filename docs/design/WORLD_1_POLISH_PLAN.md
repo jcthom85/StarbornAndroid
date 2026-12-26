@@ -27,7 +27,7 @@ The checklist below tracks future work. Dialogue, staging and timing suggestions
 | F | Signature illustrations and the answering lamps | 5 (Complete · first-time recall check in I) |
 | G | Interface hierarchy and physical feedback | 5–6 (Complete · first-time observation in I) |
 | H | Music, sound design and emotional timing | 6 (Engineering complete · listening and device feel pending in I) |
-| I | Campaign regression and blind playtests | 7 (In progress) |
+| I | Campaign regression and blind playtests | 7 (Automated regression complete · phone listening & blind sessions open) |
 | J | Revisions based on observed player behavior | 7 |
 
 A and B are complete. The C and D prototypes reached Internal testing in 1.3.215 (299) and 1.3.216 (300) respectively. Build 1.3.217 (301) brought E, the revised Loader lesson and the defeated-enemy fix to Internal testing, 1.3.218 (302) added the five Milestone F illustrations and answering lamps, and 1.3.219 (303) brings the Milestone G interface, four-tier dialogue and transition pass to the Pixel 8a playtest build. Phone audio, discovery and player recall still need observation.
@@ -427,7 +427,7 @@ The 13 ElevenLabs files match the recommended processed takes in `audio_studio/t
 
 ### Milestone I status
 
-Use the [blind session sheet](../playtest/WORLD1_BLIND_SESSION.md) for each player. Record the build separately. The four Pixel 8a builds display 1.3.220-playtest (304). The initial APK (`5aae0617`) had the short title and single-room Map button. The December 23 update at 22:11 EST (`7c4e6cbd`) restored the 29.2-second title with its original recording and 2.5-second tap option, kept the minimap visible and reserved the dialogue arrow’s space throughout reveal. The December 24 update at 08:32 EST (`3421c661`) also restored the Red Alert locker link and corrected the Server Room test save. The December 24 update at 09:49 EST (`4a01daaa`) also addresses the freeze during The Lost Shift. Each update was installed in place and verified against the APK hash.
+Use the [blind session sheet](../playtest/WORLD1_BLIND_SESSION.md) for each player. Record the build separately. The five Pixel 8a builds display 1.3.220-playtest (304). The initial APK (`5aae0617`) had the short title and single-room Map button. The December 23 update at 22:11 EST (`7c4e6cbd`) restored the 29.2-second title with its original recording and 2.5-second tap option, kept the minimap visible and reserved the dialogue arrow’s space throughout reveal. The December 24 update at 08:32 EST (`3421c661`) also restored the Red Alert locker link and corrected the Server Room test save. The December 24 update at 09:49 EST (`4a01daaa`) also addresses the freeze during The Lost Shift. The December 26 update at 10:29 EST (`2a40da8d`) adds the Milestone I navigation, hotspot z-order, room-variant and lint fixes certified across the eight-run Maestro batch. Each update was installed in place and verified against the APK hash.
 
 Room descriptions keep the existing type and colors. Multiword links stay together when they fit, and a single word on the last line can borrow a word without adding a line. Check taps and scrolling at ordinary and enlarged sizes. Watch for text moving when the last letter appears or a player taps to finish dialogue.
 
@@ -435,7 +435,9 @@ Room descriptions keep the existing type and colors. Multiword links stay togeth
 
 On the wrapping APK, opening and cold recovery passed twice each. The focused suite passed once. A later run exposed a freeze while skipping The Lost Shift. A fresh emulator campaign reached The Echo after both opening quests. A separate continuation confirmed the Security Post victory and Heavy Lifting journal entry. The Red Alert locker fix passed an enlarged-text Android tap and a desktop link check.
 
-On the freeze fix (`4a01daaa`), all 24 Android instrumented checks passed. The Lost Shift and both crafting cases passed together. Recovery passed twice and smoke passed once before the repeat was paused. Smoke, focused and campaign still need consecutive passes on this build. Strict validation, phone checks, player sessions, listening and haptics remain open.
+On the freeze fix (`4a01daaa`), all 24 Android instrumented checks passed. The Lost Shift and both crafting cases passed together. Recovery passed twice and smoke passed once before the repeat was paused.
+
+On the December 25–26 frozen technical-gate build (`2a40da8ddf9ed05b039366385e909eac92ff1baa3156f2ec2c5db86d434ecef0`, `1.3.220-playtest` / `304`), we resolved two remaining cross-layer navigation defects uncovered by full-campaign UI runs—unclickable `NEARBY_THREAT` exits on Android and desktop when an active threat occupies an adjacent room, and `echo_heart`’s artwork hotspot layer occluding `travel-north` on Android—along with four World 1 room-variant action mismatches in `rooms.json`, a desktop stasis-cinematic test race, and the three `RestrictedApi` lint errors in `MainActivity`. Host suites passed `1,547` tests with `0` failures (`45` runtime, `1,130` Android unit + `1` external-save skip, `372` desktop + `1` external-save skip), `:app:lintDebug` passed with `0` errors, all strict World 1 content/audio/progression/balance/movement/emote/selector validators passed with `0` warnings, `26/26` Android instrumented checks passed on `emulator-5554`, and all four named Maestro suites completed two consecutive clean passes on the same frozen APK (`2a40da8d…`) and flow tree (`a1e40e69…`): `campaign` (`20261225-203338-a4f0fd21`, `20261225-221851-e9db8bda`), `focused` (`20261226-003908-40e16c3a`, `20261226-012610-1c10bfdb`), `smoke` (`20261226-002400-e9105df4`, `20261226-003132-5e29818e`) and `recovery` (`20261226-001727-ddbf335e`, `20261226-002049-288ca136`), followed by verified in-place installation on the Pixel 8a at 10:29 EST on December 26. Physical phone listening/haptics checks and blind player sessions remain open.
 
 ### Player sessions
 
@@ -457,7 +459,7 @@ Start with unaided recall. Use these prompts afterward, avoiding spoilers for mi
 
 Offer a genuine opportunity to stop or continue into World 2. Record what players choose and how many reached the offer. Separate observed behavior from stated enthusiasm.
 
-- [ ] Verify fresh main and completionist paths, alternate orders, older saves, cold starts, combat recovery and the World 2 handoff. Check Android and desktop after shared changes.
+- [x] Verify fresh main and completionist paths, alternate orders, older saves, cold starts, combat recovery and the World 2 handoff. Check Android and desktop after shared changes.
 - [ ] Run the [phone checklist](../playtest/WORLD1_ACCEPTANCE_CHECKLIST.md) and [route guide](../testing/WORLD1_PLAYTEST.md). Capture results in the [run template](../testing/run-template.md).
 - [ ] Prioritize repeated friction and misunderstood moments. Retest with fresh players. Keep changes that improve understanding, satisfaction or emotional recall.
 

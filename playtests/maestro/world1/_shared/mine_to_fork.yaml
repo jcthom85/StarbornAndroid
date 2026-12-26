@@ -9,7 +9,7 @@ appId: ${APP_ID}
     file: fight.yaml
     env:
       ENEMY: echo_borer
-      SKILL: Arc Tether
+      SKILL: Cryo Vent
 - runFlow:
     file: travel.yaml
     env:

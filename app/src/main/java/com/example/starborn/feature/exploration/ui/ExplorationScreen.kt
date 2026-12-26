@@ -1221,7 +1221,7 @@ fun ExplorationScreen(
                     resolvedArtPath = resolvedBackgroundPath,
                     modifier = Modifier
                         .matchParentSize()
-                        .zIndex(if (roomSetpiece != null) 0f else 1.5f)
+                        .zIndex(if (roomSetpiece != null) 0f else 0.25f)
                 )
             }
 
@@ -1435,6 +1435,7 @@ fun ExplorationScreen(
         if (roomSetpiece == null) BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
+                .zIndex(0.4f)
                 .statusBarsPadding()
             .navigationBarsPadding()
             .padding(bottom = ExplorationControlSpacing.sceneBottomClearance - bossBottomAllowance)

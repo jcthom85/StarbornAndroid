@@ -8,7 +8,9 @@ appId: ${APP_ID}
 - repeat:
     times: 35
     commands:
-      - tapOn: "Faster [+]"
+      - tapOn:
+          text: "Faster [+]"
+          waitToSettleTimeoutMs: 150
 - tapOn: Hold sweep
 - scrollUntilVisible:
     element: "More cooling [+]"
@@ -18,7 +20,9 @@ appId: ${APP_ID}
 - repeat:
     times: 33
     commands:
-      - tapOn: "More cooling [+]"
+      - tapOn:
+          text: "More cooling [+]"
+          waitToSettleTimeoutMs: 150
 - tapOn: Hold cold loop
 - scrollUntilVisible:
     element: "Turn right [+]"
@@ -28,5 +32,7 @@ appId: ${APP_ID}
 - repeat:
     times: 36
     commands:
-      - tapOn: "Turn right [+]"
+      - tapOn:
+          text: "Turn right [+]"
+          waitToSettleTimeoutMs: 150
 - tapOn: Hold phase

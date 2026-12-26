@@ -508,4 +508,52 @@ class WorldOneCampaignInstrumentedTest {
             compose.runOnUiThread { services.release() }
         }
     }
+
+    @Test fun echoHeartNorthExitRemainsAccessibleAboveTuningForkHotspot() {
+        val services = compose.runOnUiThread { AppServices(IsolatedProgressionContext(app), isTestSession = true) }
+        runBlocking { services.userSettingsStore.setTutorialsEnabled(false) }
+        val vm = compose.runOnUiThread {
+            services.sessionStore.restore(GameSessionState(
+                worldId = "world_1", hubId = "hub_1_homestead", roomId = "echo_heart",
+                playerId = "nova", partyMembers = listOf("nova", "zeke"),
+                activeQuests = setOf("w1_mq04"), trackedQuestId = "w1_mq04",
+                completedQuests = setOf("w1_mq01", "w1_mq02", "w1_mq03"),
+                completedMilestones = setOf("ms_w1_mq03_echo_marked", "ms_w1_mq03_liner_ground_spent", "ms_w1_mq03_complete"),
+                roomStates = mapOf("echo_heart" to mapOf("relic_synced" to true))
+            ))
+            ExplorationViewModelFactory(services).create(ExplorationViewModel::class.java)
+        }
+        try {
+            compose.waitUntil(30_000) { vm.uiState.value.currentRoom?.id == "echo_heart" && !vm.uiState.value.isLoading }
+            compose.mainClock.autoAdvance = false
+            compose.setContent { StarbornTheme {
+                ExplorationScreen(vm, services.audioCuePlayer, services.uiEventBus, services.questPresentations, isTestSession = true)
+            } }
+            compose.waitUntil(10_000) {
+                compose.mainClock.advanceTimeBy(150)
+                compose.onAllNodesWithTag("travel-north").fetchSemanticsNodes().isNotEmpty() &&
+                    compose.onAllNodesWithContentDescription("Inspect the tuning fork").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.mainClock.advanceTimeBy(500)
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            fun hasVisibleResourceId(node: android.view.accessibility.AccessibilityNodeInfo?, id: String): Boolean {
+                if (node == null) return false
+                if (node.viewIdResourceName == id && node.isVisibleToUser) return true
+                for (i in 0 until node.childCount) {
+                    if (hasVisibleResourceId(node.getChild(i), id)) return true
+                }
+                return false
+            }
+            val root = InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow
+            assertTrue("Expected travel-north to remain visible to Android accessibility above tuning fork hotspot",
+                hasVisibleResourceId(root, "travel-north"))
+            compose.onNodeWithTag("travel-north").performClick()
+            compose.waitUntil(10_000) {
+                compose.mainClock.advanceTimeBy(200)
+                vm.uiState.value.currentRoom?.id == "echo_exit"
+            }
+        } finally {
+            compose.runOnUiThread { vm.runtime.close(); vm.viewModelScope.cancel(); services.release() }
+        }
+    }
 }

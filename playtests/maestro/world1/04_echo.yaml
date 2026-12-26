@@ -1,6 +1,10 @@
 appId: ${APP_ID}
 ---
 - runFlow:
+    file: _shared/use_recovery_item.yaml
+    env:
+      ITEM: Ration Pack
+- runFlow:
     file: _shared/travel.yaml
     env:
       DIRECTION: west

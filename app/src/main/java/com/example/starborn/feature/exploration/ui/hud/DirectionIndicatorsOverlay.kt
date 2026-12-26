@@ -73,7 +73,8 @@ fun DirectionIndicatorsOverlay(
             val canTravel = indicator.status == DirectionIndicatorStatus.UNEXPLORED ||
                 indicator.status == DirectionIndicatorStatus.EXPLORED ||
                 indicator.status == DirectionIndicatorStatus.LOCKED ||
-                indicator.status == DirectionIndicatorStatus.ENEMY
+                indicator.status == DirectionIndicatorStatus.ENEMY ||
+                indicator.status == DirectionIndicatorStatus.NEARBY_THREAT
             val actionLabel = when (indicator.status) {
                 DirectionIndicatorStatus.UNEXPLORED -> "Travel $direction"
                 DirectionIndicatorStatus.EXPLORED -> "Travel $direction"

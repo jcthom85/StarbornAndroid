@@ -33,10 +33,12 @@ class RingArrayProgressionRegressionTest {
             }
             compose.waitUntil(5000) { runtime.uiState.value.cinematic?.sceneId == "scene_w2_orion_awakening" }
             runtime.skipCinematic()
-            // CinematicCoordinator clears the scene before the completion actions run.
+            // CinematicCoordinator clears the scene before all completion actions commit to sessionStore.
             compose.waitUntil(5000) {
                 runtime.uiState.value.cinematic == null &&
-                    "ms_w2_stasis_awake" in services.sessionStore.state.value.completedMilestones
+                    runtime.uiState.value.activeDialogue == null &&
+                    "ms_w2_stasis_awake" in services.sessionStore.state.value.completedMilestones &&
+                    "align_stasis_rings" in services.sessionStore.state.value.questTasksCompleted["w2_mq03"].orEmpty()
             }
             assertTrue("ms_w2_stasis_awake" in services.sessionStore.state.value.completedMilestones)
             assertTrue("align_stasis_rings" in services.sessionStore.state.value.questTasksCompleted["w2_mq03"].orEmpty())

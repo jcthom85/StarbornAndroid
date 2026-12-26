@@ -14,11 +14,11 @@ env:
           when:
             visible:
               id: combat-ready-nova
-              selected: false
+              checked: false
           commands:
             - tapOn:
                 id: combat-ready-nova
-                selected: false
+                checked: false
 - runFlow:
     when:
       true: ${GUIDED === "true"}
@@ -44,22 +44,70 @@ env:
     commands:
       - extendedWaitUntil:
           visible:
-            id: combat-ready-zeke
+            id: combat-ready-zeke|combat-hint-dismiss
+          timeout: 60000
+      - runFlow:
+          when:
+            true: ${output.zekeFirstTurnDone !== true}
+            visible:
+              id: combat-hint-dismiss
+          commands:
+            - tapOn:
+                id: combat-hint-dismiss
+            - evalScript: ${output.zekeFirstTurnDone = true}
+            - extendedWaitUntil:
+                visible:
+                  id: combat-ready-zeke
+                timeout: 60000
+      - runFlow:
+          when:
+            visible:
+              id: combat-ready-zeke
+              checked: false
+          commands:
+            - tapOn:
+                id: combat-ready-zeke
+                checked: false
+                waitToSettleTimeoutMs: 500
+      - evalScript: ${output.commandOpen = false}
+      - runFlow:
+          when:
+            visible:
+              id: combat-command-attack|combat-command-abilities
+          commands:
+            - evalScript: ${output.commandOpen = true}
+      - runFlow:
+          when:
+            true: ${!output.commandOpen}
+          commands:
+            - repeat:
+                times: 6
+                while:
+                  notVisible:
+                    id: combat-command-attack|combat-command-abilities
+                commands:
+                  - waitForAnimationToEnd:
+                      timeout: 800
+                  - tapOn:
+                      id: combat-ready-zeke|combat-hint-dismiss
+                      checked: false
+                      waitToSettleTimeoutMs: 600
+      - evalScript: ${output.zekeFirstTurnDone = true}
+      - extendedWaitUntil:
+          visible:
+            id: combat-command-attack|combat-command-abilities
           timeout: 20000
-      - tapOn:
-          text: Got it
-          optional: true
-      - tapOn:
-          id: combat-ready-zeke
 - tapOn:
     id: combat-command-abilities
 - runFlow:
     when:
       true: ${ZEKE_OPENER === "true"}
+      visible:
+        id: combat-hint-dismiss
     commands:
       - tapOn:
-          text: Got it
-          optional: true
+          id: combat-hint-dismiss
+      - evalScript: ${output.zekeShatterHintDone = true}
 - scrollUntilVisible:
     element:
       text: Use ${SKILL}

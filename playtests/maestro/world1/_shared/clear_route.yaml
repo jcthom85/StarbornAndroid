@@ -1,7 +1,20 @@
 appId: ${APP_ID}
 ---
-# Fight a patrol when it blocks the requested exit; optional visible enemies
-# are not a prerequisite for travelling. Encounters use normal combat.
+# Fight an active ambush or patrol when it engages or blocks the requested exit.
+- runFlow:
+    when:
+      visible:
+        id: combat-target-.*|combat-ready-.*|combat-hint-dismiss
+    commands:
+      - runFlow:
+          when:
+            visible: Elemental Affinities
+          commands:
+            - tapOn: Close
+      - runFlow:
+          file: battle.yaml
+          env:
+            SKILL: Arc Tether
 - repeat:
     times: 5
     while:

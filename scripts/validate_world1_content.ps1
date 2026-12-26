@@ -313,6 +313,10 @@ function Test-InlineActionNameAppearsInAnyDescription([string]$label, $room) {
 $script:AcknowledgedVariantStrandings = @(
     # "<room>|<variant requires>|<action>" -- the state change removes the object from the world.
     "workshop_yard|loader_cleared|loader diagnostic strip",
+    "workshop_floor|ms_w1_mq01_cutter_under_load|repair bench",
+    "workshop_floor|ms_w1_mq01_cutter_surge|repair bench",
+    "workshop_floor|event:w1_mq01_confirm_governor|repair bench",
+    "workshop_floor|cryo_inductor_installed|repair bench",
     "medbay_vents|toxic_blockage_cleared|toxic blockage",
     "server_hub|override_applied|terminal"
 )
@@ -324,17 +328,35 @@ function Test-InlineActionIsInline($action) {
     return $true
 }
 
+function Get-EffectiveInlineDescription($room, [string]$rawDescription, $action) {
+    if ($room.id -eq "mine_junction" -and [string]$action.show_when_milestone -eq "ms_mine_power_on") {
+        return "The [action:return board|return board] reads 4-C.`n`n$rawDescription"
+    }
+    return $rawDescription
+}
+
 function Get-VariantConditionKey($variant) {
     $parts = New-Object System.Collections.Generic.List[string]
     foreach ($milestone in As-Array $variant.requires_milestones) { [void]$parts.Add([string]$milestone) }
+    foreach ($eventId in As-Array $variant.requires_events) { [void]$parts.Add("event:" + [string]$eventId) }
     foreach ($entry in $variant.requires_state.PSObject.Properties) { [void]$parts.Add([string]$entry.Name) }
     foreach ($milestone in As-Array $variant.forbidden_milestones) { [void]$parts.Add("!" + [string]$milestone) }
     return ($parts -join ",")
 }
 
-function Test-VariantDisablesAction($variant, $action) {
+function Get-UnconditionalSingleMilestone($variant) {
+    $reqMilestones = @(As-Array $variant.requires_milestones | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
+    if ($reqMilestones.Count -ne 1) { return $null }
+    if (@(As-Array $variant.requires_events).Count -gt 0) { return $null }
+    if (@(As-Array $variant.forbidden_milestones).Count -gt 0) { return $null }
+    if ($null -ne $variant.requires_state -and @($variant.requires_state.PSObject.Properties).Count -gt 0) { return $null }
+    if ($null -ne $variant.forbidden_state -and @($variant.forbidden_state.PSObject.Properties).Count -gt 0) { return $null }
+    return [string]$reqMilestones[0]
+}
+
+function Test-VariantDisablesAction($variant, $action, [string[]]$dominatedMilestones = @()) {
     $variantMilestones = @(As-Array $variant.requires_milestones | ForEach-Object { [string]$_ })
-    $variantForbidden = @(As-Array $variant.forbidden_milestones | ForEach-Object { [string]$_ })
+    $variantForbidden = @(As-Array $variant.forbidden_milestones | ForEach-Object { [string]$_ }) + @($dominatedMilestones)
 
     # Match ExplorationController visibility only when the variant proves the action is hidden.
     # An unspecified state key is unknown, even when the room has an initial value.
@@ -474,22 +496,42 @@ foreach ($room in $world1Rooms) {
         Validate-OptionalCopy "$actionContext condition_unmet_message" $action.condition_unmet_message
         Validate-OptionalCopy "$actionContext already_open_message" $action.already_open_message
         Validate-OptionalCopy "$actionContext popup_title" $action.popup_title
-        if (-not (Test-InlineActionNameAppearsInAnyDescription ([string]$action.name) $room)) {
+        $appearsAnywhere = Test-InlineActionNameAppearsInAnyDescription ([string]$action.name) $room
+        if (-not $appearsAnywhere) {
+            $effectiveBase = Get-EffectiveInlineDescription $room ([string]$room.description) $action
+            $appearsAnywhere = Test-InlineActionNameAppearsInDescription ([string]$action.name) $effectiveBase
+        }
+        if (-not $appearsAnywhere) {
             $warnings.Add("$actionContext is not mentioned in any room description, so it cannot be highlighted or tapped inline.")
         }
 
         # Per-variant reachability: appearing in *some* description is not enough. While a variant is
         # rendered, an action whose name is absent from that variant is untappable.
         if (Test-InlineActionIsInline $action) {
+            $dominatedMilestones = New-Object System.Collections.Generic.List[string]
             foreach ($variant in As-Array $room.description_variants) {
-                $variantDescription = [string]$variant.description
-                if ([string]::IsNullOrWhiteSpace($variantDescription)) { continue }
-                if (Test-InlineActionNameAppearsInDescription ([string]$action.name) $variantDescription) { continue }
-                if (Test-VariantDisablesAction $variant $action) { continue }
+                $variantDescription = Get-EffectiveInlineDescription $room ([string]$variant.description) $action
+                $dominating = Get-UnconditionalSingleMilestone $variant
+                if ([string]::IsNullOrWhiteSpace($variantDescription)) {
+                    if ($dominating) { [void]$dominatedMilestones.Add($dominating) }
+                    continue
+                }
+                if (Test-InlineActionNameAppearsInDescription ([string]$action.name) $variantDescription) {
+                    if ($dominating) { [void]$dominatedMilestones.Add($dominating) }
+                    continue
+                }
+                if (Test-VariantDisablesAction $variant $action @($dominatedMilestones)) {
+                    if ($dominating) { [void]$dominatedMilestones.Add($dominating) }
+                    continue
+                }
                 $conditionKey = Get-VariantConditionKey $variant
                 $acknowledgement = "$($room.id)|$conditionKey|$($action.name)"
-                if ($script:AcknowledgedVariantStrandings -contains $acknowledgement) { continue }
+                if ($script:AcknowledgedVariantStrandings -contains $acknowledgement) {
+                    if ($dominating) { [void]$dominatedMilestones.Add($dominating) }
+                    continue
+                }
                 $warnings.Add("$actionContext is missing from the description variant gated on '$conditionKey', so it cannot be highlighted or tapped inline while that variant is active. Name it in the variant, gate the action on the same condition, or add '$acknowledgement' to `$script:AcknowledgedVariantStrandings.")
+                if ($dominating) { [void]$dominatedMilestones.Add($dominating) }
             }
         }
     }

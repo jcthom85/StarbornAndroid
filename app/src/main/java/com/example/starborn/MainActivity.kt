@@ -1,5 +1,6 @@
 package com.example.starborn
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
@@ -22,6 +23,8 @@ class MainActivity : ComponentActivity() {
 
     internal var explorationMovementKeys: ((KeyEvent) -> Boolean)? = null
 
+    // Activity.dispatchKeyEvent is public Android SDK API; androidx.core's base class shadows it with @RestrictTo.
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         return explorationMovementKeys?.invoke(event) == true || super.dispatchKeyEvent(event)
     }

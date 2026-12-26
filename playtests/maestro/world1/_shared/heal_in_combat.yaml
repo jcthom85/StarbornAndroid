@@ -2,6 +2,8 @@ appId: ${APP_ID}
 ---
 - tapOn:
     id: combat-command-items
+    enabled: true
+    waitToSettleTimeoutMs: 400
 - evalScript: ${output.healItem = ""}
 - runFlow:
     when:
@@ -51,6 +53,8 @@ appId: ${APP_ID}
 - runFlow:
     when:
       true: ${output.healItem === ""}
+      visible:
+        id: combat-items-close
     commands:
       - tapOn:
           id: combat-items-close

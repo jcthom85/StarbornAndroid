@@ -37,7 +37,11 @@ internal fun DesktopDirectionMarker(direction: String, status: DirectionIndicato
     val pulse by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(if (status == DirectionIndicatorStatus.ENEMY) 900 else 1200,
         easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "arrow pulse")
     val motion = if (animate) pulse else 0f
-    val canTravel = !blocked && status in setOf(DirectionIndicatorStatus.UNEXPLORED, DirectionIndicatorStatus.EXPLORED)
+    val canTravel = !blocked && status in setOf(
+        DirectionIndicatorStatus.UNEXPLORED,
+        DirectionIndicatorStatus.EXPLORED,
+        DirectionIndicatorStatus.NEARBY_THREAT
+    )
     val label = when (status) {
         DirectionIndicatorStatus.LOCKED -> "Travel $direction, locked"
         DirectionIndicatorStatus.ENEMY -> "$direction exit blocked by enemy"

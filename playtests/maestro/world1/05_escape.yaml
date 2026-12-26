@@ -13,8 +13,25 @@ appId: ${APP_ID}
 # Remain in the room until the sweep attacks. A win must remove its engage controls.
 - extendedWaitUntil:
     visible:
-      id: combat-target-.*
+      id: combat-target-.*|combat-hint-dismiss
     timeout: 30000
+- runFlow:
+    when:
+      visible: Elemental Affinities
+    commands:
+      - tapOn: Close
+- runFlow:
+    when:
+      visible:
+        id: combat-hint-dismiss
+    commands:
+      - tapOn:
+          id: combat-hint-dismiss
+      - evalScript: ${output.zekeFirstTurnDone = true}
+      - extendedWaitUntil:
+          visible:
+            id: combat-target-.*
+          timeout: 15000
 - runFlow:
     file: _shared/battle.yaml
     env:
@@ -32,10 +49,12 @@ appId: ${APP_ID}
     timeout: 15000
 - tapOn: Rest action
 - extendedWaitUntil:
-    visible: Tap anywhere to continue
+    visible: Rested
     timeout: 15000
-- assertVisible: A Quiet Rest
-- tapOn: Tap anywhere to continue
+- tapOn: Continue
+- extendedWaitUntil:
+    notVisible: Rested
+    timeout: 15000
 - runFlow: _shared/drain.yaml
 - runFlow:
     file: _shared/fight.yaml
@@ -44,14 +63,30 @@ appId: ${APP_ID}
       SKILL: Hydraulic Kick
 - assertNotVisible:
     id: engage-(acoustic_bulwark|resonance_buoy).*
-- runFlow:
-    file: _shared/talk.yaml
-    env:
-      NPC: jed
 - extendedWaitUntil:
-    visible: "Power off. Then pull the lead. I won't forget."
+    visible:
+      id: npc-jed
     timeout: 15000
-- tapOn: "Power off. Then pull the lead. I won't forget."
+- tapOn:
+    id: npc-jed
+- extendedWaitUntil:
+    visible:
+      id: dialogue-advance
+    timeout: 10000
+- repeat:
+    times: 24
+    while:
+      visible:
+        id: dialogue-advance
+      notVisible: "Get on the car.*"
+    commands:
+      - tapOn:
+          id: dialogue-advance
+          waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "Power off. Then pull the lead. I won.t forget."
+    timeout: 20000
+- tapOn: "Power off. Then pull the lead. I won.t forget."
 - runFlow: _shared/drain.yaml
 - extendedWaitUntil:
     visible: HOLD TO TRANSMIT

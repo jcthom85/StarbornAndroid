@@ -2,6 +2,7 @@ appId: ${APP_ID}
 ---
 - tapOn:
     id: combat-command-abilities
+    waitToSettleTimeoutMs: 400
 - evalScript: ${output.ability = ""}
 - runFlow:
     when:
@@ -42,7 +43,11 @@ appId: ${APP_ID}
       - tapOn:
           text: Use ${output.ability}
           enabled: true
-      - runFlow: select_target.yaml
+          waitToSettleTimeoutMs: 400
+      - runFlow:
+          when:
+            true: ${output.ability !== "Blast Wave"}
+          file: select_target.yaml
       - evalScript: ${output.turnUsed = true}
 - runFlow:
     when:
@@ -50,3 +55,4 @@ appId: ${APP_ID}
     commands:
       - tapOn:
           id: combat-abilities-close
+          waitToSettleTimeoutMs: 400

@@ -5,7 +5,7 @@ env:
 ---
 # Mirror the public controller policy: normal healing and enabled abilities.
 - repeat:
-    times: 40
+    times: 60
     commands:
       - runFlow:
           file: attack.yaml

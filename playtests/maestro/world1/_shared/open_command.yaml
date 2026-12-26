@@ -2,17 +2,54 @@ appId: ${APP_ID}
 ---
 - extendedWaitUntil:
     visible:
-      id: combat-ready-nova
+      id: combat-ready-nova|combat-hint-dismiss
     timeout: 60000
+- runFlow:
+    when:
+      true: ${output.zekeFirstTurnDone !== true}
+      visible:
+        id: combat-hint-dismiss
+    commands:
+      - tapOn:
+          id: combat-hint-dismiss
+      - evalScript: ${output.zekeFirstTurnDone = true}
+      - extendedWaitUntil:
+          visible:
+            id: combat-ready-nova
+          timeout: 60000
 - runFlow:
     when:
       visible:
         id: combat-ready-nova
-        selected: false
+        checked: false
     commands:
       - tapOn:
           id: combat-ready-nova
-          selected: false
+          checked: false
+          waitToSettleTimeoutMs: 500
+- evalScript: ${output.commandOpen = false}
+- runFlow:
+    when:
+      visible:
+        id: combat-command-attack|combat-command-abilities
+    commands:
+      - evalScript: ${output.commandOpen = true}
+- runFlow:
+    when:
+      true: ${!output.commandOpen}
+    commands:
+      - repeat:
+          times: 6
+          while:
+            notVisible:
+              id: combat-command-attack|combat-command-abilities
+          commands:
+            - waitForAnimationToEnd:
+                timeout: 800
+            - tapOn:
+                id: combat-ready-nova|combat-hint-dismiss
+                checked: false
+                waitToSettleTimeoutMs: 600
 - extendedWaitUntil:
     visible:
       id: combat-command-attack|combat-command-abilities

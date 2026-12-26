@@ -2,34 +2,149 @@ appId: ${APP_ID}
 env:
   MODE: ${MODE || "auto"}
 ---
+# Never poll optional conditions while ATB is live: select whichever hero is ready immediately to pause ATB.
 - extendedWaitUntil:
     visible:
-      id: combat-ready-nova|combat-spoils-continue
+      id: combat-ready-nova|combat-ready-zeke|combat-spoils-continue|combat-hint-dismiss
     timeout: 45000
 - runFlow:
     when:
-      visible:
-        id: combat-ready-nova
+      notVisible:
+        id: combat-spoils-continue
     commands:
-      - runFlow: open_command.yaml
-      - copyTextFrom:
-          id: combat-hp-nova
-      - evalScript: ${output.novaHp = maestro.copiedText.match(/([0-9]+)\/([0-9]+)/)}
-      - assertTrue: ${output.novaHp != null && Number(output.novaHp[2]) > 0}
-      - evalScript: ${output.novaHpRatio = Number(output.novaHp[1]) / Number(output.novaHp[2])}
-      - evalScript: ${output.turnUsed = false}
       - runFlow:
           when:
-            true: ${MODE !== "basic" && output.novaHpRatio < 0.65}
-          file: heal_in_combat.yaml
-      - runFlow:
-          when:
-            true: ${MODE !== "basic" && !output.turnUsed}
-          file: use_available_ability.yaml
-      - runFlow:
-          when:
-            true: ${!output.turnUsed}
+            notVisible:
+              id: combat-command-attack|combat-command-abilities
           commands:
             - tapOn:
-                id: combat-command-attack
-            - runFlow: select_target.yaml
+                id: combat-ready-nova|combat-ready-zeke|combat-hint-dismiss
+                checked: false
+                waitToSettleTimeoutMs: 500
+      - evalScript: ${output.commandOpen = false}
+      - runFlow:
+          when:
+            visible:
+              id: combat-command-attack|combat-command-abilities
+          commands:
+            - evalScript: ${output.commandOpen = true}
+      - runFlow:
+          when:
+            true: ${!output.commandOpen}
+          commands:
+            - repeat:
+                times: 6
+                while:
+                  notVisible:
+                    id: combat-command-attack|combat-command-abilities|combat-spoils-continue
+                commands:
+                  - waitForAnimationToEnd:
+                      timeout: 800
+                  - tapOn:
+                      id: combat-ready-nova|combat-ready-zeke|combat-hint-dismiss
+                      checked: false
+                      waitToSettleTimeoutMs: 600
+            - evalScript: ${output.zekeFirstTurnDone = true}
+      - extendedWaitUntil:
+          visible:
+            id: combat-command-attack|combat-command-abilities|combat-spoils-continue
+          timeout: 20000
+      - runFlow:
+          when:
+            visible:
+              id: combat-command-attack|combat-command-abilities
+          commands:
+            - evalScript: ${output.actorHandled = false}
+            - runFlow:
+                when:
+                  visible:
+                    id: combat-ready-nova
+                    checked: true
+                commands:
+                  - copyTextFrom:
+                      id: combat-hp-nova
+                  - evalScript: ${output.novaHp = maestro.copiedText.match(/([0-9]+)\/([0-9]+)/)}
+                  - assertTrue: ${output.novaHp != null && Number(output.novaHp[2]) > 0}
+                  - evalScript: ${output.novaHpRatio = Number(output.novaHp[1]) / Number(output.novaHp[2])}
+                  - evalScript: ${output.turnUsed = false}
+                  - runFlow:
+                      when:
+                        true: ${MODE !== "basic" && output.novaHpRatio < 0.65}
+                        visible:
+                          id: combat-command-items
+                          enabled: true
+                      file: heal_in_combat.yaml
+                  - runFlow:
+                      when:
+                        true: ${MODE !== "basic" && !output.turnUsed}
+                      file: use_available_ability.yaml
+                  - runFlow:
+                      when:
+                        true: ${!output.turnUsed}
+                      commands:
+                        - tapOn:
+                            id: combat-command-attack
+                            waitToSettleTimeoutMs: 400
+                        - runFlow: select_target.yaml
+                  - evalScript: ${output.actorHandled = true}
+            - runFlow:
+                when:
+                  true: ${!output.actorHandled}
+                  visible:
+                    id: combat-ready-zeke
+                    checked: true
+                commands:
+                  - evalScript: ${output.zekeFirstTurnDone = true}
+                  - evalScript: ${output.turnUsed = false}
+                  - runFlow:
+                      when:
+                        true: ${MODE !== "basic"}
+                        visible:
+                          id: combat-command-abilities
+                          enabled: true
+                      commands:
+                        - tapOn:
+                            id: combat-command-abilities
+                            waitToSettleTimeoutMs: 400
+                        - runFlow:
+                            when:
+                              true: ${output.zekeShatterHintDone !== true}
+                            commands:
+                              - runFlow:
+                                  when:
+                                    visible:
+                                      id: combat-hint-dismiss
+                                  commands:
+                                    - tapOn:
+                                        id: combat-hint-dismiss
+                                        waitToSettleTimeoutMs: 400
+                                    - evalScript: ${output.zekeShatterHintDone = true}
+                        - runFlow:
+                            when:
+                              visible:
+                                text: Use Shatter Blow
+                                enabled: true
+                            commands:
+                              - tapOn:
+                                  text: Use Shatter Blow
+                                  enabled: true
+                                  waitToSettleTimeoutMs: 400
+                              - runFlow: select_target.yaml
+                              - evalScript: ${output.turnUsed = true}
+                        - runFlow:
+                            when:
+                              true: ${!output.turnUsed}
+                              visible:
+                                id: combat-abilities-close
+                            commands:
+                              - tapOn:
+                                  id: combat-abilities-close
+                                  waitToSettleTimeoutMs: 400
+                  - runFlow:
+                      when:
+                        true: ${!output.turnUsed}
+                      commands:
+                        - tapOn:
+                            id: combat-command-attack
+                            waitToSettleTimeoutMs: 400
+                        - runFlow: select_target.yaml

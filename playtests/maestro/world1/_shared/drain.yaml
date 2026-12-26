@@ -8,9 +8,9 @@ env:
     times: 80
     while:
       visible:
-        id: dialogue-advance|cinematic-advance|narration-continue|prompt-continue|tutorial-dismiss|event-advance|item-granted-continue|quest-continue-.*|quest-summary-continue|combat-spoils-continue|level-up-continue|tinkering-result-continue
+        id: dialogue-advance|cinematic-advance|narration-continue|prompt-continue|tutorial-dismiss|combat-hint-dismiss|event-advance|item-granted-continue|quest-continue-.*|quest-summary-continue|combat-spoils-continue|level-up-continue|tinkering-result-continue
       notVisible:
         id: ${STOP_ID}
     commands:
       - tapOn:
-          id: dialogue-advance|cinematic-advance|narration-continue|prompt-continue|tutorial-dismiss|event-advance|item-granted-continue|quest-continue-.*|quest-summary-continue|combat-spoils-continue|level-up-continue|tinkering-result-continue
+          id: dialogue-advance|cinematic-advance|narration-continue|prompt-continue|tutorial-dismiss|combat-hint-dismiss|event-advance|item-granted-continue|quest-continue-.*|quest-summary-continue|combat-spoils-continue|level-up-continue|tinkering-result-continue

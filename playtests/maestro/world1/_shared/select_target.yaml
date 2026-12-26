@@ -14,3 +14,4 @@ appId: ${APP_ID}
 - tapOn:
     id: ${output.world1TargetId}
     index: 0
+    waitToSettleTimeoutMs: 900
