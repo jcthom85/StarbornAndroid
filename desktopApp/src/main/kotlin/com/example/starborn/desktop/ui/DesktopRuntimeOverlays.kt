@@ -80,182 +80,26 @@ internal fun DesktopRuntimeOverlays(
                 )
             }
         }
-        val installedCount = entries.count { it.installed }
-        val totalCount = entries.size.coerceAtLeast(1)
-        DesktopConsoleModal(
-            eyebrow = "Astra · Simulation Deck",
-            title = "Arcade Cabinets",
-            onDismiss = runtime::closeAstraRecreation,
-            accent = ArcadePanelAccent,
-            maxWidth = 680.dp,
-            testTag = "astra-recreation-console",
-            headerTrailing = {
-                if (ui.astraPrizesAvailable) {
-                    Surface(
-                        color = FieldMenuDesign.gold.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, FieldMenuDesign.gold.copy(alpha = 0.55f))
-                    ) {
-                        Text(
-                            text = "Tokens: ${ui.astraArcadeTokens}",
-                            color = FieldMenuDesign.gold,
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
-                }
-            },
-            footer = {
-                TextButton(onClick = runtime::closeAstraRecreation, modifier = Modifier.desktopPointerHover()) {
-                    Text("Close")
-                }
-            }
-        ) {
-            DesktopConsoleLazyList(accent = ArcadePanelAccent) {
-                if (ui.astraPrizesAvailable) {
-                    item(key = "rec-prizes") {
-                        OutlinedButton(
-                            onClick = runtime::openRecreationPrizes,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp).desktopPointerHover(),
-                            border = BorderStroke(1.dp, FieldMenuDesign.gold.copy(alpha = 0.65f))
-                        ) {
-                            Text("Arcade Prize Dispenser", color = FieldMenuDesign.gold, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-                item(key = "rec-heading") {
-                    Text(
-                        "Restored cabinets ($installedCount/$totalCount)",
-                        color = ArcadePanelAccent,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                    )
-                }
-                if (entries.isEmpty()) {
-                    item(key = "rec-empty") {
-                        Text(
-                            "Restore a cabinet at the workbench to add a game here.",
-                            color = FieldMenuDesign.textMuted,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-                itemsIndexed(entries, key = { index, game -> "${game.id}_$index" }) { index, game ->
-                    when {
-                        game.installed -> {
-                            val accent = arcadeMarqueeColor(game.id)
-                            Surface(
-                                onClick = { runtime.openRecreationArcade(game.id) },
-                                color = accent.copy(alpha = 0.10f),
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
-                                modifier = Modifier.fillMaxWidth().desktopPointerHover()
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text(
-                                            game.title,
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = accent
-                                        )
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                "HI ${game.highScore}",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = FieldMenuDesign.textMuted
-                                            )
-                                            listOf(
-                                                "BRONZE" to Color(0xFFCD7F32),
-                                                "SILVER" to Color(0xFFC0C8D4),
-                                                "GOLD" to Color(0xFFFFD54F)
-                                            ).forEach { (tier, tint) ->
-                                                val earned = tier in game.claimedTiers
-                                                Surface(
-                                                    shape = RoundedCornerShape(4.dp),
-                                                    color = if (earned) tint.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.04f),
-                                                    border = BorderStroke(1.dp, if (earned) tint.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.1f))
-                                                ) {
-                                                    Text(
-                                                        text = tier.first().toString(),
-                                                        fontSize = 10.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = if (earned) tint else Color.White.copy(alpha = 0.28f),
-                                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                    Button(
-                                        onClick = { runtime.openRecreationArcade(game.id) },
-                                        modifier = Modifier.desktopPointerHover(),
-                                        colors = ButtonDefaults.buttonColors(containerColor = FieldMenuDesign.cyan, contentColor = Color(0xFF041018))
-                                    ) {
-                                        Text("Play", fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                        }
-                        game.discovered -> {
-                            Surface(
-                                color = Color(0xFF1A1710),
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, FieldMenuDesign.gold.copy(alpha = 0.38f)),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Text(
-                                        game.title,
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = FieldMenuDesign.gold
-                                    )
-                                    Text(
-                                        "Logic board recovered — repair core in Menu → Tinker to install.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color(0xFFC7B89A)
-                                    )
-                                }
-                            }
-                        }
-                        else -> {
-                            Surface(
-                                color = Color.White.copy(alpha = 0.04f),
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        "Cabinet 0${index + 1} — Undiscovered",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = FieldMenuDesign.text.copy(alpha = 0.58f)
-                                    )
-                                    if (game.worldHint.isNotBlank()) {
-                                        Text(
-                                            "Signal trace: ${game.worldHint}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = FieldMenuDesign.textMuted.copy(alpha = 0.72f)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        val arcadeBackdrop = rememberDesktopAssetPainter(
+            "images/rooms/astra/common_room_arcade_v1.webp",
+            services.assetProvider
+        )
+        val dispenserPainter = rememberDesktopAssetPainter(
+            "images/npcs/arcade_prize_dispenser_portrait_v2.webp",
+            services.assetProvider
+        )
+        com.example.starborn.ui.arcade.AstraArcadeLoungeDialog(
+            games = entries,
+            tokenBalance = ui.astraArcadeTokens,
+            prizesAvailable = ui.astraPrizesAvailable,
+            backdropPainter = arcadeBackdrop,
+            dispenserPainter = dispenserPainter,
+            launchInstalledOnCardTap = true,
+            onLaunchCabinet = runtime::openRecreationArcade,
+            onOpenPrizes = runtime::openRecreationPrizes,
+            onClose = runtime::closeAstraRecreation,
+            testTag = "astra-recreation-console"
+        )
     }
 
     ui.astraFacility?.let { facility ->
@@ -587,84 +431,30 @@ internal fun DesktopRuntimeOverlays(
     }
 
     if (ui.isTapeDeckVisible) {
-        DesktopConsoleModal(
-            eyebrow = "Holotape Archive",
-            title = "Great Frontier tapes",
-            onDismiss = runtime::dismissTapeDeck,
-            accent = FieldMenuDesign.gold,
-            maxWidth = 700.dp,
-            testTag = "astra-tape-deck-console",
-            footer = {
-                if (ui.playingTapeId != null) {
-                    OutlinedButton(onClick = runtime::stopTapeTrack, modifier = Modifier.desktopPointerHover()) {
-                        Text("Stop")
-                    }
-                }
-                TextButton(onClick = runtime::dismissTapeDeck, modifier = Modifier.desktopPointerHover()) {
-                    Text("Close")
-                }
-            }
-        ) {
-            var crtFullscreen by remember { mutableStateOf(false) }
-            LaunchedEffect(ui.playingTapeId) {
-                if (ui.playingTapeId == null) crtFullscreen = false
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                com.example.starborn.ui.vhs.GreatFrontierCrtMonitor(
-                    playingTapeId = ui.playingTapeId,
-                    onEject = {
-                        crtFullscreen = false
-                        runtime.stopTapeTrack()
-                    },
-                    onToggleFullscreen = { crtFullscreen = !crtFullscreen },
-                    isFullscreen = crtFullscreen,
-                    disableFlashes = ui.settings.disableFlashes
-                )
-                if (!crtFullscreen) {
-                    DesktopConsoleLazyList(accent = FieldMenuDesign.gold) {
-                items(AstraCatalog.films, key = { it.first }) { (tape, cue, title) ->
-                    val owned = ui.inventoryPreview.any { it.id == tape && it.quantity > 0 }
-                    val isPlaying = ui.playingTapeId == tape
-                    Surface(
-                        color = FieldMenuDesign.panel,
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(
-                            1.dp,
-                            when {
-                                isPlaying -> FieldMenuDesign.gold.copy(alpha = 0.75f)
-                                owned -> FieldMenuDesign.cyan.copy(alpha = 0.35f)
-                                else -> Color.White.copy(alpha = 0.10f)
-                            }
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Button(
-                                onClick = { runtime.playTapeTrack(tape, cue) },
-                                enabled = owned,
-                                modifier = Modifier.desktopPointerHover(owned),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isPlaying) FieldMenuDesign.gold else FieldMenuDesign.cyan.copy(alpha = 0.22f),
-                                    contentColor = if (isPlaying) Color(0xFF1A1408) else FieldMenuDesign.text
-                                )
-                            ) {
-                                Text(
-                                    title + if (isPlaying) " \u00B7 playing" else "",
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                    }
-                }
-                item(key = "tape-stop") {
-                    TextButton(onClick = runtime::stopTapeTrack, modifier = Modifier.desktopPointerHover()) {
-                        Text("Stop")
-                    }
-                }
-                    }
-                }
-            }
+        val ownedTapeIds = remember(ui.inventoryPreview) {
+            ui.inventoryPreview.filter { it.quantity > 0 }.map { it.id }.toSet()
         }
+        com.example.starborn.ui.vhs.GreatFrontierScreeningDeckDialog(
+            ownedTapeIds = ownedTapeIds,
+            screenedTapeIds = ui.screenedTapeIds,
+            isCollectionComplete = ui.isGreatFrontierComplete,
+            playingTapeId = ui.playingTapeId,
+            isPaused = ui.isTapePaused,
+            playbackMode = ui.tapePlaybackMode,
+            audioDriver = services.audioDriver,
+            cassettePainterFor = { path ->
+                rememberDesktopAssetPainter(path, services.assetProvider)
+            },
+            onPlayTrack = { tapeId, cueId -> runtime.playTapeTrack(tapeId, cueId) },
+            onSetPaused = { paused -> runtime.setTapePaused(paused) },
+            onCyclePlaybackMode = runtime::cycleTapePlaybackMode,
+            onStepAdjacentTape = runtime::stepAdjacentOwnedTape,
+            onTrackEnded = runtime::onTapeTrackEnded,
+            onStopTrack = runtime::stopTapeTrack,
+            onDismiss = runtime::dismissTapeDeck,
+            disableFlashes = ui.settings.disableFlashes,
+            testTag = "astra-tape-deck-console"
+        )
     }
 
     ui.levelUpPrompt?.takeIf { canPresentLevelUp(ui, externalModal) }?.let { level ->

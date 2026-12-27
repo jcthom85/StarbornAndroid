@@ -23,10 +23,14 @@ class SlagCatcherEngineTest {
     }
 
     @Test
-    fun directTouchInput_steersPaddle() {
+    fun directTouchInput_steersPaddle_andKeyboardOverridesWhenCleared() {
         val engine = SlagCatcherEngine(7)
         engine.advance(1f / 60f, SlagCatcherInput(paddleTargetX = 0.2f))
-        assertTrue(engine.snapshot().paddleX < 0.5f)
+        val afterTouch = engine.snapshot().paddleX
+        assertTrue(afterTouch < 0.5f)
+
+        engine.advance(1f / 60f, SlagCatcherInput(paddleTargetX = null, moveRight = true))
+        assertTrue(engine.snapshot().paddleX > afterTouch)
     }
 
     @Test

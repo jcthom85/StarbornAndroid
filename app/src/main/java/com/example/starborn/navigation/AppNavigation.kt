@@ -760,16 +760,21 @@ internal fun CampaignNavigationHost(
             if (cabinetId in setOf(ArcadeIds.DEEP_MINE, ArcadeIds.CANOPY_HOPPER,
                     ArcadeIds.SPIRE_INFILTRATOR, ArcadeIds.SLAG_CATCHER,
                     ArcadeIds.ORBITAL_DEFENSE, ArcadeIds.HARMONIC_PULSE)) {
-                DisposableEffect(cabinetId) {
+                val resolvedArcadeCue = remember(cabinetId, services) {
                     val preferredCue = ArcadeIds.musicCueFor(cabinetId)
-                    val resolvedCue = if (services.audioCuePlayer.hasCue(preferredCue)) {
+                    if (services.audioCuePlayer.hasCue(preferredCue)) {
                         preferredCue
                     } else {
                         ArcadeIds.DEFAULT_MUSIC_CUE
                     }
-                    val music = services.audioRouter.temporaryMusic(resolvedCue)
+                }
+                DisposableEffect(cabinetId, resolvedArcadeCue) {
+                    val music = services.audioRouter.temporaryMusic(resolvedArcadeCue)
                     services.audioCuePlayer.execute(music.enter)
-                    onDispose { services.audioCuePlayer.execute(music.restore()) }
+                    onDispose {
+                        services.audioCuePlayer.setMusicPausedForOverlay(false, resolvedArcadeCue)
+                        services.audioCuePlayer.execute(music.restore())
+                    }
                 }
                 when (cabinetId) {
                     ArcadeIds.CANOPY_HOPPER -> {
@@ -822,14 +827,14 @@ internal fun CampaignNavigationHost(
                             hapticsDisabled = userSettings.disableHaptics,
                             musicPositionSecondsProvider = {
                                 services.audioCuePlayer
-                                    .currentMusicPositionMs("music_arcade_harmonic_pulse")
+                                    .currentMusicPositionMs(resolvedArcadeCue)
                                     ?.let { it / 1000f }
                             },
                             onRestartMusic = {
-                                services.audioCuePlayer.restartCurrentMusicFromStart("music_arcade_harmonic_pulse")
+                                services.audioCuePlayer.restartCurrentMusicFromStart(resolvedArcadeCue)
                             },
                             onMusicPausedChanged = { isPaused ->
-                                services.audioCuePlayer.setMusicPausedForOverlay(isPaused, "music_arcade_harmonic_pulse")
+                                services.audioCuePlayer.setMusicPausedForOverlay(isPaused, resolvedArcadeCue)
                             }
                         )
                     }

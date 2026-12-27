@@ -26,6 +26,7 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider
 import com.example.starborn.core.platform.AudioDriver
+import com.example.starborn.core.platform.MusicTransportSnapshot
 import com.example.starborn.ui.haptics.Haptics
 import java.nio.ByteBuffer
 import java.util.EnumMap
@@ -76,6 +77,9 @@ private class WarmLowPassAudioProcessor : BaseAudioProcessor() {
     @Volatile
     var muffleAmount: Float = 0f
 
+    @Volatile
+    var currentRmsLevel: Float = 0f
+
     private var currentAlpha: Float = 1f
     private var z1 = FloatArray(2)
     private var z2 = FloatArray(2)
@@ -112,6 +116,8 @@ private class WarmLowPassAudioProcessor : BaseAudioProcessor() {
         val bypassFilter = muffle <= 0.002f && currentAlpha >= 0.996f
         val knee = 0.82f
         val headroom = 0.16f
+        var sumSq = 0.0
+        var count = 0
         while (inputBuffer.remaining() >= channels * 2) {
             if (!bypassFilter) {
                 currentAlpha += (targetAlpha - currentAlpha) * 0.0035f
@@ -138,9 +144,16 @@ private class WarmLowPassAudioProcessor : BaseAudioProcessor() {
                     val shaped = knee + headroom * kotlin.math.tanh(((absNorm - knee) / headroom).toDouble()).toFloat()
                     if (norm >= 0f) shaped else -shaped
                 }
+                sumSq += (limited * limited).toDouble()
+                count++
                 val scaled = (limited * 32767f).toInt().coerceIn(-32768, 32767)
                 out.putShort(scaled.toShort())
             }
+        }
+        if (count > 0) {
+            val rms = (kotlin.math.sqrt(sumSq / count) * 2.35).toFloat().coerceIn(0f, 1f)
+            val prev = currentRmsLevel
+            currentRmsLevel = if (rms >= prev) prev + (rms - prev) * 0.55f else prev + (rms - prev) * 0.25f
         }
         if (inputBuffer.hasRemaining()) {
             out.put(inputBuffer)
@@ -151,12 +164,14 @@ private class WarmLowPassAudioProcessor : BaseAudioProcessor() {
     override fun onFlush() {
         z1.fill(0f)
         z2.fill(0f)
+        currentRmsLevel = 0f
     }
 
     override fun onReset() {
         z1.fill(0f)
         z2.fill(0f)
         currentAlpha = 1f
+        currentRmsLevel = 0f
     }
 }
 
@@ -276,6 +291,12 @@ class AudioCuePlayer(
                             repeatMode = Player.REPEAT_MODE_ONE
                         }
                     }
+
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (this@apply === musicPlayer && playbackState == Player.STATE_ENDED && repeatMode == Player.REPEAT_MODE_OFF) {
+                            lastEndedMusicCue = currentMusicCue
+                        }
+                    }
                 })
             }
     }
@@ -310,6 +331,8 @@ class AudioCuePlayer(
         .build()
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var activeMusicProcessor = musicLowPassProcessor
+    private var inactiveMusicProcessor = standbyMusicLowPassProcessor
     private var musicPlayer: ExoPlayer = createMusicExoPlayer(musicLowPassProcessor)
     private var standbyMusicPlayer: ExoPlayer = createMusicExoPlayer(standbyMusicLowPassProcessor)
     private var outgoingMusicAnimator: MonotonicAudioRamp? = null
@@ -338,6 +361,8 @@ class AudioCuePlayer(
     }
 
     private var currentMusicCue: String? = null
+    @Volatile private var lastEndedMusicCue: String? = null
+    @Volatile private var overlayPausedMusicCue: String? = null
     private var currentMusicLoopStartMs: Long? = null
     private var currentMusicInLoopBodyOnly: Boolean = false
     private val musicTrackPositions = ConcurrentHashMap<String, Long>()
@@ -836,6 +861,8 @@ class AudioCuePlayer(
             }
             val musicWasInactive = previousCue == null
             currentMusicCue = cueId
+            lastEndedMusicCue = null
+            overlayPausedMusicCue = null
             if (musicWasInactive) {
                 syncAmbientCoexistenceVolume()
             }
@@ -924,6 +951,9 @@ class AudioCuePlayer(
         val outgoingDeck = musicPlayer
         musicPlayer = standbyMusicPlayer
         standbyMusicPlayer = outgoingDeck
+        val outgoingProc = activeMusicProcessor
+        activeMusicProcessor = inactiveMusicProcessor
+        inactiveMusicProcessor = outgoingProc
 
         val startVol = outgoingDeck.volume
         if (fadeMs <= 0L || startVol <= 0.001f) {
@@ -963,6 +993,8 @@ class AudioCuePlayer(
         standbyMusicPlayer.clearMediaItems()
         val hadMusic = currentMusicCue != null
         currentMusicCue = null
+        lastEndedMusicCue = null
+        overlayPausedMusicCue = null
         musicTrackPositions.clear()
         resumeMusicAfterBackground = false
         if (hadMusic) {
@@ -1046,6 +1078,8 @@ class AudioCuePlayer(
             }
             val hadMusic = currentMusicCue != null
             currentMusicCue = null
+            lastEndedMusicCue = null
+            overlayPausedMusicCue = null
             currentMusicLoopStartMs = null
             currentMusicInLoopBodyOnly = false
             musicGain = 0f
@@ -1290,16 +1324,87 @@ class AudioCuePlayer(
     }
 
     fun setMusicPausedForOverlay(paused: Boolean, expectedCueId: String? = null) {
-        val activeCue = currentMusicCue ?: return
+        val runOnMain = Runnable {
+            val activeCue = currentMusicCue ?: return@Runnable
+            if (expectedCueId != null) {
+                val expected = expectedCueId.trim().lowercase().replace('-', '_')
+                if (activeCue != expected) return@Runnable
+            }
+            if (paused) {
+                overlayPausedMusicCue = activeCue
+                musicPlayer.pause()
+            } else {
+                if (overlayPausedMusicCue == activeCue) overlayPausedMusicCue = null
+                if (!pausedForBackground && !pausedByFocusLoss) {
+                    if (musicPlayer.playbackState == Player.STATE_ENDED) {
+                        lastEndedMusicCue = null
+                        musicPlayer.seekTo(0L)
+                    }
+                    musicPlayer.play()
+                }
+            }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) runOnMain.run() else mainHandler.post(runOnMain)
+    }
+
+    override fun setMusicPaused(paused: Boolean, expectedCueId: String?) {
+        setMusicPausedForOverlay(paused, expectedCueId)
+    }
+
+    override fun seekMusicTo(positionMs: Long, expectedCueId: String?) {
+        val runOnMain = Runnable {
+            val activeCue = currentMusicCue ?: return@Runnable
+            if (expectedCueId != null) {
+                val expected = expectedCueId.trim().lowercase().replace('-', '_')
+                if (activeCue != expected) return@Runnable
+            }
+            val rawDuration = musicPlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET }
+            val clamped = if (rawDuration != null) {
+                positionMs.coerceIn(0L, (rawDuration - 200L).coerceAtLeast(0L))
+            } else {
+                positionMs.coerceAtLeast(0L)
+            }
+            musicTrackPositions[activeCue] = clamped
+            lastEndedMusicCue = null
+            val ls = currentMusicLoopStartMs ?: 0L
+            if (ls > 0L && musicPlayer.mediaItemCount > 1) {
+                if (clamped < ls) {
+                    currentMusicInLoopBodyOnly = false
+                    musicPlayer.seekTo(0, clamped)
+                } else {
+                    currentMusicInLoopBodyOnly = true
+                    musicPlayer.seekTo(1, clamped - ls)
+                }
+            } else {
+                val relative = if (currentMusicInLoopBodyOnly && ls > 0L) (clamped - ls).coerceAtLeast(0L) else clamped
+                musicPlayer.seekTo(relative)
+            }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) runOnMain.run() else mainHandler.post(runOnMain)
+    }
+
+    override fun musicTransportSnapshot(expectedCueId: String?): MusicTransportSnapshot? {
+        if (Looper.myLooper() != Looper.getMainLooper()) return null
+        val activeCue = currentMusicCue ?: return null
         if (expectedCueId != null) {
             val expected = expectedCueId.trim().lowercase().replace('-', '_')
-            if (activeCue != expected) return
+            if (activeCue != expected) return null
         }
-        if (paused) {
-            musicPlayer.pause()
-        } else if (!pausedForBackground && !pausedByFocusLoss) {
-            musicPlayer.play()
-        }
+        val state = musicPlayer.playbackState
+        val rawDuration = musicPlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET }
+        val pos = absoluteMusicPosition(musicPlayer).coerceAtLeast(0L)
+        val ended = (state == Player.STATE_ENDED && musicPlayer.repeatMode == Player.REPEAT_MODE_OFF) ||
+            lastEndedMusicCue == activeCue
+        val paused = !ended && (overlayPausedMusicCue == activeCue || (!musicPlayer.playWhenReady && state != Player.STATE_IDLE))
+        return MusicTransportSnapshot(
+            cueId = activeCue,
+            positionMs = if (ended && rawDuration != null) rawDuration else pos,
+            durationMs = rawDuration,
+            isPlaying = !ended && !paused && (musicPlayer.isPlaying || musicPlayer.playWhenReady),
+            isPaused = paused,
+            isEnded = ended,
+            outputLevel = if (ended || paused || !musicPlayer.isPlaying) 0f else activeMusicProcessor.currentRmsLevel.coerceIn(0f, 1f)
+        )
     }
 
     private fun ensureSound(name: String): Int? {

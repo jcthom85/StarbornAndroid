@@ -4,11 +4,11 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 enum class EnemyType(val points: Int, val divePoints: Int, val maxHp: Int) {
-    FLAGSHIP(300, 600, 2),
-    CRUISER(150, 300, 1),
-    SWARM(80, 160, 1),
-    MYSTERY(1500, 1500, 3),
-    DREADNOUGHT(2400, 2400, 18)
+    FLAGSHIP(180, 320, 4),
+    CRUISER(105, 190, 2),
+    SWARM(55, 110, 1),
+    MYSTERY(900, 900, 4),
+    DREADNOUGHT(2200, 2200, 44)
 }
 
 enum class EnemyFlightState { GRID, DIVING, RETURNING, MYSTERY_FLYBY }
@@ -25,7 +25,8 @@ data class EnemyShip(
     var diveProgress: Float = 0f,
     var diveStartX: Float = 0f,
     var diveStartY: Float = 0f,
-    var alive: Boolean = true
+    var alive: Boolean = true,
+    var hitFlashSeconds: Float = 0f
 )
 
 data class Projectile(
@@ -35,6 +36,14 @@ data class Projectile(
     val vy: Float,
     val isPlayer: Boolean,
     var active: Boolean = true
+)
+
+data class OrbitalExplosion(
+    val x: Float,
+    val y: Float,
+    val time: Float,
+    val enemyType: EnemyType?,
+    val isBig: Boolean = false
 )
 
 data class OrbitalDefenseInput(
@@ -63,7 +72,9 @@ data class OrbitalDefenseSnapshot(
     val gameOver: Boolean,
     val message: String,
     val elapsedSeconds: Float,
-    val audioEvent: OrbitalAudioEvent = OrbitalAudioEvent.NONE
+    val audioEvent: OrbitalAudioEvent = OrbitalAudioEvent.NONE,
+    val playerInvulnSeconds: Float = 0f,
+    val explosions: List<OrbitalExplosion> = emptyList()
 )
 
 class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
@@ -74,9 +85,11 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
         const val GRID_COLS = 6
         const val GRID_ROWS = 3
         const val DREADNOUGHT_SECTOR = 3
+        const val EXPLOSION_SECONDS = 0.42f
         val DREADNOUGHT_CANNON_OFFSETS = listOf(-.11f, 0f, .11f)
     }
 
+    private var runSalt = 0L
     private var rng = seed
     private var playerX = 0.5f
     private var lives = 3
@@ -87,6 +100,7 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
     private var round = 1
     private var fireCooldown = 0f
     private var empActiveSeconds = 0f
+    private var playerInvulnSeconds = 0f
     private var diveCooldown = 2.5f
     private var dreadnoughtFireCooldown = 2f
     private var mysteryCooldown = 12f
@@ -100,13 +114,21 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
 
     private val enemies = mutableListOf<EnemyShip>()
     private val projectiles = mutableListOf<Projectile>()
+    private val explosions = mutableListOf<OrbitalExplosion>()
 
     init {
         reset()
     }
 
-    fun reset() {
-        rng = seed
+    fun reset() = reset(randomizeSeed = false)
+
+    fun reset(randomizeSeed: Boolean) {
+        if (randomizeSeed) {
+            runSalt = (runSalt + 1L) * -7046029254386353131L
+            rng = seed xor runSalt
+        } else {
+            rng = seed
+        }
         playerX = 0.5f
         lives = 3
         score = 0
@@ -116,6 +138,7 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
         round = 1
         fireCooldown = 0f
         empActiveSeconds = 0f
+        playerInvulnSeconds = 0f
         diveCooldown = 2.5f
         dreadnoughtFireCooldown = 2f
         mysteryCooldown = 12f
@@ -127,6 +150,7 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
         currentAudioEvent = OrbitalAudioEvent.NONE
         enemies.clear()
         projectiles.clear()
+        explosions.clear()
         spawnWave()
     }
 
@@ -134,7 +158,8 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
         enemies.clear()
         if (round % DREADNOUGHT_SECTOR == 0) {
             dreadnoughtFireCooldown = 2f
-            enemies.add(EnemyShip(nextEntityId++, EnemyType.DREADNOUGHT, 0, 0, .5f, .18f, EnemyType.DREADNOUGHT.maxHp))
+            val bossHp = EnemyType.DREADNOUGHT.maxHp + ((round / DREADNOUGHT_SECTOR) - 1).coerceAtLeast(0) * 14
+            enemies.add(EnemyShip(nextEntityId++, EnemyType.DREADNOUGHT, 0, 0, .5f, .18f, bossHp))
             return
         }
         for (r in 0 until GRID_ROWS) {
@@ -174,12 +199,21 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
 
     private fun update(dt: Float, input: OrbitalDefenseInput) {
         elapsed += dt
+        explosions.removeAll { elapsed - it.time >= EXPLOSION_SECONDS }
+        if (playerInvulnSeconds > 0f) {
+            playerInvulnSeconds = (playerInvulnSeconds - dt).coerceAtLeast(0f)
+        }
+        enemies.forEach { e ->
+            if (e.hitFlashSeconds > 0f) {
+                e.hitFlashSeconds = (e.hitFlashSeconds - dt).coerceAtLeast(0f)
+            }
+        }
 
         // 1. Player Movement
-        val moveSpeed = 1.2f
+        val moveSpeed = 1.25f
         if (input.shipTargetX != null) {
             val diff = input.shipTargetX - playerX
-            playerX += (diff * 14f * dt).coerceIn(-moveSpeed * dt, moveSpeed * dt)
+            playerX += (diff * 15f * dt).coerceIn(-moveSpeed * dt, moveSpeed * dt)
         } else {
             if (input.moveLeft) playerX -= moveSpeed * dt
             if (input.moveRight) playerX += moveSpeed * dt
@@ -190,7 +224,6 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
         if (input.triggerEmp && empBombs > 0 && empActiveSeconds <= 0f) {
             empBombs--
             empActiveSeconds = 3.0f
-            // Clear enemy bullets
             projectiles.removeAll { !it.isPlayer }
             message = "EMP DETONATION // BULLETS CLEARED"
             currentAudioEvent = OrbitalAudioEvent.EMP_BLAST
@@ -203,11 +236,12 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
         // 3. Player Firing
         fireCooldown -= dt
         if (input.fire && fireCooldown <= 0f) {
-            fireCooldown = 0.18f
-            // Twin plasma cannons
-            projectiles.add(Projectile(nextEntityId++, playerX - 0.025f, PLAYER_Y - 0.03f, -1.2f, isPlayer = true))
-            projectiles.add(Projectile(nextEntityId++, playerX + 0.025f, PLAYER_Y - 0.03f, -1.2f, isPlayer = true))
-            currentAudioEvent = OrbitalAudioEvent.PLAYER_FIRE
+            fireCooldown = 0.19f
+            projectiles.add(Projectile(nextEntityId++, playerX - 0.024f, PLAYER_Y - 0.03f, -1.22f, isPlayer = true))
+            projectiles.add(Projectile(nextEntityId++, playerX + 0.024f, PLAYER_Y - 0.03f, -1.22f, isPlayer = true))
+            if (currentAudioEvent == OrbitalAudioEvent.NONE) {
+                currentAudioEvent = OrbitalAudioEvent.PLAYER_FIRE
+            }
         }
 
         // 4. Update Grid Wave Sway
@@ -236,24 +270,23 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
             diveCooldown = (2.2f - (round - 1) * 0.15f).coerceAtLeast(0.8f)
         }
 
-        // Update Diving / Mystery Enemies
         val speedMultiplier = 1f + (round - 1) * 0.1f
         enemies.filter { it.alive && it.flightState != EnemyFlightState.GRID }.forEach { e ->
             when (e.flightState) {
                 EnemyFlightState.DIVING -> {
-                    e.diveProgress += dt * 0.85f * speedMultiplier
-                    e.y = e.diveStartY + (1.1f - e.diveStartY) * e.diveProgress
-                    e.x = e.diveStartX + sin(e.diveProgress * 6.28f) * 0.18f
+                    if (empActiveSeconds <= 0f) {
+                        e.diveProgress += dt * 0.85f * speedMultiplier
+                        e.y = e.diveStartY + (1.06f - e.diveStartY) * e.diveProgress
+                        e.x = (e.diveStartX + sin(e.diveProgress * 6.28f) * 0.18f).coerceIn(0.05f, 0.95f)
 
-                    // Fire while diving
-                    if (randomFloat() < 0.04f * speedMultiplier && empActiveSeconds <= 0f) {
-                        projectiles.add(Projectile(nextEntityId++, e.x, e.y + 0.02f, 0.65f * speedMultiplier, isPlayer = false))
-                    }
+                        if (randomFloat() < 0.038f * speedMultiplier) {
+                            projectiles.add(Projectile(nextEntityId++, e.x, e.y + 0.02f, 0.63f * speedMultiplier, isPlayer = false))
+                        }
 
-                    if (e.diveProgress >= 1f) {
-                        // Loop back to top
-                        e.flightState = EnemyFlightState.RETURNING
-                        e.diveProgress = 0f
+                        if (e.diveProgress >= 1f) {
+                            e.flightState = EnemyFlightState.RETURNING
+                            e.diveProgress = 0f
+                        }
                     }
                 }
                 EnemyFlightState.RETURNING -> {
@@ -264,8 +297,8 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
                     }
                 }
                 EnemyFlightState.MYSTERY_FLYBY -> {
-                    e.x += dt * 0.35f
-                    if (e.x > 1.15f) {
+                    e.x += dt * 0.34f
+                    if (e.x > 1.12f) {
                         e.alive = false
                     }
                 }
@@ -283,8 +316,8 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
                     type = EnemyType.MYSTERY,
                     gridCol = -1,
                     gridRow = -1,
-                    x = -0.1f,
-                    y = 0.05f,
+                    x = -0.08f,
+                    y = 0.06f,
                     hp = EnemyType.MYSTERY.maxHp,
                     flightState = EnemyFlightState.MYSTERY_FLYBY
                 )
@@ -292,14 +325,14 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
             currentAudioEvent = OrbitalAudioEvent.MYSTERY_SPAWN
         }
 
-        // 7. Enemy Shooting (Grid)
-        if (empActiveSeconds <= 0f && randomFloat() < (0.04f + round * 0.01f)) {
+        // 7. Enemy Shooting (Grid & Dreadnought)
+        if (empActiveSeconds <= 0f && randomFloat() < (0.038f + round * 0.009f)) {
             val shooters = enemies.filter {
                 it.alive && it.flightState == EnemyFlightState.GRID && it.type != EnemyType.DREADNOUGHT
             }
             if (shooters.isNotEmpty()) {
                 val shooter = shooters.random(randomSource())
-                projectiles.add(Projectile(nextEntityId++, shooter.x, shooter.y + 0.02f, 0.6f * speedMultiplier, isPlayer = false))
+                projectiles.add(Projectile(nextEntityId++, shooter.x, shooter.y + 0.02f, 0.58f * speedMultiplier, isPlayer = false))
             }
         }
 
@@ -308,8 +341,15 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
             dreadnoughtFireCooldown -= dt
             if (dreadnoughtFireCooldown <= 0f) {
                 for (offset in DREADNOUGHT_CANNON_OFFSETS) {
-                    projectiles.add(Projectile(nextEntityId++, dreadnought.x + offset,
-                        dreadnought.y + .045f, .53f, isPlayer = false))
+                    projectiles.add(
+                        Projectile(
+                            nextEntityId++,
+                            dreadnought.x + offset,
+                            dreadnought.y + .045f,
+                            .53f,
+                            isPlayer = false
+                        )
+                    )
                 }
                 dreadnoughtFireCooldown = 1.35f
             }
@@ -322,23 +362,32 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
             p.y += p.vy * dt
 
             if (p.isPlayer) {
-                // Check collision with enemies
                 val target = enemies.firstOrNull { e ->
-                    val halfWidth = if (e.type == EnemyType.DREADNOUGHT) .11f else .05f
+                    val halfWidth = if (e.type == EnemyType.DREADNOUGHT) .11f else .048f
                     e.alive && abs(p.x - e.x) < halfWidth && abs(p.y - e.y) < .04f
                 }
                 if (target != null) {
                     p.active = false
                     pIterator.remove()
                     target.hp--
+                    target.hitFlashSeconds = 0.11f
                     if (target.hp <= 0) {
                         target.alive = false
+                        explosions.add(
+                            OrbitalExplosion(
+                                x = target.x,
+                                y = target.y,
+                                time = elapsed,
+                                enemyType = target.type,
+                                isBig = target.type == EnemyType.DREADNOUGHT || target.type == EnemyType.MYSTERY || target.type == EnemyType.FLAGSHIP
+                            )
+                        )
                         val basePts = if (target.flightState == EnemyFlightState.DIVING) target.type.divePoints else target.type.points
                         val earnedPts = basePts * multiplier
                         score += earnedPts
                         streak++
                         if (streak % 10 == 0) {
-                            multiplier = (multiplier + 1).coerceAtMost(5)
+                            multiplier = (multiplier + 1).coerceAtMost(4)
                         }
                         message = "${target.type.name} DESTROYED // +$earnedPts PTS"
                         currentAudioEvent = OrbitalAudioEvent.ENEMY_EXPLODE
@@ -346,7 +395,6 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
                     continue
                 }
             } else {
-                // Check collision with player
                 if (abs(p.x - playerX) < PLAYER_WIDTH / 2f && abs(p.y - PLAYER_Y) < 0.035f) {
                     p.active = false
                     pIterator.remove()
@@ -363,8 +411,9 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
 
         // 9. Enemy / Player Direct Collision Check
         enemies.filter { it.alive && it.flightState == EnemyFlightState.DIVING }.forEach { e ->
-            if (abs(e.x - playerX) < 0.06f && abs(e.y - PLAYER_Y) < 0.04f) {
+            if (abs(e.x - playerX) < 0.058f && abs(e.y - PLAYER_Y) < 0.038f) {
                 e.alive = false
+                explosions.add(OrbitalExplosion(e.x, e.y, elapsed, e.type, isBig = false))
                 hitPlayer("RAMMED BY DIVING ${e.type.name}")
             }
         }
@@ -376,9 +425,12 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
     }
 
     private fun hitPlayer(reason: String) {
+        if (playerInvulnSeconds > 0f) return
         lives--
+        playerInvulnSeconds = 1.15f
         multiplier = 1
         streak = 0
+        explosions.add(OrbitalExplosion(playerX, PLAYER_Y, elapsed, enemyType = null, isBig = true))
         message = reason
         currentAudioEvent = OrbitalAudioEvent.PLAYER_HIT
         if (lives <= 0) {
@@ -390,11 +442,11 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
 
     private fun completeWave() {
         round++
-        val waveBonus = 3000 * multiplier
+        val waveBonus = 1400 * multiplier
         score += waveBonus
         if (lives < 3) lives++
         if (empBombs < 2) empBombs++
-        multiplier = (multiplier + 1).coerceAtMost(5)
+        multiplier = (multiplier + 1).coerceAtMost(4)
         message = if (round % DREADNOUGHT_SECTOR == 0) "DREADNOUGHT INCOMING"
             else "SECTOR ${round - 1} CLEAR  ·  +$waveBonus"
         projectiles.clear()
@@ -427,6 +479,8 @@ class OrbitalDefenseEngine(private val seed: Long = 0x5A454E49L) {
         gameOver = gameOver,
         message = message,
         elapsedSeconds = elapsed,
-        audioEvent = currentAudioEvent
+        audioEvent = currentAudioEvent,
+        playerInvulnSeconds = playerInvulnSeconds,
+        explosions = explosions.toList()
     )
 }

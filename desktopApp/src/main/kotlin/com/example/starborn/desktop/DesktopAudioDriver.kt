@@ -2,6 +2,7 @@ package com.example.starborn.desktop
 
 import com.example.starborn.core.platform.AssetProvider
 import com.example.starborn.core.platform.AudioDriver
+import com.example.starborn.core.platform.MusicTransportSnapshot
 import com.example.starborn.domain.audio.*
 import java.io.BufferedInputStream
 import java.util.concurrent.ConcurrentHashMap
@@ -48,6 +49,7 @@ class DesktopAudioDriver private constructor(
         val frameLength: Long
         var microsecondPosition: Long
         val microsecondLength: Long
+        val outputLevel: Float get() = 0f
         fun start()
         fun loopContinuously(loopStartMs: Long? = null, loopEndMs: Long? = null)
         fun stop()
@@ -137,6 +139,8 @@ class DesktopAudioDriver private constructor(
         private val makeupGain: Float = if (cue.startsWith("music_") || cue.startsWith("gf_")) 1.50f else 1f
 
         @Volatile var muffleAmount: Float = 0f
+        @Volatile private var smoothedRmsLevel: Float = 0f
+        override val outputLevel: Float get() = if (running && !closed) smoothedRmsLevel else 0f
         private var currentFilterAlpha: Float = 1f
         private val filterZ1 = FloatArray(2)
         private val filterZ2 = FloatArray(2)
@@ -264,6 +268,7 @@ class DesktopAudioDriver private constructor(
                         stream = openDecodedStream()
                         if (stream == null) {
                             running = false
+                        smoothedRmsLevel = 0f
                             continue
                         }
                         val target = if (seekFrame >= 0L) seekFrame else currentFrame.get().coerceAtLeast(0L)
@@ -302,6 +307,7 @@ class DesktopAudioDriver private constructor(
                                 line.stop()
                             } catch (_: Exception) {}
                             running = false
+                        smoothedRmsLevel = 0f
                         }
                         continue
                     }
@@ -366,6 +372,22 @@ class DesktopAudioDriver private constructor(
                     }
 
                     if (!closed && running) {
+                        var sumSq = 0.0
+                        var sampleCount = 0
+                        var sIdx = 0
+                        while (sIdx + 1 < alignedBytes) {
+                            val lo = outBytes[sIdx].toInt() and 0xFF
+                            val hi = outBytes[sIdx + 1].toInt()
+                            val v = ((hi shl 8) or lo).toShort().toFloat() / 32768f
+                            sumSq += (v * v).toDouble()
+                            sampleCount++
+                            sIdx += 4
+                        }
+                        if (sampleCount > 0) {
+                            val rms = (kotlin.math.sqrt(sumSq / sampleCount) * 2.35).toFloat().coerceIn(0f, 1f)
+                            val prev = smoothedRmsLevel
+                            smoothedRmsLevel = if (rms >= prev) prev + (rms - prev) * 0.55f else prev + (rms - prev) * 0.25f
+                        }
                         if (!line.isRunning) {
                             line.start()
                         }
@@ -430,6 +452,8 @@ class DesktopAudioDriver private constructor(
     private var pendingAmbientCue: String? = null
     private val musicPositions = mutableMapOf<String, Long>()
     private val overlayPausedMusicCues = ConcurrentHashMap.newKeySet<String>()
+    @Volatile private var lastEndedMusicCue: String? = null
+    @Volatile private var lastEndedMusicDurationMs: Long? = null
     private var backgroundPaused = false
 
     @Volatile private var masterGain: Float = 1f
@@ -445,6 +469,11 @@ class DesktopAudioDriver private constructor(
         val cleanupTask = Runnable {
             active.entries.toList().forEach { (key, playing) ->
                 if (!playing.loop && !playing.handle.isRunning && playing.handle.framePosition >= playing.handle.frameLength) {
+                    if (key.first == AudioCueType.MUSIC && key.second !in overlayPausedMusicCues && !backgroundPaused) {
+                        lastEndedMusicCue = key.second
+                        lastEndedMusicDurationMs = playing.handle.microsecondLength.takeIf { it > 0L }?.div(1_000L)
+                            ?: (playing.handle.microsecondPosition / 1_000L).takeIf { it > 0L }
+                    }
                     if (active.remove(key, playing)) {
                         try {
                             playing.handle.close()
@@ -598,6 +627,10 @@ class DesktopAudioDriver private constructor(
             musicGeneration.incrementAndGet()
             pendingMusicCue = null
         }
+        if (command.type == AudioCueType.MUSIC && lastEndedMusicCue == key.second) {
+            lastEndedMusicCue = null
+            lastEndedMusicDurationMs = null
+        }
         if (command.type == AudioCueType.AMBIENT && pendingAmbientCue == key.second) {
             ambientGeneration.incrementAndGet()
             pendingAmbientCue = null
@@ -647,6 +680,8 @@ class DesktopAudioDriver private constructor(
         enqueue(musicWorker) {
             musicGeneration.incrementAndGet()
             pendingMusicCue = null
+            lastEndedMusicCue = null
+            lastEndedMusicDurationMs = null
             overlayPausedMusicCues.clear()
             active.entries.filter { it.key.first == AudioCueType.MUSIC }.forEach { (key, playing) ->
                 if (active.remove(key, playing)) {
@@ -707,6 +742,107 @@ class DesktopAudioDriver private constructor(
                 }
             } catch (_: Exception) {}
         }
+    }
+
+    override fun setMusicPaused(paused: Boolean, expectedCueId: String?) {
+        setMusicPausedForOverlay(paused, expectedCueId)
+    }
+
+    override fun seekMusicTo(positionMs: Long, expectedCueId: String?) {
+        enqueue(musicWorker) {
+            val targetEntry = if (expectedCueId != null) {
+                val normalized = normalize(expectedCueId)
+                if (normalized.isEmpty()) return@enqueue
+                active.entries.firstOrNull { it.key == (AudioCueType.MUSIC to normalized) }
+            } else {
+                active.entries.firstOrNull { it.key.first == AudioCueType.MUSIC }
+            } ?: return@enqueue
+            val cueKey = targetEntry.key.second
+            val playing = targetEntry.value
+            try {
+                if (playing.handle.isOpen) {
+                    val lenUs = playing.handle.microsecondLength
+                    val requestedUs = positionMs.coerceAtLeast(0L) * 1_000L
+                    val clampedUs = if (lenUs > 0L) {
+                        requestedUs.coerceIn(0L, (lenUs - 200_000L).coerceAtLeast(0L))
+                    } else requestedUs
+                    if (lastEndedMusicCue == cueKey) {
+                        lastEndedMusicCue = null
+                        lastEndedMusicDurationMs = null
+                    }
+                    musicPositions[cueKey] = clampedUs
+                    playing.handle.microsecondPosition = clampedUs
+                    if (!backgroundPaused && !overlayPausedMusicCues.contains(cueKey) && !playing.handle.isRunning) {
+                        if (playing.loop) playing.handle.loopContinuously(playing.loopStartMs, playing.loopEndMs) else playing.handle.start()
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
+    override fun musicTransportSnapshot(expectedCueId: String?): MusicTransportSnapshot? {
+        val normalizedExpected = expectedCueId?.let(::normalize)?.takeIf { it.isNotEmpty() }
+        val targetEntry = if (normalizedExpected != null) {
+            active.entries.firstOrNull { it.key == (AudioCueType.MUSIC to normalizedExpected) }
+        } else {
+            active.entries.firstOrNull { it.key.first == AudioCueType.MUSIC }
+        }
+        if (targetEntry != null) {
+            val cueKey = targetEntry.key.second
+            val playing = targetEntry.value
+            return try {
+                if (!playing.handle.isOpen) {
+                    null
+                } else {
+                    val lenUs = playing.handle.microsecondLength
+                    val posUs = playing.handle.microsecondPosition.coerceAtLeast(0L)
+                    val durationMs = if (lenUs > 0L) lenUs / 1_000L else null
+                    val positionMs = if (playing.loop && lenUs > 0L) Math.floorMod(posUs, lenUs) / 1_000L else posUs / 1_000L
+                    val paused = cueKey in overlayPausedMusicCues || backgroundPaused
+                    val ended = !playing.loop && !paused && !playing.handle.isRunning &&
+                        playing.handle.framePosition >= playing.handle.frameLength
+                    if (ended) {
+                        lastEndedMusicCue = cueKey
+                        lastEndedMusicDurationMs = durationMs ?: positionMs.takeIf { it > 0L }
+                    }
+                    MusicTransportSnapshot(
+                        cueId = cueKey,
+                        positionMs = if (ended && durationMs != null) durationMs else positionMs,
+                        durationMs = durationMs,
+                        isPlaying = !ended && !paused && playing.handle.isRunning,
+                        isPaused = paused,
+                        isEnded = ended,
+                        outputLevel = if (ended || paused || !playing.handle.isRunning) 0f else playing.handle.outputLevel.coerceIn(0f, 1f)
+                    )
+                }
+            } catch (_: Exception) {
+                null
+            }
+        }
+        val pending = pendingMusicCue
+        if (pending != null && (normalizedExpected == null || pending == normalizedExpected)) {
+            return MusicTransportSnapshot(
+                cueId = pending,
+                positionMs = 0L,
+                durationMs = null,
+                isPlaying = true,
+                isPaused = false,
+                isEnded = false
+            )
+        }
+        val endedCue = lastEndedMusicCue
+        if (endedCue != null && (normalizedExpected == null || endedCue == normalizedExpected)) {
+            val dur = lastEndedMusicDurationMs
+            return MusicTransportSnapshot(
+                cueId = endedCue,
+                positionMs = dur ?: 0L,
+                durationMs = dur,
+                isPlaying = false,
+                isPaused = false,
+                isEnded = true
+            )
+        }
+        return null
     }
 
     fun setMusicPausedForOverlay(paused: Boolean, expectedCueId: String? = null) {
@@ -987,6 +1123,9 @@ class DesktopAudioDriver private constructor(
         if (!command.restartFromBeginning && command.loop && pendingMusicCue == cue) return
         val currentGen = musicGeneration.incrementAndGet()
         pendingMusicCue = cue
+        lastEndedMusicCue = null
+        lastEndedMusicDurationMs = null
+        overlayPausedMusicCues.remove(cue)
 
         val outgoing = active.entries.filter { it.key.first == AudioCueType.MUSIC && it.key != key }
         outgoing.forEach { (oldKey, oldPlaying) ->

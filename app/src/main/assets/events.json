@@ -15096,6 +15096,10 @@
         "quantity": 1
       },
       {
+        "type": "set_milestone",
+        "milestone": "ms_tape_03_found"
+      },
+      {
         "type": "show_message",
         "message": "The cargo case's waterproof seal gives with a soft pop. A dry film sleeve rests inside, untouched by the cavern water."
       }
@@ -15114,6 +15118,10 @@
         "type": "give_item",
         "item_id": "vhs_tape_04",
         "quantity": 1
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_tape_04_found"
       },
       {
         "type": "show_message",
@@ -15136,6 +15144,10 @@
         "quantity": 1
       },
       {
+        "type": "set_milestone",
+        "milestone": "ms_tape_05_found"
+      },
+      {
         "type": "show_message",
         "message": "Recovered Film 05, 'The Black City,' from The Great Frontier movie collection."
       }
@@ -15154,6 +15166,10 @@
         "type": "give_item",
         "item_id": "vhs_tape_06",
         "quantity": 1
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_tape_06_found"
       },
       {
         "type": "show_message",
@@ -15176,6 +15192,10 @@
         "quantity": 1
       },
       {
+        "type": "set_milestone",
+        "milestone": "ms_tape_07_found"
+      },
+      {
         "type": "show_message",
         "message": "Recovered Film 07, 'Reclamation,' from The Great Frontier movie collection."
       }
@@ -15194,6 +15214,10 @@
         "type": "give_item",
         "item_id": "vhs_tape_08",
         "quantity": 1
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_tape_08_found"
       },
       {
         "type": "show_message",
@@ -15216,6 +15240,10 @@
         "quantity": 1
       },
       {
+        "type": "set_milestone",
+        "milestone": "ms_tape_09_found"
+      },
+      {
         "type": "show_message",
         "message": "Recovered Film 09, 'Reconciliation,' from The Great Frontier movie collection."
       }
@@ -15234,6 +15262,10 @@
         "type": "give_item",
         "item_id": "vhs_tape_10",
         "quantity": 1
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_tape_10_found"
       },
       {
         "type": "show_message",

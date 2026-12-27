@@ -1,6 +1,7 @@
 package com.example.starborn.feature.arcade.games.spireinfiltrator
 
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 enum class InfiltratorDir(val dx: Int, val dy: Int) {
@@ -30,7 +31,8 @@ data class Sentinel(
     var pixelY: Float,
     var dir: InfiltratorDir = InfiltratorDir.UP,
     var state: SentinelState = SentinelState.HUNTING,
-    var respawnTimer: Float = 0f
+    var respawnTimer: Float = 0f,
+    var rebootShieldSeconds: Float = 0f
 )
 
 data class SpireInfiltratorSnapshot(
@@ -50,7 +52,9 @@ data class SpireInfiltratorSnapshot(
     val gameOver: Boolean,
     val message: String,
     val elapsedSeconds: Float,
-    val audioEvent: SpireAudioEvent = SpireAudioEvent.NONE
+    val audioEvent: SpireAudioEvent = SpireAudioEvent.NONE,
+    val boostCharge: Float = 100f,
+    val isBoosting: Boolean = false
 )
 
 class SpireInfiltratorEngine(private val seed: Long = 0x53504952L) {
@@ -60,9 +64,11 @@ class SpireInfiltratorEngine(private val seed: Long = 0x53504952L) {
         const val TILE_SIZE = 20f
         const val OFFSET_X = 10f
         const val OFFSET_Y = 30f
+        const val TUNNEL_ROW = 7
         private const val STEP = 1f / 60f
 
         // 15x15 Maze Template: '#' = Wall, '.' = Data Node, 'O' = Overclock Node, ' ' = Empty
+        // Row 7 features true wraparound side tunnels on cols 0..3 and 11..14!
         val BASE_MAZE = listOf(
             "###############",
             "#O.....#.....O#",
@@ -71,7 +77,7 @@ class SpireInfiltratorEngine(private val seed: Long = 0x53504952L) {
             "#.###.# #.###.#",
             "#.....# #.....#",
             "###.### ###.###",
-            "  #.#     #.#  ",
+            "....#     #....",
             "###.#######.###",
             "#.....# #.....#",
             "#.###.# #.###.#",
@@ -82,6 +88,7 @@ class SpireInfiltratorEngine(private val seed: Long = 0x53504952L) {
         )
     }
 
+    private var runSalt = 0L
     private var rng = seed
     private var grid = BASE_MAZE.map { it.toCharArray() }
     private var playerGridX = 7
@@ -98,6 +105,9 @@ class SpireInfiltratorEngine(private val seed: Long = 0x53504952L) {
     private var nodesRemaining = 0
     private var overclockSeconds = 0f
     private var sentinelCombo = 0
+    private var boostCharge = 100f
+    private var boostingActive = false
+    private var nodesEatenCounter = 0
 
     private var gameOver = false
     private var message = "INFILTRATE THE SPIRE MAINFRAME"
@@ -111,12 +121,22 @@ class SpireInfiltratorEngine(private val seed: Long = 0x53504952L) {
         reset()
     }
 
-    fun reset() {
-        rng = seed
+    fun reset() = reset(randomizeSeed = false)
+
+    fun reset(randomizeSeed: Boolean) {
+        if (randomizeSeed) {
+            runSalt = (runSalt + 1L) * -7046029254386353131L
+            rng = seed xor runSalt
+        } else {
+            rng = seed
+        }
         lives = 3
         score = 0
         multiplier = 1
         round = 1
+        boostCharge = 100f
+        boostingActive = false
+        nodesEatenCounter = 0
         gameOver = false
         message = "INFILTRATE THE SPIRE MAINFRAME"
         elapsed = 0f
@@ -141,19 +161,24 @@ class SpireInfiltratorEngine(private val seed: Long = 0x53504952L) {
     private fun resetPlayerAndSentinels() {
         playerGridX = 7
         playerGridY = 11
-        playerPixelX = playerGridX * TILE_SIZE + OFFSET_X + 10f
-        playerPixelY = playerGridY * TILE_SIZE + OFFSET_Y + 10f
+        playerPixelX = tileCenterX(playerGridX)
+        playerPixelY = tileCenterY(playerGridY)
         playerDir = InfiltratorDir.NONE
         nextDir = InfiltratorDir.NONE
         overclockSeconds = 0f
         sentinelCombo = 0
+        boostCharge = 100f
+        boostingActive = false
 
         sentinels.clear()
-        sentinels.add(Sentinel(1, "Red", 7, 6, 7 * TILE_SIZE + OFFSET_X + 10f, 6 * TILE_SIZE + OFFSET_Y + 10f, InfiltratorDir.UP))
-        sentinels.add(Sentinel(2, "Cyan", 6, 7, 6 * TILE_SIZE + OFFSET_X + 10f, 7 * TILE_SIZE + OFFSET_Y + 10f, InfiltratorDir.LEFT))
-        sentinels.add(Sentinel(3, "Gold", 8, 7, 8 * TILE_SIZE + OFFSET_X + 10f, 7 * TILE_SIZE + OFFSET_Y + 10f, InfiltratorDir.RIGHT))
-        sentinels.add(Sentinel(4, "Violet", 7, 7, 7 * TILE_SIZE + OFFSET_X + 10f, 7 * TILE_SIZE + OFFSET_Y + 10f, InfiltratorDir.UP))
+        sentinels.add(Sentinel(1, "Red", 7, 6, tileCenterX(7), tileCenterY(6), InfiltratorDir.UP))
+        sentinels.add(Sentinel(2, "Cyan", 6, 7, tileCenterX(6), tileCenterY(7), InfiltratorDir.LEFT))
+        sentinels.add(Sentinel(3, "Gold", 8, 7, tileCenterX(8), tileCenterY(7), InfiltratorDir.RIGHT))
+        sentinels.add(Sentinel(4, "Violet", 7, 7, tileCenterX(7), tileCenterY(7), InfiltratorDir.UP))
     }
+
+    private fun tileCenterX(col: Int): Float = col * TILE_SIZE + OFFSET_X + 10f
+    private fun tileCenterY(row: Int): Float = row * TILE_SIZE + OFFSET_Y + 10f
 
     fun advance(deltaSeconds: Float, input: InfiltratorInput) {
         if (gameOver) return
@@ -184,99 +209,146 @@ class SpireInfiltratorEngine(private val seed: Long = 0x53504952L) {
             input.right -> nextDir = InfiltratorDir.RIGHT
         }
 
-        // Move Player
-        val playerSpeed = (70f + (round - 1) * 4f) * (if (input.boost) 1.25f else 1f)
+        // Tactical Boost Charge Management
+        val canBoost = input.boost && playerDir != InfiltratorDir.NONE && (boostCharge > 2f || (boostingActive && boostCharge > 0f))
+        boostingActive = canBoost
+        if (canBoost) {
+            boostCharge = (boostCharge - 34f * dt).coerceAtLeast(0f)
+        } else {
+            boostCharge = (boostCharge + 22f * dt).coerceAtMost(100f)
+        }
+
+        val playerSpeed = (70f + (round - 1) * 4f) * (if (canBoost) 1.32f else 1f)
         movePlayer(playerSpeed * dt)
 
         // Move Sentinels
-        val sentinelBaseSpeed = if (overclockSeconds > 0f) 38f else (52f + (round - 1) * 5f)
+        val sentinelBaseSpeed = if (overclockSeconds > 0f) 38f else (51f + (round - 1) * 4.5f)
         sentinels.forEach { s ->
+            if (s.rebootShieldSeconds > 0f) {
+                s.rebootShieldSeconds = (s.rebootShieldSeconds - dt).coerceAtLeast(0f)
+            }
             if (s.state == SentinelState.DEREFERENCED) {
                 s.respawnTimer -= dt
                 if (s.respawnTimer <= 0f) {
                     s.state = SentinelState.HUNTING
                     s.gridX = 7
                     s.gridY = 7
-                    s.pixelX = 7 * TILE_SIZE + OFFSET_X + 10f
-                    s.pixelY = 7 * TILE_SIZE + OFFSET_Y + 10f
+                    s.pixelX = tileCenterX(7)
+                    s.pixelY = tileCenterY(7)
+                    s.dir = InfiltratorDir.UP
+                    s.rebootShieldSeconds = 1.5f
                 }
             } else {
                 moveSentinel(s, sentinelBaseSpeed * dt)
             }
         }
 
-        // Check Collisions
         checkSentinelCollisions()
     }
 
     private fun movePlayer(distance: Float) {
-        val targetTileCenterX = playerGridX * TILE_SIZE + OFFSET_X + 10f
-        val targetTileCenterY = playerGridY * TILE_SIZE + OFFSET_Y + 10f
+        val centerX = tileCenterX(playerGridX)
+        val centerY = tileCenterY(playerGridY)
 
-        // Check if nextDir turn is valid at or near junction center
+        // Allow immediate reversal at any point along a corridor, or perpendicular turns near junction center
         if (nextDir != InfiltratorDir.NONE && nextDir != playerDir) {
-            val canTurn = canMove(playerGridX + nextDir.dx, playerGridY + nextDir.dy)
-            val closeToCenter = abs(playerPixelX - targetTileCenterX) < 4f && abs(playerPixelY - targetTileCenterY) < 4f
-            if (canTurn && closeToCenter) {
+            if (nextDir == oppositeDir(playerDir)) {
                 playerDir = nextDir
-                playerPixelX = targetTileCenterX
-                playerPixelY = targetTileCenterY
+            } else if (canMove(playerGridX + nextDir.dx, playerGridY + nextDir.dy)) {
+                val closeToCenter = abs(playerPixelX - centerX) <= 5.5f && abs(playerPixelY - centerY) <= 5.5f
+                if (playerDir == InfiltratorDir.NONE || closeToCenter) {
+                    playerDir = nextDir
+                    playerPixelX = centerX
+                    playerPixelY = centerY
+                }
             }
         }
 
-        if (playerDir != InfiltratorDir.NONE) {
-            val nextX = playerGridX + playerDir.dx
-            val nextY = playerGridY + playerDir.dy
+        if (playerDir == InfiltratorDir.NONE) return
 
-            if (canMove(nextX, nextY)) {
-                playerPixelX += playerDir.dx * distance
-                playerPixelY += playerDir.dy * distance
+        // Advance smoothly without 10px forward teleportation when approaching walls!
+        playerPixelX += playerDir.dx * distance
+        playerPixelY += playerDir.dy * distance
 
-                // Update Grid Position
-                playerGridX = ((playerPixelX - OFFSET_X - 10f) / TILE_SIZE).roundToInt().coerceIn(0, COLS - 1)
-                playerGridY = ((playerPixelY - OFFSET_Y - 10f) / TILE_SIZE).roundToInt().coerceIn(0, ROWS - 1)
+        // Side wraparound tunnel on Row 7
+        val minTunnelX = OFFSET_X
+        val maxTunnelX = OFFSET_X + COLS * TILE_SIZE
+        if (playerGridY == TUNNEL_ROW) {
+            if (playerPixelX < minTunnelX) {
+                playerPixelX += COLS * TILE_SIZE
+            } else if (playerPixelX >= maxTunnelX) {
+                playerPixelX -= COLS * TILE_SIZE
+            }
+        }
 
-                // Eat Nodes
-                val cell = grid[playerGridY][playerGridX]
-                if (cell == '.') {
-                    grid[playerGridY][playerGridX] = ' '
-                    nodesRemaining--
-                    score += 100 * multiplier
+        // Clamp against blocking wall only after reaching the current tile's center
+        val curCol = floor(((playerPixelX - OFFSET_X) / TILE_SIZE).toDouble()).toInt().coerceIn(0, COLS - 1)
+        val curRow = floor(((playerPixelY - OFFSET_Y) / TILE_SIZE).toDouble()).toInt().coerceIn(0, ROWS - 1)
+        val curCenterX = tileCenterX(playerGridX)
+        val curCenterY = tileCenterY(playerGridY)
+        if (!canMove(playerGridX + playerDir.dx, playerGridY + playerDir.dy)) {
+            when (playerDir) {
+                InfiltratorDir.RIGHT -> if (playerPixelX > curCenterX) playerPixelX = curCenterX
+                InfiltratorDir.LEFT -> if (playerPixelX < curCenterX) playerPixelX = curCenterX
+                InfiltratorDir.DOWN -> if (playerPixelY > curCenterY) playerPixelY = curCenterY
+                InfiltratorDir.UP -> if (playerPixelY < curCenterY) playerPixelY = curCenterY
+                InfiltratorDir.NONE -> Unit
+            }
+        } else {
+            playerGridX = ((playerPixelX - OFFSET_X - 10f) / TILE_SIZE).roundToInt().coerceIn(0, COLS - 1)
+            playerGridY = ((playerPixelY - OFFSET_Y - 10f) / TILE_SIZE).roundToInt().coerceIn(0, ROWS - 1)
+        }
+
+        // Keep perpendicular axis cleanly aligned to corridor centerline
+        if (playerDir.dx != 0) playerPixelY = tileCenterY(playerGridY)
+        if (playerDir.dy != 0) playerPixelX = tileCenterX(playerGridX)
+
+        // Eat Data Nodes & Overclock Cores
+        val eatCol = curCol.coerceIn(0, COLS - 1)
+        val eatRow = curRow.coerceIn(0, ROWS - 1)
+        val activeCol = playerGridX
+        val activeRow = playerGridY
+        for ((r, c) in listOf(activeRow to activeCol, eatRow to eatCol)) {
+            val cell = grid[r][c]
+            if (cell == '.') {
+                grid[r][c] = ' '
+                nodesRemaining--
+                nodesEatenCounter++
+                score += 45 * multiplier
+                // Throttle dot audio slightly (every 2nd dot) so rapid traversal feels rhythmic rather than harsh
+                if (nodesEatenCounter % 2 == 1 && currentAudioEvent == SpireAudioEvent.NONE) {
                     currentAudioEvent = SpireAudioEvent.EAT_NODE
-                    if (nodesRemaining <= 0) {
-                        completeSector()
-                    }
-                } else if (cell == 'O') {
-                    grid[playerGridY][playerGridX] = ' '
-                    nodesRemaining--
-                    score += 500 * multiplier
-                    overclockSeconds = 8.0f
-                    sentinelCombo = 0
-                    sentinels.forEach { if (it.state != SentinelState.DEREFERENCED) it.state = SentinelState.VULNERABLE }
-                    message = "OVERCLOCK OVERDRIVE // SENTINELS VULNERABLE"
-                    currentAudioEvent = SpireAudioEvent.OVERCLOCK_START
-                    if (nodesRemaining <= 0) {
-                        completeSector()
-                    }
                 }
-            } else {
-                // Stopped at wall
-                playerPixelX = targetTileCenterX
-                playerPixelY = targetTileCenterY
+                if (nodesRemaining <= 0) {
+                    completeSector()
+                    return
+                }
+            } else if (cell == 'O') {
+                grid[r][c] = ' '
+                nodesRemaining--
+                score += 250 * multiplier
+                overclockSeconds = 8.0f
+                sentinelCombo = 0
+                sentinels.forEach { if (it.state != SentinelState.DEREFERENCED) it.state = SentinelState.VULNERABLE }
+                message = "OVERCLOCK OVERDRIVE // SENTINELS VULNERABLE"
+                currentAudioEvent = SpireAudioEvent.OVERCLOCK_START
+                if (nodesRemaining <= 0) {
+                    completeSector()
+                    return
+                }
             }
         }
     }
 
     private fun moveSentinel(s: Sentinel, distance: Float) {
-        val centerX = s.gridX * TILE_SIZE + OFFSET_X + 10f
-        val centerY = s.gridY * TILE_SIZE + OFFSET_Y + 10f
+        val centerX = tileCenterX(s.gridX)
+        val centerY = tileCenterY(s.gridY)
 
         val closeToCenter = abs(s.pixelX - centerX) < 3f && abs(s.pixelY - centerY) < 3f
         if (closeToCenter) {
             s.pixelX = centerX
             s.pixelY = centerY
 
-            // Pick AI Direction
             val validDirs = listOf(InfiltratorDir.UP, InfiltratorDir.DOWN, InfiltratorDir.LEFT, InfiltratorDir.RIGHT)
                 .filter { d -> canMove(s.gridX + d.dx, s.gridY + d.dy) && d != oppositeDir(s.dir) }
                 .ifEmpty {
@@ -285,32 +357,47 @@ class SpireInfiltratorEngine(private val seed: Long = 0x53504952L) {
                 }
 
             if (validDirs.isNotEmpty()) {
-                s.dir = when (s.name) {
-                    "Red" -> {
-                        // Direct Chase to player
-                        validDirs.minByOrNull { d ->
-                            val nx = s.gridX + d.dx
-                            val ny = s.gridY + d.dy
-                            abs(nx - playerGridX) + abs(ny - playerGridY)
-                        } ?: validDirs.random(randomSource())
+                s.dir = if (s.state == SentinelState.VULNERABLE) {
+                    // Flee away from player while vulnerable
+                    validDirs.maxByOrNull { d ->
+                        val nx = (s.gridX + d.dx + COLS) % COLS
+                        val ny = s.gridY + d.dy
+                        abs(nx - playerGridX) + abs(ny - playerGridY)
+                    } ?: validDirs.random(randomSource())
+                } else {
+                    when (s.name) {
+                        "Red" -> {
+                            validDirs.minByOrNull { d ->
+                                val nx = (s.gridX + d.dx + COLS) % COLS
+                                val ny = s.gridY + d.dy
+                                abs(nx - playerGridX) + abs(ny - playerGridY)
+                            } ?: validDirs.random(randomSource())
+                        }
+                        "Cyan" -> {
+                            val targetX = (playerGridX + playerDir.dx * 2).coerceIn(0, COLS - 1)
+                            val targetY = (playerGridY + playerDir.dy * 2).coerceIn(0, ROWS - 1)
+                            validDirs.minByOrNull { d ->
+                                val nx = (s.gridX + d.dx + COLS) % COLS
+                                val ny = s.gridY + d.dy
+                                abs(nx - targetX) + abs(ny - targetY)
+                            } ?: validDirs.random(randomSource())
+                        }
+                        else -> validDirs.random(randomSource())
                     }
-                    "Cyan" -> {
-                        // Flanker: target 2 tiles ahead of player
-                        val targetX = playerGridX + playerDir.dx * 2
-                        val targetY = playerGridY + playerDir.dy * 2
-                        validDirs.minByOrNull { d ->
-                            val nx = s.gridX + d.dx
-                            val ny = s.gridY + d.dy
-                            abs(nx - targetX) + abs(ny - targetY)
-                        } ?: validDirs.random(randomSource())
-                    }
-                    else -> validDirs.random(randomSource())
                 }
             }
         }
 
         s.pixelX += s.dir.dx * distance
         s.pixelY += s.dir.dy * distance
+
+        val minTunnelX = OFFSET_X
+        val maxTunnelX = OFFSET_X + COLS * TILE_SIZE
+        if (s.gridY == TUNNEL_ROW) {
+            if (s.pixelX < minTunnelX) s.pixelX += COLS * TILE_SIZE
+            else if (s.pixelX >= maxTunnelX) s.pixelX -= COLS * TILE_SIZE
+        }
+
         s.gridX = ((s.pixelX - OFFSET_X - 10f) / TILE_SIZE).roundToInt().coerceIn(0, COLS - 1)
         s.gridY = ((s.pixelY - OFFSET_Y - 10f) / TILE_SIZE).roundToInt().coerceIn(0, ROWS - 1)
     }
@@ -319,18 +406,17 @@ class SpireInfiltratorEngine(private val seed: Long = 0x53504952L) {
         sentinels.forEach { s ->
             if (s.state != SentinelState.DEREFERENCED) {
                 val dist = abs(playerPixelX - s.pixelX) + abs(playerPixelY - s.pixelY)
-                if (dist < 14f) {
+                if (dist < 13.5f) {
                     if (s.state == SentinelState.VULNERABLE) {
-                        // Dereference Sentinel!
                         s.state = SentinelState.DEREFERENCED
                         s.respawnTimer = 6f
+                        s.rebootShieldSeconds = 0f
                         sentinelCombo++
-                        val comboScore = 1000 * sentinelCombo * multiplier
+                        val comboScore = 350 * sentinelCombo * multiplier
                         score += comboScore
                         message = "ICE ${s.name.uppercase()} DEREFERENCED // +$comboScore PTS"
                         currentAudioEvent = SpireAudioEvent.EAT_SENTINEL
-                    } else {
-                        // Player caught by Sentinel
+                    } else if (s.rebootShieldSeconds <= 0f) {
                         killPlayer("CAUGHT BY ICE ${s.name.uppercase()}")
                         return
                     }
@@ -355,15 +441,17 @@ class SpireInfiltratorEngine(private val seed: Long = 0x53504952L) {
 
     private fun completeSector() {
         round++
-        score += 2500 * multiplier
-        multiplier = (multiplier + 1).coerceAtMost(5)
+        score += 1400 * multiplier
+        multiplier = (multiplier + 1).coerceAtMost(4)
         message = "SECTOR CLEARED // ACCESSING LAYER $round"
         currentAudioEvent = SpireAudioEvent.ROUND_CLEAR
         initMazeAndEntities()
     }
 
     private fun canMove(c: Int, r: Int): Boolean {
-        if (c !in 0 until COLS || r !in 0 until ROWS) return false
+        if (r !in 0 until ROWS) return false
+        if (r == TUNNEL_ROW && (c == -1 || c == COLS)) return true
+        if (c !in 0 until COLS) return false
         return grid[r][c] != '#'
     }
 
@@ -397,6 +485,8 @@ class SpireInfiltratorEngine(private val seed: Long = 0x53504952L) {
         gameOver = gameOver,
         message = message,
         elapsedSeconds = elapsed,
-        audioEvent = currentAudioEvent
+        audioEvent = currentAudioEvent,
+        boostCharge = boostCharge,
+        isBoosting = boostingActive
     )
 }

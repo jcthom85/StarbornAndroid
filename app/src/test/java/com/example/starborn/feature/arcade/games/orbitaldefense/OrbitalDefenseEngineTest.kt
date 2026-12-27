@@ -42,6 +42,7 @@ class OrbitalDefenseEngineTest {
         assertEquals(1, snap.empBombs)
         assertEquals(18, snap.enemies.size)
     }
+
     @Test
     fun thirdSectorIntroducesDreadnoughtWithReadableSalvosAndReturnsToFormation() {
         val engine = OrbitalDefenseEngine(7)
@@ -67,4 +68,17 @@ class OrbitalDefenseEngineTest {
         assertEquals(18, engine.snapshot().enemies.size)
     }
 
+    @Test
+    fun hitPlayer_grantsRecoveryInvulnerabilityFrames() {
+        val engine = OrbitalDefenseEngine(7)
+        val hit = OrbitalDefenseEngine::class.java.getDeclaredMethod("hitPlayer", String::class.java).apply {
+            isAccessible = true
+        }
+        hit.invoke(engine, "FIRST HIT")
+        assertEquals(2, engine.snapshot().lives)
+        assertTrue(engine.snapshot().playerInvulnSeconds > 0.5f)
+        // Overlapping hit on the very next frame must be absorbed by recovery i-frames
+        hit.invoke(engine, "OVERLAPPING HIT")
+        assertEquals(2, engine.snapshot().lives)
+    }
 }

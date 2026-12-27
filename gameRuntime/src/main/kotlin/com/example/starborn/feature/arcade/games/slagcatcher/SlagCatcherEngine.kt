@@ -1,12 +1,11 @@
 package com.example.starborn.feature.arcade.games.slagcatcher
 
 import kotlin.math.abs
-import kotlin.math.sin
 
 enum class SlagItemType(val points: Int, val heatDelta: Float, val isHazard: Boolean) {
-    SLAG_DROPLET(100, 4f, false),
-    TITANIUM_INGOT(300, 8f, false),
-    PRISMATIC_CORE(1000, -25f, false),
+    SLAG_DROPLET(65, 4f, false),
+    TITANIUM_INGOT(180, 7.5f, false),
+    PRISMATIC_CORE(500, -26f, false),
     VOLATILE_BOMB(0, 0f, true)
 }
 
@@ -60,8 +59,10 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
         const val SHIFT_ITEMS = 35
         const val STEAM_SECONDS = 0.6f
         const val IMPACT_SECONDS = 0.34f
+        const val MIN_VENT_HEAT = 30f
     }
 
+    private var runSalt = 0L
     private var rng = seed
     private var paddleX = 0.5f
     private var buckets = 3
@@ -74,6 +75,8 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
     private var spawnTimer = 0.6f
     private var steamVentingSeconds = 0f
     private var nextItemId = 1
+    private var lastCollectibleX = 0.5f
+    private var lastCollectibleEta = -10f
 
     private var gameOver = false
     private var message = "FOUNDRY BLAST CRUCIBLE // SHIFT START"
@@ -88,9 +91,16 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
         reset()
     }
 
-    fun reset() {
+    fun reset() = reset(randomizeSeed = false)
+
+    fun reset(randomizeSeed: Boolean) {
         impacts.clear()
-        rng = seed
+        if (randomizeSeed) {
+            runSalt = (runSalt + 1L) * -7046029254386353131L
+            rng = seed xor runSalt
+        } else {
+            rng = seed
+        }
         paddleX = 0.5f
         buckets = 3
         score = 0
@@ -102,6 +112,8 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
         spawnTimer = 0.6f
         steamVentingSeconds = 0f
         nextItemId = 1
+        lastCollectibleX = 0.5f
+        lastCollectibleEta = -10f
         gameOver = false
         message = "FOUNDRY BLAST CRUCIBLE // SHIFT START"
         elapsed = 0f
@@ -124,26 +136,26 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
         elapsed += dt
         impacts.removeAll { elapsed - it.time >= IMPACT_SECONDS }
 
-        // 1. Handle Paddle Movement
-        val moveSpeed = 1.3f // normalized screens per second
+        // 1. Handle Paddle Movement (stable width — no unfair shrink spiral on hurt players)
+        val moveSpeed = 1.35f
         if (input.paddleTargetX != null) {
             val diff = input.paddleTargetX - paddleX
-            paddleX += (diff * 14f * dt).coerceIn(-moveSpeed * dt, moveSpeed * dt)
+            paddleX += (diff * 15f * dt).coerceIn(-moveSpeed * dt, moveSpeed * dt)
         } else {
             if (input.moveLeft) paddleX -= moveSpeed * dt
             if (input.moveRight) paddleX += moveSpeed * dt
         }
-        val currentPaddleWidth = BASE_PADDLE_WIDTH * (0.7f + buckets * 0.1f)
+        val currentPaddleWidth = BASE_PADDLE_WIDTH
         paddleX = paddleX.coerceIn(currentPaddleWidth / 2f, 1f - currentPaddleWidth / 2f)
 
-        // 2. Handle Steam Venting
-        if (input.ventSteam && heat > 20f && steamVentingSeconds <= 0f) {
+        // 2. Handle Tactical Steam Venting
+        if (input.ventSteam && heat >= MIN_VENT_HEAT && steamVentingSeconds <= 0f) {
             steamVentingSeconds = STEAM_SECONDS
             val ventedHeat = heat
             heat = 0f
-            val ventBonus = (ventedHeat * 10f).toInt() * multiplier
+            val ventBonus = (ventedHeat * 3.5f).toInt() * multiplier
             score += ventBonus
-            message = "HEAT VENTED // +$ventBonus PTS"
+            message = "HEAT PURGED // +$ventBonus PTS"
             currentAudioEvent = SlagAudioEvent.VENT_STEAM
         }
 
@@ -152,18 +164,18 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
         }
 
         // Natural heat dissipation
-        heat = (heat - dt * 1.5f).coerceAtLeast(0f)
+        heat = (heat - dt * 1.4f).coerceAtLeast(0f)
 
-        // 3. Spawning Falling Items
+        // 3. Spawning Falling Items (with physical reachability constraint)
+        val speedMultiplier = 1f + (round - 1) * 0.11f
         spawnTimer -= dt
         if (spawnTimer <= 0f && itemsLeftInShift > 0) {
-            spawnFallingItem()
-            val baseInterval = (0.75f - (round - 1) * 0.06f).coerceAtLeast(0.28f)
-            spawnTimer = baseInterval + randomFloat() * 0.35f
+            spawnFallingItem(speedMultiplier, moveSpeed)
+            val baseInterval = (0.76f - (round - 1) * 0.055f).coerceAtLeast(0.32f)
+            spawnTimer = baseInterval + randomFloat() * 0.34f
         }
 
         // 4. Update Falling Items
-        val speedMultiplier = 1f + (round - 1) * 0.12f
         val catchLineY = 0.88f
         val iterator = fallingItems.iterator()
 
@@ -171,9 +183,8 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
             val item = iterator.next()
             item.y += item.vy * speedMultiplier * dt
 
-            // Check Catch Line
-            if (!item.caught && item.y >= catchLineY - 0.03f && item.y <= catchLineY + 0.05f) {
-                val halfW = currentPaddleWidth / 2f
+            if (!item.caught && item.y >= catchLineY - 0.035f && item.y <= catchLineY + 0.05f) {
+                val halfW = currentPaddleWidth / 2f + 0.015f
                 if (item.x >= paddleX - halfW && item.x <= paddleX + halfW) {
                     item.caught = true
                     val bucketsBefore = buckets
@@ -182,7 +193,6 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
                 }
             }
 
-            // Check Miss (Fell off bottom)
             if (item.y > 1.05f) {
                 if (!item.caught && !item.type.isHazard) {
                     processMiss(item)
@@ -197,38 +207,50 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
         }
     }
 
-    private fun spawnFallingItem() {
+    private fun spawnFallingItem(speedMultiplier: Float, moveSpeed: Float) {
         itemsLeftInShift--
         val roll = randomFloat()
         val type = when {
-            roll < 0.18f -> SlagItemType.VOLATILE_BOMB
-            roll < 0.28f -> SlagItemType.PRISMATIC_CORE
+            roll < 0.19f -> SlagItemType.VOLATILE_BOMB
+            roll < 0.29f -> SlagItemType.PRISMATIC_CORE
             roll < 0.58f -> SlagItemType.TITANIUM_INGOT
             else -> SlagItemType.SLAG_DROPLET
         }
 
         val baseSpeed = when (type) {
             SlagItemType.SLAG_DROPLET -> 0.42f
-            SlagItemType.TITANIUM_INGOT -> 0.55f
-            SlagItemType.PRISMATIC_CORE -> 0.48f
-            SlagItemType.VOLATILE_BOMB -> 0.38f
+            SlagItemType.TITANIUM_INGOT -> 0.53f
+            SlagItemType.PRISMATIC_CORE -> 0.47f
+            SlagItemType.VOLATILE_BOMB -> 0.39f
+        }
+        val vy = baseSpeed + randomFloat() * 0.07f
+        var spawnX = 0.09f + randomFloat() * 0.82f
+
+        if (!type.isHazard) {
+            val eta = elapsed + (0.93f / (vy * speedMultiplier))
+            val dtArrival = abs(eta - lastCollectibleEta)
+            val maxReach = (dtArrival * moveSpeed * 0.82f).coerceAtLeast(0.18f)
+            if (maxReach < 0.82f && abs(spawnX - lastCollectibleX) > maxReach) {
+                spawnX = (if (spawnX > lastCollectibleX) lastCollectibleX + maxReach else lastCollectibleX - maxReach)
+                    .coerceIn(0.09f, 0.91f)
+            }
+            lastCollectibleX = spawnX
+            lastCollectibleEta = eta
         }
 
-        val spawnX = 0.08f + randomFloat() * 0.84f
         fallingItems.add(
             FallingSlag(
                 id = nextItemId++,
                 type = type,
                 x = spawnX,
                 y = -0.05f,
-                vy = baseSpeed + randomFloat() * 0.08f
+                vy = vy
             )
         )
     }
 
     private fun processCatch(item: FallingSlag) {
         if (item.type.isHazard) {
-            // Caught a bomb! Destroy 1 crucible bucket
             buckets--
             multiplier = 1
             streak = 0
@@ -242,10 +264,9 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
             return
         }
 
-        // Safe Catch
         streak++
         if (streak % 8 == 0) {
-            multiplier = (multiplier + 1).coerceAtMost(5)
+            multiplier = (multiplier + 1).coerceAtMost(4)
         }
 
         val pts = item.type.points * multiplier
@@ -267,10 +288,37 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
             else -> Unit
         }
 
-        // Overheat check
+        checkOverheat()
+    }
+
+    private fun processMiss(item: FallingSlag) {
+        multiplier = 1
+        streak = 0
+        if (item.type == SlagItemType.SLAG_DROPLET) {
+            // Spilled droplets superheat the drain & reset streak instead of instant 1-hit bucket death
+            heat = (heat + 19f).coerceIn(0f, MAX_HEAT)
+            message = "SLAG SPILLED! FURNACE HEAT +19% // STREAK RESET"
+            if (heat >= MAX_HEAT) {
+                checkOverheat()
+            } else {
+                currentAudioEvent = SlagAudioEvent.HIT_BOMB
+            }
+        } else {
+            buckets--
+            message = "INGOT LOST IN DRAIN! BUCKET DAMAGED"
+            currentAudioEvent = SlagAudioEvent.BUCKET_LOST
+            if (buckets <= 0) {
+                gameOver = true
+                message = "CRUCIBLE ABANDONED // SHIFT FAILED"
+                currentAudioEvent = SlagAudioEvent.GAME_OVER
+            }
+        }
+    }
+
+    private fun checkOverheat() {
         if (heat >= MAX_HEAT) {
             buckets--
-            heat = 40f
+            heat = 38f
             multiplier = 1
             streak = 0
             message = "CRUCIBLE BOIL OVER! BUCKET MELTED"
@@ -283,26 +331,13 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
         }
     }
 
-    private fun processMiss(item: FallingSlag) {
-        buckets--
-        multiplier = 1
-        streak = 0
-        message = "SLAG SPILLED INTO DRAIN! BUCKET DAMAGED"
-        currentAudioEvent = SlagAudioEvent.BUCKET_LOST
-        if (buckets <= 0) {
-            gameOver = true
-            message = "CRUCIBLE ABANDONED // SHIFT FAILED"
-            currentAudioEvent = SlagAudioEvent.GAME_OVER
-        }
-    }
-
     private fun completeShift() {
         round++
-        val shiftBonus = 2000 * multiplier
+        val shiftBonus = 1100 * multiplier
         score += shiftBonus
         if (buckets < 3) buckets++
-        itemsLeftInShift = SHIFT_ITEMS + round * 5
-        multiplier = (multiplier + 1).coerceAtMost(5)
+        itemsLeftInShift = SHIFT_ITEMS + (round - 1) * 5
+        multiplier = (multiplier + 1).coerceAtMost(4)
         message = "SHIFT ${round - 1} COMPLETED // BONUS +$shiftBonus PTS"
         currentAudioEvent = SlagAudioEvent.ROUND_CLEAR
     }
@@ -314,7 +349,7 @@ class SlagCatcherEngine(private val seed: Long = 0x534C4147L) {
 
     fun snapshot() = SlagCatcherSnapshot(
         paddleX = paddleX,
-        paddleWidth = BASE_PADDLE_WIDTH * (0.7f + buckets * 0.1f),
+        paddleWidth = BASE_PADDLE_WIDTH,
         buckets = buckets,
         score = score,
         multiplier = multiplier,

@@ -2157,7 +2157,8 @@ class ExplorationController(
                         discovered = prog.discovered,
                         installed = prog.installed,
                         highScore = prog.highScore,
-                        claimedTiers = prog.claimedTiers
+                        claimedTiers = prog.claimedTiers,
+                        playCount = prog.playCount
                     )
                 }
             _uiState.update {
@@ -2213,6 +2214,7 @@ class ExplorationController(
             _uiState.update { it.copy(isCatchLogVisible = true, fishingJournal = fishingService.getJournal()) }
         }
         if (actionId.equals("astra_open_tape_deck", ignoreCase = true)) {
+            reconcileGreatFrontierArchiveMilestones()
             playUiCue("menu_open")
             _uiState.update { it.copy(isTapeDeckVisible = true) }
         }
@@ -2364,16 +2366,144 @@ class ExplorationController(
         _uiState.update { it.copy(isTapeDeckVisible = false) }
     }
 
+    private fun extractScreenedTapeIds(state: GameSessionState): Set<String> {
+        val flags = state.roomStates[com.example.starborn.feature.exploration.presentation.AstraCatalog.TAPE_ARCHIVE_ROOM_STATE_KEY].orEmpty()
+        return com.example.starborn.feature.exploration.presentation.AstraCatalog.films
+            .map { it.first }
+            .filterTo(linkedSetOf()) { tapeId ->
+                flags[com.example.starborn.feature.exploration.presentation.AstraCatalog.tapeScreenedFlag(tapeId)] == true
+            }
+    }
+
+    private fun reconcileGreatFrontierArchiveMilestones() {
+        val current = sessionStore.state.value
+        val presentations = com.example.starborn.feature.exploration.presentation.AstraCatalog.filmPresentations.values
+        var ownedCount = 0
+        presentations.forEach { film ->
+            val owned = current.inventory.getOrDefault(film.tapeId, 0) > 0 ||
+                film.milestoneId in current.completedMilestones
+            if (owned) {
+                ownedCount++
+                if (film.milestoneId !in current.completedMilestones) {
+                    sessionStore.setMilestone(film.milestoneId)
+                }
+            }
+        }
+        val completeMilestone = com.example.starborn.feature.exploration.presentation.AstraCatalog.GREAT_FRONTIER_COMPLETE_MILESTONE
+        if (ownedCount == presentations.size && completeMilestone !in sessionStore.state.value.completedMilestones) {
+            sessionStore.setMilestone(completeMilestone)
+        }
+    }
+
     fun playTapeTrack(tapeId: String, trackCueId: String) {
         playUiCue("tape_insert")
-        _uiState.update { it.copy(playingTapeId = tapeId) }
-        emitAudioCommands(audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, cueId = trackCueId, loop = true))
+        sessionStore.setRoomState(
+            com.example.starborn.feature.exploration.presentation.AstraCatalog.TAPE_ARCHIVE_ROOM_STATE_KEY,
+            com.example.starborn.feature.exploration.presentation.AstraCatalog.tapeScreenedFlag(tapeId),
+            true
+        )
+        reconcileGreatFrontierArchiveMilestones()
+        _uiState.update {
+            it.copy(
+                playingTapeId = tapeId,
+                isTapePaused = false,
+                screenedTapeIds = it.screenedTapeIds + tapeId
+            )
+        }
+        emitAudioCommands(
+            audioRouter.commandsForLayerOverride(
+                AudioCueType.MUSIC,
+                cueId = trackCueId,
+                loop = false,
+                restartFromBeginning = true
+            ) + AudioCommand.Duck(AudioCueType.AMBIENT, gain = 0f, fadeMs = 360L)
+        )
         postStatus("Great Frontier screening started.")
     }
 
+    fun setTapePaused(paused: Boolean) {
+        if (_uiState.value.playingTapeId == null || _uiState.value.isTapePaused == paused) return
+        _uiState.update { it.copy(isTapePaused = paused) }
+        playUiCue("click")
+        if (paused) {
+            emitAudioCommands(listOf(AudioCommand.Restore(AudioCueType.AMBIENT, fadeMs = 480L)))
+        } else {
+            emitAudioCommands(listOf(AudioCommand.Duck(AudioCueType.AMBIENT, gain = 0f, fadeMs = 320L)))
+        }
+    }
+
+    fun cycleTapePlaybackMode() {
+        val modes = com.example.starborn.feature.exploration.presentation.GreatFrontierPlaybackMode.values()
+        val next = modes[(_uiState.value.tapePlaybackMode.ordinal + 1) % modes.size]
+        setTapePlaybackMode(next)
+    }
+
+    fun setTapePlaybackMode(mode: com.example.starborn.feature.exploration.presentation.GreatFrontierPlaybackMode) {
+        if (_uiState.value.tapePlaybackMode == mode) return
+        _uiState.update { it.copy(tapePlaybackMode = mode) }
+        playUiCue("click")
+    }
+
+    fun stepAdjacentOwnedTape(delta: Int) {
+        if (delta == 0) return
+        val session = sessionStore.state.value
+        val owned = com.example.starborn.feature.exploration.presentation.AstraCatalog.films.filter { (tapeId) ->
+            session.inventory.getOrDefault(tapeId, 0) > 0
+        }
+        if (owned.isEmpty()) return
+        val currentId = _uiState.value.playingTapeId
+        val currentIdx = owned.indexOfFirst { it.first == currentId }
+        val nextIdx = if (currentIdx < 0) {
+            if (delta > 0) 0 else owned.lastIndex
+        } else {
+            Math.floorMod(currentIdx + delta, owned.size)
+        }
+        val (nextTapeId, nextCueId) = owned[nextIdx]
+        playTapeTrack(nextTapeId, nextCueId)
+    }
+
+    fun onTapeTrackEnded(finishedTapeId: String) {
+        val activeTapeId = _uiState.value.playingTapeId ?: return
+        if (activeTapeId != finishedTapeId) return
+        when (_uiState.value.tapePlaybackMode) {
+            com.example.starborn.feature.exploration.presentation.GreatFrontierPlaybackMode.SINGLE -> {
+                stopTapeTrack()
+            }
+            com.example.starborn.feature.exploration.presentation.GreatFrontierPlaybackMode.LOOP -> {
+                val cueId = com.example.starborn.feature.exploration.presentation.AstraCatalog.filmPresentations[activeTapeId]?.cueId
+                    ?: return stopTapeTrack()
+                _uiState.update { it.copy(isTapePaused = false) }
+                emitAudioCommands(
+                    audioRouter.commandsForLayerOverride(
+                        AudioCueType.MUSIC,
+                        cueId = cueId,
+                        loop = false,
+                        restartFromBeginning = true
+                    ) + AudioCommand.Duck(AudioCueType.AMBIENT, gain = 0f, fadeMs = 240L)
+                )
+            }
+            com.example.starborn.feature.exploration.presentation.GreatFrontierPlaybackMode.MARATHON -> {
+                val session = sessionStore.state.value
+                val owned = com.example.starborn.feature.exploration.presentation.AstraCatalog.films.filter { (tapeId) ->
+                    session.inventory.getOrDefault(tapeId, 0) > 0
+                }
+                val currentIdx = owned.indexOfFirst { it.first == activeTapeId }
+                if (currentIdx >= 0 && currentIdx + 1 < owned.size) {
+                    val (nextTapeId, nextCueId) = owned[currentIdx + 1]
+                    playTapeTrack(nextTapeId, nextCueId)
+                } else {
+                    stopTapeTrack()
+                }
+            }
+        }
+    }
+
     fun stopTapeTrack() {
-        _uiState.update { it.copy(playingTapeId = null) }
-        emitAudioCommands(audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, stop = true))
+        _uiState.update { it.copy(playingTapeId = null, isTapePaused = false) }
+        emitAudioCommands(
+            listOf(AudioCommand.Restore(AudioCueType.AMBIENT, fadeMs = 520L)) +
+                audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, stop = true)
+        )
         playRoomAudio(sessionStore.state.value.hubId, _uiState.value.currentRoom?.id)
     }
 
@@ -2431,6 +2561,9 @@ class ExplorationController(
                     )
                     current.copy(
                         completedMilestones = newState.completedMilestones,
+                        screenedTapeIds = extractScreenedTapeIds(newState),
+                        isGreatFrontierComplete = com.example.starborn.feature.exploration.presentation.AstraCatalog.GREAT_FRONTIER_COMPLETE_MILESTONE in newState.completedMilestones ||
+                            com.example.starborn.feature.exploration.presentation.AstraCatalog.films.all { (tapeId) -> newState.inventory.getOrDefault(tapeId, 0) > 0 },
                         astraBerthRoomId = newState.astraReturnRoomId,
                         completedEvents = newState.completedEvents,
                         activeMeal = newState.activeMealBuff,
@@ -4336,8 +4469,17 @@ class ExplorationController(
         emitEvent(ExplorationEvent.OpenArcade(id))
     }
 
+    val canOpenArcadePrizes: Boolean
+        get() = sessionStore.state.value.hubId == AstraTravel.HUB_ID && !isBurgQuestSession
+
     fun openRecreationPrizes() {
         if (sessionStore.state.value.hubId != AstraTravel.HUB_ID || !_uiState.value.isAstraRecreationVisible || isBurgQuestSession) return
+        closeAstraRecreation()
+        handleShopAction(ShopAction("arcade prize dispenser", "arcade_prize_shop"))
+    }
+
+    fun openArcadePrizeDispenserFromParlor() {
+        if (!canOpenArcadePrizes) return
         closeAstraRecreation()
         handleShopAction(ShopAction("arcade prize dispenser", "arcade_prize_shop"))
     }

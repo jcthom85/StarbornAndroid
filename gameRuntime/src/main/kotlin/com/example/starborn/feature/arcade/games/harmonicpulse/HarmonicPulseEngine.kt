@@ -1,12 +1,11 @@
 package com.example.starborn.feature.arcade.games.harmonicpulse
 
 import kotlin.math.abs
-import kotlin.math.sin
 
 enum class HitRating(val points: Int, val harmonyDelta: Float, val label: String) {
-    PERFECT(300, 3.5f, "PERFECT"),
-    GREAT(150, 1.5f, "GREAT"),
-    OK(50, 0f, "OK"),
+    PERFECT(95, 3.5f, "PERFECT"),
+    GREAT(60, 1.5f, "GREAT"),
+    OK(25, 0f, "OK"),
     MISS(0, -8f, "MISS")
 }
 
@@ -47,7 +46,8 @@ data class HarmonicPulseSnapshot(
     val audioEvent: PulseAudioEvent = PulseAudioEvent.NONE,
     val songTimeSeconds: Float = 0f,
     val barBeat: Float = 0f,
-    val strikeAges: List<Float> = emptyList()
+    val strikeAges: List<Float> = emptyList(),
+    val lastHitLane: Int = -1
 )
 
 class HarmonicPulseEngine(
@@ -62,8 +62,14 @@ class HarmonicPulseEngine(
         const val LANES = 4
         const val TRACK_DURATION = 42f // seconds per song phase
         const val STRIKE_EFFECT_SECONDS = 0.32f
+
+        // Consistent millisecond hit windows regardless of round scroll speed
+        const val PERFECT_WINDOW_SEC = 0.058f
+        const val GREAT_WINDOW_SEC = 0.105f
+        const val OK_WINDOW_SEC = 0.150f
     }
 
+    private var runSalt = 0L
     private var rng = seed
     private var score = 0
     private var multiplier = 1
@@ -73,8 +79,8 @@ class HarmonicPulseEngine(
     private var overdriveSeconds = 0f
     private var round = 1
     private var songTime = 0f
-    private var nextNoteSpawnTime = 0.8f
     private var lastRating: HitRating? = null
+    private var lastHitLane = -1
     private var ratingTimer = 0f
     private var nextNoteId = 1
 
@@ -94,8 +100,15 @@ class HarmonicPulseEngine(
         reset()
     }
 
-    fun reset() {
-        rng = seed
+    fun reset() = reset(randomizeSeed = false)
+
+    fun reset(randomizeSeed: Boolean) {
+        if (randomizeSeed) {
+            runSalt = (runSalt + 1L) * -7046029254386353131L
+            rng = seed xor runSalt
+        } else {
+            rng = seed
+        }
         score = 0
         multiplier = 1
         combo = 0
@@ -104,8 +117,8 @@ class HarmonicPulseEngine(
         overdriveSeconds = 0f
         round = 1
         songTime = 0f
-        nextNoteSpawnTime = 0.8f
         lastRating = null
+        lastHitLane = -1
         ratingTimer = 0f
         nextNoteId = 1
         prevInput = HarmonicPulseInput()
@@ -131,12 +144,11 @@ class HarmonicPulseEngine(
             else -> 0.68f
         }
         val chordChance = when (round) {
-            1 -> 0f
+            1 -> 0.08f
             2 -> 0.22f
             else -> 0.32f
         }
         var lastLane = 0
-        // Start cleanly on beat 2 (1.0s at 120 BPM) so every note lands on the locked beat grid.
         var stepIndex = 4
         while (stepIndex <= totalEighths) {
             val onDownbeat = stepIndex % 2 == 0
@@ -189,7 +201,6 @@ class HarmonicPulseEngine(
         val stepsToRun = (accumulator / STEP).toInt()
         if (stepsToRun <= 0) return
 
-        // Guard against stale pre-seek ExoPlayer position immediately after reset/round clear.
         val validAudioTarget = audioSongTimeSeconds?.takeIf { raw ->
             raw >= 0f && !(songTime < 2f && raw > 4f)
         }
@@ -197,7 +208,6 @@ class HarmonicPulseEngine(
         while (accumulator >= STEP) {
             stepIndex++
             val interpolatedTarget = validAudioTarget?.let { endTarget ->
-                // Project intermediate fixed steps smoothly toward the frame's audio clock sample.
                 val remainingSteps = (stepsToRun - stepIndex).coerceAtLeast(0)
                 (endTarget - remainingSteps * STEP).coerceAtLeast(0f)
             }
@@ -215,13 +225,10 @@ class HarmonicPulseEngine(
             val predicted = songTime + dt
             val drift = targetSongTime - predicted
             if (songTime < 0.75f && targetSongTime < 1.2f) {
-                // Lock immediately during the 2-beat intro lead-in before the first note arrives.
                 songTime = targetSongTime.coerceAtLeast(songTime)
             } else if (abs(drift) > 0.30f) {
-                // Recover quickly from OS stalls or Bluetooth audio buffer re-anchoring.
                 songTime = (predicted + drift * 0.5f).coerceAtLeast(songTime)
             } else {
-                // Monotonic PLL slew keeps 60/120Hz note motion silky while zeroing clock drift.
                 val slew = (drift * 0.25f).coerceIn(-dt * 0.45f, dt * 0.45f)
                 songTime = predicted + slew
             }
@@ -233,7 +240,6 @@ class HarmonicPulseEngine(
             ratingTimer = (ratingTimer - dt).coerceAtLeast(0f)
         }
 
-        // 1. Overdrive Countdown (drains back to baseline harmony on expiry so surges must be re-earned)
         if (overdriveSeconds > 0f) {
             overdriveSeconds = (overdriveSeconds - dt).coerceAtLeast(0f)
             if (overdriveSeconds == 0f) {
@@ -256,51 +262,61 @@ class HarmonicPulseEngine(
         }
 
         notes.forEach { note ->
-            if (!note.hit && !note.missed && note.y > STRIKE_LINE_Y + 0.12f) {
+            if (!note.hit && !note.missed && (songTime - note.targetTime) > OK_WINDOW_SEC + 0.025f) {
                 note.missed = true
+                lastHitLane = note.lane
                 processHit(HitRating.MISS)
             }
         }
 
-        // 4. Check Track Phase Clear
         if (songTime >= TRACK_DURATION && notes.all { it.hit || it.missed }) {
             completeTrack()
         }
     }
 
     private fun processLaneTap(lane: Int) {
-        // Find closest active note in this lane
+        // Always pulse the receptor ring so every tap feels physically responsive
+        strikeTimes[lane] = elapsed
+        lastHitLane = lane
+
         val candidate = notes.filter { !it.hit && !it.missed && it.lane == lane }
-            .minByOrNull { abs(it.y - STRIKE_LINE_Y) }
+            .minByOrNull { abs(it.targetTime - songTime) }
 
         if (candidate != null) {
-            val dist = abs(candidate.y - STRIKE_LINE_Y)
+            val timeError = abs(candidate.targetTime - songTime)
             val rating = when {
-                dist < 0.045f -> HitRating.PERFECT
-                dist < 0.090f -> HitRating.GREAT
-                dist < 0.140f -> HitRating.OK
+                timeError <= PERFECT_WINDOW_SEC -> HitRating.PERFECT
+                timeError <= GREAT_WINDOW_SEC -> HitRating.GREAT
+                timeError <= OK_WINDOW_SEC -> HitRating.OK
                 else -> null
             }
 
             if (rating != null) {
                 candidate.hit = true
-                strikeTimes[lane] = elapsed
                 processHit(rating)
-            } else if (dist >= 0.24f) {
+            } else if (timeError >= 0.30f) {
                 combo = 0
                 multiplier = 1
-                harmony = (harmony - 4f).coerceIn(0f, 100f)
+                harmony = (harmony - 3.5f).coerceIn(0f, 100f)
+                lastRating = HitRating.MISS
+                ratingTimer = 0.36f
+                message = "OFF-BEAT TAP // STREAK RESET"
+                currentAudioEvent = PulseAudioEvent.MISS_NOTE
             }
         } else {
             combo = 0
             multiplier = 1
-            harmony = (harmony - 4f).coerceIn(0f, 100f)
+            harmony = (harmony - 3.5f).coerceIn(0f, 100f)
+            lastRating = HitRating.MISS
+            ratingTimer = 0.36f
+            message = "EMPTY CHANNEL // STREAK RESET"
+            currentAudioEvent = PulseAudioEvent.MISS_NOTE
         }
     }
 
     private fun processHit(rating: HitRating) {
         lastRating = rating
-        ratingTimer = 0.5f
+        ratingTimer = 0.55f
 
         if (rating == HitRating.MISS) {
             combo = 0
@@ -317,11 +333,10 @@ class HarmonicPulseEngine(
             return
         }
 
-        // Successful Hit
         combo++
         if (combo > maxCombo) maxCombo = combo
-        multiplier = (1 + combo / 10).coerceAtMost(5)
-        if (overdriveSeconds > 0f) multiplier = (multiplier * 2).coerceAtMost(10)
+        multiplier = (1 + combo / 12).coerceAtMost(4)
+        if (overdriveSeconds > 0f) multiplier = (multiplier * 2).coerceAtMost(8)
 
         val pts = rating.points * multiplier
         score += pts
@@ -333,13 +348,19 @@ class HarmonicPulseEngine(
             currentAudioEvent = PulseAudioEvent.OVERDRIVE_TRIGGER
         } else {
             message = "${rating.label}! // +$pts PTS"
-            currentAudioEvent = if (rating == HitRating.PERFECT) PulseAudioEvent.HIT_PERFECT else PulseAudioEvent.HIT_NOTE
+            // Reserve pitched chime stinger for 8-note combo milestones so the music melody shines clearly
+            currentAudioEvent = if (rating == HitRating.PERFECT && combo % 8 == 0) {
+                PulseAudioEvent.HIT_PERFECT
+            } else {
+                PulseAudioEvent.HIT_NOTE
+            }
         }
     }
 
     private fun completeTrack() {
         round++
-        val clearBonus = 5000 * multiplier
+        val baseMult = (1 + combo / 12).coerceAtMost(4)
+        val clearBonus = 2200 * baseMult
         score += clearBonus
         harmony = (harmony + 25f).coerceIn(0f, 100f)
         songTime = 0f
@@ -371,6 +392,7 @@ class HarmonicPulseEngine(
         audioEvent = currentAudioEvent,
         songTimeSeconds = songTime,
         barBeat = (songTime / beatSeconds) % 4f,
-        strikeAges = strikeTimes.map { (elapsed - it).coerceAtMost(STRIKE_EFFECT_SECONDS) }
+        strikeAges = strikeTimes.map { (elapsed - it).coerceAtMost(STRIKE_EFFECT_SECONDS) },
+        lastHitLane = lastHitLane
     )
 }

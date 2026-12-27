@@ -102,6 +102,11 @@ data class ExplorationUiState(
     val astraRouteHint: String = "",
     val astraDestinations: List<com.example.starborn.domain.session.AstraDestination> = emptyList(),
     val playingTapeId: String? = null,
+    val isTapePaused: Boolean = false,
+    val tapePlaybackMode: com.example.starborn.feature.exploration.presentation.GreatFrontierPlaybackMode =
+        com.example.starborn.feature.exploration.presentation.GreatFrontierPlaybackMode.SINGLE,
+    val screenedTapeIds: Set<String> = emptySet(),
+    val isGreatFrontierComplete: Boolean = false,
     val settings: SettingsUiState = SettingsUiState(),
     val inventoryPreview: List<InventoryPreviewItemUi> = emptyList(),
     val equippedItems: Map<String, String> = emptyMap(),

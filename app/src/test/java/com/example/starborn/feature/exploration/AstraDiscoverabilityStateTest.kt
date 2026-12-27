@@ -59,6 +59,53 @@ class AstraDiscoverabilityStateTest {
         assertEquals(AstraTravel.destinations, AstraTravel.availableDestinations(state))
         assertTrue("ms_w3_mq15_complete" in state.completedMilestones)
         assertTrue("ms_game_complete" in state.completedMilestones)
+        assertTrue("ms_great_frontier_complete" in state.completedMilestones)
+        for (i in 1..10) {
+            val ms = "ms_tape_${i.toString().padStart(2, '0')}_found"
+            assertTrue("Expected $ms in migrated completionist archive state", ms in state.completedMilestones)
+        }
+    }
+
+    @Test fun `all ten VHS discovery events set their matching milestones and migration backfills partial and complete archives`() {
+        val reader = AssetJsonReader(DesktopAssetProvider(), MoshiProvider.instance)
+        val eventsById = reader.readList<GameEvent>("events.json").associateBy { it.id }
+        val assets = DesktopAssetProvider()
+
+        for (index in 1..10) {
+            val num = index.toString().padStart(2, '0')
+            val tapeId = "vhs_tape_$num"
+            val milestoneId = "ms_tape_${num}_found"
+            val event = requireNotNull(eventsById["find_vhs_tape_$num"]) { "Missing find_vhs_tape_$num" }
+            val store = GameSessionStore()
+            val grantedItems = mutableListOf<String>()
+            val manager = EventManager(
+                listOf(event),
+                store,
+                EventHooks(onGiveItem = { itemId, _ -> grantedItems += itemId })
+            )
+            manager.handleTrigger("player_action", EventPayload.Action("find_vhs_tape_$num"))
+            assertEquals(listOf(tapeId), grantedItems)
+            assertTrue("Event find_vhs_tape_$num should set $milestoneId", milestoneId in store.state.value.completedMilestones)
+
+            val presentation = requireNotNull(AstraCatalog.filmPresentations[tapeId])
+            assertEquals(milestoneId, presentation.milestoneId)
+            assertTrue("Cassette art missing: ${presentation.cassetteAssetPath}", assets.exists(presentation.cassetteAssetPath))
+            assertTrue("Duration must be > 2m for $tapeId", presentation.durationMs > 120_000L)
+            assertFalse("Appalachian setting line must not mention desert: ${presentation.settingLine}",
+                presentation.settingLine.contains("desert", ignoreCase = true))
+        }
+
+        val partial = com.example.starborn.domain.session.GameSessionState(
+            inventory = mapOf("vhs_tape_03" to 1, "vhs_tape_04" to 1)
+        ).migrateOpeningNarrativeState()
+        assertTrue("ms_tape_03_found" in partial.completedMilestones)
+        assertTrue("ms_tape_04_found" in partial.completedMilestones)
+        assertFalse("ms_great_frontier_complete" in partial.completedMilestones)
+
+        val full = com.example.starborn.domain.session.GameSessionState(
+            inventory = (1..10).associate { "vhs_tape_${it.toString().padStart(2, '0')}" to 1 }
+        ).migrateOpeningNarrativeState()
+        assertTrue("ms_great_frontier_complete" in full.completedMilestones)
     }
 
     @Test fun `ship rooms have at most three actions per flight state and deck has distinct arcade and film entrances`() {

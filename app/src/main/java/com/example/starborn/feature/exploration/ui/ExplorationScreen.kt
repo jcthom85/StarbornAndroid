@@ -846,7 +846,7 @@ fun ExplorationScreen(
         !roomTransitionInProgress && !importantQuestPopupVisible && !uiState.isLoading &&
         !approachingCombat && !combatTransitionVisible
     val keepScreenAwake = when {
-        uiState.isTapeDeckVisible -> uiState.playingTapeId != null
+        uiState.isTapeDeckVisible -> uiState.playingTapeId != null && !uiState.isTapePaused
         uiState.isSimulationDeckVisible || uiState.isMenuOverlayVisible -> false
         uiState.isAstraNavConsoleVisible -> uiState.astraTransitTitle != null
         uiState.cinematic != null || cinematicExit.active || scriptedTravelActive -> true
@@ -2098,10 +2098,25 @@ fun ExplorationScreen(
             )
         }
         if (uiState.isTapeDeckVisible) {
-            TapeDeckDialog(
-                inventory = uiState.inventoryPreview,
+            val ownedTapeIds = remember(uiState.inventoryPreview, uiState.completedMilestones) {
+                uiState.inventoryPreview.filter { it.quantity > 0 }.map { it.id }.toSet()
+            }
+            com.example.starborn.ui.vhs.GreatFrontierScreeningDeckDialog(
+                ownedTapeIds = ownedTapeIds,
+                screenedTapeIds = uiState.screenedTapeIds,
+                isCollectionComplete = uiState.isGreatFrontierComplete,
                 playingTapeId = uiState.playingTapeId,
+                isPaused = uiState.isTapePaused,
+                playbackMode = uiState.tapePlaybackMode,
+                audioDriver = audioCuePlayer,
+                cassettePainterFor = { path ->
+                    com.example.starborn.ui.background.rememberCachedAssetPainterOrNull(path)
+                },
                 onPlayTrack = { tapeId, cueId -> viewModel.playTapeTrack(tapeId, cueId) },
+                onSetPaused = { paused -> viewModel.setTapePaused(paused) },
+                onCyclePlaybackMode = { viewModel.cycleTapePlaybackMode() },
+                onStepAdjacentTape = { delta -> viewModel.stepAdjacentOwnedTape(delta) },
+                onTrackEnded = { finishedId -> viewModel.onTapeTrackEnded(finishedId) },
                 onStopTrack = { viewModel.stopTapeTrack() },
                 disableFlashes = effectiveDisableFlashes,
                 onDismiss = { viewModel.dismissTapeDeck() },
@@ -2679,6 +2694,7 @@ fun ExplorationScreen(
                 games = uiState.astraArcadeEntries,
                 tokenBalance = uiState.astraArcadeTokens,
                 prizesAvailable = uiState.astraPrizesAvailable,
+                disableFlashes = effectiveDisableFlashes,
                 onGame = viewModel::openRecreationArcade,
                 onPrizes = viewModel::openRecreationPrizes,
                 onClose = viewModel::closeAstraRecreation
@@ -4698,157 +4714,6 @@ private fun AstraNavConsoleDialog(
                             }
                         }
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TapeDeckDialog(
-    inventory: List<InventoryPreviewItemUi>,
-    playingTapeId: String?,
-    onPlayTrack: (String, String) -> Unit,
-    onStopTrack: () -> Unit,
-    onDismiss: () -> Unit,
-    disableFlashes: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val ownedTapeIds = remember(inventory) { inventory.map { it.id }.toSet() }
-    val tapes = com.example.starborn.feature.exploration.presentation.AstraCatalog.films
-    var isCrtFullscreen by remember { mutableStateOf(false) }
-
-    LaunchedEffect(playingTapeId) {
-        if (playingTapeId == null) isCrtFullscreen = false
-    }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            modifier = modifier
-                .fillMaxWidth(if (isCrtFullscreen) 0.99f else 0.96f)
-                .then(if (isCrtFullscreen) Modifier.wrapContentHeight() else Modifier.fillMaxHeight(0.88f)),
-            shape = RoundedCornerShape(18.dp),
-            color = Color(0xFF141210),
-            border = BorderStroke(1.5.dp, Color(0xFFFFB300).copy(alpha = 0.8f))
-        ) {
-            Column(
-                modifier = Modifier
-                    .then(if (isCrtFullscreen) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "THE GREAT FRONTIER // FILM ARCHIVE",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
-                        ),
-                        color = Color(0xFFFFD54F),
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        androidx.compose.material3.Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = "Close",
-                            tint = Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                // Living 4:3 Retro CRT VHS Screening Monitor
-                com.example.starborn.ui.vhs.GreatFrontierCrtMonitor(
-                    playingTapeId = playingTapeId,
-                    onEject = {
-                        isCrtFullscreen = false
-                        onStopTrack()
-                    },
-                    onToggleFullscreen = { isCrtFullscreen = !isCrtFullscreen },
-                    disableFlashes = disableFlashes,
-                    isFullscreen = isCrtFullscreen
-                )
-
-                // Tape List (hidden while expanded to fullscreen CRT)
-                if (!isCrtFullscreen) {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(tapes) { (tapeId, cueId, title) ->
-                        val isOwned = tapeId in ownedTapeIds
-                        val isPlaying = playingTapeId == tapeId
-
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .then(
-                                    if (isOwned) Modifier.clickable {
-                                        if (isPlaying) onStopTrack() else onPlayTrack(tapeId, cueId)
-                                    } else Modifier
-                                ),
-                            shape = RoundedCornerShape(10.dp),
-                            color = when {
-                                isPlaying -> Color(0xFF332711)
-                                isOwned -> Color(0xFF1E1B17)
-                                else -> Color(0xFF161514)
-                            },
-                            border = BorderStroke(
-                                1.dp,
-                                when {
-                                    isPlaying -> Color(0xFFFFD54F)
-                                    isOwned -> Color(0xFFFFB300).copy(alpha = 0.4f)
-                                    else -> Color.White.copy(alpha = 0.1f)
-                                }
-                            )
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = if (isOwned) title else "[Unindexed Film Cassette]",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = if (isOwned) Color(0xFFFFD54F) else Color.White.copy(alpha = 0.35f),
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                if (isOwned) {
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = if (isPlaying) Color(0xFFFFB300).copy(alpha = 0.3f) else Color(0xFFFFB300).copy(alpha = 0.15f),
-                                        border = BorderStroke(1.dp, Color(0xFFFFB300).copy(alpha = 0.7f))
-                                    ) {
-                                        Text(
-                                            text = if (isPlaying) "STOP" else "WATCH",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = Color(0xFFFFD54F),
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                        )
-                                    }
-                                } else {
-                                    Text(
-                                        text = "LOCKED",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                        color = Color.White.copy(alpha = 0.25f),
-                                        modifier = Modifier.padding(horizontal = 8.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
                 }
             }
         }

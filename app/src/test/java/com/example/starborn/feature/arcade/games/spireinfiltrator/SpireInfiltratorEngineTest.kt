@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 class SpireInfiltratorEngineTest {
     @Test
@@ -23,12 +24,32 @@ class SpireInfiltratorEngineTest {
     }
 
     @Test
-    fun movingAndEatingNode_increasesScore() {
+    fun movingAndEatingNode_increasesScore_withoutSingleFrameWallTeleport() {
         val engine = SpireInfiltratorEngine(7)
         val initialScore = engine.snapshot().score
-        // Player starts at (7, 11), moves left towards data nodes
-        repeat(30) { engine.advance(1f / 60f, InfiltratorInput(left = true)) }
+        var prevX = engine.snapshot().playerPixelX
+        repeat(120) {
+            engine.advance(1f / 60f, InfiltratorInput(left = true))
+            val curX = engine.snapshot().playerPixelX
+            assertTrue(
+                "Player must never teleport >4px in a single 60Hz tick when approaching a wall (delta=${abs(curX - prevX)})",
+                abs(curX - prevX) < 4f
+            )
+            prevX = curX
+        }
         assertTrue(engine.snapshot().score > initialScore)
+    }
+
+    @Test
+    fun row7WarpTunnel_wrapsPlayerCleanlyAcrossMainframe() {
+        val engine = SpireInfiltratorEngine(7)
+        SpireInfiltratorEngine::class.java.getDeclaredField("playerGridX").apply { isAccessible = true }.setInt(engine, 0)
+        SpireInfiltratorEngine::class.java.getDeclaredField("playerGridY").apply { isAccessible = true }.setInt(engine, 7)
+        SpireInfiltratorEngine::class.java.getDeclaredField("playerPixelX").apply { isAccessible = true }.setFloat(engine, 14f)
+        SpireInfiltratorEngine::class.java.getDeclaredField("playerPixelY").apply { isAccessible = true }.setFloat(engine, 7 * 20f + 40f)
+
+        repeat(15) { engine.advance(1f / 60f, InfiltratorInput(left = true)) }
+        assertTrue("Expected left warp tunnel to wrap player to right edge (col=${engine.snapshot().playerGridX})", engine.snapshot().playerGridX >= 13)
     }
 
     @Test

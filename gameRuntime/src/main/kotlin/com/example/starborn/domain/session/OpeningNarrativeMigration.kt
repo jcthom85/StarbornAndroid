@@ -262,6 +262,24 @@ fun GameSessionState.migrateOpeningNarrativeState(): GameSessionState {
         backfillMilestone("ms_w2_mq04_complete")
     }
 
+    var foundTapeCount = 0
+    for (index in 1..10) {
+        val num = index.toString().padStart(2, '0')
+        val tapeId = "vhs_tape_$num"
+        val milestoneId = "ms_tape_${num}_found"
+        val eventId = "find_vhs_tape_$num"
+        val hasTape = migratedInventory.getOrDefault(tapeId, 0) > 0 ||
+            eventId in completedEvents ||
+            milestoneId in migratedMilestones
+        if (hasTape) {
+            foundTapeCount++
+            backfillMilestone(milestoneId)
+        }
+    }
+    if (foundTapeCount == 10) {
+        backfillMilestone("ms_great_frontier_complete")
+    }
+
     val launchInProgress = worldId == "world_1" && "w1_mq05" in activeQuests
     val jedHandoffComplete = "ms_w1_mq04_complete" in migratedMilestones || "w1_mq04" in completedQuests
     val recruitZeke = "zeke" !in partyMembers && jedHandoffComplete &&
