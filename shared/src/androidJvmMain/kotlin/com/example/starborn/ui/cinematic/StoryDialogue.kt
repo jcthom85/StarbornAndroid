@@ -12,8 +12,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
@@ -41,8 +43,8 @@ private fun shotFor(lineId: String) = when (lineId) {
     else -> null
 }
 
-private const val STORY_SHOT_ENTER_MS = 600
-private const val STORY_SHOT_EXIT_MS = 650
+private const val STORY_SHOT_ENTER_MS = 950
+private const val STORY_SHOT_EXIT_MS = 1050
 
 /** Keep the existing line, reveal clock and choices. Only the staging changes. */
 @Composable
@@ -59,6 +61,10 @@ fun StoryDialogue(
     var displayedShot by remember { mutableStateOf(activeShot) }
     var lastCardHeightPx by remember { mutableStateOf(0) }
     val shotAlpha = remember { Animatable(if (startedOnShot) 1f else 0f) }
+    val latestCard by rememberUpdatedState(card)
+    val normalCard = remember {
+        movableContentOf<DialogueUi, Modifier> { d, m -> latestCard(d, m) }
+    }
 
     LaunchedEffect(activeShot) {
         if (!initialized) {
@@ -84,7 +90,7 @@ fun StoryDialogue(
 
     val shot = activeShot ?: displayedShot
     if (shot == null) {
-        card(dialogue, modifier)
+        normalCard(dialogue, modifier)
         return
     }
 
@@ -117,6 +123,7 @@ fun StoryDialogue(
 
         if (isActiveShot) {
             val staged = dialogue.copy(portrait = null, counterpartPortrait = null, speakerOnRight = false)
+            val cardAlpha = (fade * 1.35f).coerceIn(0f, 1f)
             if (wide && shot == DialogueShot.BREAKFAST) {
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -136,7 +143,7 @@ fun StoryDialogue(
                             )
                         }
                     }
-                    card(staged, Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                    card(staged, Modifier.weight(1f).graphicsLayer { alpha = cardAlpha }.verticalScroll(rememberScrollState()))
                 }
             } else {
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -182,6 +189,7 @@ fun StoryDialogue(
                         Modifier
                             .widthIn(max = 960.dp)
                             .fillMaxWidth()
+                            .graphicsLayer { alpha = cardAlpha }
                             .onSizeChanged { if (it.height > 0) lastCardHeightPx = it.height }
                     ) {
                         card(staged, Modifier.fillMaxWidth())
@@ -244,8 +252,8 @@ fun StoryDialogue(
                     }
                 }
             }
-            // Normal dialogue card (with portraits) sits cleanly on top while the shot fades away.
-            card(dialogue, Modifier.fillMaxSize())
+            // Normal dialogue card (with portraits) sits cleanly at the bottom while the shot fades away.
+            normalCard(dialogue, Modifier.align(Alignment.BottomCenter))
         }
     }
 }
