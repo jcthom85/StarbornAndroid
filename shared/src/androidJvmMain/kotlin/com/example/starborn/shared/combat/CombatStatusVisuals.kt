@@ -539,19 +539,51 @@ fun CombatantState.hasTopLeftConditionBadge(): Boolean = isAlive && statusEffect
     CombatConditionArt.forStatus(it.id)?.anchorSlot() == ConditionAnchorSlot.TOP_LEFT
 }
 
+private val SHIELD_STANCE_PRIORITY = listOf(
+    CombatConditionArt.INVULNERABLE,
+    CombatConditionArt.MIRROR_GUARD,
+    CombatConditionArt.SHIELD,
+    CombatConditionArt.GUARD,
+    CombatConditionArt.BRACED
+)
+
+private val SHIELD_STANCE_SET = SHIELD_STANCE_PRIORITY.toSet()
+
+fun isConditionArtCovered(statusId: String, visible: List<CombatConditionArt>): Boolean {
+    val art = CombatConditionArt.forStatus(statusId) ?: return false
+    if (art in visible) return true
+    return art in SHIELD_STANCE_SET && visible.any { it in SHIELD_STANCE_SET }
+}
+
 @Composable
 fun visibleConditionArt(actor: CombatantState?): List<CombatConditionArt> {
     if (actor == null || !actor.isAlive) return emptyList()
     val preview = LocalConditionArtPreview.current?.takeIf { actor.combatant.id in it.targets }
     if (preview != null) return if (preview.visible) listOf(preview.effect) else emptyList()
     val active = actor.statusEffects.mapNotNull { CombatConditionArt.forStatus(it.id) }.toSet()
-    val primary = CombatConditionArt.entries.firstOrNull { it in active && !it.beneficial }
-    val secondary = CombatConditionArt.entries.firstOrNull { it in active && it.beneficial }
-        ?: listOf(CombatConditionArt.EXPOSED, CombatConditionArt.MARKED, CombatConditionArt.TETHERED)
-            .firstOrNull { it in active && it != primary }
-    val recovery = listOf(CombatConditionArt.REGEN, CombatConditionArt.AFTERCARE)
-        .firstOrNull { it in active && it != secondary }
-    return listOfNotNull(secondary, primary ?: recovery)
+    if (active.isEmpty()) return emptyList()
+
+    // Collapse stacked defensive barriers/stances to the strongest single perimeter visual so
+    // combos like Guard + Shield or Guard + Invulnerable don't double-draw or leak into old pips.
+    val barrier = SHIELD_STANCE_PRIORITY.firstOrNull { it in active }
+    val nonBarrierBeneficial = CombatConditionArt.entries.filter {
+        it in active && it.beneficial && it !in SHIELD_STANCE_SET
+    }
+    val debuffs = CombatConditionArt.entries.filter { it in active && !it.beneficial }
+
+    // Draw perimeter/beneficial art behind debuffs, up to 3 distinct hybrid condition effects.
+    val chosen = ArrayList<CombatConditionArt>(3)
+    if (barrier != null) chosen += barrier
+    for (buff in nonBarrierBeneficial) {
+        if (chosen.size >= 3) break
+        if (debuffs.isNotEmpty() && chosen.size >= 2) break
+        chosen += buff
+    }
+    for (debuff in debuffs) {
+        if (chosen.size >= 3) break
+        chosen += debuff
+    }
+    return chosen
 }
 
 private data class RetainedConditionLayout(

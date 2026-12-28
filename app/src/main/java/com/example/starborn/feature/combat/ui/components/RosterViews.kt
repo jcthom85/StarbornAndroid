@@ -1574,7 +1574,7 @@ private fun coveredStatusIds(actor: CombatantState?, enemy: Boolean = false): Se
     val visible = visibleConditionArt(actor)
     val openingVisible = enemy && actor.hasVisibleOpening()
     return actor.statusEffects.filter {
-        CombatConditionArt.forStatus(it.id) in visible ||
+        isConditionArtCovered(it.id, visible) ||
             (openingVisible && it.id == CrewBuildPrototype.OPENING_STATUS)
     }.map { it.id }.toSet()
 }

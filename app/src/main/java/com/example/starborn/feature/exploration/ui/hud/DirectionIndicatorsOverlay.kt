@@ -99,47 +99,47 @@ fun DirectionIndicatorsOverlay(
                 DirectionIndicatorStatus.NEARBY_THREAT -> Color(0xFFFFA55C)
             }
             val labelHorizontalAlign = when (direction) {
-                "west", "northwest", "southwest" -> Alignment.Start
-                "east", "northeast", "southeast" -> Alignment.End
+                "northwest", "southwest" -> Alignment.Start
+                "northeast", "southeast" -> Alignment.End
                 else -> Alignment.CenterHorizontally
             }
+            val horizontalLayout = direction == "east" || direction == "west"
             val labelAboveArrow = direction == "south" || direction == "southeast" || direction == "southwest"
-            val maxLabelWidth = if (direction == "north" || direction == "south") 156.dp else 112.dp
+            val maxLabelWidth = when {
+                direction == "north" || direction == "south" -> 156.dp
+                horizontalLayout -> 124.dp
+                else -> 112.dp
+            }
 
-            Column(
-                modifier = Modifier
-                    .align(alignment)
-                    .padding(padding)
-                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    .graphicsLayer {
-                        this.alpha = if (enabled) 1f else .5f
-                    }
-                    .clearAndSetSemantics {
-                        testTagsAsResourceId = true
-                        testTag = when (indicator.status) {
-                            DirectionIndicatorStatus.UNEXPLORED, DirectionIndicatorStatus.EXPLORED -> "travel-$direction"
-                            DirectionIndicatorStatus.ENEMY -> "travel-blocked-enemy-$direction"
-                            DirectionIndicatorStatus.LOCKED -> "travel-locked-$direction"
-                            DirectionIndicatorStatus.NEARBY_THREAT -> "travel-threat-$direction"
-                        }
-                        contentDescription = if (showWestLamp && direction == "west") "$actionLabel · Jed’s lamp" else actionLabel
-                        if (canTravel && enabled) {
-                            onClick(label = actionLabel) {
-                                onTravel(indicator.direction)
-                                true
-                            }
-                        }
-                    }
-                    .clickable(
-                        enabled = canTravel && enabled,
-                        onClick = { onTravel(indicator.direction) }
-                    ),
-                horizontalAlignment = labelHorizontalAlign,
-                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
-            ) {
-                if (labelAboveArrow && destination != null) {
-                    DirectionExitLabel(destination, labelAccent, maxLabelWidth)
+            val containerModifier = Modifier
+                .align(alignment)
+                .padding(padding)
+                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                .graphicsLayer {
+                    this.alpha = if (enabled) 1f else .5f
                 }
+                .clearAndSetSemantics {
+                    testTagsAsResourceId = true
+                    testTag = when (indicator.status) {
+                        DirectionIndicatorStatus.UNEXPLORED, DirectionIndicatorStatus.EXPLORED -> "travel-$direction"
+                        DirectionIndicatorStatus.ENEMY -> "travel-blocked-enemy-$direction"
+                        DirectionIndicatorStatus.LOCKED -> "travel-locked-$direction"
+                        DirectionIndicatorStatus.NEARBY_THREAT -> "travel-threat-$direction"
+                    }
+                    contentDescription = if (showWestLamp && direction == "west") "$actionLabel · Jed’s lamp" else actionLabel
+                    if (canTravel && enabled) {
+                        onClick(label = actionLabel) {
+                            onTravel(indicator.direction)
+                            true
+                        }
+                    }
+                }
+                .clickable(
+                    enabled = canTravel && enabled,
+                    onClick = { onTravel(indicator.direction) }
+                )
+
+            val arrowBadge: @Composable () -> Unit = {
                 Box(
                     modifier = Modifier
                         .size(44.dp)
@@ -158,8 +158,35 @@ fun DirectionIndicatorsOverlay(
                         direction = direction
                     )
                 }
-                if (!labelAboveArrow && destination != null) {
-                    DirectionExitLabel(destination, labelAccent, maxLabelWidth)
+            }
+
+            if (horizontalLayout) {
+                Row(
+                    modifier = containerModifier,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (direction == "east" && destination != null) {
+                        DirectionExitLabel(destination, labelAccent, maxLabelWidth)
+                    }
+                    arrowBadge()
+                    if (direction == "west" && destination != null) {
+                        DirectionExitLabel(destination, labelAccent, maxLabelWidth)
+                    }
+                }
+            } else {
+                Column(
+                    modifier = containerModifier,
+                    horizontalAlignment = labelHorizontalAlign,
+                    verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
+                ) {
+                    if (labelAboveArrow && destination != null) {
+                        DirectionExitLabel(destination, labelAccent, maxLabelWidth)
+                    }
+                    arrowBadge()
+                    if (!labelAboveArrow && destination != null) {
+                        DirectionExitLabel(destination, labelAccent, maxLabelWidth)
+                    }
                 }
             }
         }

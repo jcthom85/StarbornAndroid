@@ -3,6 +3,7 @@ package com.example.starborn.feature.combat.ui.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import com.example.starborn.domain.combat.CombatLogEntry
 import com.example.starborn.domain.combat.CombatantState
 import com.example.starborn.shared.combat.LocalConditionFlashesDisabled
@@ -15,9 +16,16 @@ internal typealias ConditionArtPreview = com.example.starborn.shared.combat.Cond
 internal val LocalConditionArtPreview = com.example.starborn.shared.combat.LocalConditionArtPreview
 internal val LocalConditionMotionDisabled = com.example.starborn.shared.combat.LocalConditionMotionDisabled
 
+private val AndroidConditionTextureLoader: @Composable (String) -> Painter? = { path ->
+    rememberCachedAssetPainterOrNull(path, async = false)
+}
+
 @Composable
 internal fun visibleConditionArt(actor: CombatantState?): List<CombatConditionArt> =
     com.example.starborn.shared.combat.visibleConditionArt(actor)
+
+internal fun isConditionArtCovered(statusId: String, visible: List<CombatConditionArt>): Boolean =
+    com.example.starborn.shared.combat.isConditionArtCovered(statusId, visible)
 
 @Composable
 internal fun CombatConditionOverlay(
@@ -28,7 +36,7 @@ internal fun CombatConditionOverlay(
 ) {
     CompositionLocalProvider(
         LocalConditionFlashesDisabled provides LocalCombatFlashesDisabled.current,
-        LocalConditionTextureLoader provides { path -> rememberCachedAssetPainterOrNull(path) }
+        LocalConditionTextureLoader provides AndroidConditionTextureLoader
     ) {
         com.example.starborn.shared.combat.CombatConditionOverlay(
             actor = actor,
