@@ -2901,30 +2901,36 @@ fun ExplorationScreen(
                 onStageAudio = viewModel.runtime::onAnsweringLampStageAudio
             ) { path -> com.example.starborn.ui.background.rememberCachedAssetPainterOrNull(path) }
         }
-        if (roomSetpiece == null && (!blockingOverlayActive || uiState.activeDialogue != null) && !showInventoryTargetDialog && saveLoadMode == null) {
-            val directionTopClearance = if (topHudHeightPx > 0 && uiState.currentRoom?.id != "astra_bridge") {
-                (with(hudDensity) { topHudHeightPx.toDp() } + 8.dp).coerceIn(112.dp, 460.dp)
-            } else {
-                112.dp
-            }
-            DirectionIndicatorsOverlay(
-                indicators = uiState.directionIndicators,
-                showWestLamp = uiState.currentRoom?.id == "pit_shaft",
-                enabled = !blockingOverlayActive && !importantQuestPopupVisible && !roomTransitionInProgress,
-                onTravel = { direction ->
-                    if (!roomTransitionInProgress) viewModel.travel(direction)
-                },
-                topClearance = directionTopClearance,
-                bottomClearance = ExplorationControlSpacing.southExitBottomClearance,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(12.dp)
-                    .zIndex(1f)
-            )
+        val exitsVisible = roomSetpiece == null &&
+            !blockingOverlayActive &&
+            !importantQuestPopupVisible &&
+            !roomTransitionInProgress &&
+            !showInventoryTargetDialog &&
+            saveLoadMode == null
+        val directionTopClearance = if (topHudHeightPx > 0 && uiState.currentRoom?.id != "astra_bridge") {
+            (with(hudDensity) { topHudHeightPx.toDp() } + 8.dp).coerceIn(112.dp, 460.dp)
+        } else {
+            112.dp
         }
+        DirectionIndicatorsOverlay(
+            indicators = uiState.directionIndicators,
+            showWestLamp = uiState.currentRoom?.id == "pit_shaft",
+            enabled = exitsVisible,
+            visible = exitsVisible,
+            reducedMotion = effectiveDisableFlashes || effectiveDisableScreenshake,
+            onTravel = { direction ->
+                if (!roomTransitionInProgress) viewModel.travel(direction)
+            },
+            topClearance = directionTopClearance,
+            bottomClearance = ExplorationControlSpacing.southExitBottomClearance,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(12.dp)
+                .zIndex(1f)
+        )
     }
 }
 }
