@@ -34,7 +34,7 @@ val LocalDemoEndPreviewTrigger = compositionLocalOf<(() -> Unit)?> { null }
 
 /**
  * Manages full-game ownership via:
- * 1. Google Play Billing v7 non-consumable IAP (`full_game_unlock`), which automatically covers
+ * 1. Google Play Billing v8 non-consumable IAP (`full_game_unlock`), which automatically covers
  *    both paid purchases and redeemed Google Play Promo Codes.
  * 2. Backed-up Beta Founder entitlement automatically granted on launch during January private
  *    beta builds (`BuildConfig.GRANT_BETA_FOUNDER_UNLOCK = true`).
@@ -272,12 +272,13 @@ class PlayBillingManager(
         val params = QueryProductDetailsParams.newBuilder()
             .setProductList(listOf(product))
             .build()
-        client.queryProductDetailsAsync(params) { result, detailsList ->
+        client.queryProductDetailsAsync(params) { result, queryResult ->
             if (released) return@queryProductDetailsAsync
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                val matched = detailsList.firstOrNull { it.productId == productId }
+                val matched = queryResult.productDetailsList.firstOrNull { it.productId == productId }
                 productDetails = matched
                 val price = matched?.oneTimePurchaseOfferDetails?.formattedPrice
+                    ?: matched?.oneTimePurchaseOfferDetailsList?.firstOrNull()?.formattedPrice
                 _uiState.update { it.copy(formattedPrice = price) }
                 onResult(matched)
             } else {
