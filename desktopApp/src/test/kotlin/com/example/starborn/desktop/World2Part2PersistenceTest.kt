@@ -95,10 +95,15 @@ class World2Part2PersistenceTest {
             s.exploration.onActionSelected(s.exploration.uiState.value.actions.single { it.name == "tideglass growth" })
             compose.waitUntil(5000) { s.inventoryService.hasItem("schematic_source_resin") }
             assertEquals(herbs + 1, s.inventoryService.snapshot()["herb"])
-            s.exploration.useInventoryItem("schematic_source_resin")
-            compose.waitUntil(5000) { s.craftingService.isSchematicLearned("mod_source_resin") }
-            assertTrue(s.craftingService.craftTinkering("mod_source_resin") is com.example.starborn.domain.crafting.CraftingOutcome.Success)
-            s.exploration.onTinkeringCrafted("source_resin")
+            assertTrue(s.inventoryService.hasItem("beast_meat"))
+            compose.runOnIdle { s.exploration.useInventoryItem("schematic_source_resin") }
+            // Possessing the schematic also enables the recipe. Wait for the learn
+            // action to finish before consuming the ingredients at the bench.
+            compose.waitUntil(5000) { "mod_source_resin" in s.sessionStore.state.value.learnedSchematics }
+            assertFalse("craft_source_resin" in s.sessionStore.state.value.questTasksCompleted["w2_sq03"].orEmpty())
+            val crafted = compose.runOnIdle { s.craftingService.craftTinkering("mod_source_resin") }
+            assertTrue(crafted.toString(), crafted is com.example.starborn.domain.crafting.CraftingOutcome.Success)
+            compose.runOnIdle { s.exploration.onTinkeringCrafted("source_resin") }
             compose.waitUntil(5000) { "w2_sq03" in s.sessionStore.state.value.completedQuests }
         } finally { s.close(); dir.deleteRecursively() }
     }

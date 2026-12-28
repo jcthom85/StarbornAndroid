@@ -227,9 +227,18 @@ class World2NarrativeDepartureTest {
         s.exploration.advanceDialogue()
         act(s, "w2_mq05_commit_descent")
         compose.waitUntil(5000) { s.exploration.uiState.value.cinematic?.sceneId == "scene_w2_astra_descent" }
-        compose.runOnIdle { s.exploration.advanceCinematic() }
+        val touchdown = requireNotNull(s.exploration.uiState.value.cinematic).stepCount - 1
+        val crew = mutableSetOf<String>()
+        for (index in 1..touchdown) {
+            compose.runOnIdle { s.exploration.advanceCinematic() }
+            compose.waitUntil(5000) { s.exploration.uiState.value.cinematic?.stepIndex == index }
+            s.exploration.uiState.value.cinematic?.step?.speaker?.let { crew.add(it) }
+            assertEquals("astra_bridge", s.sessionStore.state.value.roomId)
+            assertFalse("w2_mq05" in s.sessionStore.state.value.completedQuests)
+        }
+        assertEquals(setOf("Nova", "Zeke", "Orion", "Gh0st"), crew)
         compose.waitUntil(5000) {
-            s.exploration.uiState.value.cinematic?.stepIndex == 1 && audio.commands.drop(scoreStart).any {
+            audio.commands.drop(scoreStart).any {
                 it is AudioCommand.Duck && it.type == AudioCueType.MUSIC && it.gain == 0.42f
             }
         }

@@ -51,7 +51,8 @@ fun resolveIncomingThreats(
         val sourceName = encounterCombatantName(state, intent.sourceId) ?: source.combatant.name
         val pattern = definitions[intent.actorId.substringBefore('#')]?.authored
         val move = skillName(intent.skillId) ?: intent.label.ifBlank { "Preparing an attack" }
-        val label = if (intent.label.startsWith("Frenzy ") && " — " in intent.label) {
+        val label = if (intent.skillId == "beast_hunt_claw") "Marked Prey · Lunge"
+        else if (intent.label.startsWith("Frenzy ") && " — " in intent.label) {
             "${intent.label.substringBefore(" — ")} · ${move.substringAfter(": ")}"
         } else move
         val targetSummary = when {
@@ -60,6 +61,10 @@ fun resolveIncomingThreats(
             else -> targets.joinToString(" + ") { encounterCombatantName(state, it.combatant.id) ?: it.combatant.name }
         }
         val shieldHint = when {
+            intent.skillId == "beast_hunt_claw" -> if (intent.metallicHesitation)
+                "Brass rings · Beast hesitates · Break now" else "Guard or shield the marked ally"
+            intent.skillId == "beast_frenzy_claw" -> "Guard both hits · Same prey"
+            intent.skillId == "beast_frenzy_pounce" -> "Pounce · Strike during recovery"
             state.authored.wedgedShield == intent.actorId -> "Discord cuts damage 25% · One hit through"
             !WardenLockOn.active(state, intent.actorId) -> null
             else -> {

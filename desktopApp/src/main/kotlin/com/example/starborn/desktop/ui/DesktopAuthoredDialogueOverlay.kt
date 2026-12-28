@@ -298,7 +298,7 @@ fun DesktopAuthoredDialogueOverlay(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
-                    .padding(top = (cardTopOffset - 27.dp).coerceAtLeast(0.dp))
+                    .padding(top = (cardTopOffset - if (density.fontScale >= 1.25f) 36.dp else 27.dp).coerceAtLeast(0.dp))
                     .zIndex(1f)
             )
         }
@@ -371,7 +371,12 @@ fun DesktopAuthoredDialogueOverlay(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = if (compact) 100.dp else 240.dp)
+                            .heightIn(
+                                min = if (isStoryCloseUp && !compact && choices.isEmpty()) {
+                                    if (density.fontScale >= 1.25f) 128.dp else 88.dp
+                                } else 0.dp,
+                                max = if (compact) 100.dp else 240.dp
+                            )
                     ) {
                         val annotated = remember(formatted, accentColor) {
                             buildAnnotatedString {

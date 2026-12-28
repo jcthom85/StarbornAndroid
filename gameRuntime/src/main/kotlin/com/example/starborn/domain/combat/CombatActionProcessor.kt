@@ -884,7 +884,14 @@ class CombatActionProcessor(
         // still applies, while Stability takes a normal hit instead of a double hit.
         val grounded = (skillId == null || skillId == WardenLockOn.TETHER || skillId == WardenLockOn.SHATTER) &&
             element == "shock" && WardenLockOn.active(state, targetId)
-        val stabilityBase = if (grounded) resolved(outgoing) / 2 else resolved(outgoing)
+        val stabilityBase = when {
+            grounded -> resolved(outgoing) / 2
+            targetId == "the_beast" && target.hasStatus("sector9_exposed") -> resolved(outgoing) * 2
+            // The moving iris and the Guardian's aligned joints amplify the prism.
+            skillId == "orion_prism_lance" && state.authored.preparations[targetId]?.skillId in
+                setOf("sector9_orb_beam", "relic_strike") -> resolved(outgoing) * 2
+            else -> resolved(outgoing)
+        }
         val opposed = (target.combatant.side == CombatSide.ENEMY) != (attacker.combatant.side == CombatSide.ENEMY)
         val guardDamagePrevented = if (opposed && target.hasStatus(DEFEND_STATUS_ID)) {
             (resolved(hpBase, DEFEND_STATUS_ID) - unbracedDamage).coerceAtLeast(0)

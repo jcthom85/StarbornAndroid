@@ -565,6 +565,13 @@
       "engage_delay_seconds": 5,
       "requires_milestone": "ms_w2_mq02_complete",
       "replaces_static_encounter": true,
+      "extra_drops": [
+        {
+          "id": "wiring_bundle",
+          "chance": 1,
+          "quantity": 1
+        }
+      ],
       "signals": {
         "enter_room": "A junction sentinel locks onto the crew's heat signatures.",
         "leave_room": "The sentinel returns to its junction hover.",

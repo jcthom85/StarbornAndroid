@@ -66,6 +66,22 @@ object RoomTouchHotspots {
         )
     }
 
+    // Coordinates are percentages of each plate. Wide compositions have a smaller
+    // horizontal footprint. Multiple parts of one object may point at the same action.
+    private fun coastObject(
+        room: String, action: String, label: String, x: Int, y: Int, wideX: Int, wideY: Int,
+        art: String = "world_2/upgraded/$room.webp"
+    ): RoomTouchHotspot {
+        fun target(cx: Int, cy: Int, halfWidth: Int) = NormalizedRect(
+            (cx - halfWidth) / 100f, (cy - 6) / 100f, (cx + halfWidth) / 100f, (cy + 6) / 100f
+        )
+        val roomId = if (room == "astra_bridge") room else "sector9_$room"
+        return RoomTouchHotspot(
+            id = "${roomId}_${x}_$y", roomId = roomId, artPathSuffix = art,
+            actionName = action, label = label, bounds = target(x, y, 10), wideBounds = target(wideX, wideY, 5)
+        )
+    }
+
     private val hotspots = listOf(
         mineObject("pit_nova_bunk", "light", "bunk light", "Toggle bunk light",
             NormalizedRect(.66f, .36f, .80f, .45f), NormalizedRect(.55f, .36f, .60f, .44f)),
@@ -115,6 +131,55 @@ object RoomTouchHotspots {
             NormalizedRect(.37f, .47f, .63f, .58f), NormalizedRect(.45f, .47f, .55f, .58f)),
         mineObject("launch_pod", "socket", "Chime socket", "Inspect the Chime socket",
             NormalizedRect(.39f, .47f, .61f, .60f), NormalizedRect(.45f, .47f, .55f, .60f)),
+        coastObject("crash_site", "wreckage", "Inspect the split hatch", 45, 46, 48, 46),
+        coastObject("crash_site", "navigation console", "Check the Chime socket", 65, 60, 57, 59),
+        coastObject("crash_site", "glow-water", "Examine the flooded trench", 36, 73, 40, 73),
+        coastObject("pod_interior", "locker", "Open the pod locker", 25, 48, 37, 48),
+        coastObject("pod_interior", "suit repair kit", "Check the repair kit", 50, 63, 50, 63),
+        coastObject("landing_stream", "glow-water current", "Inspect the current", 50, 48, 50, 49),
+        coastObject("landing_stream", "smooth pebbles", "Examine the waterline", 46, 75, 50, 73),
+        coastObject("landing_perimeter", "drone", "Inspect the downed drone", 50, 55, 50, 54, "world_2/landing_perimeter_revised.webp"),
+        coastObject("landing_drop", "power conduits", "Check the exposed conduits", 50, 51, 50, 52, "world_2/landing_drop_revised.webp"),
+        coastObject("stream_falls", "sheltered cookfire", "Reach David’s fire behind the falls", 77, 46, 76, 46),
+        coastObject("stream_falls", "penny camp bed", "Check Penny’s bed by the shelter", 76, 62, 76, 61),
+        coastObject("stream_sunken_passage", "ancient sluice wheel", "Turn the brass handwheel", 86, 42, 87, 46),
+        coastObject("stream_sunken_passage", "drowned console", "Check the water gauge", 15, 49, 35, 49),
+        coastObject("stream_sunken_passage", "warm current", "Inspect the runoff", 49, 64, 49, 64),
+        coastObject("sunken_aethel_vault", "precursor reliquary", "Inspect the reliquary seal", 50, 51, 50, 51, "world_2/upgraded/sector9_sunken_aethel_vault.webp"),
+        coastObject("beach_cove", "campfire", "Rest by Kaelen’s fire", 50, 53, 50, 53),
+        coastObject("beach_pools", "tide fishing", "Fish in the tide pool", 46, 62, 48, 64),
+        coastObject("beach_grotto", "bioluminescent prism", "Inspect the prism housing", 51, 39, 51, 39),
+        coastObject("coastal_research_station", "wetland telemetry array", "Read the intake instruments", 82, 41, 63, 41, "world_2/upgraded/sector9_coastal_research_station.webp"),
+        coastObject("wilds_lookout", "spent sniper casings", "Check the lookout for spent rounds", 73, 72, 60, 71),
+        coastObject("wilds_lookout", "ridge campsite", "Rest at the lookout camp", 41, 61, 47, 61),
+        coastObject("canopy_ridge", "Look at Shield", "Look up at the Shield", 56, 25, 56, 25),
+        coastObject("canopy_ridge", "spent casings", "Inspect the casings in the claw marks", 48, 74, 46, 73),
+        coastObject("canopy_ridge", "Anchor Drill", "Set the Anchor on the shelf", 50, 56, 50, 56),
+        coastObject("temple_lock_chamber", "Sentinel Scraps", "Check the Sentinel chassis", 50, 53, 50, 53),
+        coastObject("temple_left_wing", "western resonance crystal", "Inspect the west crystal", 50, 47, 50, 47),
+        coastObject("temple_right_wing", "eastern resonance crystal", "Inspect the east crystal", 50, 47, 50, 47),
+        coastObject("temple_gate", "stone lock", "Inspect the cymatic lock", 50, 44, 50, 44),
+        coastObject("temple_gate", "stone lock", "Trace the lintel to the lock", 50, 26, 50, 26),
+        coastObject("conduit_junction", "service map", "Trace the conduit branches", 50, 43, 50, 43),
+        coastObject("conduit_breaker_room", "breakers", "Check the breaker bank", 50, 43, 50, 43),
+        coastObject("hall_of_echoes", "murals", "Read the murals on the left", 17, 39, 34, 39),
+        coastObject("hall_of_echoes", "murals", "Read the murals on the right", 83, 39, 66, 39),
+        coastObject("hall_of_echoes", "central relief", "Inspect the central relief", 50, 48, 50, 48),
+        coastObject("hall_acoustics_lab", "northern resonance crystal", "Inspect the north crystal", 50, 46, 50, 46),
+        coastObject("stasis_chamber", "stasis pod", "Check the frosted pod latch", 50, 47, 50, 47),
+        coastObject("stasis_chamber", "root lattice", "Examine the floor at the threshold", 43, 76, 46, 76),
+        coastObject("stasis_chamber", "sealed Bridge cradle", "Inspect the cradle at the pod base", 56, 62, 54, 62),
+        coastObject("stasis_coolant_lines", "coolant garden", "Inspect the coolant manifold vines", 50, 51, 50, 51),
+        coastObject("power_valve", "root pressure gauge", "Read the pressure at the valve", 50, 41, 50, 41),
+        coastObject("power_breaker_deck", "generator breakers", "Inspect the generator switches", 50, 47, 50, 47),
+        coastObject("gate_emitter_left", "emitter memory", "Check the copper horn stays", 55, 39, 53, 39),
+        coastObject("gate_emitter_right", "emitter service log", "Inspect the receiver cup", 70, 47, 56, 47),
+        coastObject("source_gate", "acoustic lock", "Approach the acoustic barrier", 50, 43, 50, 43),
+        coastObject("hangar_fuel_lines", "conduit bus", "Check the conduit bus", 50, 37, 50, 37),
+        coastObject("hangar_bay", "dark console", "Inspect the Astra’s console", 34, 53, 45, 53),
+        coastObject("hangar_bay", "bridge relic", "Fit the Bridge on the dais", 51, 67, 50, 67),
+        coastObject("hangar_bay", "launch cradle", "Check the boarding ramp", 65, 53, 56, 53),
+        coastObject("astra_bridge", "nav console", "Check the flight console", 50, 37, 50, 37, "astra/upgraded/bridge.webp"),
         // T01: Sector 9 Stasis Ring Array physical console
         RoomTouchHotspot(
             id = "sector9_stasis_ring_console",
@@ -125,6 +190,7 @@ object RoomTouchHotspots {
             bounds = NormalizedRect(left = 0.24f, top = 0.50f, right = 0.76f, bottom = 0.64f),
             interactionKind = HotspotInteractionKind.TAP,
             label = "Use ring console",
+            wideBounds = NormalizedRect(.42f, .49f, .58f, .64f),
             hint = "Tap to align stasis rings"
         ),
         // T01 / W02: Workshop cutoff lever under load

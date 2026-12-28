@@ -129,7 +129,7 @@ object CrewBuildPrototype {
             "nova_cryo_vent" -> if (NovaBuildPrototype.VENT in state.purchasedSkillNodes) skill.copy(basePower = 65) else skill
             PATCH_SKILL -> skill.copy(name = "Field Patch", type = "heal", basePower = 18, cooldown = 3, targeting = "single_ally", combatTags = listOf("heal"), statusApplications = emptyList(), description = "Mend one ally with Focus-scaled healing and grant Shield for 1 turn.")
             "gh0st_headshot" -> skill.copy(description = "Fire a precision high-caliber shot at one enemy. Marks enemies at >=75% HP (or on critical hit) with an Opening. Scales with Strength.")
-            "orion_prism_lance" -> skill.copy(description = "Focus harmonic light through Orion's prism for Acid damage and mark the target with an Opening. Scales with Focus.")
+            "orion_prism_lance" -> skill.copy(description = "Deal Focus-based Acid damage and create an Opening. Double Stability damage while an iris or relic strike charges.")
             else -> skill
         }
     }

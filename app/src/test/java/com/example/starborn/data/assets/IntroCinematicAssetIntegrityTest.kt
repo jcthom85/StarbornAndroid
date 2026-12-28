@@ -311,6 +311,21 @@ class IntroCinematicAssetIntegrityTest {
         }
 
         val descent = illustrated.single { it.id == "scene_w2_astra_descent" }
+        val departure = illustrated.single { it.id == "scene_w2_astra_departure" }
+        val flights = listOf(departure, descent)
+        for (scene in flights) {
+            val shots = scene.steps.orEmpty().filterNotNull()
+            assertEquals(setOf("Nova", "Zeke", "Orion", "Gh0st"), shots.mapNotNull { it.speaker }.toSet())
+            assertTrue(shots.first().text.isNullOrBlank())
+            for (shot in shots) {
+                assertTrue(File("../world_assets/src/main/assets/${shot.imagePath}").isFile)
+                assertTrue(shot.text.orEmpty().split(" ").size <= 15)
+            }
+        }
+        val route = flights.flatMap { it.steps.orEmpty().filterNotNull() }
+        assertTrue(route.sumOf { it.durationSeconds ?: 0.0 } in 40.0..45.0)
+        assertEquals(listOf("sfx_w2_astra_launch", "sfx_w2_astra_descent", "sfx_w2_astra_touchdown"),
+            route.mapNotNull { it.audioCue })
         assertEquals("sfx_w2_astra_descent", descent.steps.orEmpty().first()?.audioCue)
         val touchdown = descent.steps.orEmpty().filterNotNull().last()
         assertTrue(touchdown.imagePath.orEmpty().contains("touchdown"))

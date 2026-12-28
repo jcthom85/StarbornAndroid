@@ -65,7 +65,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -253,9 +253,17 @@ fun DialogueOverlay(
         }
 
     val largeText = density.fontScale >= 1.25f
+    val listener = dialogue.counterpartPortrait?.takeIf {
+        isStoryCloseUp && !compact && dialogue.sceneMode == DialogueSceneMode.INTIMATE_DUAL
+    }
+    // Leave the center clear for the speaker name even on 320 dp phones.
+    val window = LocalWindowInfo.current.containerSize
+    val dualSize = ((with(density) { window.width.toDp() } - if (largeText) 152.dp else 124.dp) / 2)
+        .coerceIn(72.dp, 136.dp)
     val bustSize: Dp = when {
         !hasPortrait -> 0.dp
         compact -> if (isStoryCloseUp) 90.dp else 84.dp
+        listener != null -> dualSize
         isStoryCloseUp && choices.isNotEmpty() -> if (largeText) 118.dp else 128.dp
         isStoryCloseUp -> if (largeText) 134.dp else 146.dp
         choices.isNotEmpty() -> 112.dp
@@ -269,7 +277,7 @@ fun DialogueOverlay(
         !isNarration && speakerLabel.isNotBlank() -> 28.dp
         else -> 0.dp
     }
-    val maximumCardHeight = (LocalConfiguration.current.screenHeightDp.dp - cardTopOffset - 132.dp)
+    val maximumCardHeight = (with(density) { window.height.toDp() } - cardTopOffset - 132.dp)
         .coerceAtLeast(210.dp)
 
     // Reserve the final text width from the first glyph. Only the arrow's visibility changes.
@@ -314,7 +322,7 @@ fun DialogueOverlay(
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
                     .padding(
-                        top = (cardTopOffset - 27.dp).coerceAtLeast(0.dp),
+                        top = (cardTopOffset - if (largeText) 36.dp else 27.dp).coerceAtLeast(0.dp),
                         start = if (speakerOnRight) 10.dp else 0.dp,
                         end = if (speakerOnRight) 0.dp else 10.dp
                     )
@@ -393,7 +401,12 @@ fun DialogueOverlay(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f, fill = false)
-                            .heightIn(max = if (compact) 110.dp else 240.dp)
+                            .heightIn(
+                                min = if (isStoryCloseUp && !compact && choices.isEmpty()) {
+                                    if (largeText) 186.dp else 126.dp
+                                } else 0.dp,
+                                max = if (compact) 110.dp else 240.dp
+                            )
                     ) {
                         Box(
                             modifier = Modifier
@@ -590,6 +603,24 @@ fun DialogueOverlay(
             }
         }
 
+        if (listener != null) {
+            val right = dialogue.counterpartOnRight
+            FloatingPortraitBust(
+                painter = rememberCachedAssetPainterOrNull(listener, trimTransparentPadding = true),
+                speakerKey = dialogue.counterpartSpeaker.orEmpty(),
+                portraitKey = listener,
+                speakerContentDescription = dialogue.counterpartSpeaker.orEmpty(),
+                palette = palette,
+                bustSize = bustSize - 10.dp,
+                speakerOnRight = right,
+                blendBottomRim = true,
+                reduceMotion = true,
+                modifier = Modifier.align(if (right) Alignment.TopEnd else Alignment.TopStart)
+                    .padding(horizontal = 6.dp).offset(y = bustTopOffset + 10.dp)
+                    .zIndex(2f).alpha(.52f).maestroTag("dialogue-listener-portrait")
+            )
+        }
+
         // Unboxed Floating Transparent Character Bust rising freely over top corner of the card
         if (hasPortrait) {
             FloatingPortraitBust(
@@ -609,7 +640,7 @@ fun DialogueOverlay(
                         end = if (speakerOnRight) 6.dp else 0.dp
                     )
                     .offset(y = bustTopOffset)
-                    .zIndex(2f)
+                    .maestroTag("dialogue-active-portrait").zIndex(2f)
             )
         }
     }

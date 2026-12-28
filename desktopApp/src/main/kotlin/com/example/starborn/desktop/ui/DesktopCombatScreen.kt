@@ -91,12 +91,13 @@ fun DesktopCombatScreen(
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-private fun DesktopCombatContent(
+internal fun DesktopCombatContent(
     services: DesktopAppServices,
     enemyIds: List<String>,
     onVictory: (com.example.starborn.navigation.CombatResultPayload) -> Unit,
     onDefeat: () -> Unit,
-    onFlee: () -> Unit
+    onFlee: () -> Unit,
+    controller: CombatController? = null
 ) {
     val initialSettings by produceState<UserSettings?>(null, services) { value = services.userSettingsStore.settings.first() }
     val loadedSettings = initialSettings ?: return
@@ -110,7 +111,7 @@ private fun DesktopCombatContent(
     val guardGlyph = inputDevice.glyphForCombat(DesktopAction.COMBAT_GUARD, bindings)
     val retreatGlyph = inputDevice.glyphForCombat(DesktopAction.COMBAT_RETREAT, bindings)
     val scope = rememberCoroutineScope()
-    val runtime = remember(services, enemyIds) {
+    val runtime = controller ?: remember(services, enemyIds) {
         CombatController(services.worldDataSource, services.combatEngine, services.statusRegistry,
             services.sessionStore, services.inventoryService, services.itemRepository,
             services.levelingManager, services.progressionData, services.audioRouter,
@@ -118,7 +119,7 @@ private fun DesktopCombatContent(
             enemyIds, tutorialsEnabled = loadedSettings.tutorialsEnabled, parentScope = scope, telemetry = services.playtestTelemetry)
     }
     androidx.compose.runtime.SideEffect { runtime.autoBrace = settings.autoBrace }
-    DisposableEffect(runtime) { onDispose { runtime.close() } }
+    DisposableEffect(runtime) { onDispose { if (controller == null) runtime.close() } }
     val foreground = LocalDesktopForeground.current
     val state by runtime.state.collectAsState()
     val actorId by runtime.awaitingAction.collectAsState()
@@ -983,8 +984,10 @@ private fun DesktopCombatContent(
                                 runtime.playerParty.firstOrNull { it.id == member.combatant.id }?.miniIconPath?.let { path ->
                                     Image(rememberDesktopAssetPainter(path, services.assetProvider), null, Modifier.size(32.dp), contentScale = ContentScale.Fit)
                                 }
-                                Text(member.combatant.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color(0xFFFFBB55), modifier = Modifier.weight(1f))
-                                Text("HP ${member.hp}/${member.combatant.stats.maxHp}", style = MaterialTheme.typography.labelMedium, color = Color(0xFF91A8B3))
+                                Column(Modifier.weight(1f)) {
+                                    Text(member.combatant.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color(0xFFFFBB55))
+                                    Text("HP ${member.hp}/${member.combatant.stats.maxHp}", style = MaterialTheme.typography.labelMedium, color = Color(0xFF91A8B3))
+                                }
                             }
                         } else {
                             runtime.playerParty.firstOrNull { it.id == member.combatant.id }?.miniIconPath?.let { path ->
@@ -1155,7 +1158,7 @@ private fun DesktopCombatContent(
                                                 },
                                                 enabled = canUse,
                                                 shape = RoundedCornerShape(6.dp),
-                                                modifier = Modifier.align(Alignment.End).desktopPointerHover(canUse)
+                                                modifier = Modifier.align(Alignment.End).testTag("combat-skill-${skill.id}").desktopPointerHover(canUse)
                                             ) {
                                                 Text(if (runtime.targetRequirementFor(skill) == TargetRequirement.NONE) "Use: ${runtime.skillTargetScopeLabel(skill)}" else "Choose target")
                                             }
@@ -1465,6 +1468,8 @@ private fun DesktopCombatContent(
                     androidx.compose.ui.geometry.Rect(0f, 0f, side, h),
                     androidx.compose.ui.geometry.Rect(side + stageWidth, 0f, with(density) { maxWidth.toPx() }, h))
             } else hudBackdropLayout
+            var compactCommands by remember { mutableStateOf(false) }
+            var compactContext by remember { mutableStateOf(false) }
             val battlefieldHeight = maxHeight
             val wide = originalWide
             val centerX = if (wide) with(density) { layout.center.left.toDp() } else 0.dp
@@ -1493,16 +1498,26 @@ private fun DesktopCombatContent(
                     layout.center.left,layout.center.top,layout.center.width,layout.center.height),
                 environmentState,environmentSession.completedMilestones,settings,combat=true,
                 paused=!foreground || showLog || showPauseSettings || battle.outcome!=null,suppressAccents=timedPrompt!=null || tutorial?.showsModal==true)
-            Column(Modifier.offset(x = centerX).width(centerWidth).fillMaxHeight()
+            val drawerOpen = !wide && targetAction == null && (compactCommands || compactContext)
+            val stageWidth = if (drawerOpen && centerWidth >= 680.dp) centerWidth - 292.dp else centerWidth
+            Column(Modifier.offset(x = centerX).width(stageWidth).fillMaxHeight()
                 .graphicsLayer {
                     translationX = stageShakeX.value
                     translationY = stageShakeY.value
                 }
-                .background(Color(if (settings.highContrastMode) 0x9505070D else 0x2505070D)).padding(start = 12.dp, end = 12.dp, bottom = 44.dp, top = if (wide) 12.dp else 64.dp)) {
+                .background(Brush.verticalGradient(listOf(
+                    Color(if (settings.highContrastMode) 0xA505070D else 0x85050F20),
+                    Color(if (settings.highContrastMode) 0x9505070D else 0x5505070D),
+                    Color(0xE3071223)
+                ))).padding(start = 12.dp, end = 12.dp, bottom = 44.dp, top = if (wide) 12.dp else 64.dp)) {
 DesktopBattleFormation(enemies, services, Modifier.fillMaxWidth().weight(if (wide) .58f else .64f), true,
                     sprite = { id -> runtime.enemies.firstOrNull { it.id == runtime.enemyTypeId(id) }?.let { enemy ->
                         enemy.sprite.firstOrNull()?.takeIf { it.isNotBlank() } ?: enemy.portrait
                     } },
+                    definitions = if (tutorial != null) emptyMap() else enemies.mapNotNull { actor ->
+                        val id = actor.combatant.id
+                        runtime.enemies.firstOrNull { it.id == runtime.enemyTypeId(id) }?.let { id to it }
+                    }.toMap(),
                     enemySize = { id -> runtime.enemies.firstOrNull { it.id == runtime.enemyTypeId(id) }?.combatSize ?: "medium" },
                     enemyWidth = { id -> runtime.enemies.firstOrNull { it.id == runtime.enemyTypeId(id) }?.combatWidth ?: 1f },
                     composite = { id -> runtime.enemies.firstOrNull { it.id == runtime.enemyTypeId(id) }?.composite },
@@ -1568,8 +1583,6 @@ DesktopBattleFormation(party, services, Modifier.fillMaxWidth().weight(if (wide)
                     Box(Modifier.align(Alignment.TopStart).widthIn(max = 340.dp).fillMaxSize()) { commands() }
                 }
             } else {
-                var compactCommands by remember { mutableStateOf(false) }
-                var compactContext by remember { mutableStateOf(false) }
                 val isTargeting = targetAction != null
                 LaunchedEffect(actorId, menu, isTargeting) {
                     if (isTargeting) {
@@ -1643,8 +1656,8 @@ DesktopBattleFormation(party, services, Modifier.fillMaxWidth().weight(if (wide)
                             runtime::onCombatTutorialContinue, runtime::skipCombatTutorial)
                     }
                 }
-                if (!isTargeting && (compactCommands || compactContext)) {
-                    Box(Modifier.align(Alignment.CenterEnd).padding(top = 64.dp, bottom = 12.dp, end = 12.dp)
+                if (drawerOpen) {
+                    Box(Modifier.align(Alignment.CenterEnd).padding(top = 64.dp, bottom = 54.dp, end = 12.dp)
                         .width(280.dp).fillMaxHeight(.85f)) {
                         if (compactContext) context() else commands()
                     }

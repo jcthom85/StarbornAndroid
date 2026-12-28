@@ -1322,6 +1322,15 @@ fun ExplorationScreen(
                 )
             }
         }
+        if (currentRoom?.id == "sector9_canopy_ridge" && !effectsTransitioning && !isRoomDark) {
+            resolvedHotspots.firstOrNull { it.hotspot.actionName == "spent casings" && it.action != null }?.let {
+                com.example.starborn.ui.RidgeCasings(it.hotspot.bounds) { width, height ->
+                    com.example.starborn.domain.environment.EnvironmentalGeometry.fit(
+                        width, height, backgroundPainter.intrinsicSize.width, backgroundPainter.intrinsicSize.height, crop = true
+                    )
+                }
+            }
+        }
         if (currentRoom?.id == "launch_bay" && !effectsTransitioning) {
             com.example.starborn.ui.AnsweringLamps(uiState.completedMilestones) { width, height ->
                 com.example.starborn.domain.environment.EnvironmentalGeometry.fit(
@@ -1366,7 +1375,7 @@ fun ExplorationScreen(
         }
         val descriptionForPanel = baseRoomDescription
         // Start every arrival and every changed room description with its text links available.
-        val canInspectArt = !isRoomDark && currentRoom?.backgroundImage?.startsWith("images/rooms/world_1/") == true &&
+        val canInspectArt = !isRoomDark && roomSetpiece == null &&
             !isWeatherLab && resolvedHotspots.any { it.action != null }
         var lookingAround by remember(currentRoom?.id, descriptionForPanel) { mutableStateOf(false) }
         val roomDetailsHidden = canInspectArt && lookingAround

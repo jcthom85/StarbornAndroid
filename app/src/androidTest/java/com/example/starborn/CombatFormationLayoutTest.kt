@@ -256,9 +256,10 @@ class CombatFormationLayoutTest {
                 compose.onNode(hasTestTag("combat-party-${member.id}") or hasTestTag("combat-ready-${member.id}"))
                     .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             }
-            assertEquals("The crew keeps its original two-row layout", 2, crewBounds().map { it.top }.distinct().size)
+            assertEquals("Compact crew stays on one row", 1, crewBounds().map { it.top }.distinct().size)
             compose.onNodeWithTag("combat-command-attack").assertIsDisplayed()
             compose.onNodeWithTag("combat-command-abilities").assertIsDisplayed()
+            compose.runOnIdle { vm.focusEnemyTarget("spore_spitter") }
             compose.onNodeWithText("Burn Weakness", useUnmergedTree = true).assertIsDisplayed()
             compose.onNodeWithText("Freeze Weakness").assertDoesNotExist()
             compose.onNodeWithTag("combat-preparation-spore_spitter").assertIsDisplayed()
@@ -289,7 +290,9 @@ class CombatFormationLayoutTest {
             compose.onNodeWithTag("combat-command-attack").assertIsDisplayed()
             assertEquals(stageBounds, stage.fetchSemanticsNode().boundsInRoot)
             assertEquals(partyBounds, crew.fetchSemanticsNode().boundsInRoot)
-            vm.enemies.map { it.name }.forEach { enemy ->
+            vm.enemies.forEach { definition ->
+                val enemy = definition.name
+                compose.runOnIdle { vm.focusEnemyTarget(definition.id) }
                 val spriteBounds = compose.onNodeWithContentDescription(enemy, useUnmergedTree = true)
                     .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
                 val readoutBounds = compose.onNodeWithTag("enemy-label-name-$enemy", useUnmergedTree = true)
@@ -365,7 +368,7 @@ class CombatFormationLayoutTest {
             compose.onNodeWithTag("combat-command-attack").assertIsDisplayed()
 
             compose.runOnIdle { fontScale = 1.3f }
-            assertEquals("Enlarged text uses two crew rows", 2, crewBounds().map { it.top }.distinct().size)
+            assertEquals("Enlarged text keeps the crew on one row", 1, crewBounds().map { it.top }.distinct().size)
             compose.onNodeWithTag("combat-command-attack").assertIsDisplayed()
             compose.onNodeWithTag("combat-command-items").assertIsDisplayed()
 
@@ -500,7 +503,7 @@ class CombatFormationLayoutTest {
                 .assertIsDisplayed()
             val startingBounds = enemy.fetchSemanticsNode().boundsInRoot
             val stage = compose.onNodeWithTag("combat-enemies").fetchSemanticsNode().boundsInRoot
-            val name = compose.onNodeWithTag("combat-target-${vm.enemies.single().name}", useUnmergedTree = true)
+            val name = compose.onNodeWithTag("enemy-label-name-${vm.enemies.single().name}", useUnmergedTree = true)
             assertTrue("The solo boss sprite starts just below the combat HUD",
                 startingBounds.top - stage.top <= with(compose.density) { 12.dp.toPx() })
             val readoutBounds = name.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
@@ -583,19 +586,19 @@ class CombatFormationLayoutTest {
                     stage.height > 100f && stage.bottom < party.top)
                 val enemies = current!!.enemies
                 assertTrue("$label enemy catalog resolved", encounter.all { id -> enemies.any { it.id == id } })
-                val spriteBounds = enemies.map { enemy ->
+                enemies.forEach { enemy ->
                     val sprite = compose.onNodeWithContentDescription(enemy.name)
                     sprite.assertIsDisplayed()
                     val rect = sprite.fetchSemanticsNode().boundsInRoot
                     assertTrue("$label ${enemy.name} fits horizontally",
                         rect.left >= stage.left - 2f && rect.right <= stage.right + 2f)
                     assertTrue("$label ${enemy.name} fits above crew", rect.bottom <= party.top)
-                    rect
                 }
-                if (enemies.none { it.composite != null }) {
-                    for (first in spriteBounds.indices) for (second in first + 1 until spriteBounds.size) {
-                        assertFalse("$label sprites have separate bounds", spriteBounds[first].overlaps(spriteBounds[second]))
-                    }
+                val hitBounds = enemies.map { enemy ->
+                    compose.onNodeWithTag("combat-enemy-${enemy.id}", true).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                }
+                for (first in hitBounds.indices) for (second in first + 1 until hitBounds.size) {
+                    assertFalse("$label tap areas stay separate", hitBounds[first].overlaps(hitBounds[second]))
                 }
             }
         } finally {

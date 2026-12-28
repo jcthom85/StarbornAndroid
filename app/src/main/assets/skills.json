@@ -2182,7 +2182,7 @@
     "name": "Thorn Coil",
     "character": "enemy",
     "type": "enemy",
-    "description": "A coiled tendril weakens one victim. Damaging the vine while it coils interrupts the attempt.",
+    "description": "The thorns cause Bleeding for three turns. Hit the vine while it coils to stop the strike.",
     "combat_tags": [
       "dmg"
     ],
@@ -2190,7 +2190,7 @@
     "scaling": "atk",
     "cooldown": 0,
     "status_applications": [
-      "weak"
+      "bleed"
     ],
     "targeting": "single_enemy"
   },
@@ -2288,7 +2288,7 @@
     "combat_tags": [
       "dmg"
     ],
-    "base_power": 150,
+    "base_power": 165,
     "scaling": "atk",
     "cooldown": 0,
     "status_applications": [],
@@ -2318,7 +2318,7 @@
     "combat_tags": [
       "dmg"
     ],
-    "base_power": 105,
+    "base_power": 125,
     "scaling": "atk",
     "cooldown": 0,
     "status_applications": [],
@@ -2333,7 +2333,7 @@
     "combat_tags": [
       "dmg"
     ],
-    "base_power": 115,
+    "base_power": 145,
     "scaling": "atk",
     "cooldown": 0,
     "status_applications": [],

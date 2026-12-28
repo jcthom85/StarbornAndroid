@@ -109,11 +109,19 @@ fun PrismOpticsPanel(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    "Steer the refracted Aethel beam into the Sanctuary iris aperture. Tightening focus concentrates beam intensity—close the fringe first, then balance lumen output.",
+                    "The beam moves across the iris. Its edges spread or cross. The receiver records the light that gets through.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFFC9E2EA)
                 )
 
+                var hint by remember { mutableStateOf(false) }
+                TextButton(onClick = { hint = !hint }, modifier = Modifier.testTag("prism-hint")) {
+                    Text(if (hint) "Hide hint" else "Hint", color = PrismGold)
+                }
+                if (hint) Text(
+                    optics.hint,
+                    color = Color.White, style = MaterialTheme.typography.bodySmall
+                )
                 // Aethel Sanctuary Crystal Refractometer Viewport
                 Surface(
                     shape = RoundedCornerShape(12.dp),

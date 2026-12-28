@@ -65,6 +65,12 @@ class DesktopRestStandardsTest {
             val rooms = s.worldDataSource.loadRooms().filter { r -> r.actions.any { it["type"] == "rest_stop" } }
             var cookingSource: String? = null
             scope.launch { runtime.events.collect { if (it is ExplorationEvent.OpenCooking) cookingSource = it.sourceId } }
+            // Only services with a matching painted target get a second route through prose.
+            val paintedServices = setOf(
+                "sector9_stream_falls" to "sheltered cookfire",
+                "sector9_beach_cove" to "campfire",
+                "sector9_wilds_lookout" to "ridge campsite"
+            )
             var rests = 0
             var cooks = 0
             rooms.forEach { room ->
@@ -79,9 +85,13 @@ class DesktopRestStandardsTest {
                     val ui = runtime.uiState.value
                     val action = ui.actions.filterIsInstance<RestStopAction>().single { it.name == name }
                     val plan = buildInlineActionPlan(room.description, ui.actions, ui.actionHints, room)
-                    assertTrue("${room.id}: rest/cook prose stays plain", plan?.segments.orEmpty().none {
-                        (it.target as? InlineActionTarget.Room)?.action is RestStopAction
-                    })
+                    val expectedLink = (room.id to name) in paintedServices
+                    val painted = RoomTouchHotspots.forRoom(room.id, room.backgroundImage, false)
+                    assertEquals("${room.id} art for $name", expectedLink, painted.any { it.actionName == name })
+                    val linked = plan?.segments.orEmpty().any {
+                        (it.target as? InlineActionTarget.Room)?.action == action
+                    }
+                    assertEquals("${room.id} prose for $name", expectedLink, linked)
                     val supplies = s.inventoryService.snapshot()["painkillers"] ?: 0
                     cookingSource = null
                     runtime.inspectRoomAction(action)

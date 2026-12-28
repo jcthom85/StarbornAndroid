@@ -83,10 +83,10 @@
   {
     "id": "w2_biolum_matrix_tune",
     "title": "Calibrate Bioluminescent Prism",
-    "prompt": "Aim the beam into the receiver, tighten its fringe, then balance the glow. A steady green receiver means the lattice is ready.",
+    "prompt": "The beam splits at the iris. The receiver flickers as its edges move apart.",
     "success_event": "w2_relic_biolum_solved",
-    "success_message": "The crystal lattice locks into a clean green beam, revealing an ancient focus component.",
-    "failure_hint": "Center the beam, tighten the fringe, and keep the receiver green rather than dim or overloaded.",
+    "success_message": "A single steady beam reveals a focus component inside the crystal.",
+    "failure_hint": "The receiver is still flickering. Check the beam, its edges and the brightness meter.",
     "audio_cue": "sfx_chime_splice",
     "sliders": [
       {

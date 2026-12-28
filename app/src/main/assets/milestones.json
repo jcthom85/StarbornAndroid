@@ -652,6 +652,11 @@
     "toast": "Liftoff is complete."
   },
   {
+    "id": "ms_w3_safehouse_found",
+    "name": "Safehouse Found",
+    "description": "Zeke has reached the Spire apartment."
+  },
+  {
     "id": "ms_w3_mq11_complete",
     "name": "Base Secured",
     "description": "You secured the abandoned apartment Jax offered above The Static and established a Source shield.",

@@ -3533,6 +3533,9 @@ class CombatController(
                 var resolved = actionProcessor.execute(current, resolvedAction, ::victoryReward)
                 executed = resolved.log.drop(current.log.size).any { it is CombatLogEntry.ActionQueued && it.actorId == enemyId }
                 if (executed) {
+                    if (skillUse?.skillId == "beast_frenzy_claw") {
+                        resolved = resolved.copy(authored = resolved.authored.copy(rushPrey = skillUse.targetIds.singleOrNull()))
+                    }
                     val reinforcement = enemyDefinitions[enemyId]?.authored?.reinforcements
                     if (skillUse?.skillId == reinforcement?.skillId) resolved = deployReserve(resolved, enemyId)
                 }
@@ -3548,6 +3551,12 @@ class CombatController(
                     val followUp = when {
                         wardenFacesCrew(enemyType) && skillUse.skillId == "iron_warden_riot_shield" -> 0.88f
                         wardenFacesCrew(enemyType) && skillUse.skillId == "iron_warden_overclock" -> 0.72f
+                        enemyType == "the_beast" -> when (skillUse.skillId) {
+                            "beast_frenzy_roar", "beast_frenzy_claw" -> .94f
+                            "beast_hunt_claw", "beast_frenzy_pounce" -> .98f
+                            "sector9_exposed_recovery" -> if (_state.value?.authored?.phases?.containsKey(enemyId) == true) 0f else .45f
+                            else -> 0f
+                        }
                         else -> crewEncounterTempo.followUpAtb(encounterRoomId, enemyType, skillUse.skillId)
                     }
                     boostAtb(enemyId, followUp)
@@ -3656,13 +3665,23 @@ class CombatController(
         val offset = nextAuthoredCycleOffset(id, current, cycle, position)
         val desired = if (phaseOpening) openingSkill
             else cycle.getOrNull((position + offset) % cycle.size.coerceAtLeast(1))
+        val rushTarget = if (desired == "beast_frenzy_pounce") current.authored.rushPrey else null
+        if (desired == "beast_frenzy_pounce") {
+            updateState { it.copy(authored = it.authored.copy(rushPrey = null)) }
+            if (rushTarget == null || current.combatants[rushTarget]?.isAlive != true) {
+                updateState { it.copy(authored = it.authored.copy(cyclePositions = it.authored.cyclePositions + (id to position + 1))) }
+                waitAuthoredTurn(id, "Rush ended", .98f)
+                enemyTurnJob = null
+                return null
+            }
+        }
         val skill = desired?.let(skillById::get)
         val source = desired?.let { AuthoredEncounterRules.sourceFor(id, it, enemyDefinitions) }
         val reserveAvailable = desired != pattern.reinforcements?.skillId ||
             AuthoredEncounterRules.nextReserve(id, current, enemyDefinitions) != null
         val action = if (skill != null && source != null && reserveAvailable &&
             AuthoredEncounterRules.canPrepare(source, current, statusRegistry) && enemyAI.canEnemyUseSkill(id, skill, current)) {
-            CombatAction.SkillUse(id, skill.id, resolveSkillTargets(skill, current, id))
+            CombatAction.SkillUse(id, skill.id, rushTarget?.let(::listOf) ?: resolveSkillTargets(skill, current, id))
         } else if (desired != null && (!reserveAvailable || desired in pattern.linkedActions || pattern.waitWhenUnavailable)) {
             updateState { it.copy(authored = it.authored.copy(cyclePositions = it.authored.cyclePositions + (id to position + offset + 1))) }
             waitAuthoredTurn(id, if (!reserveAvailable) "Deployment bay unavailable"
@@ -3706,11 +3725,26 @@ class CombatController(
             firstShieldLockSeen = true
             firstShieldLockGraceSeconds = FIRST_SHIELD_LOCK_GRACE_SECONDS
         }
-        val preparation = EnemyPreparation(id, actualSource, use.skillId, use.targetIds, label, shieldLock)
+        val casing = com.example.starborn.domain.combat.ExplorationBossIntel.CASINGS
+        val hesitation = use.skillId == "beast_hunt_claw" && casing in current.authored.activeBossIntel &&
+            casing !in current.authored.triggeredIntelKeys
+        val preparation = EnemyPreparation(id, actualSource, use.skillId, use.targetIds,
+            label, shieldLock, metallicHesitation = hesitation)
+        if (use.skillId == "beast_hunt_claw" || use.skillId == "beast_frenzy_claw") {
+            // Leave at least three seconds to choose Guard even on a fresh gauge.
+            use.targetIds.forEach { prey ->
+                val floor = .94f
+                boostAtb(prey, floor - (_atbMeters.value[prey] ?: 0f))
+            }
+        }
         updateState { it.copy(authored = it.authored.copy(preparations = it.authored.preparations + (id to preparation))) }
         maybePlayTelegraphCue(combatantStereoPan(id))
-        combatFxEvents.tryEmit(CombatFxEvent.Telegraph(id, label, use.targetIds))
+        combatFxEvents.tryEmit(CombatFxEvent.Telegraph(id, preparation.label, use.targetIds))
         val preparationAtb = when {
+            hesitation -> .04f
+            use.skillId == "beast_hunt_claw" -> .32f
+            use.skillId == "beast_frenzy_claw" -> .38f
+            use.skillId == "beast_frenzy_pounce" -> .79f
             shieldLock -> 0.20f
             enemyType == "titan_walker_boss" && use.skillId == "foundry_titan_salvo" -> 0.40f
             // Leave half a gauge to react to gas and the unshielded phase.
@@ -3718,7 +3752,7 @@ class CombatController(
             wardenFacesCrew(enemyType) -> 0.50f
             else -> crewEncounterTempo.preparationAtb(encounterRoomId, enemyType)
         }
-        waitAuthoredTurn(id, "Preparing $label", preparationAtb)
+        waitAuthoredTurn(id, "Preparing ${preparation.label}", preparationAtb)
         enemyTurnJob = null
         return null
     }

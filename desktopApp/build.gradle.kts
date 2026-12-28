@@ -84,6 +84,7 @@ val generateDesktopBuildInfo = tasks.register("generateDesktopBuildInfo") {
     }
 }
 kotlin.sourceSets.getByName("main").kotlin.srcDir(desktopBuildInfoDirectory)
+kotlin.sourceSets.getByName("test").kotlin.srcDir("../gameRuntime/src/uiTest/kotlin")
 tasks.named("compileKotlin") { dependsOn(generateDesktopBuildInfo) }
 
 compose.desktop {

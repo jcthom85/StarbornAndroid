@@ -18,6 +18,7 @@ object ExplorationBossIntel {
 
     const val INTEL_LOADER_SPLIT_RELAY = "w1_loader_split_relay"
     const val INTEL_WARDEN_VENT_TIMING = "w1_warden_vent_timing"
+    const val CASINGS = "w2_brass_casings"
     const val INTEL_BEAST_PREDATOR_TELL = "w2_predator_tell"
     const val INTEL_ADMIN_DRONE_GEOMETRY = "w3_drone_geometry"
     const val INTEL_TITAN_THERMAL_CADENCE = "w4_thermal_cadence"
@@ -110,7 +111,8 @@ object ExplorationBossIntel {
             val detail = "Sector 9 intel holds — ${scout.combatant.name} opens The Source Beast for an ally follow-up!"
             val next = state.copy(
                 combatants = state.combatants + (beast.combatant.id to updatedBeast),
-                authored = state.authored.copy(activeBossIntel = state.authored.activeBossIntel + INTEL_BEAST_PREDATOR_TELL),
+                authored = state.authored.copy(activeBossIntel = state.authored.activeBossIntel + INTEL_BEAST_PREDATOR_TELL +
+                    if ("ms_w2_beast_tell_studied" in completedMilestones) setOf(CASINGS) else emptySet()),
                 log = state.log + CombatLogEntry.PassiveTriggered(
                     turn = state.round,
                     actorId = scout.combatant.id,
@@ -121,7 +123,9 @@ object ExplorationBossIntel {
             return Result(
                 state = next,
                 bannerPrimary = "SCOUTED: PREDATOR TELL",
-                bannerSecondary = "Source Beast starts Opened (-20% Stability) & exposes new Openings on lunges and Frenzy.",
+                bannerSecondary = if (CASINGS in next.authored.activeBossIntel)
+                    "Orion has the brass ready. The first mark gives you time to break its stance."
+                else "The record shows when to strike. Watch for Openings on lunges and Frenzy.",
                 accentKey = "ORION"
             )
         }
@@ -337,7 +341,16 @@ object ExplorationBossIntel {
                         detail = "Predator overextension — ${scout.combatant.name} marks an Opening as Frenzy begins!"
                     )
                 } else if (newlyWindingUp && prep != null) {
+                    val ring = prep.skillId == "beast_hunt_claw" && CASINGS in runtime.activeBossIntel &&
+                        CASINGS !in runtime.triggeredIntelKeys
+                    if (ring) {
+                        runtime = runtime.copy(triggeredIntelKeys = runtime.triggeredIntelKeys + CASINGS)
+                        logs += CombatLogEntry.PassiveTriggered(state.round, scout.combatant.id,
+                            "Metallic hesitation", "${scout.combatant.name} skips brass across stone. The Beast flinches.")
+                    }
                     combatants = combatants + (beastId to beast.copy(
+                        stability = if (ring) (beast.stability - beast.combatant.stats.stability / 4).coerceAtLeast(1)
+                            else beast.stability,
                         statusEffects = putStatus(beast.statusEffects, Crew.OPENING_STATUS, 2, scout.combatant.id)
                     ))
                     logs += CombatLogEntry.PassiveTriggered(

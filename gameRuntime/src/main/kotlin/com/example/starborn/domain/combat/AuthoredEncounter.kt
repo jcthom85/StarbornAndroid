@@ -9,7 +9,8 @@ data class EnemyPreparation(
     val skillId: String,
     val targetIds: List<String>,
     val label: String,
-    val shieldLock: Boolean = false
+    val shieldLock: Boolean = false,
+    val metallicHesitation: Boolean = false
 )
 
 data class AuthoredEncounterState(
@@ -29,7 +30,9 @@ data class AuthoredEncounterState(
     val activeBossIntel: Set<String> = emptySet(),
     val triggeredIntelKeys: Set<String> = emptySet(),
     // One crew attack can bypass the Warden's current shield, even after the burst.
-    val wedgedShield: String? = null
+    val wedgedShield: String? = null,
+    // A committed rush cannot silently switch victims after the first impact.
+    val rushPrey: String? = null
 )
 
 object AuthoredEncounterRules {
@@ -114,6 +117,11 @@ object AuthoredEncounterRules {
             if (cutPreparation || state.outcome != null || !canPrepare(pending.actorId, state, registry) ||
                 !canPrepare(pending.sourceId, state, registry) ||
                 pending.targetIds.none { state.combatants[it]?.isAlive == true }) {
+                // Interrupt either half to end the rush. The next authored action is recovery.
+                if (pending.skillId == "beast_frenzy_claw") {
+                    runtime = runtime.copy(cyclePositions = runtime.cyclePositions +
+                        (pending.actorId to (runtime.cyclePositions.getOrDefault(pending.actorId, 1) + 1)))
+                }
                 runtime = runtime.copy(preparations = runtime.preparations - pending.actorId,
                     recovery = runtime.recovery + pending.actorId)
                 if (state.outcome == null && state.combatants[pending.actorId]?.isAlive == true) {
@@ -121,6 +129,9 @@ object AuthoredEncounterRules {
                     interruptedPreparations += pending
                 }
             }
+        }
+        if (runtime.rushPrey != null && (state.outcome != null || (combatants["the_beast"]?.breakTurns ?: 0) > 0)) {
+            runtime = runtime.copy(rushPrey = null)
         }
         runtime.wedgedShield?.let { id ->
             val actor = combatants[id]

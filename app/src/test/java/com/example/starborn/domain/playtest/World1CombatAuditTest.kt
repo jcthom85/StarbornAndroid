@@ -74,7 +74,7 @@ class World1CombatAuditTest {
     private val root = if (File("app/src/main/assets").exists()) File(".") else File("..")
     private val assetsDir = File(root, "app/src/main/assets")
     private val moshi = MoshiProvider.instance
-    private val testDispatcher = StandardTestDispatcher()
+    internal val testDispatcher = StandardTestDispatcher()
     private lateinit var testScope: CoroutineScope
     private lateinit var saveDir: File
 
@@ -377,7 +377,7 @@ class World1CombatAuditTest {
         return variants
     }
 
-    private fun buyChain(h: Harness, characterId: String, nodeIds: List<String>) {
+    internal fun buyChain(h: Harness, characterId: String, nodeIds: List<String>) {
         h.explorationVm.openSkillTree(characterId)
         h.settle()
         for (nodeId in nodeIds) {
@@ -391,7 +391,7 @@ class World1CombatAuditTest {
         h.settle()
     }
 
-    private fun equipBestOwnedGear(h: Harness) {
+    internal fun equipBestOwnedGear(h: Harness) {
         // Craft World 1 upgrades if ingredients are in earned inventory
         listOf(
             "gear_brawler_rig" to "zeke_brawler_rig",
@@ -517,7 +517,7 @@ class World1CombatAuditTest {
         return list
     }
 
-    private fun collectCompletionistCheckpoints(h: Harness, notes: MutableList<String>): List<EncounterCheckpoint> {
+    internal fun collectCompletionistCheckpoints(h: Harness, notes: MutableList<String>): List<EncounterCheckpoint> {
         val list = mutableListOf<EncounterCheckpoint>()
         h.performAction("w1_mq01_turn_on_bunk_light")
         h.performAction("w1_mq01_inspect_safety_fault")
@@ -1199,7 +1199,7 @@ class World1CombatAuditTest {
         }
     }
 
-    private inner class Harness(initialState: GameSessionState? = null) : AutoCloseable {
+    internal inner class Harness(initialState: GameSessionState? = null) : AutoCloseable {
         private val harnessScope = CoroutineScope(SupervisorJob(testScope.coroutineContext[Job]) + testDispatcher)
         private val reader = AssetJsonReader(DesktopAssetProvider(listOf(assetsDir)), moshi)
         val worldDataSource = WorldAssetDataSource(reader)

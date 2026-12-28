@@ -45,6 +45,13 @@ class World2AuthoredContractTest {
             .flatMap { it.extraDrops }.any { it.id==item && it.chance==1.0 }) }
     }
 
+    @Test fun stationaryConduitPartyCarriesTheGuaranteedRoomSupplyOnce() {
+        val room = assets.loadRooms().single { it.id == "sector9_conduit_junction" }
+        val party = assets.loadEnemyMovement().parties.single { it.id == "w2_conduit_junction_drone" }
+        assertEquals(room.id, party.startRoom)
+        assertEquals(room.enemyInstances.orEmpty().flatMap { it.extraDrops }, party.extraDrops)
+    }
+
     @Test fun acousticsRemixKeepsTheOriginalSingleEncounterPayoutAndDrops() {
         val sentinel=enemies.getValue("sentinel_orb").forEncounterRoom("sector9_hall_acoustics_lab")
         val plant=enemies.getValue("spore_spitter").forEncounterRoom("sector9_hall_acoustics_lab")

@@ -6567,7 +6567,9 @@
         "requires_milestones": [
           "ms_w3_safehouse_found"
         ],
-        "forbidden_milestones": []
+        "forbidden_milestones": [
+          "ms_game_complete"
+        ]
       }
     ]
   },
@@ -10038,9 +10040,7 @@
     "title": "Executive Dock",
     "background_image": "images/rooms/world_5/orbital_executive_dock.webp",
     "description": "Compliance fighters rake the Astra beneath the Ring. Docking controls face the sealed airlock; its airlock console displays a pressure map and dock access priority. Beyond the glass, red carpet floats over white flooring beside Thorne loyalists' bodies, adrift in dead gravity.",
-    "npcs": [
-      "gh0st"
-    ],
+    "npcs": [],
     "items": [],
     "enemies": [
       "orbital_fighter",
@@ -10147,6 +10147,17 @@
         "occurrence": 2,
         "xp_reward": 240,
         "credit_reward": 140
+      }
+    ],
+    "npc_presence": [
+      {
+        "npc": "gh0st",
+        "requires_milestones": [
+          "ms_w4_mq20_complete"
+        ],
+        "forbidden_milestones": [
+          "ms_game_complete"
+        ]
       }
     ]
   },
@@ -13099,7 +13110,7 @@
     "weather": "fog",
     "title": "Crash Site",
     "background_image": "images/rooms/world_2/upgraded/crash_site.webp",
-    "description": "Warm glow-water laps at the escape pod wreckage. [npc:Zeke] steadies himself against the hull. A light blinks on the scorched navigation console. Moss trembles along the seams.",
+    "description": "The last of the answering lamps still swims across your vision. You blink. Just a [action:wreckage|cracked hatch] and a light on the [action:navigation console|navigation console]. [npc:Zeke] braces the hull. Warm glow-water seeps into your boots. Moss curls around the split seams.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -13264,6 +13275,14 @@
           "ms_w2_herb_landing_foraged"
         ],
         "description": "Charred brush and twisted crash debris line the muddy clearing. The starleaf has been harvested, leaving only brittle black stems."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "drift",
+        "preset": "organic.spores",
+        "intensity": 0.14,
+        "in_combat": false
       }
     ]
   },
@@ -13523,6 +13542,20 @@
         "popup_title": "River Silt Cache",
         "discovery_message": "You loosen the silt around a buried field case. Its seal has kept the river out of the supplies inside."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "spray",
+        "preset": "legacy.fog",
+        "intensity": 0.24,
+        "in_combat": false,
+        "region": {
+          "x": 0,
+          "y": 0.48,
+          "width": 1,
+          "height": 0.52
+        }
+      }
     ]
   },
   {
@@ -13607,7 +13640,7 @@
         "requires_milestones": [
           "ms_w2_conduits_collected"
         ],
-        "description": "A muddy slope littered with debris from the crash, including a cargo panel wedged in the soil. The superconducting power conduits have been salvaged, leaving a clear path to [action:return to Astra|return to the Astra]."
+        "description": "The cargo panel hangs over a bare trench where the power conduits lay. The maintenance hatch leads straight back to the hangar. [action:return to Astra|Return to the Astra]."
       }
     ]
   },
@@ -13712,6 +13745,14 @@
           }
         ]
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "drift",
+        "preset": "organic.spores",
+        "intensity": 0.14,
+        "in_combat": false
+      }
     ]
   },
   {
@@ -13753,7 +13794,7 @@
     "weather": "fog",
     "title": "Resonant Falls",
     "background_image": "images/rooms/world_2/upgraded/stream_falls.webp",
-    "description": "The stream cascades over stone pillars. Behind the falling water, a sheltered cookfire stays dry while David tends a brisket smoker. Penny the sheepadoodle watches over the camp from her [action:penny camp bed|camp bed], nudging everyone into a protective pack.",
+    "description": "The stream cascades over stone pillars. Behind the falling water, a recess shelter keeps the provisions counter dry. A sheltered cookfire burns while David tends a brisket smoker. Penny the sheepadoodle watches over the camp from her [action:penny camp bed|camp bed], nudging everyone into a protective pack.",
     "npcs": [
       "chef_david",
       "hound_penny"
@@ -13796,6 +13837,51 @@
         "type": "inspect",
         "description": "Inspect Penny's pile of warm river towels.",
         "inspect_message": "A soft nest of warm fleece towels beside the hearth. A heavily chewed pine branch and a clean water dish sit ready for whenever she finishes her shift guarding the camp."
+      }
+    ],
+    "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_penny_wrestle_completed"
+        ],
+        "description": "Wet pawprints circle the provisions counter. David has set a second bowl beside the sheltered cookfire. Penny slaps her tail against the [action:penny camp bed|camp bed] every time someone ducks into the recess shelter."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "spray",
+        "preset": "legacy.fog",
+        "intensity": 0.24,
+        "in_combat": false,
+        "region": {
+          "x": 0,
+          "y": 0.48,
+          "width": 1,
+          "height": 0.52
+        }
+      },
+      {
+        "id": "behind_water",
+        "preset": "lighting.songfire",
+        "intensity": 0.35,
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.77,
+            "y": 0.46,
+            "radius": 0.05
+          }
+        ],
+        "widescreen_emitters": [
+          {
+            "x": 0.76,
+            "y": 0.46,
+            "radius": 0.05
+          }
+        ],
+        "requires_milestones": [
+          "ms_penny_wrestle_completed"
+        ]
       }
     ]
   },
@@ -13947,7 +14033,7 @@
     "weather": "cave_drip",
     "title": "Waterlogged Tunnel",
     "background_image": "images/rooms/world_2/upgraded/stream_sunken_passage.webp",
-    "description": "A narrow tunnel where the cavern roof dips close to the glowing water. A warm current runs past a drowned console and an [action:ancient sluice wheel|ancient brass sluice wheel]. The southern passage is fully submerged beneath churning runoff.",
+    "description": "A narrow tunnel where the cavern roof dips close to the glowing water. A warm current runs past a water gauge beside a [action:drowned console|drowned console (Hint)] and an [action:ancient sluice wheel|ancient brass sluice wheel]. The southern passage is fully submerged beneath churning runoff.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -13993,12 +14079,12 @@
         "label_off": "Release Sluice Wheel",
         "action_event_on": "w2_sluice_drained",
         "action_event_off": "w2_sluice_closed",
-        "condition_unmet_message": "Heavy brass spokes connect to ancient hydraulic gates below."
+        "condition_unmet_message": "The float knocks against the upper stop. The handwheel pulls on a chain below the water."
       },
       {
         "name": "drowned console",
         "type": "generic",
-        "condition_unmet_message": "The Aethel console still projects one phrase: THE OCEAN ENTERS THROUGH EVERY CRACK."
+        "condition_unmet_message": "The diagram shows the float falling as the brass wheel turns. Below the last notch, the southern steps clear the water."
       },
       {
         "name": "warm current",
@@ -14044,6 +14130,21 @@
         "type": "inspect",
         "description": "Inspect the bioluminescent coral pillars.",
         "inspect_message": "Deep cyan and amber polyps pulse gently in time with the tide, calcified around Aethel harmonic conductors that have survived centuries under water."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "tideglass",
+        "preset": "lighting.living_moss",
+        "intensity": 0.44,
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.51,
+            "radius": 0.11
+          }
+        ]
       }
     ]
   },
@@ -14093,6 +14194,20 @@
         "description": "Inspect the little fabric elephant toy tucked into the cliff hollow.",
         "inspect_message": "A small, resilient fabric elephant toy tucked into a sunny hollow in the basalt rock. Softened by years of affection, it rests peacefully beside the driftwood marker, looking out over the quiet tide."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "spray",
+        "preset": "legacy.fog",
+        "intensity": 0.24,
+        "in_combat": false,
+        "region": {
+          "x": 0,
+          "y": 0.48,
+          "width": 1,
+          "height": 0.52
+        }
+      }
     ]
   },
   {
@@ -14129,6 +14244,35 @@
         "name": "warm sand",
         "type": "generic",
         "condition_unmet_message": "Deep volcanic sand retains daytime heat, sheltered from high winds by coastal bluffs."
+      }
+    ],
+    "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_kaelen_patrol_acknowledged"
+        ],
+        "description": "A line of survey stakes leads across the warm sand to the lookout. Beside the campfire, Kaelen has scratched the lost patrol’s call signs into the driftwood."
+      },
+      {
+        "requires_milestones": [
+          "ms_kaelen_favor_completed"
+        ],
+        "description": "Fresh survey stakes cross the warm sand. Kaelen has marked a dry path from the campfire to the cove lookout."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "coals",
+        "preset": "lighting.songfire",
+        "intensity": 0.4,
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.53,
+            "radius": 0.06
+          }
+        ]
       }
     ]
   },
@@ -14203,13 +14347,40 @@
         "requires_milestones": [
           "ms_w2_flora_weeds_scanned"
         ],
-        "description": "Shallow tide pools glisten around luminescent anemones, calm enough for [action:tide fishing|fishing]. The weeds have been cataloged; a tideglass growth still glows along the shore."
+        "description": "Shallow tide pools glisten around luminescent anemones, calm enough for [action:tide fishing|fishing]. A sample band holds the bioluminescent weeds together. A tideglass growth still glows along the shore."
       },
       {
         "requires_milestones": [
           "ms_w2_tideglass_gathered"
         ],
         "description": "Glowing tide pools collect around luminescent anemones, calm enough for [action:tide fishing|fishing]. Bioluminescent weeds pulse near the bare patch where the tideglass was harvested."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "spray",
+        "preset": "legacy.fog",
+        "intensity": 0.24,
+        "in_combat": false,
+        "region": {
+          "x": 0,
+          "y": 0.48,
+          "width": 1,
+          "height": 0.52
+        }
+      },
+      {
+        "id": "tideglass",
+        "preset": "lighting.living_moss",
+        "intensity": 0.44,
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.65,
+            "radius": 0.11
+          }
+        ]
       }
     ]
   },
@@ -14366,9 +14537,30 @@
     "description_variants": [
       {
         "requires_milestones": [
+          "ms_relic_w2_biolum_solved"
+        ],
+        "description": "A single shaft of light from the bioluminescent prism falls across the cache. The sea-worn arches cast one clean shadow apiece."
+      },
+      {
+        "requires_milestones": [
           "ms_w2_grotto_relic_gathered"
         ],
         "description": "A hidden sea cave lit by glowing anemones beneath sea-worn arches. The inspected cache holds inert crystals, not the living materials Orion needs. A bioluminescent prism glows among the clusters lining the cave walls."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "tideglass",
+        "preset": "lighting.living_moss",
+        "intensity": 0.44,
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.51,
+            "y": 0.39,
+            "radius": 0.11
+          }
+        ]
       }
     ]
   },
@@ -14420,6 +14612,12 @@
         "id": "resonance",
         "preset": "field.resonance",
         "intensity": 0.18
+      },
+      {
+        "id": "drift",
+        "preset": "organic.spores",
+        "intensity": 0.14,
+        "in_combat": false
       }
     ],
     "env": "swamp",
@@ -14497,7 +14695,7 @@
         "requires_milestones": [
           "ms_w2_flora_ferns_scanned"
         ],
-        "description": "Crystalline ferns carry a low-frequency hum through the canopy. The fern survey is logged, but drifting spores still catch the light above the fallen scout. You can [action:Scavenge remains|scavenge the remains] tangled in the roots."
+        "description": "Crystalline ferns carry a low-frequency hum through the canopy. A sample tag twists on a clipped stem. Drifting spores still catch the light above the fallen scout. You can [action:Scavenge remains|scavenge the remains] tangled in the roots."
       }
     ],
     "enemy_instances": [
@@ -14528,6 +14726,12 @@
         "id": "resonance",
         "preset": "field.resonance",
         "intensity": 0.18
+      },
+      {
+        "id": "drift",
+        "preset": "organic.spores",
+        "intensity": 0.14,
+        "in_combat": false
       }
     ],
     "env": "swamp",
@@ -14905,6 +15109,12 @@
         "id": "resonance",
         "preset": "field.resonance",
         "intensity": 0.18
+      },
+      {
+        "id": "drift",
+        "preset": "organic.spores",
+        "intensity": 0.14,
+        "in_combat": false
       }
     ],
     "env": "swamp",
@@ -15009,7 +15219,7 @@
     "weather": "resonance",
     "title": "Hunter's Blind",
     "background_image": "images/rooms/world_2/upgraded/wilds_lookout.webp",
-    "description": "A high, ruined lookout platform constructed from ancient blocks. Spent sniper casings litter the stone, still warm.",
+    "description": "A high, ruined lookout platform constructed from ancient blocks. Spent sniper casings litter the stone, still warm. A heat ring cookfire glows at the ridge campsite.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -15196,7 +15406,7 @@
         "forbidden_milestones": [
           "ms_w2_mq04_complete"
         ],
-        "description": "The Beast lies still at the edge of the stone shelf, but a rifle still watches from the brush—[action:Confront stalker|confront the stalker] across the ledge. Orion has laid out a ground lead for the Anchor Drill beneath the [action:Look at Shield|Planetary Shield] above the canopy."
+        "description": "The Beast lies still at the edge of the stone shelf, but a rifle still watches from the brush—[action:Confront stalker|confront the stalker] across the ledge. Orion has laid out a [action:ground lead|ground lead (Hint)] for the Anchor Drill beneath the [action:Look at Shield|Planetary Shield] above the canopy."
       },
       {
         "forbidden_state": {
@@ -15214,7 +15424,7 @@
         "forbidden_state": {
           "beast_defeated": true
         },
-        "description": "Gh0st lowers his rifle without accepting a command. Under the glow of the [action:Look at Shield|Planetary Shield], brush breaks behind him—[action:Face the Beast|face the Beast] before it reaches the ledge."
+        "description": "Gh0st lowers his rifle. [action:spent casings|Spent casings] roll down the claw marks. Under the [action:Look at Shield|Planetary Shield], brush breaks behind him. You can [action:Face the Beast|face the Beast] before it reaches the ledge."
       },
       {
         "requires_state": {
@@ -15226,7 +15436,7 @@
         "requires_state": {
           "beast_defeated": true
         },
-        "description": "The Beast lies still beside Gh0st's unfired command channel. Orion sets a ground lead on the stone for the Anchor Drill under the [action:Look at Shield|Planetary Shield]."
+        "description": "The Beast lies still under the [action:Look at Shield|Planetary Shield]. The [action:ground lead|ground lead (Hint)] jumps each time Nova grips the Chime. Orion lays out the Anchor Drill on the stone."
       },
       {
         "requires_milestones": [
@@ -15277,6 +15487,14 @@
         "condition_unmet_message": "Confront the hunter waiting in the shadows."
       },
       {
+        "name": "spent casings",
+        "show_when_state": "hunter_confronted",
+        "type": "generic",
+        "action_event": "w2_wonder_hunters_blind",
+        "hide_when_state": "beast_defeated",
+        "condition_unmet_message": "Three dents in the basalt mark the firing angle."
+      },
+      {
         "name": "Face the Beast",
         "type": "generic",
         "action_event": "w2_mq04_beast_ambush",
@@ -15292,6 +15510,14 @@
         "show_when_state": "beast_defeated",
         "hide_when_state": "anchor_drill_complete",
         "condition_unmet_message": "Objective completed.",
+        "requires_milestone_not_set": "ms_w2_mq04_complete"
+      },
+      {
+        "name": "ground lead",
+        "type": "generic",
+        "show_when_state": "beast_defeated",
+        "hide_when_state": "anchor_drill_complete",
+        "condition_unmet_message": "Zeke takes the ground lead. Ask a willing partner to close the circuit. Link restores crew health over time and leaves each person’s injuries their own.",
         "requires_milestone_not_set": "ms_w2_mq04_complete"
       }
     ]
@@ -15427,7 +15653,7 @@
     "weather": "resonance",
     "title": "Sanctuary Outlook",
     "background_image": "images/rooms/world_2/upgraded/ridge_plateau.webp",
-    "description": "A high stone plateau directly facing the Temple facades. A ridge overlook cache sits near the edge. The stone steps leading to the gateway are worn but stable.",
+    "description": "From the plateau camp, worn steps lead toward the Temple. A ridge overlook cache sits downwind of the stone cookfire.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -15528,6 +15754,14 @@
         "type": "generic",
         "condition_unmet_message": "The console once stripped toxic spores from pilgrims before admitting them to the Sanctuary."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "still_air",
+        "preset": "interior.dust_motes",
+        "intensity": 0.15,
+        "in_combat": false
+      }
     ]
   },
   {
@@ -15535,7 +15769,7 @@
     "env": "swamp",
     "title": "Resonator Chamber",
     "background_image": "images/rooms/world_2/upgraded/temple_lock_chamber.webp",
-    "description": "The resonator console chamber in front of the gate. Two tuning wings flank a central slot designed to hold the Chime.",
+    "description": "The resonator console chamber in front of the gate. Two tuning wings flank a central slot designed to hold the Chime. A Sentinel chassis serves as the counter for [action:Sentinel Scraps|Sentinel Scraps].",
     "npcs": [
       "sentinel_3"
     ],
@@ -15558,6 +15792,14 @@
         "type": "shop",
         "shop_id": "sentinel_scraps",
         "dialogue_id": "sentinel_shop_intro"
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "still_air",
+        "preset": "interior.dust_motes",
+        "intensity": 0.15,
+        "in_combat": false
       }
     ]
   },
@@ -15682,7 +15924,7 @@
         "background_image": "images/rooms/world_2/temple_gate_open.png"
       },
       {
-        "description": "The stone slabs have withdrawn into the cliff. Cool, dry air flows from the passage east into Sanctuary. Cymatic patterns still glow around the unsealed stone lock.",
+        "description": "A groove in the cliff marks where the stone lock slid back. A strip of dry floor leads east through the open lintel to Sanctuary.",
         "background_image": "images/rooms/world_2/temple_gate_open.png",
         "requires_state": {
           "temple_open": true
@@ -15695,7 +15937,7 @@
     "env": "swamp",
     "title": "Sanctuary Grand Hall",
     "background_image": "images/rooms/world_2/upgraded/foyer_grand_hall.webp",
-    "description": "A colossal foyer of clean, ancient geometry surrounds a welcome console. The air is cool and dry, and faint bands of light shimmer along the floor.",
+    "description": "Dry air runs over the welcome console. Bands of light trace a path west to the Temple Gate on the coast and east to the Hall of Echoes.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -15723,6 +15965,14 @@
           "ms_w2_mq03_complete"
         ],
         "description": "A colossal foyer of clean, ancient geometry. With the stasis array awakened, the welcome console glows with amber diagnostic rings, casting light across the polished stone floor."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "still_air",
+        "preset": "interior.dust_motes",
+        "intensity": 0.15,
+        "in_combat": false
       }
     ]
   },
@@ -15775,6 +16025,14 @@
           }
         ]
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "still_air",
+        "preset": "interior.dust_motes",
+        "intensity": 0.15,
+        "in_combat": false
+      }
     ]
   },
   {
@@ -15800,6 +16058,14 @@
         "name": "light-mural procession",
         "type": "generic",
         "condition_unmet_message": "Sterile panels bloom into wetland colors as you pass, erasing the boundary between vault and jungle."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "still_air",
+        "preset": "interior.dust_motes",
+        "intensity": 0.15,
+        "in_combat": false
       }
     ]
   },
@@ -15852,6 +16118,14 @@
         "type": "generic",
         "condition_unmet_message": "Layered warnings describe resonance overload as Erosion and prescribe chemical neural stabilization."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "still_air",
+        "preset": "interior.dust_motes",
+        "intensity": 0.15,
+        "in_combat": false
+      }
     ]
   },
   {
@@ -15877,6 +16151,14 @@
         "name": "maintenance spores",
         "type": "generic",
         "condition_unmet_message": "Bioluminescent fungus feeds on warm conduit leakage. Its spores numb exposed skin."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "still_air",
+        "preset": "interior.dust_motes",
+        "intensity": 0.15,
+        "in_combat": false
       }
     ]
   },
@@ -16225,6 +16507,12 @@
         "id": "resonance",
         "preset": "field.resonance",
         "intensity": 0.12
+      },
+      {
+        "id": "still_air",
+        "preset": "interior.dust_motes",
+        "intensity": 0.15,
+        "in_combat": false
       }
     ],
     "env": "swamp",
@@ -16378,7 +16666,7 @@
     "env": "swamp",
     "title": "Stasis Chamber",
     "background_image": "images/rooms/world_2/upgraded/stasis_chamber.webp",
-    "description": "A circular room gathers around a single humming stasis pod. A root lattice pulses through cracks in the floor, and a ceiling vent cuts a narrow shadow above the chamber wall.",
+    "description": "A silhouette hangs behind the frosted glass of the stasis pod. A gloved thumb has left a streak down the release handle. A root lattice lifts the floor beneath a narrow ceiling vent. A sealed Bridge cradle stands apart.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -16428,10 +16716,11 @@
       {
         "npc": "zeke",
         "requires_milestones": [
-          "ms_w2_mq01_complete"
+          "ms_w2_mq02_complete"
         ],
         "forbidden_milestones": [
-          "ms_w2_mq05_complete"
+          "ms_w2_mq05_complete",
+          "ms_w2_bridge_installed"
         ]
       },
       {
@@ -16453,7 +16742,7 @@
         "forbidden_milestones": [
           "ms_w2_mq03_complete"
         ],
-        "description": "Orion sits beside the open stasis pod, watching its separate memory bands settle. Talk to Orion. A sealed Bridge cradle waits nearby; the root lattice and ceiling vent remain within reach."
+        "description": "Orion tests the floor a step at a time, one hand on Zeke’s sleeve. He stops beside the sealed Bridge cradle. The root lattice has grown up to the lip of the open stasis pod beneath the ceiling vent."
       },
       {
         "requires_milestones": [
@@ -16462,32 +16751,50 @@
         "forbidden_milestones": [
           "ms_w2_mq03_complete"
         ],
-        "description": "The stranger sits beside the open stasis pod, watching its separate memory bands settle. He looks up as you approach. A sealed Bridge cradle waits nearby; the root lattice and ceiling vent remain within reach."
+        "description": "Frost splits along the raised handle of the stasis pod. The stranger puts one foot on the floor. He waits. His hand leaves the rail and takes Zeke’s. A sealed Bridge cradle stands beside the root lattice below the ceiling vent."
       },
       {
         "requires_milestones": [
           "ms_w2_mq03_complete"
         ],
-        "description": "Orion's stasis pod hangs open in the circular chamber. The root lattice pulses through the floor as if the ruins are waking up with him. A ceiling vent cuts a narrow shadow above the wall."
+        "description": "The stasis pod hangs open beneath the ceiling vent. A root lattice curls around the sealed Bridge cradle. Follow the pipes east to the rings, then south to coolant and east to the turbines."
       },
       {
         "requires_milestones": [
           "ms_w2_pod_inspected",
           "ms_w2_roots_scanned"
         ],
-        "description": "A vast circular chamber centered on a suspended stasis pod beneath a ceiling vent. The slumbering Architect's bio-readings and the deep root lattice have both been mapped into your logs."
+        "description": "A vast circular chamber centered on a suspended stasis pod beneath a ceiling vent. The slumbering Architect's bio-readings and the deep root lattice have both been mapped into your logs. A sealed Bridge cradle stands apart."
       },
       {
         "requires_milestones": [
           "ms_w2_pod_inspected"
         ],
-        "description": "A vast circular chamber centered on a suspended stasis pod beneath a ceiling vent. The slumbering Architect's bio-readings are logged, while a root lattice pulses through cracks in the floor."
+        "description": "A vast circular chamber centered on a suspended stasis pod beneath a ceiling vent. The slumbering Architect's bio-readings are logged, while a root lattice pulses through cracks in the floor. A sealed Bridge cradle stands apart."
       },
       {
         "requires_milestones": [
           "ms_w2_roots_scanned"
         ],
-        "description": "A vast circular chamber centered on a suspended stasis pod beneath a ceiling vent. The deep root lattice has been mapped into your logs."
+        "description": "A vast circular chamber centered on a suspended stasis pod beneath a ceiling vent. The deep root lattice has been mapped into your logs. A sealed Bridge cradle stands apart."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "ice_crystals",
+        "preset": "weather.snow",
+        "intensity": 0.14,
+        "in_combat": false,
+        "space": "scene",
+        "region": {
+          "x": 0.35,
+          "y": 0.36,
+          "width": 0.3,
+          "height": 0.34
+        },
+        "forbidden_milestones": [
+          "ms_w2_stasis_awake"
+        ]
       }
     ]
   },
@@ -16553,6 +16860,24 @@
         ],
         "description": "A concentric ring array turning in clean synchronization beside the ring console."
       }
+    ],
+    "environmental_effects": [
+      {
+        "id": "ice_crystals",
+        "preset": "weather.snow",
+        "intensity": 0.14,
+        "in_combat": false,
+        "space": "scene",
+        "region": {
+          "x": 0.35,
+          "y": 0.36,
+          "width": 0.3,
+          "height": 0.34
+        },
+        "forbidden_milestones": [
+          "ms_w2_stasis_awake"
+        ]
+      }
     ]
   },
   {
@@ -16560,7 +16885,7 @@
     "env": "swamp",
     "title": "Coolant Lines",
     "background_image": "images/rooms/world_2/upgraded/stasis_coolant_lines.webp",
-    "description": "A maintenance bay filled with stasis coolant lines. A coolant garden of luminous vines drinks from the thick pipes and keeps the ring pressure alive.",
+    "description": "A maintenance bay filled with stasis coolant lines. A coolant garden of luminous vines drinks from the thick pipes and keeps the ring pressure alive. The east pipe leads to the turbines.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -16588,6 +16913,14 @@
           "ms_w2_coolant_stabilized"
         ],
         "description": "The stabilized coolant lines glow with cyan frost through the maintenance bay. Luminous vines pulse with the same rhythm as the stasis rings instead of fighting them."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "drift",
+        "preset": "organic.spores",
+        "intensity": 0.14,
+        "in_combat": false
       }
     ]
   },
@@ -16627,6 +16960,24 @@
           "ms_w2_stasis_overview_read"
         ],
         "description": "The viewing balcony’s stasis mural overview remains projected over the deck: memory, pressure, and return, each ring assigned a distinct physical role."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "ice_crystals",
+        "preset": "weather.snow",
+        "intensity": 0.14,
+        "in_combat": false,
+        "space": "scene",
+        "region": {
+          "x": 0.35,
+          "y": 0.36,
+          "width": 0.3,
+          "height": 0.34
+        },
+        "forbidden_milestones": [
+          "ms_w2_stasis_awake"
+        ]
       }
     ]
   },
@@ -16806,7 +17157,7 @@
     "env": "swamp",
     "title": "Distribution Manifold",
     "background_image": "images/rooms/world_2/upgraded/power_manifold.webp",
-    "description": "Heavy manifolds route fluid to the gate emitters. A facility camp station glows under the pipes, shaking in time with the barrier hum.",
+    "description": "The manifold cooker rattles against the pipes. A facility camp station glows beside it. A ladder runs south to the generator breakers.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -16908,7 +17259,7 @@
         "requires_milestones": [
           "ms_w2_source_pressure_mapped"
         ],
-        "description": "The calibrated root pressure gauge holds a readable pattern now: bleed, ground, starve, resolve. The living roots need relief, not violence."
+        "description": "The root pressure gauge holds still for a beat each time the cup drains. The needle slams back against the stop when the lock draws power."
       }
     ]
   },
@@ -16925,7 +17276,7 @@
     "weather": "resonance",
     "title": "Source Gate",
     "background_image": "images/rooms/world_2/upgraded/source_gate.webp",
-    "description": "A giant barrier of unstable energy blocks access to the hangar. The acoustic lock shudders under four overloaded feeds: a loose copper horn, an ungrounded receiver cup, backed-up root pressure, and live auxiliary breakers.",
+    "description": "The acoustic lock shudders. West, a copper horn bucks in its frame. South, the stone cup spits steam. The pressure line and breaker cables run north through Stasis.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -17045,7 +17396,7 @@
         "requires_milestones": [
           "ms_w2_source_horn_stabilized"
         ],
-        "description": "The left emitter tower has stopped shaking against its copper stays. Braced and stable, the emitter horn holds a steady low output."
+        "description": "The left emitter tower has stopped shaking against its copper stays. Braced and stable, the emitter horn holds a steady low output. The emitter memory holds a single steady line."
       }
     ]
   },
@@ -17088,7 +17439,7 @@
         "requires_milestones": [
           "ms_w2_source_cup_grounded"
         ],
-        "description": "The receiver cup no longer glows white-hot. Securely grounded, a blue pulse runs around its lip without burning the stone."
+        "description": "The receiver cup no longer glows white-hot. Securely grounded, a blue pulse runs around its lip without burning the stone. The emitter service log holds a single steady line."
       }
     ]
   },
@@ -17149,14 +17500,19 @@
         "action_event": "w2_mq05_return_to_pod",
         "show_when_milestone": "ms_w2_astra_inspected",
         "requires_milestone_not_set": "ms_w2_conduits_collected",
-        "condition_unmet_message": "The service hatch follows the conduit route back toward the crashed pod."
+        "condition_unmet_message": "The service hatch follows the conduit route back toward the crashed pod.",
+        "forbidden_milestones": [
+          "ms_w2_bridge_installed",
+          "ms_w2_mq05_complete"
+        ]
       }
     ],
     "npc_presence": [
       {
         "npc": "zeke",
         "requires_milestones": [
-          "ms_w2_mq03_complete"
+          "ms_w2_mq03_complete",
+          "ms_w2_bridge_installed"
         ],
         "forbidden_milestones": [
           "ms_w2_mq05_complete"
@@ -17177,13 +17533,40 @@
         "forbidden_milestones": [
           "ms_w2_mq05_complete"
         ],
-        "description": "Amber lights trace the Astra's hull. The Bridge is installed and the cargo ramp is down. The [action:launch cradle|launch cradle’s boarding ramp] stands open to the Astra. The nav console on the Astra Bridge is ready to plot departure."
+        "description": "Amber lights trace the Astra's hull. The bridge relic is seated and the cargo ramp is down. The [action:launch cradle|launch cradle’s boarding ramp] stands open to the Astra. The nav console on the Astra Bridge is ready to plot departure."
       },
       {
         "requires_milestones": [
           "ms_w2_astra_inspected"
         ],
-        "description": "A cavernous launch hangar housing the ancient Astra shuttle in its launch cradle. The dark console displays diagnostic telemetry, while the bridge relic waits on the central dais and a service hatch opens the salvage return route back toward the crashed pod."
+        "description": "A row of dead lamps leads from the dark console to the bridge relic and the launch cradle. A maintenance hatch opens a [action:salvage return route|shortcut straight to the Pod Fragment] for power conduits."
+      }
+    ],
+    "environmental_effects": [
+      {
+        "id": "still_air",
+        "preset": "interior.dust_motes",
+        "intensity": 0.15,
+        "in_combat": false
+      },
+      {
+        "id": "deck_lights",
+        "preset": "lighting.bunk_warmth",
+        "intensity": 0.54,
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.57,
+            "radius": 0.14
+          }
+        ],
+        "requires_milestones": [
+          "ms_w2_bridge_installed"
+        ],
+        "forbidden_milestones": [
+          "ms_w2_mq05_complete"
+        ]
       }
     ]
   },
@@ -17559,6 +17942,25 @@
             "y": 0.36,
             "radius": 0.09
           }
+        ]
+      },
+      {
+        "id": "deck_lights",
+        "preset": "lighting.bunk_warmth",
+        "intensity": 0.54,
+        "in_combat": false,
+        "emitters": [
+          {
+            "x": 0.5,
+            "y": 0.37,
+            "radius": 0.14
+          }
+        ],
+        "requires_milestones": [
+          "ms_w2_bridge_installed"
+        ],
+        "forbidden_milestones": [
+          "ms_w2_mq05_complete"
         ]
       }
     ],
@@ -25427,6 +25829,14 @@
         "type": "inspect",
         "description": "Inspect the warm carafe on the clinician's desk.",
         "inspect_message": "A warm glass carafe of dark roast coffee sitting on a solar heater beside a handwritten note: 'Drink water, stretch your back, and stop reading autopsy reports at 2 AM.'"
+      }
+    ],
+    "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_megan_wetland_favor_completed"
+        ],
+        "description": "Clear water runs through the new intake filter. A row of full canteens stands under the wetland telemetry array. Megan has moved her forensic research slate up beside the solar coffee press to keep it dry."
       }
     ]
   },

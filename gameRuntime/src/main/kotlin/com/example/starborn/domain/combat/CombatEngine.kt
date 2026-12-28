@@ -257,6 +257,13 @@ class CombatEngine(
             return state
         }
         val isHardControl = !definition?.skipReason.isNullOrBlank() || canonicalId == "silence"
+        // A committed hunt can still be broken through Stability. Do not let an
+        // incidental Short or Blast Wave stun erase both warnings on every cycle.
+        if (hostile && isHardControl && targetId == "the_beast" &&
+            targetId in state.authored.preparations && canonicalId in setOf("short", "stun")) {
+            return state.copy(log = state.log + CombatLogEntry.PassiveTriggered(
+                state.round, targetId, "Committed", "Break Stability to stop the lunge."))
+        }
         if (hostile && isHardControl && targetState.ccGraceTurns > 0) {
             return state
         }

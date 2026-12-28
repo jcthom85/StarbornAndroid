@@ -409,7 +409,7 @@ internal fun DesktopCombatPartyRoster(
                         border = BorderStroke(1.dp, Color(0xFF63E6FF).copy(alpha = 0.5f))
                     ) {
                         Text(
-                            "[Tab] Cycle Ready",
+                            if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.1f) "[Tab]" else "[Tab] Cycle Ready",
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             color = Color(0xFF63E6FF),
                             style = MaterialTheme.typography.labelSmall
@@ -581,7 +581,7 @@ internal fun DesktopCombatBottomKeyLegend(
         modifier = Modifier.fillMaxWidth().heightIn(min = 38.dp)
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val compactLegend = maxWidth < 600.dp
+            val compactLegend = maxWidth < 600.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -470,8 +470,8 @@
     "combat_behavior": "balanced",
     "combat_role": "striker",
     "hp": 70,
-    "stability": 70,
-    "strength": 5,
+    "stability": 95,
+    "strength": 10,
     "vitality": 4,
     "agility": 4,
     "focus": 8,
@@ -525,7 +525,7 @@
     "agility": 2,
     "focus": 8,
     "luck": 1,
-    "speed": 8,
+    "speed": 12,
     "element": "physical",
     "resistances": {
       "shock": -50,
@@ -578,12 +578,12 @@
     "combat_role": "striker",
     "hp": 60,
     "stability": 80,
-    "strength": 6,
+    "strength": 12,
     "vitality": 6,
     "agility": 1,
     "focus": 2,
     "luck": 1,
-    "speed": 6,
+    "speed": 13,
     "element": "acid",
     "resistances": {
       "burn": -150,
@@ -601,7 +601,7 @@
     "xp_reward": 40,
     "credit_reward": 0,
     "drops": [],
-    "description": "Coils a thorned tendril before weakening one target. A damaging hit interrupts the coil. Extremely weak to fire; guards useful herbs.",
+    "description": "Its thorns draw blood. Strike the coiling tendril before it snaps shut. Extremely weak to fire.",
     "portrait": "images/enemies/razor_vine_combat.png",
     "authored": {
       "cycle": [
@@ -625,7 +625,7 @@
     "combat_role": "support",
     "hp": 135,
     "stability": 190,
-    "strength": 8,
+    "strength": 13,
     "vitality": 8,
     "agility": 2,
     "focus": 10,
@@ -676,7 +676,7 @@
     "combat_role": "controller",
     "hp": 110,
     "stability": 140,
-    "strength": 6,
+    "strength": 12,
     "vitality": 5,
     "agility": 6,
     "focus": 10,
@@ -767,7 +767,7 @@
         "chance": 1
       }
     ],
-    "description": "Solo apex predator. Marks prey before a heavy lunge. Below half health it announces two separately warned frenzy strikes, then overextends. Guard, interrupt, heal or attack during recovery.",
+    "description": "Guard the marked ally or break its stance. A committed lunge resists Short and Stun. Below half health both strikes chase the same prey. Recovery doubles Stability damage.",
     "portrait": "images/enemies/the_beast_combat.png",
     "authored": {
       "cycle": [
@@ -2917,8 +2917,8 @@
     "combat_behavior": "aggressive",
     "combat_role": "striker",
     "hp": 70,
-    "stability": 35,
-    "strength": 5,
+    "stability": 70,
+    "strength": 11,
     "vitality": 4,
     "agility": 2,
     "focus": 1,
@@ -2974,9 +2974,9 @@
     "tier": "standard",
     "combat_behavior": "trickster",
     "combat_role": "controller",
-    "hp": 35,
-    "stability": 33,
-    "strength": 4,
+    "hp": 75,
+    "stability": 85,
+    "strength": 11,
     "vitality": 2,
     "agility": 6,
     "focus": 3,
@@ -4033,7 +4033,7 @@
       }
     ],
     "description": "An optional World 6 Aethel guardian testing whether the crew will break Vale's cycle. Read the silence tides and verdicts, guard the marked ally, and punish its recovery.",
-    "portrait": "images/enemies/silent_shore_wraith_source_combat.png",
+    "portrait": "images/enemies/aethel_first_choir_combat.png",
     "authored": {
       "cycle": [
         "source_tide",
@@ -4058,7 +4058,7 @@
       }
     },
     "sprite": [
-      "images/enemies/silent_shore_wraith_source_combat.png"
+      "images/enemies/aethel_first_choir_combat.png"
     ]
   }
 ]

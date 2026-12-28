@@ -95,7 +95,7 @@ internal fun DesktopCombatLiveFeed(
                         modifier = Modifier.size(15.dp)
                     )
                     Text(
-                        text = "Recent actions",
+                        text = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.1f) "Recent" else "Recent actions",
                         color = accentColor,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,

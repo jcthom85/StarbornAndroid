@@ -433,23 +433,35 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
             if (room?.id == "launch_bay" && !moving) {
                 com.example.starborn.ui.AnsweringLamps(ui.completedMilestones) { _, _ -> incomingGeometry }
             }
+            val wide = remember(background, services.assetProvider) {
+                resolveDesktopWidescreenPath(background, services.assetProvider) != null
+            }
+            val objects = remember(room?.id, background) {
+                RoomTouchHotspots.forRoom(room?.id, background, hasActiveSetpiece = false)
+            }
+            val inspectable = roomSetpiece == null && !isDark && hasThreePanelSpace(hudLayout, density.density) &&
+                objects.any { (!wide || it.wideBounds != null) && RoomTouchHotspots.resolveAction(it, ui.actions) != null }
+            var inspecting by remember(room?.id, description, inspectable) { mutableStateOf(false) }
+            if (inspectable && !moving && !blocked && !ui.isLoading) {
+                FilledTonalButton(onClick = { inspecting = !inspecting },
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp).desktopPointerHover()) {
+                    Text(if (inspecting) "Show room ▾" else "Inspect art ▴")
+                }
+            }
             if (roomSetpiece == null && !moving && !blocked && !ui.isLoading) {
-                val wide = remember(background, services.assetProvider) {
-                    resolveDesktopWidescreenPath(background, services.assetProvider) != null
-                }
-                val objects = remember(room?.id, background) {
-                    RoomTouchHotspots.forRoom(room?.id, background, hasActiveSetpiece = false)
-                }
                 for (obj in objects) {
                     // Desktop uses a fitted art plate, not the cropped Android viewport.
                     val bounds = if (wide) obj.wideBounds ?: continue else obj.bounds
                     val action = RoomTouchHotspots.resolveAction(obj, ui.actions) ?: continue
                     if (isDark && obj.id != "pit_nova_bunk_light") continue
+                    if (obj.actionName == "spent casings") {
+                        com.example.starborn.ui.RidgeCasings(bounds) { _, _ -> geometry }
+                    }
                     DesktopArtAction(layout.center, bounds, obj.label) { inspectWithFeedback(action) }
                 }
             }
             if (!isDark) DesktopExplorationEnemyStage(services, ui, hudLayout, blocked)
-            if (roomSetpiece == null) DesktopExplorationPanels(
+            if (roomSetpiece == null && !inspecting) DesktopExplorationPanels(
                 services = services,
                 ui = ui,
                 layout = hudLayout,
@@ -464,7 +476,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                 onOpenControls = { controlsOpen = true },
                 onInteractFirst = ::interactFirst,
                 onChooseActions = { runtime.openRoomActions() }
-            ) else {
+            ) else if (roomSetpiece != null) {
                 if (cutoffAction != null && !blocked && !cutoffActivated) {
                     val hotspot = RoomTouchHotspots.forRoom(room?.id, background, hasActiveSetpiece = true)
                         .firstOrNull { it.actionEvent == cutoffAction.actionEvent }

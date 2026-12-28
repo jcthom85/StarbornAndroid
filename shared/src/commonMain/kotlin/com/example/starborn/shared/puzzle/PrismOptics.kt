@@ -61,6 +61,14 @@ class PrismOptics(val dials: List<SignalDial>) {
 
     val feedback: String
         get() = when {
+            !angle.matched -> if (angle.value < angle.target) "Beam left of receiver." else "Beam right of receiver."
+            !focus.matched -> if (focus.value < focus.target) "Wide fringe." else "Crossed fringe."
+            !glow.matched -> if (glow.value < glow.target) "Receiver dim." else "Receiver overloaded."
+            else -> "Beam centered, fringe closed, receiver steady."
+        }
+
+    val hint: String
+        get() = when {
             !angle.matched -> if (angle.value < angle.target) "Beam left of receiver. Turn refraction up." else "Beam right of receiver. Turn refraction down."
             !focus.matched -> if (focus.value < focus.target) "Wide fringe (under-focused). Increase crystal spacing." else "Crossed fringe (over-focused). Reduce crystal spacing."
             !glow.matched -> if (glow.value < glow.target) "Receiver dim. Increase glow." else "Receiver overloaded. Reduce glow."

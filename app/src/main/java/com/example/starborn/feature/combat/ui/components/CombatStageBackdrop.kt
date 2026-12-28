@@ -65,6 +65,7 @@ fun CombatEncounterHeader(
     onCancelTarget: (() -> Unit)?,
     highContrastMode: Boolean,
     modifier: Modifier = Modifier,
+    refined: Boolean = false,
     actions: @Composable (RowScope.() -> Unit)? = null
 ) {
     val cancelTarget = onCancelTarget.takeIf { targetMode }
@@ -84,14 +85,21 @@ fun CombatEncounterHeader(
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             Surface(
                 shape = RoundedCornerShape(999.dp),
-                color = pillColor.copy(alpha = if (highContrastMode) 0.96f else 0.82f),
-                border = BorderStroke(1.dp, borderColor)
+                color = if (refined && cancelTarget == null && !highContrastMode) Color.Transparent else pillColor.copy(alpha = if (highContrastMode) 0.96f else 0.82f),
+                border = if (refined && cancelTarget == null && !highContrastMode) null else BorderStroke(1.dp, borderColor)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (refined && cancelTarget == null) Canvas(Modifier.padding(start = 5.dp).size(14.dp)) {
+                        val tint = Color(0xFF7FF1D8)
+                        val s = size.width
+                        val points = listOf(Offset(s/2, 0f), Offset(s, s/2), Offset(s/2, s), Offset(0f, s/2))
+                        points.forEachIndexed { i, point -> drawLine(tint, point, points[(i + 1) % 4], 1.dp.toPx()) }
+                        drawCircle(tint, s * .16f)
+                    }
                     Text(
                         text = if (cancelTarget != null) "$title · $statusText" else title,
                         modifier = Modifier.weight(1f, fill = false)
-                            .padding(start = 12.dp, end = if (cancelTarget != null) 0.dp else 12.dp, top = 5.dp, bottom = 5.dp)
+                            .padding(start = if (refined) 8.dp else 12.dp, end = if (cancelTarget != null) 0.dp else 12.dp, top = 5.dp, bottom = 5.dp)
                             .horizontalScroll(rememberScrollState()),
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = CombatNameFont,

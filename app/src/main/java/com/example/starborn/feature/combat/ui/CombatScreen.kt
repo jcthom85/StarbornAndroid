@@ -83,6 +83,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -242,6 +243,7 @@ import kotlin.math.min
 
 private const val STATUS_SOURCE_PREFIX = "status_"
 private const val ATTACK_FX_DURATION_MS = 500L
+private const val COMBAT_NOTICE_MS = 2_350L
 
 internal val CombatNameFont = FontFamily(
     Font(R.font.orbitron_medium, weight = FontWeight.Medium)
@@ -420,7 +422,7 @@ fun CombatScreen(
     }
     LaunchedEffect(resolutionBanner?.id) {
         if (resolutionBanner != null) {
-            delay(2_350L)
+            delay(COMBAT_NOTICE_MS)
             resolutionBanner = null
         }
     }
@@ -1158,6 +1160,8 @@ fun CombatScreen(
                 }
                 .focusable()
         ) {
+            val isMobileLandscape = maxWidth > maxHeight && maxHeight < 520.dp
+            val phoneBattle = !isMobileLandscape && maxWidth < 600.dp && !demoMode && combatTutorial == null
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -1171,9 +1175,9 @@ fun CombatScreen(
                     contentDescription = null,
                     modifier = Modifier
                         .fillMaxSize()
-                        .blur(3.dp),
+                        .then(if (phoneBattle) Modifier.graphicsLayer { translationY = -size.height * .278f } else Modifier.blur(3.dp)),
                     contentScale = ContentScale.Crop,
-                    colorFilter = ColorFilter.tint(Color(0xFF070B14).copy(alpha = 0.42f), BlendMode.Darken)
+                    colorFilter = if (phoneBattle) null else ColorFilter.tint(Color(0xFF070B14).copy(alpha = 0.42f), BlendMode.Darken)
                 )
                 val environmentRoom=viewModel.environmentalRoom
                 val environmentState=environmentRoom?.state.orEmpty().mapNotNull { (key,value) -> (value as? Boolean)?.let { key to it } }.toMap() + environmentSession.roomStates[environmentRoom?.id].orEmpty()
@@ -1181,6 +1185,13 @@ fun CombatScreen(
                     environmentSession.completedMilestones,environmentSettings,viewModel.environmentalAssets,
                     combat=true,paused=overlayPaused || showCombatPause || pendingOutcome!=null,
                     suppressAccents=timedPromptState!=null || combatTutorial?.showsModal==true)
+                if (phoneBattle) {
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                        0f to Color(0xE4051021), .20f to Color(0x8006111F), .43f to Color(0x43040912),
+                        .55f to Color(0x78050D1B), .65f to Color(0xF7081121), .76f to Color(0xFF060F1E),
+                        1f to Color(0xFF071221)
+                    )))
+                }
                 if (highContrastMode) {
                     Box(
                         modifier = Modifier
@@ -1233,14 +1244,14 @@ fun CombatScreen(
                 ?: commandActor?.hp?.coerceAtLeast(1)
                 ?: 1
             val commandCurrentHp = commandActorState?.hp ?: commandMaxHp
-            val isMobileLandscape = maxWidth > maxHeight && maxHeight < 520.dp
-            val crewSingleRow = maxWidth >= 600.dp || isMobileLandscape
+            val bossFormation = enemies.any { it.usesBossBattleStage() }
+            val crewSingleRow = maxWidth >= 600.dp || isMobileLandscape || phoneBattle
             // A second party row and separate warning strip otherwise crowd out the
             // formation on shorter phones. Choose once for the whole encounter.
             val twoCrewRows = !crewSingleRow && playerParty.size > 2
             val shortStage = maxHeight < 640.dp
-            val compactStage = shortStage || (twoCrewRows && maxHeight < 800.dp)
-            val compactCrew = compactStage
+            val compactStage = shortStage || ((twoCrewRows || phoneBattle) && maxHeight < 800.dp)
+            val compactCrew = compactStage || phoneBattle
             var partyRosterHeightPx by remember { mutableStateOf(0) }
             val partyRosterBottomClearance = if (partyRosterHeightPx > 0) {
                 with(density) { partyRosterHeightPx.toDp() } + 8.dp
@@ -1280,12 +1291,19 @@ fun CombatScreen(
                 }
             }
             val battleScrollState = rememberScrollState()
-            val contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+            val contentPadding = if (phoneBattle) PaddingValues(bottom = 6.dp) else PaddingValues(horizontal = 12.dp, vertical = 8.dp)
             val hudTextScale = density.fontScale.coerceAtLeast(1f)
             val warningHeight = 50.dp * hudTextScale
-            val combatMessageHeight = 54.dp * hudTextScale
+            // Reserve a second instruction line for enlarged boss phase messages before combat starts.
+            val combatMessageHeight = when {
+                !phoneBattle -> 54.dp
+                bossFormation && hudTextScale > 1.1f -> 52.dp
+                else -> 46.dp
+            } * hudTextScale
             val hasAuthoredWarnings = remember(viewModel) { enemies.any { it.authored != null } }
-            val reserveWarningSlot = hasAuthoredWarnings && !compactStage
+            // Share a fixed top row so warnings and attacks cannot resize the battlefield.
+            val packHeader = phoneBattle
+            val reserveWarningSlot = hasAuthoredWarnings && !compactStage && !packHeader
             var phaseCueVisible by remember(viewModel) { mutableStateOf(false) }
             LaunchedEffect(state.authored.phases) {
                 phaseCueVisible = state.authored.phases.isNotEmpty()
@@ -1294,17 +1312,16 @@ fun CombatScreen(
                     phaseCueVisible = false
                 }
             }
-            val bossFormation = enemies.any { it.usesBossBattleStage() }
             val soloBoss = bossFormation && enemies.size == 1 && compositeGroup == null
             val titanFormation = compositeGroup == "titan_walker"
             val formationPadding = when {
-                titanFormation -> 4.dp
+                titanFormation || enemies.size == 4 -> 4.dp
                 compactStage -> 10.dp
                 else -> 20.dp
             }
             val canUseDrawer = menuActor != null && !combatLocked && !menuActorCannotAct
             val landscapePanelWidth = (maxWidth * 0.44f).coerceAtMost(420.dp)
-            val actionPanelHeight = (if (largeTouchTargets) 200.dp else 178.dp) +
+            val actionPanelHeight = (if (phoneBattle) { if (largeTouchTargets) 154.dp else 120.dp } else if (largeTouchTargets) 200.dp else 178.dp) +
                 ((hudTextScale - 1.15f).coerceAtLeast(0f) * 48).dp
             val drawerHeight = if (isMobileLandscape) {
                 (maxHeight * 0.75f).coerceAtMost(320.dp)
@@ -1351,6 +1368,20 @@ fun CombatScreen(
                     onInspect = { if (!combatLocked) viewModel.inspectEnemy(it) }
                 )
             }
+            val recovering = com.example.starborn.ui.combat.beastRecovery(state) != null
+            // The controller retains the last action. Expire it even when a warning
+            // takes priority so an old action cannot replay when the warning clears.
+            val action = combatBanner
+            var actionExpired by remember(action?.id) { mutableStateOf(false) }
+            LaunchedEffect(packHeader, action?.id) {
+                if (packHeader && action != null) {
+                    delay(COMBAT_NOTICE_MS)
+                    actionExpired = true
+                }
+            }
+            val message = if (showCombatActionText && !recovering) {
+                resolutionBanner ?: action?.takeUnless { it.isResolution || phaseCueVisible || (packHeader && actionExpired) }
+            } else null
             val notices: @Composable () -> Unit = {
                 val noticeAnimation = tween<Float>(if (systemReducedMotion) 0 else 150)
                 if (reserveWarningSlot) {
@@ -1360,9 +1391,6 @@ fun CombatScreen(
                         }
                     }
                 }
-                val message = if (showCombatActionText) {
-                    resolutionBanner ?: combatBanner?.takeUnless { it.isResolution || phaseCueVisible }
-                } else null
                 Box(
                     Modifier.fillMaxWidth().height(combatMessageHeight).testTag("combat-message-slot"),
                     contentAlignment = Alignment.Center
@@ -1381,7 +1409,7 @@ fun CombatScreen(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                if (phaseCueVisible) {
+                                if (phaseCueVisible || recovering) {
                                     com.example.starborn.ui.combat.AuthoredEncounterStatus(state, Modifier.weight(1f))
                                 }
                                 if (message != null) {
@@ -1404,9 +1432,20 @@ fun CombatScreen(
                     }
                 }
             }
+            val pauseButton: @Composable () -> Unit = {
+                if (!demoMode && !combatLocked && cinematicPlayback == null && !isExiting) {
+                    CombatPauseButton(
+                        onClick = { showCombatPause = true },
+                        theme = viewModel.theme,
+                        highContrastMode = highContrastMode,
+                        largeTouchTargets = largeTouchTargets
+                    )
+                }
+            }
             val header: @Composable () -> Unit = {
                 val fallbackTargetRequest = pendingTargetRequest.takeUnless { commandPaletteVisible || oneHandedTargetBarVisible }
                 CombatEncounterHeader(
+                    refined = phoneBattle,
                     locationTitle = when (val request = fallbackTargetRequest) {
                         PendingTargetRequest.Attack -> "Attack"
                         is PendingTargetRequest.SkillRequest -> request.skill.name
@@ -1427,20 +1466,14 @@ fun CombatScreen(
                                 notices()
                             }
                         }
-                        if (!demoMode && !combatLocked && cinematicPlayback == null && !isExiting) {
-                            CombatPauseButton(
-                                onClick = { showCombatPause = true },
-                                theme = viewModel.theme,
-                                highContrastMode = highContrastMode,
-                                largeTouchTargets = largeTouchTargets
-                            )
-                        }
+                        pauseButton()
                     }
                 )
             }
             val skillListStatesByActor = remember { mutableMapOf<String, androidx.compose.foundation.lazy.LazyListState>() }
             val actions: @Composable BoxScope.() -> Unit = {
                 CommandPalette(
+                    refined = phoneBattle,
                     visible = commandPaletteVisible,
                     onShowParty = if (sharedDeck && commandActor != null && combatTutorial == null)
                         ({ viewModel.dismissActionMenu(commandActor.id) }) else null,
@@ -1634,15 +1667,34 @@ fun CombatScreen(
                     .statusBarsPadding().navigationBarsPadding()
             ) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    header()
-                    if (!isMobileLandscape) notices()
+                    if (packHeader) {
+                        val needsCancel = pendingTargetRequest != null && !commandPaletteVisible && !oneHandedTargetBarVisible
+                        Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(combatMessageHeight), contentAlignment = Alignment.CenterStart) {
+                            if (incomingThreats.isNotEmpty() || phaseCueVisible || recovering || message != null) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (incomingThreats.isNotEmpty() && state.authored.wedgedShield != null) {
+                                        WardenSignal(vent = false, reducedMotion = systemReducedMotion)
+                                    }
+                                    Box(Modifier.weight(1f)) { notices() }
+                                    if (needsCancel) {
+                                        IconButton(onClick = { clearPendingRequest() }) {
+                                            Icon(Icons.Filled.Close, contentDescription = "Cancel targeting", tint = Color.White)
+                                        }
+                                    } else pauseButton()
+                                }
+                            } else header()
+                        }
+                    } else {
+                        header()
+                        if (!isMobileLandscape) notices()
+                    }
                 }
                 Spacer(Modifier.height(4.dp))
 
                 val actionSlot: @Composable (Modifier) -> Unit = { modifier ->
                     // The dock is part of the layout even while its controls are hidden.
                     Box(
-                        modifier.height(actionPanelHeight).clipToBounds().testTag("combat-action-panel"),
+                        modifier.padding(horizontal = if (phoneBattle) 10.dp else 0.dp).height(actionPanelHeight).clipToBounds().testTag("combat-action-panel"),
                         contentAlignment = Alignment.BottomCenter,
                         content = actions
                     )
@@ -1658,9 +1710,7 @@ fun CombatScreen(
                                 scaleY = hitStopZoom
                             }
                     ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize()
-                        ) {
+                        BoxWithConstraints(Modifier.fillMaxSize()) {
                             val formation: @Composable () -> Unit = {
                                 EnemyRoster(
                                     enemies = enemies,
@@ -1695,8 +1745,8 @@ fun CombatScreen(
                                     lungeStyle = lungeStyle,
                                     enemyAffinities = enemyAffinities,
                                     chargesByActor = chargesByActor,
-                                    // Keep the full readout's phase-icon clearance where possible.
-                                    compactLabels = shortStage || enemies.size > 3 ||
+                                    phoneBattle = phoneBattle,
+                                    compactLabels = (phoneBattle && enemies.size >= 2) || shortStage || enemies.size > 3 ||
                                         (compactStage && soloBoss && hudTextScale > 1.15f),
                                     highlightedThreatSource = focusedPreparation?.sourceId
                                 )
@@ -1711,46 +1761,50 @@ fun CombatScreen(
                                 )
                             }
                             BoxWithConstraints(Modifier.fillMaxSize()) {
-                                // Give the Walker the middle lane on short phones. Keep every
-                                // component at native text scale and in its own touch target.
-                                if (sharedDeck && titanFormation && orderedMultipartIds.size == 5) {
-                                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        verticalAlignment = Alignment.CenterVertically) {
-                                        @Composable fun side(first: Int) {
-                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                multipartReadouts(listOf(orderedMultipartIds[first]))
-                                                multipartReadouts(listOf(orderedMultipartIds[first + 1]))
+                                if (phoneBattle) {
+                                    formation()
+                                } else {
+                                    // Give the Walker the middle lane on short phones. Keep every
+                                    // component at native text scale and in its own touch target.
+                                    if ((sharedDeck || maxHeight < 180.dp) && titanFormation && orderedMultipartIds.size == 5) {
+                                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            verticalAlignment = Alignment.CenterVertically) {
+                                            @Composable fun side(first: Int) {
+                                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    multipartReadouts(listOf(orderedMultipartIds[first]))
+                                                    multipartReadouts(listOf(orderedMultipartIds[first + 1]))
+                                                }
                                             }
+                                            side(1)
+                                            Column(Modifier.weight(1f)) {
+                                                EnemyFormationViewport(Modifier.fillMaxWidth().weight(1f).testTag("combat-enemies"),
+                                                    verticalPadding = 2.dp, content = formation)
+                                                multipartReadouts(listOf(orderedMultipartIds.first()))
+                                            }
+                                            side(3)
                                         }
-                                        side(1)
-                                        Column(Modifier.weight(1f)) {
-                                            EnemyFormationViewport(Modifier.fillMaxWidth().weight(1f).testTag("combat-enemies"),
-                                                verticalPadding = 2.dp, content = formation)
-                                            multipartReadouts(listOf(orderedMultipartIds.first()))
-                                        }
-                                        side(3)
+                                        return@BoxWithConstraints
                                     }
-                                    return@BoxWithConstraints
-                                }
-                                val fitReadouts = multipart && !titanFormation && maxHeight < 180.dp && !sharedDeck
-                                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    com.example.starborn.feature.combat.ui.components.EnemyFormationViewport(
-                                        Modifier.fillMaxWidth().weight(1f).testTag("combat-enemies"),
-                                        verticalBias = formationVerticalBias,
-                                        verticalPadding = formationPadding,
-                                        topPadding = if (soloBoss) 4.dp else formationPadding,
-                                        compositionScale = if (titanFormation && !isMobileLandscape && !fitReadouts) 1.17f else 1f
-                                    ) {
-                                        if (fitReadouts) {
-                                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    val fitReadouts = multipart && !titanFormation && maxHeight < 180.dp && !sharedDeck
+                                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        com.example.starborn.feature.combat.ui.components.EnemyFormationViewport(
+                                            Modifier.fillMaxWidth().weight(1f).testTag("combat-enemies"),
+                                            verticalBias = formationVerticalBias,
+                                            verticalPadding = formationPadding,
+                                            topPadding = if (soloBoss) 4.dp else formationPadding,
+                                            compositionScale = if (titanFormation && !isMobileLandscape && !fitReadouts) 1.17f else 1f
+                                        ) {
+                                            if (fitReadouts) {
+                                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    formation()
+                                                    multipartReadouts(orderedMultipartIds)
+                                                }
+                                            } else {
                                                 formation()
-                                                multipartReadouts(orderedMultipartIds)
                                             }
-                                        } else {
-                                            formation()
                                         }
+                                        if (multipart && !fitReadouts) multipartReadouts(orderedMultipartIds)
                                     }
-                                    if (multipart && !fitReadouts) multipartReadouts(orderedMultipartIds)
                                 }
                                 if (pendingTargetRequest == null) {
                                     com.example.starborn.ui.combat.WardenHoldInsert(
@@ -1796,7 +1850,7 @@ fun CombatScreen(
                                     )
                                 }
                             }
-                            val clearance = if (sharedDeck) maxOf(8.dp, actionPanelHeight - partyRosterBottomClearance + 12.dp) else 8.dp
+                            val clearance = if (sharedDeck) maxOf(8.dp, actionPanelHeight - partyRosterBottomClearance + 12.dp) else if (phoneBattle) 4.dp else 8.dp
                             Spacer(Modifier.height(clearance))
                             PartyRoster(
                                 party = playerParty,
@@ -1823,10 +1877,12 @@ fun CombatScreen(
                                 onLungeFinished = viewModel::onLungeFinished,
                                 lungeActorInProgress = lungeActorInProgress,
                                 singleRow = crewSingleRow,
+                                stackPortraits = phoneBattle,
                                 compact = compactCrew,
                                 highlightedThreatTargets = focusedPreparation?.targetIds.orEmpty(),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .padding(horizontal = if (phoneBattle) 10.dp else 0.dp)
                                     // Keep the field geometry fixed, without exposed slivers or tap targets.
                                     .layout { measurable, constraints ->
                                         val roster = measurable.measure(constraints)

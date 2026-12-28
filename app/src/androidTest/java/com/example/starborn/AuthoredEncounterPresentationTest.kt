@@ -480,7 +480,12 @@ class AuthoredEncounterPresentationTest {
             val state = field.get(vm.runtime) as kotlinx.coroutines.flow.MutableStateFlow<com.example.starborn.domain.combat.CombatState?>
             val folder=File(base.getExternalFilesDir(null),"authored-encounters").apply { mkdirs() }
             for((screenHeight,scale) in listOf(720 to 1f,560 to 1.3f)) {
-                compose.runOnIdle { height=screenHeight;fontScale=scale };compose.waitForIdle()
+                compose.runOnIdle {
+                    height = screenHeight
+                    fontScale = scale
+                    vm.focusEnemyTarget("titan_walker_boss")
+                }
+                compose.waitForIdle()
                 val warning = compose.onNodeWithTag("combat-preparation-titan_walker_boss").assertIsDisplayed()
                 val warningBounds = warning.fetchSemanticsNode().boundsInRoot
                 compose.onAllNodesWithContentDescription("Boss enemy", useUnmergedTree = true).assertCountEquals(1)
@@ -512,6 +517,7 @@ class AuthoredEncounterPresentationTest {
                     image.recycle()
                 }
                 warning.performTouchInput { click() }
+                compose.onNodeWithTag("enemy-label-hp-$battery", true).assertIsDisplayed()
                 compose.runOnIdle {
                     assertTrue("Warning selects the component", "titan_missile_battery" in vm.selectedEnemies.value)
                     assertNull("The hint stays visible on the battlefield", vm.inspectedEnemyId.value)
@@ -633,10 +639,23 @@ class AuthoredEncounterPresentationTest {
             val flow=field.get(vm.runtime) as kotlinx.coroutines.flow.MutableStateFlow<com.example.starborn.domain.combat.CombatState?>
             val warning=vm.combatState!!
             val marked=warning.authored.preparations.values.single().targetIds.single()
-            for(scale in listOf(1f,1.3f)) {
+            for(scale in listOf(1f,1.3f,1.35f)) {
                 compose.runOnIdle { textScale=scale;flow.value=warning };compose.waitForIdle()
                 val tags=listOf("combat-enemies","combat-enemy-the_beast","combat-party")
                 val geometry=tags.associateWith { compose.onNodeWithTag(it, useUnmergedTree=true).fetchSemanticsNode().boundsInRoot }
+                val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+                File(folder, "beast-phone-font$scale.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                bitmap.recycle()
+                for (line in listOf("Marked Prey · Lunge", "Guard or shield the marked ally")) {
+                    val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                    compose.onNodeWithText(line, useUnmergedTree = true).assertIsDisplayed()
+                        .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layout) }
+                    val text = layout.single()
+                    val last = text.lineCount - 1
+                    assertFalse("Shortened warning at $scale: $line", text.isLineEllipsized(last))
+                    assertEquals("Missing text at $scale: $line", line.length, text.getLineEnd(last, visibleEnd = true))
+                    assertTrue("Clipped line at $scale: $line", text.getLineBottom(last) <= text.size.height + 1f)
+                }
                 val beast = geometry.getValue("combat-enemy-the_beast")
                 assertTrue("Beast must remain readable at font $scale: $beast",
                     beast.height >= with(compose.density) { 112.dp.toPx() })
@@ -662,10 +681,6 @@ class AuthoredEncounterPresentationTest {
                     geometry.getValue(tag),compose.onNodeWithTag(tag, useUnmergedTree=true).fetchSemanticsNode().boundsInRoot)
                 File(folder,"threat-geometry-font$scale.txt").writeText(geometry.entries.joinToString("\n"))
             }
-            compose.runOnIdle { flow.value=warning };compose.waitForIdle()
-            val bitmap=compose.onRoot().captureToImage().asAndroidBitmap()
-            File(folder,"beast-phone-font1.3.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
-            bitmap.recycle()
         } finally { instrumentation.runOnMainSync { vm.viewModelScope.cancel();services.release() } }
     }
 

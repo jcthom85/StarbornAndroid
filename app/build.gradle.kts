@@ -86,6 +86,7 @@ android {
         noCompress += listOf("mp3", "wav", "ogg")
     }
     sourceSets {
+        getByName("androidTest").java.srcDir("../gameRuntime/src/uiTest/kotlin")
         val playtestGuideDir = layout.buildDirectory.dir("generated/playtestGuideAssets").get().asFile
         getByName("debug") {
             assets.srcDirs("src/debug/assets", "../world_assets/src/main/assets", playtestGuideDir)

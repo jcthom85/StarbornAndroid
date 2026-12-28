@@ -202,6 +202,11 @@ class ExplorationBossIntelTest {
         val afterWindup = AuthoredEncounterRules.reconcile(windingUp, mapOf("the_beast" to beastDef), registry, w2Start)
         assertTrue(afterWindup.combatants.getValue("the_beast").statusEffects.any { it.id == Crew.OPENING_STATUS && it.sourceId == "orion" })
 
+        assertEquals(110, afterWindup.combatants.getValue("the_beast").stability)
+        val repeat = AuthoredEncounterRules.reconcile(afterWindup, mapOf("the_beast" to beastDef), registry, w2Start)
+        assertEquals(110, repeat.combatants.getValue("the_beast").stability)
+        assertEquals(1, repeat.log.filterIsInstance<CombatLogEntry.PassiveTriggered>().count { it.label == "Metallic hesitation" })
+
         val preFrenzy = afterWindup.let { s ->
             val lowBeast = s.combatants.getValue("the_beast").copy(hp = 400, statusEffects = emptyList())
             s.copy(combatants = s.combatants + ("the_beast" to lowBeast))

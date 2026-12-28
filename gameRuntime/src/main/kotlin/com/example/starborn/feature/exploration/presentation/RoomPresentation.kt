@@ -35,6 +35,11 @@ fun buildInlineActionPlan(
     inspectionState: Map<String, Boolean> = emptyMap()
 ): InlineActionPlan? {
     if (description.isNullOrBlank()) return null
+    // Services normally live in Actions. Objects painted into the room must also
+    // be usable from prose, including the fire, fishing spot and Sentinel shop.
+    val painted = RoomTouchHotspots.forRoom(room?.id, room?.backgroundImage, false)
+    fun RoomAction.canLink() = isInlineDescriptionAction() ||
+        (!hideInline && painted.any { it.actionName.equals(name, true) })
     val travelActions = actions.filterIsInstance<TravelAction>()
     val sourceDescription = if (travelActions.isEmpty()) {
         description
@@ -65,7 +70,7 @@ fun buildInlineActionPlan(
                 val range = start until end
                 occupied += range
                 if (isAction) {
-                    val action = actions.filter { it.isInlineDescriptionAction() }
+                    val action = actions.filter { it.canLink() }
                         .singleOrNull { it.name.equals(reference, ignoreCase = true) }
                     if (action != null) {
                         val key = action.actionKey()
@@ -129,7 +134,7 @@ fun buildInlineActionPlan(
     }
 
     // Match whole object names before shorter names such as "monitor" can claim their text.
-    actions.filter { it.isInlineDescriptionAction() }.sortedByDescending { it.name.length }.forEach { action ->
+    actions.filter { it.canLink() }.sortedByDescending { it.name.length }.forEach { action ->
         if (action.actionKey() in explicitActions) return@forEach
         val baseName = action.name
         if (baseName.isBlank()) return@forEach
@@ -236,7 +241,7 @@ fun resolveRoomBackground(ui: ExplorationUiState): String? {
     return "images/rooms/astra/bridge_$view.webp"
 }
 
-// Rest/cooking are service controls, including explicit markers; never duplicate them in prose.
+// Service controls stay out of prose unless canLink finds a matching painted object.
 private fun RoomAction.isInlineDescriptionAction(): Boolean =
     this !is NpcAction && this !is EnemyAction && this !is ShopAction && this !is TinkeringAction && this !is RestStopAction && !isFishingSpot() && (this as? GenericAction)?.travelLabel == null && !hideInline
 

@@ -1,5 +1,8 @@
 package com.example.starborn.feature.exploration
 
+import com.example.starborn.domain.cinematic.CinematicBackdrop
+import com.example.starborn.domain.cinematic.CinematicStepType
+import com.example.starborn.domain.model.DialogueLine
 import com.example.starborn.domain.prompt.ItemGrantedPrompt
 import com.example.starborn.feature.exploration.presentation.*
 import com.example.starborn.feature.exploration.viewmodel.*
@@ -30,5 +33,19 @@ class ExplorationNoticePolicyTest {
             assertFalse(canPresentLevelUp(it))
         }
         assertTrue(canPresentLevelUp(ui))
+    }
+
+    @Test fun quietBeatsHoldRewardsAndTutorialsUntilControlReturns() {
+        val scenes = listOf("scene_w2_orion_awakening", "scene_anchor_drill",
+            "scene_w2_astra_departure", "scene_w2_astra_descent").map { id ->
+            ui.copy(cinematic = CinematicUiState(id, null, CinematicBackdrop.ROOM, stepIndex = 0,
+                stepCount = 1, step = CinematicStepUi(CinematicStepType.NARRATION, null, "")))
+        } + ui.copy(activeDialogue = DialogueUi(DialogueLine("wake", "Orion", "Wait."), null, null))
+        for (scene in scenes) {
+            assertFalse(canPresentLevelUp(scene))
+            assertEquals(ExplorationNotice.NONE, explorationNotice(scene))
+            assertEquals(ExplorationNotice.NONE, explorationNotice(scene.copy(narrationPrompt = null)))
+        }
+        assertEquals(ExplorationNotice.PROMPT, explorationNotice(ui.copy(narrationPrompt = null)))
     }
 }

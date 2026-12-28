@@ -82,7 +82,7 @@ import com.example.starborn.domain.model.World
 import com.example.starborn.domain.model.Requirement
 import com.example.starborn.domain.model.RestStopAction
 import com.example.starborn.domain.model.Room
-import com.example.starborn.domain.model.RoomEnemyInstance
+import com.example.starborn.domain.combat.encounterDescriptor
 import com.example.starborn.domain.model.RoomAction
 import com.example.starborn.domain.model.ShopAction
 import com.example.starborn.domain.model.ShopDefinition
@@ -1556,7 +1556,7 @@ class ExplorationController(
             "orion" -> Triple(
                 "Support",
                 0xFF63E6FFL,
-                "Field Patch heals and shields an ally."
+                "Field Patch heals and shields. Prism Lance disrupts a charging iris."
             )
             "gh0st" -> Triple(
                 "Precision",
@@ -5533,65 +5533,8 @@ class ExplorationController(
         isAmbush: Boolean = false,
         isPreemptive: Boolean = false
     ): EncounterDescriptor {
-        val patrol = sourcePartyId?.let { enemyMovementManager?.party(it) }
-        val sessionRoomStates = sessionStore.state.value.roomStates
-        if (patrol != null) {
-            val isRespawned = sessionRoomStates[patrol.startRoom]
-                ?.get(EnemyRespawnRules.partyEverDefeatedStateKey(patrol.id)) == true
-            return EncounterDescriptor(
-                enemies = encounterIds.mapIndexed { index, enemyId ->
-                    EncounterEnemyInstance(enemyId = enemyId, extraDrops = if (index == 0) patrol.extraDrops else emptyList())
-                },
-                sourcePartyId = sourcePartyId,
-                isAmbush = isAmbush,
-                isPreemptive = isPreemptive,
-                isRespawned = isRespawned
-            )
-        }
-        val isStaticRespawned = sessionRoomStates[room.id]
-            ?.get(EnemyRespawnRules.encounterEverClearedStateKey(encounterIds)) == true
-        val overridesByEnemy = room.enemyInstances.orEmpty().groupBy { it.enemyId }
-        if (overridesByEnemy.isEmpty()) {
-            return EncounterDescriptor(
-                enemies = encounterIds.map { enemyId ->
-                    EncounterEnemyInstance(enemyId = enemyId)
-                },
-                sourcePartyId = sourcePartyId,
-                isAmbush = isAmbush,
-                isPreemptive = isPreemptive,
-                isRespawned = isStaticRespawned
-            )
-        }
-        val usedOverrides = mutableSetOf<RoomEnemyInstance>()
-        val occurrenceCounters = mutableMapOf<String, Int>()
-        val slots = encounterIds.map { enemyId ->
-            val occurrence = (occurrenceCounters[enemyId] ?: 0) + 1
-            occurrenceCounters[enemyId] = occurrence
-            val candidates = overridesByEnemy[enemyId].orEmpty()
-            val match = candidates.firstOrNull { it.occurrence == occurrence && it !in usedOverrides }
-                ?: candidates.firstOrNull { it.occurrence == null && it !in usedOverrides }
-            if (match != null) {
-                usedOverrides += match
-            }
-            EncounterEnemyInstance(
-                enemyId = enemyId,
-                xpReward = match?.xpReward,
-                creditReward = match?.creditReward,
-                apReward = match?.apReward,
-                hp = match?.hp,
-                vitality = match?.vitality,
-                stability = match?.stability,
-                overrideDrops = match?.overrideDrops,
-                extraDrops = match?.extraDrops.orEmpty()
-            )
-        }
-        return EncounterDescriptor(
-            enemies = slots,
-            sourcePartyId = sourcePartyId,
-            isAmbush = isAmbush,
-            isPreemptive = isPreemptive,
-            isRespawned = isStaticRespawned
-        )
+        return room.encounterDescriptor(encounterIds, sessionStore.state.value, sourcePartyId,
+            sourcePartyId?.let { enemyMovementManager?.party(it) }, isAmbush, isPreemptive)
     }
 
     private fun handleRoomEntryTutorials(room: Room) {

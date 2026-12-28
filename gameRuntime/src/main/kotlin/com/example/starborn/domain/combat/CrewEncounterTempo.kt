@@ -29,6 +29,13 @@ data class CrewEncounterTempo(
         "launch_lift" to "resonance_buoy" -> 0.78f
         "launch_checkpoint" to "resonance_buoy" -> 0.86f
         "launch_checkpoint" to "dominion_dampener" -> 0.74f
+        "sector9_canopy_ridge" to "the_beast" -> .98f
+        "sector9_stream_pools" to "mist_glider",
+        "sector9_foyer_left_gallery" to "ruin_guardian" -> 0.94f
+        "sector9_stream_wetlands" to "spore_spitter",
+        "sector9_vents_gantry" to "sentinel_orb",
+        "sector9_wilds_thickets" to "razor_vine",
+        "sector9_wilds_nest" to "shard_hound" -> 0.86f
         "sector9_canopy" to "stalker_vine" -> 0.94f
         "sector9_canopy" to "spore_spitter" -> 0.83f
         "sector9_stream_cave_depths" to "moss_borer" -> 0.85f
@@ -50,6 +57,11 @@ data class CrewEncounterTempo(
     }
 
     fun preparationAtb(roomId: String?, enemyId: String): Float = if (!lateEncounterPacingEnabled) 0f else when (roomId to enemyId) {
+        "sector9_foyer_left_gallery" to "ruin_guardian",
+        "sector9_stream_wetlands" to "spore_spitter",
+        "sector9_stream_pools" to "mist_glider",
+        "sector9_wilds_nest" to "shard_hound" -> 0.55f
+        "sector9_vents_gantry" to "sentinel_orb",
         "sector9_canopy" to "spore_spitter",
         "sector9_stream_cave_depths" to "moss_borer",
         "spire_landing_pad_roof" to "heavy_mech" -> 0.42f
@@ -68,6 +80,8 @@ data class CrewEncounterTempo(
     fun followUpAtb(roomId: String?, enemyId: String, skillId: String): Float =
         if (!lateEncounterPacingEnabled) 0f else when (roomId) {
             "mine_conveyor", "mine_sifter", "mine_shoring" -> if (enemyId == "pressure_hauler" && skillId == "hydraulic_overheat") 0.72f else 0f
+            "sector9_foyer_left_gallery" -> if (skillId == "sector9_ward") 0.78f else 0f
+            "sector9_stream_pools" -> if (skillId == "sector9_mist") 0.75f else 0f
             "sector9_canopy" -> if (enemyId == "stalker_vine" && skillId == "sector9_shelter") 0.55f else 0f
             "orbital_security_hub" -> if (enemyId == "compliance_officer" && skillId == "ring_designate") 0.70f else 0f
             else -> 0f

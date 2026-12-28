@@ -207,7 +207,7 @@ class WorldTwoDiscoverabilityStateTest {
                     }
                 }
         }
-        assertEquals(setOf("w2_mq04_confront", "w2_mq04_beast_ambush", "w2_mq04_anchor_drill"), exercised)
+        assertEquals(setOf("w2_mq04_confront", "w2_mq04_beast_ambush", "w2_mq04_anchor_drill", "w2_wonder_hunters_blind"), exercised)
     }
 
     @Test fun `ridge description priority covers every raw flag and milestone combination`() {
@@ -241,13 +241,15 @@ class WorldTwoDiscoverabilityStateTest {
         }
     }
 
-    @Test fun `ridge progressive states expose exactly the current objective and shield`() {
+    @Test fun `ridge exposes the casing clue only alongside Face the Beast`() {
         val room = reader.readList<Room>("rooms.json").single { it.id == "sector9_canopy_ridge" }
         val state = mutableMapOf<String, Boolean>()
         val milestones = mutableSetOf("ms_w2_mq03_complete")
         fun verify(objective: String?) {
             val visible = room.actions.filter { narrativeActionVisible(it, emptyMap(), state, milestones) }
-            val expected = setOfNotNull("Look at Shield", objective)
+            val expected = setOfNotNull("Look at Shield", objective,
+                "spent casings".takeIf { objective == "Face the Beast" },
+                "ground lead".takeIf { objective == "Anchor Drill" })
             assertEquals(expected, visible.map { it["name"] }.toSet())
             val prose = requireNotNull(resolveRoomDescription(room, state, milestones, false))
             visible.forEach { action ->

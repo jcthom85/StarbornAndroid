@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.starborn.domain.combat.CombatSide
 import com.example.starborn.domain.combat.CombatState
 import com.example.starborn.domain.model.Enemy
@@ -121,25 +122,30 @@ fun AuthoredEncounterPanel(
                     shape = RoundedCornerShape(8.dp),
                     border = BorderStroke(1.dp, ThreatCoral.copy(alpha = if (focused) .85f else .55f))
                 ) {
+                    val compactWarning = cardWidth < 360.dp && hint != null
                     Column(
-                        Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                        Modifier.padding(horizontal = if (compactWarning) 6.dp else 10.dp, vertical = 3.dp),
                         verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
                     ) {
                         val title = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                         val detail = MaterialTheme.typography.labelSmall
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compactWarning) 2.dp else 4.dp)) {
                             ThreatDiamond()
-                            val titleText = if (threat.shieldHint != null) threat.actionLabel else threat.sourceName
+                            val titleText = if (compactWarning || threat.shieldHint != null) threat.actionLabel else threat.sourceName
                             Text(titleText, Modifier.weight(1f, fill = false), color = ThreatCoral,
-                                style = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                style = if (compactWarning) detail.copy(fontWeight = FontWeight.Bold, lineHeight = detail.fontSize * 1.18f) else title,
+                                maxLines = if (compactWarning) 2 else 1, overflow = TextOverflow.Ellipsis)
                             Text("→", color = ThreatCoral, style = title)
                             ThreatDiamond()
-                            Text(threat.targetSummary, Modifier.weight(1f, fill = false), color = Color.White,
+                            // Measure short target names first so the move can use all remaining space.
+                            val targetWidth = if (threat.ventIntel) Modifier.weight(1f, fill = false)
+                                else Modifier.widthIn(max = cardWidth * .4f)
+                            Text(threat.targetSummary, targetWidth, color = Color.White,
                                 style = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (threat.ventIntel) Text("· Vents scouted", color = Color(0xFFFFD48B), style = detail)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            if (threat.shieldHint != null) {
+                            if (compactWarning || threat.shieldHint != null) {
                                 Text(hint.orEmpty(), color = Color(0xFFF2E7CC),
                                     style = detail.copy(lineHeight = detail.fontSize * 1.18f),
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -255,15 +261,45 @@ fun EncounterThreatCard(
     }
 }
 
+/** Static silhouette change inside the existing sprite slot, also visible with motion disabled. */
+fun androidx.compose.ui.graphics.GraphicsLayerScope.beastStance(state: CombatState?, id: String) {
+    if (id != "the_beast" || state == null || id !in state.authored.phases ||
+        state.combatants[id]?.isAlive != true) return
+    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 1f)
+    scaleX *= 1.07f
+    scaleY *= .84f
+}
+
+fun beastRecovery(state: CombatState): EncounterPhaseUi? {
+    val beast = state.combatants["the_beast"] ?: return null
+    if (!beast.isAlive || state.outcome != null || beast.statusEffects.none { it.id == "sector9_exposed" }) return null
+    val title = if ("the_beast" in state.authored.phases) "Overextended Recovery" else "Post-Lunge Recovery"
+    val hit = if (beast.breakTurns > 0) state.log.asReversed().firstOrNull {
+        it is com.example.starborn.domain.combat.CombatLogEntry.Damage && it.targetId == "the_beast" && it.amount > 0
+    } as? com.example.starborn.domain.combat.CombatLogEntry.Damage else null
+    val source = state.combatants[hit?.sourceId]?.combatant?.name
+    return EncounterPhaseUi(title, if (source != null) "$source · Stability broken" else "Strike now · Double Stability damage")
+}
+
 @Composable
 fun AuthoredEncounterStatus(state: CombatState?, modifier: Modifier = Modifier) {
     if (state == null || state.outcome != null) return
     val phases = state.authored.phases.filterKeys { state.combatants[it]?.isAlive == true }
-    if (phases.isEmpty()) return
-    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("combat-authored-status")
-        .semantics { liveRegion = LiveRegionMode.Polite },
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
-        phases.values.forEach { PhaseStatusCard(encounterPhase(it), Modifier.widthIn(max = 320.dp)) }
+    val recovery = beastRecovery(state)
+    if (phases.isEmpty() && recovery == null) return
+    val cards = recovery?.let { listOf(it) } ?: phases.values.map(::encounterPhase)
+    val region = modifier.fillMaxWidth().testTag("combat-authored-status")
+        .semantics { liveRegion = LiveRegionMode.Polite }
+    if (cards.size == 1) {
+        // Measure the line against the remaining header width, including the pause control.
+        Box(region, contentAlignment = Alignment.Center) {
+            PhaseStatusCard(cards.single(), Modifier.widthIn(max = 320.dp))
+        }
+    } else {
+        Row(region.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+            cards.forEach { PhaseStatusCard(it, Modifier.widthIn(max = 320.dp)) }
+        }
     }
 }
 
@@ -276,14 +312,18 @@ fun PhaseStatusCard(phase: EncounterPhaseUi, modifier: Modifier = Modifier) {
         border = BorderStroke(1.dp, EliteAmber.copy(alpha = .50f))
     ) {
         Row(
-            Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Rounded.Bolt, null, Modifier.size(18.dp), tint = EliteAmber)
             Column(Modifier.widthIn(max = 270.dp)) {
-                Text(phase.title, color = EliteAmber, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
-                phase.consequence?.let { Text(it, color = Color(0xFFE1EBF2), style = MaterialTheme.typography.labelSmall) }
+                val title = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold)
+                val body = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 13.sp)
+                Text(phase.title, color = EliteAmber, style = title)
+                phase.consequence?.let {
+                    Text(it, color = Color(0xFFE1EBF2), style = body)
+                }
             }
         }
     }

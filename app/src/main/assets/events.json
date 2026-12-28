@@ -3877,7 +3877,7 @@
       },
       {
         "type": "show_message",
-        "message": "Nova frees Jed’s Chime from the socket. The patch supplies beneath it are dry. There’s room to seal Zeke’s suit inside the pod."
+        "message": "On two, Zeke takes the weight. Nova eases Jed’s Chime out of the cracked socket. Still warm. The patch kit underneath stayed dry. There’s room to work inside the pod."
       },
       {
         "type": "set_milestone",
@@ -3925,7 +3925,7 @@
       },
       {
         "type": "show_message",
-        "message": "Nova tapes the split seam. Zeke bends his elbow, then straightens it. The patch holds."
+        "message": "Nova rubs the tape flat with the back of her thumbnail. Zeke flexes the elbow, then takes the hatch himself. Wet air rolls in, thick with the smell of leaves."
       },
       {
         "type": "set_milestone",
@@ -4010,7 +4010,7 @@
       },
       {
         "type": "show_message",
-        "message": "Quest Complete: A Strange Coast\n\nZeke’s suit is sealed. From the bank, Nova feels the Chime pull south toward the vines beyond the wreck. East, the glow-water runs into the mist."
+        "message": "Nova steps off the last strip of torn metal. The bank gives under her boot and springs back. In her pocket the Chime tips south, toward the vines beyond the wreck."
       },
       {
         "type": "give_reward",
@@ -4094,7 +4094,7 @@
       },
       {
         "type": "show_message",
-        "message": "The Temple Gate answers the Chime before Nova even lifts it. Whatever sent the signal knew this key would survive the crash."
+        "message": "The Chime turns in Nova’s fist. She turns it back. A thread of grit runs sideways along the lintel, following her hand."
       }
     ]
   },
@@ -4169,7 +4169,7 @@
       },
       {
         "type": "show_message",
-        "message": "Quest Complete: The Signal\n\nThe Chime answers the distress pulse. Dust shakes from the lintel as the stone slabs withdraw into the cliff. Cool air moves through the opening; a dry passage leads east into Sanctuary."
+        "message": "The brass seats with a click. Deep in the cliff, counterweights drop. The slabs part and cool air dries the salt on Nova’s face. The passage runs east into Sanctuary."
       },
       {
         "type": "give_reward",
@@ -4483,7 +4483,7 @@
       },
       {
         "type": "show_message",
-        "message": "The Source Beast collapses into the broken roots, its resonance hum sputtering out for good. Gh0st keeps his rifle trained on it until the last tremor dies, then lowers the barrel. Orion exhales twenty years of held breath and lays the Bridge ground lead on the stone. \"It's over,\" he says quietly. \"Nobody else has to hide in the dark.\" Regroup with him for the Anchor Drill when you are ready."
+        "message": "Gh0st keeps the sights on the Beast until the roots stop moving. He clears the chamber and lays the round in Nova’s palm. Orion uncoils a ground lead on the stone for the Anchor Drill."
       },
       {
         "type": "set_milestone",
@@ -13365,7 +13365,7 @@
       },
       {
         "type": "show_message",
-        "message": "The pod is not a prison. It is a pressure shell, keeping the occupant's memories distinct while the Source pushes at them from every side."
+        "message": "The sleeper’s hand is curled around the inside catch. On the gauge, each breath nudges the outer needle. The inner one stays still."
       },
       {
         "type": "set_milestone",
@@ -17397,7 +17397,7 @@
       },
       {
         "type": "show_message",
-        "message": "Quest Complete: Sleeping Giant\n\nThe sealed cradle releases a cold, unpowered Bridge into Nova's hands. Orion joins the crew. A hunter is still watching Canopy Ridge."
+        "message": "Orion walks the last step unaided. The cradle opens to the Chime. The Bridge stays cold in his palm and warms in Nova’s. “The Fork keyed it to you. We can share the load if each of us agrees. Ground it first. Your hands will take the strain.”"
       }
     ]
   },
@@ -20578,7 +20578,7 @@
       },
       {
         "type": "narrate",
-        "message": "Three brass casings lie wedged beside a chipped basalt lip—still warm. None of the impact scars point at the ridge trail; Gh0st fired deliberately into the hanging roots to pull a canopy predator's ear off-axis. Every time steel rings against wet stone, the Beast freezes half a heartbeat before it lunges."
+        "message": "Three warm casings. The shots went high into the roots, well clear of the trail. A casing rolls off the lip and strikes basalt. The brush goes still. You pocket the other two. One sharp ring buys time before a lunge."
       }
     ]
   },

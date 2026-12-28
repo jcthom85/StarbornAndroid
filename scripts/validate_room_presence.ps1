@@ -45,6 +45,7 @@ $storyMilestoneOrder = @(
     "ms_w2_mq03_complete",
     "ms_w2_mq04_complete",
     "ms_w2_mq05_complete",
+    "ms_w3_safehouse_found",
     "ms_w3_mq11_complete",
     "ms_w3_mq12_complete",
     "ms_w3_mq13_complete",

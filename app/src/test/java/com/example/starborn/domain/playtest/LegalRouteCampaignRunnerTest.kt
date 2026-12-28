@@ -575,6 +575,43 @@ class LegalRouteCampaignRunnerTest {
         } finally { h.close() }
     }
 
+    // Observe the same public route used for acceptance. Never seed inventory or skip a victory.
+    internal fun sectorNineRoute(launchBay: GameSessionState? = null, manifest: Boolean = false): Map<String, GameSessionState> {
+        useProductionCrewRules = true
+        val initial = if (manifest) world1Checkpoint("w1_mq05") else launchBay
+        val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = initial)
+        val stages = linkedMapOf<String, GameSessionState>()
+        try {
+            h.settle()
+            val agent = LegalCampaignAgent(h)
+            if (initial == null) agent.playWorld1() else agent.finishWorld1Launch()
+            stages["exit"] = h.saveSlot(7)
+            assertEquals("sector9_crash_site", stages.getValue("exit").roomId)
+            assertEquals(8, stages.getValue("exit").playerAp)
+            val route = if (launchBay != null) "geared" else if (manifest) "manifest" else "main"
+            val clock = testDispatcher.scheduler.currentTime
+            val started = System.nanoTime()
+            val log = mutableListOf("stage,virtual_ms,wall_ms,walks,unique_rooms,actions,cross_node")
+            agent.measuring = true
+            fun mark(stage: String) {
+                log += listOf(stage, testDispatcher.scheduler.currentTime - clock, (System.nanoTime() - started) / 1_000_000,
+                    agent.walks, agent.walkedRooms.size, agent.actions, agent.crossings).joinToString(",")
+            }
+            agent.playWorld2(completionist = launchBay != null, observe = { stage ->
+                mark(stage)
+                stages[stage] = h.sessionStore.state.value
+            })
+            mark("landing")
+            File(root, "build/reports/world2-combat-audit/$route-pacing.csv").apply {
+                parentFile!!.mkdirs()
+                writeText(log.joinToString("\n"))
+            }
+            stages["landing"] = h.saveSlot(9)
+            assertTrue(assistance.isEmpty())
+            return stages
+        } finally { h.close() }
+    }
+
     private fun world1Checkpoint(id: String): GameSessionState {
         val reader = AssetJsonReader(DesktopAssetProvider(listOf(assets, File(root, "app/src/debug/assets"))), moshi)
         return requireNotNull(WorldAssetDataSource(reader).loadWorld1Checkpoint(id))
@@ -1213,7 +1250,7 @@ class LegalRouteCampaignRunnerTest {
             h.settle()
             val hint = requireNotNull(h.explorationVm.uiState.value.activeDialogue?.line)
             assertEquals("zeke_w2_mq02_intro_1", hint.id)
-            assertTrue("south" in hint.text && "wreck" in hint.text)
+            assertTrue(hint.text.contains("south", ignoreCase = true) && hint.text.contains("wreck", ignoreCase = true))
             agent.finishDialogue("correct")
             h.saveSlot(6)
 
@@ -2342,7 +2379,26 @@ class LegalRouteCampaignRunnerTest {
             this.harness = newHarness
         }
 
+        var measuring = false
+        var walks = 0
+        var actions = 0
+        var crossings = 0
+        val walkedRooms = mutableSetOf<String>()
+
         fun travelDirection(direction: String) {
+            if (measuring) {
+                val ui = harness.explorationVm.uiState.value
+                val cell = requireNotNull(ui.minimap).cells.single { it.isCurrent }
+                val dest = cell.connections.getValue(direction)
+                check(direction in cell.pathHints) { "Missing $direction from ${cell.roomId}" }
+                if (cell.roomId.startsWith("sector9_") && harness.hubNodes.none { cell.roomId in it.rooms && dest in it.rooms }) {
+                    check(cell.nodeExits.any { it.direction == direction && !it.blocked }) { "Missing node exit ${cell.roomId} $direction" }
+                    crossings++
+                }
+                walkedRooms.add(cell.roomId)
+                walkedRooms.add(dest)
+                walks++
+            }
             val beforeRoom = harness.explorationVm.uiState.value.currentRoom?.id
             if (beforeRoom?.let { it.startsWith("spire_") || it.startsWith("foundry_") || it.startsWith("orbital_") || it.startsWith("deep_") || it.startsWith("source_") } == true) {
                 assertTrue("Earned World 3–6 walking routes must use NSEW movement", direction in setOf("north", "south", "east", "west"))
@@ -2426,7 +2482,7 @@ class LegalRouteCampaignRunnerTest {
 
         // A controller action can still exist after a description variant loses its link.
         // Check the same resolved text, visibility and offsets used by the room panel.
-        private fun assertRoomLink(action: RoomAction) {
+        private fun assertRoomLink(action: RoomAction, locked: Boolean = false) {
             val ui = harness.explorationVm.uiState.value
             val room = requireNotNull(ui.currentRoom)
             val description = resolveRoomDescription(
@@ -2436,13 +2492,13 @@ class LegalRouteCampaignRunnerTest {
                 description, ui.actions.filterNot { it is TravelAction }, ui.actionHints, room, ui.roomState
             )
             val link = plan?.segments?.firstOrNull { (it.target as? InlineActionTarget.Room)?.action == action }
-            check(plan != null && link != null && !link.locked &&
+            check(plan != null && link != null && link.locked == locked &&
                 plan.description.substring(link.start, link.end).isNotBlank()) {
                 "Missing or locked room link for ${action.name} in ${room.id}: $description"
             }
         }
 
-        fun performAction(actionId: String) {
+        fun performAction(actionId: String, expectLocked: Boolean = false) {
             val matchingAction = harness.explorationVm.uiState.value.actions.firstOrNull { action ->
                 action.actionKey().contains(actionId, ignoreCase = true) ||
                     (action is com.example.starborn.domain.model.GenericAction && action.actionEvent == actionId) ||
@@ -2450,7 +2506,9 @@ class LegalRouteCampaignRunnerTest {
                         (action.actionEventOn == actionId || action.actionEventOff == actionId))
             }
             if (matchingAction != null) {
-                if (harness.sessionStore.state.value.worldId == "world_1") assertRoomLink(matchingAction)
+                if (measuring) actions++
+                if (harness.sessionStore.state.value.worldId == "world_1" ||
+                    (measuring && harness.sessionStore.state.value.roomId?.startsWith("sector9_") == true)) assertRoomLink(matchingAction, expectLocked)
                 harness.explorationVm.onActionSelected(matchingAction)
                 if (matchingAction is com.example.starborn.domain.model.GenericAction &&
                     (matchingAction.travelLabel != null ||
@@ -2840,7 +2898,7 @@ class LegalRouteCampaignRunnerTest {
         }
 
         fun finishWorld1Launch(wardenAlreadyDefeated: Boolean = false, checkWardenPressure: Boolean = false, talkToWarden: Boolean = false) {
-            reachLaunchBay(wardenAlreadyDefeated)
+            if (harness.sessionStore.state.value.roomId != "launch_bay") reachLaunchBay(wardenAlreadyDefeated)
             if (!wardenAlreadyDefeated) {
                 if (compareEarnedGear) harness.compareBossGear("the_iron_warden")
                 if (checkWardenPressure) harness.checkWardenPressure()
@@ -2867,15 +2925,28 @@ class LegalRouteCampaignRunnerTest {
             assertTrue("w2_mq01 active", harness.sessionStore.state.value.activeQuests.contains("w2_mq01"))
         }
 
-        fun playWorld2(completionist: Boolean = false, defeatOptionalPairs: Boolean = false, pairSeed: Int = 17, defeatAllEncounters: Boolean = false) {
+        fun playWorld2(completionist: Boolean = false, defeatOptionalPairs: Boolean = false, pairSeed: Int = 17, defeatAllEncounters: Boolean = false, observe: ((String) -> Unit)? = null) {
             assertTrue(harness.sessionStore.state.value.activeQuests.contains("w2_mq01"))
             talkToNpc("Zeke")
             performAction("w2_mq01_examine_pod")
             navigateLegalPath("sector9_pod_interior")
             performAction("w2_mq01_stabilize_zeke")
+            if (measuring && completionist) {
+                val console = harness.explorationVm.uiState.value.actions.single { it.name == "waterlogged survival console" }
+                assertRoomLink(console)
+                harness.explorationVm.onActionSelected(console)
+                harness.settle()
+                assertEquals(1, harness.sessionStore.state.value.inventory["sector9_optic_board"])
+                craftItem("repair_canopy_hopper_cabinet", "canopy_hopper_cabinet_core")
+                val state = harness.sessionStore.state.value
+                assertTrue(state.arcadeProgress.getValue("canopy_hopper").installed)
+                assertFalse(harness.inventoryService.hasItem("sector9_optic_board"))
+                assertFalse(harness.inventoryService.hasItem("canopy_hopper_cabinet_core"))
+            }
             navigateLegalPath("sector9_landing_stream")
             assertTrue("w2_mq01 completed", harness.sessionStore.state.value.completedQuests.contains("w2_mq01"))
 
+            observe?.invoke("duo")
             // MQ02: The Signal; the dialogue must be reachable from the actual NPC rail.
             assertTrue("Zeke visible at Stream Bank", "zeke" in harness.explorationVm.uiState.value.npcs)
             talkToNpc("Zeke")
@@ -2905,6 +2976,7 @@ class LegalRouteCampaignRunnerTest {
             harness.explorationVm.travel("east"); harness.settle()
             assertEquals("sector9_foyer_grand_hall", harness.sessionStore.state.value.roomId)
             navigateLegalPath("sector9_hall_of_echoes")
+            observe?.invoke("gate")
             // MQ03: Sleeping Giant (Orion joins)
             performAction("w2_mq03_inspect_murals")
             navigateLegalPath("sector9_stasis_chamber")
@@ -2923,6 +2995,7 @@ class LegalRouteCampaignRunnerTest {
             assertTrue("Orion joins party", harness.sessionStore.state.value.partyMembers.contains("orion"))
             assertTrue("w2_mq04 active", harness.sessionStore.state.value.activeQuests.contains("w2_mq04"))
 
+            observe?.invoke("trio")
             if (defeatAllEncounters) {
                 for ((room, enemy) in listOf(
                     "sector9_stream_pools" to "mist_glider",
@@ -2937,9 +3010,18 @@ class LegalRouteCampaignRunnerTest {
                 }
             }
             if (completionist) completeWorld2EarlySideQuests()
+            if (measuring && completionist) {
+                navigateLegalPath("sector9_stream_cave_depths")
+                performAction("find_vhs_tape_03")
+                assertEquals(1, harness.sessionStore.state.value.inventory["vhs_tape_03"])
+            }
 
             // MQ04: The Hunter (Source Beast & Gh0st joins)
             navigateLegalPath("sector9_ridge_plateau")
+            if (measuring && completionist) {
+                performAction("find_vhs_tape_04")
+                assertEquals(1, harness.sessionStore.state.value.inventory["vhs_tape_04"])
+            }
             harness.restAtVisibleStop()
             navigateLegalPath("sector9_canopy_ridge")
             performAction("w2_mq04_confront")
@@ -2948,6 +3030,14 @@ class LegalRouteCampaignRunnerTest {
             assertTrue("Finishing dialogue credits the confrontation", "ms_w2_stalker_confronted" in harness.sessionStore.state.value.completedMilestones)
             File("build/reports/world2-authored/beast-earned-arrival-${if (completionist) "completionist" else "main"}.json").apply {
                 parentFile!!.mkdirs(); writeText(moshi.adapter(GameSessionState::class.java).toJson(harness.sessionStore.state.value))
+            }
+            observe?.invoke("ridge")
+            if (observe != null) {
+                performAction("spent casings")
+                harness.explorationVm.dismissNarration()
+                harness.settle()
+                check("ms_w2_beast_tell_studied" in harness.sessionStore.state.value.completedMilestones)
+                observe("scouted")
             }
             performAction("w2_mq04_beast_ambush")
             if (compareEarnedGear) harness.compareBossGear("the_beast", pending = true)
@@ -2992,11 +3082,15 @@ class LegalRouteCampaignRunnerTest {
             performAction("w2_mq05_bypass_gate")
             finishDialogue("correct")
             performAction("w2_mq05_inspect_astra")
-            navigateLegalPath("sector9_landing_drop")
+            if (measuring) {
+                performAction("w2_mq05_return_to_pod")
+                assertEquals("sector9_landing_drop", harness.sessionStore.state.value.roomId)
+            } else navigateLegalPath("sector9_landing_drop")
             performAction("w2_mq05_collect_conduits")
             performAction("w2_mq05_return_to_hangar")
             performAction("w2_mq05_reboot")
             if (exportStoryReview) harness.exportStoryReviewSave(22)
+            observe?.invoke("launch")
             performAction("w2_mq05_launch")
             assertEquals("astra_cargo_bay", harness.sessionStore.state.value.roomId)
             travelDirection("east")
@@ -3028,7 +3122,7 @@ class LegalRouteCampaignRunnerTest {
             navigateLegalPath("sector9_canopy")
             performAction("w2_sq01_scan_ferns"); performAction("w2_sq01_scan_spores")
             if ("stalker_vine" in harness.explorationVm.uiState.value.enemies) {
-                performAction("w2_sq02_trace_alpha")
+                performAction("w2_sq02_trace_alpha", expectLocked = true)
                 assertFalse("The scout remains are guarded until the pair is defeated",
                     "trace_alpha" in harness.sessionStore.state.value.questTasksCompleted["w2_sq02"].orEmpty())
                 harness.explorationVm.dismissNarration()

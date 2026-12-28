@@ -68,7 +68,7 @@
     "id": "orion_w2_awakening_1",
     "speaker": "Orion",
     "condition": "quest_active:w2_mq03,quest_task_done:w2_mq03:align_stasis_rings,quest_task_not_done:w2_mq03:talk_to_orion",
-    "text": "The ceiling used to be blue. I painted it myself. How long have those roots been here?",
+    "text": "There was blue paint up there. I did that bit myself.",
     "next": "orion_w2_awakening_nova",
     "emote": "puzzled",
     "music": "music_orion_theme"
@@ -1369,7 +1369,7 @@
   {
     "id": "zeke_w2_crash_1",
     "speaker": "Zeke",
-    "text": "Nova? Say something. I can’t see through this visor.",
+    "text": "Nova? Roll call. Just… give me a knock.",
     "condition": "quest_active:w2_mq01,quest_task_not_done:w2_mq01:check_on_zeke",
     "next": "zeke_w2_crash_2",
     "music": "music_cinematic_crash",
@@ -1378,21 +1378,21 @@
   {
     "id": "zeke_w2_crash_2",
     "speaker": "Nova",
-    "text": "Here. Give me your arm. Your suit’s split at the elbow.",
+    "text": "Here. Hold still. You’ve got daylight through that elbow.",
     "next": "zeke_w2_crash_3",
     "emote": "worried"
   },
   {
     "id": "zeke_w2_crash_3",
     "speaker": "Zeke",
-    "text": "I had the stick all the way over. You saw that, right?",
+    "text": "I’ve signed off on a hundred of these hatches. Here. I’ll hold the bad side.",
     "next": "zeke_w2_crash_4",
     "emote": "sad"
   },
   {
     "id": "zeke_w2_crash_4",
     "speaker": "Nova",
-    "text": "I saw. Keep your arm up. I can reach Jed’s Chime from this side of the console.",
+    "text": "Good. Take the weight when I count three. Jed always took it on two.",
     "trigger": "set_quest_task_done:w2_mq01:check_on_zeke,recruit:zeke",
     "emote": "worried"
   },
@@ -1424,13 +1424,13 @@
   {
     "id": "zeke_w2_mq02_intro_1",
     "speaker": "Zeke",
-    "text": "The Chime’s pulling south. Back past the wreck, then cut through the vines. The beacon’s beyond the ridge. Watch those thorns. One went right through my glove.",
+    "text": "The distress call repeats every six seconds. Your pocket tugs on six. South past the wreck, through the vines.",
     "condition": "quest_active:w2_mq02,quest_task_not_done:w2_mq02:clear_canopy_path,quest_task_not_done:w2_mq02:locate_temple_gate"
   },
   {
     "id": "zeke_w2_mq02_ridge_hint",
     "speaker": "Zeke",
-    "text": "I’ve got a bearing now. The signal’s coming from a stone gate beyond Canopy Ridge.",
+    "text": "I’ve got a fix. Stone gate beyond Canopy Ridge. Somebody left the emergency line open.",
     "condition": "quest_active:w2_mq02,quest_task_done:w2_mq02:clear_canopy_path,quest_task_not_done:w2_mq02:locate_temple_gate"
   },
   {
@@ -1455,14 +1455,14 @@
   {
     "id": "zeke_w2_sq01_turnin_1",
     "speaker": "Zeke",
-    "text": "That is all five. Ferns, weeds, moss, spores, roots—each handles the same signal differently. We have a map of what this place is doing now. Nice work, Nova.",
+    "text": "Five specimens, five different reactions. I get to file my first accurate field report.",
     "condition": "quest_active:w2_sq01,quest_task_done:w2_sq01:scan_flora_1,quest_task_done:w2_sq01:scan_flora_2,quest_task_done:w2_sq01:scan_flora_3,quest_task_done:w2_sq01:scan_flora_4,quest_task_done:w2_sq01:scan_flora_5",
     "trigger": "set_quest_task_done:w2_sq01:report_to_zeke,give_xp:100,complete_quest:w2_sq01,give_item:painkillers*2"
   },
   {
     "id": "zeke_w2_sq01_intro_1",
     "speaker": "Zeke",
-    "text": "Every plant near the wreck bends toward the Chime. If we are carrying a dinner bell, I would like to know who can hear it. Scan five different specimens for me?",
+    "text": "Every plant bends toward the Chime. If we’re carrying a dinner bell, who can hear it? Scan five specimens for me?",
     "condition": "quest_not_started:w2_sq01,quest_completed:w2_mq01,milestone_not_set:ms_w2_mq05_complete",
     "options": [
       {
@@ -1481,14 +1481,14 @@
     "id": "zeke_w2_post_orion_idle",
     "speaker": "Zeke",
     "emote": "worried",
-    "text": "He asked who was supposed to wake him. I pulled up the roster. Every name had the same word beside it. I couldn’t say it out loud.",
+    "text": "He asked who was supposed to wake him. Same word beside every name on the roster. I couldn’t say it out loud.",
     "condition": "milestone:ms_w2_mq03_complete,milestone_not_set:ms_w2_mq04_complete"
   },
   {
     "id": "zeke_w2_post_ghost_idle",
     "speaker": "Zeke",
     "emote": "worried",
-    "text": "He waited for the ground lead, then offered me his hand. I still kept the wrench where I could reach it. He saw. He held his hand out anyway.",
+    "text": "He offered me his hand. Saw the wrench I’d kept in reach. Held his hand out anyway.",
     "condition": "milestone:ms_w2_mq04_complete,milestone_not_set:ms_w2_mq05_complete"
   },
   {
@@ -1525,13 +1525,13 @@
   {
     "id": "orion_w2_sq04_tune_fail",
     "speaker": "Orion",
-    "text": "Find the crystals in the west, east, and north wings first. I will stay near the mural. I would rather hear all three return together.",
+    "text": "Only two sockets are singing. I can wait here while you check the wings.",
     "condition": "quest_active:w2_sq04,quest_task_not_done:w2_sq04:mural_tuning"
   },
   {
     "id": "orion_w2_sq03_intro_1",
     "speaker": "Orion",
-    "text": "Your hands are shaking again. The shore herbs bind Source residue into resin; we used it after long crossings. Bring clean herbs and meat from Tide Pools. You need food as well as a stabilizer.",
+    "text": "Your fingers tremble. Shore herbs bind the residue into resin. Bring Tide Pools meat too. When did you last eat?",
     "condition": "quest_not_started:w2_sq03,quest_completed:w2_mq03,milestone_not_set:ms_w2_mq05_complete",
     "options": [
       {
@@ -1548,7 +1548,7 @@
   {
     "id": "orion_w2_sq04_intro_1",
     "speaker": "Orion",
-    "text": "The mural has gone quiet. Three crystals were carried into the Sanctuary wings. I knew the people whose voices they hold. Will you help me bring them back?",
+    "text": "Three crystals went to the Sanctuary wings. I knew the people whose voices they hold. Will you help bring them back?",
     "condition": "quest_not_started:w2_sq04,quest_completed:w2_mq03,milestone_not_set:ms_w2_mq05_complete",
     "options": [
       {
@@ -1566,7 +1566,7 @@
   {
     "id": "orion_w2_post_stasis_idle",
     "speaker": "Orion",
-    "text": "There should be a path to the shore beneath these roots. I walked it every morning. Give me a moment; I am trying to recognize something.",
+    "text": "There were six steps down to the shore. I used to sit on the third. That fig has grown through all six.",
     "condition": "milestone:ms_w2_mq03_complete,milestone_not_set:ms_w2_mq04_complete",
     "next": "nova_w2_wait_for_orion"
   },
@@ -1590,7 +1590,7 @@
   {
     "id": "ghost_confrontation_1",
     "speaker": "Gh0st",
-    "text": "Stop there. Hands away from the Chime. My command channel marks you for disposal.",
+    "text": "Stop. Both hands clear of the brass. I have a disposal order.",
     "condition": "quest_active:w2_mq04,quest_task_not_done:w2_mq04:confront_stalker",
     "next": "ghost_confrontation_2",
     "music": "music_gh0st_theme",
@@ -1599,14 +1599,14 @@
   {
     "id": "ghost_confrontation_2",
     "speaker": "Nova",
-    "text": "We got out of the colony alive. Look at me. Is anyone still on that channel?",
+    "text": "Your finger’s on the trigger. What’s holding it up?",
     "next": "ghost_confrontation_3",
     "emote": "confident"
   },
   {
     "id": "ghost_confrontation_3",
     "speaker": "Gh0st",
-    "text": "No confirmation. No reply. I have never had to decide what follows silence.",
+    "text": "Safety’s off. Sight’s good. Channel’s dead. I had the shot twice.",
     "trigger": null,
     "next": "ghost_confrontation_pause",
     "emote": "puzzled"
@@ -1614,7 +1614,7 @@
   {
     "id": "ghost_w2_sq05_intro_1",
     "speaker": "Gh0st",
-    "text": "There is a transmitter beyond the vent security grid. I want its timing crystal, not its command feed. Mask the scans, get past the guards, take the core. I can make it useful.",
+    "text": "Transmitter past the vent grid. I can use the timing crystal. Blind the scans, slip past the guards, lift the core.",
     "condition": "quest_not_started:w2_sq05,quest_completed:w2_mq04,milestone_not_set:ms_w2_mq05_complete",
     "options": [
       {
@@ -1629,9 +1629,17 @@
     ]
   },
   {
+    "id": "nova_w2_watch_offer",
+    "speaker": "Nova",
+    "text": "I’ll take the trees. You can put that thing down for a minute.",
+    "emote": "worried",
+    "scripted_only": true
+  },
+  {
     "id": "ghost_w2_post_beast_idle",
+    "next": "nova_w2_watch_offer",
     "speaker": "Gh0st",
-    "text": "I keep checking the Dominion channel. Nothing from Vale’s office. You would think silence was easy to get used to.",
+    "text": "Vale’s channel is still open. I turned the receiver over. Easier to watch the tree line.",
     "condition": "milestone:ms_w2_mq04_complete,milestone_not_set:ms_w2_mq05_complete"
   },
   {
@@ -2621,7 +2629,7 @@
   {
     "id": "zeke_w2_sq02_patrol_hint",
     "speaker": "Zeke",
-    "text": "Patrol beacons scatter their signatures across the Wilds. Triangulate all three before trusting the final vector. Their cutter team may have carried something useful.",
+    "text": "Three patrol beacons. Two give you a bearing. The third tells you which side of the ravine to search.",
     "condition": "quest_active:w2_sq02,quest_task_not_done:w2_sq02:recover_transceiver"
   },
   {
@@ -2696,19 +2704,19 @@
   {
     "id": "kaelen_who_reply",
     "speaker": "Scout Kaelen",
-    "text": "Another crash? Six months ago my reconnaissance cutter hit that violet sky barrier. The hull broke apart. The people at the falls helped me survive. I watch the beach now and trade what I find, but my patrol never came back from inland.",
+    "text": "Six months since my cutter hit the Shield. Folks at the falls saved me. I watch the beach. Still waiting on my patrol.",
     "next": "kaelen_supplies"
   },
   {
     "id": "kaelen_advice_reply",
     "speaker": "Scout Kaelen",
-    "text": "Use heat on razor-vines. A cold blade bursts the spore pods. If you hear a low hum in the mist, get off the ridge. The Beast hunts by sound.",
+    "text": "Heat for razor-vines. A cold blade bursts the spore pods. Low hum in the mist? Get off the ridge. The Beast hunts by sound.",
     "next": "kaelen_supplies"
   },
   {
     "id": "kaelen_barrier_reply",
     "speaker": "Scout Kaelen",
-    "text": "The old records call it the Curfew Shield. My hull folded the moment I crossed it. You can still fly below it. If you want off the planet, start with the people who built that temple.",
+    "text": "The Curfew Shield folded my hull. You can fly under it. For a way through, ask whoever built that temple.",
     "next": "kaelen_supplies"
   },
   {
@@ -2720,7 +2728,7 @@
   {
     "id": "kaelen_repeat_advice",
     "speaker": "Scout Kaelen",
-    "text": "Use heat on razor-vines. A cold blade bursts the spore pods. If you hear a low hum in the mist, get off the ridge. The Beast hunts by sound."
+    "text": "Heat on vines. Keep cold steel away from the pods. Hear that low hum, leave the ridge quietly. The Beast hunts by sound."
   },
   {
     "id": "kaelen_repeat_default_talk",
@@ -2791,19 +2799,19 @@
   {
     "id": "echo_purpose_reply",
     "speaker": "Caretaker Echo",
-    "text": "Sanctuary is a Class-4 Harmonic Vault. When the Great Severance contaminated outer frequencies, this facility was sealed to preserve the Core Navigator lineages until the stars stabilized.",
+    "text": "Sanctuary, Class-4 Harmonic Vault. Sealed during the Great Severance to preserve the Core Navigator lineages until the stars stabilized.",
     "next": "echo_conclude"
   },
   {
     "id": "echo_stasis_reply",
     "speaker": "Caretaker Echo",
-    "text": "Navigator Caste, First Division. The stasis shell keeps the sleeper's memory bands separate while pressure passes around them. Forcing the pod without calibration risks neural shear.",
+    "text": "Navigator Caste, First Division. Pressure passes around the sleeper’s separate memory bands. A forced release risks neural shear.",
     "next": "echo_conclude"
   },
   {
     "id": "echo_curfew_reply",
     "speaker": "Caretaker Echo",
-    "text": "The Source Gate protects the hangar approach. Ground its emitters and restore power to the Astra before releasing the launch cradle. These are local departure procedures; they do not provide passage through the outer Planetary Shield.",
+    "text": "Ground the Source Gate emitters. Restore Astra power before releasing the cradle. Local departure clearance ends below the Planetary Shield.",
     "next": "echo_conclude"
   },
   {
@@ -2814,7 +2822,7 @@
   {
     "id": "kaelen_favor_offer",
     "speaker": "Scout Kaelen",
-    "text": "David shares what he can, but the camp's stores are thin. My knee still won't stand a hunt through the thickets. Bring two herbs and one cut of beast meat for the pot, and I'll fit your weapon with my division's precision sight.",
+    "text": "Knee won’t stand a hunt. Two herbs and one cut of beast meat for David’s pot buys you my division’s precision sight.",
     "trigger": "set_milestone:ms_kaelen_favor_asked",
     "next": "kaelen_repeat_default_talk"
   },
@@ -2828,7 +2836,7 @@
   {
     "id": "kaelen_patrol_acknowledged",
     "speaker": "Scout Kaelen",
-    "text": "[Kaelen turns the cutter over and rubs a nick in the handle.] Leto. I filed three requests to go back for him. Never got past the glade. Keep the cutter, Nova. Here’s a battery that’ll fit.",
+    "text": "[Kaelen rubs a nick in the handle.] Leto. Three requests to go back for him. Keep the cutter, Nova. Here’s a battery.",
     "trigger": "give_item:battery_pack,give_item:scrap_metal*3,give_xp:120,set_milestone:ms_kaelen_patrol_acknowledged",
     "next": "kaelen_repeat_default_talk"
   },
@@ -3115,7 +3123,7 @@
   {
     "id": "david_default_talk",
     "speaker": "David",
-    "text": "Come in under the falls and warm yourself. I'm David. A few of us keep this camp and the old station going. There's brisket on the smoker, and Penny will make sure nobody gets left out.",
+    "text": "Come warm yourself. I’m David. Brisket’s on the smoker. Penny’ll see everybody gets a share, starting with Penny.",
     "options": [
       {
         "id": "david_opt_cooking",
@@ -3156,25 +3164,25 @@
   {
     "id": "david_cooking_reply",
     "speaker": "David",
-    "text": "Low heat and a lot of waiting. I put another cut on when I hear someone’s overdue. Gives the rest of us an excuse to stay up.",
+    "text": "Low heat. When somebody’s overdue, I put another cut on. Gives the rest of us an excuse to stay up.",
     "next": "david_default_talk"
   },
   {
     "id": "david_camping_reply",
     "speaker": "David",
-    "text": "When the Dominion closed the shipping settlements, some of us stayed along the coast. The falls give us shelter, and we know the paths between here and Tidewatch. I always liked camping. Didn't expect it to become the address.",
+    "text": "When the Dominion closed the shipping settlements, we stayed by the falls. Always liked camping. Didn’t expect it to become the address.",
     "next": "david_default_talk"
   },
   {
     "id": "david_supply_reply",
     "speaker": "David",
-    "text": "Thirty years in supply taught me to keep a little back and know who needs what. We trade salvage, stretch the provisions, and share the cooking. Megan keeps our water clean at Tidewatch. Kaelen brings news from the beach when his knee allows it.",
+    "text": "Thirty years in supply taught me to keep a little back. Megan keeps Tidewatch water clean. Kaelen brings news when his knee allows.",
     "next": "david_default_talk"
   },
   {
     "id": "david_beach_reply",
     "speaker": "David",
-    "text": "[David looks toward the eastern bluffs with a soft, affectionate smile.] I have. There's a spot right out on the edge where the morning sun warms the stone. Two of the best companions a man could ever ask for used to love running that sand. If you walk out there, give 'em a nod for me.",
+    "text": "Morning sun warms the eastern bluffs. Two fine companions of mine loved running that sand. Give ’em a nod for me.",
     "next": "david_default_talk"
   },
   {
@@ -3571,7 +3579,7 @@
   {
     "id": "david_penny_reply",
     "speaker": "David",
-    "text": "That’s Penny. She’ll bring you a pine cone, then act offended when you throw it. Leave her a spot by the smoker when she’s done making her rounds.",
+    "text": "Penny brings you a pine cone, then takes offense when you throw it. Save her a spot by the smoker.",
     "next": "david_default_talk"
   },
   {
@@ -3624,7 +3632,7 @@
   {
     "id": "megan_default_talk",
     "speaker": "Megan",
-    "text": "I'm Megan. This is Tidewatch, an old monitoring station we use for clean water and a little clinical care. If you've come through the marsh, check your suit seals before you sit down. The spores get into everything.",
+    "text": "I’m Megan. Welcome to Tidewatch. Clean water and a little clinical care. Check your seals before you sit. Marsh spores get everywhere.",
     "options": [
       {
         "id": "megan_opt_work",
@@ -3667,38 +3675,38 @@
   {
     "id": "megan_work_reply",
     "speaker": "Megan",
-    "text": "The station used to monitor the coast. We patched up its filters so the people at the falls have safe drinking water. My background is clinical hygiene: careful cleaning, spotting trouble early, keeping a small problem from becoming everyone's problem.",
+    "text": "We patched the station filters for the camp. Clinical hygiene taught me to catch small problems before they become everyone’s problem.",
     "next": "megan_default_talk"
   },
   {
     "id": "megan_investigation_reply",
     "speaker": "Megan",
-    "text": "I've always liked working out what the evidence says. A residue on a filter, a damaged seal, the same symptoms in two people: small things can point to a bigger problem. I keep notes, compare samples, and try not to jump to conclusions.",
+    "text": "Two people with the same symptoms. One damaged seal. I compare samples before I blame the filter. Sometimes it’s the cups.",
     "next": "megan_default_talk"
   },
   {
     "id": "megan_husband_reply",
     "speaker": "Megan",
-    "text": "Jason's my husband. He helped patch this equipment together. He'll follow a wiring fault for hours and forget his tea. I make sure he takes a break occasionally.",
+    "text": "Jason’s my husband. He patched this gear together. He’ll chase a wiring fault until his tea goes cold. I bring a second cup.",
     "next": "megan_default_talk"
   },
   {
     "id": "megan_penny_reply",
     "speaker": "Megan",
-    "text": "Penny checks on me whenever David lets her out of his sight. She seems convinced we're one badly organized flock. Give her a scratch for me if you're heading back to the falls.",
+    "text": "Penny thinks we’re one badly organized flock. She checks on me between rounds. Scratch her ears for me at the falls.",
     "next": "megan_default_talk"
   },
   {
     "id": "megan_favor_offer",
     "speaker": "Megan",
-    "text": "The camp's water filter is clogging with runoff from inland. I need one Chemical Catalyst to treat the residue and one Nano Filament spool for a replacement filter. Help me keep it running and you can take my spare field bio-scanner.",
+    "text": "Runoff’s clogging the filter. One Chemical Catalyst and one Nano Filament spool should clear it. My spare field bio-scanner is yours.",
     "trigger": "set_milestone:ms_megan_wetland_favor_asked",
     "next": "megan_default_talk"
   },
   {
     "id": "megan_favor_turnin",
     "speaker": "Megan",
-    "text": "[Megan checks the first clear sample.] That’ll keep David’s water safe. Take the scanner. If it says you’re overdoing it, sit down and drink something.",
+    "text": "[Megan checks the clear sample.] David’s water is safe. Take the scanner. When it says rest, sit down and drink something.",
     "trigger": "take_item:chemical_catalyst*1,take_item:nano_filament*1,give_item:megans_clinical_scanner,give_xp:200,give_credits:250,set_milestone:ms_megan_wetland_favor_completed",
     "next": "megan_default_talk"
   },
@@ -3952,7 +3960,7 @@
   {
     "id": "david_nancy_reply",
     "speaker": "David",
-    "text": "[David wipes the cutting board.] Nancy keeps the place running. I keep the fire going. If she ever finds grease in the flour tin again, I’ll be keeping the fire going outdoors.",
+    "text": "Nancy keeps the place running. I keep the fire going. Grease in the flour tin again and I’ll be keeping it going outdoors.",
     "next": "david_default_talk"
   },
   {
@@ -4268,7 +4276,7 @@
     "id": "w2_stasis_entry",
     "speaker": "Stasis Console",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "The pod is still under pressure. Route it around the memory shell before opening the return circuit. A bad release can hurt the person inside.",
+    "text": "Frost cracks against the inner glass. Three pulses crowd the thin trace of a heartbeat.",
     "condition": "quest_active:w2_mq03,quest_task_not_done:w2_mq03:align_stasis_rings",
     "next": "w2_stasis_1"
   },
@@ -4278,7 +4286,7 @@
     "portrait": "images/npcs/lab_terminal.webp",
     "choice_style": "puzzle",
     "choice_heading": "Pressure ring",
-    "text": "Pressure ring: the load is bearing down on the inner shell. Where do you send it?",
+    "text": "The inner shell bows with every pulse. The outer channel is empty.",
     "options": [
       {
         "id": "correct",
@@ -4292,7 +4300,7 @@
       },
       {
         "id": "review_diagram",
-        "text": "Review the stasis mural diagram.",
+        "text": "Hint · Review the stasis mural diagram.",
         "next": "w2_stasis_1_diagram"
       },
       {
@@ -4305,7 +4313,7 @@
     "id": "w2_stasis_1_retry",
     "speaker": "Stasis Console",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "The pod isolates memories from pressure. Use the outer bypass; forcing current through the sleeper would hurt him.",
+    "text": "Pressure climbs inside the glass. The heartbeat stumbles. The ring springs back.",
     "next": "w2_stasis_1"
   },
   {
@@ -4314,7 +4322,7 @@
     "portrait": "images/npcs/lab_terminal.webp",
     "choice_style": "puzzle",
     "choice_heading": "Memory ring",
-    "text": "Memory ring: the separate carrier bands are holding. How should they connect?",
+    "text": "Three bands carry three different pulses. Each has its own socket.",
     "options": [
       {
         "id": "wrong",
@@ -4328,7 +4336,7 @@
       },
       {
         "id": "review_diagram",
-        "text": "Review the stasis mural diagram.",
+        "text": "Hint · Review the stasis mural diagram.",
         "next": "w2_stasis_2_diagram"
       },
       {
@@ -4341,7 +4349,7 @@
     "id": "w2_stasis_2_retry",
     "speaker": "Stasis Console",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "The mural preserves distinct voices. A louder merged signal would erase the separation the pod protects.",
+    "text": "The pulses blur together. One of the three traces goes flat. The ring resets.",
     "next": "w2_stasis_2"
   },
   {
@@ -4350,7 +4358,7 @@
     "portrait": "images/npcs/lab_terminal.webp",
     "choice_style": "puzzle",
     "choice_heading": "Return ring",
-    "text": "Return ring: coolant is stable and the load is coming down. Choose the sequence to open the return path.",
+    "text": "Coolant flows again. The heartbeat holds while the pressure falls. The return contact lifts.",
     "options": [
       {
         "id": "correct",
@@ -4364,7 +4372,7 @@
       },
       {
         "id": "review_diagram",
-        "text": "Review the stasis mural diagram.",
+        "text": "Hint · Review the stasis mural diagram.",
         "next": "w2_stasis_3_diagram"
       },
       {
@@ -4377,41 +4385,41 @@
     "id": "w2_stasis_3_retry",
     "speaker": "Stasis Console",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "Closing the bypass would put pressure back through the sleeper. Keep relief open while return reconnects.",
+    "text": "Pressure surges back into the pod. The return contact snaps shut.",
     "next": "w2_stasis_3"
   },
   {
     "id": "orion_w2_awakening_2",
     "speaker": "Orion",
-    "text": "I thought I’d wake by the evening tide. The whole night watch was still out there.",
+    "text": "I told the night watch I’d be down for the evening tide.",
     "next": "orion_w2_awakening_time_zeke",
     "emote": "sad"
   },
   {
     "id": "orion_w2_awakening_time_zeke",
     "speaker": "Zeke",
-    "text": "Dominion took Sector 9 off the charts and sealed it under the Shield on Director Thorne’s order. What happened down here?",
+    "text": "Thorne struck this sector off the charts. I can still pull a shift roster. What happened on the last watch?",
     "next": "orion_w2_awakening_breach",
     "emote": "worried"
   },
   {
     "id": "orion_w2_awakening_breach",
     "speaker": "Orion",
-    "text": "They caged a canopy predator. It broke through the lower doors. I launched the brass Chime and muted the pod so it couldn’t hear me breathe.",
+    "text": "Breach at the lower doors. The animal got out. I sent the Chime up the shaft and sealed myself in.",
     "next": "orion_w2_awakening_nova_chime",
     "emote": "worried"
   },
   {
     "id": "orion_w2_awakening_nova_chime",
     "speaker": "Nova",
-    "text": "Jed gave us that Chime. It brought us here.",
+    "text": "This one? Jed wore that flat spot in the brass.",
     "next": "orion_w2_awakening_zeke",
     "emote": "surprised"
   },
   {
     "id": "orion_w2_awakening_3",
     "speaker": "Orion",
-    "text": "I can still hear each of you. You kept the bands apart. Thank you, Nova. For answering.",
+    "text": "I heard two voices through the glass. Quite separate. You got the rings right.",
     "next": "orion_w2_awakening_depart",
     "emote": "happy"
   },
@@ -4419,7 +4427,7 @@
     "id": "w2_gate_entry",
     "speaker": "Source Gate Console",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "Grounded receiver connected. Route excess root pressure first, then set the barrier feed breaker so Orion can settle the remaining chord.",
+    "text": "The horn holds steady. The receiver is cool. A root swells against the sill every time the lock draws current.",
     "condition": "quest_active:w2_mq05,quest_task_not_done:w2_mq05:bypass_source_gate",
     "next": "w2_gate_1"
   },
@@ -4427,7 +4435,7 @@
     "id": "w2_gate_1",
     "speaker": "Source Gate Console",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "Route 1: living roots are under pressure. Select the relief path.",
+    "text": "The pressure needle jumps. A trickle escapes under the cup.",
     "options": [
       {
         "id": "correct",
@@ -4441,7 +4449,7 @@
       },
       {
         "id": "review_map",
-        "text": "Review the root pressure map.",
+        "text": "Hint · Review the root pressure map.",
         "next": "w2_gate_1_map"
       },
       {
@@ -4454,14 +4462,14 @@
     "id": "w2_gate_1_retry",
     "speaker": "Source Gate Console",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "The horn amplifies pressure. Route relief into the grounded cup so the roots can breathe.",
+    "text": "The horn throws the pulse back into the roots. The flagstones lift.",
     "next": "w2_gate_1"
   },
   {
     "id": "w2_gate_2",
     "speaker": "Source Gate Console",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "Relief is flowing into the receiver. The breaker still feeds the lock. Choose the final switch position.",
+    "text": "The cup is draining. The lock still pulls the door tight with every pulse.",
     "options": [
       {
         "id": "wrong",
@@ -4475,7 +4483,7 @@
       },
       {
         "id": "review_map",
-        "text": "Review the root pressure map.",
+        "text": "Hint · Review the root pressure map.",
         "next": "w2_gate_2_map"
       },
       {
@@ -4488,7 +4496,7 @@
     "id": "w2_gate_2_retry",
     "speaker": "Source Gate Console",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "More power makes the barrier clamp harder. Isolate its feed while preserving root relief.",
+    "text": "The latch bites deeper. The breaker trips and resets.",
     "next": "w2_gate_2"
   },
   {
@@ -4517,7 +4525,7 @@
       },
       {
         "id": "review_crystals",
-        "text": "Examine the three wing crystals.",
+        "text": "Hint · Examine the three wing crystals.",
         "next": "w2_mural_1_notes"
       },
       {
@@ -4551,7 +4559,7 @@
       },
       {
         "id": "review_crystals",
-        "text": "Examine the three wing crystals.",
+        "text": "Hint · Examine the three wing crystals.",
         "next": "w2_mural_2_notes"
       },
       {
@@ -4632,21 +4640,21 @@
   {
     "id": "orion_w2_awakening_nova",
     "speaker": "Nova",
-    "text": "I’m Nova. That’s Zeke. Your pod clock says twenty years, four months.",
+    "text": "I’m Nova. That’s Zeke. I checked both clocks. Twenty years, four months.",
     "next": "orion_w2_identity",
     "emote": "worried"
   },
   {
     "id": "orion_w2_awakening_zeke",
     "speaker": "Zeke",
-    "text": "Easy. Sit a minute. We can check the records when you’re ready.",
+    "text": "I’ll leave the date blank for now.",
     "next": "orion_w2_awakening_3",
     "emote": "worried"
   },
   {
     "id": "orion_w2_awakening_depart",
     "speaker": "Orion",
-    "text": "The Fork already keyed your nerves—if I touch a relic bare-handed it stays cold, but on you it wakes up. There’s a Bridge in the sealed cradle that can link us if Zeke and I keep it grounded so it doesn’t burn through you. I’ll show you.",
+    "text": "The Bridge is in that cradle. Let me walk you over. Slowly, if you would.",
     "trigger": "player_action:w2_mq03_talk_to_orion",
     "emote": "confident"
   },
@@ -4714,7 +4722,7 @@
   {
     "id": "orion_w2_identity",
     "speaker": "Orion",
-    "text": "Orion. My name’s Orion. Twenty years? The clock must be wrong. I only just shut the hatch.",
+    "text": "Orion. My name’s Orion. I can still feel the catch under my thumb.",
     "next": "orion_w2_awakening_2",
     "trigger": "set_milestone:ms_w2_orion_identified",
     "emote": "puzzled"
@@ -4722,34 +4730,34 @@
   {
     "id": "ghost_confrontation_pause",
     "speaker": "Nova",
-    "text": "Keep the rifle down while you work it out. We want to get out of here alive.",
+    "text": "Then take your finger off it. I need both hands to get this lead loose.",
     "next": "ghost_confrontation_warning",
     "emote": "angry"
   },
   {
     "id": "ghost_confrontation_warning",
     "speaker": "Gh0st",
-    "text": "Wait. Something is moving behind you. Get clear of the roots.",
+    "text": "Down. Left of the roots. Keep that lane clear for me.",
     "next": "ghost_confrontation_orion_beast",
     "emote": "surprised"
   },
   {
     "id": "ghost_confrontation_orion_beast",
     "speaker": "Orion",
-    "text": "That low hum—it’s the same creature that broke through the Sanctuary doors twenty years ago! It tracked the Chime straight up the ridge. Stand your ground!",
+    "text": "That double tremor. I felt it through the lower doors just before the hinges came out.",
     "trigger": "music_restore,player_action:w2_mq04_confront_finished",
     "emote": "surprised"
   },
   {
     "id": "echo_awake_reply",
     "speaker": "Caretaker Echo",
-    "text": "The shell preserves separate memory bands. The outer bypass carries pressure around the sleeper; it must remain open during waking. This archive records the safeguards, not the occupant's present condition.",
+    "text": "The bypass carried pressure around the sleeper during waking. This archive records safeguards. It cannot report the sleeper’s condition.",
     "next": "echo_conclude"
   },
   {
     "id": "echo_orion_reply",
     "speaker": "Caretaker Echo",
-    "text": "Orion. Navigator Caste, First Division. The archived calibration assigns him a distinct carrier band. That separation protects his memories; preserving it matters beyond the pod. My records cannot tell you what he remembers now.",
+    "text": "Orion. Navigator Caste, First Division. His carrier band protected his memories. Only he can tell you what remains.",
     "next": "echo_conclude"
   },
   {
@@ -5771,35 +5779,35 @@
     "id": "w2_stasis_1_diagram",
     "speaker": "Stasis Diagram",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "Stasis Mural & Pod Diagram:\n• Pressure shell: Protects the sleeper's mind by routing Source pressure around the inner memory shell.\n• Memory bands: Three separate carrier sockets—each identity holds on its own band rather than collapsing into one signal.\n• Return circuit: Reconnect the return path only after the outer bypass stabilizes.",
+    "text": "The outer channel skirts the sleeper. Divert the pressure around the memory shell.",
     "next": "w2_stasis_1"
   },
   {
     "id": "w2_stasis_2_diagram",
     "speaker": "Stasis Diagram",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "Stasis Mural & Pod Diagram:\n• Pressure shell: Protects the sleeper's mind by routing Source pressure around the inner memory shell.\n• Memory bands: Three separate carrier sockets—each identity holds on its own band rather than collapsing into one signal.\n• Return circuit: Reconnect the return path only after the outer bypass stabilizes.",
+    "text": "Each trace is a separate identity. Give each its own band.",
     "next": "w2_stasis_2"
   },
   {
     "id": "w2_stasis_3_diagram",
     "speaker": "Stasis Diagram",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "Stasis Mural & Pod Diagram:\n• Pressure shell: Protects the sleeper's mind by routing Source pressure around the inner memory shell.\n• Memory bands: Three separate carrier sockets—each identity holds on its own band rather than collapsing into one signal.\n• Return circuit: Reconnect the return path only after the outer bypass stabilizes.",
+    "text": "Leave the bypass open while you reconnect the return. Watch the load fall before releasing the pod.",
     "next": "w2_stasis_3"
   },
   {
     "id": "w2_gate_1_map",
     "speaker": "Pressure Map",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "Source Gate Pressure Map:\n• Braced horn & grounded receiver cup are ready to take excess root discharge.\n• Root pressure gauge reads: BLEED → STARVE → RESOLVE.\n• Open root relief into the grounded receiver first; keep the relief open while isolating the lock supply.",
+    "text": "The braced horn carries sound. The grounded cup takes the discharge. Open relief into the cup.",
     "next": "w2_gate_1"
   },
   {
     "id": "w2_gate_2_map",
     "speaker": "Pressure Map",
     "portrait": "images/npcs/lab_terminal.webp",
-    "text": "Source Gate Pressure Map:\n• Braced horn & grounded receiver cup are ready to take excess root discharge.\n• Root pressure gauge reads: BLEED → STARVE → RESOLVE.\n• Open root relief into the grounded receiver first; keep the relief open while isolating the lock supply.",
+    "text": "Keep relief flowing to the cup. Isolate the supply to the lock.",
     "next": "w2_gate_2"
   },
   {
@@ -6471,7 +6479,7 @@
     "speaker": "Mural Array",
     "portrait": "images/npcs/lab_terminal.webp",
     "scripted_only": true,
-    "text": "Wing Crystal Traits:\n• West wing crystal: heavy cut, hums with a low grounding bass tone.\n• East wing crystal: twin internal facets that answer in paired overtones.\n• North acoustics crystal: needle-sharp apex with a high stabilizing ring.",
+    "text": "The west crystal hums low in a heavy base. East has twin facets. The north tip rings high.",
     "next": "w2_mural_1"
   },
   {
@@ -6479,7 +6487,7 @@
     "speaker": "Mural Array",
     "portrait": "images/npcs/lab_terminal.webp",
     "scripted_only": true,
-    "text": "Wing Crystal Traits:\n• West wing crystal: heavy cut, hums with a low grounding bass tone.\n• East wing crystal: twin internal facets that answer in paired overtones.\n• North acoustics crystal: needle-sharp apex with a high stabilizing ring.",
+    "text": "East answers in pairs. The north crystal comes to a single point like the star.",
     "next": "w2_mural_2"
   },
   {
