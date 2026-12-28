@@ -79,8 +79,12 @@ import com.example.starborn.feature.combat.presentation.isHealingSkill
 import com.example.starborn.feature.combat.presentation.isPureSupportSkill
 import com.example.starborn.feature.combat.presentation.weaknessLabel
 import com.example.starborn.feature.combat.ui.CombatNameFont
-import com.example.starborn.feature.combat.ui.components.CommandPaletteMarkers
+import com.example.starborn.feature.combat.ui.components.CombatDrawerCloseButton
+import com.example.starborn.feature.combat.ui.components.CombatDrawerUseButton
+import com.example.starborn.feature.combat.ui.components.carbonTacticalChrome
 import com.example.starborn.feature.combat.ui.components.colorForStatus
+import com.example.starborn.feature.combat.ui.components.combatCarbonPanelColor
+import com.example.starborn.feature.combat.ui.components.combatSignatureColor
 import com.example.starborn.feature.combat.ui.components.weaknessTintColor
 import com.example.starborn.shared.combat.ElementGlyph
 import com.example.starborn.feature.combat.ui.titleCaseName
@@ -109,9 +113,10 @@ fun SkillsDialog(
     listState: LazyListState = rememberLazyListState(),
     modifier: Modifier = Modifier
 ) {
-    val accent = themeColor(theme?.accent, Color(0xFF7BE4FF))
-    val border = themeColor(theme?.border, Color(0xFF5CCBE8))
-    val panel = themeColor(theme?.bg, Color(0xFF061018))
+    val actorSignature = combatSignatureColor(player.id)
+    val accent = actorSignature
+    val border = actorSignature
+    val panel = combatCarbonPanelColor(theme?.bg?.let { themeColor(it, Color(0xFF0A1120)) })
     val momentum = viewModel.momentumFor(player.id)
     val (infusedElement, infusedStatus) = viewModel.weaponInfusionFor(player.id)
     var detailSkill by remember(player.id) { mutableStateOf<Skill?>(null) }
@@ -148,8 +153,8 @@ fun SkillsDialog(
                     Surface(
                         shape = RoundedCornerShape(8.dp),
                         color = Color(0xFF151C28),
-                        border = BorderStroke(1.dp, border.copy(alpha = 0.45f)),
-                        modifier = Modifier.size(28.dp)
+                        border = BorderStroke(1.2.dp, accent.copy(alpha = 0.72f)),
+                        modifier = Modifier.size(32.dp)
                     ) {
                         Image(
                             painter = portraitPainter,
@@ -161,34 +166,66 @@ fun SkillsDialog(
                                 .clip(RoundedCornerShape(6.dp))
                         )
                     }
-                    Text(
-                        text = titleCaseName(player.name),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = CombatNameFont,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    MomentumGaugePill(
-                        momentum = momentum,
-                        borderColor = border
-                    )
-                    TextButton(
-                        onClick = onDismiss,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                        modifier = Modifier
-                            .heightIn(min = 36.dp)
-                            .maestroTag("combat-abilities-close")
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
                         Text(
-                            text = "Close",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = accent
+                            text = "ABILITIES",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = CombatNameFont,
+                                fontSize = 9.5.sp,
+                                lineHeight = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.9.sp
+                            ),
+                            color = accent.copy(alpha = 0.92f),
+                            maxLines = 1
+                        )
+                        Text(
+                            text = titleCaseName(player.name),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = CombatNameFont,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+                    MomentumGaugePill(
+                        momentum = momentum,
+                        borderColor = accent
+                    )
+                    CombatDrawerCloseButton(
+                        label = "Close",
+                        accent = accent,
+                        onClick = onDismiss,
+                        minHeight = 36.dp,
+                        modifier = Modifier.maestroTag("combat-abilities-close")
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.5.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    accent.copy(alpha = 0.85f),
+                                    accent.copy(alpha = 0.25f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
+
+                if (momentum > 0) {
+                    InlineOverchargeStrip(
+                        momentum = momentum,
+                        accent = accent
+                    )
                 }
             } else {
                 Row(
@@ -449,6 +486,7 @@ internal fun CombatInlineDrawerFrame(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 12.dp, bottomEnd = 12.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -458,11 +496,11 @@ internal fun CombatInlineDrawerFrame(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 16.dp, bottomEnd = 16.dp),
-            color = panel.copy(alpha = if (highContrastMode) 0.98f else 0.95f),
+            shape = shape,
+            color = panel.copy(alpha = if (highContrastMode) 0.99f else 0.96f),
             border = BorderStroke(
                 width = 1.25.dp,
-                color = border.copy(alpha = if (highContrastMode) 0.88f else 0.68f)
+                color = border.copy(alpha = if (highContrastMode) 0.88f else 0.62f)
             ),
             shadowElevation = 18.dp,
             tonalElevation = 8.dp
@@ -472,27 +510,23 @@ internal fun CombatInlineDrawerFrame(
                     .fillMaxWidth()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(accent.copy(alpha = 0.14f), Color.Transparent)
+                            colors = listOf(accent.copy(alpha = 0.14f), Color(0x00070D19))
                         )
                     )
-                    .padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
+                    .carbonTacticalChrome(
+                        accent = accent,
+                        cornerLength = 9.dp,
+                        inset = 4.dp,
+                        strokeWidth = 1.4.dp,
+                        topRimAlpha = 0.88f,
+                        bracketAlpha = 0.78f
+                    )
+                    .padding(start = 14.dp, top = 11.dp, end = 14.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .width(36.dp)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(border.copy(alpha = 0.45f))
-                )
                 content()
             }
         }
-        CommandPaletteMarkers(
-            color = accent,
-            modifier = Modifier.matchParentSize()
-        )
     }
 }
 
@@ -517,11 +551,11 @@ private fun CombatDialogFrame(
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                color = panel.copy(alpha = if (highContrastMode) 0.98f else 0.95f),
+                shape = RoundedCornerShape(14.dp),
+                color = panel.copy(alpha = if (highContrastMode) 0.99f else 0.96f),
                 border = BorderStroke(
                     width = 1.25.dp,
-                    color = border.copy(alpha = if (highContrastMode) 0.85f else 0.65f)
+                    color = border.copy(alpha = if (highContrastMode) 0.85f else 0.62f)
                 ),
                 shadowElevation = 18.dp,
                 tonalElevation = 8.dp
@@ -534,15 +568,19 @@ private fun CombatDialogFrame(
                                 colors = listOf(accent.copy(alpha = 0.14f), Color.Transparent)
                             )
                         )
-                        .padding(start = 16.dp, top = 18.dp, end = 16.dp, bottom = 14.dp),
+                        .carbonTacticalChrome(
+                            accent = accent,
+                            cornerLength = 10.dp,
+                            inset = 4.dp,
+                            strokeWidth = 1.5.dp,
+                            topRimAlpha = 0.88f,
+                            bracketAlpha = 0.78f
+                        )
+                        .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     content = content
                 )
             }
-            CommandPaletteMarkers(
-                color = accent,
-                modifier = Modifier.matchParentSize()
-            )
         }
     }
 }
@@ -556,34 +594,47 @@ private fun DialogTacticalButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = Color(0xFF1E2534),
-        border = BorderStroke(1.dp, border.copy(alpha = 0.58f)),
+    CombatDrawerCloseButton(
+        label = label,
+        accent = accent,
+        icon = icon,
+        minHeight = 40.dp,
+        onClick = onClick,
         modifier = modifier
-            .heightIn(min = 42.dp)
-            .clickable(onClick = onClick)
+    )
+}
+
+@Composable
+private fun InlineOverchargeStrip(
+    momentum: Int,
+    accent: Color
+) {
+    val isMax = momentum >= 3
+    val stripColor = if (isMax) Color(0xFFFFD67B) else accent
+    val text = when (momentum) {
+        1 -> "⚡ OVERCHARGE 1/3 · +25% Power / Healing"
+        2 -> "⚡ OVERCHARGE 2/3 · +50% Power · -1 Turn CD"
+        else -> "⚡ MAX OVERCHARGE · +80% Power · -1 CD · CRIT!"
+    }
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = if (isMax) Color(0xFF3E2A0B).copy(alpha = 0.88f) else stripColor.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, stripColor.copy(alpha = if (isMax) 0.86f else 0.56f)),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = CombatNameFont,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.White
-                )
-            )
-        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = CombatNameFont,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.4.sp
+            ),
+            color = if (isMax) Color(0xFFFFF4CC) else Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.5.dp)
+        )
     }
 }
 
@@ -594,9 +645,9 @@ private fun MomentumGaugePill(
 ) {
     val clamped = momentum.coerceIn(0, 3)
     val gaugeTint = when {
-        clamped >= 3 -> Color(0xFFFFD700)
-        clamped > 0 -> Color(0xFF00E5FF)
-        else -> borderColor
+        clamped >= 3 -> Color(0xFFFFD67B)
+        clamped > 0 -> borderColor
+        else -> Color(0xFF7B93A8)
     }
     Surface(
         shape = RoundedCornerShape(10.dp),
@@ -710,7 +761,40 @@ private fun CompactAbilityRow(
     val visuals = remember(skill, infusedElement) { abilityCardVisuals(skill, infusedElement) }
     val scopeText = if (skill.id == "nova_link") "Heals party + Regen" else targetScopeLabel ?: inferTargetScopeFallback(skill, visuals)
     val scalesWithOvercharge = momentum > 0 && (skill.basePower > 0 || skill.cooldown > 0)
-    val overchargeHighlight = if (momentum >= 3) Color(0xFFFFD700) else Color(0xFF00E5FF)
+    val maxOvercharged = canUse && scalesWithOvercharge && momentum >= 3
+    val overchargeHighlight = if (momentum >= 3) Color(0xFFFFD67B) else accent
+    val statusPreview = remember(skill, visuals) {
+        val statusNames = skill.statusApplications.orEmpty()
+            .mapNotNull { raw -> raw.takeIf { it.isNotBlank() }?.let(CombatClarity::statusName) }
+            .distinct()
+            .filterNot { name -> name.equals(visuals.primaryLabel, ignoreCase = true) || name.equals("Brittle", true) }
+            .take(1)
+        buildList {
+            if (visuals.breaksGuard) add("Guard Break")
+            addAll(statusNames)
+        }.firstOrNull()
+    }
+    val effectiveCooldown = if (skill.cooldown > 0 && momentum >= 2) (skill.cooldown - 1).coerceAtLeast(0) else skill.cooldown
+    val cooldownTag = when {
+        !canUse || skill.cooldown <= 0 -> null
+        effectiveCooldown < skill.cooldown -> "CD ${effectiveCooldown}t"
+        else -> "CD ${skill.cooldown}t"
+    }
+    val overchargePill = when {
+        !canUse || !scalesWithOvercharge -> null
+        momentum >= 3 -> "+80% CRIT"
+        momentum == 2 -> "+50%"
+        else -> "+25%"
+    }
+    val subtitleText = buildString {
+        append(visuals.primaryLabel)
+        append(" · ")
+        append(scopeText)
+        if (statusPreview != null) {
+            append(" · ")
+            append(statusPreview)
+        }
+    }
     val stackForLargeText = LocalDensity.current.fontScale >= 1.5f
     val statusText = when {
         canUse -> "Use"
@@ -718,7 +802,7 @@ private fun CompactAbilityRow(
         else -> "Locked"
     }
     val rowAccessibility = buildString {
-        append("$actorName, ${skill.name}, ${visuals.primaryLabel}, $scopeText, ")
+        append("$actorName, ${skill.name}, $subtitleText, ")
         if (canUse) append("ready to use")
         else append(unavailableReason ?: statusText)
     }
@@ -727,27 +811,37 @@ private fun CompactAbilityRow(
         modifier = Modifier
             .fillMaxWidth()
             .maestroTag("combat-ability-row-${skill.id}"),
-        shape = RoundedCornerShape(11.dp),
+        shape = RoundedCornerShape(10.dp),
         color = when {
-            highlighted -> accent.copy(alpha = 0.16f)
-            canUse -> Color(0xFF0D1622).copy(alpha = if (highContrastMode) 0.96f else 0.90f)
-            else -> Color(0xFF0A1018).copy(alpha = 0.80f)
+            highlighted -> accent.copy(alpha = 0.18f)
+            maxOvercharged -> Color(0xFF1F180D).copy(alpha = 0.94f)
+            canUse -> Color(0xFF0E1726).copy(alpha = if (highContrastMode) 0.97f else 0.92f)
+            else -> Color(0xFF0A101A).copy(alpha = 0.82f)
         },
         border = BorderStroke(
-            width = if (highlighted || (canUse && tacticalHint != null)) 1.5.dp else 1.dp,
+            width = if (highlighted || maxOvercharged || (canUse && tacticalHint != null)) 1.35.dp else 1.dp,
             color = when {
                 highlighted -> accent
                 !canUse -> Color.White.copy(alpha = 0.14f)
+                maxOvercharged -> Color(0xFFFFD67B).copy(alpha = 0.78f)
                 tacticalHint != null -> Color(0xFFFFD48B).copy(alpha = 0.72f)
-                scalesWithOvercharge -> overchargeHighlight.copy(alpha = 0.50f)
-                else -> visuals.tint.copy(alpha = 0.34f)
+                scalesWithOvercharge -> overchargeHighlight.copy(alpha = 0.56f)
+                else -> visuals.tint.copy(alpha = 0.36f)
             }
         )
     ) {
+        val rowChrome = if (highlighted || maxOvercharged) {
+            Modifier.carbonTacticalChrome(
+                accent = if (maxOvercharged) Color(0xFFFFD67B) else accent,
+                topRimAlpha = 0.72f,
+                bracketAlpha = 0f
+            )
+        } else Modifier
         if (stackForLargeText) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(rowChrome)
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -783,7 +877,7 @@ private fun CompactAbilityRow(
                             color = if (canUse) Color.White else Color.White.copy(alpha = 0.64f)
                         )
                         Text(
-                            text = "${visuals.primaryLabel} · $scopeText",
+                            text = subtitleText + (cooldownTag?.let { " · $it" } ?: ""),
                             style = MaterialTheme.typography.labelSmall,
                             color = visuals.tint.copy(alpha = if (canUse) 0.9f else 0.55f)
                         )
@@ -804,8 +898,9 @@ private fun CompactAbilityRow(
                         skillName = skill.name,
                         statusText = statusText,
                         canUse = canUse,
-                        accent = accent,
-                        border = border,
+                        accent = if (scalesWithOvercharge) overchargeHighlight else visuals.tint,
+                        highlighted = highlighted || scalesWithOvercharge,
+                        maxOvercharge = maxOvercharged,
                         onUse = onUse,
                         onDetails = onDetails
                     )
@@ -815,6 +910,7 @@ private fun CompactAbilityRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(rowChrome)
                     .heightIn(min = 50.dp)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -832,7 +928,7 @@ private fun CompactAbilityRow(
                         ElementGlyph(
                             element = visuals.elementKey,
                             tint = if (canUse) visuals.tint else visuals.tint.copy(alpha = 0.42f),
-                            modifier = Modifier.size(12.dp)
+                            modifier = Modifier.size(13.dp)
                         )
                     } else {
                         Box(
@@ -846,18 +942,56 @@ private fun CompactAbilityRow(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                text = skill.name,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = CombatNameFont,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = if (canUse) Color.White else Color.White.copy(alpha = 0.64f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            if (overchargePill != null) {
+                                Text(
+                                    text = overchargePill,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = CombatNameFont,
+                                        fontSize = 9.5.sp,
+                                        lineHeight = 11.sp,
+                                        fontWeight = FontWeight.Black
+                                    ),
+                                    color = if (maxOvercharged) Color(0xFF140D04) else Color.White,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(if (maxOvercharged) Color(0xFFFFD67B) else overchargeHighlight.copy(alpha = 0.34f))
+                                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                                    maxLines = 1
+                                )
+                            } else if (cooldownTag != null) {
+                                Text(
+                                    text = cooldownTag,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 9.5.sp,
+                                        lineHeight = 11.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = Color(0xFFAABCCF),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(Color.White.copy(alpha = 0.08f))
+                                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                                    maxLines = 1
+                                )
+                            }
+                        }
                         Text(
-                            text = skill.name,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = CombatNameFont,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = if (canUse) Color.White else Color.White.copy(alpha = 0.64f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${visuals.primaryLabel} · $scopeText",
+                            text = subtitleText,
                             style = MaterialTheme.typography.labelSmall,
                             color = visuals.tint.copy(alpha = if (canUse) 0.9f else 0.55f),
                             maxLines = 1,
@@ -878,8 +1012,9 @@ private fun CompactAbilityRow(
                     skillName = skill.name,
                     statusText = statusText,
                     canUse = canUse,
-                    accent = accent,
-                    border = border,
+                    accent = if (scalesWithOvercharge) overchargeHighlight else visuals.tint,
+                    highlighted = highlighted || scalesWithOvercharge,
+                    maxOvercharge = maxOvercharged,
                     onUse = onUse,
                     onDetails = onDetails
                 )
@@ -894,54 +1029,25 @@ private fun CompactAbilityActionButton(
     statusText: String,
     canUse: Boolean,
     accent: Color,
-    border: Color,
+    highlighted: Boolean,
+    maxOvercharge: Boolean,
     onUse: () -> Unit,
     onDetails: () -> Unit
 ) {
-    if (canUse) {
-        Button(
-            onClick = onUse,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-            modifier = Modifier
-                .heightIn(min = 38.dp)
-                .widthIn(min = 66.dp)
-                .semantics { contentDescription = "Use $skillName" },
-            shape = RoundedCornerShape(9.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = accent,
-                contentColor = Color(0xFF04101A)
-            )
-        ) {
-            Text(
-                text = statusText,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                maxLines = 1
-            )
+    CombatDrawerUseButton(
+        label = statusText,
+        enabled = canUse,
+        accent = accent,
+        highlighted = highlighted,
+        maxOvercharge = maxOvercharge,
+        onClick = onUse,
+        onDisabledClick = onDetails,
+        minHeight = 38.dp,
+        minWidth = 68.dp,
+        modifier = Modifier.semantics {
+            contentDescription = if (canUse) "Use $skillName" else "$skillName unavailable: $statusText. Tap for details."
         }
-    } else {
-        Surface(
-            onClick = onDetails,
-            shape = RoundedCornerShape(9.dp),
-            color = Color.White.copy(alpha = 0.06f),
-            border = BorderStroke(1.dp, border.copy(alpha = 0.22f)),
-            modifier = Modifier
-                .heightIn(min = 38.dp)
-                .widthIn(min = 66.dp)
-                .semantics { contentDescription = "$skillName unavailable: $statusText. Tap for details." }
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color.White.copy(alpha = 0.68f),
-                    maxLines = 1
-                )
-            }
-        }
-    }
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -158,12 +158,35 @@ fun CommandPalette(
                                     color = Color.White, fontSize = 13.sp, maxLines = 1)
                                 if (onShowParty != null) Icon(Icons.Rounded.Group, "Show party", tint = signature, modifier = Modifier.size(16.dp))
                             }
-                            repeat(3) {
-                                val lit = it < momentum
-                                Box(
-                                    Modifier.size(if (lit) 9.dp else 7.dp, if (lit) 4.dp else 3.dp)
-                                        .background(if (lit) pipAccent else Color(0xFF39485D), CircleShape)
-                                )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                repeat(3) {
+                                    val lit = it < momentum
+                                    Box(
+                                        Modifier
+                                            .size(if (lit) 12.dp else 9.dp, if (lit) 4.5.dp else 3.5.dp)
+                                            .background(if (lit) pipAccent else Color(0xFF28364A), CircleShape)
+                                            .border(
+                                                0.75.dp,
+                                                if (lit) lerp(pipAccent, Color.White, 0.4f) else Color.White.copy(alpha = 0.14f),
+                                                CircleShape
+                                            )
+                                    )
+                                }
+                                if (momentum > 0) {
+                                    Text(
+                                        text = if (isMaxMomentum) "⚡MAX" else "⚡$momentum/3",
+                                        color = pipAccent,
+                                        fontFamily = CombatNameFont,
+                                        fontSize = 10.sp,
+                                        lineHeight = 11.sp,
+                                        fontWeight = FontWeight.Black,
+                                        modifier = Modifier.padding(start = 2.dp),
+                                        maxLines = 1
+                                    )
+                                }
                             }
                             Box(
                                 Modifier.weight(1f).height(1.2.dp).background(
@@ -573,11 +596,12 @@ fun CombatItemsDialog(
     inlineDrawer: Boolean = false,
     maxDrawerHeight: Dp = 400.dp,
     actorName: String? = null,
+    actorId: String? = null,
     modifier: Modifier = Modifier
 ) {
-    val accent = themeColor(theme?.accent, Color(0xFF7BE4FF))
-    val border = themeColor(theme?.border, Color(0xFF5CCBE8))
-    val panel = themeColor(theme?.bg, Color(0xFF061018))
+    val accent = if (!actorId.isNullOrBlank()) combatSignatureColor(actorId) else themeColor(theme?.accent, Color(0xFF7BE4FF))
+    val border = accent
+    val panel = combatCarbonPanelColor(theme?.bg?.let { themeColor(it, Color(0xFF0A1120)) })
     if (inlineDrawer) {
         CombatInlineDrawerFrame(
             accent = accent,
@@ -596,67 +620,48 @@ fun CombatItemsDialog(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
-                    if (!actorName.isNullOrBlank()) {
-                        Text(
-                            text = "${titleCaseName(actorName).uppercase(Locale.getDefault())} · TACTICAL PACK",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = CombatNameFont,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.7.sp
-                            ),
-                            color = accent.copy(alpha = 0.90f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = if (!actorName.isNullOrBlank()) {
+                            "${titleCaseName(actorName).uppercase(Locale.getDefault())} · TACTICAL PACK"
+                        } else {
+                            "TACTICAL PACK"
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = CombatNameFont,
+                            fontSize = 9.5.sp,
+                            lineHeight = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.85.sp
+                        ),
+                        color = accent.copy(alpha = 0.92f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Text(
                         text = "Items",
-                        style = MaterialTheme.typography.titleLarge.copy(
+                        style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = CombatNameFont,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                     )
                 }
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFF1E2534),
-                    border = BorderStroke(1.dp, border.copy(alpha = 0.58f)),
-                    modifier = Modifier
-                        .heightIn(min = 42.dp)
-                        .maestroTag("combat-items-close")
-                        .clickable(onClick = onDismiss)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "Close",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = CombatNameFont,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White
-                            )
-                        )
-                    }
-                }
+                CombatDrawerCloseButton(
+                    label = "Close",
+                    accent = accent,
+                    onClick = onDismiss,
+                    minHeight = 36.dp,
+                    modifier = Modifier.maestroTag("combat-items-close")
+                )
             }
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(2.dp)
+                    .height(1.5.dp)
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(accent.copy(alpha = 0.80f), border.copy(alpha = 0.28f), Color.Transparent)
+                            colors = listOf(accent.copy(alpha = 0.85f), border.copy(alpha = 0.25f), Color.Transparent)
                         )
                     )
             )
@@ -664,7 +669,7 @@ fun CombatItemsDialog(
             if (items.isEmpty()) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(10.dp),
                     color = Color.White.copy(alpha = 0.05f),
                     border = BorderStroke(1.dp, border.copy(alpha = 0.24f))
                 ) {
@@ -681,7 +686,7 @@ fun CombatItemsDialog(
                         .fillMaxWidth()
                         .weight(1f, fill = false)
                         .heightIn(max = maxDrawerHeight),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     items(items, key = { it.item.id }) { entry ->
                         val iconPainter = rememberAssetPainter(
@@ -691,21 +696,21 @@ fun CombatItemsDialog(
                         )
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFF0D1622).copy(alpha = if (highContrastMode) 0.96f else 0.90f),
-                            border = BorderStroke(1.dp, border.copy(alpha = 0.36f))
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color(0xFF0E1726).copy(alpha = if (highContrastMode) 0.97f else 0.92f),
+                            border = BorderStroke(1.dp, border.copy(alpha = 0.34f))
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(9.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     color = Color(0xFF151E2C),
-                                    border = BorderStroke(1.dp, border.copy(alpha = 0.32f)),
+                                    border = BorderStroke(1.dp, border.copy(alpha = 0.36f)),
                                     modifier = Modifier.size(38.dp)
                                 ) {
                                     Image(
@@ -724,7 +729,10 @@ fun CombatItemsDialog(
                                 ) {
                                     Text(
                                         text = entry.item.name,
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = CombatNameFont,
+                                            fontWeight = FontWeight.Bold
+                                        ),
                                         color = Color.White,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -732,34 +740,20 @@ fun CombatItemsDialog(
                                     Text(
                                         text = "${combatItemEffectSummary(entry)} · x${entry.quantity}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = accent.copy(alpha = 0.88f),
+                                        color = accent.copy(alpha = 0.90f),
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                Button(
-                                    onClick = { onItemSelected(entry) },
+                                CombatDrawerUseButton(
+                                    label = "Use",
                                     enabled = entry.quantity > 0,
-                                    shape = RoundedCornerShape(10.dp),
-                                    border = BorderStroke(1.dp, accent.copy(alpha = 0.72f)),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xFF1E2534),
-                                        contentColor = Color.White
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                                    modifier = Modifier
-                                        .heightIn(min = 42.dp)
-                                        .widthIn(min = 82.dp)
-                                        .maestroTag("combat-item-${entry.item.id}")
-                                ) {
-                                    Text(
-                                        text = "Use",
-                                        style = MaterialTheme.typography.labelLarge.copy(
-                                            fontFamily = CombatNameFont,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    )
-                                }
+                                    accent = accent,
+                                    onClick = { onItemSelected(entry) },
+                                    minHeight = 38.dp,
+                                    minWidth = 68.dp,
+                                    modifier = Modifier.maestroTag("combat-item-${entry.item.id}")
+                                )
                             }
                         }
                     }

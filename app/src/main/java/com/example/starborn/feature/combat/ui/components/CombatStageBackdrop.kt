@@ -516,7 +516,7 @@ fun CombatPauseOverlay(
 ) {
     val accent = themeColor(theme?.accent, Color(0xFF7BE4FF))
     val border = themeColor(theme?.border, Color(0xFF5CCBE8))
-    val panel = themeColor(theme?.bg, Color(0xFF061018))
+    val panel = combatCarbonPanelColor(theme?.bg?.let { themeColor(it, Color(0xFF0A1120)) })
     val largeFont = LocalDensity.current.fontScale >= 1.3f
     val buttonMinHeight = if (largeTouchTargets) 52.dp else 44.dp
 
@@ -544,11 +544,11 @@ fun CombatPauseOverlay(
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = panel.copy(alpha = if (highContrastMode) 0.99f else 0.96f),
+                shape = RoundedCornerShape(14.dp),
+                color = panel.copy(alpha = if (highContrastMode) 0.99f else 0.97f),
                 border = BorderStroke(
                     width = 1.25.dp,
-                    color = border.copy(alpha = if (highContrastMode) 0.88f else 0.68f)
+                    color = accent.copy(alpha = if (highContrastMode) 0.88f else 0.62f)
                 ),
                 shadowElevation = 22.dp,
                 tonalElevation = 10.dp
@@ -560,6 +560,14 @@ fun CombatPauseOverlay(
                             Brush.verticalGradient(
                                 colors = listOf(accent.copy(alpha = 0.14f), Color.Transparent)
                             )
+                        )
+                        .carbonTacticalChrome(
+                            accent = accent,
+                            cornerLength = 10.dp,
+                            inset = 4.dp,
+                            strokeWidth = 1.5.dp,
+                            topRimAlpha = 0.88f,
+                            bracketAlpha = 0.78f
                         )
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 18.dp, vertical = 18.dp),
@@ -802,10 +810,6 @@ fun CombatPauseOverlay(
                     }
                 }
             }
-            CommandPaletteMarkers(
-                color = accent,
-                modifier = Modifier.matchParentSize()
-            )
         }
     }
 }

@@ -129,7 +129,7 @@ fun EnemyInspectionSheet(
 ) {
     val accent = themeColor(theme?.accent, Color(0xFF7BE4FF))
     val border = themeColor(theme?.border, Color(0xFF5CCBE8))
-    val panel = themeColor(theme?.bg, Color(0xFF061018))
+    val panel = combatCarbonPanelColor(theme?.bg?.let { themeColor(it, Color(0xFF0A1120)) })
     val maxHp = state.combatant.stats.maxHp.coerceAtLeast(1)
     val maxStability = state.combatant.stats.stability.coerceAtLeast(1)
     val isBroken = state.breakTurns > 0
@@ -138,8 +138,9 @@ fun EnemyInspectionSheet(
     val (tierLabel, tierColor) = when (tier) {
         EnemyPresentationTier.BOSS -> "Boss" to BossGold
         EnemyPresentationTier.ELITE -> "Elite" to EliteAmber
-        EnemyPresentationTier.STANDARD -> "" to accent
+        EnemyPresentationTier.STANDARD -> "" to Color(0xFFFFD67B)
     }
+    val sheetAccent = tierColor
     val spritePath = enemy.portrait?.takeIf { it.isNotBlank() }
         ?: enemy.sprite.firstOrNull()?.takeIf { it.isNotBlank() }
         ?: "images/enemies/${enemy.id}_combat.png"
@@ -173,13 +174,25 @@ fun EnemyInspectionSheet(
                         indication = null,
                         onClick = {}
                     ),
-                shape = RoundedCornerShape(16.dp),
-                color = panel.copy(alpha = if (highContrastMode) 0.98f else 0.92f),
-                border = BorderStroke(1.25.dp, border.copy(alpha = if (highContrastMode) 0.85f else 0.60f)),
-                shadowElevation = 12.dp,
+                shape = RoundedCornerShape(14.dp),
+                color = panel.copy(alpha = if (highContrastMode) 0.99f else 0.96f),
+                border = BorderStroke(1.25.dp, sheetAccent.copy(alpha = if (highContrastMode) 0.88f else 0.62f)),
+                shadowElevation = 14.dp,
                 tonalElevation = 6.dp
             ) {
-                Column(Modifier.heightIn(max = 440.dp)) {
+                Column(
+                    Modifier
+                        .heightIn(max = 440.dp)
+                        .background(Brush.verticalGradient(listOf(sheetAccent.copy(alpha = 0.11f), Color.Transparent)))
+                        .carbonTacticalChrome(
+                            accent = sheetAccent,
+                            cornerLength = 9.dp,
+                            inset = 4.dp,
+                            strokeWidth = 1.4.dp,
+                            topRimAlpha = 0.86f,
+                            bracketAlpha = 0.78f
+                        )
+                ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -562,42 +575,15 @@ fun EnemyInspectionSheet(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Surface(
-                            color = Color(0xFF1E2534),
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, border.copy(alpha = 0.55f)),
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .clickable(onClick = onClose)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Close,
-                                    contentDescription = null,
-                                    tint = accent,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = "Close",
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = CombatNameFont,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color.White
-                                    )
-                                )
-                            }
-                        }
+                        CombatDrawerCloseButton(
+                            label = "Close",
+                            accent = sheetAccent,
+                            minHeight = 44.dp,
+                            onClick = onClose
+                        )
                     }
                 }
             }
-            CommandPaletteMarkers(
-                color = accent,
-                modifier = Modifier.matchParentSize()
-            )
         }
     }
 }

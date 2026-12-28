@@ -1713,7 +1713,8 @@ fun CombatScreen(
                             onDismiss = { showItemsDialog.value = false },
                             inlineDrawer = true,
                             maxDrawerHeight = drawerHeight,
-                            actorName = menuActor.name
+                            actorName = menuActor.name,
+                            actorId = menuActor.id
                         )
                     }
                 }
@@ -2436,12 +2437,23 @@ internal fun CombatImpactBanner(
                 scaleY = scale.value
             }
             .fillMaxWidth(),
-        color = Color(0xFF08101A).copy(alpha = if (highContrastMode) 0.96f else 0.90f),
+        color = Color(0xFF0A1120).copy(alpha = if (highContrastMode) 0.97f else 0.92f),
         shape = bannerShape,
-        border = BorderStroke(1.dp, accent.copy(alpha = if (highContrastMode) 0.85f else 0.50f)),
+        border = BorderStroke(1.dp, accent.copy(alpha = if (highContrastMode) 0.85f else 0.56f)),
         shadowElevation = 6.dp
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .carbonTacticalChrome(
+                    accent = accent,
+                    cornerLength = 6.dp,
+                    inset = 3.dp,
+                    strokeWidth = 1.2.dp,
+                    topRimAlpha = 0.78f,
+                    bracketAlpha = 0.65f
+                )
+        ) {
             // Subtle Gradient Highlight
             Box(
                 modifier = Modifier
@@ -2567,11 +2579,11 @@ private fun bannerAccentColor(accent: CombatBannerAccent, theme: Theme?): Color 
         CombatBannerAccent.ACID -> com.example.starborn.shared.combat.CombatElementPalette.ACID
         CombatBannerAccent.SOURCE -> com.example.starborn.shared.combat.CombatElementPalette.SOURCE
         CombatBannerAccent.PHYSICAL -> com.example.starborn.shared.combat.CombatElementPalette.PHYSICAL
-        CombatBannerAccent.NOVA -> Color(0xFF7BE4FF)
-        CombatBannerAccent.ZEKE -> Color(0xFFFFB74D)
-        CombatBannerAccent.ORION -> Color(0xFFB388FF)
-        CombatBannerAccent.GHOST -> Color(0xFF80D8FF)
-        CombatBannerAccent.OLLIE -> Color(0xFFFFB74D)
+        CombatBannerAccent.NOVA -> combatSignatureColor("nova")
+        CombatBannerAccent.ZEKE -> combatSignatureColor("zeke")
+        CombatBannerAccent.ORION -> combatSignatureColor("orion")
+        CombatBannerAccent.GHOST -> combatSignatureColor("gh0st")
+        CombatBannerAccent.OLLIE -> combatSignatureColor("jed")
         CombatBannerAccent.ENEMY -> Color(0xFFFF786E)
     }
 

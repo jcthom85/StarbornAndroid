@@ -165,7 +165,7 @@ fun PartyRoster(
                             val maxHp = memberState?.combatant?.stats?.maxHp ?: member.hp.coerceAtLeast(1)
                             val currentHp = memberState?.hp ?: maxHp
                             val isActive = member.id == activeId
-                            val signature = FieldMenuDesign.signatureColor(member.id)
+                            val signature = combatSignatureColor(member.id)
                             val supportHighlights = supportFx.filter { member.id in it.targetIds }
                             val telegraphHighlights = telegraphFx.filter { member.id in it.targetIds }
                             val cardShape = RoundedCornerShape(22.dp)

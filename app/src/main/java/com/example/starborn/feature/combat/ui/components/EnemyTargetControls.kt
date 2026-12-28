@@ -45,17 +45,24 @@ internal fun CombatTargetControls(
     val border = accent.copy(alpha = if (highContrastMode) 0.78f else 0.44f)
     Surface(
         modifier = modifier.maestroTag(if (ally) "combat-ally-target-bar" else "combat-enemy-target-bar"),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(14.dp),
         color = Color.Transparent,
-        border = BorderStroke(1.dp, border),
+        border = BorderStroke(1.2.dp, border),
         shadowElevation = 10.dp
     ) {
-        Column(Modifier.background(Brush.verticalGradient(CombatIndigo))) {
-            Box(
-                Modifier.fillMaxWidth().height(2.5.dp)
-                    .background(Brush.horizontalGradient(listOf(Color.Transparent, accent, Color.Transparent)))
-            )
-            Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 8.dp)) {
+        Column(
+            Modifier
+                .background(Brush.verticalGradient(CombatIndigo))
+                .carbonTacticalChrome(
+                    accent = accent,
+                    cornerLength = 7.dp,
+                    inset = 3.5.dp,
+                    strokeWidth = 1.3.dp,
+                    topRimAlpha = 0.86f,
+                    bracketAlpha = 0.72f
+                )
+        ) {
+            Column(Modifier.padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 8.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth().padding(start = 4.dp)

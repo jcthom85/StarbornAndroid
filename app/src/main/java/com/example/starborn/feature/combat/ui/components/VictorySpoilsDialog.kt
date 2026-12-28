@@ -239,7 +239,7 @@ private fun VictoryLevelUpContent(
 
 @Composable
 private fun LevelUpCard(summary: LevelUpSummary, portraitPath: String, palette: CombatOutcomePalette) {
-    val signature = FieldMenuDesign.signatureColor(summary.characterId)
+    val signature = combatSignatureColor(summary.characterId)
     val previousLevel = summary.newLevel - summary.levelsGained
     val levelText = if (summary.levelsGained > 0 && previousLevel > 0) {
         "Lv $previousLevel → Lv ${summary.newLevel}"
@@ -248,12 +248,17 @@ private fun LevelUpCard(summary: LevelUpSummary, portraitPath: String, palette: 
     }
     Surface(
         Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = Color.Transparent,
-        border = BorderStroke(1.dp, signature.copy(alpha = 0.44f))
+        border = BorderStroke(1.1.dp, signature.copy(alpha = 0.54f))
     ) {
         Column(
             Modifier.background(Brush.linearGradient(listOf(palette.card, palette.background.last())))
+                .carbonTacticalChrome(
+                    accent = signature,
+                    topRimAlpha = 0.78f,
+                    bracketAlpha = 0.45f
+                )
                 .padding(start = 8.dp, end = 13.dp, top = 10.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {

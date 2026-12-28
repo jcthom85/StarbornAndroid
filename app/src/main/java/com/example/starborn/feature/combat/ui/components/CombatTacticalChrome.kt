@@ -15,18 +15,27 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +56,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -92,6 +103,166 @@ fun combatSignatureSecondary(characterId: String?): Color = when (characterId?.t
     "gh0st", "ghost" -> Color(0xFF38BDF8)
     "jed" -> Color(0xFFF59E0B)
     else -> Color(0xFF67E8F9)
+}
+
+/** Shared Carbon obsidian panel base subtly tinted by the room's palette. */
+fun combatCarbonPanelColor(themeBg: Color?): Color {
+    val obsidian = Color(0xFF0A1120)
+    return if (themeBg == null) obsidian else lerp(obsidian, themeBg.copy(alpha = 1f), 0.18f)
+}
+
+/** Unified Carbon tactical Close / Back button shared across combat drawers and sheets. */
+@Composable
+fun CombatDrawerCloseButton(
+    label: String = "Close",
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector = Icons.Filled.Close,
+    minHeight: Dp = 38.dp
+) {
+    val shape = RoundedCornerShape(9.dp)
+    Surface(
+        shape = shape,
+        color = Color(0xFF141E2F),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.56f)),
+        modifier = modifier
+            .heightIn(min = minHeight)
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .carbonTacticalChrome(
+                    accent = accent,
+                    topRimAlpha = 0.55f,
+                    bracketAlpha = 0f
+                )
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(15.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = CombatNameFont,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.4.sp,
+                    color = Color.White
+                ),
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/** Unified Carbon tactical "Use" button shared across Abilities and Items drawers. */
+@Composable
+fun CombatDrawerUseButton(
+    label: String,
+    enabled: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
+    maxOvercharge: Boolean = false,
+    onDisabledClick: (() -> Unit)? = null,
+    minHeight: Dp = 38.dp,
+    minWidth: Dp = 70.dp
+) {
+    val shape = RoundedCornerShape(9.dp)
+    val effectiveAccent = if (maxOvercharge && enabled) TacticalGold else accent
+    val gradient = when {
+        !enabled -> listOf(Color(0xFF121824), Color(0xFF0C111A))
+        maxOvercharge -> listOf(Color(0xFF563B12), Color(0xFF24170B))
+        highlighted -> listOf(lerp(Color(0xFF1A253B), effectiveAccent, 0.30f), Color(0xFF111728))
+        else -> listOf(lerp(Color(0xFF1B2438), effectiveAccent, 0.20f), Color(0xFF101726))
+    }
+    val borderColor = when {
+        !enabled -> Color.White.copy(alpha = 0.16f)
+        maxOvercharge -> TacticalGold.copy(alpha = 0.92f)
+        highlighted -> effectiveAccent.copy(alpha = 0.88f)
+        else -> effectiveAccent.copy(alpha = 0.72f)
+    }
+    val textColor = when {
+        !enabled -> Color.White.copy(alpha = 0.65f)
+        maxOvercharge -> Color(0xFFFFF6D6)
+        else -> Color.White
+    }
+
+    if (enabled) {
+        Button(
+            onClick = onClick,
+            shape = shape,
+            border = BorderStroke(if (maxOvercharge) 1.5.dp else 1.1.dp, borderColor),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color.Transparent,
+                contentColor = textColor
+            ),
+            contentPadding = PaddingValues(0.dp),
+            modifier = modifier
+                .heightIn(min = minHeight)
+                .widthIn(min = minWidth)
+        ) {
+            Box(
+                modifier = Modifier
+                    .heightIn(min = minHeight)
+                    .widthIn(min = minWidth)
+                    .background(Brush.verticalGradient(gradient))
+                    .carbonTacticalChrome(
+                        accent = if (maxOvercharge) Color(0xFFFFF4C8) else effectiveAccent,
+                        cornerLength = 5.dp,
+                        inset = 2.5.dp,
+                        strokeWidth = 1.2.dp,
+                        topRimAlpha = if (maxOvercharge) 0.92f else 0.72f,
+                        bracketAlpha = if (maxOvercharge || highlighted) 0.78f else 0.42f
+                    )
+                    .padding(horizontal = 13.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = CombatNameFont,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.4.sp
+                    ),
+                    maxLines = 1
+                )
+            }
+        }
+    } else {
+        Surface(
+            onClick = { onDisabledClick?.invoke() },
+            enabled = onDisabledClick != null,
+            shape = shape,
+            color = Color(0xFF111824),
+            border = BorderStroke(1.dp, borderColor),
+            modifier = modifier
+                .heightIn(min = minHeight)
+                .widthIn(min = minWidth)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = CombatNameFont,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = textColor,
+                    maxLines = 1
+                )
+            }
+        }
+    }
 }
 
 /** Draws Carbon industrial-relic micro corner brackets + specular top rim over any surface. */
