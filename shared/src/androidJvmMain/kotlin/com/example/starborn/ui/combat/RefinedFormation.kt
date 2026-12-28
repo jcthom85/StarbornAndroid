@@ -1,6 +1,13 @@
 package com.example.starborn.ui.combat
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
@@ -27,7 +35,14 @@ import com.example.starborn.domain.model.Enemy
 import com.example.starborn.feature.combat.presentation.*
 import com.example.starborn.feature.enemy.EnemyPresentationTier
 import com.example.starborn.feature.enemy.enemyPresentationTier
+import com.example.starborn.shared.combat.ElementGlyph
+import com.example.starborn.shared.combat.LocalConditionFlashesDisabled
+import com.example.starborn.shared.combat.LocalConditionMotionDisabled
+import com.example.starborn.shared.combat.combatAffinityColor
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 private val gold = Color(0xFFFFD67B)
 private val violet = Color(0xFFCCACFF)
@@ -69,12 +84,19 @@ fun RefinedFormation(
             poses.filter { it.first in state.combatants }.forEach { (id, pose) ->
                 key(id) {
                     val enemy = definitions.getValue(id)
-                    val alive = state.combatants[id]?.isAlive == true
+                    val actorState = state.combatants[id]
+                    val alive = actorState?.isAlive == true
+                    val isPreparing = state.authored.preparations.values.any { it.sourceId == id }
+                    val isBroken = (actorState?.breakTurns ?: 0) > 0
                     val w = unit * pose.width
                     val h = unit * pose.height
                     Box(Modifier.offset(unit * pose.x - w / 2, unit * pose.top).requiredSize(w, h)) {
                         if (alive && enemy.composite?.role.let { it == null || it == "core" }) {
-                            GroundMark(id in focus && boss == null)
+                            GroundMark(
+                                selected = id in focus && boss == null,
+                                preparing = isPreparing && boss == null,
+                                broken = isBroken && boss == null
+                            )
                         }
                         figure(id, enemy, w, h)
                     }
@@ -230,7 +252,35 @@ private fun MeterBeams(hp: Float, atb: Float?, phase: Float?, modifier: Modifier
 }
 
 @Composable
-private fun GroundMark(selected: Boolean) {
+private fun GroundMark(
+    selected: Boolean,
+    preparing: Boolean = false,
+    broken: Boolean = false
+) {
+    val showRing = selected || preparing || broken
+    val animate = showRing && !LocalConditionMotionDisabled.current && !LocalConditionFlashesDisabled.current
+    val spinDeg = if (animate) {
+        rememberInfiniteTransition(label = "reticle_spin").animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(if (preparing) 4200 else 9600, easing = LinearEasing)),
+            label = "reticle_deg"
+        ).value
+    } else 14f
+    val breath = if (animate) {
+        rememberInfiniteTransition(label = "reticle_breath").animateFloat(
+            initialValue = 0.72f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(if (preparing) 640 else 1350, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "reticle_alpha"
+        ).value
+    } else 0.90f
+    val ringColor = when {
+        preparing -> Color(0xFFFF7676)
+        broken -> violet
+        else -> gold
+    }
+
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
@@ -238,14 +288,69 @@ private fun GroundMark(selected: Boolean) {
         scale(1f, .17f, base) {
             drawCircle(Brush.radialGradient(listOf(Color.Black.copy(.85f), Color.Transparent), base, w * .49f), w * .49f, base)
         }
-        if (selected) {
-            val p = Offset(w * .09f, h * .89f)
-            val oval = Size(w * .82f, h * .093f)
-            drawOval(gold.copy(.25f), p, oval, style = Stroke(5.dp.toPx()))
-            drawOval(gold, p, oval, style = Stroke(1.dp.toPx()))
-            drawPath(Path().apply {
-                moveTo(w * .06f, h * .44f); lineTo(w * .12f, h * .50f); lineTo(w * .06f, h * .56f); close()
-            }, gold)
+        if (showRing) {
+            val rx = w * .41f
+            val ry = h * .048f
+            val cx = w / 2f
+            val cy = h * .935f
+            val outerTL = Offset(cx - rx, cy - ry)
+            val outerSize = Size(rx * 2f, ry * 2f)
+
+            // Soft concentric glow halo
+            drawOval(
+                color = ringColor.copy(alpha = 0.16f * breath),
+                topLeft = Offset(cx - rx * 1.07f, cy - ry * 1.18f),
+                size = Size(rx * 2.14f, ry * 2.36f),
+                style = Stroke(width = 6.dp.toPx())
+            )
+            // Four rotating segmented tactical arcs
+            val strokeMain = Stroke(width = (if (selected) 2.2.dp else 1.8.dp).toPx(), cap = StrokeCap.Round)
+            for (i in 0 until 4) {
+                drawArc(
+                    color = ringColor.copy(alpha = 0.92f * breath),
+                    startAngle = (spinDeg + i * 90f) % 360f,
+                    sweepAngle = 58f,
+                    useCenter = false,
+                    topLeft = outerTL,
+                    size = outerSize,
+                    style = strokeMain
+                )
+            }
+            // Inner counter-rotating subtle arcs
+            val innerTL = Offset(cx - rx * 0.78f, cy - ry * 0.78f)
+            val innerSize = Size(rx * 1.56f, ry * 1.56f)
+            val strokeInner = Stroke(width = 1.1.dp.toPx(), cap = StrokeCap.Round)
+            for (i in 0 until 2) {
+                drawArc(
+                    color = ringColor.copy(alpha = 0.52f * breath),
+                    startAngle = (360f - (spinDeg * 0.7f) % 360f + i * 180f) % 360f,
+                    sweepAngle = 84f,
+                    useCenter = false,
+                    topLeft = innerTL,
+                    size = innerSize,
+                    style = strokeInner
+                )
+            }
+            // Four cardinal tactical ticks
+            val tickStroke = 1.6.dp.toPx()
+            for (deg in listOf(0f, 90f, 180f, 270f)) {
+                val a = (deg + spinDeg * 0.25f) * (PI.toFloat() / 180f)
+                val c = cos(a)
+                val s = sin(a)
+                drawLine(
+                    color = ringColor.copy(alpha = 0.88f * breath),
+                    start = Offset(cx + c * rx * 0.86f, cy + s * ry * 0.86f),
+                    end = Offset(cx + c * rx * 1.12f, cy + s * ry * 1.12f),
+                    strokeWidth = tickStroke,
+                    cap = StrokeCap.Round
+                )
+            }
+            // Side focus pointer chevron for the currently selected target
+            if (selected) {
+                drawPath(Path().apply {
+                    moveTo(w * .05f, h * .44f); lineTo(w * .115f, h * .50f); lineTo(w * .05f, h * .56f); close()
+                }, gold.copy(alpha = 0.94f))
+            }
         }
     }
 }
@@ -334,9 +439,36 @@ fun FocusedEnemyStats(
         owner != null -> "Linked to ${definitions[owner]?.name}"
         else -> ""
     }
-    Row(modifier.background(Brush.horizontalGradient(listOf(Color(0xF41C2132), ink)), shape)
-        .border(1.dp, gold.copy(.46f), shape).padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(
+        modifier
+            .background(Brush.horizontalGradient(listOf(Color(0xF51A1E30), ink)), shape)
+            .border(1.dp, gold.copy(.58f), shape)
+            .drawWithContent {
+                drawContent()
+                val rimBrush = Brush.horizontalGradient(
+                    0f to Color.Transparent,
+                    0.28f to gold.copy(alpha = 0.42f),
+                    0.5f to gold.copy(alpha = 0.78f),
+                    0.72f to gold.copy(alpha = 0.42f),
+                    1f to Color.Transparent
+                )
+                drawLine(rimBrush, Offset(6.dp.toPx(), 1.dp.toPx()), Offset(size.width - 6.dp.toPx(), 1.dp.toPx()), 1.4.dp.toPx())
+                val inset = 3.dp.toPx()
+                val len = 6.dp.toPx()
+                val sw = 1.3.dp.toPx()
+                val bc = gold.copy(alpha = 0.76f)
+                drawLine(bc, Offset(inset, inset + len), Offset(inset, inset), sw)
+                drawLine(bc, Offset(inset, inset), Offset(inset + len, inset), sw)
+                drawLine(bc, Offset(size.width - inset - len, inset), Offset(size.width - inset, inset), sw)
+                drawLine(bc, Offset(size.width - inset, inset), Offset(size.width - inset, inset + len), sw)
+                drawLine(bc, Offset(inset, size.height - inset - len), Offset(inset, size.height - inset), sw)
+                drawLine(bc, Offset(inset, size.height - inset), Offset(inset + len, size.height - inset), sw)
+                drawLine(bc, Offset(size.width - inset - len, size.height - inset), Offset(size.width - inset, size.height - inset), sw)
+                drawLine(bc, Offset(size.width - inset, size.height - inset), Offset(size.width - inset, size.height - inset - len), sw)
+            }
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -374,7 +506,21 @@ fun FocusedEnemyStats(
                         fontSize = 11.sp, lineHeight = 14.sp, color = cyan, fontWeight = FontWeight.Bold)
                 }
                 if (detail.isNotEmpty()) Text(detail, color = Color.White, fontSize = 11.sp, lineHeight = 14.sp)
-                affinities.forEach { Text(it.label, Modifier.semantics { contentDescription = it.label }, color = cyan, fontSize = 11.sp, lineHeight = 14.sp) }
+                affinities.forEach { affinity ->
+                    val tint = combatAffinityColor(affinity.tier)
+                    Row(
+                        modifier = Modifier
+                            .background(tint.copy(alpha = 0.14f), RoundedCornerShape(4.dp))
+                            .border(0.75.dp, tint.copy(alpha = 0.58f), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 4.dp, vertical = 1.dp)
+                            .semantics { contentDescription = affinity.label },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        ElementGlyph(affinity.element, tint = tint, modifier = Modifier.size(9.dp))
+                        Text(affinity.label, color = tint, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 if (showInspectHint && enemyCount > 1 && charges.isEmpty() && detail.isEmpty() && affinities.isEmpty()) {
                     Text(
                         "Tap enemy to inspect",

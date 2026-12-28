@@ -2223,19 +2223,19 @@ class CombatController(
                         }
                     }
                     maybePlayErosionWarningCue(entry, updated)
+                    val statusContactDelayMs = actionEffectDelayMs(currentAction) + 85L
                     if (entry.statusId.equals("crew_opening", ignoreCase = true)) {
-                        val openingDelay = actionEffectDelayMs(currentAction)
                         val openingPan = combatantStereoPan(entry.targetId, updated)
-                        if (openingDelay <= 0L) {
+                        if (statusContactDelayMs <= 0L) {
                             playBattleCue("opening_mark", pan = openingPan)
                         } else {
                             viewModelScope.launch {
-                                delay(openingDelay)
+                                delay(statusContactDelayMs)
                                 playBattleCue("opening_mark", pan = openingPan)
                             }
                         }
                     }
-                    emitStatusApplied(entry, actionEffectDelayMs(currentAction))
+                    emitStatusApplied(entry, statusContactDelayMs)
                     setCombatBanner(entry, updated, currentAction, previous = previous)
                 }
                 is CombatLogEntry.Outcome -> {

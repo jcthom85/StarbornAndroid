@@ -96,6 +96,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.example.starborn.domain.combat.CombatAction
 import com.example.starborn.domain.combat.CombatLogEntry
 import com.example.starborn.domain.combat.CombatantState
 import com.example.starborn.domain.leveling.CrewBuildPrototype
@@ -609,6 +610,30 @@ private fun CombatConditionArt.hybridExitDurationMs(): Int = when (hybridSpec()?
     null -> 200
 }
 
+private fun statusEnterDelayMs(
+    targetId: String,
+    effect: CombatConditionArt,
+    log: List<CombatLogEntry>,
+    mountedLogSize: Int
+): Long {
+    val statusIndex = log.indexOfLast {
+        it is CombatLogEntry.StatusApplied &&
+            it.targetId == targetId &&
+            CombatConditionArt.forStatus(it.statusId) == effect
+    }
+    if (statusIndex < 0 || statusIndex < mountedLogSize) return 0L
+    val queued = log.subList(0, statusIndex)
+        .lastOrNull { it is CombatLogEntry.ActionQueued } as? CombatLogEntry.ActionQueued
+    val actionIntroMs = when (queued?.action) {
+        is CombatAction.SkillUse,
+        is CombatAction.ItemUse,
+        is CombatAction.SnackUse -> 360L
+        else -> 0L
+    }
+    // Sync status/elemental arrival with damage impact contact (85ms after attack/skill intro).
+    return actionIntroMs + 85L
+}
+
 @Composable
 fun CombatConditionOverlay(
     actor: CombatantState?,
@@ -618,6 +643,7 @@ fun CombatConditionOverlay(
 ) {
     val targetId = actor?.combatant?.id
     val isAlive = actor?.isAlive == true
+    val mountedLogSize = remember(targetId) { log.size }
     val exitingEffects = remember(targetId) { mutableStateMapOf<CombatConditionArt, RetainedConditionLayout>() }
     val lastRendered = remember(targetId) { LinkedHashMap<CombatConditionArt, RetainedConditionLayout>() }
 
@@ -718,6 +744,9 @@ fun CombatConditionOverlay(
                     else -> -1
                 }
             } else -1
+            val enterDelayMs = remember(targetId, effect, preview != null) {
+                if (preview != null) 0L else statusEnterDelayMs(targetId, effect, log, mountedLogSize)
+            }
             ConditionMark(
                 effect = effect,
                 face = face,
@@ -727,6 +756,7 @@ fun CombatConditionOverlay(
                 previewTickReplay = preview?.tickReplay ?: 0,
                 stacks = layout.stacks,
                 phaseOffset = (targetId.hashCode() and 0xFF) / 256f,
+                enterDelayMs = enterDelayMs,
                 exiting = false,
                 onExitComplete = {},
                 modifier = modifier.testTag("condition-art-$targetId-${effect.name.lowercase(Locale.ROOT)}")
@@ -745,6 +775,7 @@ private fun ConditionMark(
     previewTickReplay: Int,
     stacks: Int,
     phaseOffset: Float,
+    enterDelayMs: Long = 0L,
     exiting: Boolean,
     onExitComplete: () -> Unit,
     modifier: Modifier
@@ -760,7 +791,7 @@ private fun ConditionMark(
     val hasHybridArt = hybridSpec != null && hybridPainter != null &&
         hybridPainter.intrinsicSize.width > 0f && hybridPainter.intrinsicSize.height > 0f
 
-    val enterAnim = remember { Animatable(if (motionDisabled) 1f else 0f) }
+    val enterAnim = remember { Animatable(if (motionDisabled && enterDelayMs <= 0L) 1f else 0f) }
     val tickAnim = remember { Animatable(0f) }
     val exitAnim = remember { Animatable(0f) }
     val initialTick = remember { tick }
@@ -768,11 +799,16 @@ private fun ConditionMark(
 
     LaunchedEffect(effect, replay, exiting, motionDisabled, hasHybridArt) {
         if (exiting) return@LaunchedEffect
+        val pendingDelay = if (replay == null && enterAnim.value <= 0.001f) enterDelayMs else 0L
+        if (pendingDelay > 0L) {
+            enterAnim.snapTo(0f)
+            delay(pendingDelay)
+        }
         if (motionDisabled && !hasHybridArt) {
             enterAnim.snapTo(1f)
         } else if (motionDisabled) {
-            // Reduced motion: gentle 140ms alpha fade-in on replay or initial live appearance.
-            if (replay != null) {
+            // Reduced motion: gentle 140ms alpha fade-in on replay or live impact appearance.
+            if (replay != null || pendingDelay > 0L) {
                 enterAnim.snapTo(0f)
                 enterAnim.animateTo(1f, tween(140, easing = LinearEasing))
             } else {
@@ -847,7 +883,7 @@ private fun ConditionMark(
         }
         val arrival = if (suppressBursts) 0f else maxOf(1f - enterProgress, tickPulse)
         val legacyFade = 1f - exitProgress
-        if (legacyFade <= 0.01f) return@Canvas
+        if (legacyFade <= 0.01f || enterProgress <= 0.001f) return@Canvas
         when (effect) {
             CombatConditionArt.FREEZE -> drawFrost(arrival, progress, face)
             CombatConditionArt.SHORT -> drawShort(arrival, progress, face)
@@ -1077,7 +1113,7 @@ private fun DrawScope.drawHybridCondition(
     }
 
     val masterAlpha = (enterAlpha * exitAlpha).coerceIn(0f, 1f)
-    if (masterAlpha <= 0.004f && ex >= 0.98f) return
+    if (masterAlpha <= 0.004f) return
 
     val center = Offset(anchor.x + offsetX, anchor.y + offsetY)
     val drawW = baseW * scaleX

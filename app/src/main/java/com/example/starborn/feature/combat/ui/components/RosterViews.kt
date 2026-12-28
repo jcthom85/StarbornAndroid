@@ -426,8 +426,9 @@ fun PartyRoster(
                                                 fontWeight = FontWeight.Bold, maxLines = 1
                                             )
                                         } else if (readyToAct) {
-                                            val readyTint = if (highlightedPortrait) Color(0xFF7DF9DB) else Color(0xFFFFD36E)
-                                            val readyBg = if (highlightedPortrait) Color(0xEE082422) else Color(0xEE231A06)
+                                            val readySignature = combatSignatureColor(member.id)
+                                            val readyTint = if (highlightedPortrait) readySignature else Color(0xFFFFD36E)
+                                            val readyBg = if (highlightedPortrait) lerp(Color(0xEE08101C), readySignature, 0.16f) else Color(0xEE231A06)
                                             val pulseReady = !LocalCombatFlashesDisabled.current && !LocalConditionMotionDisabled.current
                                             val badgeAlpha = if (pulseReady && !highlightedPortrait) {
                                                 rememberInfiniteTransition(label = "ready_pill_${member.id}").animateFloat(
@@ -514,7 +515,7 @@ fun PartyRoster(
                                 }
                                 val inset = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)
                                 if (stackPortraits) {
-                                    val mint = Color(0xFF7DF9DB)
+                                    val sigAccent = combatSignatureColor(member.id)
                                     val readyGold = Color(0xFFFFD36E)
                                     val highlight = highlightedPortrait || (allowNonReadySelection && selectedAllyId == member.id)
                                     val waitingReady = readyToAct && !executing && !highlight
@@ -530,7 +531,7 @@ fun PartyRoster(
                                         ).value
                                     } else 1f
                                     val auraColor = when {
-                                        highlight -> mint
+                                        highlight -> sigAccent
                                         waitingReady -> readyGold
                                         else -> Color.Transparent
                                     }
@@ -540,7 +541,7 @@ fun PartyRoster(
                                         else -> 0f
                                     }
                                     val accentColor = when {
-                                        highlight -> mint
+                                        highlight -> sigAccent
                                         waitingReady -> readyGold
                                         else -> Color(0xFF33465C)
                                     }
@@ -554,11 +555,11 @@ fun PartyRoster(
                                             portrait()
                                             Box(Modifier.align(Alignment.TopEnd)) { effects() }
                                         }
-                                        val shape = RoundedCornerShape(5.dp)
+                                        val shape = RoundedCornerShape(6.dp)
                                         Column(Modifier.fillMaxWidth()
                                             .background(Brush.verticalGradient(listOf(
                                                 when {
-                                                    highlight -> Color(0xFF144842)
+                                                    highlight -> lerp(Color(0xFF141B2D), sigAccent, 0.28f)
                                                     waitingReady -> Color(0xFF342710)
                                                     else -> Color(0xFF1A2D43)
                                                 },
@@ -567,11 +568,20 @@ fun PartyRoster(
                                             .border(
                                                 width = if (highlight || waitingReady) 1.5.dp else 1.dp,
                                                 color = when {
-                                                    highlight -> mint.copy(.85f)
+                                                    highlight -> sigAccent.copy(.88f)
                                                     waitingReady -> readyGold.copy(.78f * readyPulse)
                                                     else -> accentColor
                                                 },
                                                 shape = shape
+                                            )
+                                            .then(
+                                                if (highlight || waitingReady) {
+                                                    Modifier.carbonTacticalChrome(
+                                                        accent = accentColor,
+                                                        topRimAlpha = if (highlight) 0.85f else 0.72f * readyPulse,
+                                                        bracketAlpha = 0f
+                                                    )
+                                                } else Modifier
                                             )
                                             .padding(horizontal = 5.dp, vertical = 3.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally) {
@@ -581,7 +591,7 @@ fun PartyRoster(
                                                 Text(titleCaseName(member.name) + if (!isAlive) " · KO" else "",
                                                     fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold,
                                                     color = when {
-                                                        highlight -> mint
+                                                        highlight -> lerp(Color.White, sigAccent, 0.32f)
                                                         waitingReady -> Color(0xFFFFEAB0)
                                                         else -> Color.White
                                                     }, maxLines = 1)
@@ -763,7 +773,8 @@ fun EnemyRoster(
     compactLabels: Boolean = false,
     phoneBattle: Boolean = false,
     highlightedThreatSource: String? = null,
-    showInspectHint: Boolean = false
+    showInspectHint: Boolean = false,
+    turnRibbon: (@Composable () -> Unit)? = null
 ) {
     val preparingSourceIds = remember(combatState.authored.preparations) {
         combatState.authored.preparations.values.map { it.sourceId }.toSet()
@@ -946,6 +957,11 @@ fun EnemyRoster(
                     .graphicsLayer { translationX = shake * 6.dp.toPx() }
                     .then(if (visible) Modifier else Modifier.clearAndSetSemantics {})) {
                     Figure(id, enemy, alive, knockout, width, height)
+                }
+            }
+            if (turnRibbon != null) {
+                Box(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 4.dp)) {
+                    turnRibbon()
                 }
             }
             Box(Modifier.fillMaxWidth().height(47.dp * scale).padding(horizontal = 10.dp)) {

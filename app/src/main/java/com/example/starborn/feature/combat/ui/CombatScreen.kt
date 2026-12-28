@@ -445,6 +445,7 @@ fun CombatScreen(
     val telegraphFx = remember { mutableStateListOf<TelegraphFxUi>() }
     val attackHitFx = remember { mutableStateListOf<AttackHitFxUi>() }
     val shieldBreakFx = remember { mutableStateListOf<ShieldBreakFxUi>() }
+    var activeMaxCutIn by remember { mutableStateOf<MaxOverchargeCutInUi?>(null) }
 
     val pendingEnemyKnockouts by viewModel.runtime.pendingEnemyKnockouts.collectAsStateWithLifecycle()
     var lastPlayerActionStyle by remember { mutableStateOf<AttackFxStyle?>(null) }
@@ -888,6 +889,31 @@ fun CombatScreen(
             focusPendingTarget(pendingTargets[index].combatant.id)
         }
 
+        fun triggerMaxCutInIfReady(skill: Skill) {
+            val actor = menuActor ?: return
+            if (viewModel.momentumFor(actor.id) < 3) return
+            val detailParts = buildList {
+                add(titleCaseName(actor.name))
+                val tags = skill.combatTags.orEmpty()
+                    .filterNot { it.equals("dmg", true) || it.equals("aoe", true) || it.equals("support", true) }
+                    .take(2)
+                    .map { it.replace('_', ' ') }
+                val statuses = skill.statusApplications.orEmpty()
+                    .take(2)
+                    .map { it.replace('_', ' ') }
+                val suffix = (tags + statuses).distinct().take(2).joinToString(" + ")
+                if (suffix.isNotBlank()) add(suffix)
+            }
+            activeMaxCutIn = MaxOverchargeCutInUi(
+                id = System.nanoTime(),
+                actorId = actor.id,
+                actorName = actor.name,
+                skillName = skill.name,
+                subtitle = detailParts.joinToString(" · "),
+                portraitPath = "images/characters/emotes/${actor.id}_angry.png"
+            )
+        }
+
         fun executePendingAction(request: PendingTargetRequest, targetId: String) {
             if (combatLocked) return
             if (pendingTargets.none { it.combatant.id == targetId }) {
@@ -903,6 +929,7 @@ fun CombatScreen(
                     viewModel.useSnack(targetId)
                 }
                 is PendingTargetRequest.SkillRequest -> {
+                    triggerMaxCutInIfReady(request.skill)
                     viewModel.useSkill(request.skill, listOf(targetId))
                 }
                 is PendingTargetRequest.ItemRequest -> {
@@ -969,7 +996,10 @@ fun CombatScreen(
                         instruction = "Choose a target"
                     )
                 )
-                TargetRequirement.NONE -> viewModel.useSkill(skill)
+                TargetRequirement.NONE -> {
+                    triggerMaxCutInIfReady(skill)
+                    viewModel.useSkill(skill)
+                }
             }
         }
 
@@ -1194,11 +1224,36 @@ fun CombatScreen(
                     combat=true,paused=overlayPaused || showCombatPause || pendingOutcome!=null,
                     suppressAccents=timedPromptState!=null || combatTutorial?.showsModal==true)
                 if (phoneBattle) {
+                    val stageActorId = menuActor?.id ?: activeId
+                    val stageSig = combatSignatureColor(stageActorId)
+                    val stageSec = combatSignatureSecondary(stageActorId)
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                         0f to Color(0xE4051021), .20f to Color(0x8006111F), .43f to Color(0x43040912),
                         .55f to Color(0x78050D1B), .65f to Color(0xF7081121), .76f to Color(0xFF060F1E),
                         1f to Color(0xFF071221)
                     )))
+                    if (stageActorId != null) {
+                        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(stageSig.copy(alpha = 0.16f), Color.Transparent),
+                                    center = Offset(size.width * 0.5f, size.height * 0.96f),
+                                    radius = size.width * 0.72f
+                                ),
+                                radius = size.width * 0.72f,
+                                center = Offset(size.width * 0.5f, size.height * 0.96f)
+                            )
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(stageSec.copy(alpha = 0.08f), Color.Transparent),
+                                    center = Offset(size.width * 0.18f, size.height * 0.72f),
+                                    radius = size.width * 0.42f
+                                ),
+                                radius = size.width * 0.42f,
+                                center = Offset(size.width * 0.18f, size.height * 0.72f)
+                            )
+                        }
+                    }
                 }
                 if (highContrastMode) {
                     Box(
@@ -1759,7 +1814,22 @@ fun CombatScreen(
                                     highlightedThreatSource = focusedPreparation?.sourceId,
                                     showInspectHint = !CombatInspectHintState.dismissed &&
                                         pendingTargetRequest == null &&
-                                        inspectedEnemyId == null
+                                        inspectedEnemyId == null,
+                                    turnRibbon = if (phoneBattle) {
+                                        {
+                                            AtbTurnOrderRibbon(
+                                                party = playerParty,
+                                                enemies = enemies,
+                                                enemyCombatantIds = enemyCombatantIds,
+                                                combatState = state,
+                                                atbMeters = atbMeters,
+                                                activeActorId = activeId,
+                                                selectedEnemyIds = displayedEnemySelection,
+                                                onAllyTap = { handlePartyMemberTap(it) },
+                                                onEnemyTap = { handleEnemyTap(it) }
+                                            )
+                                        }
+                                    } else null
                                 )
                             }
                             val multipartReadouts: @Composable (List<String>) -> Unit = { ids ->
@@ -1932,6 +2002,22 @@ fun CombatScreen(
                     content = drawers
                 )
             }
+            }
+
+            activeMaxCutIn?.let { cutIn ->
+                MaxOverchargeCutInBanner(
+                    cutIn = cutIn,
+                    reducedMotion = systemReducedMotion,
+                    suppressFlashes = effectiveSuppressFlashes,
+                    onFinished = { finishedId ->
+                        if (activeMaxCutIn?.id == finishedId) activeMaxCutIn = null
+                    },
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(top = 56.dp)
+                        .zIndex(32f)
+                )
             }
 
             conditionPreview?.let { preview ->
