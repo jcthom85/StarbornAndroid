@@ -1169,7 +1169,7 @@ fun CombatScreen(
                 .focusable()
         ) {
             val isMobileLandscape = maxWidth > maxHeight && maxHeight < 520.dp
-            val phoneBattle = !isMobileLandscape && maxWidth < 600.dp && !demoMode && combatTutorial == null
+            val phoneBattle = !isMobileLandscape && maxWidth < 600.dp && !demoMode
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -1834,7 +1834,11 @@ fun CombatScreen(
                                     viewModel::skipCombatTutorial,
                                     Modifier
                                         .align(Alignment.TopCenter)
-                                        .padding(top = 2.dp)
+                                        .padding(
+                                            top = if (phoneBattle) 54.dp else 2.dp,
+                                            start = if (phoneBattle) 10.dp else 0.dp,
+                                            end = if (phoneBattle) 10.dp else 0.dp
+                                        )
                                         .zIndex(12f)
                                         .testTag("combat-tutorial-guidance")
                                 )

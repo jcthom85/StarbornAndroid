@@ -91,17 +91,6 @@ fun DirectionIndicatorsOverlay(
                 DirectionIndicatorStatus.ENEMY -> if (destination != null) "$direction exit to $destination blocked by enemy" else "$direction exit blocked by enemy"
                 DirectionIndicatorStatus.NEARBY_THREAT -> if (destination != null) "Threat nearby $direction toward $destination" else "Threat nearby in $direction direction"
             }
-            val dirCode = when (direction) {
-                "north" -> "N"
-                "south" -> "S"
-                "east" -> "E"
-                "west" -> "W"
-                "northeast" -> "NE"
-                "southeast" -> "SE"
-                "southwest" -> "SW"
-                "northwest" -> "NW"
-                else -> direction.take(2).uppercase(Locale.getDefault())
-            }
             val labelAccent = when (indicator.status) {
                 DirectionIndicatorStatus.UNEXPLORED -> Color(0xFF8FD0FF)
                 DirectionIndicatorStatus.EXPLORED -> Color(0xFFA2C2D8)
@@ -115,7 +104,7 @@ fun DirectionIndicatorsOverlay(
                 else -> Alignment.CenterHorizontally
             }
             val labelAboveArrow = direction == "south" || direction == "southeast" || direction == "southwest"
-            val maxLabelWidth = if (direction == "north" || direction == "south") 148.dp else 104.dp
+            val maxLabelWidth = if (direction == "north" || direction == "south") 156.dp else 112.dp
 
             Column(
                 modifier = Modifier
@@ -148,8 +137,8 @@ fun DirectionIndicatorsOverlay(
                 horizontalAlignment = labelHorizontalAlign,
                 verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
             ) {
-                if (labelAboveArrow) {
-                    DirectionExitLabel(dirCode, destination, labelAccent, maxLabelWidth)
+                if (labelAboveArrow && destination != null) {
+                    DirectionExitLabel(destination, labelAccent, maxLabelWidth)
                 }
                 Box(
                     modifier = Modifier
@@ -169,8 +158,8 @@ fun DirectionIndicatorsOverlay(
                         direction = direction
                     )
                 }
-                if (!labelAboveArrow) {
-                    DirectionExitLabel(dirCode, destination, labelAccent, maxLabelWidth)
+                if (!labelAboveArrow && destination != null) {
+                    DirectionExitLabel(destination, labelAccent, maxLabelWidth)
                 }
             }
         }
@@ -179,8 +168,7 @@ fun DirectionIndicatorsOverlay(
 
 @Composable
 private fun DirectionExitLabel(
-    dirCode: String,
-    destination: String?,
+    destination: String,
     accent: Color,
     maxWidth: Dp
 ) {
@@ -191,35 +179,18 @@ private fun DirectionExitLabel(
         border = BorderStroke(0.8.dp, accent.copy(alpha = 0.45f)),
         shadowElevation = 4.dp
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Text(
-                text = dirCode,
-                color = accent,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 9.5.sp,
-                    lineHeight = 11.sp,
-                    fontWeight = FontWeight.Black
-                ),
-                maxLines = 1
-            )
-            if (destination != null) {
-                Text(
-                    text = destination,
-                    color = Color(0xFFEAF2FA),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 10.sp,
-                        lineHeight = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+        Text(
+            text = destination,
+            color = Color(0xFFEAF2FA),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 10.sp,
+                lineHeight = 11.sp,
+                fontWeight = FontWeight.Medium
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+        )
     }
 }
 
