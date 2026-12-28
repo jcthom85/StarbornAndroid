@@ -24,7 +24,6 @@ interface GameSettingsStore {
     suspend fun setOneHandedTargeting(enabled: Boolean) {}
     suspend fun setThemeBandsEnabled(enabled: Boolean)
     suspend fun setEnvironmentalEffectsQuality(value: EnvironmentalEffectsQuality) {}
-    suspend fun setFullDirections(enabled: Boolean) {}
     suspend fun setModernFieldMenu(enabled: Boolean)
     suspend fun setShowDamageNumbers(enabled: Boolean) {}
 }

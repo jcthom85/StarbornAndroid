@@ -1,6 +1,6 @@
 # Privacy Policy for Hold the Stars
 
-**Last updated:** September 3, 2026
+**Last updated:** December 28, 2026
 
 **Junewire Games** ("we", "our", or "us") develops and publishes **Hold the Stars** ("the Game"), a single-player narrative sci-fi role-playing game.
 
@@ -10,12 +10,20 @@ This Privacy Policy explains how we handle information in connection with Hold t
 
 ### 1. Information Collection and Use
 
-**Hold the Stars does not collect, store, transmit, or share any personal information or sensitive user data.**
+**Hold the Stars does not automatically collect, store, transmit, or share personal information, analytics, or telemetry from the app.**
 
-- **No Personal Data:** We do not collect names, email addresses, physical addresses, phone numbers, contacts, photos, or any other personal identifiers.
+- **No Automatic Personal Data:** The app does not collect names, email addresses, physical addresses, phone numbers, contacts, photos, or other personal identifiers.
 - **No Device Identifiers or Tracking:** We do not track Advertising IDs, Android IDs, IMEI numbers, IP addresses, or device fingerprints.
 - **No Analytics or Telemetry:** We do not integrate third-party analytics SDKs, crash trackers, or behavior profiling tools.
 - **No Account Creation:** Hold the Stars does not require an account, sign-in, or registration of any kind to play.
+
+#### Optional Beta Feedback Form
+
+Beta builds include an optional **Send Playtest Feedback** link that opens an external feedback web page in your device’s web browser.
+
+- The app does not send any data unless you choose to tap the feedback link and submit the web form.
+- To help diagnose bugs, the link pre-fills the URL with basic context: where the button was tapped, app version/build number, device model and Android version, and your current in-game location and active quest.
+- Any feedback you choose to submit on that external web page is stored solely so Junewire Games can review bug reports and playtest notes. You are not required to enter your name or email address.
 
 ---
 
@@ -41,7 +49,7 @@ All game progress, inventory, character statistics, dialogue choices, and settin
 ### 4. Third-Party Services and Advertisements
 
 - **No Advertising:** Hold the Stars contains **no advertisements**, banner ads, rewarded video ads, or commercial tracking networks.
-- **No Microtransactions:** Hold the Stars does not offer in-app purchases, loot boxes, or financial transactions.
+- **One-Time Full Game Unlock (Google Play Billing):** The free World 1 demo offers a single optional one-time in-app purchase (or beta promo code redemption) to unlock the full game (Worlds 2–6). All payment processing is handled directly by Google Play; Junewire Games never receives or stores your credit card, billing address, or payment credentials, and only checks anonymous purchase ownership status from Google Play to unlock content. Hold the Stars has no loot boxes, recurring subscriptions, or consumable microtransactions.
 
 ---
 

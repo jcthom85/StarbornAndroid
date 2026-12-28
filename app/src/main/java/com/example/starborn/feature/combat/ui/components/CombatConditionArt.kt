@@ -6,6 +6,8 @@ import androidx.compose.ui.Modifier
 import com.example.starborn.domain.combat.CombatLogEntry
 import com.example.starborn.domain.combat.CombatantState
 import com.example.starborn.shared.combat.LocalConditionFlashesDisabled
+import com.example.starborn.shared.combat.LocalConditionTextureLoader
+import com.example.starborn.ui.background.rememberCachedAssetPainterOrNull
 
 internal typealias CombatConditionArt = com.example.starborn.shared.combat.CombatConditionArt
 internal typealias ConditionArtPreview = com.example.starborn.shared.combat.ConditionArtPreview
@@ -24,7 +26,10 @@ internal fun CombatConditionOverlay(
     modifier: Modifier = Modifier,
     face: Boolean = false
 ) {
-    CompositionLocalProvider(LocalConditionFlashesDisabled provides LocalCombatFlashesDisabled.current) {
+    CompositionLocalProvider(
+        LocalConditionFlashesDisabled provides LocalCombatFlashesDisabled.current,
+        LocalConditionTextureLoader provides { path -> rememberCachedAssetPainterOrNull(path) }
+    ) {
         com.example.starborn.shared.combat.CombatConditionOverlay(
             actor = actor,
             log = log,
@@ -39,12 +44,24 @@ internal fun ConditionPreviewControls(
     active: CombatConditionArt,
     onChoose: (CombatConditionArt) -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isVisible: Boolean = true,
+    autoCycle: Boolean = false,
+    onReplayEnter: () -> Unit = { onChoose(active) },
+    onPlayExit: () -> Unit = {},
+    onPlayTick: () -> Unit = {},
+    onToggleAutoCycle: () -> Unit = {}
 ) {
     com.example.starborn.shared.combat.ConditionPreviewControls(
         active = active,
         onChoose = onChoose,
         onClose = onClose,
-        modifier = modifier
+        modifier = modifier,
+        isVisible = isVisible,
+        autoCycle = autoCycle,
+        onReplayEnter = onReplayEnter,
+        onPlayExit = onPlayExit,
+        onPlayTick = onPlayTick,
+        onToggleAutoCycle = onToggleAutoCycle
     )
 }

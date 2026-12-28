@@ -48,6 +48,7 @@ internal fun SendFeedbackButton(
     quest: String? = null,
     cardStyle: Boolean = false
 ) {
+    if (!BuildConfig.ENABLE_FEEDBACK) return
     val context = LocalContext.current
     val openFeedback = {
         val url = Uri.parse(FEEDBACK_URL).buildUpon()

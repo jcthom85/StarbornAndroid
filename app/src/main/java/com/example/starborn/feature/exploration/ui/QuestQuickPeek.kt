@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -257,7 +256,6 @@ internal fun QuickQuestPeekOverlay(
                                 color = accentColor)
                             Text(objective, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 23.sp),
                                 color = Color.White)
-                            OpeningObjectiveHelp(quest, showControls = false)
                         }
                     }
 
@@ -393,30 +391,5 @@ internal fun QuickQuestPeekOverlay(
                 }
             }
         }
-    }
-}
-
-internal val LocalOpeningController = androidx.compose.runtime.staticCompositionLocalOf<
-    com.example.starborn.feature.exploration.viewmodel.ExplorationController?
-> { null }
-
-@Composable
-internal fun OpeningObjectiveHelp(quest: QuestSummaryUi, showControls: Boolean = true) {
-    if (quest.id != "w1_mq01" || quest.completed) return
-    val controller = LocalOpeningController.current ?: return
-    val state = controller.uiState.collectAsState().value
-    val hint = com.example.starborn.domain.quest.openingHint(
-        quest.id, quest.objectiveItems.firstOrNull { !it.completed }?.id, state.completedMilestones, state.currentRoom?.id
-    ) ?: return
-    if (showControls) {
-        com.example.starborn.ui.ObjectiveHelp(
-            hint.clue, hint.directions, state.settings.fullDirections, controller::setFullDirections
-        )
-    } else if (state.settings.fullDirections) {
-        Text(
-            text = hint.directions,
-            color = Color.White.copy(alpha = 0.78f),
-            style = MaterialTheme.typography.bodyMedium
-        )
     }
 }

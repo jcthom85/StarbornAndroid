@@ -4,50 +4,40 @@ import com.example.starborn.domain.model.QuestStage
 import com.example.starborn.domain.model.QuestTask
 
 private const val UNDER_LOAD = "ms_w1_mq01_cutter_under_load"
-
-data class ObjectiveHint(val clue: String, val directions: String)
-
-fun openingHint(questId: String, taskId: String?, milestones: Set<String>, roomId: String?): ObjectiveHint? {
-    if (questId != "w1_mq01") return null
-    return when (taskId) {
-        "turn_on_bunk_light" -> ObjectiveHint("Reach above the netting.", "Tap the bunk light in the room description.")
-        "inspect_safety_fault" -> ObjectiveHint("Look for scorched wiring.", "Tap the door control panel to isolate the fault.")
-        "leave_sleeping_level" -> ObjectiveHint("Follow the sleeping pods to the ladder.", "Leave the bunk west. Go south from Pod Row to the Lift Shaft.")
-        "find_jed", "talk_to_jed", "equip_starter_gear" -> ObjectiveHint(
-            "Look for Jed’s amber work lamp.", "Go west from the Lift Shaft into Jed’s bunk. Tap Jed and finish the conversation."
-        )
-        "reach_workshop" -> when (roomId) {
-            "workshop_yard" -> if ("ms_w1_mq01_loader_cleared" in milestones) {
-                ObjectiveHint("Look for Jed’s shutter.", "Go north through the shutter to the workshop.")
-            } else ObjectiveHint(
-                "Watch the relay when the arm swings.",
-                "Read the strip or engage the loader. Use Jed’s Prybar Pin, then Nova’s Arc Tether. Go north."
-            )
-            "pit_shaft" -> ObjectiveHint("Follow the yellow handrail.", "Go south to Pit Landing, then west to the Scrap Yard and north to Jed’s workshop.")
-            "pit_L1_landing" -> ObjectiveHint("Follow the yellow handrail.", "Go west to the Scrap Yard, then north past the loader.")
-            else -> ObjectiveHint(
-                "Follow the yellow handrail.", "Leave Jed’s bunk east. Go south from the Lift Shaft, west at Pit Landing, then north past the loader."
-            )
-        }
-        "inspect_loader_relay", "clear_faulted_loader" -> ObjectiveHint(
-            "Watch the relay as the arm swings.", "Read the diagnostic strip or engage the loader. Use Jed’s Prybar Pin, then Nova’s Arc Tether."
-        )
-        "use_tinkering_table", "patch_flux_liner" -> ObjectiveHint(
-            "Jed kept the parts together.", "Tap the repair bench, then Repair Cryo-Inductor. You can also use Tinker in the menu."
-        )
-        "confirm_governor_bypass" -> ObjectiveHint(
-            "Compare the factory stop with your quota.", "Tap the mining cutter. The factory sweep is optional. Push past the limit to start the test."
-        )
-        "test_cutter" -> if (UNDER_LOAD in milestones) {
-            ObjectiveHint("Look on the wall between Nova and Jed.", "Tap or pull the red lever, or choose Cut bench power.")
-        } else ObjectiveHint("Look at the rig.", "Tap the live cutter test in the workshop.")
-        else -> null
-    }
-}
+private const val LOADER_CLEARED = "ms_w1_mq01_loader_cleared"
 
 // Re-evaluate on travel, including after a detour or reload. History keeps the authored text.
 fun nextObjectiveText(questId: String, taskId: String, roomId: String?, fallback: String): String =
-    if (questId == "w1_mq02" && roomId != null) clearanceDirection(taskId, roomId) ?: fallback else fallback
+    when {
+        questId == "w1_mq02" && roomId != null -> clearanceDirection(taskId, roomId) ?: fallback
+        questId == "w1_mq01" && roomId != null -> openingRouteDirection(taskId, emptySet(), roomId) ?: fallback
+        else -> fallback
+    }
+
+private fun openingRouteDirection(taskId: String, milestones: Set<String>, roomId: String?): String? = when (taskId) {
+    "leave_sleeping_level" -> when (roomId) {
+        "pit_L2_corridor" -> "Go south from Pod Row to the Lift Shaft."
+        "pit_nova_bunk" -> "Leave the bunk west, then go south from Pod Row to the Lift Shaft."
+        else -> null
+    }
+    "find_jed" -> when (roomId) {
+        "pit_jed_bunk" -> "Talk to Jed in his bunk."
+        "pit_shaft" -> "Go west from the Lift Shaft to Jed’s bunk."
+        else -> "Find Jed in his bunk, west of the Lift Shaft."
+    }
+    "reach_workshop" -> when (roomId) {
+        "workshop_yard" -> if (LOADER_CLEARED in milestones) {
+            "Go north through Jed’s shutter to the workshop."
+        } else {
+            "Clear the faulted loader, then go north to Jed’s workshop."
+        }
+        "pit_shaft" -> "Go south to Pit Landing, west to the Scrap Yard, then north to Jed’s workshop."
+        "pit_L1_landing" -> "Go west to the Scrap Yard, then north past the loader to Jed’s workshop."
+        "pit_jed_bunk" -> "Leave Jed’s bunk east, go south from the Lift Shaft, west at Pit Landing, then north to Jed’s workshop."
+        else -> "Get to Jed’s bench beyond the Scrap Yard."
+    }
+    else -> null
+}
 
 private fun clearanceDirection(taskId: String, roomId: String): String? = when (taskId) {
     "approach_admin_gate", "request_clearance" -> when (roomId) {
@@ -100,11 +90,12 @@ fun QuestStage?.visibleTasks(
         if (complete(task)) return@map task
         val intention = when (task.id) {
             "turn_on_bunk_light" -> "Turn on the bunk light."
-            "inspect_safety_fault" -> "Get the bunk door open."
-            "leave_sleeping_level", "find_jed" -> "Find Jed before first cage."
-            "reach_workshop" -> "Get to Jed’s bench beyond the Scrap Yard."
+            "inspect_safety_fault" -> "Inspect the door control panel to get the bunk door open."
+            "leave_sleeping_level", "find_jed", "reach_workshop" ->
+                openingRouteDirection(task.id, milestones, roomId) ?: task.text
             "inspect_loader_relay" -> "Read the diagnostic strip or go straight into the fight."
-            "use_tinkering_table" -> "Repair the cutter at Jed’s bench."
+            "use_tinkering_table" -> "Repair the Cryo-Inductor at Jed’s bench or via Tinker in the menu."
+            "patch_flux_liner" -> "Ground the Flux Liner’s copper strap to the workshop floor bus."
             "confirm_governor_bypass" -> "Test the cutter under load."
             "test_cutter" -> if (UNDER_LOAD in milestones) "Cut the power." else "Test the cutter under load."
             else -> task.text

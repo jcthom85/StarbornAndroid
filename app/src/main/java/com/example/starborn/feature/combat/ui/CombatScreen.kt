@@ -354,6 +354,7 @@ fun CombatScreen(
     var showRetreatConfirm by remember { mutableStateOf(false) }
     var retreatConfirmFromPause by remember { mutableStateOf(false) }
     var conditionPreview by remember(viewModel) { mutableStateOf<ConditionArtPreview?>(null) }
+    var conditionPreviewAutoCycle by remember(viewModel) { mutableStateOf(false) }
     var inspectedCrewEffects by remember(viewModel) { mutableStateOf<String?>(null) }
     CombatLifecyclePause(
         overlayPaused || showCombatPause || showRetreatConfirm || inspectedCrewEffects != null || conditionPreview != null,
@@ -809,6 +810,12 @@ fun CombatScreen(
         val menuActorSkills = menuActor?.let { viewModel.skillsForPlayer(it.id) }.orEmpty()
         val victoryEmotes = pendingVictoryPayload?.let { it.enemyIds != listOf("ascended_vale") } == true
 
+        LaunchedEffect(inspectedEnemyId) {
+            if (inspectedEnemyId != null) {
+                CombatInspectHintState.dismissed = true
+            }
+        }
+
         BackHandler(
             enabled = outcome !is CombatOutcome.Defeat &&
                 (showCombatPause || inspectedEnemyId != null || showSkillsDialog.value || showItemsDialog.value || pendingTargetRequest != null)
@@ -909,6 +916,7 @@ fun CombatScreen(
             if (combatLocked || state.combatants[targetId]?.isAlive != true) return
             val pending = pendingTargetRequest
             if (pending == null) {
+                CombatInspectHintState.dismissed = true
                 viewModel.inspectEnemy(targetId)
             } else if (pending.accepts(TargetFilter.ENEMY)) {
                 executePendingAction(pending, targetId)
@@ -1748,7 +1756,10 @@ fun CombatScreen(
                                     phoneBattle = phoneBattle,
                                     compactLabels = (phoneBattle && enemies.size >= 2) || shortStage || enemies.size > 3 ||
                                         (compactStage && soloBoss && hudTextScale > 1.15f),
-                                    highlightedThreatSource = focusedPreparation?.sourceId
+                                    highlightedThreatSource = focusedPreparation?.sourceId,
+                                    showInspectHint = !CombatInspectHintState.dismissed &&
+                                        pendingTargetRequest == null &&
+                                        inspectedEnemyId == null
                                 )
                             }
                             val multipartReadouts: @Composable (List<String>) -> Unit = { ids ->
@@ -1922,8 +1933,37 @@ fun CombatScreen(
             conditionPreview?.let { preview ->
                 ConditionPreviewControls(
                     active = preview.effect,
-                    onChoose = { conditionPreview = preview.copy(effect = it, replay = preview.replay + 1) },
-                    onClose = { conditionPreview = null },
+                    onChoose = {
+                        conditionPreview = preview.copy(
+                            effect = it,
+                            replay = preview.replay + 1,
+                            visible = true
+                        )
+                    },
+                    onClose = {
+                        conditionPreviewAutoCycle = false
+                        conditionPreview = null
+                    },
+                    isVisible = preview.visible,
+                    autoCycle = conditionPreviewAutoCycle,
+                    onReplayEnter = {
+                        conditionPreview = preview.copy(
+                            replay = preview.replay + 1,
+                            visible = true
+                        )
+                    },
+                    onPlayExit = {
+                        conditionPreview = preview.copy(visible = false)
+                    },
+                    onPlayTick = {
+                        conditionPreview = preview.copy(
+                            visible = true,
+                            tickReplay = preview.tickReplay + 1
+                        )
+                    },
+                    onToggleAutoCycle = {
+                        conditionPreviewAutoCycle = !conditionPreviewAutoCycle
+                    },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
@@ -1957,19 +1997,26 @@ fun CombatScreen(
                                     viewModel.instaWinBattle()
                                 }
                             )
-                            val cannonIndex = enemies.indexOfFirst { it.id == "titan_anchor_cannon" }
-                            val cannonId = enemyCombatantIds.getOrNull(cannonIndex)
-                            val crewId = playerParty.firstOrNull()?.id
+                            val previewEnemyId = highlightedTarget?.combatant?.id?.takeIf {
+                                it in enemyCombatantIds && state.combatants[it]?.isAlive == true
+                            } ?: enemyCombatantIds.firstOrNull { state.combatants[it]?.isAlive == true }
+                            val previewCrewId = playerParty.firstOrNull { state.combatants[it.id]?.isAlive == true }?.id
+                            val previewTargets = setOfNotNull(previewEnemyId, previewCrewId)
                             if ((com.example.starborn.BuildConfig.DEBUG || com.example.starborn.BuildConfig.IS_PLAYTEST_BUILD) &&
-                                cannonId != null && crewId != null &&
-                                state.combatants[cannonId]?.isAlive == true && state.combatants[crewId]?.isAlive == true
+                                previewTargets.isNotEmpty()
                             ) {
                                 TextButton(onClick = {
                                     clearPendingRequest()
                                     showSkillsDialog.value = false
                                     showItemsDialog.value = false
                                     showCombatPause = false
-                                    conditionPreview = ConditionArtPreview(CombatConditionArt.FREEZE, 0, setOf(crewId, cannonId))
+                                    conditionPreviewAutoCycle = false
+                                    conditionPreview = ConditionArtPreview(
+                                        effect = CombatConditionArt.FREEZE,
+                                        replay = 0,
+                                        targets = previewTargets,
+                                        visible = true
+                                    )
                                 }) { Text("Preview status effects") }
                             }
                         }
@@ -2461,3 +2508,7 @@ private fun InventoryEntry.targetFilter(): TargetFilter? =
 
 private fun InventoryEntry.isBattleUsableItem(): Boolean =
     com.example.starborn.feature.combat.presentation.CombatItemPresentation.isUsable(this)
+
+internal object CombatInspectHintState {
+    var dismissed by mutableStateOf(false)
+}

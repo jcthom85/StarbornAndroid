@@ -182,7 +182,7 @@ val verifyGameAssetParity = tasks.register("verifyGameAssetParity") {
         val originals = linkedMapOf<String, ByteArray>()
         listOf("app/src/main/assets", "world_assets/src/main/assets", "app/src/main/res").forEach { path ->
             val root = rootProject.file(path)
-            root.walkTopDown().filter { it.isFile }.forEach { file ->
+            root.walkTopDown().filter { it.isFile && it.name != ".DS_Store" }.forEach { file ->
                 val name = file.relativeTo(root).invariantSeparatorsPath
                 val bytes = file.readBytes()
                 val existing = originals[name]
@@ -208,4 +208,13 @@ tasks.register<Sync>("packagePortableWindows") {
     from(layout.buildDirectory.dir("compose/binaries/main/app"))
     from(rootProject.file("docs/desktop/WINDOWS_BUILD.md")) { into("Hold the Stars") }
     into(layout.buildDirectory.dir("distributions/Hold-the-Stars-Windows-portable"))
+}
+
+tasks.register<JavaExec>("runStatusVfxReviewer") {
+    group = "application"
+    description = "Launches the standalone Status VFX Reviewer window for inspecting Enter/Idle/Tick/Exit animations."
+    dependsOn(gameAssetsJar)
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.example.starborn.desktop.StatusVfxReviewerKt")
+    jvmArgs("-Dstarborn.packagedAssets=true", "--enable-native-access=ALL-UNNAMED")
 }

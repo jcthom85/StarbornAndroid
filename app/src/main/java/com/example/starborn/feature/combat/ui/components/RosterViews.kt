@@ -684,7 +684,8 @@ fun EnemyRoster(
     chargesByActor: Map<String, List<EnemyChargeUi>> = emptyMap(),
     compactLabels: Boolean = false,
     phoneBattle: Boolean = false,
-    highlightedThreatSource: String? = null
+    highlightedThreatSource: String? = null,
+    showInspectHint: Boolean = false
 ) {
     val preparingSourceIds = remember(combatState.authored.preparations) {
         combatState.authored.preparations.values.map { it.sourceId }.toSet()
@@ -870,10 +871,16 @@ fun EnemyRoster(
                 }
             }
             Box(Modifier.fillMaxWidth().height(47.dp * scale).padding(horizontal = 10.dp)) {
+                val livingIds = combatantIds.filter { combatState.combatants[it]?.isAlive == true }
+                val enemyCount = livingIds.size
+                val enemyIndex = focus?.let { livingIds.indexOf(it).coerceAtLeast(0) } ?: 0
                 if (focus != null) com.example.starborn.ui.combat.FocusedEnemyStats(
                     combatState, definitions, focus, atbMeters, chargesByActor[focus].orEmpty(),
                     enemyAffinities[focus].orEmpty(), Modifier.fillMaxSize()
-                        .combinedClickable(onClick = { onEnemyTap(focus) }, onLongClick = { onEnemyLongPress(focus) })
+                        .combinedClickable(onClick = { onEnemyTap(focus) }, onLongClick = { onEnemyLongPress(focus) }),
+                    enemyIndex = enemyIndex,
+                    enemyCount = enemyCount,
+                    showInspectHint = showInspectHint
                 )
             }
         }

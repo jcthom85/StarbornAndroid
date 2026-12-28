@@ -58,6 +58,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
@@ -613,11 +615,12 @@ fun DialogueOverlay(
                 palette = palette,
                 bustSize = bustSize - 10.dp,
                 speakerOnRight = right,
+                dimmedListener = true,
                 blendBottomRim = true,
                 reduceMotion = true,
                 modifier = Modifier.align(if (right) Alignment.TopEnd else Alignment.TopStart)
                     .padding(horizontal = 6.dp).offset(y = bustTopOffset + 10.dp)
-                    .zIndex(2f).alpha(.52f).maestroTag("dialogue-listener-portrait")
+                    .zIndex(2f).maestroTag("dialogue-listener-portrait")
             )
         }
 
@@ -730,6 +733,19 @@ private fun BareRimSpeakerHeader(
     }
 }
 
+private val InactiveListenerColorFilter: ColorFilter = ColorFilter.colorMatrix(
+    ColorMatrix(
+        floatArrayOf(
+            0.70f, 0f, 0f, 0f, -3f,
+            0f, 0.71f, 0f, 0f, -2f,
+            0f, 0f, 0.75f, 0f, 2f,
+            0f, 0f, 0f, 0.92f, 0f
+        )
+    ).apply {
+        timesAssign(ColorMatrix().apply { setToSaturation(0.55f) })
+    }
+)
+
 @Composable
 private fun FloatingPortraitBust(
     painter: Painter?,
@@ -739,6 +755,7 @@ private fun FloatingPortraitBust(
     palette: DialogueSpeakerPalette,
     bustSize: Dp,
     speakerOnRight: Boolean = false,
+    dimmedListener: Boolean = false,
     blendBottomRim: Boolean = false,
     reduceMotion: Boolean,
     modifier: Modifier = Modifier
@@ -805,7 +822,10 @@ private fun FloatingPortraitBust(
                 .size(width = bustSize * 0.86f, height = bustSize * 0.56f)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(palette.glow, Color.Transparent)
+                        colors = listOf(
+                            if (dimmedListener) palette.glow.copy(alpha = palette.glow.alpha * 0.30f) else palette.glow,
+                            Color.Transparent
+                        )
                     )
                 )
         )
@@ -833,6 +853,7 @@ private fun FloatingPortraitBust(
                 contentDescription = speakerContentDescription,
                 alignment = Alignment.BottomCenter,
                 contentScale = ContentScale.Fit,
+                colorFilter = if (dimmedListener) InactiveListenerColorFilter else null,
                 modifier = imageModifier
             )
         }

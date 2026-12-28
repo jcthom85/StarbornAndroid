@@ -23,7 +23,8 @@ object MapStateBuilder {
         nodeExits: (Room) -> List<MapNodeExitUi> = { emptyList() },
         hubExit: (Room) -> MapHubExitUi? = { null },
         roomHasNearbyPatrol: (Room) -> Boolean = { false },
-        roomIsPatrolRoute: (Room) -> Boolean = { false }
+        roomIsPatrolRoute: (Room) -> Boolean = { false },
+        objectiveRoomId: String? = null
     ): MinimapUiState {
         val currentPos = roomPosition(currentRoom)
         val currentBlocked = computeBlockedDirections(currentRoom)
@@ -74,6 +75,7 @@ object MapStateBuilder {
                 hasEnemies = !isRoomDark(room) && !isPreview && roomHasEnemies(room),
                 hasNearbyPatrol = !isRoomDark(room) && !isPreview && roomHasNearbyPatrol(room),
                 isPatrolRoute = !isRoomDark(room) && visitedRooms.contains(room.id) && roomIsPatrolRoute(room),
+                isObjectiveTarget = objectiveRoomId != null && room.id == objectiveRoomId,
                 blockedDirections = blocked,
                 connections = connections,
                 pathHints = pathHints,
@@ -107,7 +109,8 @@ object MapStateBuilder {
         nodeExits: (Room) -> List<MapNodeExitUi> = { emptyList() },
         hubExit: (Room) -> MapHubExitUi? = { null },
         roomHasNearbyPatrol: (Room) -> Boolean = { false },
-        roomIsPatrolRoute: (Room) -> Boolean = { false }
+        roomIsPatrolRoute: (Room) -> Boolean = { false },
+        objectiveRoomId: String? = null
     ): FullMapUiState {
         val currentPos = roomPosition(currentRoom)
         val cells = roomsInContext.mapNotNull { room ->
@@ -133,6 +136,7 @@ object MapStateBuilder {
                 hasEnemies = !isRoomDark(room) && roomHasEnemies(room),
                 hasNearbyPatrol = !isRoomDark(room) && roomHasNearbyPatrol(room),
                 isPatrolRoute = !isRoomDark(room) && visitedRooms.contains(room.id) && roomIsPatrolRoute(room),
+                isObjectiveTarget = objectiveRoomId != null && room.id == objectiveRoomId,
                 blockedDirections = blocked,
                 connections = connections,
                 services = if (!isRoomDark(room)) services else emptySet(),

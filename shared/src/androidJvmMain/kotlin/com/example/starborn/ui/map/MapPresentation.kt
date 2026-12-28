@@ -49,6 +49,7 @@ object MapPalette {
     val blocked = Color(0xFFC5B3DE)
     val threat = Color(0xFFFF746D)
     val patrol = Color(0xFFFFB454)
+    val objective = Color(0xFF54F2A8)
     val background = Color(0xFF061018)
     fun room(cell: MinimapCellUi) = when {
         cell.isCurrent -> current
@@ -77,6 +78,7 @@ fun mapServiceIcon(service: MinimapService) = when (service) {
 fun mapRoomDescription(cell: MinimapCellUi): String = buildList {
     add(cell.title)
     add(when { cell.isCurrent -> "You are here"; cell.isPreview -> "Unexplored"; cell.visited -> "Visited"; else -> "Discovered" })
+    if (cell.isObjectiveTarget) add("Current objective destination")
     if (cell.hasNearbyPatrol) add("Motion detected (patrol nearby)")
     if (cell.hasEnemies) add("Enemies present")
     if (cell.isPatrolRoute && !cell.hasNearbyPatrol) add("Patrol route")
@@ -100,6 +102,7 @@ fun MapLegend(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             MapLegendSwatch("You are here", MapPalette.current, shape = "current")
+            MapLegendSwatch("Objective", MapPalette.objective, shape = "objective")
             MapLegendSwatch("Visited", MapPalette.visited)
             MapLegendSwatch("Unexplored", MapPalette.discovered)
             MapLegendSwatch("Exit room", MapPalette.gateway, shape = "diamond")
@@ -158,6 +161,10 @@ private fun MapLegendSwatch(label: String, color: Color, shape: String = "tile")
                         drawCircle(color.copy(alpha = 0.25f), r * 1.25f, c)
                         drawCircle(color, r * 0.85f, c)
                         drawCircle(Color.White, r * 0.32f, c)
+                    }
+                    "objective" -> {
+                        drawCircle(color.copy(alpha = 0.24f), r * 1.25f, c)
+                        drawMapObjectiveStar(c, r * 0.95f, color)
                     }
                     "diamond" -> {
                         drawPath(Path().apply {
@@ -222,6 +229,20 @@ fun MapRoomDetails(
             )
             Spacer(Modifier.width(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (cell.isObjectiveTarget) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = MapPalette.objective.copy(alpha = 0.18f),
+                        border = BorderStroke(1.dp, MapPalette.objective.copy(alpha = 0.72f))
+                    ) {
+                        Text(
+                            "OBJECTIVE",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                            color = MapPalette.objective,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
                 if (cell.hasNearbyPatrol) {
                     Surface(
                         shape = RoundedCornerShape(999.dp),
@@ -685,13 +706,16 @@ fun AreaMapCanvas(
         }
         visible.forEach { cell ->
             val p = point(cell)
-            val dimmed = !minimap && highlightedRoomIds != null && cell.roomId !in highlightedRoomIds && !cell.isCurrent && cell.roomId != selectedId
+            val dimmed = !minimap && highlightedRoomIds != null && cell.roomId !in highlightedRoomIds && !cell.isCurrent && !cell.isObjectiveTarget && cell.roomId != selectedId
             val radius = if (minimap) {
                 step * (if (cell.isCurrent) .25f else if (mapRoomHasExit(cell)) .21f else .16f)
             } else {
                 step * (if (cell.isCurrent) .28f else if (mapRoomHasExit(cell)) .24f else .21f)
             }
             drawMapRoom(cell, p, radius, selected = !minimap && cell.roomId == selectedId, tacticalTile = !minimap, dimmed = dimmed)
+            if (cell.isObjectiveTarget) {
+                drawMapObjectiveMarker(p, radius, minimap = minimap)
+            }
             drawMapThreat(cell, p, radius, dimmed = dimmed)
             if (!minimap) drawMapFeatures(cell, p, radius, servicePainters, availableWidth = step * .85f, dimmed = dimmed)
             else cell.nodeExits.forEach { exit ->
@@ -700,11 +724,12 @@ fun AreaMapCanvas(
         }
         if (!minimap) {
             drawFullMapNodeExits(visible, ::point, step * .36f, textMeasurer)
-            // Draw crisp non-overlapping room name tags: always for selected room, and for visited rooms when zoomed in
+            // Draw crisp non-overlapping room name tags: always for selected & objective rooms, and for visited rooms when zoomed in
             val labelCells = buildList {
                 visible.firstOrNull { it.roomId == selectedId }?.let { add(it) }
+                visible.firstOrNull { it.isObjectiveTarget && it.roomId != selectedId }?.let { add(it) }
                 if (scale >= 1.35f) {
-                    visible.filter { (it.visited || it.isCurrent) && !it.isDark && it.roomId != selectedId }
+                    visible.filter { (it.visited || it.isCurrent) && !it.isDark && it.roomId != selectedId && !it.isObjectiveTarget }
                         .forEach { add(it) }
                 }
             }
@@ -715,34 +740,44 @@ fun AreaMapCanvas(
                 val edgePad = 6.dp.toPx()
                 labelCells.forEach { cell ->
                     val isSel = cell.roomId == selectedId
+                    val isObj = cell.isObjectiveTarget
                     val p = point(cell)
                     val radius = step * (if (cell.isCurrent) .28f else if (mapRoomHasExit(cell)) .24f else .21f)
+                    val labelText = if (isObj && !isSel) "★ ${cell.title}" else cell.title
                     val measured = textMeasurer.measure(
-                        AnnotatedString(cell.title),
+                        AnnotatedString(labelText),
                         style = TextStyle(
-                            color = if (isSel) Color.White else Color.White.copy(alpha = 0.86f),
-                            fontSize = if (isSel) 9.5.sp else 8.5.sp,
-                            fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium
+                            color = when {
+                                isObj -> MapPalette.objective
+                                isSel -> Color.White
+                                else -> Color.White.copy(alpha = 0.86f)
+                            },
+                            fontSize = if (isSel || isObj) 9.5.sp else 8.5.sp,
+                            fontWeight = if (isSel || isObj) FontWeight.Bold else FontWeight.Medium
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        constraints = Constraints(maxWidth = 112.dp.roundToPx())
+                        constraints = Constraints(maxWidth = 120.dp.roundToPx())
                     )
                     val boxW = measured.size.width + hPad * 2f
                     val boxH = measured.size.height + vPad * 2f
                     val left = (p.x - boxW / 2f).coerceIn(edgePad, (size.width - boxW - edgePad).coerceAtLeast(edgePad))
                     val top = (p.y - radius - boxH - 6.dp.toPx()).coerceIn(edgePad, (size.height - boxH - edgePad).coerceAtLeast(edgePad))
                     val rect = Rect(Offset(left, top), Size(boxW, boxH))
-                    if (isSel || occupiedLabels.none { it.overlaps(rect.inflate(2.dp.toPx())) }) {
+                    if (isSel || isObj || occupiedLabels.none { it.overlaps(rect.inflate(2.dp.toPx())) }) {
                         occupiedLabels.add(rect)
                         drawRoundRect(
-                            color = Color(0xFF061018).copy(alpha = if (isSel) 0.94f else 0.84f),
+                            color = Color(0xFF061018).copy(alpha = if (isSel || isObj) 0.94f else 0.84f),
                             topLeft = rect.topLeft,
                             size = rect.size,
                             cornerRadius = CornerRadius(5.dp.toPx())
                         )
                         drawRoundRect(
-                            color = (if (isSel) MapPalette.room(cell) else MapPalette.visited).copy(alpha = if (isSel) 0.72f else 0.35f),
+                            color = when {
+                                isObj -> MapPalette.objective.copy(alpha = 0.82f)
+                                isSel -> MapPalette.room(cell).copy(alpha = 0.72f)
+                                else -> MapPalette.visited.copy(alpha = 0.35f)
+                            },
                             topLeft = rect.topLeft,
                             size = rect.size,
                             cornerRadius = CornerRadius(5.dp.toPx()),
@@ -754,6 +789,38 @@ fun AreaMapCanvas(
             }
         }
     }
+}
+
+fun DrawScope.drawMapObjectiveMarker(center: Offset, radius: Float, minimap: Boolean) {
+    val haloRadius = radius * if (minimap) 1.55f else 1.52f
+    drawCircle(MapPalette.objective.copy(alpha = 0.18f), haloRadius, center)
+    drawCircle(
+        MapPalette.objective.copy(alpha = 0.88f),
+        radius + (if (minimap) 2.2.dp.toPx() else 3.dp.toPx()),
+        center,
+        style = Stroke(width = if (minimap) 1.2.dp.toPx() else 1.6.dp.toPx())
+    )
+    val badgeCenter = center + Offset(-radius * 0.82f, -radius * 0.82f)
+    val starRadius = (radius * if (minimap) 0.56f else 0.48f).coerceIn(3.5.dp.toPx(), 6.5.dp.toPx())
+    drawCircle(MapPalette.background, starRadius * 1.25f, badgeCenter)
+    drawMapObjectiveStar(badgeCenter, starRadius, MapPalette.objective)
+}
+
+private fun DrawScope.drawMapObjectiveStar(center: Offset, radius: Float, color: Color) {
+    val inner = radius * 0.36f
+    val star = Path().apply {
+        moveTo(center.x, center.y - radius)
+        lineTo(center.x + inner, center.y - inner)
+        lineTo(center.x + radius, center.y)
+        lineTo(center.x + inner, center.y + inner)
+        lineTo(center.x, center.y + radius)
+        lineTo(center.x - inner, center.y + inner)
+        lineTo(center.x - radius, center.y)
+        lineTo(center.x - inner, center.y - inner)
+        close()
+    }
+    drawPath(star, color)
+    drawCircle(Color(0xFFF2FFF9), radius * 0.22f, center)
 }
 
 fun DrawScope.drawMapLock(p: Offset) {

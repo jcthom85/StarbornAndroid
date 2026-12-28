@@ -115,13 +115,6 @@ internal fun DesktopRuntimeJournalContent(services: DesktopAppServices) {
                                 Text(quest.openingObjective ?: current.title, style = MaterialTheme.typography.titleSmall)
                                 if (quest.openingObjective == null) current.description?.takeIf { it.isNotBlank() }?.let { Text(it) }
                                 Text("${current.objectives.count { it.completed }}/${current.objectives.size} objectives complete", style = MaterialTheme.typography.labelSmall, color = FieldMenuDesign.textMuted)
-                                com.example.starborn.domain.quest.openingHint(
-                                    quest.id, current.objectives.firstOrNull { !it.completed }?.id, ui.completedMilestones, ui.currentRoom?.id
-                                )?.let { hint ->
-                                    com.example.starborn.ui.ObjectiveHelp(
-                                        hint.clue, hint.directions, ui.settings.fullDirections, runtime::setFullDirections
-                                    )
-                                }
                                 current.objectives.filterNot { quest.openingObjective != null &&
                                     (it.completed || it.text == quest.openingObjective) }.forEach { objective ->
                                     Row(Modifier.semantics { contentDescription = "${if (objective.completed) "Completed" else "Incomplete"} objective: ${objective.text}" }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

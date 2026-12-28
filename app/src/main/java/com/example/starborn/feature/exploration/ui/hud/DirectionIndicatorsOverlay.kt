@@ -1,9 +1,14 @@
 package com.example.starborn.feature.exploration.ui.hud
 
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -20,8 +25,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.example.starborn.feature.exploration.viewmodel.DirectionIndicatorUi
 import com.example.starborn.feature.exploration.viewmodel.DirectionIndicatorStatus
@@ -75,21 +83,46 @@ fun DirectionIndicatorsOverlay(
                 indicator.status == DirectionIndicatorStatus.LOCKED ||
                 indicator.status == DirectionIndicatorStatus.ENEMY ||
                 indicator.status == DirectionIndicatorStatus.NEARBY_THREAT
+            val destination = indicator.destinationTitle?.takeIf { it.isNotBlank() }
             val actionLabel = when (indicator.status) {
-                DirectionIndicatorStatus.UNEXPLORED -> "Travel $direction"
-                DirectionIndicatorStatus.EXPLORED -> "Travel $direction"
-                DirectionIndicatorStatus.LOCKED -> "$direction exit locked"
-                DirectionIndicatorStatus.ENEMY -> "$direction exit blocked by enemy"
-                DirectionIndicatorStatus.NEARBY_THREAT -> "Threat nearby in $direction direction"
+                DirectionIndicatorStatus.UNEXPLORED -> if (destination != null) "Travel $direction to $destination" else "Travel $direction"
+                DirectionIndicatorStatus.EXPLORED -> if (destination != null) "Travel $direction to $destination" else "Travel $direction"
+                DirectionIndicatorStatus.LOCKED -> if (destination != null) "$direction exit to $destination locked" else "$direction exit locked"
+                DirectionIndicatorStatus.ENEMY -> if (destination != null) "$direction exit to $destination blocked by enemy" else "$direction exit blocked by enemy"
+                DirectionIndicatorStatus.NEARBY_THREAT -> if (destination != null) "Threat nearby $direction toward $destination" else "Threat nearby in $direction direction"
             }
-            Box(
+            val dirCode = when (direction) {
+                "north" -> "N"
+                "south" -> "S"
+                "east" -> "E"
+                "west" -> "W"
+                "northeast" -> "NE"
+                "southeast" -> "SE"
+                "southwest" -> "SW"
+                "northwest" -> "NW"
+                else -> direction.take(2).uppercase(Locale.getDefault())
+            }
+            val labelAccent = when (indicator.status) {
+                DirectionIndicatorStatus.UNEXPLORED -> Color(0xFF8FD0FF)
+                DirectionIndicatorStatus.EXPLORED -> Color(0xFFA2C2D8)
+                DirectionIndicatorStatus.LOCKED -> Color(0xFFC2C6D8)
+                DirectionIndicatorStatus.ENEMY -> Color(0xFFFF7676)
+                DirectionIndicatorStatus.NEARBY_THREAT -> Color(0xFFFFA55C)
+            }
+            val labelHorizontalAlign = when (direction) {
+                "west", "northwest", "southwest" -> Alignment.Start
+                "east", "northeast", "southeast" -> Alignment.End
+                else -> Alignment.CenterHorizontally
+            }
+            val labelAboveArrow = direction == "south" || direction == "southeast" || direction == "southwest"
+            val maxLabelWidth = if (direction == "north" || direction == "south") 148.dp else 104.dp
+
+            Column(
                 modifier = Modifier
                     .align(alignment)
                     .padding(padding)
                     .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                     .graphicsLayer {
-                        this.scaleX = scale
-                        this.scaleY = scale
                         this.alpha = if (enabled) 1f else .5f
                     }
                     .clearAndSetSemantics {
@@ -112,15 +145,78 @@ fun DirectionIndicatorsOverlay(
                         enabled = canTravel && enabled,
                         onClick = { onTravel(indicator.direction) }
                     ),
-                contentAlignment = Alignment.Center
+                horizontalAlignment = labelHorizontalAlign,
+                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
             ) {
-                Canvas(Modifier.size(44.dp)) {
-                    drawCircle(Color(0xFF091421))
-                    drawCircle(Color(0xFF7BBCCF).copy(alpha = alpha * .65f), style = Stroke(1.dp.toPx()))
+                if (labelAboveArrow) {
+                    DirectionExitLabel(dirCode, destination, labelAccent, maxLabelWidth)
                 }
-                DirectionIndicatorIcon(
-                    status = indicator.status,
-                    direction = direction
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .graphicsLayer {
+                            this.scaleX = scale
+                            this.scaleY = scale
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(Modifier.size(44.dp)) {
+                        drawCircle(Color(0xFF091421))
+                        drawCircle(Color(0xFF7BBCCF).copy(alpha = alpha * .65f), style = Stroke(1.dp.toPx()))
+                    }
+                    DirectionIndicatorIcon(
+                        status = indicator.status,
+                        direction = direction
+                    )
+                }
+                if (!labelAboveArrow) {
+                    DirectionExitLabel(dirCode, destination, labelAccent, maxLabelWidth)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DirectionExitLabel(
+    dirCode: String,
+    destination: String?,
+    accent: Color,
+    maxWidth: Dp
+) {
+    Surface(
+        modifier = Modifier.widthIn(max = maxWidth),
+        shape = RoundedCornerShape(999.dp),
+        color = Color(0xDC07101C),
+        border = BorderStroke(0.8.dp, accent.copy(alpha = 0.45f)),
+        shadowElevation = 4.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = dirCode,
+                color = accent,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 9.5.sp,
+                    lineHeight = 11.sp,
+                    fontWeight = FontWeight.Black
+                ),
+                maxLines = 1
+            )
+            if (destination != null) {
+                Text(
+                    text = destination,
+                    color = Color(0xFFEAF2FA),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.sp,
+                        lineHeight = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

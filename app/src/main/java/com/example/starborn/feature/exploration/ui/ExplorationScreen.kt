@@ -1026,7 +1026,6 @@ fun ExplorationScreen(
             }
         }
 
-    androidx.compose.runtime.CompositionLocalProvider(LocalOpeningController provides viewModel.runtime) {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -2926,7 +2925,6 @@ fun ExplorationScreen(
                     .zIndex(1f)
             )
         }
-    }
     }
 }
 }

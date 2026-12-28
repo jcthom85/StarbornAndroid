@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -111,6 +112,9 @@ internal fun CampaignNavigationHost(
     val services = remember(providedServices) { providedServices ?: AppServices(context, isTestSession = com.example.starborn.BuildConfig.IS_PLAYTEST_BUILD) }
     val userSettings by services.userSettingsStore.settings.collectAsState(initial = UserSettings())
     val sessionState by services.sessionStore.state.collectAsState()
+    val cinematicState by services.cinematicState.collectAsState()
+    val entitlementState by services.fullGameEntitlementManager.uiState.collectAsState()
+    var previewDemoEndOverlay by remember { mutableStateOf(false) }
     var pendingAreaEntry by remember { mutableStateOf<com.example.starborn.feature.exploration.viewmodel.AreaEntryUi?>(null) }
     val environmentThemeState by services.environmentThemeManager.state.collectAsState()
     val settingsScope = rememberCoroutineScope()
@@ -163,6 +167,10 @@ internal fun CampaignNavigationHost(
                     services.playtestTelemetry.record("app_foregrounded")
                     if (inCampaign) reminderControls?.reminder?.campaignEntered(resumedSavedGame = true)
                 }
+                Lifecycle.Event.ON_RESUME -> {
+                    // Automatically detects redeemed Google Play Promo Codes or completed checkout on return.
+                    services.fullGameEntitlementManager.refreshPurchases(userInitiated = false)
+                }
                 else -> Unit
             }
         }
@@ -172,6 +180,28 @@ internal fun CampaignNavigationHost(
         }
     }
 
+    val isCampaignRoute = currentRoute == Exploration.route || currentRoute == Hub.route
+    val showDemoGate = isCampaignRoute && com.example.starborn.feature.entitlement.FullGameAccessPolicy.shouldShowDemoGate(
+        worldId = sessionState.worldId,
+        roomId = sessionState.roomId,
+        hubId = sessionState.hubId,
+        entitlement = entitlementState,
+        cinematicActive = cinematicState != null,
+        isBurgQuestSession = services.isBurgQuestSession,
+        isTestSession = services.isTestSession
+    )
+    LaunchedEffect(showDemoGate) {
+        if (showDemoGate) {
+            // Guarantee the Crash Site autosave is safely flushed before presenting the demo cutoff screen.
+            services.persistAutosaveNow()
+        }
+    }
+
+    CompositionLocalProvider(
+        com.example.starborn.feature.entitlement.LocalFullGameEntitlementManager provides services.fullGameEntitlementManager,
+        com.example.starborn.feature.entitlement.LocalDemoEndPreviewTrigger provides { previewDemoEndOverlay = true }
+    ) {
+    Box(Modifier.fillMaxSize()) {
     NavHost(
         navController = navController,
         startDestination = initialDestination
@@ -960,5 +990,43 @@ internal fun CampaignNavigationHost(
                 navController.popBackStack()
             }
         }
+    }
+
+    if (showDemoGate || previewDemoEndOverlay) {
+        val hostActivity = remember(context) {
+            var cur = context
+            while (cur is android.content.ContextWrapper && cur !is android.app.Activity) {
+                cur = cur.baseContext
+            }
+            cur as? android.app.Activity
+        }
+        com.example.starborn.feature.entitlement.DemoEndUnlockOverlay(
+            entitlement = entitlementState,
+            isEndOfDemo = true,
+            onUnlockClick = {
+                hostActivity?.let { services.fullGameEntitlementManager.launchPurchaseFlow(it) }
+            },
+            onRestoreClick = {
+                services.fullGameEntitlementManager.refreshPurchases(userInitiated = true)
+            },
+            onRedeemCodeClick = {
+                services.fullGameEntitlementManager.openPlayRedeemCode(context)
+            },
+            onSecondaryExit = {
+                if (previewDemoEndOverlay && !showDemoGate) {
+                    previewDemoEndOverlay = false
+                } else {
+                    previewDemoEndOverlay = false
+                    navController.navigate(MainMenu.route) {
+                        popUpTo(0) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            },
+            secondaryExitLabel = if (previewDemoEndOverlay && !showDemoGate) "Close Preview" else "Return to Title",
+            modifier = Modifier.zIndex(500f)
+        )
+    }
+    }
     }
 }

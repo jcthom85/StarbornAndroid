@@ -14,10 +14,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -54,15 +58,22 @@ import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.Whatshot
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -76,7 +87,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -186,11 +200,220 @@ private fun CombatConditionArt.anchorSlot(): ConditionAnchorSlot = when (this) {
     CombatConditionArt.BRACED -> ConditionAnchorSlot.PERIMETER
 }
 
-data class ConditionArtPreview(val effect: CombatConditionArt, val replay: Int, val targets: Set<String>)
+data class ConditionArtPreview(
+    val effect: CombatConditionArt,
+    val replay: Int = 0,
+    val targets: Set<String>,
+    val visible: Boolean = true,
+    val tickReplay: Int = 0
+)
 
 val LocalConditionArtPreview = compositionLocalOf<ConditionArtPreview?> { null }
 val LocalConditionMotionDisabled = compositionLocalOf { false }
 val LocalConditionFlashesDisabled = compositionLocalOf { false }
+val LocalConditionTextureLoader = compositionLocalOf<(@Composable (String) -> Painter?)?> { null }
+
+private enum class HybridMotion(val label: String) {
+    LOCK_SNAP("Lock Snap"),
+    RISE_FLARE("Rise Flare"),
+    SLAM_SEAL("Slam Seal"),
+    ZAP_JOLT("Zap Jolt"),
+    DRIP_DRIFT("Drip Drift")
+}
+
+fun CombatConditionArt.motionArchetypeLabel(): String = hybridSpec()?.motion?.label ?: "Standard"
+
+fun CombatConditionArt.supportsTickPulse(): Boolean = when (this) {
+    CombatConditionArt.MELTDOWN,
+    CombatConditionArt.EROSION,
+    CombatConditionArt.BLEED,
+    CombatConditionArt.REGEN,
+    CombatConditionArt.AFTERCARE -> true
+    else -> false
+}
+
+private data class HybridConditionSpec(
+    val assetPath: String,
+    val anchorX: Float,
+    val anchorY: Float,
+    val faceAnchorX: Float,
+    val faceAnchorY: Float,
+    val widthFraction: Float,
+    val faceWidthFraction: Float,
+    val glowColor: Color,
+    val motion: HybridMotion
+)
+
+private fun CombatConditionArt.hybridSpec(): HybridConditionSpec? = when (this) {
+    CombatConditionArt.FREEZE -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_freeze.png",
+        anchorX = 0.50f, anchorY = 0.80f,
+        faceAnchorX = 0.50f, faceAnchorY = 0.80f,
+        widthFraction = 0.96f, faceWidthFraction = 0.94f,
+        glowColor = CombatElementPalette.FREEZE,
+        motion = HybridMotion.SLAM_SEAL
+    )
+    CombatConditionArt.SHORT -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_short.png",
+        anchorX = 0.50f, anchorY = 0.48f,
+        faceAnchorX = 0.50f, faceAnchorY = 0.48f,
+        widthFraction = 1.02f, faceWidthFraction = 1.00f,
+        glowColor = CombatElementPalette.SHOCK,
+        motion = HybridMotion.ZAP_JOLT
+    )
+    CombatConditionArt.MELTDOWN -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_meltdown.png",
+        anchorX = 0.50f, anchorY = 0.72f,
+        faceAnchorX = 0.50f, faceAnchorY = 0.72f,
+        widthFraction = 0.96f, faceWidthFraction = 0.94f,
+        glowColor = CombatElementPalette.BURN,
+        motion = HybridMotion.RISE_FLARE
+    )
+    CombatConditionArt.EROSION -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_erosion.png",
+        anchorX = 0.25f, anchorY = 0.68f,
+        faceAnchorX = 0.24f, faceAnchorY = 0.72f,
+        widthFraction = 0.44f, faceWidthFraction = 0.38f,
+        glowColor = CombatElementPalette.ACID,
+        motion = HybridMotion.DRIP_DRIFT
+    )
+    CombatConditionArt.BLEED -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_bleed.png",
+        anchorX = 0.74f, anchorY = 0.64f,
+        faceAnchorX = 0.76f, faceAnchorY = 0.68f,
+        widthFraction = 0.44f, faceWidthFraction = 0.38f,
+        glowColor = Color(0xFFEF6D89),
+        motion = HybridMotion.DRIP_DRIFT
+    )
+    CombatConditionArt.BRITTLE -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_brittle.png",
+        anchorX = 0.30f, anchorY = 0.64f,
+        faceAnchorX = 0.26f, faceAnchorY = 0.68f,
+        widthFraction = 0.48f, faceWidthFraction = 0.40f,
+        glowColor = Color(0xFFDCECF7),
+        motion = HybridMotion.SLAM_SEAL
+    )
+    CombatConditionArt.SHIELD -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_shield.png",
+        anchorX = 0.50f, anchorY = 0.52f,
+        faceAnchorX = 0.50f, faceAnchorY = 0.50f,
+        widthFraction = 1.04f, faceWidthFraction = 1.02f,
+        glowColor = Color(0xFF75E6D4),
+        motion = HybridMotion.LOCK_SNAP
+    )
+    CombatConditionArt.GUARD -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_guard.png",
+        anchorX = 0.50f, anchorY = 0.76f,
+        faceAnchorX = 0.50f, faceAnchorY = 0.78f,
+        widthFraction = 0.94f, faceWidthFraction = 0.92f,
+        glowColor = Color(0xFF75E6D4),
+        motion = HybridMotion.LOCK_SNAP
+    )
+    CombatConditionArt.BRACED -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_braced.png",
+        anchorX = 0.50f, anchorY = 0.84f,
+        faceAnchorX = 0.50f, faceAnchorY = 0.84f,
+        widthFraction = 0.98f, faceWidthFraction = 0.96f,
+        glowColor = Color(0xFF75E6D4),
+        motion = HybridMotion.LOCK_SNAP
+    )
+    CombatConditionArt.INVULNERABLE -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_invulnerable.png",
+        anchorX = 0.50f, anchorY = 0.52f,
+        faceAnchorX = 0.50f, faceAnchorY = 0.50f,
+        widthFraction = 1.06f, faceWidthFraction = 1.04f,
+        glowColor = Color(0xFFEAF4FB),
+        motion = HybridMotion.LOCK_SNAP
+    )
+    CombatConditionArt.MIRROR_GUARD -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_mirror_guard.png",
+        anchorX = 0.50f, anchorY = 0.52f,
+        faceAnchorX = 0.50f, faceAnchorY = 0.50f,
+        widthFraction = 1.04f, faceWidthFraction = 1.02f,
+        glowColor = Color(0xFFFFB27A),
+        motion = HybridMotion.LOCK_SNAP
+    )
+    CombatConditionArt.REGEN, CombatConditionArt.AFTERCARE -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_regen.png",
+        anchorX = 0.76f, anchorY = 0.28f,
+        faceAnchorX = 0.78f, faceAnchorY = 0.26f,
+        widthFraction = 0.44f, faceWidthFraction = 0.36f,
+        glowColor = Color(0xFF7FE8A8),
+        motion = HybridMotion.RISE_FLARE
+    )
+    CombatConditionArt.OVERDRIVE -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_overdrive.png",
+        anchorX = 0.78f, anchorY = 0.30f,
+        faceAnchorX = 0.80f, faceAnchorY = 0.32f,
+        widthFraction = 0.32f, faceWidthFraction = 0.26f,
+        glowColor = Color(0xFFFFB347),
+        motion = HybridMotion.RISE_FLARE
+    )
+    CombatConditionArt.STUN -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_stun.png",
+        anchorX = 0.48f, anchorY = 0.18f,
+        faceAnchorX = 0.50f, faceAnchorY = 0.17f,
+        widthFraction = 0.58f, faceWidthFraction = 0.54f,
+        glowColor = Color(0xFFFFE08A),
+        motion = HybridMotion.ZAP_JOLT
+    )
+    CombatConditionArt.DISCORD -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_discord.png",
+        anchorX = 0.48f, anchorY = 0.22f,
+        faceAnchorX = 0.50f, faceAnchorY = 0.16f,
+        widthFraction = 0.74f, faceWidthFraction = 0.68f,
+        glowColor = Color(0xFFB48CFF),
+        motion = HybridMotion.DRIP_DRIFT
+    )
+    CombatConditionArt.SILENCE -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_silence.png",
+        anchorX = 0.74f, anchorY = 0.34f,
+        faceAnchorX = 0.76f, faceAnchorY = 0.32f,
+        widthFraction = 0.46f, faceWidthFraction = 0.38f,
+        glowColor = Color(0xFFDB91E8),
+        motion = HybridMotion.ZAP_JOLT
+    )
+    CombatConditionArt.BLIND -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_blind.png",
+        anchorX = 0.28f, anchorY = 0.26f,
+        faceAnchorX = 0.24f, faceAnchorY = 0.26f,
+        widthFraction = 0.42f, faceWidthFraction = 0.34f,
+        glowColor = Color(0xFFB39DFF),
+        motion = HybridMotion.DRIP_DRIFT
+    )
+    CombatConditionArt.CONFUSED -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_disorient.png",
+        anchorX = 0.28f, anchorY = 0.28f,
+        faceAnchorX = 0.24f, faceAnchorY = 0.28f,
+        widthFraction = 0.46f, faceWidthFraction = 0.36f,
+        glowColor = Color(0xFFADA8DD),
+        motion = HybridMotion.DRIP_DRIFT
+    )
+    CombatConditionArt.EXPOSED -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_exposed.png",
+        anchorX = 0.54f, anchorY = 0.50f,
+        faceAnchorX = 0.74f, faceAnchorY = 0.68f,
+        widthFraction = 0.52f, faceWidthFraction = 0.38f,
+        glowColor = Color(0xFFFF5C73),
+        motion = HybridMotion.SLAM_SEAL
+    )
+    CombatConditionArt.MARKED -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_marked.png",
+        anchorX = 0.50f, anchorY = 0.46f,
+        faceAnchorX = 0.74f, faceAnchorY = 0.68f,
+        widthFraction = 0.36f, faceWidthFraction = 0.34f,
+        glowColor = Color(0xFFFF5C73),
+        motion = HybridMotion.LOCK_SNAP
+    )
+    CombatConditionArt.TETHERED -> HybridConditionSpec(
+        assetPath = "images/combat/status/status_tethered.png",
+        anchorX = 0.50f, anchorY = 0.70f,
+        faceAnchorX = 0.74f, faceAnchorY = 0.68f,
+        widthFraction = 0.54f, faceWidthFraction = 0.38f,
+        glowColor = Color(0xFFFF5C73),
+        motion = HybridMotion.LOCK_SNAP
+    )
+}
 
 fun frequencyShiftColor(statusId: String): Color? = when (statusId.lowercase(Locale.ROOT)) {
     "ring_frequency_shock" -> Color(0xFFFFB766)
@@ -320,7 +543,7 @@ fun CombatantState.hasTopLeftConditionBadge(): Boolean = isAlive && statusEffect
 fun visibleConditionArt(actor: CombatantState?): List<CombatConditionArt> {
     if (actor == null || !actor.isAlive) return emptyList()
     val preview = LocalConditionArtPreview.current?.takeIf { actor.combatant.id in it.targets }
-    if (preview != null) return listOf(preview.effect)
+    if (preview != null) return if (preview.visible) listOf(preview.effect) else emptyList()
     val active = actor.statusEffects.mapNotNull { CombatConditionArt.forStatus(it.id) }.toSet()
     val primary = CombatConditionArt.entries.firstOrNull { it in active && !it.beneficial }
     val secondary = CombatConditionArt.entries.firstOrNull { it in active && it.beneficial }
@@ -331,6 +554,29 @@ fun visibleConditionArt(actor: CombatantState?): List<CombatConditionArt> {
     return listOfNotNull(secondary, primary ?: recovery)
 }
 
+private data class RetainedConditionLayout(
+    val displace: Boolean,
+    val stacks: Int
+)
+
+private fun CombatConditionArt.hybridEnterDurationMs(): Int = when (hybridSpec()?.motion) {
+    HybridMotion.LOCK_SNAP -> 220
+    HybridMotion.RISE_FLARE -> 260
+    HybridMotion.SLAM_SEAL -> if (this == CombatConditionArt.FREEZE) 200 else 180
+    HybridMotion.ZAP_JOLT -> 190
+    HybridMotion.DRIP_DRIFT -> 250
+    null -> duration
+}
+
+private fun CombatConditionArt.hybridExitDurationMs(): Int = when (hybridSpec()?.motion) {
+    HybridMotion.LOCK_SNAP -> 220
+    HybridMotion.RISE_FLARE -> 260
+    HybridMotion.SLAM_SEAL -> if (this == CombatConditionArt.FREEZE) 240 else 220
+    HybridMotion.ZAP_JOLT -> 180
+    HybridMotion.DRIP_DRIFT -> if (this == CombatConditionArt.EROSION || this == CombatConditionArt.BLEED) 220 else 240
+    null -> 200
+}
+
 @Composable
 fun CombatConditionOverlay(
     actor: CombatantState?,
@@ -338,8 +584,19 @@ fun CombatConditionOverlay(
     modifier: Modifier = Modifier,
     face: Boolean = false
 ) {
-    if (actor == null || !actor.isAlive) return
-    val targetId = actor.combatant.id
+    val targetId = actor?.combatant?.id
+    val isAlive = actor?.isAlive == true
+    val exitingEffects = remember(targetId) { mutableStateMapOf<CombatConditionArt, RetainedConditionLayout>() }
+    val lastRendered = remember(targetId) { LinkedHashMap<CombatConditionArt, RetainedConditionLayout>() }
+
+    if (actor == null || !isAlive || targetId == null) {
+        LaunchedEffect(targetId, isAlive) {
+            exitingEffects.clear()
+            lastRendered.clear()
+        }
+        return
+    }
+
     val preview = LocalConditionArtPreview.current?.takeIf { targetId in it.targets }
     val effects = visibleConditionArt(actor)
     val hasLowerRim = effects.any {
@@ -347,12 +604,69 @@ fun CombatConditionOverlay(
             it == CombatConditionArt.GUARD || it == CombatConditionArt.BRACED
     }
     val claimedSlots = mutableSetOf<ConditionAnchorSlot>()
+    val currentLayouts = LinkedHashMap<CombatConditionArt, RetainedConditionLayout>(effects.size)
     for (effect in effects) {
         val slot = effect.anchorSlot()
         val lowerRimConflict = hasLowerRim && slot == ConditionAnchorSlot.BOTTOM_RIGHT
         val displace = lowerRimConflict || (slot != ConditionAnchorSlot.PERIMETER && !claimedSlots.add(slot))
+        val stacks = actor.statusEffects.firstOrNull { CombatConditionArt.forStatus(it.id) == effect }?.stacks ?: 1
+        currentLayouts[effect] = RetainedConditionLayout(displace = displace, stacks = stacks)
+    }
+
+    // Switching directly between two previewed effects replaces immediately without overlapping exits.
+    val suppressExitRetention = preview != null && preview.visible
+    val removedNow = if (suppressExitRetention) {
+        emptyMap()
+    } else {
+        lastRendered.filterKeys { it !in currentLayouts && it !in exitingEffects }
+    }
+
+    LaunchedEffect(targetId, effects, preview?.effect, preview?.visible) {
+        if (suppressExitRetention) {
+            exitingEffects.clear()
+        } else {
+            effects.forEach { exitingEffects.remove(it) }
+            removedNow.forEach { (effect, layout) -> exitingEffects[effect] = layout }
+        }
+        lastRendered.clear()
+        lastRendered.putAll(currentLayouts)
+    }
+
+    val exitingToDraw = if (suppressExitRetention) {
+        emptyMap()
+    } else {
+        buildMap {
+            exitingEffects.forEach { (effect, layout) ->
+                if (effect !in currentLayouts) put(effect, layout)
+            }
+            removedNow.forEach { (effect, layout) ->
+                if (effect !in currentLayouts) put(effect, layout)
+            }
+        }
+    }
+
+    // Render exiting effects behind active ones so a replacement status reads cleanly on top.
+    for ((effect, layout) in exitingToDraw) {
         androidx.compose.runtime.key(targetId, effect) {
-            // Only this condition's own tick replays the application animation.
+            ConditionMark(
+                effect = effect,
+                face = face,
+                displace = layout.displace,
+                replay = preview?.replay,
+                tick = -1,
+                previewTickReplay = 0,
+                stacks = layout.stacks,
+                phaseOffset = (targetId.hashCode() and 0xFF) / 256f,
+                exiting = true,
+                onExitComplete = { exitingEffects.remove(effect) },
+                modifier = modifier
+            )
+        }
+    }
+
+    for ((effect, layout) in currentLayouts) {
+        androidx.compose.runtime.key(targetId, effect) {
+            // Only this condition's own tick triggers the DoT/HoT tick pulse.
             val tick = if (preview == null) {
                 when (effect) {
                     CombatConditionArt.MELTDOWN,
@@ -372,15 +686,17 @@ fun CombatConditionOverlay(
                     else -> -1
                 }
             } else -1
-            val stacks = actor.statusEffects.firstOrNull { CombatConditionArt.forStatus(it.id) == effect }?.stacks ?: 1
             ConditionMark(
                 effect = effect,
                 face = face,
-                displace = displace,
+                displace = layout.displace,
                 replay = preview?.replay,
                 tick = tick,
-                stacks = stacks,
+                previewTickReplay = preview?.tickReplay ?: 0,
+                stacks = layout.stacks,
                 phaseOffset = (targetId.hashCode() and 0xFF) / 256f,
+                exiting = false,
+                onExitComplete = {},
                 modifier = modifier.testTag("condition-art-$targetId-${effect.name.lowercase(Locale.ROOT)}")
             )
         }
@@ -394,23 +710,69 @@ private fun ConditionMark(
     displace: Boolean,
     replay: Int?,
     tick: Int,
+    previewTickReplay: Int,
     stacks: Int,
     phaseOffset: Float,
+    exiting: Boolean,
+    onExitComplete: () -> Unit,
     modifier: Modifier
 ) {
     val motionDisabled = LocalConditionMotionDisabled.current
-    val suppressBursts = motionDisabled || LocalConditionFlashesDisabled.current
-    val application = remember { Animatable(1f) }
+    val flashesDisabled = LocalConditionFlashesDisabled.current
+    val suppressBursts = motionDisabled || flashesDisabled
+    val hybridSpec = effect.hybridSpec()
+    val textureLoader = LocalConditionTextureLoader.current
+    val hybridPainter = if (hybridSpec != null && textureLoader != null) {
+        textureLoader(hybridSpec.assetPath)
+    } else null
+    val hasHybridArt = hybridSpec != null && hybridPainter != null &&
+        hybridPainter.intrinsicSize.width > 0f && hybridPainter.intrinsicSize.height > 0f
+
+    val enterAnim = remember { Animatable(if (motionDisabled) 1f else 0f) }
+    val tickAnim = remember { Animatable(0f) }
+    val exitAnim = remember { Animatable(0f) }
     val initialTick = remember { tick }
-    val healTickOnly = effect == CombatConditionArt.REGEN || effect == CombatConditionArt.AFTERCARE
-    LaunchedEffect(effect, replay, tick, suppressBursts) {
-        if (suppressBursts || (healTickOnly && replay == null && tick == initialTick)) {
-            application.snapTo(1f)
+    val initialPreviewTick = remember { previewTickReplay }
+
+    LaunchedEffect(effect, replay, exiting, motionDisabled, hasHybridArt) {
+        if (exiting) return@LaunchedEffect
+        if (motionDisabled && !hasHybridArt) {
+            enterAnim.snapTo(1f)
+        } else if (motionDisabled) {
+            // Reduced motion: gentle 140ms alpha fade-in on replay or initial live appearance.
+            if (replay != null) {
+                enterAnim.snapTo(0f)
+                enterAnim.animateTo(1f, tween(140, easing = LinearEasing))
+            } else {
+                enterAnim.snapTo(1f)
+            }
         } else {
-            application.snapTo(0f)
-            application.animateTo(1f, tween(effect.duration, easing = FastOutSlowInEasing))
+            enterAnim.snapTo(0f)
+            val dur = if (hasHybridArt) effect.hybridEnterDurationMs() else effect.duration
+            enterAnim.animateTo(1f, tween(dur, easing = LinearEasing))
         }
     }
+
+    LaunchedEffect(effect, tick, previewTickReplay, motionDisabled) {
+        val realTickFired = tick > initialTick && tick >= 0
+        val previewTickFired = previewTickReplay > initialPreviewTick
+        if (!realTickFired && !previewTickFired) return@LaunchedEffect
+        tickAnim.snapTo(1f)
+        val dur = if (motionDisabled) 180 else 320
+        tickAnim.animateTo(0f, tween(dur, easing = LinearOutSlowInEasing))
+    }
+
+    LaunchedEffect(exiting, motionDisabled, hasHybridArt) {
+        if (!exiting) {
+            exitAnim.snapTo(0f)
+        } else {
+            exitAnim.snapTo(0f)
+            val dur = if (motionDisabled) 140 else effect.hybridExitDurationMs()
+            exitAnim.animateTo(1f, tween(dur, easing = LinearEasing))
+            onExitComplete()
+        }
+    }
+
     // Read the clock in the canvas so the animation only invalidates drawing.
     val cycle = if (motionDisabled) null else {
         val period = when (effect) {
@@ -429,9 +791,31 @@ private fun ConditionMark(
     }
     Canvas(modifier) {
         if (size.minDimension <= 0f) return@Canvas
-        val arrival = if (suppressBursts) 0f else 1f - application.value
+        val enterProgress = enterAnim.value.coerceIn(0f, 1f)
+        val tickPulse = tickAnim.value.coerceIn(0f, 1f)
+        val exitProgress = exitAnim.value.coerceIn(0f, 1f)
         val progress = cycle?.let { (it.value + phaseOffset) % 1f } ?: .18f
         val activity = if (cycle == null) 0f else wave(progress)
+        if (hasHybridArt) {
+            drawHybridCondition(
+                effect = effect,
+                spec = hybridSpec!!,
+                painter = hybridPainter!!,
+                enter = enterProgress,
+                tickPulse = tickPulse,
+                exit = exitProgress,
+                progress = progress,
+                activity = activity,
+                face = face,
+                displace = displace,
+                motionDisabled = motionDisabled,
+                flashesDisabled = flashesDisabled
+            )
+            return@Canvas
+        }
+        val arrival = if (suppressBursts) 0f else maxOf(1f - enterProgress, tickPulse)
+        val legacyFade = 1f - exitProgress
+        if (legacyFade <= 0.01f) return@Canvas
         when (effect) {
             CombatConditionArt.FREEZE -> drawFrost(arrival, progress, face)
             CombatConditionArt.SHORT -> drawShort(arrival, progress, face)
@@ -457,6 +841,347 @@ private fun ConditionMark(
 }
 
 private fun wave(progress: Float): Float = .5f - .5f * cos(progress * (2f * PI.toFloat()))
+
+private fun easeOutCubic(t: Float): Float {
+    val u = 1f - t.coerceIn(0f, 1f)
+    return 1f - u * u * u
+}
+
+private fun easeInCubic(t: Float): Float {
+    val c = t.coerceIn(0f, 1f)
+    return c * c * c
+}
+
+private fun easeOutBack(t: Float, overshoot: Float = 1.4f): Float {
+    val c = t.coerceIn(0f, 1f)
+    val c3 = overshoot + 1f
+    val x = c - 1f
+    return 1f + c3 * x * x * x + overshoot * x * x
+}
+
+private fun DrawScope.drawHybridCondition(
+    effect: CombatConditionArt,
+    spec: HybridConditionSpec,
+    painter: Painter,
+    enter: Float,
+    tickPulse: Float,
+    exit: Float,
+    progress: Float,
+    activity: Float,
+    face: Boolean,
+    displace: Boolean,
+    motionDisabled: Boolean,
+    flashesDisabled: Boolean
+) {
+    val g = ConditionGeometry(this, face)
+    val baseX = if (face) spec.faceAnchorX else spec.anchorX
+    val rawY = if (face) spec.faceAnchorY else spec.anchorY
+    val baseY = when {
+        !displace -> rawY
+        rawY < 0.45f -> (rawY + 0.18f).coerceAtMost(0.76f)
+        else -> (rawY - 0.18f).coerceAtLeast(0.22f)
+    }
+    val anchor = g.point(baseX, baseY)
+    val aspect = (painter.intrinsicSize.height / painter.intrinsicSize.width).coerceIn(0.35f, 2.2f)
+    val baseW = size.minDimension * (if (face) spec.faceWidthFraction else spec.widthFraction)
+    val baseH = baseW * aspect
+
+    val en = enter.coerceIn(0f, 1f)
+    val ex = exit.coerceIn(0f, 1f)
+    val tk = tickPulse.coerceIn(0f, 1f)
+    val idleWeight = (1f - ex).coerceIn(0f, 1f)
+
+    // Reduced-motion mode: clean alpha fade-in/out and subtle tick glow only.
+    if (motionDisabled) {
+        val alpha = (en * (1f - ex)).coerceIn(0f, 1f)
+        if (alpha <= 0.005f) return
+        val glowRadius = maxOf(baseW, baseH) * 0.60f
+        val glowAlpha = ((0.30f + 0.14f * tk) * alpha).coerceIn(0f, if (flashesDisabled) 0.36f else 0.48f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    spec.glowColor.copy(alpha = glowAlpha),
+                    spec.glowColor.copy(alpha = glowAlpha * 0.35f),
+                    Color.Transparent
+                ),
+                center = anchor,
+                radius = glowRadius
+            ),
+            radius = glowRadius,
+            center = anchor
+        )
+        translate(left = anchor.x - baseW / 2f, top = anchor.y - baseH / 2f) {
+            with(painter) {
+                draw(size = Size(baseW, baseH), alpha = 0.95f * alpha)
+            }
+        }
+        return
+    }
+
+    val isMarkTarget = effect == CombatConditionArt.MARKED
+    val isFreeze = effect == CombatConditionArt.FREEZE
+    val isDisorient = effect == CombatConditionArt.CONFUSED
+    val isDripDot = effect == CombatConditionArt.EROSION || effect == CombatConditionArt.BLEED
+
+    var offsetX = 0f
+    var offsetY = 0f
+    var scaleX = 1f
+    var scaleY = 1f
+    var rotationDeg = 0f
+    var enterAlpha = 1f
+    var exitAlpha = 1f
+    var glowBoost = 0f
+
+    val enEase = easeOutCubic(en)
+    val exEase = easeOutCubic(ex)
+
+    when (spec.motion) {
+        HybridMotion.LOCK_SNAP -> {
+            // Appear: crisp inward snap 1.22x -> 1.00x; Marked/Tethered rotates 28° -> 0°.
+            val snapScale = 1.22f - 0.22f * easeOutBack(en, overshoot = 0.9f)
+            val idleBreath = (if (isMarkTarget) 0.965f + 0.065f * activity else 0.975f + 0.045f * activity)
+            val exitScale = 1f + 0.16f * exEase
+            val combinedScale = snapScale * (1f + (idleBreath - 1f) * idleWeight) * exitScale
+            scaleX = combinedScale
+            scaleY = combinedScale
+            if (isMarkTarget) {
+                rotationDeg = (1f - enEase) * 28f - exEase * 18f
+            }
+            enterAlpha = (en / 0.45f).coerceIn(0f, 1f)
+            exitAlpha = (1f - exEase * 1.05f).coerceIn(0f, 1f)
+            glowBoost = sin(en * PI.toFloat()) * 0.22f + (if (ex > 0f) (1f - ex) * 0.24f else 0f)
+        }
+
+        HybridMotion.RISE_FLARE -> {
+            // Appear: rises from +10% Y -> 0%, scales 0.78x -> 1.05x -> 1.00x.
+            val enterScale = 0.78f + 0.22f * easeOutBack(en, overshoot = 1.6f)
+            val idleScale = 0.98f + 0.045f * activity
+            val tickScale = 1f + 0.11f * tk
+            val exitScaleX = 1f - 0.14f * exEase
+            val exitScaleY = 1f + 0.08f * exEase
+            scaleX = enterScale * (1f + (idleScale - 1f) * idleWeight) * tickScale * exitScaleX
+            scaleY = enterScale * (1f + (idleScale - 1f) * idleWeight) * tickScale * exitScaleY
+            offsetY = size.height * (0.10f * (1f - enEase)) +
+                (-size.height * 0.024f * activity * idleWeight) +
+                (-size.height * 0.045f * tk) +
+                (-size.height * 0.11f * exEase)
+            enterAlpha = (en / 0.52f).coerceIn(0f, 1f)
+            exitAlpha = (1f - exEase).coerceIn(0f, 1f)
+            glowBoost = sin(en * PI.toFloat()) * 0.20f + tk * 0.26f
+        }
+
+        HybridMotion.SLAM_SEAL -> {
+            if (isFreeze) {
+                // Freeze: surges up +8% Y -> 0%; exit sinks +6% Y and dissolves.
+                val enterScale = 0.86f + 0.14f * easeOutBack(en, overshoot = 1.2f)
+                val idleScale = 0.98f + 0.035f * activity
+                val exitScale = 1f - 0.08f * exEase
+                val combined = enterScale * (1f + (idleScale - 1f) * idleWeight) * exitScale
+                scaleX = combined
+                scaleY = combined
+                offsetY = size.height * (0.08f * (1f - enEase) + 0.06f * exEase)
+            } else {
+                // Brittle / Exposed: cracks in 1.18x -> 1.00x + 1-beat micro-jolt; exit closes inward 1.00x -> 0.82x.
+                val enterScale = 1.18f - 0.18f * easeOutBack(en, overshoot = 1.1f)
+                val idleScale = 0.98f + 0.045f * activity
+                val exitScale = 1f - 0.18f * exEase
+                val combined = enterScale * (1f + (idleScale - 1f) * idleWeight) * exitScale
+                scaleX = combined
+                scaleY = combined
+                offsetX = size.width * sin(en * 2f * PI.toFloat()) * (1f - en) * 0.022f
+            }
+            enterAlpha = (en / 0.42f).coerceIn(0f, 1f)
+            exitAlpha = (1f - exEase).coerceIn(0f, 1f)
+            glowBoost = sin(en * PI.toFloat()) * 0.22f
+        }
+
+        HybridMotion.ZAP_JOLT -> {
+            // Appear: energetic snap 0.72x -> 1.11x -> 1.00x + damped horizontal jolt.
+            val enterScale = 0.72f + 0.28f * easeOutBack(en, overshoot = 2.0f)
+            val idleScale = 0.97f + 0.055f * activity
+            val exitScale = 1f - 0.14f * exEase
+            val combined = enterScale * (1f + (idleScale - 1f) * idleWeight) * exitScale
+            scaleX = combined
+            scaleY = combined
+            offsetX = size.width * sin(en * 3f * PI.toFloat()) * (1f - en) * 0.036f
+            offsetY = size.height * 0.03f * exEase
+            enterAlpha = (en / 0.35f).coerceIn(0f, 1f)
+            // Disappear: crisp 2-beat power-cut flicker (or smooth fast fade if flashes disabled).
+            exitAlpha = if (ex <= 0f) {
+                1f
+            } else if (flashesDisabled) {
+                (1f - exEase).coerceIn(0f, 1f)
+            } else {
+                when {
+                    ex < 0.26f -> 1f - (ex / 0.26f) * 0.72f
+                    ex < 0.44f -> 0.28f + ((ex - 0.26f) / 0.18f) * 0.46f
+                    else -> (0.74f * (1f - (ex - 0.44f) / 0.56f)).coerceIn(0f, 1f)
+                }
+            }
+            glowBoost = (1f - en) * 0.28f
+        }
+
+        HybridMotion.DRIP_DRIFT -> {
+            // Appear: settles from -8% Y -> 0%; Blind/Confused spirals -22° -> 0°.
+            val enterScale = 0.86f + 0.14f * easeOutBack(en, overshoot = 1.1f)
+            val idleScale = 0.985f + 0.03f * activity
+            val tickScale = 1f + 0.10f * tk
+            val exitScale = 1f - 0.12f * exEase
+            val combined = enterScale * (1f + (idleScale - 1f) * idleWeight) * tickScale * exitScale
+            scaleX = combined
+            scaleY = combined
+            val idleBobY = if (isDisorient) 0f else size.height * (0.016f * (activity - 0.5f)) * idleWeight
+            val exitMoveY = if (isDripDot) size.height * 0.09f * exEase else -size.height * 0.07f * exEase
+            offsetY = -size.height * 0.08f * (1f - enEase) + idleBobY + size.height * 0.048f * tk + exitMoveY
+            rotationDeg = when {
+                isDisorient -> -22f * (1f - enEase) + ((progress * 18f - 9f) * idleWeight) + 14f * exEase
+                !isDripDot -> 10f * exEase
+                else -> 0f
+            }
+            enterAlpha = (en / 0.50f).coerceIn(0f, 1f)
+            exitAlpha = (1f - exEase).coerceIn(0f, 1f)
+            glowBoost = sin(en * PI.toFloat()) * 0.16f + tk * 0.24f
+        }
+    }
+
+    val masterAlpha = (enterAlpha * exitAlpha).coerceIn(0f, 1f)
+    if (masterAlpha <= 0.004f && ex >= 0.98f) return
+
+    val center = Offset(anchor.x + offsetX, anchor.y + offsetY)
+    val drawW = baseW * scaleX
+    val drawH = baseH * scaleY
+    val glowRadius = maxOf(drawW, drawH) * 0.62f
+    val maxGlow = if (flashesDisabled) 0.42f else 0.66f
+    val glowAlpha = ((0.28f + 0.16f * activity * idleWeight + glowBoost) * masterAlpha).coerceIn(0f, maxGlow)
+
+    // 1. Soft procedural under-glow that integrates the inked texture into the sprite's lighting.
+    if (glowAlpha > 0.005f) {
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    spec.glowColor.copy(alpha = glowAlpha),
+                    spec.glowColor.copy(alpha = glowAlpha * 0.35f),
+                    Color.Transparent
+                ),
+                center = center,
+                radius = glowRadius
+            ),
+            radius = glowRadius,
+            center = center
+        )
+    }
+
+    // 2. Inked raster VFX overlay with subtle procedural breath/alpha modulation.
+    val artAlpha = ((0.88f + 0.12f * activity) * masterAlpha).coerceIn(0f, 1f)
+    if (artAlpha > 0.005f) {
+        rotate(degrees = rotationDeg, pivot = center) {
+            translate(left = center.x - drawW / 2f, top = center.y - drawH / 2f) {
+                with(painter) {
+                    draw(size = Size(drawW, drawH), alpha = artAlpha)
+                }
+            }
+        }
+    }
+
+    // 3. Archetype-specific procedural transition accents (enter flash rings, exit shards/flecks/droplets).
+    if (!flashesDisabled) {
+        val accentRadius = maxOf(baseW, baseH) * 0.48f
+        when (spec.motion) {
+            HybridMotion.LOCK_SNAP -> {
+                if (en < 0.98f && ex == 0f) {
+                    val ringR = accentRadius * (1.18f - 0.24f * enEase)
+                    val ringA = (sin(en * PI.toFloat()) * 0.56f).coerceIn(0f, 0.56f)
+                    drawCircle(
+                        color = spec.glowColor.copy(alpha = ringA),
+                        radius = ringR,
+                        center = center,
+                        style = Stroke(width = (size.minDimension * 0.016f).coerceAtLeast(1.4f))
+                    )
+                }
+                if (ex > 0f && ex < 1f) {
+                    val ringR = accentRadius * (0.86f + 0.42f * exEase)
+                    val ringA = ((1f - exEase) * 0.62f).coerceIn(0f, 0.62f)
+                    drawCircle(
+                        color = Color.White.copy(alpha = ringA * 0.7f),
+                        radius = ringR,
+                        center = center,
+                        style = Stroke(width = (size.minDimension * 0.018f).coerceAtLeast(1.5f))
+                    )
+                    // Crisp outward shards releasing from the barrier/lock rim.
+                    val shardCount = 6
+                    val shardLen = (size.minDimension * 0.055f) * (1f - exEase * 0.45f)
+                    repeat(shardCount) { i ->
+                        val angle = (i * (2.0 * PI / shardCount) + 0.35).toFloat()
+                        val innerR = accentRadius * (0.72f + 0.46f * exEase)
+                        val start = Offset(anchor.x + cos(angle) * innerR, anchor.y + sin(angle) * innerR)
+                        val end = Offset(anchor.x + cos(angle) * (innerR + shardLen), anchor.y + sin(angle) * (innerR + shardLen))
+                        drawLine(
+                            color = spec.glowColor.copy(alpha = ringA),
+                            start = start,
+                            end = end,
+                            strokeWidth = (size.minDimension * 0.015f).coerceAtLeast(1.4f),
+                            cap = StrokeCap.Round
+                        )
+                    }
+                }
+            }
+
+            HybridMotion.RISE_FLARE -> {
+                if (ex > 0f && ex < 1f) {
+                    val wispA = ((1f - exEase) * 0.72f).coerceIn(0f, 0.72f)
+                    val offsets = floatArrayOf(-0.34f, -0.10f, 0.16f, 0.36f)
+                    offsets.forEachIndexed { i, relX ->
+                        val x = anchor.x + baseW * relX * 0.55f
+                        val y = anchor.y - size.height * (0.04f + 0.16f * exEase + (i % 2) * 0.03f)
+                        val r = (size.minDimension * (0.014f + (i % 2) * 0.005f)) * (1f - exEase * 0.5f)
+                        drawCircle(color = spec.glowColor.copy(alpha = wispA), radius = r, center = Offset(x, y))
+                    }
+                }
+            }
+
+            HybridMotion.SLAM_SEAL -> {
+                if (isFreeze && ex > 0f && ex < 1f) {
+                    // Falling frost flecks as stasis thaws.
+                    val fleckA = ((1f - exEase) * 0.75f).coerceIn(0f, 0.75f)
+                    val relXs = floatArrayOf(-0.38f, -0.18f, 0.04f, 0.24f, 0.40f)
+                    relXs.forEachIndexed { i, relX ->
+                        val x = anchor.x + baseW * relX * 0.52f
+                        val y = anchor.y + size.height * (0.02f + 0.12f * exEase + (i % 3) * 0.02f)
+                        val r = (size.minDimension * 0.014f) * (1f - exEase * 0.4f)
+                        drawCircle(color = Color(0xFFE6FAFF).copy(alpha = fleckA), radius = r, center = Offset(x, y))
+                    }
+                }
+            }
+
+            HybridMotion.ZAP_JOLT -> {
+                if (en < 0.92f && ex == 0f) {
+                    val haloR = accentRadius * (0.72f + 0.40f * enEase)
+                    val haloA = ((1f - enEase) * 0.70f).coerceIn(0f, 0.70f)
+                    drawCircle(
+                        color = spec.glowColor.copy(alpha = haloA),
+                        radius = haloR,
+                        center = center,
+                        style = Stroke(width = (size.minDimension * 0.018f).coerceAtLeast(1.6f))
+                    )
+                }
+            }
+
+            HybridMotion.DRIP_DRIFT -> {
+                if (isDripDot && ex > 0f && ex < 1f) {
+                    // Small falling droplets as erosion/bleed clears.
+                    val dropA = ((1f - exEase) * 0.75f).coerceIn(0f, 0.75f)
+                    val relXs = floatArrayOf(-0.24f, 0.05f, 0.26f)
+                    relXs.forEachIndexed { i, relX ->
+                        val x = anchor.x + baseW * relX * 0.45f
+                        val y = anchor.y + size.height * (0.04f + 0.13f * easeInCubic(ex) + (i % 2) * 0.025f)
+                        val r = (size.minDimension * 0.014f) * (1f - exEase * 0.35f)
+                        drawCircle(color = spec.glowColor.copy(alpha = dropA), radius = r, center = Offset(x, y))
+                    }
+                }
+            }
+        }
+    }
+}
 
 private fun DrawScope.drawTravelingHighlight(path: Path, progress: Float, color: Color, width: Float) {
     val measure = PathMeasure().apply { setPath(path, forceClosed = false) }
@@ -1286,21 +2011,47 @@ fun CrewOpeningCue(
             size.width * (if (portrait) .21f else if (displace) .26f else .72f) + unit * progress,
             size.height * (if (portrait) (if (displace) .54f else .24f) else .69f)
         )
-        drawCircle(Color(0xFF291620).copy(alpha = .92f * opacity), unit, center)
-        drawCircle(CrewOpeningRose.copy(alpha = .55f * opacity), unit, center, style = Stroke((unit * .12f).coerceAtLeast(1f)))
-        for (offset in listOf(-.32f, .17f)) {
+        val glowR = unit * 1.45f
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(CrewOpeningRose.copy(alpha = .42f * opacity), Color.Transparent),
+                center = center,
+                radius = glowR
+            ),
+            radius = glowR,
+            center = center
+        )
+        for (offset in listOf(-.30f, .18f)) {
             val x = center.x + unit * offset
             val y = center.y - unit * offset * .30f
             val chevron = Path().apply {
-                moveTo(x - unit * .15f, y - unit * .43f)
-                lineTo(x + unit * .28f, y)
-                lineTo(x - unit * .15f, y + unit * .43f)
+                moveTo(x - unit * .16f, y - unit * .46f)
+                lineTo(x + unit * .30f, y)
+                lineTo(x - unit * .16f, y + unit * .46f)
             }
+            drawPath(
+                chevron,
+                Color(0xFF2B101C).copy(alpha = .92f * opacity),
+                style = Stroke(
+                    width = (unit * .36f).coerceAtLeast(2f),
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round
+                )
+            )
             drawPath(
                 chevron,
                 CrewOpeningRose.copy(alpha = opacity),
                 style = Stroke(
-                    width = (unit * .20f).coerceAtLeast(1f),
+                    width = (unit * .20f).coerceAtLeast(1.2f),
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round
+                )
+            )
+            drawPath(
+                chevron,
+                Color(0xFFFFE6EC).copy(alpha = .75f * opacity),
+                style = Stroke(
+                    width = (unit * .08f).coerceAtLeast(1f),
                     cap = StrokeCap.Round,
                     join = StrokeJoin.Round
                 )
@@ -1315,8 +2066,30 @@ fun ConditionPreviewControls(
     active: CombatConditionArt,
     onChoose: (CombatConditionArt) -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isVisible: Boolean = true,
+    autoCycle: Boolean = false,
+    onReplayEnter: () -> Unit = { onChoose(active) },
+    onPlayExit: () -> Unit = {},
+    onPlayTick: () -> Unit = {},
+    onToggleAutoCycle: () -> Unit = {}
 ) {
+    LaunchedEffect(active, autoCycle) {
+        if (!autoCycle) return@LaunchedEffect
+        while (true) {
+            onReplayEnter()
+            delay(1050L)
+            if (active.supportsTickPulse()) {
+                onPlayTick()
+                delay(720L)
+            }
+            onPlayExit()
+            delay(650L)
+        }
+    }
+    val entries = CombatConditionArt.entries
+    val currentIndex = entries.indexOf(active).coerceAtLeast(0)
+
     Surface(
         modifier = modifier,
         color = Color(0xF510151E),
@@ -1324,26 +2097,94 @@ fun ConditionPreviewControls(
         border = BorderStroke(1.dp, Color(0xFF586477)),
         shape = RoundedCornerShape(14.dp)
     ) {
-        Column(Modifier.padding(horizontal = 8.dp)) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Status preview", Modifier.weight(1f))
-                TextButton(onClick = onClose) { Text("Done") }
+                Text(
+                    text = "${active.label} · ${active.motionArchetypeLabel()}",
+                    color = active.accent,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "${currentIndex + 1}/${entries.size}",
+                    color = Color(0xFF94A3B8),
+                    fontSize = 11.sp
+                )
+                TextButton(
+                    onClick = onClose,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                ) { Text("Done", fontSize = 12.sp) }
             }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                val compactPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                OutlinedButton(
+                    onClick = {
+                        val prev = entries[(currentIndex - 1 + entries.size) % entries.size]
+                        onChoose(prev)
+                    },
+                    contentPadding = compactPadding,
+                    modifier = Modifier.height(30.dp)
+                ) { Text("◀", fontSize = 12.sp) }
+                OutlinedButton(
+                    onClick = {
+                        val next = entries[(currentIndex + 1) % entries.size]
+                        onChoose(next)
+                    },
+                    contentPadding = compactPadding,
+                    modifier = Modifier.height(30.dp)
+                ) { Text("▶", fontSize = 12.sp) }
+                FilledTonalButton(
+                    onClick = onReplayEnter,
+                    contentPadding = compactPadding,
+                    modifier = Modifier.height(30.dp)
+                ) { Text("Enter", fontSize = 12.sp) }
+                if (active.supportsTickPulse()) {
+                    FilledTonalButton(
+                        onClick = onPlayTick,
+                        contentPadding = compactPadding,
+                        modifier = Modifier.height(30.dp)
+                    ) { Text("Tick", fontSize = 12.sp) }
+                }
+                FilledTonalButton(
+                    onClick = onPlayExit,
+                    enabled = isVisible,
+                    contentPadding = compactPadding,
+                    modifier = Modifier.height(30.dp)
+                ) { Text("Exit", fontSize = 12.sp) }
+                FilledTonalButton(
+                    onClick = onToggleAutoCycle,
+                    contentPadding = compactPadding,
+                    colors = if (autoCycle) {
+                        ButtonDefaults.filledTonalButtonColors(
+                            containerColor = active.accent.copy(alpha = 0.28f),
+                            contentColor = Color.White
+                        )
+                    } else ButtonDefaults.filledTonalButtonColors(),
+                    modifier = Modifier.height(30.dp)
+                ) { Text(if (autoCycle) "Loop ●" else "Loop", fontSize = 12.sp) }
+            }
+            Spacer(Modifier.height(4.dp))
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 180.dp)
+                    .heightIn(max = 150.dp)
                     .verticalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                CombatConditionArt.entries.forEach { effect ->
+                entries.forEach { effect ->
                     FilterChip(
                         selected = active == effect,
                         onClick = { onChoose(effect) },
-                        label = { Text(effect.label, color = effect.accent, maxLines = 1) },
+                        label = { Text(effect.label, color = effect.accent, maxLines = 1, fontSize = 12.sp) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = effect.accent.copy(alpha = .15f)
                         )

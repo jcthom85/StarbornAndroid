@@ -35,6 +35,7 @@
         <include domain="file" path="datastore/game_session_slot29.pb" />
         <include domain="file" path="datastore/game_session_slot30.pb" />
         <include domain="file" path="datastore/user_settings.preferences_pb" />
+        <include domain="file" path="datastore/full_game_entitlement.preferences_pb" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="datastore/game_session.pb" />
@@ -71,5 +72,6 @@
         <include domain="file" path="datastore/game_session_slot29.pb" />
         <include domain="file" path="datastore/game_session_slot30.pb" />
         <include domain="file" path="datastore/user_settings.preferences_pb" />
+        <include domain="file" path="datastore/full_game_entitlement.preferences_pb" />
     </device-transfer>
 </data-extraction-rules>

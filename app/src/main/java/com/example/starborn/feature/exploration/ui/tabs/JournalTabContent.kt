@@ -334,7 +334,6 @@ private fun TrackedQuestHeroCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            com.example.starborn.feature.exploration.ui.OpeningObjectiveHelp(quest)
             if (items.isNotEmpty()) {
                 Column(
                     modifier = Modifier

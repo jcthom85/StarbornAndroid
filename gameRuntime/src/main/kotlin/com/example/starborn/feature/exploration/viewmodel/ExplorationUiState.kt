@@ -402,7 +402,8 @@ data class MinimapCellUi(
     // Relative target positions for paths continuing outside the minimap's dot viewport.
     val continuationOffsets: Map<String, Pair<Int, Int>> = emptyMap(),
     val hasNearbyPatrol: Boolean = false,
-    val isPatrolRoute: Boolean = false
+    val isPatrolRoute: Boolean = false,
+    val isObjectiveTarget: Boolean = false
 )
 
 data class MapHubExitUi(val destinationTitle: String, val blocked: Boolean = false)
@@ -436,7 +437,8 @@ data class BlockedPrompt(
 
 data class DirectionIndicatorUi(
     val direction: String,
-    val status: DirectionIndicatorStatus
+    val status: DirectionIndicatorStatus,
+    val destinationTitle: String? = null
 )
 
 enum class DirectionIndicatorStatus {
@@ -501,7 +503,6 @@ data class SettingsUiState(
     val disableScreenshake: Boolean = false,
     val disableFlashes: Boolean = false,
     val disableHaptics: Boolean = false,
-    val fullDirections: Boolean = false,
     val modernFieldMenu: Boolean = true
 )
 

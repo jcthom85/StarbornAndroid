@@ -22,7 +22,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.junewiregames.starborn.prealpha"
+        applicationId = "com.junewiregames.holdthestars"
         minSdk = 26
         targetSdk = 36
         versionCode = providers.gradleProperty("starborn.versionCode").get().toInt()
@@ -31,6 +31,16 @@ android {
         // Scenario browser disabled for release/Play builds; enabled in debug builds.
         buildConfigField("boolean", "ENABLE_SCENARIO_MENU", "false")
         buildConfigField("boolean", "IS_PLAYTEST_BUILD", "false")
+        // Beta feedback link enabled by default; pass -PenableFeedback=false for standard builds.
+        buildConfigField("boolean", "ENABLE_FEEDBACK", "true")
+        // Jan private beta automatically grants a backed-up Beta Founder full-game unlock;
+        // pass -PgrantBetaFounderUnlock=false for Feb public beta & May standard launch.
+        buildConfigField("boolean", "GRANT_BETA_FOUNDER_UNLOCK", "true")
+        // Controls whether the in-app Purchase button is active (pass -PenableStorePurchase=false
+        // if shipping a demo-only preview wave where only Promo Codes unlock Worlds 2-6).
+        buildConfigField("boolean", "ENABLE_STORE_PURCHASE", "true")
+        // Google Play Console one-time non-consumable product ID for Full Game Unlock.
+        buildConfigField("String", "FULL_GAME_PRODUCT_ID", "\"full_game_unlock\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -63,6 +73,15 @@ android {
             // Opt in only for tester releases uploaded to the internal track.
             buildConfigField("boolean", "ENABLE_SCENARIO_MENU",
                 providers.gradleProperty("enablePlaytestScenarios").orNull?.toBooleanStrictOrNull()?.toString() ?: "false")
+            // Retained for beta releases; pass -PenableFeedback=false for standard store builds.
+            buildConfigField("boolean", "ENABLE_FEEDBACK",
+                providers.gradleProperty("enableFeedback").orNull?.toBooleanStrictOrNull()?.toString() ?: "true")
+            // Default true for Jan private beta; pass -PgrantBetaFounderUnlock=false for Feb open beta & May launch.
+            buildConfigField("boolean", "GRANT_BETA_FOUNDER_UNLOCK",
+                providers.gradleProperty("grantBetaFounderUnlock").orNull?.toBooleanStrictOrNull()?.toString() ?: "true")
+            // Default true; pass -PenableStorePurchase=false to ship a demo-only preview without live purchase UI.
+            buildConfigField("boolean", "ENABLE_STORE_PURCHASE",
+                providers.gradleProperty("enableStorePurchase").orNull?.toBooleanStrictOrNull()?.toString() ?: "true")
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(
@@ -159,6 +178,7 @@ dependencies {
     implementation(libs.protobuf.javalite)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.datasource)
+    implementation(libs.play.billing.ktx)
     implementation("androidx.constraintlayout:constraintlayout-compose:1.0.1")
 }
 

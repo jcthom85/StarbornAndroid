@@ -125,6 +125,7 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
     val playtestTelemetry = LocalPlaytestTelemetry(File(appContext.noBackupFilesDir, "playtest")).apply {
         startSession("app_launch")
     }
+    val fullGameEntitlementManager = com.example.starborn.feature.entitlement.PlayBillingManager(appContext)
     private val sessionPersistence = GameSessionPersistence(File(appContext.filesDir,
         when {
             isBurgQuestSession -> "burgquest-demo/datastore"
@@ -2342,9 +2343,19 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
             worldDataSource.loadSkills(), true).forEach(sessionStore::unlockSkill)
     }
 
+    suspend fun persistAutosaveNow() {
+        val state = sessionStore.state.value
+        if (state.roomId != null || state.worldId != null) {
+            autosaveJob?.cancel()
+            sessionPersistence.writeAutosave(state)
+            recordAutosaveState(state)
+        }
+    }
+
     fun release() {
         persistenceScope.cancel()
         runtimeScope.cancel()
+        fullGameEntitlementManager.release()
         audioCuePlayer.release()
     }
 }

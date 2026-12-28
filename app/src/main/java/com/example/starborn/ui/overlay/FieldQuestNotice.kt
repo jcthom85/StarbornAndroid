@@ -79,7 +79,7 @@ internal fun FieldQuestNotice(
     val progress = questObjectiveFeedbackProgress(state, update, true, reducedMotion, onObjectiveChecked)
 
     fun removeCurrent() {
-        if (state.updates.firstOrNull() == update) state.updates.removeAt(0)
+        state.dismissUpdate(update)
     }
 
     fun dismissBySwipe(axis: SwipeAxis, direction: Float) {
@@ -104,14 +104,33 @@ internal fun FieldQuestNotice(
         }
     }
 
+    DisposableEffect(update) {
+        onDispose {
+            // Room transitions, dialogue, or combat unmount passive notices before their full timer ends.
+            // Once a notice has been visible on screen, retire it rather than replaying it on later rooms.
+            if (!isDismissing) {
+                state.dismissUpdateIfSeen(update)
+            }
+        }
+    }
+
     LaunchedEffect(update) {
-        if (!checked) Haptics.pulse(context, HapticType.TICK)
+        val totalMs = 3800L + (completed.size - 1).coerceAtLeast(0) * 1200L
+        val alreadyShownMs = state.updateShownMillis(update)
+        var remainingMs = (totalMs - alreadyShownMs).coerceAtLeast(0L)
+        if (remainingMs <= 0L) {
+            removeCurrent()
+            return@LaunchedEffect
+        }
+        if (!checked && alreadyShownMs == 0L) Haptics.pulse(context, HapticType.TICK)
         if (!reducedMotion) entrance.animateTo(1f, tween(180))
-        var remainingMs = 3800L + (completed.size - 1).coerceAtLeast(0) * 1200L
         val stepMs = 100L
         while (remainingMs > 0L && !isDismissing) {
             delay(stepMs)
-            if (!isDragging) remainingMs -= stepMs
+            if (!isDragging) {
+                remainingMs -= stepMs
+                state.recordUpdateShown(update, stepMs)
+            }
         }
         if (!isDismissing) {
             isDismissing = true

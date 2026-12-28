@@ -142,8 +142,24 @@ internal fun DesktopQuestPresentation(
         val checkProgress = questObjectiveFeedbackProgress(state, update, showUpdate && updateShowing, settings.disableScreenshake) {
             services.exploration.playQuestPresentationCue("quest_update")
         }
+        DisposableEffect(update, showUpdate) {
+            onDispose {
+                if (showUpdate && update != null && updateShowing) {
+                    state.dismissUpdateIfSeen(update)
+                }
+            }
+        }
         LaunchedEffect(update, showUpdate) {
-            if (showUpdate) { delay(3200); updateShowing = false }
+            if (showUpdate && update != null) {
+                var remainingMs = (3200L - state.updateShownMillis(update)).coerceAtLeast(0L)
+                val stepMs = 100L
+                while (remainingMs > 0L) {
+                    delay(stepMs)
+                    remainingMs -= stepMs
+                    state.recordUpdateShown(update, stepMs)
+                }
+                updateShowing = false
+            }
         }
         AnimatedVisibility(showUpdate && updateShowing, Modifier.align(Alignment.TopCenter).padding(top = topPadding, start = 16.dp, end = 16.dp),
             enter = slideInVertically(tween(220, easing = LinearOutSlowInEasing)) { -it } + fadeIn(tween(220)),
@@ -181,7 +197,7 @@ internal fun DesktopQuestPresentation(
             }
         }
         LaunchedEffect(updateShowing, showUpdate) {
-            if (!updateShowing && showUpdate) { delay(180); if (state.updates.firstOrNull() == update) state.updates.removeAt(0) }
+            if (!updateShowing && showUpdate && update != null) { delay(180); state.dismissUpdate(update) }
         }
         val toast = state.toasts.firstOrNull()
         val showToast = toast != null && !sceneBlocked && current == null && update == null

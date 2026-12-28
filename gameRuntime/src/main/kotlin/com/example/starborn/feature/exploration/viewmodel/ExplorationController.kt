@@ -656,7 +656,6 @@ class ExplorationController(
                     vignetteEnabled = isVignetteEnabled,
                     tutorialsEnabled = tutorialsEnabled,
                     highContrastMode = settings.highContrastMode,
-                    fullDirections = settings.fullDirections,
                     modernFieldMenu = settings.modernFieldMenu,
                     largeTouchTargets = settings.largeTouchTargets,
                     oneHandedTargeting = settings.oneHandedTargeting,
@@ -1364,12 +1363,21 @@ class ExplorationController(
         val state = sessionStore.state.value
         val partyIds = state.partyMembers.ifEmpty { listOfNotNull(state.playerId) }
         var restoredAmount = 0
+        val recoveredMembers = mutableListOf<ExplorationEvent.RestRecoveredMember>()
         val restoredHp = partyIds.mapNotNull { memberId ->
             val character = charactersById[memberId] ?: return@mapNotNull null
             val maxHp = com.example.starborn.domain.combat.PartyHealth.maxHp(
                 character, state, inventoryService::catalogItem, healthSkillNodes)
-            val currentHp = state.partyMemberHp[memberId] ?: maxHp
+            val currentHp = (state.partyMemberHp[memberId] ?: maxHp).coerceIn(0, maxHp)
             restoredAmount += (maxHp - currentHp).coerceAtLeast(0)
+            recoveredMembers += ExplorationEvent.RestRecoveredMember(
+                id = character.id,
+                name = character.name,
+                portraitPath = character.miniIconPath.takeIf { it.isNotBlank() }
+                    ?: character.combatIconPath.takeIf { it.isNotBlank() },
+                hpBefore = currentHp,
+                maxHp = maxHp
+            )
             memberId to maxHp
         }.toMap()
         if (restoredHp.isEmpty()) return
@@ -1407,7 +1415,8 @@ class ExplorationController(
                 partySize = restoredHp.size,
                 alreadyFull = restoredAmount == 0,
                 message = resolvedMessage,
-                title = roomActivityTitle(cooking = false) ?: _uiState.value.currentRoom?.title ?: "A Moment of Shelter"
+                title = roomActivityTitle(cooking = false) ?: _uiState.value.currentRoom?.title ?: "A Moment of Shelter",
+                members = recoveredMembers
             )
         )
         if (respawnedCount > 0) {
@@ -1764,12 +1773,32 @@ class ExplorationController(
     private fun roomIsPatrolRoute(room: Room): Boolean =
         enemyMovementManager?.isRoomOnActivePatrolRoute(room.id, sessionStore.state.value) == true
 
+    private fun resolveObjectiveTargetRoomId(currentRoom: Room, roomsInContext: List<Room>): String? {
+        val questState = questRuntimeManager.state.value
+        val tracked = questState.trackedQuestId?.let { id ->
+            questState.activeJournal.firstOrNull { it.id == id }
+        } ?: questState.activeJournal.firstOrNull() ?: return null
+        val nextTask = tracked.objectives.firstOrNull { !it.completed }
+        val session = sessionStore.state.value
+        return com.example.starborn.domain.quest.ObjectiveDestinationResolver.resolveRoomId(
+            questId = tracked.id,
+            taskId = nextTask?.id,
+            objectiveText = nextTask?.text,
+            stageDescription = tracked.stageDescription,
+            roomsInContext = roomsInContext,
+            allRoomsById = roomsById,
+            nodeIdByRoomId = nodeIdByRoomId,
+            nodeExitsForRoom = { nodeExitResolver.exits(it, session) }
+        )
+    }
+
     private fun buildMinimapState(currentRoom: Room): MinimapUiState {
+        val rooms = roomsForMaps(currentRoom)
         return MapStateBuilder.buildMinimapState(
             nodeExits = { nodeExitResolver.exits(it, sessionStore.state.value) },
             hubExit = ::mapHubExit,
             currentRoom = currentRoom,
-            roomsInContext = roomsForMaps(currentRoom),
+            roomsInContext = rooms,
             visitedRooms = visitedRooms,
             discoveredRooms = discoveredRooms,
             isRoomDark = ::isRoomDark,
@@ -1777,16 +1806,18 @@ class ExplorationController(
             computeBlockedDirections = ::computeBlockedDirections,
             parseRoomServices = ::mapServicesForRoom,
             roomHasNearbyPatrol = { roomHasNearbyPatrol(currentRoom, it) },
-            roomIsPatrolRoute = ::roomIsPatrolRoute
+            roomIsPatrolRoute = ::roomIsPatrolRoute,
+            objectiveRoomId = resolveObjectiveTargetRoomId(currentRoom, rooms)
         )
     }
 
     private fun buildFullMapState(currentRoom: Room): FullMapUiState {
+        val rooms = roomsForMaps(currentRoom)
         return MapStateBuilder.buildFullMapState(
             nodeExits = { nodeExitResolver.exits(it, sessionStore.state.value) },
             hubExit = ::mapHubExit,
             currentRoom = currentRoom,
-            roomsInContext = roomsForMaps(currentRoom),
+            roomsInContext = rooms,
             visitedRooms = visitedRooms,
             discoveredRooms = discoveredRooms,
             isRoomDark = ::isRoomDark,
@@ -1794,7 +1825,8 @@ class ExplorationController(
             computeBlockedDirections = ::computeBlockedDirections,
             parseRoomServices = ::mapServicesForRoom,
             roomHasNearbyPatrol = { roomHasNearbyPatrol(currentRoom, it) },
-            roomIsPatrolRoute = ::roomIsPatrolRoute
+            roomIsPatrolRoute = ::roomIsPatrolRoute,
+            objectiveRoomId = resolveObjectiveTargetRoomId(currentRoom, rooms)
         )
     }
 
@@ -1836,6 +1868,13 @@ class ExplorationController(
         return room.connections.filterKeys { it.equals(allowed, ignoreCase = true) }
     }
 
+    private fun resolveExitDestinationTitle(room: Room, direction: String): String? {
+        val destId = getConnection(room, direction) ?: return null
+        val destRoom = roomsById[destId] ?: return null
+        if (isRoomDark(destRoom) && !destRoom.revealTitleWhenDark) return null
+        return destRoom.title.takeIf { it.isNotBlank() }
+    }
+
     private fun buildDirectionIndicators(
         room: Room?,
         nearbyThreatDirection: String? = _uiState.value.nearbyThreatDirection
@@ -1857,7 +1896,11 @@ class ExplorationController(
                 !shouldSuppressDirectionIndicator(room, key) &&
                 (!isRoomDark(room) || visibleDirections.contains(key))
             ) {
-                indicators[key] = DirectionIndicatorUi(direction = key, status = status)
+                indicators[key] = DirectionIndicatorUi(
+                    direction = key,
+                    status = status,
+                    destinationTitle = resolveExitDestinationTitle(room, key)
+                )
             }
         }
         visibleDirections.forEach { direction ->
@@ -1866,7 +1909,8 @@ class ExplorationController(
                 val isVisited = destId != null && visitedRooms.contains(destId)
                 indicators[direction] = DirectionIndicatorUi(
                     direction = direction,
-                    status = if (isVisited) DirectionIndicatorStatus.EXPLORED else DirectionIndicatorStatus.UNEXPLORED
+                    status = if (isVisited) DirectionIndicatorStatus.EXPLORED else DirectionIndicatorStatus.UNEXPLORED,
+                    destinationTitle = resolveExitDestinationTitle(room, direction)
                 )
             }
         }
@@ -1878,7 +1922,8 @@ class ExplorationController(
                 if (existing == null || existing.status == DirectionIndicatorStatus.UNEXPLORED || existing.status == DirectionIndicatorStatus.EXPLORED) {
                     indicators[direction] = DirectionIndicatorUi(
                         direction = direction,
-                        status = DirectionIndicatorStatus.NEARBY_THREAT
+                        status = DirectionIndicatorStatus.NEARBY_THREAT,
+                        destinationTitle = existing?.destinationTitle ?: resolveExitDestinationTitle(room, direction)
                     )
                 }
             }
@@ -3418,7 +3463,6 @@ class ExplorationController(
                         vignetteEnabled = isVignetteEnabled,
                         tutorialsEnabled = tutorialsEnabled,
                         highContrastMode = initialUserSettings.highContrastMode,
-                        fullDirections = initialUserSettings.fullDirections,
                         modernFieldMenu = initialUserSettings.modernFieldMenu,
                         largeTouchTargets = initialUserSettings.largeTouchTargets,
                         oneHandedTargeting = initialUserSettings.oneHandedTargeting,
@@ -5342,10 +5386,6 @@ class ExplorationController(
         }
     }
 
-    fun setFullDirections(enabled: Boolean) {
-        _uiState.update { it.copy(settings = it.settings.copy(fullDirections = enabled)) }
-        viewModelScope.launch(dispatchers.io) { userSettingsStore.setFullDirections(enabled) }
-    }
     fun setModernFieldMenu(enabled: Boolean) {
         _uiState.update { it.copy(settings = it.settings.copy(modernFieldMenu = enabled)) }
         viewModelScope.launch(dispatchers.io) { userSettingsStore.setModernFieldMenu(enabled) }
@@ -8373,12 +8413,23 @@ sealed interface ExplorationEvent {
     data class GroundItemSpawned(val roomId: String?, val itemId: String, val quantity: Int, val message: String) : ExplorationEvent
     data class RoomSearchUnlocked(val roomId: String?, val note: String?) : ExplorationEvent
     data class ItemUsed(val result: ItemUseResult, val message: String? = null) : ExplorationEvent
+    data class RestRecoveredMember(
+        val id: String,
+        val name: String,
+        val portraitPath: String?,
+        val hpBefore: Int,
+        val maxHp: Int
+    ) {
+        val restoredHp: Int get() = (maxHp - hpBefore).coerceAtLeast(0)
+        val alreadyFull: Boolean get() = hpBefore >= maxHp
+    }
     data class RestRecovered(
         val restoredHp: Int,
         val partySize: Int,
         val alreadyFull: Boolean,
         val message: String? = null,
-        val title: String = "A Moment of Shelter"
+        val title: String = "A Moment of Shelter",
+        val members: List<RestRecoveredMember> = emptyList()
     ) : ExplorationEvent
     data class OpenTinkering(val sourceId: String?, val recipeId: String? = null) : ExplorationEvent
     data class OpenCooking(val sourceId: String?) : ExplorationEvent

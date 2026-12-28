@@ -69,6 +69,8 @@ fun SettingsTabContent(
     val context = LocalContext.current.applicationContext
     val effectSettingsStore = remember(context) { UserSettingsStore(context) }
     val effectSettings by effectSettingsStore.settings.collectAsStateWithLifecycle(initialValue = UserSettings())
+    val entitlementManager = com.example.starborn.feature.entitlement.LocalFullGameEntitlementManager.current
+    val previewDemoEndTrigger = com.example.starborn.feature.entitlement.LocalDemoEndPreviewTrigger.current
     val scope = rememberCoroutineScope()
     var showDevTools by rememberSaveable { mutableStateOf(false) }
 
@@ -85,12 +87,18 @@ fun SettingsTabContent(
             }
         }
 
-        if (showSaveData) {
+        if (showSaveData && com.example.starborn.BuildConfig.ENABLE_FEEDBACK) {
             SendFeedbackButton(
                 source = "exploration",
                 location = feedbackLocation,
                 quest = feedbackQuest,
                 cardStyle = true
+            )
+        }
+
+        entitlementManager?.let { manager ->
+            com.example.starborn.feature.entitlement.GameEditionSettingsCard(
+                manager = manager
             )
         }
 
@@ -265,7 +273,12 @@ fun SettingsTabContent(
         }
 
         // 5. Collapsible Developer & Playtest Tools Footer (debug / scenario builds only)
-        if (onDebugTinkeringTutorial != null || onEnvironmentalPreview != null) {
+        val hasEntitlementDevTools = entitlementManager != null && (
+            com.example.starborn.BuildConfig.DEBUG ||
+                com.example.starborn.BuildConfig.IS_PLAYTEST_BUILD ||
+                com.example.starborn.BuildConfig.ENABLE_SCENARIO_MENU
+            )
+        if (onDebugTinkeringTutorial != null || onEnvironmentalPreview != null || hasEntitlementDevTools) {
             Surface(
                 onClick = { showDevTools = !showDevTools },
                 shape = RoundedCornerShape(12.dp),
@@ -294,6 +307,12 @@ fun SettingsTabContent(
                         )
                     }
                     if (showDevTools) {
+                        entitlementManager?.let { manager ->
+                            com.example.starborn.feature.entitlement.DeveloperAccessModeControls(
+                                manager = manager,
+                                onPreviewEndOfDemo = previewDemoEndTrigger
+                            )
+                        }
                         onOpenWalkthrough?.let { open ->
                             OutlinedButton(
                                 onClick = open,

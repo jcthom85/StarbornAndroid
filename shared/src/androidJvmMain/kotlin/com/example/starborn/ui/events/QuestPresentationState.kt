@@ -18,6 +18,7 @@ class QuestPresentationState(private val showCompactCompletions: Boolean = false
     private val unreadQuestIds = mutableStateMapOf<String, Boolean>()
     val unreadQuestCount: Int get() = unreadQuestIds.size
     private val acknowledgedObjectives = mutableSetOf<Pair<String, String>>()
+    private val shownUpdateMillis = mutableMapOf<UiEvent.ShowQuestBanner, Long>()
     var journalBadge by mutableIntStateOf(0)
         private set
 
@@ -28,12 +29,14 @@ class QuestPresentationState(private val showCompactCompletions: Boolean = false
                     acknowledgedObjectives.removeAll { it.first == event.questId }
                     acceptedDetails.removeAll { it.first == event.questId }
                     updates.removeAll { it.questId == event.questId && it.type == QuestBannerType.COMPLETED }
+                    pruneShownUpdates()
                 }
                 if (!acceptedDetails.add(event.questId to event.type)) return
                 unreadQuestIds[event.questId] = true
                 if (event.type == QuestBannerType.COMPLETED || event.type == QuestBannerType.FAILED) {
                     finishedQuests.add(event.questId)
                     updates.removeAll { it.questId == event.questId }
+                    pruneShownUpdates()
                 }
                 if (!event.showPopup) {
                     if (showCompactCompletions && event.type == QuestBannerType.COMPLETED) {
@@ -59,6 +62,7 @@ class QuestPresentationState(private val showCompactCompletions: Boolean = false
                     // Keep journal credit for every step, but show one instruction at a handoff.
                     unreadQuestIds[event.questId] = true
                     updates.removeAll { it.questId == event.questId }
+                    pruneShownUpdates()
                     val next = event.objectives.firstOrNull { it.role == QuestObjectiveRole.NEXT } ?: return
                     val completed = event.checkedObjectives().firstOrNull()?.id
                     if (completed == "inspect_safety_fault" || completed == "equip_starter_gear" ||
@@ -82,7 +86,10 @@ class QuestPresentationState(private val showCompactCompletions: Boolean = false
                             objective.role != QuestObjectiveRole.JUST_COMPLETED && merged.none { it.id == objective.id }
                         }
                     )
-                    if (previous != updates[pending]) unreadQuestIds[event.questId] = true
+                    if (previous != updates[pending]) {
+                        shownUpdateMillis.remove(previous)
+                        unreadQuestIds[event.questId] = true
+                    }
                     recentUpdates[key] = now
                 } else if (checked.any { (event.questId to it.id) !in acknowledgedObjectives } ||
                     recentUpdates[key]?.let { now - it <= 400L } != true) {
@@ -115,11 +122,36 @@ class QuestPresentationState(private val showCompactCompletions: Boolean = false
         toasts.clear()
     }
 
+    fun updateShownMillis(update: UiEvent.ShowQuestBanner): Long = shownUpdateMillis[update] ?: 0L
+
+    fun recordUpdateShown(update: UiEvent.ShowQuestBanner, elapsedMillis: Long): Long {
+        if (elapsedMillis <= 0L) return updateShownMillis(update)
+        val total = (shownUpdateMillis[update] ?: 0L) + elapsedMillis
+        shownUpdateMillis[update] = total
+        return total
+    }
+
+    fun dismissUpdate(update: UiEvent.ShowQuestBanner): Boolean {
+        shownUpdateMillis.remove(update)
+        if (updates.firstOrNull() != update) return false
+        updates.removeAt(0)
+        return true
+    }
+
+    fun dismissUpdateIfSeen(update: UiEvent.ShowQuestBanner, minSeenMillis: Long = 600L): Boolean {
+        if (updateShownMillis(update) < minSeenMillis) return false
+        return dismissUpdate(update)
+    }
+
+    private fun pruneShownUpdates() {
+        shownUpdateMillis.keys.retainAll(updates.toSet())
+    }
+
     fun readQuest(questId: String) { unreadQuestIds.remove(questId) }
 
     fun readJournal() { journalBadge = 0; unreadQuestIds.clear() }
     fun clear() {
-        important.clear(); updates.clear(); toasts.clear(); recentUpdates.clear()
+        important.clear(); updates.clear(); toasts.clear(); recentUpdates.clear(); shownUpdateMillis.clear()
         started.clear(); acceptedDetails.clear(); finishedQuests.clear(); acknowledgedObjectives.clear(); unreadQuestIds.clear(); journalBadge = 0
     }
 }

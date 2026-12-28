@@ -55,6 +55,7 @@ import com.example.starborn.shared.combat.EnemyOpeningCue
 import com.example.starborn.shared.combat.FrequencyWaveformGlyph
 import com.example.starborn.shared.combat.LocalConditionFlashesDisabled
 import com.example.starborn.shared.combat.LocalConditionMotionDisabled
+import com.example.starborn.shared.combat.LocalConditionTextureLoader
 import com.example.starborn.shared.combat.combatStatusColor
 import com.example.starborn.shared.combat.frequencyShiftColor
 
@@ -470,7 +471,11 @@ private fun DesktopBattleFigure(
             if (!staged && targetLocked) CombatTargetCorners(Modifier.align(Alignment.BottomCenter).width(visibleWidth).height(visibleHeight))
             CompositionLocalProvider(
                 LocalConditionFlashesDisabled provides settings.disableFlashes,
-                LocalConditionMotionDisabled provides settings.disableScreenshake
+                LocalConditionMotionDisabled provides settings.disableScreenshake,
+                LocalConditionTextureLoader provides { path ->
+                    rememberDesktopAssetPainter(path, services.assetProvider, Color.Transparent)
+                        .takeIf { it is DesktopBitmapPainter }
+                }
             ) {
                 CombatConditionOverlay(
                     actor = state,

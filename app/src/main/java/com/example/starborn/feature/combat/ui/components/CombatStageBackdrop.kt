@@ -722,7 +722,9 @@ fun CombatPauseOverlay(
                         }
                     }
 
-                    SendFeedbackButton(source = "combat", location = feedbackLocation, quest = feedbackQuest)
+                    if (com.example.starborn.BuildConfig.ENABLE_FEEDBACK) {
+                        SendFeedbackButton(source = "combat", location = feedbackLocation, quest = feedbackQuest)
+                    }
 
                     if (!canRetreat && !retreatUnavailableHint.isNullOrBlank()) {
                         Text(

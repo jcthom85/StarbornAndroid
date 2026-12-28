@@ -308,7 +308,8 @@ private fun BossBackdrop(boss: String, living: List<String>, phase: Boolean, rec
 @Composable
 fun FocusedEnemyStats(
     state: CombatState, definitions: Map<String, Enemy>, id: String, meters: Map<String, Float>,
-    charges: List<EnemyChargeUi>, affinities: List<KnownAffinityUi>, modifier: Modifier = Modifier
+    charges: List<EnemyChargeUi>, affinities: List<KnownAffinityUi>, modifier: Modifier = Modifier,
+    enemyIndex: Int = 0, enemyCount: Int = 1, showInspectHint: Boolean = false
 ) {
     val actor = state.combatants[id] ?: return
     val enemy = definitions[id] ?: return
@@ -336,13 +337,31 @@ fun FocusedEnemyStats(
     Row(modifier.background(Brush.horizontalGradient(listOf(Color(0xF41C2132), ink)), shape)
         .border(1.dp, gold.copy(.46f), shape).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Canvas(Modifier.size(14.dp)) {
-            val s = size.width
-            for (x in listOf(0f, s)) for (y in listOf(0f, s)) {
-                drawLine(gold, Offset(x,y), Offset(x * .7f + .15f * s, y), 1.dp.toPx())
-                drawLine(gold, Offset(x,y), Offset(x, y * .7f + .15f * s), 1.dp.toPx())
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Canvas(Modifier.size(14.dp)) {
+                val s = size.width
+                for (x in listOf(0f, s)) for (y in listOf(0f, s)) {
+                    drawLine(gold, Offset(x,y), Offset(x * .7f + .15f * s, y), 1.dp.toPx())
+                    drawLine(gold, Offset(x,y), Offset(x, y * .7f + .15f * s), 1.dp.toPx())
+                }
+                drawCircle(gold, s * .19f, style = Stroke(1.dp.toPx()))
             }
-            drawCircle(gold, s * .19f, style = Stroke(1.dp.toPx()))
+            if (enemyCount > 1) {
+                Text(
+                    "${enemyIndex + 1}/$enemyCount",
+                    color = Color.White.copy(alpha = 0.64f),
+                    fontSize = if (large) 8.5.sp else 9.5.sp,
+                    lineHeight = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .testTag("focused-enemy-count")
+                        .semantics { contentDescription = "Enemy ${enemyIndex + 1} of $enemyCount" }
+                )
+            }
         }
         Column(Modifier.weight(1f)) {
             val title = if (enemy.id in setOf("ascended_vale", "ascended_god")) name.removePrefix("The ") else name
@@ -356,6 +375,16 @@ fun FocusedEnemyStats(
                 }
                 if (detail.isNotEmpty()) Text(detail, color = Color.White, fontSize = 11.sp, lineHeight = 14.sp)
                 affinities.forEach { Text(it.label, Modifier.semantics { contentDescription = it.label }, color = cyan, fontSize = 11.sp, lineHeight = 14.sp) }
+                if (showInspectHint && enemyCount > 1 && charges.isEmpty() && detail.isEmpty() && affinities.isEmpty()) {
+                    Text(
+                        "Tap enemy to inspect",
+                        color = Color.White.copy(alpha = 0.56f),
+                        fontSize = if (large) 9.5.sp else 10.5.sp,
+                        lineHeight = 13.sp,
+                        maxLines = 1,
+                        modifier = Modifier.testTag("focused-enemy-inspect-hint")
+                    )
+                }
             }
         }
         Column(Modifier.weight(1.1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {

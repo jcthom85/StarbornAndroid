@@ -194,7 +194,10 @@ fun MainMenuScreen(
     var showBurgfestDialog by remember { mutableStateOf(false) }
     var showPlaytestTools by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var showUpgradeOverlay by remember { mutableStateOf(false) }
     var saveLoadMode by remember { mutableStateOf<String?>(null) }
+    val entitlementManager = com.example.starborn.feature.entitlement.LocalFullGameEntitlementManager.current
+    val entitlementState = entitlementManager?.uiState?.collectAsStateWithLifecycle()?.value
     val snackbarHostState = remember { SnackbarHostState() }
     val slots by viewModel.slots.collectAsStateWithLifecycle()
     val newGamePlusUnlocked by viewModel.newGamePlusUnlocked.collectAsStateWithLifecycle()
@@ -541,7 +544,7 @@ fun MainMenuScreen(
                 .maxByOrNull { it.savedAtMillis ?: 0L }
         }
 
-        // Top-left Test Session indicator (only when inside a separate test session)
+        // Top-left Test Session indicator or World 1 Demo pill
         if (isTestSession) {
             Surface(
                 onClick = { if (onPlaytestExit != null) showPlaytestTools = true },
@@ -560,6 +563,28 @@ fun MainMenuScreen(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.2.sp,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+        } else if (entitlementState != null && entitlementState.isDemoMode) {
+            Surface(
+                onClick = { if (buttonsInteractable) showUpgradeOverlay = true },
+                shape = RoundedCornerShape(999.dp),
+                color = TitlePanel.copy(alpha = 0.84f),
+                border = BorderStroke(1.dp, TitleGold.copy(alpha = 0.58f)),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .systemBarsPadding()
+                    .padding(top = 12.dp, start = 16.dp)
+                    .graphicsLayer { alpha = buttonsFadeAlpha.value }
+                    .testTag("title-demo-unlock-pill")
+            ) {
+                Text(
+                    text = if (entitlementState.storePurchaseEnabled) "WORLD 1 DEMO · UNLOCK" else "WORLD 1 DEMO",
+                    color = TitleGold,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.0.sp,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                 )
             }
@@ -700,6 +725,28 @@ fun MainMenuScreen(
                     onClick = { saveLoadMode = "load" },
                     enabled = buttonsInteractable,
                     compact = true
+                )
+            }
+        }
+
+        if (showUpgradeOverlay && entitlementManager != null && entitlementState != null) {
+            if (entitlementState.hasFullAccess) {
+                showUpgradeOverlay = false
+            } else {
+                val hostActivity = remember(context) {
+                    var cur = context
+                    while (cur is android.content.ContextWrapper && cur !is android.app.Activity) {
+                        cur = cur.baseContext
+                    }
+                    cur as? android.app.Activity
+                }
+                com.example.starborn.feature.entitlement.DemoEndUnlockOverlay(
+                    entitlement = entitlementState,
+                    isEndOfDemo = false,
+                    onUnlockClick = { hostActivity?.let { entitlementManager.launchPurchaseFlow(it) } },
+                    onRestoreClick = { entitlementManager.refreshPurchases(userInitiated = true) },
+                    onRedeemCodeClick = { entitlementManager.openPlayRedeemCode(context) },
+                    onSecondaryExit = { showUpgradeOverlay = false }
                 )
             }
         }
@@ -872,7 +919,7 @@ fun MainMenuScreen(
             )
         }
 
-        if (buttonsInteractable) {
+        if (buttonsInteractable && BuildConfig.ENABLE_FEEDBACK) {
             SendFeedbackButton(
                 source = "title",
                 modifier = Modifier.align(Alignment.BottomEnd).systemBarsPadding().padding(end = 4.dp)
