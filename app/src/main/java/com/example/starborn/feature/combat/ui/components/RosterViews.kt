@@ -425,6 +425,34 @@ fun PartyRoster(
                                                 fontSize = 11.sp, lineHeight = 12.sp,
                                                 fontWeight = FontWeight.Bold, maxLines = 1
                                             )
+                                        } else if (readyToAct) {
+                                            val readyTint = if (highlightedPortrait) Color(0xFF7DF9DB) else Color(0xFFFFD36E)
+                                            val readyBg = if (highlightedPortrait) Color(0xEE082422) else Color(0xEE231A06)
+                                            val pulseReady = !LocalCombatFlashesDisabled.current && !LocalConditionMotionDisabled.current
+                                            val badgeAlpha = if (pulseReady && !highlightedPortrait) {
+                                                rememberInfiniteTransition(label = "ready_pill_${member.id}").animateFloat(
+                                                    initialValue = 0.78f,
+                                                    targetValue = 1f,
+                                                    animationSpec = infiniteRepeatable(
+                                                        tween(680, easing = FastOutSlowInEasing),
+                                                        RepeatMode.Reverse
+                                                    ),
+                                                    label = "ready_pill_alpha"
+                                                ).value
+                                            } else 1f
+                                            Text(
+                                                "READY",
+                                                modifier = Modifier.align(Alignment.BottomCenter)
+                                                    .clearAndSetSemantics {}
+                                                    .graphicsLayer { alpha = badgeAlpha }
+                                                    .background(readyBg, RoundedCornerShape(5.dp))
+                                                    .border(1.dp, readyTint.copy(alpha = 0.85f), RoundedCornerShape(5.dp))
+                                                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                                                color = readyTint,
+                                                fontSize = 9.5.sp, lineHeight = 11.sp,
+                                                letterSpacing = 0.6.sp,
+                                                fontWeight = FontWeight.ExtraBold, maxLines = 1
+                                            )
                                         }
                                         CombatFxOverlay(
                                             damageFx = damageFx.filter { it.targetId == member.id },
@@ -473,6 +501,7 @@ fun PartyRoster(
                                         AtbBar(
                                             progress = if (readyToAct) 1f else atbProgress,
                                             color = if (readyToAct) Color(0xFFFFD36E) else CombatSky,
+                                            ready = readyToAct && !executing,
                                             modifier = Modifier.fillMaxWidth()
                                         )
                                         PartyHpBar(
@@ -486,12 +515,40 @@ fun PartyRoster(
                                 val inset = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)
                                 if (stackPortraits) {
                                     val mint = Color(0xFF7DF9DB)
+                                    val readyGold = Color(0xFFFFD36E)
                                     val highlight = highlightedPortrait || (allowNonReadySelection && selectedAllyId == member.id)
+                                    val waitingReady = readyToAct && !executing && !highlight
+                                    val readyPulse = if (waitingReady && !LocalCombatFlashesDisabled.current && !LocalConditionMotionDisabled.current) {
+                                        rememberInfiniteTransition(label = "ready_card_${member.id}").animateFloat(
+                                            initialValue = 0.65f,
+                                            targetValue = 1f,
+                                            animationSpec = infiniteRepeatable(
+                                                tween(760, easing = FastOutSlowInEasing),
+                                                RepeatMode.Reverse
+                                            ),
+                                            label = "ready_card_pulse"
+                                        ).value
+                                    } else 1f
+                                    val auraColor = when {
+                                        highlight -> mint
+                                        waitingReady -> readyGold
+                                        else -> Color.Transparent
+                                    }
+                                    val auraPeak = when {
+                                        highlight -> 0.65f
+                                        waitingReady -> 0.50f * readyPulse
+                                        else -> 0f
+                                    }
+                                    val accentColor = when {
+                                        highlight -> mint
+                                        waitingReady -> readyGold
+                                        else -> Color(0xFF33465C)
+                                    }
                                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                                         Box(Modifier.fillMaxWidth().height(portraitFrameSize)
                                             .background(Brush.radialGradient(listOf(
-                                                if (highlight) mint.copy(.65f) else Color.Transparent,
-                                                if (highlight) mint.copy(.20f) else Color.Transparent,
+                                                auraColor.copy(auraPeak),
+                                                auraColor.copy(auraPeak * 0.32f),
                                                 Color.Transparent
                                             ), radius = with(LocalDensity.current) { glowRadius.toPx() })), contentAlignment = Alignment.Center) {
                                             portrait()
@@ -500,20 +557,41 @@ fun PartyRoster(
                                         val shape = RoundedCornerShape(5.dp)
                                         Column(Modifier.fillMaxWidth()
                                             .background(Brush.verticalGradient(listOf(
-                                                if (highlight) Color(0xFF144842) else Color(0xFF1A2D43), Color(0xFF081121)
+                                                when {
+                                                    highlight -> Color(0xFF144842)
+                                                    waitingReady -> Color(0xFF342710)
+                                                    else -> Color(0xFF1A2D43)
+                                                },
+                                                Color(0xFF081121)
                                             )), shape)
-                                            .border(1.dp, if (highlight) mint.copy(.75f) else Color(0xFF33465C), shape)
+                                            .border(
+                                                width = if (highlight || waitingReady) 1.5.dp else 1.dp,
+                                                color = when {
+                                                    highlight -> mint.copy(.85f)
+                                                    waitingReady -> readyGold.copy(.78f * readyPulse)
+                                                    else -> accentColor
+                                                },
+                                                shape = shape
+                                            )
                                             .padding(horizontal = 5.dp, vertical = 3.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally) {
                                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                                if (highlight) Box(Modifier.align(Alignment.CenterStart).size(5.dp)
-                                                    .graphicsLayer { rotationZ = 45f }.background(mint))
+                                                if (highlight || waitingReady) Box(Modifier.align(Alignment.CenterStart).size(5.dp)
+                                                    .graphicsLayer { rotationZ = 45f }.background(accentColor))
                                                 Text(titleCaseName(member.name) + if (!isAlive) " · KO" else "",
                                                     fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold,
-                                                    color = if (highlight) mint else Color.White, maxLines = 1)
+                                                    color = when {
+                                                        highlight -> mint
+                                                        waitingReady -> Color(0xFFFFEAB0)
+                                                        else -> Color.White
+                                                    }, maxLines = 1)
                                             }
-                                            AtbBar(if (readyToAct) 1f else atbProgress,
-                                                Modifier.fillMaxWidth(), if (readyToAct) Color(0xFFFFD36E) else CombatSky)
+                                            AtbBar(
+                                                progress = if (readyToAct) 1f else atbProgress,
+                                                modifier = Modifier.fillMaxWidth(),
+                                                color = if (readyToAct) readyGold else CombatSky,
+                                                ready = readyToAct && !executing
+                                            )
                                             Text("$currentHp / $maxHp", Modifier.maestroTag("combat-hp-${member.id}"),
                                                 fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold,
                                                 color = Color.White, maxLines = 1, softWrap = false)

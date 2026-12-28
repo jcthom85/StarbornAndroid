@@ -8957,6 +8957,7 @@ private fun CinematicNarrationCard(
     modifier: Modifier = Modifier
 ) {
     val narrationStyle = MaterialTheme.typography.bodyLarge.copy(
+        fontSize = 18.sp,
         fontStyle = FontStyle.Italic,
         lineHeight = 26.sp,
         letterSpacing = 0.25.sp
@@ -10322,6 +10323,7 @@ internal fun IllustratedCinematicOverlay(
                     )
                 }
             }
+            val isDialogueCaption = state.step.captionStyle == CinematicCaptionStyle.DIALOGUE
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -10329,10 +10331,12 @@ internal fun IllustratedCinematicOverlay(
                     .graphicsLayer { alpha = captionEntrance.value * dimAlpha }
                     .align(if (isCenteredPlate) Alignment.Center else Alignment.BottomCenter)
                     .then(
-                        if (isCenteredPlate) {
-                            Modifier.padding(horizontal = 32.dp)
-                        } else {
-                            Modifier
+                        when {
+                            isCenteredPlate -> Modifier.padding(horizontal = 32.dp)
+                            isDialogueCaption -> Modifier
+                                .navigationBarsPadding()
+                                .padding(bottom = if (introActionLabel != null) 20.dp else 18.dp)
+                            else -> Modifier
                                 .navigationBarsPadding()
                                 .padding(start = 28.dp, end = 28.dp, bottom = if (introActionLabel != null) 20.dp else 46.dp)
                         }

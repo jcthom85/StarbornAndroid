@@ -89,7 +89,7 @@ fun resolveDialogueSpeakerPalette(
             glow = Color(0x4D60A5FA),
             kind = DialoguePresentationKind.CHARACTER
         )
-        normalized == "orion" || normalized == "???" -> DialogueSpeakerPalette(
+        normalized == "orion" || normalized == "???" || normalized == "????" -> DialogueSpeakerPalette(
             accent = Color(0xFF67E8F9),
             secondary = Color(0xFFE2E8F0),
             bgTop = Color(0xF20A1823),

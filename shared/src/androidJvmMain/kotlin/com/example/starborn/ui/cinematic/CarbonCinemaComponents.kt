@@ -1519,6 +1519,7 @@ fun CarbonNarrationSlate(
         label = "slate_cue_alpha"
     )
     val narrationStyle = MaterialTheme.typography.bodyLarge.copy(
+        fontSize = 18.sp,
         fontStyle = FontStyle.Italic,
         lineHeight = 26.sp,
         letterSpacing = 0.25.sp

@@ -456,12 +456,13 @@ fun DialogueOverlay(
                                     }
                                 }
                             }
+                            val baseBodyStyle = MaterialTheme.typography.bodyLarge
                             Text(
                                 text = typewriterText(annotated, displayedText.length),
-                                style = MaterialTheme.typography.bodyLarge.copy(
+                                style = baseBodyStyle.copy(
                                     fontSize = if (isTerminal) 16.sp else 18.sp,
                                     lineHeight = if (isTerminal) 23.sp else 26.sp,
-                                    fontFamily = if (isTerminal) FontFamily.Monospace else FontFamily.Default,
+                                    fontFamily = if (isTerminal) FontFamily.Monospace else baseBodyStyle.fontFamily,
                                     fontStyle = if (isNarration) FontStyle.Italic else FontStyle.Normal
                                 ),
                                 color = if (isTerminal) Color(0xFFE6FFF6) else Color(0xFFF5F8FC),
@@ -1068,6 +1069,7 @@ internal enum class DialogueVoiceProfile(
                 "player" -> NOVA
 
                 "???",
+                "????",
                 "orion" -> ORION
 
                 "zeke",

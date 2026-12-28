@@ -812,10 +812,35 @@ private fun combatItemEffectSummary(entry: InventoryEntry): String {
 fun AtbBar(
     progress: Float,
     modifier: Modifier = Modifier,
-    color: Color = Color(0xFF2D9CFF)
+    color: Color = Color(0xFF2D9CFF),
+    ready: Boolean = false
 ) {
-    Canvas(modifier.height(8.dp)) {
-        val beamHeight = minOf(3.dp.toPx(), size.height)
+    val animateReady = ready && !LocalCombatFlashesDisabled.current && !LocalConditionMotionDisabled.current
+    val readySweep = if (animateReady) {
+        rememberInfiniteTransition(label = "atb_ready_sweep").animateFloat(
+            initialValue = -0.35f,
+            targetValue = 1.35f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1250, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "atb_sweep_x"
+        ).value
+    } else null
+    val readyPulse = if (animateReady) {
+        rememberInfiniteTransition(label = "atb_ready_pulse").animateFloat(
+            initialValue = 0.55f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 720, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "atb_pulse_alpha"
+        ).value
+    } else if (ready) 0.85f else 0f
+
+    Canvas(modifier.height(if (ready) 9.dp else 8.dp)) {
+        val beamHeight = minOf((if (ready) 4.5.dp else 3.dp).toPx(), size.height)
         if (size.width <= 0f || beamHeight <= 0f) return@Canvas
 
         val top = (size.height - beamHeight) / 2f
@@ -830,9 +855,23 @@ fun AtbBar(
         val fillWidth = size.width * progress.coerceIn(0f, 1f)
         if (fillWidth <= 0f) return@Canvas
 
+        if (ready) {
+            val glowExpand = 2.dp.toPx()
+            drawRoundRect(
+                color = color.copy(alpha = 0.34f * readyPulse),
+                topLeft = Offset(0f, (top - glowExpand).coerceAtLeast(0f)),
+                size = Size(fillWidth, (beamHeight + glowExpand * 2f).coerceAtMost(size.height)),
+                cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
+            )
+        }
+
         drawRoundRect(
             brush = Brush.horizontalGradient(
-                colors = listOf(lerp(Color(0xFF0B1320), color, 0.45f), color),
+                colors = if (ready) {
+                    listOf(lerp(color, Color(0xFFFFF4CC), 0.25f), color, lerp(color, Color.White, 0.38f))
+                } else {
+                    listOf(lerp(Color(0xFF0B1320), color, 0.45f), color)
+                },
                 endX = fillWidth
             ),
             topLeft = Offset(0f, top),
@@ -840,11 +879,26 @@ fun AtbBar(
             cornerRadius = corner
         )
 
+        if (ready && readySweep != null) {
+            val bandW = size.width * 0.32f
+            val centerX = size.width * readySweep
+            drawRoundRect(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.85f), Color.Transparent),
+                    startX = centerX - bandW,
+                    endX = centerX + bandW
+                ),
+                topLeft = Offset(0f, top),
+                size = Size(fillWidth, beamHeight),
+                cornerRadius = corner
+            )
+        }
+
         val tipRadius = minOf(0.85.dp.toPx(), beamHeight / 2f, fillWidth / 2f)
         val tip = Offset(fillWidth - tipRadius, size.height / 2f)
         val tipAlpha = (fillWidth / 4.dp.toPx()).coerceIn(0f, 1f)
-        val haloRadius = 3.4.dp.toPx()
-        val tipColor = lerp(color, Color.White, 0.55f)
+        val haloRadius = (if (ready) 4.8.dp else 3.4.dp).toPx()
+        val tipColor = lerp(color, Color.White, if (ready) 0.72f else 0.55f)
         val highlightStart = (tip.x - 18.dp.toPx()).coerceAtLeast(0f)
         drawLine(
             brush = Brush.horizontalGradient(
@@ -858,7 +912,7 @@ fun AtbBar(
         )
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(color.copy(alpha = 0.48f * tipAlpha), Color.Transparent),
+                colors = listOf(color.copy(alpha = (if (ready) 0.72f * readyPulse else 0.48f) * tipAlpha), Color.Transparent),
                 center = tip,
                 radius = haloRadius
             ),
@@ -866,7 +920,7 @@ fun AtbBar(
             center = tip
         )
         if (progress >= .999f) {
-            val r = 3.5.dp.toPx()
+            val r = (if (ready) 4.2.dp else 3.5.dp).toPx()
             val x = size.width - r
             drawPath(androidx.compose.ui.graphics.Path().apply {
                 moveTo(x - r, tip.y)
