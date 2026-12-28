@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import com.example.starborn.domain.combat.CombatantState
 import com.example.starborn.shared.combat.LocalConditionFlashesDisabled
+import com.example.starborn.shared.combat.LocalConditionTextureLoader
 import com.example.starborn.shared.combat.hasTopLeftConditionBadge as sharedHasTopLeftConditionBadge
 import com.example.starborn.shared.combat.hasVisibleOpening as sharedHasVisibleOpening
 
@@ -16,7 +17,10 @@ internal fun CombatantState.hasTopLeftConditionBadge(): Boolean = sharedHasTopLe
 
 @Composable
 internal fun EnemyOpeningCue(enemy: CombatantState?, followUpId: String?, modifier: Modifier) {
-    CompositionLocalProvider(LocalConditionFlashesDisabled provides LocalCombatFlashesDisabled.current) {
+    CompositionLocalProvider(
+        LocalConditionFlashesDisabled provides LocalCombatFlashesDisabled.current,
+        LocalConditionTextureLoader provides AndroidConditionTextureLoader
+    ) {
         com.example.starborn.shared.combat.EnemyOpeningCue(enemy, followUpId, modifier)
     }
 }
@@ -30,12 +34,17 @@ internal fun CrewOpeningCue(
     followUpProgress: Float? = null,
     displace: Boolean = false
 ) {
-    com.example.starborn.shared.combat.CrewOpeningCue(
-        modifier = modifier,
-        tag = tag,
-        description = description,
-        portrait = portrait,
-        followUpProgress = followUpProgress,
-        displace = displace
-    )
+    CompositionLocalProvider(
+        LocalConditionFlashesDisabled provides LocalCombatFlashesDisabled.current,
+        LocalConditionTextureLoader provides AndroidConditionTextureLoader
+    ) {
+        com.example.starborn.shared.combat.CrewOpeningCue(
+            modifier = modifier,
+            tag = tag,
+            description = description,
+            portrait = portrait,
+            followUpProgress = followUpProgress,
+            displace = displace
+        )
+    }
 }

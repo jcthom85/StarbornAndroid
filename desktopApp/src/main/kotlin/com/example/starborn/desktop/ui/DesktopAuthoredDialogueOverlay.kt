@@ -373,7 +373,7 @@ fun DesktopAuthoredDialogueOverlay(
                             .fillMaxWidth()
                             .heightIn(
                                 min = if (isStoryCloseUp && !compact && choices.isEmpty()) {
-                                    if (density.fontScale >= 1.25f) 128.dp else 88.dp
+                                    if (density.fontScale >= 1.25f) 76.dp else 56.dp
                                 } else 0.dp,
                                 max = if (compact) 100.dp else 240.dp
                             )

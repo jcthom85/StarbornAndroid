@@ -16,7 +16,7 @@ internal typealias ConditionArtPreview = com.example.starborn.shared.combat.Cond
 internal val LocalConditionArtPreview = com.example.starborn.shared.combat.LocalConditionArtPreview
 internal val LocalConditionMotionDisabled = com.example.starborn.shared.combat.LocalConditionMotionDisabled
 
-private val AndroidConditionTextureLoader: @Composable (String) -> Painter? = { path ->
+internal val AndroidConditionTextureLoader: @Composable (String) -> Painter? = { path ->
     rememberCachedAssetPainterOrNull(path, async = false)
 }
 

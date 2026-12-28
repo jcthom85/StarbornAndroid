@@ -405,7 +405,7 @@ fun DialogueOverlay(
                             .weight(1f, fill = false)
                             .heightIn(
                                 min = if (isStoryCloseUp && !compact && choices.isEmpty()) {
-                                    if (largeText) 186.dp else 126.dp
+                                    if (largeText) 76.dp else 56.dp
                                 } else 0.dp,
                                 max = if (compact) 110.dp else 240.dp
                             )

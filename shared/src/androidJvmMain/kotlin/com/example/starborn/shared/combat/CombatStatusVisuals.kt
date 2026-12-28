@@ -1156,25 +1156,8 @@ private fun DrawScope.drawHybridCondition(
         val accentRadius = maxOf(baseW, baseH) * 0.48f
         when (spec.motion) {
             HybridMotion.LOCK_SNAP -> {
-                if (en < 0.98f && ex == 0f) {
-                    val ringR = accentRadius * (1.18f - 0.24f * enEase)
-                    val ringA = (sin(en * PI.toFloat()) * 0.56f).coerceIn(0f, 0.56f)
-                    drawCircle(
-                        color = spec.glowColor.copy(alpha = ringA),
-                        radius = ringR,
-                        center = center,
-                        style = Stroke(width = (size.minDimension * 0.016f).coerceAtLeast(1.4f))
-                    )
-                }
                 if (ex > 0f && ex < 1f) {
-                    val ringR = accentRadius * (0.86f + 0.42f * exEase)
                     val ringA = ((1f - exEase) * 0.62f).coerceIn(0f, 0.62f)
-                    drawCircle(
-                        color = Color.White.copy(alpha = ringA * 0.7f),
-                        radius = ringR,
-                        center = center,
-                        style = Stroke(width = (size.minDimension * 0.018f).coerceAtLeast(1.5f))
-                    )
                     // Crisp outward shards releasing from the barrier/lock rim.
                     val shardCount = 6
                     val shardLen = (size.minDimension * 0.055f) * (1f - exEase * 0.45f)
@@ -1221,18 +1204,7 @@ private fun DrawScope.drawHybridCondition(
                 }
             }
 
-            HybridMotion.ZAP_JOLT -> {
-                if (en < 0.92f && ex == 0f) {
-                    val haloR = accentRadius * (0.72f + 0.40f * enEase)
-                    val haloA = ((1f - enEase) * 0.70f).coerceIn(0f, 0.70f)
-                    drawCircle(
-                        color = spec.glowColor.copy(alpha = haloA),
-                        radius = haloR,
-                        center = center,
-                        style = Stroke(width = (size.minDimension * 0.018f).coerceAtLeast(1.6f))
-                    )
-                }
-            }
+            HybridMotion.ZAP_JOLT -> Unit
 
             HybridMotion.DRIP_DRIFT -> {
                 if (isDripDot && ex > 0f && ex < 1f) {
@@ -2068,27 +2040,54 @@ fun CrewOpeningCue(
     followUpProgress: Float? = null,
     displace: Boolean = false
 ) {
+    val textureLoader = LocalConditionTextureLoader.current
+    val openingPainter = textureLoader?.invoke("images/combat/status/status_opening.png")
+    val hasHybrid = openingPainter != null &&
+        openingPainter.intrinsicSize.width > 0f && openingPainter.intrinsicSize.height > 0f
+    val motionDisabled = LocalConditionMotionDisabled.current
+    val pulse = if (!motionDisabled && followUpProgress == null) {
+        rememberInfiniteTransition(label = "opening_pulse").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(1500, easing = LinearEasing)),
+            label = "opening_wave"
+        ).value
+    } else 0.25f
     val cueModifier = modifier.testTag(tag)
     Canvas(if (description == null) cueModifier else cueModifier.semantics {
         contentDescription = description
     }) {
         val progress = followUpProgress ?: 0f
-        val opacity = 1f - progress
+        val opacity = (1f - progress).coerceIn(0f, 1f)
+        if (opacity <= 0.01f) return@Canvas
         val unit = size.minDimension * if (portrait) .107f else .118f
+        val nudge = if (followUpProgress == null && !motionDisabled) wave(pulse) * unit * 0.14f else 0f
         val center = Offset(
-            size.width * (if (portrait) .21f else if (displace) .26f else .72f) + unit * progress,
+            size.width * (if (portrait) .21f else if (displace) .26f else .72f) + unit * progress + nudge,
             size.height * (if (portrait) (if (displace) .54f else .24f) else .69f)
         )
-        val glowR = unit * 1.45f
+        val glowR = unit * 1.65f
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(CrewOpeningRose.copy(alpha = .42f * opacity), Color.Transparent),
+                colors = listOf(CrewOpeningRose.copy(alpha = .44f * opacity), Color.Transparent),
                 center = center,
                 radius = glowR
             ),
             radius = glowR,
             center = center
         )
+        if (hasHybrid && openingPainter != null) {
+            val aspect = (openingPainter.intrinsicSize.height / openingPainter.intrinsicSize.width).coerceIn(0.45f, 1.8f)
+            val scaleFactor = (1f + 0.06f * wave(pulse)) * (1f + 0.22f * progress)
+            val drawW = size.minDimension * (if (portrait) 0.34f else 0.36f) * scaleFactor
+            val drawH = drawW * aspect
+            translate(left = center.x - drawW / 2f, top = center.y - drawH / 2f) {
+                with(openingPainter) {
+                    draw(size = Size(drawW, drawH), alpha = 0.96f * opacity)
+                }
+            }
+            return@Canvas
+        }
         for (offset in listOf(-.30f, .18f)) {
             val x = center.x + unit * offset
             val y = center.y - unit * offset * .30f

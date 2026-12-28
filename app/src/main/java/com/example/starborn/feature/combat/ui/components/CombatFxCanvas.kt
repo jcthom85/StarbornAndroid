@@ -179,10 +179,15 @@ fun CombatFxOverlay(
                     fx = fx,
                     modifier = Modifier.align(Alignment.TopCenter).offset(y = (-24 - index * 20).dp).zIndex(80f + index)
                 )
-                StatusImpactFlash(
-                    fx = fx,
-                    modifier = Modifier.matchParentSize().zIndex(35f)
-                )
+                // Only draw the generic wireframe flash ring for unmapped statuses without hybrid inked art.
+                if (CombatConditionArt.forStatus(fx.statusId) == null &&
+                    !fx.statusId.equals(com.example.starborn.domain.leveling.CrewBuildPrototype.OPENING_STATUS, ignoreCase = true)
+                ) {
+                    StatusImpactFlash(
+                        fx = fx,
+                        modifier = Modifier.matchParentSize().zIndex(35f)
+                    )
+                }
             }
         }
         attackFx.forEach { fx ->
