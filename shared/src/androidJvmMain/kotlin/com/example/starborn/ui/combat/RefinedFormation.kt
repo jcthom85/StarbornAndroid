@@ -345,12 +345,6 @@ private fun GroundMark(
                     cap = StrokeCap.Round
                 )
             }
-            // Side focus pointer chevron for the currently selected target
-            if (selected) {
-                drawPath(Path().apply {
-                    moveTo(w * .05f, h * .44f); lineTo(w * .115f, h * .50f); lineTo(w * .05f, h * .56f); close()
-                }, gold.copy(alpha = 0.94f))
-            }
         }
     }
 }
