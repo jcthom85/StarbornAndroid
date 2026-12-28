@@ -336,7 +336,10 @@ class AudioCuePlayer(
     private var musicPlayer: ExoPlayer = createMusicExoPlayer(musicLowPassProcessor)
     private var standbyMusicPlayer: ExoPlayer = createMusicExoPlayer(standbyMusicLowPassProcessor)
     private var outgoingMusicAnimator: MonotonicAudioRamp? = null
-    private var transientDuckAnimator: MonotonicAudioRamp? = null
+    private val musicDips = DuckEnvelope()
+    private val ambientDips = DuckEnvelope()
+    private val managedBeds = mutableSetOf<String>()
+    private var ambientDipGain = 1f
     private var muffleAnimator: MonotonicAudioRamp? = null
     private var transientMusicDuckMultiplier: Float = 1f
     private var currentMuffleAmount: Float = 0f
@@ -478,7 +481,10 @@ class AudioCuePlayer(
     private fun effectiveMusicVolume(gain: Float): Float =
         (effectiveMusicBaseVolume(gain) * (1f - 0.16f * currentMuffleAmount)).coerceIn(0f, 1f)
 
-    private fun effectiveAmbientVolume(gain: Float): Float {
+    private fun effectiveAmbientVolume(cueId: String, gain: Float): Float {
+        if (cueId in managedBeds) {
+            return (gain * .45f * userMusicGain * focusDuckMultiplier * ambientDipGain).coerceIn(0f, 1f)
+        }
         val coexistenceTrim = if (currentMusicCue != null) AMBIENT_UNDER_MUSIC_SCALE else 1f
         return effectiveMusicBaseVolume(gain * coexistenceTrim)
     }
@@ -486,7 +492,8 @@ class AudioCuePlayer(
     private fun syncAmbientCoexistenceVolume(fadeMs: Long = AMBIENT_COEXISTENCE_FADE_MS) {
         ambientPlayers.forEach { (cueId, player) ->
             val base = ambientBaseGains[cueId] ?: 1f
-            val targetVol = effectiveAmbientVolume(base * ambientGain)
+            if (cueId in managedBeds) return@forEach
+            val targetVol = effectiveAmbientVolume(cueId, base * ambientGain)
             scheduleAmbientCueGain(cueId, player, targetVol, fadeMs, equalPowerIn = false)
         }
     }
@@ -499,7 +506,7 @@ class AudioCuePlayer(
         ambientPlayers.forEach { (cueId, player) ->
             if (!ambientAnimators.containsKey(cueId)) {
                 val base = ambientBaseGains[cueId] ?: ambientGain
-                player.volume = effectiveAmbientVolume(base * ambientGain)
+                player.volume = effectiveAmbientVolume(cueId, base * ambientGain)
             }
         }
     }
@@ -523,42 +530,24 @@ class AudioCuePlayer(
         }
     }
 
-    private fun triggerTransientDuck(command: AudioCommand.TransientDuck) {
-        if (command.type != AudioCueType.MUSIC) return
-        val targetDip = command.duckGain.coerceIn(0.25f, 1f)
-        // Keep the deeper of any already-active transient dip
-        val startMult = transientMusicDuckMultiplier
-        val dipTarget = minOf(startMult, targetDip)
-        transientDuckAnimator?.cancel()
-        val attackMs = command.attackMs.coerceIn(5L, 80L)
-        val releaseMs = command.releaseMs.coerceIn(40L, 800L)
-        val totalMs = attackMs + releaseMs
-        val attackFrac = attackMs.toFloat() / totalMs.toFloat()
-        val anim = MonotonicAudioRamp(
-            handler = mainHandler,
-            durationMs = totalMs,
-            onUpdate = { frac ->
-                transientMusicDuckMultiplier = if (frac <= attackFrac) {
-                    val t = (frac / attackFrac.coerceAtLeast(0.001f)).coerceIn(0f, 1f)
-                    startMult + (dipTarget - startMult) * t
-                } else {
-                    val t = ((frac - attackFrac) / (1f - attackFrac).coerceAtLeast(0.001f)).coerceIn(0f, 1f)
-                    val curve = sin(t.toDouble() * Math.PI / 2.0).toFloat()
-                    dipTarget + (1f - dipTarget) * curve
-                }
-                musicPlayer.volume = effectiveMusicVolume(musicGain)
-            },
-            onEnd = { ramp ->
-                if (transientDuckAnimator === ramp) transientDuckAnimator = null
-                transientMusicDuckMultiplier = 1f
-                musicPlayer.volume = effectiveMusicVolume(musicGain)
-            },
-            onCancel = { ramp ->
-                if (transientDuckAnimator === ramp) transientDuckAnimator = null
+    private val dipTick = object : Runnable {
+        override fun run() {
+            val now = android.os.SystemClock.uptimeMillis()
+            transientMusicDuckMultiplier = musicDips.gain(now)
+            musicPlayer.volume = effectiveMusicVolume(musicGain)
+            if (ambientDips.active) {
+                ambientDipGain = ambientDips.gain(now)
+                setLayerGainImmediate(AudioCueType.AMBIENT, ambientGain)
             }
-        )
-        transientDuckAnimator = anim
-        anim.start()
+            if (musicDips.active || ambientDips.active) mainHandler.postDelayed(this, 12L)
+        }
+    }
+
+    private fun triggerTransientDuck(command: AudioCommand.TransientDuck) {
+        val dips = if (command.type == AudioCueType.AMBIENT) ambientDips else musicDips
+        dips.add(android.os.SystemClock.uptimeMillis(), command)
+        mainHandler.removeCallbacks(dipTick)
+        dipTick.run()
     }
 
     private fun scheduleMuffle(targetAmount: Float, fadeMs: Long) {
@@ -613,6 +602,10 @@ class AudioCuePlayer(
         val normalized = command.cueId.trim().lowercase()
         if (normalized.isBlank()) return
         // Dispatch once with the action, even when muted or waiting for SoundPool to load.
+        if (pausedForBackground || pausedByFocusLoss) {
+            if (command.pulse != null || command.cueId == "sfx_w2_orion_first_breath") return
+        }
+        command.pulse?.let { Haptics.soundPattern(context, it, hapticsEnabled) }
         triggerHapticIfNeeded(command)
         when (command.type) {
             AudioCueType.MUSIC -> playStreaming(musicPlayer, AudioCueType.MUSIC, normalized, command)
@@ -1006,7 +999,14 @@ class AudioCuePlayer(
         val uri = resolveStreamingUri(cueId) ?: return
         ensureAppAudioFocus()
         ambientAnimators.remove(cueId)?.cancel()
+        if (command.managedBed) managedBeds.add(cueId) else managedBeds.remove(cueId)
         val player = ambientPlayers.getOrPut(cueId) { createAmbientExoPlayer() }
+        if (command.retarget && player.mediaItemCount > 0) {
+            ambientBaseGains[cueId] = command.gain
+            scheduleAmbientCueGain(cueId, player, effectiveAmbientVolume(cueId, command.gain * ambientGain),
+                450L, equalPowerIn = false)
+            return
+        }
         player.volume = 0f
         player.stop()
         val loopStartMs = command.loopStartMs?.coerceAtLeast(0L)
@@ -1054,7 +1054,7 @@ class AudioCuePlayer(
         }
         val baseGain = command.gain.coerceIn(0f, 1f)
         ambientBaseGains[cueId] = baseGain
-        val targetVol = effectiveAmbientVolume(baseGain * ambientGain)
+        val targetVol = effectiveAmbientVolume(cueId, baseGain * ambientGain)
         val fadeInMs = if (command.fadeMs > 0L) command.fadeMs else MICRO_FADE_MS
         player.volume = 0f
         player.prepare()
@@ -1105,24 +1105,18 @@ class AudioCuePlayer(
         val player = ambientPlayers[cueId] ?: return
         ambientAnimators.remove(cueId)?.cancel()
         val effectiveFadeMs = if (fadeMs > 0L) fadeMs else if (player.volume > 0.001f) MICRO_FADE_MS else 0L
-        if (effectiveFadeMs > 0L) {
-            scheduleAmbientCueGain(cueId, player, 0f, effectiveFadeMs, equalPowerIn = false) {
-                player.volume = 0f
-                player.stop()
-                player.release()
-                ambientPlayers.remove(cueId)
-                ambientBaseGains.remove(cueId)
-            }
-        } else {
+        scheduleAmbientCueGain(cueId, player, 0f, effectiveFadeMs, equalPowerIn = false) {
             player.volume = 0f
             player.stop()
             player.release()
             ambientPlayers.remove(cueId)
             ambientBaseGains.remove(cueId)
+            managedBeds.remove(cueId)
         }
     }
 
     override fun release() {
+        mainHandler.removeCallbacks(dipTick)
         abandonAppAudioFocus()
         streamFadeAnimators.values.toList().forEach(MonotonicAudioRamp::cancel)
         streamFadeAnimators.clear()
@@ -1145,6 +1139,7 @@ class AudioCuePlayer(
         }
         ambientPlayers.clear()
         ambientBaseGains.clear()
+        managedBeds.clear()
         fadeAnimators.values.toList().forEach(MonotonicAudioRamp::cancel)
         fadeAnimators.clear()
         soundCache.clear()
@@ -1197,6 +1192,7 @@ class AudioCuePlayer(
             return
         }
         if (start == clampedTarget) {
+            cancelFade(type)
             onComplete?.invoke()
             return
         }
@@ -1255,7 +1251,7 @@ class AudioCuePlayer(
                 ambientPlayers.forEach { (cueId, player) ->
                     if (!ambientAnimators.containsKey(cueId)) {
                         val base = ambientBaseGains[cueId] ?: 1f
-                        player.volume = effectiveAmbientVolume(base * clamped)
+                        player.volume = effectiveAmbientVolume(cueId, base * clamped)
                     }
                 }
             }
@@ -1472,10 +1468,16 @@ class AudioCuePlayer(
         equalPowerIn: Boolean,
         onComplete: (() -> Unit)? = null
     ) {
-        val clampedTarget = targetVolume.coerceIn(0f, 1f)
-        val start = player.volume.coerceIn(0f, 1f)
+        // Fade the room layer independently so a mid-fade dip, mute or focus change takes effect.
+        val managed = cueId in managedBeds
+        val scale = if (managed) effectiveAmbientVolume(cueId, ambientGain) else 1f
+        val start = if (scale > 0f) (player.volume / scale).coerceIn(0f, 1f) else 0f
+        val clampedTarget = if (managed && onComplete == null) {
+            ambientBaseGains.getValue(cueId).coerceIn(0f, 1f)
+        } else targetVolume.coerceIn(0f, 1f)
+        fun volume(gain: Float) = if (managed) effectiveAmbientVolume(cueId, gain * ambientGain) else gain
         if (durationMs <= 0L || start == clampedTarget) {
-            player.volume = clampedTarget
+            player.volume = volume(clampedTarget)
             onComplete?.invoke()
             return
         }
@@ -1489,11 +1491,11 @@ class AudioCuePlayer(
                     (1.0 - cos(frac.toDouble() * Math.PI / 2.0)).toFloat()
                 }
                 val vol = (start + (clampedTarget - start) * curve).coerceIn(0f, 1f)
-                ambientPlayers[cueId]?.volume = vol
+                ambientPlayers[cueId]?.volume = volume(vol)
             },
             onEnd = { ramp ->
                 ambientAnimators.remove(cueId, ramp)
-                ambientPlayers[cueId]?.volume = clampedTarget
+                ambientPlayers[cueId]?.volume = volume(clampedTarget)
                 onComplete?.invoke()
             },
             onCancel = { ramp ->

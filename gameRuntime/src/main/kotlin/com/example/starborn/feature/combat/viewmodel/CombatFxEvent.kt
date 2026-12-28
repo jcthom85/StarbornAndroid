@@ -72,7 +72,8 @@ sealed interface CombatFxEvent {
     data class Telegraph(
         val actorId: String,
         val skillName: String,
-        val targetIds: List<String>
+        val targetIds: List<String>,
+        val hasTactileWarning: Boolean = false
     ) : CombatFxEvent
 
     data class Audio(

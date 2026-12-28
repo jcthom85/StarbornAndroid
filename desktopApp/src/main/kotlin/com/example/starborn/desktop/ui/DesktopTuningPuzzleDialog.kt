@@ -112,22 +112,23 @@ fun DesktopTuningPuzzleDialog(
         }
     }
 
+    val prism = puzzle.presentation == "prism_optics"
     fun playPuzzleCue(kind: PuzzleCueKind, pitch: Float = 1f) {
         when (kind) {
             PuzzleCueKind.DIAL_TICK -> {
                 val now = System.nanoTime()
-                if (now - lastTickNanos >= 32_000_000L) {
+                if (now - lastTickNanos >= (if (prism) 65_000_000L else 32_000_000L)) {
                     lastTickNanos = now
                     services.audioDriver.execute(
                         AudioCommand.Play(
                             type = AudioCueType.UI,
                             cueId = "ui_click",
                             loop = false,
-                            gain = 0.42f,
+                            gain = if (prism) .28f else .42f,
                             pitch = pitch.coerceIn(0.65f, 1.5f)
                         )
                     )
-                    if (hapticsEnabled) services.gamepadService.rumbleTick(0.28f)
+                    if (hapticsEnabled) services.gamepadService.rumbleTick(if (prism) .22f else .28f)
                 }
             }
             PuzzleCueKind.STAGE_LOCK -> {
@@ -136,11 +137,11 @@ fun DesktopTuningPuzzleDialog(
                         type = AudioCueType.UI,
                         cueId = "sfx_workshop_success",
                         loop = false,
-                        gain = 0.68f,
+                        gain = if (prism) .42f else .68f,
                         pitch = pitch.coerceIn(0.8f, 1.4f)
                     )
                 )
-                if (hapticsEnabled) services.gamepadService.rumbleClick(0.55f)
+                if (hapticsEnabled) services.gamepadService.rumbleClick(if (prism) .45f else .55f)
             }
             PuzzleCueKind.CANCELLATION -> {
                 cancellationSilenced = true
@@ -396,7 +397,7 @@ fun DesktopTuningPuzzleDialog(
                     }
                     isConfirm -> {
                         if (isCurrentlyTuned()) {
-                            completePuzzle()
+                            completePuzzle(playCue = !prism)
                         } else {
                             feedback = puzzle.failureHint
                             playPuzzleCue(PuzzleCueKind.SUBMIT_ERROR)

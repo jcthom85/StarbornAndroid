@@ -1,5 +1,9 @@
 package com.example.starborn.feature.exploration.ui
 
+import com.example.starborn.feature.exploration.viewmodel.ScriptedTravelStyle
+import com.example.starborn.domain.audio.SoundPulse
+import com.example.starborn.domain.audio.World2Cues
+import com.example.starborn.domain.audio.World2Sound
 import com.example.starborn.shared.puzzle.playChoicePreview
 import com.example.starborn.navigation.ReportScreenAwake
 import android.content.ContextWrapper
@@ -734,14 +738,18 @@ fun ExplorationScreen(
         roomTransitionActive = true
         try {
             val style = roomTransition.scriptedStyle
+            val boarding = style == ScriptedTravelStyle.ASTRA_BOARDING && "w2_mq05" in uiState.activeQuests
             if (style == null) {
-                val stepCue = com.example.starborn.domain.audio.AudioRouter.resolveRoomStepCue(
+                val surface = World2Sound.surface(roomTransition.toRoomId, uiState.roomState["sluice_drained"] == true)
+                val stepCue = surface?.cue ?: com.example.starborn.domain.audio.AudioRouter.resolveRoomStepCue(
                     roomId = roomTransition.toRoomId,
                     env = uiState.currentRoom?.env,
                     weather = uiState.currentRoom?.weather
                 )
                 stepCue?.let { cueId ->
-                    Haptics.microTick(context, scale = 0.22f, enabledOverride = !uiState.settings.disableHaptics)
+                    val enabled = !uiState.settings.disableHaptics
+                    if (surface?.click == true) Haptics.mechanicalClick(context, surface.touch, enabled)
+                    else Haptics.microTick(context, surface?.touch ?: .22f, enabled)
                     val stepPan = com.example.starborn.domain.audio.AudioRouter.directionToStereoPan(roomTransition.direction)
                     val stepPitch = 0.96f + kotlin.random.Random.nextFloat() * 0.08f
                     audioCuePlayer.execute(
@@ -750,7 +758,7 @@ fun ExplorationScreen(
                                 type = com.example.starborn.domain.audio.AudioCueType.UI,
                                 cueId = cueId,
                                 fadeMs = 0L,
-                                gain = 0.36f,
+                                gain = surface?.gain ?: .36f,
                                 pitch = stepPitch,
                                 pan = stepPan
                             )
@@ -760,7 +768,10 @@ fun ExplorationScreen(
                 roomTransitionProgress.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
             } else {
                 com.example.starborn.ui.exploration.animateScriptedTravel(roomTransitionProgress, style,
-                    uiState.settings.disableScreenshake, audioCuePlayer::play) {
+                    uiState.settings.disableScreenshake, { cue ->
+                        if (boarding) audioCuePlayer.execute(World2Cues.boarding(cue))
+                        else audioCuePlayer.play(cue)
+                    }) {
                     viewModel.onScriptedRoomRevealed(roomTransition.id)
                 }
                 viewModel.onScriptedTravelFinished(roomTransition.id)
@@ -1924,6 +1935,7 @@ fun ExplorationScreen(
             )
         }
         uiState.tuningPuzzle?.let { puzzle ->
+            val prism = puzzle.id == "w2_biolum_matrix_tune"
             val puzzleContext = androidx.compose.ui.platform.LocalContext.current
             val puzzleHapticsOk = !uiState.settings.disableHaptics
             var lastPuzzleTickMs by remember { mutableStateOf(0L) }
@@ -1951,9 +1963,9 @@ fun ExplorationScreen(
                     val now = android.os.SystemClock.uptimeMillis()
                     when (kind) {
                         com.example.starborn.shared.puzzle.PuzzleCueKind.DIAL_TICK -> {
-                            if (now - lastPuzzleTickMs >= 32L) {
+                            if (now - lastPuzzleTickMs >= (if (prism) 65L else 32L)) {
                                 lastPuzzleTickMs = now
-                                Haptics.microTick(puzzleContext, scale = 0.28f, enabledOverride = puzzleHapticsOk)
+                                Haptics.microTick(puzzleContext, scale = if (prism) .22f else .28f, enabledOverride = puzzleHapticsOk)
                                 audioCuePlayer.execute(
                                     listOf(
                                         AudioCommand.Play(
@@ -1961,7 +1973,7 @@ fun ExplorationScreen(
                                             cueId = "ui_click",
                                             loop = false,
                                             fadeMs = 0L,
-                                            gain = 0.42f,
+                                            gain = if (prism) .28f else .42f,
                                             pitch = pitch.coerceIn(0.65f, 1.5f),
                                             triggerHaptic = false
                                         )
@@ -1970,7 +1982,7 @@ fun ExplorationScreen(
                             }
                         }
                         com.example.starborn.shared.puzzle.PuzzleCueKind.STAGE_LOCK -> {
-                            Haptics.mechanicalClick(puzzleContext, scale = 0.65f, enabledOverride = puzzleHapticsOk)
+                            Haptics.mechanicalClick(puzzleContext, scale = if (prism) .45f else .65f, enabledOverride = puzzleHapticsOk)
                             audioCuePlayer.execute(
                                 listOf(
                                     AudioCommand.Play(
@@ -1978,7 +1990,7 @@ fun ExplorationScreen(
                                         cueId = "sfx_workshop_success",
                                         loop = false,
                                         fadeMs = 0L,
-                                        gain = 0.68f,
+                                        gain = if (prism) .42f else .68f,
                                         pitch = pitch.coerceIn(0.8f, 1.4f),
                                         triggerHaptic = false
                                     )
@@ -8784,7 +8796,7 @@ fun CinematicOverlay(
     val advanceOnce = rememberCinematicAdvance(state.sceneId, state.stepIndex, onAdvance)
     val stepKey = remember(state.sceneId, state.stepIndex) { "${state.sceneId}_${state.stepIndex}" }
     LaunchedEffect(stepKey, audioCuePlayer) {
-        state.step.audioCue?.takeIf { it.isNotBlank() }?.let { cue ->
+        state.step.audioCue?.takeIf { it.isNotBlank() && state.sceneId != "scene_w2_orion_awakening" }?.let { cue ->
             val isHeavyImpact = cue == "sfx_intro_beast_strike" ||
                 cue == "sfx_intro_door_collapse" ||
                 cue == "sfx_combat_plasma_arc" ||
@@ -9164,7 +9176,9 @@ internal fun IllustratedCinematicOverlay(
         "sfx_w1_lift_shutters_seal" -> 0.88f
         "sfx_w1_bench_power_cut" -> 0.80f
         "sfx_w1_datapad_battery_dead" -> 0.84f
-        "sfx_w2_orion_first_breath" -> 0.88f
+        "sfx_w2_astra_launch" -> if (state.sceneId == "scene_w2_astra_departure") .76f else .90f
+        "sfx_combat_plasma_arc" -> if (state.sceneId == "scene_anchor_drill") .58f else .90f
+        "wpn_orion_bowl_resonance" -> if (state.sceneId == "scene_anchor_drill") .55f else .90f
         "sfx_w2_astra_descent" -> 0.66f
         "sfx_w2_astra_touchdown" -> 0.58f
         "sfx_w3_lens_recognition" -> 0.86f
@@ -9183,6 +9197,9 @@ internal fun IllustratedCinematicOverlay(
     }
 
     LaunchedEffect(stepKey, audioCuePlayer) {
+        if (state.sceneId == "scene_w2_astra_descent" && state.stepIndex == 3) {
+            Haptics.soundPattern(appContext, SoundPulse.BUFFET, !persistedSettings.disableHaptics)
+        }
         if (state.step.musicCue == "music_intro_nova_wordmark" && duckedByHold) {
             duckedByHold = false
             audioCuePlayer?.execute(
@@ -9192,7 +9209,7 @@ internal fun IllustratedCinematicOverlay(
                 )
             )
         }
-        state.step.audioCue?.takeIf { it.isNotBlank() }?.let { cue ->
+        state.step.audioCue?.takeIf { it.isNotBlank() && state.sceneId != "scene_w2_orion_awakening" }?.let { cue ->
             val hapticsOk = !persistedSettings.disableHaptics
             when (cue) {
                 "sfx_intro_beast_strike",
@@ -9205,8 +9222,11 @@ internal fun IllustratedCinematicOverlay(
                 "sfx_door_airlock_close",
                 "sfx_w1_lift_shutters_seal",
                 "sfx_combat_plasma_arc",
-                "sfx_w3_shield_anchor",
-                "wpn_orion_bowl_resonance" -> Haptics.heavyImpact(appContext, enabledOverride = hapticsOk, intensity = 0.76f)
+                "sfx_w3_shield_anchor" -> Haptics.heavyImpact(appContext, enabledOverride = hapticsOk, intensity = .76f)
+                "wpn_orion_bowl_resonance" -> if (state.sceneId == "scene_anchor_drill") {
+                    Haptics.soundPattern(appContext, SoundPulse.LINK, hapticsOk)
+                } else Haptics.heavyImpact(appContext, enabledOverride = hapticsOk, intensity = .76f)
+                "sfx_w2_astra_touchdown" -> Haptics.soundPattern(appContext, SoundPulse.TOUCHDOWN, hapticsOk)
 
                 "sfx_w2_stasis_release",
                 "sfx_w1_chime_harmonic_lock",
@@ -9879,7 +9899,7 @@ internal fun IllustratedCinematicOverlay(
             interaction.startAudioCue?.takeIf { it.isNotBlank() }?.let { startCue ->
                 audioCuePlayer?.execute(listOf(AudioCommand.Stop(AudioCueType.UI, startCue, fadeMs = 60L)))
             }
-            interaction.completeAudioCue?.takeIf { it.isNotBlank() }?.let { doneCue ->
+            interaction.completeAudioCue?.takeIf { it.isNotBlank() && state.sceneId != "scene_w2_orion_awakening" }?.let { doneCue ->
                 audioCuePlayer?.execute(
                     listOf(
                         AudioCommand.Play(
@@ -9893,7 +9913,7 @@ internal fun IllustratedCinematicOverlay(
                     )
                 )
             }
-            Haptics.lockIn(appContext, enabledOverride = !persistedSettings.disableHaptics)
+            if (state.sceneId != "scene_anchor_drill") Haptics.lockIn(appContext, enabledOverride = !persistedSettings.disableHaptics)
             if (!suppressFlashes) {
                 tapAdvanceScope.launch {
                     impactFlash.snapTo(0.46f)

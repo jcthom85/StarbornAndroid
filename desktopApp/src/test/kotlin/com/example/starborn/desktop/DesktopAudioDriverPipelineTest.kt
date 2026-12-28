@@ -24,6 +24,25 @@ class DesktopAudioDriverPipelineTest {
         driver.release()
     }
 
+    @Test fun twoManagedBedsCanLoadTogetherAndRetargetWithoutRestart() {
+        driver.release()
+        val clips = java.util.concurrent.CopyOnWriteArrayList<TestAudioClip>()
+        driver = DesktopAudioDriver(assetProvider, prewarmDefaults = false, clipFactory = {
+            TestAudioClip().also { clips.add(it) }.clip
+        })
+        val shore = AudioCommand.Play(AudioCueType.AMBIENT, "amb_w2_tideglass_shore",
+            loop = true, fadeMs = 0, gain = .64f, managedBed = true)
+        val cave = shore.copy(cueId = "amb_cave_drips", gain = .33f)
+        driver.execute(shore)
+        driver.execute(cave)
+        await { listOf(shore, cave).all { driver.isPlaying(it.type, it.cueId) } }
+        driver.execute(shore.copy(gain = .23f, retarget = true))
+        driver.execute(AudioCommand.Stop(cave.type, cave.cueId, 0))
+        await { clips.count { it.running } == 1 && clips.single { it.running }.gain.value < -19f }
+        assertEquals(2, clips.size)
+        assertTrue(driver.isPlaying(shore.type, shore.cueId))
+    }
+
     @Test fun npcMurmurAssetsDecodeAndStartWithPitch() {
         for (cue in listOf("voice_murmur_male_01", "voice_murmur_female_01", "voice_murmur_nova_01", "voice_murmur_zeke_01", "voice_murmur_machine_01")) {
             driver.execute(AudioCommand.Play(AudioCueType.VOICE, cue, pitch = .9f))

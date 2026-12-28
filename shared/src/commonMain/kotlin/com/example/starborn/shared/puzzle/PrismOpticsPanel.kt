@@ -59,6 +59,7 @@ fun PrismOpticsPanel(
     val currentMatchedCount = listOf(optics.angle.matched, optics.focus.matched, optics.glow.matched).count { it }
     LaunchedEffect(currentMatchedCount) {
         if (currentMatchedCount > prevMatchedCount) {
+            kotlinx.coroutines.delay(100)
             onCue(PuzzleCueKind.STAGE_LOCK, 1.05f + currentMatchedCount * 0.08f)
         }
         prevMatchedCount = currentMatchedCount
@@ -389,7 +390,6 @@ fun PrismOpticsPanel(
             }
             Button(
                 onClick = {
-                    onCue(PuzzleCueKind.SUBMIT_SUCCESS, 1.32f)
                     onCapture()
                 },
                 enabled = optics.ready,

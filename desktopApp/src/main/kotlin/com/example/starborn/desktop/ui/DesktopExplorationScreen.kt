@@ -2,6 +2,9 @@
 
 package com.example.starborn.desktop.ui
 
+import com.example.starborn.feature.exploration.viewmodel.ScriptedTravelStyle
+import com.example.starborn.domain.audio.World2Cues
+import com.example.starborn.domain.audio.World2Sound
 import com.example.starborn.domain.environment.EnvironmentalGeometry
 import com.example.starborn.domain.prompt.isFieldMenuInstruction
 
@@ -201,14 +204,19 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                 com.example.starborn.domain.audio.AudioCueType.UI, cue, fadeMs = 0)))
         }
         val style = roomTransition.scriptedStyle
+        val boarding = style == ScriptedTravelStyle.ASTRA_BOARDING && "w2_mq05" in ui.activeQuests
         if (style == null) {
-            val stepCue = com.example.starborn.domain.audio.AudioRouter.resolveRoomStepCue(
+            val surface = World2Sound.surface(roomTransition.toRoomId, ui.roomState["sluice_drained"] == true)
+            val stepCue = surface?.cue ?: com.example.starborn.domain.audio.AudioRouter.resolveRoomStepCue(
                 roomId = roomTransition.toRoomId,
                 env = ui.currentRoom?.env,
                 weather = ui.currentRoom?.weather
             )
             stepCue?.let { cueId ->
-                if (!settings.disableHaptics) services.gamepadService.rumbleTick(0.22f)
+                if (!settings.disableHaptics) {
+                    if (surface?.click == true) services.gamepadService.rumbleClick(surface.touch)
+                    else services.gamepadService.rumbleTick(surface?.touch ?: .22f)
+                }
                 val stepPan = com.example.starborn.domain.audio.AudioRouter.directionToStereoPan(roomTransition.direction)
                 val stepPitch = 0.96f + kotlin.random.Random.nextFloat() * 0.08f
                 services.audioDriver.executeAll(
@@ -217,7 +225,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
                             type = com.example.starborn.domain.audio.AudioCueType.UI,
                             cueId = cueId,
                             fadeMs = 0L,
-                            gain = 0.36f,
+                            gain = surface?.gain ?: .36f,
                             pitch = stepPitch,
                             pan = stepPan
                         )
@@ -228,7 +236,10 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
             moveProgress.animateTo(1f, tween(stepDurationMs, easing = FastOutSlowInEasing))
         } else {
             com.example.starborn.ui.exploration.animateScriptedTravel(moveProgress, style,
-                settings.disableScreenshake, playCue) { runtime.onScriptedRoomRevealed(roomTransition.id) }
+                settings.disableScreenshake, { cue ->
+                    if (boarding) services.audioDriver.executeAll(World2Cues.boarding(cue))
+                    else playCue(cue)
+                }) { runtime.onScriptedRoomRevealed(roomTransition.id) }
             runtime.onScriptedTravelFinished(roomTransition.id)
         }
     }

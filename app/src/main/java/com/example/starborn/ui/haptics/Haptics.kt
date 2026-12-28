@@ -1,5 +1,6 @@
 package com.example.starborn.ui.haptics
 
+import com.example.starborn.domain.audio.SoundPulse
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -46,6 +47,26 @@ object Haptics {
             vibrator.vibrate(comp.compose())
             true
         }.getOrDefault(false)
+    }
+
+    fun soundPattern(context: Context, pattern: SoundPulse, enabledOverride: Boolean) {
+        if (!enabledOverride) return
+        val vibrator = resolveVibrator(context) ?: return
+        val times = LongArray(pattern.beats.size * 2)
+        val strengths = IntArray(times.size)
+        var end = 0
+        pattern.beats.forEachIndexed { i, beat ->
+            times[i * 2] = (beat.atMs - end).toLong()
+            times[i * 2 + 1] = beat.lengthMs.toLong()
+            strengths[i * 2 + 1] = (beat.phone * 255).toInt()
+            end = beat.atMs + beat.lengthMs
+        }
+        if (Build.VERSION.SDK_INT >= 26 && vibrator.hasAmplitudeControl()) {
+            vibrator.vibrate(VibrationEffect.createWaveform(times, strengths, -1))
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(times, -1)
+        }
     }
 
     fun pulse(context: Context, type: HapticType) {

@@ -14,7 +14,10 @@ sealed interface AudioCommand {
         val pan: Float = 0f,
         val restartFromBeginning: Boolean = false,
         val loopStartMs: Long? = null,
-        val loopEndMs: Long? = null
+        val loopEndMs: Long? = null,
+        val managedBed: Boolean = false,
+        val retarget: Boolean = false,
+        val pulse: SoundPulse? = null
     ) : AudioCommand
 
     data class Stop(
@@ -26,7 +29,9 @@ sealed interface AudioCommand {
     data class Duck(
         override val type: AudioCueType,
         val gain: Float,
-        val fadeMs: Long = DEFAULT_FADE_MS
+        val fadeMs: Long = DEFAULT_FADE_MS,
+        // Cinematic shot gains can specify a level relative to the source file.
+        val absoluteLevel: Boolean = false
     ) : AudioCommand
 
     data class Restore(
@@ -43,7 +48,8 @@ sealed interface AudioCommand {
         override val type: AudioCueType = AudioCueType.MUSIC,
         val duckGain: Float = 0.64f,
         val attackMs: Long = 16L,
-        val releaseMs: Long = 200L
+        val releaseMs: Long = 200L,
+        val holdMs: Long = 0L
     ) : AudioCommand
 
     /**

@@ -1,5 +1,6 @@
 package com.example.starborn.desktop.ui
 
+import com.example.starborn.domain.audio.SoundPulse
 import com.example.starborn.shared.ui.typewriterText
 import com.example.starborn.ui.cinematic.*
 
@@ -85,7 +86,7 @@ private fun DesktopStandardCinematicOverlay(
 
     LaunchedEffect(stepKey) {
         focus.requestFocus()
-        state.step.audioCue?.takeIf { it.isNotBlank() }?.let {
+        state.step.audioCue?.takeIf { it.isNotBlank() && state.sceneId != "scene_w2_orion_awakening" }?.let {
             services.audioDriver.executeAll(listOf(AudioCommand.Play(AudioCueType.UI, it)))
         }
         state.step.voiceCue?.takeIf { it.isNotBlank() }?.let {
@@ -372,7 +373,9 @@ fun DesktopIllustratedCinematicOverlay(
         "sfx_w1_lift_shutters_seal" -> 0.88f
         "sfx_w1_bench_power_cut" -> 0.80f
         "sfx_w1_datapad_battery_dead" -> 0.84f
-        "sfx_w2_orion_first_breath" -> 0.88f
+        "sfx_w2_astra_launch" -> if (state.sceneId == "scene_w2_astra_departure") .76f else .90f
+        "sfx_combat_plasma_arc" -> if (state.sceneId == "scene_anchor_drill") .58f else .90f
+        "wpn_orion_bowl_resonance" -> if (state.sceneId == "scene_anchor_drill") .55f else .90f
         "sfx_w2_astra_descent" -> 0.66f
         "sfx_w2_astra_touchdown" -> 0.58f
         "sfx_w3_lens_recognition" -> 0.86f
@@ -391,6 +394,9 @@ fun DesktopIllustratedCinematicOverlay(
     }
 
     LaunchedEffect(stepKey, services) {
+        if (state.sceneId == "scene_w2_astra_descent" && state.stepIndex == 3) {
+            if (!userSettings.disableHaptics) services.gamepadService.rumblePattern(SoundPulse.BUFFET)
+        }
         if (state.step.musicCue == "music_intro_nova_wordmark" && duckedByHold) {
             duckedByHold = false
             services.audioDriver.executeAll(
@@ -400,7 +406,7 @@ fun DesktopIllustratedCinematicOverlay(
                 )
             )
         }
-        state.step.audioCue?.takeIf { it.isNotBlank() }?.let { cue ->
+        state.step.audioCue?.takeIf { it.isNotBlank() && state.sceneId != "scene_w2_orion_awakening" }?.let { cue ->
             services.audioDriver.executeAll(
                 listOf(AudioCommand.Play(AudioCueType.UI, cue, loop = false, fadeMs = 0L, gain = calibratedDesktopCinematicCueGain(cue)))
             )
@@ -416,8 +422,11 @@ fun DesktopIllustratedCinematicOverlay(
                     "sfx_door_airlock_close",
                     "sfx_w1_lift_shutters_seal",
                     "sfx_combat_plasma_arc",
-                    "sfx_w3_shield_anchor",
-                    "wpn_orion_bowl_resonance" -> services.gamepadService.rumbleHeavyHit(0.75f)
+                    "sfx_w3_shield_anchor" -> services.gamepadService.rumbleHeavyHit(.75f)
+                    "wpn_orion_bowl_resonance" -> if (state.sceneId == "scene_anchor_drill") {
+                        services.gamepadService.rumblePattern(SoundPulse.LINK)
+                    } else services.gamepadService.rumbleHeavyHit(.75f)
+                    "sfx_w2_astra_touchdown" -> services.gamepadService.rumblePattern(SoundPulse.TOUCHDOWN)
 
                     "sfx_w2_stasis_release",
                     "sfx_w1_chime_harmonic_lock",
@@ -1033,13 +1042,14 @@ fun DesktopIllustratedCinematicOverlay(
             interaction.startAudioCue?.takeIf { it.isNotBlank() }?.let { startCue ->
                 services.audioDriver.executeAll(listOf(AudioCommand.Stop(AudioCueType.UI, startCue, fadeMs = 60L)))
             }
-            interaction.completeAudioCue?.takeIf { it.isNotBlank() }?.let { doneCue ->
+            interaction.completeAudioCue?.takeIf { it.isNotBlank() && state.sceneId != "scene_w2_orion_awakening" }?.let { doneCue ->
                 services.audioDriver.executeAll(
                     listOf(AudioCommand.Play(AudioCueType.UI, doneCue, loop = false, fadeMs = 0L, gain = calibratedDesktopCinematicCueGain(doneCue)))
                 )
             }
-            if (!userSettings.disableHaptics) {
-                services.gamepadService.rumbleHeavyHit(0.75f)
+            if (!userSettings.disableHaptics && state.sceneId != "scene_anchor_drill") {
+                if (state.sceneId == "scene_w2_orion_awakening") services.gamepadService.rumblePattern(SoundPulse.LATCH)
+                else services.gamepadService.rumbleHeavyHit(0.75f)
             }
             if (!disableFlashes) {
                 desktopScope.launch {

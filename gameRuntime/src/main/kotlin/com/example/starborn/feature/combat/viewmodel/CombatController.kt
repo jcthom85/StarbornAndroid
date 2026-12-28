@@ -1,5 +1,7 @@
 package com.example.starborn.feature.combat.viewmodel
 
+import com.example.starborn.domain.audio.SoundPulse
+import com.example.starborn.domain.audio.World2Cues
 import com.example.starborn.domain.model.forEncounterRoom
 import com.example.starborn.domain.model.forLaunchCrew
 import com.example.starborn.feature.combat.viewmodel.helpers.*
@@ -2049,7 +2051,11 @@ class CombatController(
         processNewLogEntries(current, updated, newEntries)
         if (updated.outcome == null && updated.authored.phases != current.authored.phases &&
             updated.authored.phases.isNotEmpty()) {
-            maybePlayTelegraphCue()
+            if (campaignBeast && (updated.authored.phases.keys - current.authored.phases.keys)
+                    .any { enemyDefinitions[it]?.id == "the_beast" }) {
+                emitAudio(World2Cues.dip(.42f, null, 24, 720, 420) +
+                    World2Cues.sound("sfx_combat_enemy_screech", .72f, SoundPulse.FRENZY, AudioCueType.BATTLE))
+            } else maybePlayTelegraphCue()
         }
         if (updated.outcome != null && pendingLoaderBreak != null) {
             sessionStore.markTutorialCompleted(COMBAT_LOADER_TUTORIAL_ID)
@@ -2635,6 +2641,38 @@ class CombatController(
         if (now - lastKnockoutCueAtMs < 180L) return
         lastKnockoutCueAtMs = now
         playBattleCue(if (isAlly) "ally_down" else "enemy_ko", pan = pan)
+    }
+
+    private val campaignBeast get() = encounterRoomId == "sector9_canopy_ridge"
+
+    private fun playHuntWarning(preparation: EnemyPreparation): Boolean {
+        val brass = preparation.metallicHesitation
+        val warning = when (preparation.skillId) {
+            "beast_hunt_claw" -> World2Cues.dip(.57f, null, 25, if (brass) 680 else 400, 280) +
+                World2Cues.sound("sfx_combat_telegraph_warn", .76f, SoundPulse.MARK, AudioCueType.BATTLE)
+            "beast_frenzy_claw" -> World2Cues.dip(.62f, null, 20, 340, 200) +
+                World2Cues.sound("sfx_combat_telegraph_warn", .68f, SoundPulse.CLAW, AudioCueType.BATTLE)
+                    .copy(pitch = 1.17f)
+            "beast_frenzy_pounce" -> World2Cues.dip(.54f, null, 14, 240, 170) +
+                World2Cues.sound("sfx_combat_telegraph_warn", .78f, SoundPulse.POUNCE, AudioCueType.BATTLE)
+                    .copy(pitch = .83f)
+            else -> return false
+        }
+        emitAudio(warning)
+        if (brass || preparation.skillId == "beast_frenzy_claw") viewModelScope.launch {
+            fun pending() = !backgroundPaused && !atbMenuPaused && _state.value?.outcome == null &&
+                _state.value?.authored?.preparations?.get(preparation.actorId) === preparation
+            delay(if (brass) 210L else 180L)
+            if (!pending()) return@launch
+            if (brass) {
+                emitAudio(listOf(World2Cues.sound("sfx_step_metal", .75f, SoundPulse.BRASS, AudioCueType.BATTLE)))
+                delay(155)
+                if (pending()) emitAudio(listOf(World2Cues.sound("sfx_step_metal", .48f,
+                    type = AudioCueType.BATTLE).copy(pitch = 1.22f)))
+            } else emitAudio(listOf(World2Cues.sound("sfx_combat_telegraph_warn", .55f,
+                type = AudioCueType.BATTLE).copy(pitch = 1.32f)))
+        }
+        return true
     }
 
     private fun maybePlayTelegraphCue(pan: Float = 0f) {
@@ -3738,8 +3776,9 @@ class CombatController(
             }
         }
         updateState { it.copy(authored = it.authored.copy(preparations = it.authored.preparations + (id to preparation))) }
-        maybePlayTelegraphCue(combatantStereoPan(id))
-        combatFxEvents.tryEmit(CombatFxEvent.Telegraph(id, preparation.label, use.targetIds))
+        val tactile = campaignBeast && enemyType == "the_beast" && playHuntWarning(preparation)
+        if (!tactile) maybePlayTelegraphCue(combatantStereoPan(id))
+        combatFxEvents.tryEmit(CombatFxEvent.Telegraph(id, preparation.label, use.targetIds, tactile))
         val preparationAtb = when {
             hesitation -> .04f
             use.skillId == "beast_hunt_claw" -> .32f
@@ -4609,6 +4648,20 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
     }
 
     private fun playCombatActionSound(action: CombatAction, state: CombatState? = _state.value) {
+        if (action is CombatAction.SkillUse) {
+            if (campaignBeast && action.skillId == "beast_frenzy_roar") return
+            if (action.skillId == "nova_link" && encounterRoomId?.startsWith("sector9_") == true) {
+                emitAudio(World2Cues.dip(.74f, null, 30, 420, 260) + listOf(
+                    World2Cues.sound("sfx_skill_heal", .54f, SoundPulse.LINK, AudioCueType.BATTLE),
+                    World2Cues.sound("wpn_orion_bowl_resonance", .36f, type = AudioCueType.BATTLE)
+                ))
+                viewModelScope.launch {
+                    delay(430)
+                    emitAudio(listOf(AudioCommand.Stop(AudioCueType.BATTLE, "wpn_orion_bowl_resonance", 50)))
+                }
+                return
+            }
+        }
         val cue = when (action) {
             is CombatAction.BasicAttack -> {
                 val base = action.actorId.substringBefore('#')

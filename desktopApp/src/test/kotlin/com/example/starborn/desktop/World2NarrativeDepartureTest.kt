@@ -65,30 +65,36 @@ class World2NarrativeDepartureTest {
         runtime.onActionSelected(console)
         compose.waitUntil(5_000) { runtime.uiState.value.activeDialogue?.line?.id == "w2_stasis_entry" }
         val cue = "music_intro_sector9_loop"
-        compose.waitUntil(5_000) { audio.commands.any { it is AudioCommand.Play && it.cueId == cue && it.loop } }
-        val scoreStart = audio.commands.indexOfLast { it is AudioCommand.Play && it.cueId == cue }
+        assertFalse(audio.commands.any { it is AudioCommand.Play && it.cueId == cue })
+        val scoreStart = audio.commands.size
         runtime.advanceDialogue()
         repeat(3) { runtime.onDialogueChoiceSelected("correct") }
         compose.waitUntil(5_000) { runtime.uiState.value.cinematic?.sceneId == "scene_w2_orion_awakening" }
+        compose.waitUntil(5000) { audio.commands.drop(scoreStart).any {
+            it is AudioCommand.Play && it.cueId == cue && it.loop && it.gain == .24f
+        } }
         assertTrue("scene_w2_orion_awakening" in s.sessionStore.state.value.pendingEventCinematics)
         assertFalse("ms_w2_stasis_awake" in s.sessionStore.state.value.completedMilestones)
         runtime.advanceCinematic()
         compose.waitUntil(5_000) { runtime.uiState.value.cinematic?.stepIndex == 1 }
         runtime.advanceCinematic()
         compose.waitUntil(5_000) { runtime.uiState.value.cinematic?.stepIndex == 2 }
-        compose.waitUntil(5_000) {
-            audio.commands.drop(scoreStart + 1).any {
-                it is AudioCommand.Duck && it.type == AudioCueType.MUSIC && it.gain == 0.56f
-            }
-        }
-        assertFalse(audio.commands.drop(scoreStart + 1).any {
-            (it is AudioCommand.Stop && it.cueId == cue) || (it is AudioCommand.Play && it.cueId == cue)
-        })
+        compose.waitUntil(6500) { audio.commands.drop(scoreStart).any {
+            it is AudioCommand.Play && it.cueId == "music_w2_stasis_sanctuary"
+        } }
+        val sequence = audio.commands.drop(scoreStart)
+        val scoreStop = sequence.indexOfFirst { it is AudioCommand.Stop && it.cueId == cue }
+        val latchStop = sequence.indexOfFirst { it is AudioCommand.Stop && it.cueId == "sfx_w2_stasis_release" }
+        val breath = sequence.indexOfFirst { it is AudioCommand.Play && it.cueId == "sfx_w2_orion_first_breath" }
+        assertTrue(scoreStop >= 0 && latchStop > scoreStop && breath > latchStop)
+        assertEquals(listOf(cue, "sfx_w2_stasis_release", "sfx_w2_orion_first_breath",
+            "music_w2_stasis_sanctuary"), sequence.filterIsInstance<AudioCommand.Play>().filter {
+            it.type == AudioCueType.MUSIC || it.cueId.startsWith("sfx_w2_")
+        }.map { it.cueId })
         runtime.skipCinematic()
         compose.waitUntil(5_000) { runtime.uiState.value.cinematic == null }
         assertTrue("ms_w2_stasis_awake" in s.sessionStore.state.value.completedMilestones)
         assertFalse("scene_w2_orion_awakening" in s.sessionStore.state.value.pendingEventCinematics)
-        compose.waitUntil(5_000) { audio.commands.drop(scoreStart + 1).any { it is AudioCommand.Stop && it.cueId == cue } }
         runtime.travel("west")
         compose.waitUntil(5_000) { runtime.uiState.value.currentRoom?.id == "sector9_stasis_chamber" }
         runtime.onNpcInteraction("orion")
@@ -264,8 +270,12 @@ class World2NarrativeDepartureTest {
         assertFalse(audio.commands.drop(revealStart).any { it is AudioCommand.Play && it.type == AudioCueType.MUSIC })
         compose.runOnIdle { s.exploration.revealMusicAfterCinematic(480) }
         compose.waitUntil(5000) {
-            audio.commands.drop(revealStart).any { it is AudioCommand.Play && it.type == AudioCueType.MUSIC && it.fadeMs == 480L }
+            audio.commands.drop(revealStart).any { it is AudioCommand.Play &&
+                it.cueId == "music_w3_spire_explore" && it.fadeMs == 1500L }
         }
+        val landing = audio.commands.drop(revealStart).filterIsInstance<AudioCommand.Play>()
+        val wetTunnel = landing.indexOfFirst { it.cueId == "amb_w3_sewers" }
+        assertTrue(wetTunnel >= 0 && wetTunnel < landing.indexOfFirst { it.type == AudioCueType.MUSIC })
         assertFalse(audio.commands.drop(scoreStart).any { it is AudioCommand.Play && it.cueId == "sfx_crash_impact" })
         dismissNarration(s)
         s.exploration.travel("east")

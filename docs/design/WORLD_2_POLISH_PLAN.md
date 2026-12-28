@@ -33,7 +33,7 @@ The checklist below tracks World 2 polish work. Dialogue, staging, and timing pr
 | E | Jungle/facility route pacing, cymatic/sluice/prism puzzle clarity, and zero-warning validators | 4 (Verified in automation) |
 | F | Signature story illustrations and the four-crew *Astra* airlane departure | 5 (Verified in automation) |
 | G | Three-hero combat HUD, narrow-phone targeting, and group dialogue hierarchy | 5–6 (Verified in automation) |
-| H | Sector 9 soundscape, cymatic motifs, silence, and tactile feedback *(Approval-gated)* | 6 (Planned) |
+| H | Sector 9 soundscape, cymatic motifs, silence, and tactile feedback *(Approval-gated)* | 6 (Existing audio implemented, new effects awaiting review) |
 | I | Earned World 2 checkpoints, Maestro suites, and cross-platform regression | 7 (Planned) |
 | J | Revisions based on observed beta playtest behavior | 7 (Planned) |
 
@@ -352,13 +352,21 @@ Protect combines marked Guard with the team skill policy, including Field Patch 
 
 > **Gate:** Present the complete Milestone H audio proposal—every musical cue, motif callback, ElevenLabs SFX candidate, ducking curve, and room binding—to Jason and wait for explicit approval before modifying any audio file or binding.
 
-- [ ] **Audit existing World 2 cue bindings** from `sector9_crash_site` through `astra_bridge` and `spire_sewers_landing`: coastal surf/wind, jungle canopy life, Tideglass resonance, silent Aethel masonry, `amb_w2_stasis_chamber`, combat tracks, *The Beast* boss theme, and *Astra* bridge/common-room beds.
-- [ ] **Design & pitch harmonic continuity**:
+- [x] **Audit existing World 2 cue bindings** from `sector9_crash_site` through `astra_bridge` and `spire_sewers_landing`: coastal surf/wind, jungle canopy life, Tideglass resonance, silent Aethel masonry, `amb_w2_stasis_chamber`, combat tracks, *The Beast* boss theme, and *Astra* bridge/common-room beds.
+- [x] **Design & pitch harmonic continuity**:
   - How the 87 kHz Fork / Chime lock from World 1 answers Temple Gate and the three cymatic murals.
   - How Orion’s stasis unseal uses silence, frost crack, and ambient ducking so his waking breath lands cleanly before score enters.
   - How *The Beast*’s acoustic hunt mark, metallic-casing hesitation, and Frenzy transition communicate tactically through sound + haptics even without looking at text labels.
   - How *The Astra*’s dormant hull hum warms into full drive spool during `w2_mq05` liftoff and sub-Shield airlane turbulence.
-- [ ] **Touch & gamepad pass**: Audit footsteps (sand, wet stone, jungle brush, Aethel tile, ship deck grates), sluice wheel crank resistance, prism rotation clicks, stasis latch release, and `nova_link` resonance haptics across Android and desktop controller rumble.
+- [x] **Touch & gamepad pass**: Audit footsteps (sand, wet stone, jungle brush, Aethel tile, ship deck grates), sluice wheel crank resistance, prism rotation clicks, stasis latch release, and `nova_link` resonance haptics across Android and desktop controller rumble.
+
+### Milestone H progress · December 28, 2026
+
+- Jason approved the mix using existing audio and a separate audition of new effects. The game still uses the packaged recordings. All 34 ElevenLabs takes remain outside the game pending selection. The first round has two options each for the four Beast cues, drive, airframe buffet, headland wind and sluice, plus three each for sand, wet stone, tile and deck. The second round adds two alternatives each for Frenzy, drive and wind. The audition recommends D for Frenzy, D with a quiet layer of C for drive and C for wind.
+- The room mix covers 93 Sector 9 rooms, five ship rooms and the sewer landing. Each has one or two ambient layers and a surface for footsteps. A shared 0.45 ambience trim prevents jumps when the score drops out. The strict World 2 check passed across 10 nodes, 68 variants, 655 states and 150 cues with zero warnings or errors.
+- The gate and murals recall the World 1 Fork and Chime. Orion’s latch fades out by 660 ms, leaving 300 ms before his first breath. Sanctuary enters at 3,430 ms. The Beast has separate mark, hesitation, Frenzy and attack signals. Boarding closes the ramp, launch belongs to liftoff and the wet tunnel gets 1,200 ms before the Spire score.
+- Automation passed 51 shared runtime tests, 1,142 Android unit tests and 376 desktop tests. One Android and one desktop test were skipped. After adjusting Android fade handling, 46 focused Android tests passed again. The 10,540-fight World 2 matrix completed.
+- Still open are take selection, integration of approved effects and a listening and vibration check on phone speakers, headphones and a physical gamepad. Verify the same decisions are readable with sound muted.
 
 **Ready when** the approved mix makes the border between wild coast, dead ruin, and waking ship unmistakable by ear, while remaining completely playable muted.
 

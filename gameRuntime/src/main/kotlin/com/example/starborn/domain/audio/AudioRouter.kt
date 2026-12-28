@@ -14,7 +14,8 @@ data class AudioBindings(
     val ambience: Map<String, String> = emptyMap(),
     val weather: Map<String, String> = emptyMap(),
     val ui: Map<String, String> = emptyMap(),
-    val battle: Map<String, String> = emptyMap()
+    val battle: Map<String, String> = emptyMap(),
+    @Json(name = "world2_beds") val world2Beds: Map<String, Map<String, Float>> = emptyMap()
 )
 
 enum class AudioCueType {
@@ -44,6 +45,7 @@ class AudioRouter(
     private val lastSuiteTrack = mutableMapOf<String, String>()
     private var currentAmbient: String? = null
     private var currentAmbientLayers: Set<String> = emptySet()
+    private var managedBeds = emptyMap<String, Float>()
     private var musicGain: Float = 1f
     private var ambientGain: Float = 1f
 
@@ -57,11 +59,18 @@ class AudioRouter(
         worldId: String? = null,
         musicOverride: String? = null,
         fadeOverrideMs: Long? = null,
-        ambientOverride: String? = null
+        ambientOverride: String? = null,
+        session: com.example.starborn.domain.session.GameSessionState? = null,
+        postponeLandingScore: Boolean = false
     ): List<AudioCommand> {
         val commands = mutableListOf<AudioCommand>()
 
-        val rawMusicBinding = if (suppressMusic) {
+        val mix = if (session != null && roomId != null && ambientOverride == null) {
+            bindings.world2Beds[roomId]?.let {
+                World2Sound.mix(roomId, it, session, musicOverride == "music_zeke_theme", postponeLandingScore)
+            }
+        } else null
+        val rawMusicBinding = if (suppressMusic || mix?.silent == true) {
             null
         } else {
             musicOverride.normalize()
@@ -82,7 +91,7 @@ class AudioRouter(
         val ambientFromTags = if (!suppressAmbience && desiredAmbientLayers.isEmpty() && weatherLayers.isEmpty()) {
             findTracksByTags(tags, AudioCueType.AMBIENT)
         } else emptyList()
-        val combinedAmbientLayers = (desiredAmbientLayers + weatherLayers + ambientFromTags).distinct()
+        val combinedAmbientLayers = mix?.beds?.keys?.toList() ?: (desiredAmbientLayers + weatherLayers + ambientFromTags).distinct()
         val desiredAmbientSet = combinedAmbientLayers.toSet()
 
         if (desiredMusic != currentMusic) {
@@ -103,7 +112,7 @@ class AudioRouter(
                     next,
                     loop = meta?.loop ?: true,
                     fadeMs = fadeOverrideMs?.let { maxOf(baseIn, it + 150L) } ?: baseIn,
-                    gain = meta?.gain ?: 1f,
+                    gain = mix?.let { World2Sound.scoreGain(next) } ?: meta?.gain ?: 1f,
                     loopStartMs = meta?.loopStartMs,
                     loopEndMs = meta?.loopEndMs
                 )
@@ -115,7 +124,8 @@ class AudioRouter(
             currentMusicSuite = resolvedSuiteId
         }
 
-        if (desiredAmbientSet != currentAmbientLayers) {
+        val nextBeds = mix?.beds.orEmpty()
+        if (desiredAmbientSet != currentAmbientLayers || nextBeds != managedBeds) {
             val toStop = currentAmbientLayers - desiredAmbientSet
             toStop.forEach { cue ->
                 val baseOut = trackMetadata(cue)?.fadeOutMs ?: defaultFadeMs
@@ -125,7 +135,7 @@ class AudioRouter(
                     fadeMs = fadeOverrideMs?.let { maxOf(baseOut, it) } ?: baseOut
                 )
             }
-            val toStart = combinedAmbientLayers.filterNot { currentAmbientLayers.contains(it) }
+            val toStart = combinedAmbientLayers.filter { it !in currentAmbientLayers || managedBeds[it] != nextBeds[it] }
             toStart.forEach { cue ->
                 val meta = trackMetadata(cue)
                 val baseIn = meta?.fadeInMs ?: defaultFadeMs
@@ -133,12 +143,20 @@ class AudioRouter(
                     AudioCueType.AMBIENT,
                     cue,
                     loop = meta?.loop ?: true,
-                    fadeMs = fadeOverrideMs?.let { maxOf(baseIn, it + 150L) } ?: baseIn,
-                    gain = meta?.gain ?: 0.85f,
+                    fadeMs = when {
+                        cue in currentAmbientLayers -> 450L
+                        mix != null && cue == "amb_astra_interior" && roomId?.startsWith("sector9_hangar_") == true -> 2200L
+                        postponeLandingScore -> 650L
+                        else -> fadeOverrideMs?.let { maxOf(baseIn, it + 150L) } ?: baseIn
+                    },
+                    managedBed = mix != null,
+                    retarget = cue in currentAmbientLayers,
+                    gain = nextBeds[cue] ?: meta?.gain ?: 0.85f,
                     loopStartMs = meta?.loopStartMs,
                     loopEndMs = meta?.loopEndMs
                 )
             }
+            managedBeds = nextBeds
             currentAmbientLayers = desiredAmbientSet
             currentAmbient = combinedAmbientLayers.firstOrNull()
             ambientGain = 1f
@@ -366,6 +384,7 @@ class AudioRouter(
         currentMusicSuite = null
         currentAmbient = null
         currentAmbientLayers = emptySet()
+        managedBeds = emptyMap()
         musicGain = 1f
         ambientGain = 1f
         return commands
@@ -375,7 +394,8 @@ class AudioRouter(
 
     fun temporaryMusic(cueId: String): TemporaryMusic {
         val previous = currentMusic
-        val previousGain = musicGain
+        val previousGain = if (managedBeds.isNotEmpty() && previous != null && musicGain == 1f)
+            World2Sound.scoreGain(previous) ?: musicGain else musicGain
         val normalized = cueId.normalize()
         val enter = commandsForLayerOverride(AudioCueType.MUSIC, cueId, loop = true)
         var restored = false

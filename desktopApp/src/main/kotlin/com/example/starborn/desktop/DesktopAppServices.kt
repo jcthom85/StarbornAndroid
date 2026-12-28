@@ -468,7 +468,10 @@ class DesktopAppServices(
 
     init {
         gamepadService.hapticsEnabled = false // Wait for the saved preference before the first pulse.
-        (audioDriver as? DesktopAudioDriver)?.onHaptic = gamepadService::rumbleForCue
+        (audioDriver as? DesktopAudioDriver)?.let {
+            it.onHaptic = gamepadService::rumbleForCue
+            it.onPulse = gamepadService::rumblePattern
+        }
         runtimeScope.launch(Dispatchers.Main.immediate, start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
             uiEventBus.events.collect { questPresentations.accept(it) }
         }

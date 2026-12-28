@@ -1,5 +1,8 @@
 package com.example.starborn.feature.exploration.viewmodel
 
+import com.example.starborn.domain.audio.World2Sound
+import com.example.starborn.domain.audio.SoundPulse
+import com.example.starborn.domain.audio.World2Cues
 import com.example.starborn.feature.combat.presentation.silenceRetryCheckpoint
 
 import com.example.starborn.feature.exploration.presentation.astraConversationChapter
@@ -545,6 +548,7 @@ class ExplorationController(
                     milestone.equals("ms_w1_mq01_fault_visible", ignoreCase = true)) {
                     finishInitialFade()
                 }
+                onWorld2Milestone(milestone)
                 milestoneManager.handleMilestone(milestone, null)
                 milestoneManager.applyEffectsFor(milestone)
                 if (milestone in WORLD1_LOCKDOWN_MILESTONES) {
@@ -811,7 +815,11 @@ class ExplorationController(
 
     fun setExplorationVisible(visible: Boolean) {
         explorationVisible = visible
-        if (!visible) movementCombatRequested = false
+        if (!visible) {
+            movementCombatRequested = false
+            featureSound?.cancel()
+            flightSound?.cancel()
+        }
     }
 
     fun setExplorationInteractionBlocked(blocked: Boolean) {
@@ -830,7 +838,51 @@ class ExplorationController(
         emitEvent(ExplorationEvent.AudioCommands(commands))
     }
 
+    private var featureSound: Job? = null
+    private var featureRoom: String? = null
+    private var shotSound: Job? = null
+    private var flightSound: Job? = null
+    private var landingSound: Job? = null
+    private val soundedMilestones = mutableSetOf<String>()
+
+    private fun playFeature(beats: List<World2Cues.Beat>, full: Boolean) {
+        featureSound?.cancel()
+        featureRoom = _uiState.value.currentRoom?.id
+        emitAudioCommands(if (full) World2Cues.dip(.45f, .30f, 120, 2300, 780)
+            else World2Cues.dip(.70f, .58f, 65, 420, 350))
+        featureSound = viewModelScope.launch(dispatchers.main) {
+            World2Cues.perform(beats, ::emitAudioCommands)
+            if (full) delay((2500L - beats.last().ms).coerceAtLeast(0))
+        }
+    }
+
+    private fun onWorld2Milestone(milestone: String) {
+        if (!milestone.startsWith("ms_w2_")) return
+        if (milestone == "ms_w2_bridge_installed") {
+            playRoomAudio(sessionStore.state.value.hubId, _uiState.value.currentRoom?.id)
+        }
+        val beats = World2Cues.motifFor(milestone)
+        if (beats.isNotEmpty() && soundedMilestones.add(milestone)) playFeature(beats, beats.size > 2)
+    }
+
     private fun handleAudioLayerCommand(command: AudioLayerCommandSpec) {
+        when (command.cueId) {
+            "sfx_w2_chime_gate" -> if (_uiState.value.currentRoom?.id == "sector9_temple_gate") {
+                playFeature(World2Cues.gate, true)
+                return
+            }
+            "sfx_w2_astra_reboot" -> emitAudioCommands(World2Cues.dip(.58f, .52f, 80, 1380, 700))
+            "sfx_security_lockdown" -> if (firstAstraDepartureInFlight(sessionStore.state.value)) {
+                flightSound?.cancel()
+                flightSound = viewModelScope.launch(dispatchers.main) {
+                    World2Cues.perform(listOf(
+                        World2Cues.Beat(0, World2Cues.sound("sfx_security_lockdown", .38f)),
+                        World2Cues.Beat(580, AudioCommand.Stop(AudioCueType.UI, "sfx_security_lockdown", 100))
+                    ), ::emitAudioCommands)
+                }
+                return
+            }
+        }
         if (command.context.equals("restore", ignoreCase = true)) {
             dialogueMusicTransitionJob?.cancel()
             dialogueMusicTransitionJob = null
@@ -904,6 +956,7 @@ class ExplorationController(
                     audioRouter.commandsForLayerOverride(
                         AudioCueType.MUSIC,
                         cueId = trimmed,
+                        gain = World2Sound.scoreGain(trimmed),
                         loop = null,
                         fadeMs = DIALOGUE_MUSIC_FADE_IN_MS
                     )
@@ -914,6 +967,7 @@ class ExplorationController(
                 audioRouter.commandsForLayerOverride(
                     AudioCueType.MUSIC,
                     cueId = trimmed,
+                    gain = World2Sound.scoreGain(trimmed),
                     loop = null,
                     fadeMs = DIALOGUE_MUSIC_FADE_IN_MS
                 )
@@ -952,6 +1006,7 @@ class ExplorationController(
         }
     }
 
+    private var landingPending = false
     private var lastAudioHubNodeId: String? = null
 
     private var cinematicMusicRevealPending = false
@@ -976,7 +1031,20 @@ class ExplorationController(
     }
 
     private fun playRoomAudio(hubId: String?, roomId: String?, musicFadeInMs: Long? = null) {
+        if (roomId != featureRoom) featureSound?.cancel()
+        if (roomId != "astra_bridge") flightSound?.cancel()
+        if (roomId != "spire_sewers_landing") {
+            landingPending = false
+            landingSound?.cancel()
+        }
         if (cinematicMusicRevealPending || novaIntroBridgeActive) return
+        if (landingPending && landingSound?.isActive != true) {
+            landingSound = viewModelScope.launch(dispatchers.main) {
+                delay(1200)
+                landingPending = false
+                if (_uiState.value.currentRoom?.id == "spire_sewers_landing") playRoomAudio(hubId, roomId, 1500L)
+            }
+        }
         // The cinematic owns the music layer until its playback has actually ended.
         if (cinematicMusicActive && cinematicCoordinator.state.value != null) return
         val transition = _uiState.value.roomTransition
@@ -1008,6 +1076,8 @@ class ExplorationController(
                 worldId = session.worldId,
                 musicOverride = musicOverride,
                 ambientOverride = ambientOverride,
+                session = session,
+                postponeLandingScore = roomId == "spire_sewers_landing" && landingPending,
                 fadeOverrideMs = if (isNodeTransition || _uiState.value.areaEntry != null) 1_350L else null
             ).map { command ->
                 if (musicFadeInMs != null && command is AudioCommand.Play && command.type == AudioCueType.MUSIC) {
@@ -2858,8 +2928,76 @@ class ExplorationController(
      * that, the next room's audio has no idea a cinematic track is playing and cannot
      * hand over from it — the track would simply keep looping under the room.
      */
+    private fun world2Shot(scene: String, index: Int): Boolean {
+        fun music(id: String, gain: Float) = emitAudioCommands(
+            audioRouter.commandsForLayerOverride(AudioCueType.MUSIC, cueId = id, gain = gain))
+        fun duck(bus: AudioCueType, value: Float, ms: Long) =
+            emitAudioCommands(listOf(AudioCommand.Duck(bus, value, ms, absoluteLevel = bus == AudioCueType.MUSIC)))
+        when (scene) {
+            "scene_w2_orion_awakening" -> when (index) {
+                0 -> {
+                    duck(AudioCueType.AMBIENT, .06f, 420)
+                    shotSound = viewModelScope.launch(dispatchers.main) {
+                        delay(1050)
+                        emitAudioCommands(audioRouter.commandsForLayerOverride(AudioCueType.MUSIC,
+                            stop = true, fadeMs = 600))
+                    }
+                }
+                1 -> {
+                    // A fast advance must also leave the swipe waiting in silence.
+                    emitAudioCommands(audioRouter.commandsForLayerOverride(AudioCueType.MUSIC,
+                        stop = true, fadeMs = 180))
+                }
+                2 -> shotSound = viewModelScope.launch(dispatchers.main) {
+                    World2Cues.perform(World2Cues.unseal, ::emitAudioCommands)
+                    music("music_w2_stasis_sanctuary", .68f)
+                }
+            }
+            "scene_anchor_drill" -> if (index == 5) {
+                emitAudioCommands(World2Cues.dip(1f, .42f, 90, 920, 560))
+                duck(AudioCueType.MUSIC, .47f, 90)
+                return true
+            }
+            "scene_w2_astra_departure" -> when (index) {
+                0 -> {
+                    cinematicMusicActive = true
+                    music("music_zeke_theme", .76f)
+                    emitAudioCommands(World2Cues.dip(.55f, .65f, 90, 2300, 1100))
+                    return true
+                }
+                1 -> emitAudioCommands(listOf(World2Cues.sound("ui_click", .24f)))
+            }
+            "scene_w2_astra_descent" -> {
+                flightSound?.cancel()
+                cinematicMusicActive = true
+                when (index) {
+                    0 -> {
+                        // Guidance already owns Zeke. Carry its position through the descent.
+                        duck(AudioCueType.MUSIC, .68f, 420)
+                        duck(AudioCueType.AMBIENT, .55f, 420)
+                    }
+                    3 -> emitAudioCommands(World2Cues.dip(.70f, .60f, 60, 1100, 420))
+                    5 -> {
+                        duck(AudioCueType.MUSIC, 0f, 400)
+                        duck(AudioCueType.AMBIENT, 0f, 400)
+                    }
+                    6 -> shotSound = viewModelScope.launch(dispatchers.main) {
+                        delay(440)
+                        duck(AudioCueType.MUSIC, .42f, 620)
+                    }
+                }
+                return true
+            }
+        }
+        return false
+    }
+
     private fun applyCinematicMusicCue(playback: CinematicPlaybackState?) {
         if (playback == null) {
+            shotSound?.cancel()
+            if (lastCinematicMusicStepKey?.startsWith("scene_w2_") == true) {
+                emitAudioCommands(listOf(AudioCommand.Restore(AudioCueType.AMBIENT, 300)))
+            }
             lastCinematicMusicStepKey = null
             if (cinematicMusicActive) {
                 cinematicMusicActive = false
@@ -2880,9 +3018,11 @@ class ExplorationController(
         }
         val stepKey = "${playback.scene.id}:${playback.stepIndex}"
         if (stepKey == lastCinematicMusicStepKey) return
+        shotSound?.cancel()
         lastCinematicMusicStepKey = stepKey
         val step = playback.scene.steps.getOrNull(playback.stepIndex) ?: return
 
+        if (world2Shot(playback.scene.id, playback.stepIndex)) return
         if (step.musicCue.isNullOrBlank() && step.musicGain == null) return
         emitAudioCommands(listOf(AudioCommand.SetMuffle(AudioCueType.MUSIC, amount = 0f, fadeMs = 0L)))
         cinematicMusicActive = true
@@ -3564,6 +3704,9 @@ class ExplorationController(
     }
 
     private fun warpToRoom(roomId: String, directStyle: ScriptedTravelStyle? = null) {
+        if (roomId == "spire_sewers_landing" && _uiState.value.currentRoom?.id == "astra_bridge") {
+            landingPending = true
+        }
         val pending = pendingScriptedTravel
         pendingScriptedTravel = null
         dialogueMusicPersistent = false
@@ -3883,7 +4026,18 @@ class ExplorationController(
                 "choice_id" to optionId
             )
         )
-        playUiCue("confirm")
+        val line = session.current()?.id.orEmpty()
+        if (line.startsWith("w2_stasis_") || line.startsWith("w2_gate_") || line.startsWith("w2_mural_")) {
+            when (optionId) {
+                "wrong" -> playUiCue("error")
+                "correct" -> if (line == "w2_gate_2") {
+                    emitAudioCommands(listOf(World2Cues.sound("ui_click", .34f, SoundPulse.LATCH)))
+                } else if (line != "w2_mural_2") {
+                    emitAudioCommands(listOf(World2Cues.sound("ui_click", .26f, SoundPulse.MEMORY)))
+                }
+                else -> playUiCue("click")
+            }
+        } else playUiCue("confirm")
         val nextLine = session.choose(optionId)
         if (activeDialogueSession !== session) return
         if (nextLine == null) {
@@ -3933,6 +4087,16 @@ class ExplorationController(
 
     fun playQuestPresentationCue(key: String) {
         if (key.isBlank()) return
+        val feature = featureSound
+        if (feature?.isActive == true) {
+            val room = featureRoom
+            viewModelScope.launch(dispatchers.main) {
+                feature.join()
+                if (!feature.isCancelled && _uiState.value.currentRoom?.id == room) playUiCue(key)
+            }
+            return
+        }
+        if (lastCinematicMusicStepKey?.startsWith("scene_w2_orion") == true || landingPending) return
         playUiCue(key)
     }
 
@@ -4116,6 +4280,16 @@ class ExplorationController(
             action.elseDo.orEmpty().any(::eventActionHasAudioCue)
 
     private fun playToggleStateCue(stateKey: String, enable: Boolean) {
+        if (stateKey == "sluice_drained" && _uiState.value.currentRoom?.id == "sector9_stream_sunken_passage") {
+            playRoomAudio(sessionStore.state.value.hubId, _uiState.value.currentRoom?.id)
+            emitAudioCommands(World2Cues.dip(.76f, .58f, 70, 860, 460))
+            featureRoom = _uiState.value.currentRoom?.id
+            featureSound?.cancel()
+            featureSound = viewModelScope.launch(dispatchers.main) {
+                World2Cues.perform(World2Cues.wheel(enable), ::emitAudioCommands)
+            }
+            return
+        }
         val normalized = stateKey.lowercase(Locale.getDefault())
         val cue = when {
             normalized in setOf("light_on", "lamp_on", "power_on") ||
@@ -4303,7 +4477,10 @@ class ExplorationController(
             return
         }
         definition.audioCue?.takeIf { it.isNotBlank() }?.let { cue ->
-            emitAudioCommands(audioRouter.commandsForUi(cue))
+            if (ui.id == "w2_biolum_matrix_tune") {
+                emitAudioCommands(World2Cues.dip(.82f, .76f, 45, 550, 300) +
+                    World2Cues.sound(cue, .50f, SoundPulse.RETURN))
+            } else emitAudioCommands(audioRouter.commandsForUi(cue))
         }
         _uiState.update { it.copy(tuningPuzzle = null) }
         definition.successMessage?.takeIf { it.isNotBlank() }?.let { postStatus(it) }
@@ -4361,6 +4538,7 @@ class ExplorationController(
 
     fun dismissNarration() {
         val expected = _uiState.value.narrationPrompt ?: return
+        if (featureRoom == "sector9_hall_of_echoes") featureSound?.cancel()
         viewModelScope.launch(dispatchers.main) {
             if (_uiState.value.narrationPrompt != expected) return@launch
             val next = if (narrationQueue.isEmpty()) null else narrationQueue.removeFirst()
@@ -6746,6 +6924,10 @@ class ExplorationController(
         val dedupeKey = normalized.lowercase(Locale.getDefault()).replace('-', '_')
         if (!force && dedupeKey == lastDialogueVoiceCue) return
         lastDialogueVoiceCue = dedupeKey
+        if (dedupeKey == "sfx_astra_intake") {
+            emitAudioCommands(listOf(World2Cues.sound(dedupeKey, .77f, type = AudioCueType.VOICE)))
+            return
+        }
         val ambientDuck = when (dedupeKey) {
             "sfx_w1_wrench_brake_strain" ->
                 audioRouter.commandsForLayerOverride(AudioCueType.AMBIENT, gain = 0.28f, fadeMs = 380L)

@@ -1,5 +1,7 @@
 package com.example.starborn.desktop
 
+import com.example.starborn.domain.audio.SoundPulse
+import com.example.starborn.domain.audio.DuckEnvelope
 import com.example.starborn.core.platform.AssetProvider
 import com.example.starborn.core.platform.AudioDriver
 import com.example.starborn.core.platform.MusicTransportSnapshot
@@ -409,7 +411,9 @@ class DesktopAudioDriver private constructor(
 
     private data class Playing(
         val handle: AudioPlaybackHandle,
-        val cueGain: Float,
+        var cueGain: Float,
+        var managedBed: Boolean = false,
+        var gainVersion: Int = 0,
         val loop: Boolean,
         val loopStartMs: Long? = null,
         val loopEndMs: Long? = null,
@@ -449,7 +453,10 @@ class DesktopAudioDriver private constructor(
     private val musicGeneration = AtomicLong(0)
     private val ambientGeneration = AtomicLong(0)
     private var pendingMusicCue: String? = null
-    private var pendingAmbientCue: String? = null
+    private var musicBaseGain = 1f
+    // Streams load concurrently. Only an explicit stop may retire a sibling in a managed room.
+    private val pendingBeds = ConcurrentHashMap<String, Long>()
+    private val pendingLevels = mutableMapOf<String, Float>()
     private val musicPositions = mutableMapOf<String, Long>()
     private val overlayPausedMusicCues = ConcurrentHashMap.newKeySet<String>()
     @Volatile private var lastEndedMusicCue: String? = null
@@ -462,7 +469,8 @@ class DesktopAudioDriver private constructor(
     @Volatile private var transientMusicDuckMultiplier: Float = 1f
     @Volatile private var currentMuffleAmount: Float = 0f
     @Volatile private var targetMuffleAmount: Float = 0f
-    private val transientDuckVersion = AtomicLong(0)
+    private val dips = mapOf(AudioCueType.MUSIC to DuckEnvelope(), AudioCueType.AMBIENT to DuckEnvelope())
+    @Volatile private var ambientDipGain = 1f
     private val muffleVersion = AtomicLong(0)
 
     init {
@@ -526,7 +534,10 @@ class DesktopAudioDriver private constructor(
 
     @Volatile internal var onHaptic: ((String) -> Unit)? = null
 
+    @Volatile internal var onPulse: ((SoundPulse) -> Unit)? = null
+
     override fun execute(command: AudioCommand) {
+        if (!released && command is AudioCommand.Play) command.pulse?.let { onPulse?.invoke(it) }
         if (!released && command is AudioCommand.Play && command.triggerHaptic) {
             onHaptic?.invoke(command.cueId)
         }
@@ -542,7 +553,11 @@ class DesktopAudioDriver private constructor(
             when (command) {
                 is AudioCommand.Play -> play(command)
                 is AudioCommand.Stop -> stopCue(command)
-                is AudioCommand.Duck -> fadeLayer(command.type, command.gain, command.fadeMs)
+                is AudioCommand.Duck -> {
+                    val target = if (command.absoluteLevel && musicBaseGain > 0f)
+                        command.gain / musicBaseGain else command.gain
+                    fadeLayer(command.type, target, command.fadeMs)
+                }
                 is AudioCommand.Restore -> fadeLayer(command.type, 1f, command.fadeMs)
                 is AudioCommand.TransientDuck -> triggerTransientDuck(command)
                 is AudioCommand.SetMuffle -> scheduleMuffle(command.amount, command.fadeMs)
@@ -551,27 +566,19 @@ class DesktopAudioDriver private constructor(
     }
 
     private fun triggerTransientDuck(command: AudioCommand.TransientDuck) {
-        if (command.type != AudioCueType.MUSIC) return
-        val ver = transientDuckVersion.incrementAndGet()
-        val startMult = transientMusicDuckMultiplier
-        val dipTarget = minOf(startMult, command.duckGain.coerceIn(0.25f, 1f))
-        val attackMs = command.attackMs.coerceIn(5L, 80L)
-        val releaseMs = command.releaseMs.coerceIn(40L, 800L)
-        transientMusicDuckMultiplier = dipTarget
-        active.forEach { (k, p) -> if (k.first == AudioCueType.MUSIC) applyGain(AudioCueType.MUSIC, p) }
-        val steps = (releaseMs / 22L).toInt().coerceAtLeast(2)
-        for (step in 1..steps) {
-            try {
-                musicWorker.schedule({
-                    if (!released && transientDuckVersion.get() == ver) {
-                        val frac = step.toDouble() / steps.toDouble()
-                        val curve = kotlin.math.sin(frac * Math.PI / 2.0).toFloat()
-                        transientMusicDuckMultiplier = if (step == steps) 1f else (dipTarget + (1f - dipTarget) * curve)
-                        active.forEach { (k, p) -> if (k.first == AudioCueType.MUSIC) applyGain(AudioCueType.MUSIC, p) }
-                    }
-                }, attackMs + (releaseMs * step / steps), TimeUnit.MILLISECONDS)
-            } catch (_: java.util.concurrent.RejectedExecutionException) {}
+        val type = command.type
+        val envelope = dips[type] ?: return
+        val running = envelope.active
+        envelope.add(System.nanoTime() / 1_000_000L, command)
+        if (running) return
+        fun tick() {
+            if (released) return
+            val level = envelope.gain(System.nanoTime() / 1_000_000L)
+            if (type == AudioCueType.MUSIC) transientMusicDuckMultiplier = level else ambientDipGain = level
+            active.forEach { (key, playing) -> if (key.first == type) applyGain(type, playing) }
+            if (envelope.active && !musicWorker.isShutdown) musicWorker.schedule({ tick() }, 12, TimeUnit.MILLISECONDS)
         }
+        tick()
     }
 
     private fun scheduleMuffle(targetAmount: Float, fadeMs: Long) {
@@ -631,9 +638,9 @@ class DesktopAudioDriver private constructor(
             lastEndedMusicCue = null
             lastEndedMusicDurationMs = null
         }
-        if (command.type == AudioCueType.AMBIENT && pendingAmbientCue == key.second) {
-            ambientGeneration.incrementAndGet()
-            pendingAmbientCue = null
+        if (command.type == AudioCueType.AMBIENT) {
+            pendingBeds.remove(key.second)
+            pendingLevels.remove(key.second)
         }
         polyphonicSfx.remove(key)?.forEach { voice ->
             if (command.fadeMs > 0) {
@@ -1013,6 +1020,24 @@ class DesktopAudioDriver private constructor(
         if (cue.isEmpty()) return
         val key = command.type to cue
         val existing = active[key]
+        if (command.retarget && command.type == AudioCueType.AMBIENT) {
+            if (existing != null) {
+                val version = ++existing.gainVersion
+                val start = existing.cueGain
+                existing.managedBed = command.managedBed
+                for (step in 1..18) musicWorker.schedule({
+                    if (!released && active[key] === existing && existing.gainVersion == version) {
+                        existing.cueGain = start + (command.gain - start) * step / 18f
+                        applyGain(command.type, existing)
+                    }
+                }, step * 25L, TimeUnit.MILLISECONDS)
+                return
+            }
+            if (cue in pendingBeds.keys) {
+                pendingLevels[cue] = command.gain
+                return
+            }
+        }
         if (!command.restartFromBeginning && command.loop && existing?.loop == true && existing.handle.isRunning) return
 
         when (command.type) {
@@ -1023,11 +1048,15 @@ class DesktopAudioDriver private constructor(
     }
 
     private fun playAmbientCrossfaded(command: AudioCommand.Play, key: Pair<AudioCueType, String>, cue: String) {
-        if (!command.restartFromBeginning && command.loop && pendingAmbientCue == cue) return
+        if (!command.restartFromBeginning && command.loop && cue in pendingBeds.keys) return
         val currentGen = ambientGeneration.incrementAndGet()
-        pendingAmbientCue = cue
+        if (!command.managedBed) {
+            pendingBeds.clear()
+            pendingLevels.clear()
+        }
+        pendingBeds[cue] = currentGen
 
-        val outgoing = active.entries.filter { it.key.first == AudioCueType.AMBIENT && it.key != key }
+        val outgoing = active.entries.filter { !command.managedBed && it.key.first == AudioCueType.AMBIENT && it.key != key }
         outgoing.forEach { (oldKey, oldPlaying) ->
             if (active.remove(oldKey, oldPlaying)) {
                 val fadeOutMs = if (command.fadeMs > 0) command.fadeMs else 280L
@@ -1052,42 +1081,28 @@ class DesktopAudioDriver private constructor(
         if (released) return
         try {
             audioLoader.execute {
-                if (released || ambientGeneration.get() != currentGen) return@execute
+                if (released || pendingBeds[cue] != currentGen) return@execute
                 var handle: AudioPlaybackHandle? = null
                 try {
                     val path = resolvePath(cue) ?: return@execute
                     handle = openTrackHandle(cue, path)
-                    if (released || ambientGeneration.get() != currentGen) {
+                    if (released || pendingBeds[cue] != currentGen) {
                         try { handle?.close() } catch (_: Exception) {}
                         return@execute
                     }
                     val readyHandle = handle ?: return@execute
                     try {
                         musicWorker.execute {
-                            if (released || ambientGeneration.get() != currentGen) {
+                            if (released || pendingBeds[cue] != currentGen) {
                                 try { readyHandle.close() } catch (_: Exception) {}
                                 return@execute
                             }
-                            pendingAmbientCue = null
-
-                            active.entries.filter { it.key.first == AudioCueType.AMBIENT && it.key != key }.forEach { (oldKey, oldPlaying) ->
-                                if (active.remove(oldKey, oldPlaying)) {
-                                    val fadeOutMs = if (command.fadeMs > 0) command.fadeMs else 280L
-                                    fadingOutHandles.add(oldPlaying.handle)
-                                    fade(AudioCueType.AMBIENT, oldPlaying, 0f, fadeOutMs) {
-                                        fadingOutHandles.remove(oldPlaying.handle)
-                                        try {
-                                            oldPlaying.handle.stop()
-                                            oldPlaying.handle.close()
-                                        } catch (_: Exception) {}
-                                    }
-                                }
-                            }
-
+                            pendingBeds.remove(cue, currentGen)
                             val startEnvelope = if (command.fadeMs > 0) 0f else 1f
                             val playing = Playing(
                                 handle = readyHandle,
-                                cueGain = command.gain,
+                                cueGain = pendingLevels.remove(cue) ?: command.gain,
+                                managedBed = command.managedBed,
                                 loop = command.loop,
                                 loopStartMs = command.loopStartMs,
                                 loopEndMs = command.loopEndMs,
@@ -1112,7 +1127,7 @@ class DesktopAudioDriver private constructor(
                     if (reported.add(cue)) System.err.println("Starborn audio '$cue': ${error.message}")
                 } finally {
                     enqueue(musicWorker) {
-                        if (ambientGeneration.get() == currentGen) pendingAmbientCue = null
+                        if (pendingBeds.remove(cue, currentGen)) pendingLevels.remove(cue)
                     }
                 }
             }
@@ -1156,6 +1171,7 @@ class DesktopAudioDriver private constructor(
         // starts at its own level, and can receive its own layer changes.
         layerVersions[AudioCueType.MUSIC] = (layerVersions[AudioCueType.MUSIC] ?: 0) + 1
         layerGains[AudioCueType.MUSIC] = 1f
+        musicBaseGain = command.gain
         if (released) return
         try {
             audioLoader.execute {
@@ -1412,7 +1428,8 @@ class DesktopAudioDriver private constructor(
     private fun applyGain(type: AudioCueType, playing: Playing) {
         if (!playing.handle.isOpen) return
         val master = if (isMuted) 0f else masterGain
-        val coexistenceTrim = if (type == AudioCueType.AMBIENT && active.keys.any { it.first == AudioCueType.MUSIC }) 0.50f else 1f
+        val coexistenceTrim = if (playing.managedBed) .45f * ambientDipGain
+            else if (type == AudioCueType.AMBIENT && active.keys.any { it.first == AudioCueType.MUSIC }) 0.50f else 1f
         val transientTrim = if (type == AudioCueType.MUSIC && playing.outgoingMusicGain == null) transientMusicDuckMultiplier else 1f
         val layerGain = playing.outgoingMusicGain ?: layerGains[type] ?: 1f
         val busTrim = when (type) {
@@ -1457,6 +1474,7 @@ class DesktopAudioDriver private constructor(
     override fun release() {
         released = true
         onHaptic = null
+        onPulse = null
         musicWorker.shutdownNow()
         sfxWorker.shutdownNow()
         audioLoader.shutdownNow()

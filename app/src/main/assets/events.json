@@ -4286,12 +4286,6 @@
     ],
     "actions": [
       {
-        "type": "audio_layer",
-        "layer": "music",
-        "cue_id": "music_intro_sector9_loop",
-        "loop": true
-      },
-      {
         "type": "start_dialogue",
         "npc": "Stasis Console"
       }
@@ -4765,6 +4759,7 @@
         "type": "audio_layer",
         "layer": "ui",
         "cue_id": "sfx_w2_astra_reboot",
+        "gain": 0.46,
         "fade_ms": 0
       },
       {
@@ -17614,7 +17609,7 @@
             "type": "audio_layer",
             "layer": "ui",
             "cue_id": "sfx_security_lockdown",
-            "gain": 0.56
+            "gain": 0.38
           }
         ]
       }

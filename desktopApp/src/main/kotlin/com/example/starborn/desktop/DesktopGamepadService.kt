@@ -1,5 +1,6 @@
 package com.example.starborn.desktop
 
+import com.example.starborn.domain.audio.SoundPulse
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -363,6 +364,18 @@ class DesktopGamepadService(
     }
 
     @Volatile internal var hapticsEnabled = true
+
+    internal fun rumblePattern(pattern: SoundPulse) {
+        val executor = poller ?: return
+        if (!hapticsEnabled || !context.isWindowForeground || executor.isShutdown) return
+        try {
+            pattern.beats.forEach { beat ->
+                executor.schedule({ rumble(beat.low, beat.high, beat.lengthMs) }, beat.atMs.toLong(), TimeUnit.MILLISECONDS)
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // Window closed between the foreground check and scheduling.
+        }
+    }
 
     internal fun rumbleForCue(cueId: String) {
         when (cueId) {

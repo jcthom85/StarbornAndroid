@@ -372,7 +372,8 @@ foreach ($room in $world2Rooms) {
     $node = $world2NodeByRoomId[$roomId]
     $hubId = if ($null -ne $node) { [string]$node.hub_id } else { $null }
 
-    $musicBinding = Get-JsonPropertyValue $audioBindings.music $roomId
+    $musicBinding = Get-JsonPropertyValue $audioBindings.room_music $roomId
+    if ([string]::IsNullOrWhiteSpace($musicBinding)) { $musicBinding = Get-JsonPropertyValue $audioBindings.node_music ([string]$node.id) }
     if ([string]::IsNullOrWhiteSpace($musicBinding)) { $musicBinding = Get-JsonPropertyValue $audioBindings.music $hubId }
     Add-AudioRequirement "World 2 room '$roomId' music binding" $musicBinding
 
@@ -383,6 +384,22 @@ foreach ($room in $world2Rooms) {
     if (-not [string]::IsNullOrWhiteSpace($room.weather)) {
         Add-AudioRequirement "World 2 room '$roomId' weather '$($room.weather)' binding" (Get-JsonPropertyValue $audioBindings.weather ([string]$room.weather))
     }
+}
+# Weather is visual in these destinations. Check each explicitly mixed layer, including the handoff.
+$mixRooms = @($world2Rooms | ForEach-Object { $_.id }) + @(
+    "astra_bridge", "astra_common_room", "astra_quarters", "astra_cargo_bay", "astra_simulation_deck", "spire_sewers_landing"
+)
+foreach ($roomId in $mixRooms) {
+    $beds = $audioBindings.world2_beds.PSObject.Properties[$roomId].Value
+    $layers = @($beds.PSObject.Properties | Where-Object { $_.Name })
+    if ($layers.Count -lt 1 -or $layers.Count -gt 2) { $errors.Add("Invalid audio layer count in '$roomId'.") }
+    foreach ($bed in $layers) {
+        if ($bed.Value -le 0 -or $bed.Value -gt 1) { $errors.Add("Invalid audio gain in '$roomId'.") }
+        Add-AudioRequirement "World 2 mix '$roomId'" $bed.Name
+    }
+}
+foreach ($enemy in @("the_beast", "ruin_guardian")) {
+    Add-AudioRequirement "Combat music '$enemy'" (Get-JsonPropertyValue $audioBindings.combat_music $enemy)
 }
 foreach ($sectionName in @("ui", "battle")) {
     $section = $audioBindings.$sectionName

@@ -655,7 +655,7 @@ fun CombatScreen(
                     }
                 }
                 is CombatFxEvent.Telegraph -> {
-                    Haptics.pulse(context, HapticType.ALERT)
+                    if (!event.hasTactileWarning) Haptics.pulse(context, HapticType.ALERT)
                     // Authored threats already show a persistent portrait marker and a warning.
                     if (viewModel.combatState?.authored?.preparations?.containsKey(event.actorId) == true) return@collect
                     val fx = TelegraphFxUi(

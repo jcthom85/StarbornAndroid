@@ -1108,7 +1108,8 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.055,
         "audio_cue": "sfx_combat_plasma_arc",
-        "music_cue": "music_w2_ancient_gateway"
+        "music_cue": "music_w2_ancient_gateway",
+        "music_gain": 0.65
       },
       {
         "type": "dialogue",
@@ -1168,7 +1169,7 @@
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.05,
         "audio_cue": "wpn_orion_bowl_resonance",
-        "music_gain": 0.72
+        "music_gain": 0.47
       },
       {
         "type": "dialogue",
@@ -1625,7 +1626,7 @@
     "id": "scene_w2_orion_awakening",
     "title": "Twenty Years",
     "fade_on_exit": true,
-    "fade_music_on_exit": true,
+    "fade_music_on_exit": false,
     "steps": [
       {
         "type": "narration",
@@ -1638,7 +1639,8 @@
         "image": "images/cinematics/w2_orion_stasis_reprise_v1.webp",
         "camera_start_scale": 1.02,
         "camera_end_scale": 1.02,
-        "music_cue": "music_intro_sector9_loop"
+        "music_cue": "music_intro_sector9_loop",
+        "music_gain": 0.24
       },
       {
         "type": "narration",
@@ -1670,7 +1672,6 @@
         "duration_seconds": 4.9,
         "vfx": "none",
         "image": "images/cinematics/w2_orion_awakening_brace_v3.png",
-        "music_gain": 0.56,
         "camera_start_scale": 1.04,
         "camera_end_scale": 1.055,
         "audio_cue": "sfx_w2_orion_first_breath"
