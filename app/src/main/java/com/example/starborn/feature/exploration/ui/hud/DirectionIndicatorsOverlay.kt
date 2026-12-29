@@ -5,27 +5,34 @@ import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +40,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import kotlinx.coroutines.delay
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -71,6 +80,7 @@ fun DirectionIndicatorsOverlay(
     indicators: Map<String, DirectionIndicatorUi>,
     onTravel: (String) -> Unit,
     modifier: Modifier = Modifier,
+    roomKey: Any? = null,
     topClearance: Dp = 112.dp,
     bottomClearance: Dp = 0.dp,
     showWestLamp: Boolean = false,
@@ -92,6 +102,17 @@ fun DirectionIndicatorsOverlay(
     val showOverlay = visible && indicators.isNotEmpty()
     val enterDuration = if (reducedMotion) 0 else 260
     val exitDuration = if (reducedMotion) 0 else 140
+
+    // Peek destination labels briefly on room entry / overlay reveal, then smoothly collapse
+    // into compact edge emblems so the painted room background can breathe.
+    var labelsExpanded by remember(roomKey) { mutableStateOf(true) }
+    LaunchedEffect(roomKey, showOverlay) {
+        if (showOverlay) {
+            labelsExpanded = true
+            delay(2200L)
+            labelsExpanded = false
+        }
+    }
 
     Box(modifier.padding(top = renderedTopClearance, bottom = bottomClearance)) {
         AnimatedVisibility(
@@ -205,7 +226,9 @@ fun DirectionIndicatorsOverlay(
                             highPriority = isHighPriority,
                             pulse = pulse,
                             iconOnRight = iconOnRight,
-                            maxLabelWidth = maxLabelWidth
+                            maxLabelWidth = maxLabelWidth,
+                            showLabel = labelsExpanded,
+                            reducedMotion = reducedMotion
                         )
                     }
                     }
@@ -225,14 +248,37 @@ private fun CarbonRelicExitCapsule(
     highPriority: Boolean,
     pulse: Float,
     iconOnRight: Boolean,
-    maxLabelWidth: Dp
+    maxLabelWidth: Dp,
+    showLabel: Boolean,
+    reducedMotion: Boolean
 ) {
-    val capsuleHeight = 38.dp
-    val startPad = if (destination == null) 9.dp else if (iconOnRight) 12.dp else 9.dp
-    val endPad = if (destination == null) 9.dp else if (iconOnRight) 9.dp else 12.dp
+    val capsuleHeight = 36.dp
+    val labelVisible = showLabel && destination != null
+    val animMs = if (reducedMotion) 0 else 260
+    val startPad by animateDpAsState(
+        targetValue = if (!labelVisible) 5.dp else if (iconOnRight) 11.dp else 7.dp,
+        animationSpec = tween(durationMillis = animMs, easing = FastOutSlowInEasing),
+        label = "exitStartPad"
+    )
+    val endPad by animateDpAsState(
+        targetValue = if (!labelVisible) 5.dp else if (iconOnRight) 7.dp else 11.dp,
+        animationSpec = tween(durationMillis = animMs, easing = FastOutSlowInEasing),
+        label = "exitEndPad"
+    )
+    val restingAlpha by animateFloatAsState(
+        targetValue = if (!labelVisible && explored) 0.78f else if (!labelVisible) 0.90f else 1f,
+        animationSpec = tween(durationMillis = animMs, easing = FastOutSlowInEasing),
+        label = "exitAlpha"
+    )
+    val collapseAlignment = when {
+        iconOnRight -> Alignment.End
+        direction == "west" || direction == "northwest" || direction == "southwest" -> Alignment.Start
+        else -> Alignment.CenterHorizontally
+    }
 
     Row(
         modifier = Modifier
+            .alpha(restingAlpha)
             .height(capsuleHeight)
             .drawBehind {
                 val corner = CornerRadius(10.dp.toPx(), 10.dp.toPx())
@@ -241,7 +287,7 @@ private fun CarbonRelicExitCapsule(
 
                 // Soft grounding drop shadow for bright rooms (The Source, Upper City, etc.)
                 drawRoundRect(
-                    color = Color(0x8A02060C),
+                    color = Color(0x7802060C),
                     topLeft = Offset(-1.dp.toPx(), 1.8.dp.toPx()),
                     size = Size(w + 2.dp.toPx(), h + 1.5.dp.toPx()),
                     cornerRadius = CornerRadius(11.dp.toPx(), 11.dp.toPx())
@@ -263,13 +309,13 @@ private fun CarbonRelicExitCapsule(
                     )
                 }
 
-                // Carbon obsidian vertical gradient fill
+                // Translucent Carbon obsidian vertical gradient fill so room art breathes softly behind edges
                 val topFill = if (explored) {
-                    Color(0xE8131E30)
+                    Color(0xC8131E30)
                 } else {
-                    lerp(Color(0xEE162236), accent, 0.14f)
+                    lerp(Color(0xD4162236), accent, 0.14f)
                 }
-                val botFill = Color(0xF508101C)
+                val botFill = Color(0xDC08101C)
                 drawRoundRect(
                     brush = Brush.verticalGradient(listOf(topFill, botFill)),
                     topLeft = Offset.Zero,
@@ -373,11 +419,26 @@ private fun CarbonRelicExitCapsule(
                 drawPath(tipPath, color = tipColor)
             }
             .padding(start = startPad, end = endPad),
-        horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (iconOnRight && destination != null) {
-            CapsuleDestinationText(destination, explored, maxLabelWidth)
+            AnimatedVisibility(
+                visible = showLabel,
+                enter = expandHorizontally(
+                    animationSpec = tween(durationMillis = animMs, easing = LinearOutSlowInEasing),
+                    expandFrom = collapseAlignment
+                ) + fadeIn(tween(durationMillis = animMs)),
+                exit = shrinkHorizontally(
+                    animationSpec = tween(durationMillis = animMs, easing = FastOutSlowInEasing),
+                    shrinkTowards = collapseAlignment
+                ) + fadeOut(tween(durationMillis = (animMs * 0.7f).toInt()))
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CapsuleDestinationText(destination, explored, maxLabelWidth)
+                    Spacer(Modifier.width(7.dp))
+                }
+            }
         }
         MiniRelicDiamondEmblem(
             direction = direction,
@@ -387,7 +448,22 @@ private fun CarbonRelicExitCapsule(
             pulse = pulse
         )
         if (!iconOnRight && destination != null) {
-            CapsuleDestinationText(destination, explored, maxLabelWidth)
+            AnimatedVisibility(
+                visible = showLabel,
+                enter = expandHorizontally(
+                    animationSpec = tween(durationMillis = animMs, easing = LinearOutSlowInEasing),
+                    expandFrom = collapseAlignment
+                ) + fadeIn(tween(durationMillis = animMs)),
+                exit = shrinkHorizontally(
+                    animationSpec = tween(durationMillis = animMs, easing = FastOutSlowInEasing),
+                    shrinkTowards = collapseAlignment
+                ) + fadeOut(tween(durationMillis = (animMs * 0.7f).toInt()))
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(7.dp))
+                    CapsuleDestinationText(destination, explored, maxLabelWidth)
+                }
+            }
         }
     }
 }

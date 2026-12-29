@@ -221,7 +221,7 @@ class CrewOpeningInteractionTest {
         val consumed = proc.execute(marked, CombatAction.BasicAttack("nova", "target_a")) { CombatReward() }
         assertTrue(
             consumed.log.filterIsInstance<CombatLogEntry.PassiveTriggered>()
-                .any { it.openingFollowUpTargetId == "target_a" && it.detail == "Nova used Zeke’s opening (+1 Momentum)." }
+                .any { it.openingFollowUpTargetId == "target_a" && it.detail == "Nova followed up on Zeke’s setup (+1 Momentum)." }
         )
         assertNull(com.example.starborn.feature.combat.presentation.openingCueForTarget(consumed, "nova", "target_a"))
         assertNull(com.example.starborn.feature.combat.presentation.inspectOpeningSummary(consumed, "target_a"))

@@ -2382,8 +2382,6 @@ class CombatController(
         val response = newEntries.filterIsInstance<CombatLogEntry.PassiveTriggered>().lastOrNull {
             WardenLockOn.isCallout(it.label)
         }
-        val loaderFollowUp = newEntries.filterIsInstance<CombatLogEntry.PassiveTriggered>()
-            .lastOrNull { it.label == "Crew Follow-up" }
         // Keep the real break banner above cooldown and crew notices. On an unscouted
         // approach, report the remaining bar instead of claiming the Loader is Broken.
         if (earnedBreak != null) return
@@ -2402,9 +2400,7 @@ class CombatController(
             )
             return
         }
-        val feedback = loaderFollowUp?.let {
-            bannerForPassiveTriggered(it, updated).copy(tags = emptyList(), isResolution = true)
-        } ?: response?.let { bannerForPassiveTriggered(it, updated).copy(isResolution = true, tags = emptyList()) }
+        val feedback = response?.let { bannerForPassiveTriggered(it, updated).copy(isResolution = true, tags = emptyList()) }
             ?: interrupt?.let { interruptionBanner(it, previous, updated) }
             ?: defenseBanner(newEntries, updated, newlyBroken)
             ?: reward?.let { bannerForWeaknessReward(it, updated, newEntries) }

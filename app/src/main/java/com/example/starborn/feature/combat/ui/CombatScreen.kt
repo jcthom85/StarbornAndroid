@@ -2301,8 +2301,6 @@ fun CombatScreen(
                         party = playerParty,
                         portraitById = portraitById,
                         highContrastMode = highContrastMode,
-                        followUp = state.log.filterIsInstance<CombatLogEntry.PassiveTriggered>()
-                            .lastOrNull { it.label == "Crew Follow-up" }?.detail,
                         theme = viewModel.theme,
                         onContinue = { advanceVictoryDialog() }
                     )

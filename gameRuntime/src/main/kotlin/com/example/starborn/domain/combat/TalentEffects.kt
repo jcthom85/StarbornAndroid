@@ -265,19 +265,16 @@ object TalentEffects {
                     }))
                     if (updatedActor != null) put(action.actorId, updatedActor)
                 }
-                val loaderFollowUp = sourceId == "jed" && targetId == "faulted_loader" &&
-                    action.actorId == "nova" && action is CombatAction.SkillUse && action.skillId == "nova_arc_tether"
                 val detail = when {
-                    loaderFollowUp -> "Nova used Jed’s opening and gained 1 Momentum."
                     isSilenceEncounter -> "$actorName answered ${sourceName}’s opening — two voices cut through the Silence! (+1 Momentum)"
-                    else -> "$actorName used ${sourceName}’s opening (+1 Momentum)."
+                    else -> "$actorName followed up on ${sourceName}’s setup (+1 Momentum)."
                 }
                 working = working.copy(
                     combatants = nextCombatants,
                     log = working.log + CombatLogEntry.PassiveTriggered(
                         turn = working.round,
                         actorId = action.actorId,
-                        label = if (loaderFollowUp) "Crew Follow-up" else "Opening",
+                        label = "Crew Combo",
                         detail = detail,
                         openingFollowUpTargetId = targetId
                     )

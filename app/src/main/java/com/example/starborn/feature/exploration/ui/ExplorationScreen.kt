@@ -2932,6 +2932,7 @@ fun ExplorationScreen(
         }
         DirectionIndicatorsOverlay(
             indicators = uiState.directionIndicators,
+            roomKey = uiState.currentRoom?.id,
             showWestLamp = uiState.currentRoom?.id == "pit_shaft",
             enabled = exitsVisible,
             visible = exitsVisible,
