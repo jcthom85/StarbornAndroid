@@ -437,12 +437,13 @@ fun ExplorationScreen(
     val areaEntry = uiState.areaEntry ?: hubAreaEntry
     var finishedAreaEntryId by rememberSaveable { mutableStateOf<Long?>(null) }
     val areaEntryActive = areaEntry != null && areaEntry.id != finishedAreaEntryId
+    val areaEntryBlocking = areaEntryActive && areaEntry.firstVisit
     val systemReducedMotion by com.example.starborn.ui.accessibility.rememberSystemReducedMotion()
     val effectiveDisableScreenshake = uiState.settings.disableScreenshake || systemReducedMotion
     val effectiveDisableFlashes = uiState.settings.disableFlashes || systemReducedMotion
     val effectiveReduceMotion = effectiveDisableScreenshake || effectiveDisableFlashes
     val areaArrivalScale by animateFloatAsState(
-        targetValue = if (areaEntryActive && !effectiveReduceMotion) 1.026f else 1f,
+        targetValue = if (areaEntryBlocking && !effectiveReduceMotion) 1.022f else 1f,
         animationSpec = tween(durationMillis = 560, easing = FastOutSlowInEasing),
         label = "areaArrivalScale"
     )
@@ -491,7 +492,7 @@ fun ExplorationScreen(
     )
     val coroutineScope = rememberCoroutineScope()
     var showQuestPeek by remember { mutableStateOf(false) }
-    val blockingOverlayActive = showQuestPeek || scriptedTravelActive || cinematicExit.active || uiState.gladeBallAnimating || gateRevealActive || areaEntryActive || environmentalPreview || restRecoveryNotice != null ||
+    val blockingOverlayActive = showQuestPeek || scriptedTravelActive || cinematicExit.active || uiState.gladeBallAnimating || gateRevealActive || areaEntryBlocking || environmentalPreview || restRecoveryNotice != null ||
         walkthroughVisible || uiState.isMenuOverlayVisible ||
             uiState.blockedPrompt != null || uiState.roomActionsVisible || uiState.roomObjectOffer != null || uiState.togglePrompt != null ||
             uiState.tuningPuzzle != null ||
@@ -527,13 +528,13 @@ fun ExplorationScreen(
             uiState.tutorialState.current != null
 
     val queuedNotice = explorationNotice(uiState,
-        externalModal = scriptedTravelActive || cinematicExit.active || gateRevealActive || areaEntryActive || environmentalPreview || restRecoveryNotice != null || walkthroughVisible ||
+        externalModal = scriptedTravelActive || cinematicExit.active || gateRevealActive || areaEntryBlocking || environmentalPreview || restRecoveryNotice != null || walkthroughVisible ||
             saveLoadMode != null || showInventoryTargetDialog)
 
-    LaunchedEffect(scriptedTravelActive, cinematicExit.active, importantQuestPopupVisible, areaEntryActive, environmentalPreview, restRecoveryNotice, walkthroughVisible,
+    LaunchedEffect(scriptedTravelActive, cinematicExit.active, importantQuestPopupVisible, areaEntryBlocking, environmentalPreview, restRecoveryNotice, walkthroughVisible,
         saveLoadMode, showInventoryTargetDialog) {
         viewModel.setNoticePresentationBlocked("android-presentation",
-            scriptedTravelActive || cinematicExit.active || importantQuestPopupVisible || areaEntryActive || environmentalPreview || restRecoveryNotice != null ||
+            scriptedTravelActive || cinematicExit.active || importantQuestPopupVisible || areaEntryBlocking || environmentalPreview || restRecoveryNotice != null ||
                 walkthroughVisible || saveLoadMode != null || showInventoryTargetDialog)
     }
     DisposableEffect(viewModel) {
@@ -921,7 +922,7 @@ fun ExplorationScreen(
 
     fun handleExplorationBack(allowTitleExit: Boolean = false) {
         when {
-            scriptedTravelActive || areaEntryActive || cinematicExit.active -> Unit
+            scriptedTravelActive || areaEntryBlocking || cinematicExit.active -> Unit
             restRecoveryNotice != null -> restExitRequested = true
             showExitConfirmDialog -> showExitConfirmDialog = false
             environmentalPreview -> environmentalPreview = false
@@ -1032,7 +1033,7 @@ fun ExplorationScreen(
             .background(Color.Black)
             .focusRequester(keyboardFocusRequester)
             .onPreviewKeyEvent { keyEvent ->
-                if (scriptedTravelActive || areaEntryActive || cinematicExit.active) return@onPreviewKeyEvent true
+                if (scriptedTravelActive || areaEntryBlocking || cinematicExit.active) return@onPreviewKeyEvent true
                 handleMovementKey(keyEvent.nativeKeyEvent)
             }
             .onKeyEvent { keyEvent ->
@@ -2163,7 +2164,7 @@ fun ExplorationScreen(
         }
         uiState.activeDialogue?.takeIf {
             !fieldMenuVisibility.currentState && !fieldMenuVisibility.targetState && fieldMenuVisibility.isIdle &&
-                uiState.cinematic == null && !roomTransitionInProgress && !areaEntryActive && !uiState.isLoading
+                uiState.cinematic == null && !roomTransitionInProgress && !areaEntryBlocking && !uiState.isLoading
         }?.let { dialogue ->
             com.example.starborn.ui.cinematic.StoryDialogue(
                 dialogue, Modifier.align(Alignment.BottomCenter).zIndex(50f),
@@ -2685,7 +2686,7 @@ fun ExplorationScreen(
             )
         }
 
-        uiState.levelUpPrompt?.takeIf { canPresentLevelUp(uiState, gateRevealActive || restRecoveryNotice != null || areaEntryActive || environmentalPreview || saveLoadMode != null || showInventoryTargetDialog) }?.let { prompt ->
+        uiState.levelUpPrompt?.takeIf { canPresentLevelUp(uiState, gateRevealActive || restRecoveryNotice != null || areaEntryBlocking || environmentalPreview || saveLoadMode != null || showInventoryTargetDialog) }?.let { prompt ->
             LevelUpOverlay(
                 prompt = prompt,
                 onDismiss = { viewModel.dismissLevelUpPrompt() },
@@ -2864,7 +2865,7 @@ fun ExplorationScreen(
         QuestDetailOverlay(
             state = questPresentations,
             palette = questPalette,
-            deferShowing = questDetailBlockingOverlayActive || areaEntryActive || environmentalPreview || saveLoadMode != null || showInventoryTargetDialog,
+            deferShowing = questDetailBlockingOverlayActive || areaEntryBlocking || environmentalPreview || saveLoadMode != null || showInventoryTargetDialog,
             onPresentationVisibleChanged = { importantQuestPopupVisible = it },
             onPresentationStarted = { type ->
                 val cueKey = when (type) {

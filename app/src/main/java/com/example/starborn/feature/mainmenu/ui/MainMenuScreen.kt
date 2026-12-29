@@ -86,7 +86,13 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.painter.ColorPainter
@@ -471,7 +477,7 @@ fun MainMenuScreen(
 
         if (bgAlpha > 0.001f) {
             Image(
-                painter = painterResource(id = R.drawable.title_background_takeoff),
+                painter = painterResource(id = R.drawable.title_background_takeoff_sky),
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxSize()
@@ -482,6 +488,16 @@ fun MainMenuScreen(
                         alpha = bgAlpha
                     },
                 contentScale = ContentScale.Crop
+            )
+
+            // 2.5D animated Astra starship layer with live twin cyan thruster plumes,
+            // curved ion contrail, subtle foreground parallax, and start-game takeoff surge.
+            TitleAstra25DLayer(
+                bgAlpha = bgAlpha,
+                bgPanY = effectiveBgPanY,
+                launching = startingGame || startingGamePlus || pendingLoadSlot != null,
+                reducedMotion = userSettings.disableScreenshake || userSettings.disableFlashes,
+                modifier = Modifier.fillMaxSize()
             )
 
             // Soft ambient celestial bloom
@@ -1557,6 +1573,240 @@ internal fun BurgfestDemoDialog(
         titleContentColor = TitleText,
         textContentColor = TitleMutedText
     )
+}
+
+@Composable
+private fun TitleAstra25DLayer(
+    bgAlpha: Float,
+    bgPanY: Float,
+    launching: Boolean,
+    reducedMotion: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val infinite = rememberInfiniteTransition(label = "title_astra_25d")
+    val flightPhase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 14400, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "astra_flight_phase"
+    )
+    val thrustFlicker by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 480, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "astra_thrust_flicker"
+    )
+    val sparkStream by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "astra_spark_stream"
+    )
+    val launchProgress = remember { Animatable(0f) }
+    LaunchedEffect(launching, reducedMotion) {
+        if (launching && !reducedMotion) {
+            launchProgress.snapTo(0f)
+            launchProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 560, easing = FastOutSlowInEasing)
+            )
+        } else {
+            launchProgress.snapTo(0f)
+        }
+    }
+
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier = modifier) {
+        val screenW = maxWidth
+        val screenH = maxHeight
+        // Match the visual crop proportions of the 841x1870 backdrop so the Astra sits cleanly
+        // in the sky pocket below the title wordmark and above the sunrise ridge on any aspect ratio.
+        val shipSize = minOf(screenW * 0.56f, screenH * 0.30f, 300.dp)
+        val shipBaseX = screenW * 0.58f - shipSize * 0.5f
+        val shipBaseY = screenH * 0.335f - shipSize * 0.5f
+
+        val lp = launchProgress.value
+        val launchEase = lp * lp // Accelerating takeoff curve
+        // Strictly integer harmonics over 0..2π so value and velocity match identically at the wrap seam.
+        val hoverX = if (reducedMotion) 0f else cos(flightPhase) * with(density) { 4.5.dp.toPx() }
+        val hoverY = if (reducedMotion) 0f else sin(flightPhase * 2f) * with(density) { 7.5.dp.toPx() }
+        val parallaxY = if (reducedMotion) 0f else bgPanY * 1.55f
+        val bankDeg = if (reducedMotion) 0f else sin(flightPhase * 2f + 0.55f) * 2.2f - 4.5f * launchEase
+        val idleDepthScale = if (reducedMotion) 1f else 1f + 0.022f * sin(flightPhase)
+        val totalScale = idleDepthScale * (1f - 0.48f * launchEase)
+
+        val launchDx = with(density) { 175.dp.toPx() } * launchEase
+        val launchDy = with(density) { -145.dp.toPx() } * launchEase
+
+        val shipOriginX = with(density) { shipBaseX.toPx() } + hoverX + launchDx
+        val shipOriginY = with(density) { shipBaseY.toPx() } + hoverY + parallaxY + launchDy
+        val shipSizePx = with(density) { shipSize.toPx() }
+
+        // 1. Isolated Astra starship sprite floating in 2.5D
+        Image(
+            painter = painterResource(id = R.drawable.title_astra_ship),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .size(shipSize)
+                .graphicsLayer {
+                    alpha = bgAlpha
+                    translationX = shipOriginX
+                    translationY = shipOriginY
+                    scaleX = totalScale
+                    scaleY = totalScale
+                    rotationZ = bankDeg
+                }
+        )
+
+        // 2. Twin cyan plasma thruster plumes + sweeping curved ion contrail erupting cleanly
+        // from the rear-facing engine bells down-left into the valley mist.
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = bgAlpha }
+        ) {
+            // Live engine centers in full-screen coordinates (matching the transformed Astra box)
+            val cx = shipOriginX + shipSizePx * 0.5f
+            val cy = shipOriginY + shipSizePx * 0.5f
+            val rad = (bankDeg * PI / 180.0).toFloat()
+            val cR = cos(rad)
+            val sR = sin(rad)
+            fun nozzleWorld(nx: Float, ny: Float): Offset {
+                val lx = (nx - 0.5f) * shipSizePx * totalScale
+                val ly = (ny - 0.5f) * shipSizePx * totalScale
+                return Offset(cx + lx * cR - ly * sR, cy + lx * sR + ly * cR)
+            }
+
+            val leftNozzle = nozzleWorld(0.185f, 0.684f)
+            val rightNozzle = nozzleWorld(0.323f, 0.725f)
+            val midNozzle = Offset((leftNozzle.x + rightNozzle.x) * 0.5f, (leftNozzle.y + rightNozzle.y) * 0.5f)
+
+            // Exhaust unit direction (down-left along ship tail axis)
+            val baseDirX = -0.785f
+            val baseDirY = 0.620f
+            val exDir = Offset(baseDirX * cR - baseDirY * sR, baseDirX * sR + baseDirY * cR)
+
+            val flicker = if (reducedMotion) 0.5f else 0.5f + 0.5f * sin(thrustFlicker)
+            val flareBoost = 1f + 1.35f * launchEase
+
+            // Sweeping curved cyan ion contrail arcing from the twin nozzles down toward the left colony cliff
+            val contrailEnd = Offset(size.width * 0.08f, size.height * 0.57f)
+            val contrailCtrl = Offset(midNozzle.x - size.width * 0.34f, midNozzle.y + size.height * 0.16f)
+            val contrailPath = Path().apply {
+                moveTo(midNozzle.x, midNozzle.y)
+                quadraticTo(contrailCtrl.x, contrailCtrl.y, contrailEnd.x, contrailEnd.y)
+            }
+            val trailAlpha = (0.52f + 0.12f * flicker) * (1f - 0.4f * launchEase)
+            drawPath(
+                path = contrailPath,
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        TitleCyan.copy(alpha = 0.52f * trailAlpha),
+                        Color(0xFF42C8FF).copy(alpha = 0.24f * trailAlpha),
+                        Color.Transparent
+                    ),
+                    start = midNozzle,
+                    end = contrailEnd
+                ),
+                style = Stroke(width = (14.dp.toPx() * totalScale * flareBoost), cap = StrokeCap.Round)
+            )
+            drawPath(
+                path = contrailPath,
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.78f * trailAlpha),
+                        TitleCyan.copy(alpha = 0.48f * trailAlpha),
+                        Color.Transparent
+                    ),
+                    start = midNozzle,
+                    end = contrailEnd
+                ),
+                style = Stroke(width = (3.4.dp.toPx() * totalScale * flareBoost), cap = StrokeCap.Round)
+            )
+
+            // Twin flickering cyan plasma thruster plumes locked dead-center onto both engine bells
+            val plumeLen = shipSizePx * (0.28f + 0.055f * flicker) * totalScale * flareBoost
+            val outerWidth = shipSizePx * (0.072f + 0.012f * flicker) * totalScale * (1f + 0.35f * launchEase)
+            val coreWidth = outerWidth * 0.42f
+            listOf(leftNozzle, rightNozzle).forEach { nozzle ->
+                val tip = nozzle + exDir * plumeLen
+                val coreTip = nozzle + exDir * (plumeLen * 0.64f)
+                val bloomR = outerWidth * 1.45f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.90f),
+                            TitleCyan.copy(alpha = 0.62f),
+                            Color.Transparent
+                        ),
+                        center = nozzle,
+                        radius = bloomR.coerceAtLeast(1f)
+                    ),
+                    radius = bloomR,
+                    center = nozzle
+                )
+                drawLine(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            TitleCyan.copy(alpha = 0.88f),
+                            Color(0xFF28B5FF).copy(alpha = 0.44f),
+                            Color.Transparent
+                        ),
+                        start = nozzle,
+                        end = tip
+                    ),
+                    start = nozzle,
+                    end = tip,
+                    strokeWidth = outerWidth,
+                    cap = StrokeCap.Round
+                )
+                drawLine(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.96f),
+                            TitleCyan.copy(alpha = 0.68f),
+                            Color.Transparent
+                        ),
+                        start = nozzle,
+                        end = coreTip
+                    ),
+                    start = nozzle,
+                    end = coreTip,
+                    strokeWidth = coreWidth,
+                    cap = StrokeCap.Round
+                )
+            }
+
+            // Drifting cyan ion sparks peeling off the twin thrusters
+            if (!reducedMotion) {
+                val perp = Offset(-exDir.y, exDir.x)
+                repeat(8) { i ->
+                    val phase = (sparkStream + i * 0.125f) % 1f
+                    val origin = if (i % 2 == 0) leftNozzle else rightNozzle
+                    val lateral = sin(i * 1.9f + phase * (2f * PI.toFloat())) * shipSizePx * 0.032f * totalScale
+                    val dist = phase * shipSizePx * (0.58f * totalScale * flareBoost)
+                    val p = origin + exDir * dist + perp * lateral
+                    val sAlpha = (1f - phase).coerceIn(0f, 1f) * 0.85f
+                    val r = (2.4.dp.toPx() * (1f - phase * 0.55f) * totalScale).coerceAtLeast(1f)
+                    drawCircle(
+                        color = if (i % 3 == 0) Color.White.copy(alpha = sAlpha) else TitleCyan.copy(alpha = sAlpha),
+                        radius = r,
+                        center = p
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
