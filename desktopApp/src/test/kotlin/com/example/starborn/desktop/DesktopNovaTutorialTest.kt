@@ -68,7 +68,7 @@ class DesktopNovaTutorialTest {
                 prompt.current?.let { DesktopExplorationPromptBanner(services, it, services.exploration::dismissPrompt) }
             }
         } }
-        compose.onNodeWithText("Shape Nova's build Tutorial").assertIsDisplayed()
+        compose.onNodeWithText("Shape Nova's Build").assertIsDisplayed()
         screenshot("first-ap")
         compose.onNodeWithText("View Nova's Abilities").performClick()
         compose.waitUntil(5000) { services.exploration.uiState.value.skillTreeOverlay?.tutorialGuide != null }

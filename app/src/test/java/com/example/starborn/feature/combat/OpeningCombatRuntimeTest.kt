@@ -1204,7 +1204,8 @@ class OpeningCombatRuntimeTest {
             }
             session.state.value.partyMemberHp.forEach { (id, hp) ->
                 val actor = requireNotNull(vm.combatState).combatants.getValue(id)
-                assertEquals(hp.coerceIn(1, actor.combatant.stats.maxHp), actor.hp)
+                val minHp = if (enemy == "ascended_god") 0 else 1
+                assertEquals(hp.coerceIn(minHp, actor.combatant.stats.maxHp), actor.hp)
             }
             repeat(simulationTicks) {
                 if (pacing) {

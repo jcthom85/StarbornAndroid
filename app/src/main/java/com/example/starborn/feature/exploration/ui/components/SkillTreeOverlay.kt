@@ -391,44 +391,14 @@ fun SkillTreeContent(
             }
         }
 
-        // 2. Tutorial Guide Banner (if active)
-        overlay.tutorialGuide?.let { guide ->
-            Surface(
-                color = FieldMenuDesign.panel,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.5.dp, FieldMenuDesign.cyan),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .background(FieldMenuDesign.cyan.copy(alpha = 0.2f), RoundedCornerShape(4.dp))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                "NEW",
-                                color = FieldMenuDesign.cyan,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
-                            )
-                        }
-                        Text(
-                            "Ability Guide",
-                            color = FieldMenuDesign.cyan,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                    Text(guide, color = FieldMenuDesign.text, style = MaterialTheme.typography.bodySmall)
-                }
-            }
+        // 2. Concise 1-line Skill Tree hint (only before the player starts unlocking skills)
+        if (overlay.tutorialGuide != null) {
+            Text(
+                text = "Select a skill to unlock · Mix both paths freely with AP.",
+                color = FieldMenuDesign.cyan.copy(alpha = 0.85f),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
         }
 
         // 3. Branch Selector Tabs with Progress Pips + Unlockable Dot

@@ -21,9 +21,9 @@
   },
   "partyMemberHp": {
     "nova": 396,
-    "zeke": 527,
-    "orion": 408,
-    "gh0st": 368
+    "zeke": 375,
+    "orion": 349,
+    "gh0st": 346
   },
   "trackedQuestId": "w6_mq26",
   "activeQuests": [
@@ -321,16 +321,15 @@
     "mining_pistol": 1,
     "nova_flux_liner": 1,
     "cryo_inductor": 1,
-    "scrap_metal": 7,
-    "ration_pack": 15,
-    "medkit": 8,
+    "scrap_metal": 6,
+    "ration_pack": 12,
     "mine_access_badge": 1,
     "zeke_shock_fists": 1,
     "zeke_surge_harness": 1,
-    "wiring_bundle": 6,
+    "wiring_bundle": 5,
     "hydraulic_fluid": 1,
     "heavy_gear": 1,
-    "beast_meat": 4,
+    "beast_meat": 3,
     "tuning_fork": 1,
     "stability_gyro": 1,
     "warden_keycard": 1,
@@ -353,7 +352,7 @@
     "the_anvil": 1,
     "deep_core_engine": 1,
     "phase_cutter_arrays": 1,
-    "medkit_plus": 13,
+    "medkit_plus": 9,
     "zeke_quake_knuckles": 1,
     "anchor_relic": 1,
     "orbital_glimmer_tonic": 3
@@ -1992,11 +1991,17 @@
     "administrator_boss": [
       "shock"
     ],
+    "magma_drone": [
+      "shock"
+    ],
     "welder_bot": [
       "physical",
       "shock"
     ],
     "titan_anchor_cannon": [
+      "shock"
+    ],
+    "titan_cutting_arm": [
       "shock"
     ],
     "titan_missile_battery": [
@@ -2012,7 +2017,16 @@
     "customs_screener": [
       "shock"
     ],
+    "null_g_drone": [
+      "shock"
+    ],
+    "compliance_officer": [
+      "source"
+    ],
     "prism_surveyor": [
+      "shock"
+    ],
+    "firewall_construct": [
       "shock"
     ],
     "directive_conductor": [

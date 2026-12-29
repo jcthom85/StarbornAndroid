@@ -1418,10 +1418,11 @@ private fun GearSlotTile(
                 } else {
                     val firstLockedModSlot = modSlots.firstOrNull { !GearRules.isModSlotUnlocked(it, completedMilestones) }
                     if (firstLockedModSlot != null) {
+                        val slotTag = if (firstLockedModSlot.endsWith("1")) "M1" else "M2"
                         Text(
-                            text = GearRules.modSlotUnlockHint(firstLockedModSlot),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = accentColor.copy(alpha = 0.7f),
+                            text = "$slotTag · Locked",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accentColor.copy(alpha = 0.58f),
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }

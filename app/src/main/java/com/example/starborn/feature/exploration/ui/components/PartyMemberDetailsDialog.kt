@@ -319,8 +319,8 @@ fun PartyMemberDetailsContent(
             )
 
             ModernStatSection(
-                title = "COMBAT TELEMETRY",
-                subtitle = "Derived offense, defense & resistance",
+                title = "COMBAT STATS",
+                subtitle = "Offense, defense & status resist",
                 stats = details.combatStats,
                 accent = StarbornDialogTokens.Gold,
                 selectedLabel = activeStat?.label,

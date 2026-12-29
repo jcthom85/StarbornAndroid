@@ -20,9 +20,9 @@
     "gh0st": 9
   },
   "partyMemberHp": {
-    "nova": 338,
+    "nova": 1,
     "zeke": 451,
-    "orion": 304,
+    "orion": 246,
     "gh0st": 314
   },
   "trackedQuestId": "w5_mq21",
@@ -286,16 +286,15 @@
     "mining_pistol": 1,
     "nova_flux_liner": 1,
     "cryo_inductor": 1,
-    "scrap_metal": 7,
-    "ration_pack": 15,
-    "medkit": 8,
+    "scrap_metal": 6,
+    "ration_pack": 12,
     "mine_access_badge": 1,
     "zeke_shock_fists": 1,
     "zeke_surge_harness": 1,
     "wiring_bundle": 5,
     "hydraulic_fluid": 1,
     "heavy_gear": 1,
-    "beast_meat": 4,
+    "beast_meat": 3,
     "tuning_fork": 1,
     "stability_gyro": 1,
     "warden_keycard": 1,
@@ -312,7 +311,7 @@
     "gh0st_phaseweave_jacket": 1,
     "vital_signet": 1,
     "the_lens": 1,
-    "power_cell": 7,
+    "power_cell": 8,
     "pure_iron": 4,
     "heat_liner": 1,
     "gh0st_override_key": 1,
@@ -1772,11 +1771,17 @@
     "administrator_boss": [
       "shock"
     ],
+    "magma_drone": [
+      "shock"
+    ],
     "welder_bot": [
       "physical",
       "shock"
     ],
     "titan_anchor_cannon": [
+      "shock"
+    ],
+    "titan_cutting_arm": [
       "shock"
     ],
     "titan_missile_battery": [

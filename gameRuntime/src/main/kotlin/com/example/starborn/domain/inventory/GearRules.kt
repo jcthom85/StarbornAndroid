@@ -111,11 +111,9 @@ object GearRules {
     fun modSlotUnlockHint(slotId: String): String {
         val normalized = slotId.trim().lowercase(Locale.getDefault())
         return when (normalized) {
-            "weapon_mod1" -> "Unlocks in World 1 after Wake Up Call."
-            "armor_mod1" -> "Unlocks in World 1 after Calibration Handshake."
-            "weapon_mod2" -> "Unlocks in World 2 after Sleeping Giant."
-            "armor_mod2" -> "Unlocks in World 3 after The Plan."
-            else -> "This slot is locked by story progress."
+            "weapon_mod1", "armor_mod1" -> "Mod slot unlocks through story progress."
+            "weapon_mod2", "armor_mod2" -> "Second mod slot unlocks further in the story."
+            else -> "Unlocks through story progress."
         }
     }
 }

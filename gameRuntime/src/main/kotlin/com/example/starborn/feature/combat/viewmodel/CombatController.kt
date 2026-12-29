@@ -2857,7 +2857,10 @@ class CombatController(
             }
             val speed = combatantState.effectiveSpeed()
             val breakTurns = combatantState.breakTurns.coerceAtLeast(0)
-            val breakSlowdown = if (breakTurns > 0) breakTurns.toFloat() else 1f
+            val breakSlowdown = when {
+                breakTurns <= 1 -> 1f
+                else -> 1.5f
+            }
             val gain = deltaSeconds * speed / ATB_SPEED_SCALE / breakSlowdown
             val current = meters.getOrElse(id) { 0f }
             val next = (current + gain).coerceIn(0f, 1f)

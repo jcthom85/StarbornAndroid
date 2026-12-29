@@ -602,7 +602,7 @@
     "name": "Arc Tether",
     "character": "nova",
     "type": "active",
-    "description": "Ground an enemy with Nova’s high-voltage line. Deals Shock damage and can inflict Short, which costs the target a turn.",
+    "description": "Ground an enemy with Nova\u2019s high-voltage line. Deals Shock damage and can inflict Short, which costs the target a turn.",
     "combat_tags": [
       "shock"
     ],
@@ -740,7 +740,7 @@
     "name": "Prism Lance",
     "character": "orion",
     "type": "active",
-    "description": "Focus a corrosive beam through Orion’s prism. Deals Acid damage to one enemy.",
+    "description": "Focus a corrosive beam through Orion\u2019s prism. Deals Acid damage to one enemy.",
     "combat_tags": [
       "acid"
     ],
@@ -852,7 +852,7 @@
     "name": "Blast Wave",
     "character": "nova",
     "type": "source_art",
-    "description": "Vent the Fork’s charge into a concussive shockwave, shattering Guard across all enemies and inflicting Stun.",
+    "description": "Vent the Fork\u2019s charge into a concussive shockwave, shattering Guard across all enemies and inflicting Stun.",
     "combat_tags": [
       "force",
       "aoe",
@@ -1880,7 +1880,7 @@
       "fire",
       "crush"
     ],
-    "base_power": 95,
+    "base_power": 135,
     "scaling": "atk",
     "cooldown": 3,
     "status_applications": [
@@ -1898,7 +1898,7 @@
       "plasma",
       "pierce"
     ],
-    "base_power": 70,
+    "base_power": 105,
     "scaling": "atk",
     "cooldown": 1,
     "status_applications": [
@@ -1932,7 +1932,7 @@
       "fire",
       "area"
     ],
-    "base_power": 75,
+    "base_power": 110,
     "scaling": "focus",
     "cooldown": 2,
     "status_applications": [
@@ -1967,7 +1967,7 @@
       "phase",
       "slash"
     ],
-    "base_power": 90,
+    "base_power": 125,
     "scaling": "atk",
     "cooldown": 2,
     "status_applications": [
@@ -2394,7 +2394,7 @@
     "combat_tags": [
       "physical"
     ],
-    "base_power": 75,
+    "base_power": 95,
     "scaling": "atk",
     "cooldown": 0,
     "status_applications": [
@@ -2411,7 +2411,7 @@
     "combat_tags": [
       "shock"
     ],
-    "base_power": 55,
+    "base_power": 75,
     "scaling": "focus",
     "cooldown": 0,
     "status_applications": [
@@ -2428,7 +2428,7 @@
     "combat_tags": [
       "shock"
     ],
-    "base_power": 60,
+    "base_power": 80,
     "scaling": "focus",
     "cooldown": 0,
     "status_applications": [
@@ -2446,7 +2446,7 @@
     "combat_tags": [
       "burn"
     ],
-    "base_power": 55,
+    "base_power": 75,
     "scaling": "focus",
     "cooldown": 0,
     "status_applications": [],
@@ -2476,7 +2476,7 @@
     "combat_tags": [
       "source"
     ],
-    "base_power": 75,
+    "base_power": 95,
     "scaling": "focus",
     "cooldown": 0,
     "status_applications": [],
@@ -2508,7 +2508,7 @@
     "combat_tags": [
       "source"
     ],
-    "base_power": 95,
+    "base_power": 125,
     "scaling": "focus",
     "cooldown": 0,
     "status_applications": [],
@@ -2523,7 +2523,7 @@
     "combat_tags": [
       "shock"
     ],
-    "base_power": 85,
+    "base_power": 105,
     "scaling": "focus",
     "cooldown": 0,
     "status_applications": [
@@ -2537,10 +2537,10 @@
     "character": "enemy",
     "type": "enemy",
     "description": "The missile pods rake the whole crew.",
-    "base_power": 49,
+    "base_power": 82,
     "cooldown": 0,
     "targeting": "all_enemies",
-    "scaling": "focus",
+    "scaling": "atk",
     "status_applications": [],
     "combat_tags": [
       "explosive"
@@ -2552,7 +2552,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "The cutter drives into the marked target.",
-    "base_power": 79,
+    "base_power": 115,
     "cooldown": 0,
     "targeting": "single_enemy",
     "scaling": "atk",
@@ -2567,10 +2567,10 @@
     "character": "enemy",
     "type": "enemy",
     "description": "An electrical tether briefly disrupts the marked target.",
-    "base_power": 32,
+    "base_power": 95,
     "cooldown": 0,
     "targeting": "single_enemy",
-    "scaling": "focus",
+    "scaling": "atk",
     "status_applications": [
       "short"
     ],
@@ -2618,7 +2618,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "The chassis brings one foot down on the marked target.",
-    "base_power": 46,
+    "base_power": 105,
     "cooldown": 0,
     "targeting": "single_enemy",
     "scaling": "atk",
@@ -2633,7 +2633,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "The drone releases its charge at the marked target.",
-    "base_power": 55,
+    "base_power": 95,
     "cooldown": 0,
     "targeting": "single_enemy",
     "scaling": "focus",
@@ -2684,7 +2684,7 @@
     "combat_tags": [
       "dmg"
     ],
-    "base_power": 75,
+    "base_power": 115,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "enemy"
@@ -2699,7 +2699,7 @@
       "dmg",
       "physical"
     ],
-    "base_power": 36,
+    "base_power": 72,
     "scaling": "atk",
     "cooldown": 0,
     "targeting": "single_enemy"
@@ -2713,7 +2713,7 @@
     "combat_tags": [
       "dmg"
     ],
-    "base_power": 60,
+    "base_power": 100,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "enemy"
@@ -2727,7 +2727,7 @@
     "combat_tags": [
       "dmg"
     ],
-    "base_power": 45,
+    "base_power": 78,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "enemy",
@@ -2744,7 +2744,7 @@
     "combat_tags": [
       "dmg"
     ],
-    "base_power": 90,
+    "base_power": 105,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "enemy"
@@ -2776,7 +2776,7 @@
       "dmg",
       "physical"
     ],
-    "base_power": 80,
+    "base_power": 110,
     "scaling": "atk",
     "cooldown": 0,
     "targeting": "enemy"
@@ -2791,7 +2791,7 @@
       "dmg",
       "source"
     ],
-    "base_power": 80,
+    "base_power": 92,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "enemy"
@@ -2805,7 +2805,7 @@
     "combat_tags": [
       "dmg"
     ],
-    "base_power": 85,
+    "base_power": 115,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "enemy"
@@ -2819,7 +2819,7 @@
     "combat_tags": [
       "dmg"
     ],
-    "base_power": 65,
+    "base_power": 78,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "all_enemies"
@@ -2833,7 +2833,7 @@
     "combat_tags": [
       "dmg"
     ],
-    "base_power": 75,
+    "base_power": 100,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "enemy"
@@ -2882,7 +2882,7 @@
     "combat_tags": [
       "dmg"
     ],
-    "base_power": 20,
+    "base_power": 42,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "enemy",
@@ -2899,7 +2899,7 @@
     "combat_tags": [
       "dmg"
     ],
-    "base_power": 45,
+    "base_power": 85,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "enemy",
@@ -2934,14 +2934,14 @@
     "combat_tags": [
       "dmg"
     ],
-    "base_power": 40,
+    "base_power": 85,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "enemy"
   },
   {
     "id": "ring_shock_frequency",
-    "name": "Amber Frequency — Burn Opening",
+    "name": "Amber Frequency \u2014 Burn Opening",
     "character": "enemy",
     "type": "enemy",
     "description": "Shifts the prism array to Amber Frequency, resisting Shock while opening a Burn vulnerability.",
@@ -2958,7 +2958,7 @@
   },
   {
     "id": "ring_burn_frequency",
-    "name": "Blue Frequency — Shock Opening",
+    "name": "Blue Frequency \u2014 Shock Opening",
     "character": "enemy",
     "type": "enemy",
     "description": "Shifts the prism array to Blue Frequency, resisting Burn while opening a Shock vulnerability.",
@@ -2982,7 +2982,7 @@
     "combat_tags": [
       "dmg"
     ],
-    "base_power": 70,
+    "base_power": 100,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "enemy"
@@ -3041,7 +3041,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Logs a mandatory performance citation against a single target, marking them for judgment.",
-    "base_power": 24,
+    "base_power": 45,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "single_enemy",
@@ -3058,7 +3058,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Delivers a crushing disciplinary strike against a cited target.",
-    "base_power": 77,
+    "base_power": 96,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "single_enemy",
@@ -3072,8 +3072,8 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Marks a single target for concentrated volley fire.",
-    "base_power": 24,
-    "scaling": "focus",
+    "base_power": 48,
+    "scaling": "atk",
     "cooldown": 0,
     "targeting": "single_enemy",
     "combat_tags": [
@@ -3089,8 +3089,8 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Unleashes a synchronized firing-squad barrage on the designated target.",
-    "base_power": 73,
-    "scaling": "focus",
+    "base_power": 105,
+    "scaling": "atk",
     "cooldown": 0,
     "targeting": "single_enemy",
     "combat_tags": [
@@ -3103,7 +3103,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Sends a cold wave of static across the party, dealing Source damage and applying Silence.",
-    "base_power": 62,
+    "base_power": 72,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "all_enemies",
@@ -3121,7 +3121,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Rakes a single target with a blade of condensed memory static.",
-    "base_power": 65,
+    "base_power": 100,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "single_enemy",
@@ -3135,7 +3135,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Hurls a jagged bolt of unindexed lattice static at a single target.",
-    "base_power": 62,
+    "base_power": 92,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "single_enemy",
@@ -3149,8 +3149,8 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Blinks forward to nip one target before lining up a full pounce.",
-    "base_power": 42,
-    "scaling": "focus",
+    "base_power": 58,
+    "scaling": "atk",
     "cooldown": 0,
     "targeting": "single_enemy",
     "combat_tags": [
@@ -3164,8 +3164,8 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Blinks across the arena in a jagged frame-skip to strike a single target.",
-    "base_power": 66,
-    "scaling": "focus",
+    "base_power": 100,
+    "scaling": "atk",
     "cooldown": 0,
     "targeting": "single_enemy",
     "combat_tags": [
@@ -3178,7 +3178,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Replays a stolen echo of the crew's past battles across the entire party.",
-    "base_power": 57,
+    "base_power": 68,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "all_enemies",
@@ -3212,7 +3212,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Drives the weight of an unanswered failure into a single target.",
-    "base_power": 69,
+    "base_power": 95,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "single_enemy",
@@ -3226,7 +3226,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Issues an absolute compliance directive that strikes a single target and imposes Silence.",
-    "base_power": 76,
+    "base_power": 102,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "single_enemy",
@@ -3240,11 +3240,11 @@
   },
   {
     "id": "source_vale_verdict",
-    "name": "Soloist’s Verdict",
+    "name": "Soloist\u2019s Verdict",
     "character": "enemy",
     "type": "enemy",
     "description": "Brings the full weight of the Soloist's baton down on a single target.",
-    "base_power": 88,
+    "base_power": 118,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "single_enemy",
@@ -3259,7 +3259,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Cuts a single target's voice from the arrangement, dealing Source damage and applying Silence.",
-    "base_power": 78,
+    "base_power": 108,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "single_enemy",
@@ -3277,7 +3277,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Sweeps an erasure chord across the party, dealing Source damage.",
-    "base_power": 62,
+    "base_power": 78,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "all_enemies",
@@ -3292,7 +3292,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Lashes out with a dissonant command fragment when the arrangement falters.",
-    "base_power": 60,
+    "base_power": 92,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "single_enemy",
@@ -3307,7 +3307,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Releases a crushing wave of stillness across the entire party.",
-    "base_power": 78,
+    "base_power": 102,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "all_enemies",
@@ -3323,7 +3323,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Stamps an arrears notice onto a single target, marking them for review.",
-    "base_power": 35,
+    "base_power": 58,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "single_enemy",
@@ -3340,7 +3340,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Fires a jagged shard of corrupted command code at a single target.",
-    "base_power": 50,
+    "base_power": 82,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "single_enemy",
@@ -3354,7 +3354,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Pulls at the target's footing with a dull undertow, dealing damage and applying Discord.",
-    "base_power": 45,
+    "base_power": 68,
     "scaling": "focus",
     "cooldown": 0,
     "targeting": "single_enemy",
@@ -3371,7 +3371,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Blasts a single target with pressurized cryo-quench vapor.",
-    "base_power": 57,
+    "base_power": 90,
     "scaling": "atk",
     "cooldown": 0,
     "targeting": "single_enemy",
@@ -3420,7 +3420,7 @@
     "character": "enemy",
     "type": "enemy",
     "description": "Drops the full tonnage of the stamping ram onto a single target.",
-    "base_power": 76,
+    "base_power": 120,
     "scaling": "atk",
     "cooldown": 0,
     "targeting": "single_enemy",

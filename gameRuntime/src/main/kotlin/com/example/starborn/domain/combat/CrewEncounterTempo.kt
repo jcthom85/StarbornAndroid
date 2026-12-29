@@ -40,15 +40,21 @@ data class CrewEncounterTempo(
         "sector9_canopy" to "spore_spitter" -> 0.83f
         "sector9_stream_cave_depths" to "moss_borer" -> 0.85f
         "spire_landing_pad_roof" to "heavy_mech" -> 0.90f
+        "spire_landing_pad_roof" to "administrator_boss" -> 0.85f
+        "foundry_waste_intake" to "slag_golem" -> 0.85f
+        "foundry_waste_intake" to "magma_drone" -> 0.80f
         "foundry_conveyor_belt" to "magma_drone" -> 0.90f
         "foundry_conveyor_belt" to "welder_bot" -> 0.78f
+        "foundry_power_core" to "phantom_prototype" -> 0.88f
         "foundry_power_core_scale_final" to "slag_golem" -> 0.90f
         "foundry_power_core_scale_final" to "welder_bot" -> 0.92f
         "orbital_executive_dock" to "orbital_fighter" -> 0.90f
         "orbital_grand_concourse" to "customs_screener" -> 0.88f
         "orbital_security_hub" to "compliance_officer" -> 0.86f
-        "deep_tear" to "compliance_avatar" -> 0.86f
-        "source_zeke_review_loop" to "manager_projection" -> 0.82f
+        "deep_tear" to "compliance_avatar" -> 0.88f
+        "source_zeke_review_loop" to "manager_projection" -> 0.85f
+        "source_gh0st_kill_suite" to "endless_war_echo" -> 0.85f
+        "source_orion_tide_well" to "silent_shore_wraith" -> 0.85f
         "source_memory_fragments" to "glitch_hound" -> 0.88f
         "source_spire_arena" to "nightmare_guard" -> 0.94f
         "source_spire_arena" to "memory_leak" -> 0.87f
@@ -65,15 +71,25 @@ data class CrewEncounterTempo(
         "sector9_canopy" to "spore_spitter",
         "sector9_stream_cave_depths" to "moss_borer",
         "spire_landing_pad_roof" to "heavy_mech" -> 0.42f
+        "spire_landing_pad_roof" to "administrator_boss" -> 0.50f
+        "foundry_waste_intake" to "slag_golem" -> 0.58f
+        "foundry_waste_intake" to "magma_drone" -> 0.50f
         "foundry_conveyor_belt" to "magma_drone" -> 0.55f
         "foundry_conveyor_belt" to "welder_bot" -> 0.45f
+        "foundry_power_core" to "flame_trooper",
+        "foundry_power_core" to "phantom_prototype" -> 0.55f
         "foundry_power_core_scale_final" to "slag_golem" -> 0.62f
-        "foundry_power_core_scale_final" to "welder_bot" -> 0.35f
-        "orbital_executive_dock" to "orbital_fighter" -> 0.60f
-        "orbital_security_hub" to "compliance_officer" -> 0.58f
-        "source_spire_arena" to "memory_leak" -> 0.42f
-        "deep_tear" to "compliance_avatar",
-        "source_center" to "ascended_vale" -> 0.35f
+        "foundry_power_core_scale_final" to "welder_bot" -> 0.45f
+        "foundry_titan_dock" to "titan_walker_boss" -> 0.52f
+        "orbital_executive_dock" to "orbital_fighter" -> 0.62f
+        "orbital_security_hub" to "compliance_officer" -> 0.60f
+        "source_zeke_review_loop" to "manager_projection",
+        "source_gh0st_kill_suite" to "endless_war_echo",
+        "source_orion_tide_well" to "silent_shore_wraith" -> 0.55f
+        "source_spire_arena" to "memory_leak",
+        "source_spire_arena" to "nightmare_guard" -> 0.60f
+        "deep_tear" to "compliance_avatar" -> 0.54f
+        "source_center" to "ascended_vale" -> 0.45f
         else -> 0f
     }
 
@@ -83,7 +99,29 @@ data class CrewEncounterTempo(
             "sector9_foyer_left_gallery" -> if (skillId == "sector9_ward") 0.78f else 0f
             "sector9_stream_pools" -> if (skillId == "sector9_mist") 0.75f else 0f
             "sector9_canopy" -> if (enemyId == "stalker_vine" && skillId == "sector9_shelter") 0.55f else 0f
+            "foundry_waste_intake" -> when {
+                enemyId == "slag_golem" && skillId == "slag_cooldown" -> 0.68f
+                enemyId == "magma_drone" && skillId == "foundry_heat_vent" -> 0.65f
+                else -> 0f
+            }
             "orbital_security_hub" -> if (enemyId == "compliance_officer" && skillId == "ring_designate") 0.70f else 0f
+            "deep_tear" -> when {
+                enemyId == "compliance_avatar" && skillId == "ring_link_exposure" -> 0.55f
+                enemyId == "compliance_avatar" && skillId == "avatar_recalibration" -> 0.68f
+                else -> 0f
+            }
+            "source_spire_arena" -> when {
+                enemyId == "nightmare_guard" && skillId == "source_memory_shelter" -> 0.75f
+                enemyId == "nightmare_guard" && skillId == "source_expose" -> 0.65f
+                enemyId == "memory_leak" && skillId == "source_expose" -> 0.68f
+                else -> 0f
+            }
+            "source_center" -> when {
+                enemyId == "ascended_vale" && skillId == "source_accuse" -> 0.40f
+                enemyId == "ascended_vale" && skillId == "source_recover" -> 0.55f
+                enemyId == "ascended_god" && skillId == "source_recover" -> 0.60f
+                else -> 0f
+            }
             else -> 0f
         }
 

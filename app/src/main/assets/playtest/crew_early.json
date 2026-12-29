@@ -20,10 +20,10 @@
     "gh0st": 7
   },
   "partyMemberHp": {
-    "nova": 314,
-    "zeke": 413,
-    "orion": 282,
-    "gh0st": 292
+    "nova": 296,
+    "zeke": 375,
+    "orion": 205,
+    "gh0st": 262
   },
   "trackedQuestId": "w4_mq16",
   "activeQuests": [
@@ -235,14 +235,14 @@
     "cryo_inductor": 1,
     "scrap_metal": 6,
     "ration_pack": 15,
-    "medkit": 8,
+    "medkit": 7,
     "mine_access_badge": 1,
     "zeke_shock_fists": 1,
     "zeke_surge_harness": 1,
     "wiring_bundle": 4,
     "hydraulic_fluid": 1,
     "heavy_gear": 1,
-    "beast_meat": 4,
+    "beast_meat": 3,
     "tuning_fork": 1,
     "stability_gyro": 1,
     "warden_keycard": 1,

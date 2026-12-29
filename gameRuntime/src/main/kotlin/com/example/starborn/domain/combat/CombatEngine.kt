@@ -105,27 +105,53 @@ class CombatEngine(
         val newHp = (targetState.hp - clamped).coerceAtLeast(0)
 
         val stabilityBase = (stabilityBaseAmount ?: clamped).coerceAtLeast(0)
-        val stabilityProtected = isTargetFriendly &&
-            targetState.statusEffects.any { statusRegistry.definition(it.id)?.preventStagger == true }
+        val alreadyBrokenEnemy = !isTargetFriendly && targetState.breakTurns > 0
+        val stabilityProtected = (isTargetFriendly &&
+            targetState.statusEffects.any { statusRegistry.definition(it.id)?.preventStagger == true }) ||
+            alreadyBrokenEnemy
+        // Anti-stunlock Break escalation scales with party size (3–4 hero parties in Worlds 2–6),
+        // keeping World 1's 1–2 hero onboarding fights untouched while preventing 4-hero stunlock loops.
+        val playerSideCount = state.combatants.values.count {
+            it.combatant.side == CombatSide.PLAYER || it.combatant.side == CombatSide.ALLY
+        }
+        val breakEscalationFactor = when {
+            isTargetFriendly || playerSideCount <= 2 -> 1.0
+            playerSideCount == 3 -> when (targetState.breakCount) {
+                0 -> 1.0
+                1 -> 0.85
+                2 -> 0.70
+                else -> 0.58
+            }
+            else -> when (targetState.breakCount) {
+                0 -> 1.0
+                1 -> 0.68
+                2 -> 0.50
+                else -> 0.38
+            }
+        }
         val stabilityDamage = when {
             opMode && isTargetFriendly -> 0
             opMode && isAttackerFriendly -> 9999
             stabilityProtected -> 0
-            isWeakness -> (stabilityBase * 2 * stabilityMultiplier).roundToInt()
-            isVantage -> (stabilityBase * 1.5 * stabilityMultiplier).roundToInt()
-            else -> (stabilityBase * stabilityMultiplier).roundToInt()
+            isWeakness -> (stabilityBase * 2 * stabilityMultiplier * breakEscalationFactor).roundToInt()
+            isVantage -> (stabilityBase * 1.5 * stabilityMultiplier * breakEscalationFactor).roundToInt()
+            else -> (stabilityBase * stabilityMultiplier * breakEscalationFactor).roundToInt()
         }
-        val bonus = if (stabilityProtected) 0 else bonusStabilityDamage
+        val bonus = if (stabilityProtected) 0 else (bonusStabilityDamage * breakEscalationFactor).roundToInt()
         var newStability = targetState.stability - stabilityDamage - bonus
         var breakTurns = targetState.breakTurns
+        var breakCount = targetState.breakCount
 
         if (newStability <= 0) {
             newStability = targetState.combatant.stats.stability
             breakTurns = max(breakTurns, targetState.combatant.brokenTurns.coerceAtLeast(1))
+            if (!isTargetFriendly && newHp > 0) {
+                breakCount += 1
+            }
         }
 
         val updated = if (newHp == 0) targetState.knockedOut().copy(stability = newStability)
-            else targetState.copy(hp = newHp, stability = newStability, breakTurns = breakTurns)
+            else targetState.copy(hp = newHp, stability = newStability, breakTurns = breakTurns, breakCount = breakCount)
         val damageEntry = CombatLogEntry.Damage(
             turn = state.round,
             sourceId = attackerId,

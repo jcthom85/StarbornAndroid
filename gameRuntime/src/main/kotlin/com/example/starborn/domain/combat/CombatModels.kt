@@ -55,6 +55,7 @@ data class CombatantState(
     val hp: Int,
     val stability: Int,
     val breakTurns: Int = 0,
+    val breakCount: Int = 0,
     val buffs: List<ActiveBuff> = emptyList(),
     val statusEffects: List<StatusEffect> = emptyList(),
     val weaponCharge: WeaponChargeState? = null,
