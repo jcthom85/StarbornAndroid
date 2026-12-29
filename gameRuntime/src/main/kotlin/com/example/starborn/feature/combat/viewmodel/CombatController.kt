@@ -2176,6 +2176,9 @@ class CombatController(
                             scheduleTutorialExplanation(tutorial, CombatTutorialStep.SUCCESS, effectDelayMs)
                         }
                     }
+                    val impactSkillId = (currentAction as? CombatAction.SkillUse)
+                        ?.takeIf { !isReactiveHit && !isStatusTick && !entry.isReflected && entry.sourceId == it.actorId }
+                        ?.skillId
                     emitImpact(
                         entry = entry,
                         elementOverride = fxElement,
@@ -2186,7 +2189,8 @@ class CombatController(
                         usedCrewOpening = entry.amount > 0 && openingFollowUps.remove(entry.sourceId to entry.targetId),
                         isStatusTick = isStatusTick,
                         isTripleBurst = !isReactiveHit && !isStatusTick && !entry.isReflected &&
-                            (currentAction as? CombatAction.SkillUse)?.skillId == "triple_burst"
+                            (currentAction as? CombatAction.SkillUse)?.skillId == "triple_burst",
+                        skillId = impactSkillId
                     )
                     setCombatBanner(entry, updated, previous = previous)
                 }
@@ -2453,7 +2457,8 @@ class CombatController(
         targetPan: Float = 0f,
         usedCrewOpening: Boolean = false,
         isStatusTick: Boolean = false,
-        isTripleBurst: Boolean = false
+        isTripleBurst: Boolean = false,
+        skillId: String? = null
     ) {
         val targetDefeated = entry.targetDefeated
         val fireImpact: () -> Unit = {
@@ -2497,7 +2502,8 @@ class CombatController(
                     isImmune = elementOverride != "blocked" && entry.isImmune,
                     braceDamagePrevented = entry.braceDamagePrevented,
                     guardDamagePrevented = entry.guardDamagePrevented,
-                    isTripleBurst = isTripleBurst
+                    isTripleBurst = isTripleBurst,
+                    skillId = skillId
                 )
             )
             if (targetDefeated) {

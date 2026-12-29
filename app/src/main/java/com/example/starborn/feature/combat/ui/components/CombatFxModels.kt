@@ -69,11 +69,22 @@ data class ShieldBreakFxUi(
 )
 
 enum class AttackFxStyle {
+    // Character basic-attack signatures
     NOVA_LASER,
     ZEKE_PUNCH,
     ORION_JEWEL,
     GHOST_SLASH,
-    OLLIE_TECH
+    OLLIE_TECH,
+    // Skill archetype overrides
+    KINETIC_IMPACT,
+    SHOCK_ARC,
+    CRYO_SHATTER,
+    THERMAL_BLAST,
+    SOLAR_BEAM,
+    ACID_CORROSION,
+    PRECISION_SHOT,
+    BLADE_FLURRY,
+    SOURCE_RESONANCE
 }
 
 enum class TargetFilter {

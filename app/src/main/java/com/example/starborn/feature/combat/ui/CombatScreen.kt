@@ -522,7 +522,9 @@ fun CombatScreen(
                             val resolvedStyle = resolveAttackStyle(
                                 sourceId = event.sourceId,
                                 combatState = currentCombatState,
-                                playerIdSet = playerIdSet
+                                playerIdSet = playerIdSet,
+                                skillId = event.skillId,
+                                element = event.element
                             )
                             val style = resolvedStyle
                                 ?: lastPlayerActionStyle?.takeIf { event.sourceId.isBlank() && event.targetId in enemyCombatantIds }
