@@ -2904,7 +2904,7 @@
   {
     "id": "cheno_default_talk",
     "speaker": "Cheno",
-    "text": "Hey there, Nova! Watch your step around those cable drums—high-tension steel doesn't forgive careless boots. What can I do for you? If your ship's in a bind or you need something hauled, you came to the right deck.",
+    "text": "Hey there! Watch your step around those cable drums—high-tension steel doesn't forgive careless boots. I'm Cheno. What can I do for you? If your ship's in a bind or you need something hauled, you came to the right deck.",
     "options": [
       {
         "id": "cheno_opt_who",
@@ -3182,7 +3182,7 @@
   {
     "id": "david_beach_reply",
     "speaker": "David",
-    "text": "Morning sun warms the eastern bluffs. Two fine companions of mine loved running that sand. Give ’em a nod for me.",
+    "text": "Morning sun warms the eastern bluffs. Two good little dogs used to run that sand whenever Megan brought them out to the coast. Give ’em a nod for me.",
     "next": "david_default_talk"
   },
   {
@@ -3478,7 +3478,7 @@
       },
       {
         "id": "jason_opt_meeko",
-        "text": "Who's the hefty charcoal cat glaring at me from the tube amp?",
+        "text": "Who's the hefty white-and-orange cat glaring at me from the tube amp?",
         "next": "jason_meeko_reply"
       },
       {
@@ -3651,7 +3651,7 @@
       },
       {
         "id": "megan_opt_penny",
-        "text": "Have you seen that big fluffy sheepadoodle over at the falls?",
+        "text": "Have you seen that big shaggy dog over at the falls?",
         "next": "megan_penny_reply"
       },
       {
@@ -3713,7 +3713,7 @@
   {
     "id": "evelyn_default_talk",
     "speaker": "Evelyn",
-    "text": "[Evelyn hums as she mists the orchids.] Hello, darling. Mind the roots. Robert and I keep this garden going. The blue ones get Monk before breakfast.",
+    "text": "[Evelyn hums as she mists the orchids.] Hello, darling. Mind the roots. Robert and I keep this garden going. The blue ones get slow piano jazz before breakfast.",
     "options": [
       {
         "id": "evelyn_opt_music",
@@ -3722,7 +3722,7 @@
       },
       {
         "id": "evelyn_opt_grandkids",
-        "text": "You mentioned family?",
+        "text": "Do you and Robert have family out here?",
         "next": "evelyn_grandkids_reply"
       },
       {
@@ -3745,13 +3745,13 @@
   {
     "id": "evelyn_music_reply",
     "speaker": "Evelyn",
-    "text": "A little Monk and up they come. I can’t prove that, but I’m not about to risk a morning without him. My father played records for me. I did the same for Jason.",
+    "text": "A little midnight brass and piano and up they come. I can’t prove that, but I’m not about to risk a morning without it. My father played records for me. I did the same for Jason.",
     "next": "evelyn_default_talk"
   },
   {
     "id": "evelyn_grandkids_reply",
     "speaker": "Evelyn",
-    "text": "Tyson made me a paper orchid. Ian drew a dinosaur eating it. Both are in the garden ledger, if you’d like to see.",
+    "text": "The boys call me Mimi. Tyson made me a paper orchid. Ian drew a dinosaur eating it. Both are in the garden ledger, if you’d like to see.",
     "next": "evelyn_default_talk"
   },
   {
@@ -3911,7 +3911,7 @@
       },
       {
         "id": "meeko_opt_habits",
-        "text": "[Inquire about Jason's working habits]",
+        "text": "[Ask the cat if Jason ever takes a break]",
         "next": "meeko_habits_reply"
       },
       {

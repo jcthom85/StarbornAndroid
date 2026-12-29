@@ -3941,7 +3941,7 @@
   {
     "id": "charlies_comfort_stone",
     "name": "Charlie's Comfort Stone",
-    "description": "A smooth, warm stone uncovered beneath the glade moss during a game of puffball. Charlie nudged it out alongside the returning ball. Its gentle hum recalls a friendship built one patient roll at a time.",
+    "description": "A smooth, warm stone nudged out from beneath the glade moss beside a returned spore puffball. Its gentle hum recalls a friendship built one patient roll at a time — baby steps.",
     "type": "accessory",
     "value": 400,
     "rarity": "rare",
@@ -4107,7 +4107,7 @@
   {
     "id": "papaws_marine_slide_rule",
     "name": "Papaw's Precision Slide Rule",
-    "description": "A master marine engineer's vintage calculating slide rule from the Old-Earth tidal shipyards. Elegant brass inlays and razor-sharp logarithmic scales grant unerring structural intuition. \"Math is honest, steel holds true, and family is everything.\"",
+    "description": "A master marine engineer's vintage calculating slide rule from the old tidal shipyards. Elegant brass inlays and razor-sharp logarithmic scales grant unerring structural intuition. \"Math is honest, steel holds true, and family is everything.\"",
     "type": "accessory",
     "value": 450,
     "rarity": "rare",

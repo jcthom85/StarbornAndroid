@@ -706,8 +706,8 @@
       "ship supervisor"
     ],
     "role": "Vessel Operations Supervisor",
-    "description": "An impeccably poised black-and-white feline who quietly enforces the ship's daily schedule. Oliver monitors crew meal cadences, tests every new blanket for thermal retention by sleeping directly on it, and allows the crew to operate the starship only under his supervision.",
-    "portrait": "images/npcs/oliver_supervisor_portrait_v2.webp",
+    "description": "An impeccably poised orange tabby who quietly enforces the ship's daily schedule. Oliver monitors crew meal cadences, tests every new blanket for thermal retention by sleeping directly on it, and allows the crew to operate the starship only under his supervision.",
+    "portrait": "images/npcs/oliver_supervisor_portrait_v3.png",
     "dialogue": {},
     "interactions": [
       {
@@ -824,8 +824,8 @@
       "consigliere meeko"
     ],
     "role": "Equal Creative Partner",
-    "description": "A hefty, sleek charcoal cat-like creature with an imposing mafia boss gaze, lounging across the warm chassis of a tube amplifier. Meeko swats indifferently at loose patch cables, considers himself Jason's executive peer rather than anyone's pet, and demands mutual respect before granting a single majestic audience.",
-    "portrait": "images/npcs/feline_meeko_portrait_v2.webp",
+    "description": "A hefty, plush white-and-orange cat-like creature with an imposing mafia boss gaze, lounging across the warm chassis of a tube amplifier. Meeko swats indifferently at loose patch cables, considers himself Jason's executive peer rather than anyone's pet, and demands mutual respect before granting a single majestic audience.",
+    "portrait": "images/npcs/feline_meeko_portrait_v3.png",
     "dialogue": {},
     "interactions": [
       {

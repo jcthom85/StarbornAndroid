@@ -1,7 +1,9 @@
 package com.example.starborn.feature.exploration.ui.hud
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -25,6 +27,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -72,20 +78,33 @@ fun DirectionIndicatorsOverlay(
     visible: Boolean = true,
     reducedMotion: Boolean = false
 ) {
-    if (indicators.isEmpty()) return
-    val enterDuration = if (reducedMotion) 0 else 320
-    val exitDuration = if (reducedMotion) 0 else 220
+    // Freeze the outgoing room's capsules and clearance while fading out so tapping an exit
+    // never snap-swaps to the destination room's labels mid-fade-out.
+    var renderedIndicators by remember { mutableStateOf(indicators) }
+    var renderedTopClearance by remember { mutableStateOf(topClearance) }
+    var renderedShowWestLamp by remember { mutableStateOf(showWestLamp) }
+    if (visible) {
+        renderedIndicators = indicators
+        renderedTopClearance = topClearance
+        renderedShowWestLamp = showWestLamp
+    }
 
-    Box(modifier.padding(top = topClearance, bottom = bottomClearance)) {
+    val showOverlay = visible && indicators.isNotEmpty()
+    val enterDuration = if (reducedMotion) 0 else 260
+    val exitDuration = if (reducedMotion) 0 else 140
+
+    Box(modifier.padding(top = renderedTopClearance, bottom = bottomClearance)) {
         AnimatedVisibility(
-            visible = visible,
-            enter = fadeIn(tween(durationMillis = enterDuration, easing = FastOutSlowInEasing)),
-            exit = fadeOut(tween(durationMillis = exitDuration, easing = FastOutSlowInEasing)),
+            visible = showOverlay,
+            enter = fadeIn(tween(durationMillis = enterDuration, easing = LinearOutSlowInEasing)),
+            exit = fadeOut(tween(durationMillis = exitDuration, easing = FastOutLinearInEasing)),
             modifier = Modifier.fillMaxSize()
         ) {
+            if (renderedIndicators.isEmpty()) return@AnimatedVisibility
             Box(Modifier.fillMaxSize()) {
-                indicators.values.forEach { indicator ->
+                renderedIndicators.values.forEach { indicator ->
                     val direction = indicator.direction.lowercase(Locale.getDefault())
+                    key(direction, indicator.destinationTitle, indicator.status) {
                     val (alignment, edgePadding) = when (direction) {
                         "north" -> Alignment.TopCenter to PaddingValues(top = 4.dp)
                         "south" -> Alignment.BottomCenter to PaddingValues(bottom = 4.dp)
@@ -163,7 +182,7 @@ fun DirectionIndicatorsOverlay(
                                     DirectionIndicatorStatus.LOCKED -> "travel-locked-$direction"
                                     DirectionIndicatorStatus.NEARBY_THREAT -> "travel-threat-$direction"
                                 }
-                                contentDescription = if (showWestLamp && direction == "west") "$actionLabel · Jed’s lamp" else actionLabel
+                                contentDescription = if (renderedShowWestLamp && direction == "west") "$actionLabel · Jed’s lamp" else actionLabel
                                 if (interactive) {
                                     onClick(label = actionLabel) {
                                         onTravel(indicator.direction)
@@ -188,6 +207,7 @@ fun DirectionIndicatorsOverlay(
                             iconOnRight = iconOnRight,
                             maxLabelWidth = maxLabelWidth
                         )
+                    }
                     }
                 }
             }

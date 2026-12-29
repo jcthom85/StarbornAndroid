@@ -1288,7 +1288,7 @@
         "name": "shipwright's slide rule",
         "type": "inspect",
         "description": "Inspect the vintage brass-and-boxwood slide rule on the drafting desk.",
-        "inspect_message": "A precision calculating slide rule engraved: 'C. Thomas — Master Shipwright & Marine Engineer'. Beside it lie handwritten hull stress calculations and a faded harbor postcard. A note in the leather case reads: 'Math is honest, steel holds true, and family is everything.'"
+        "inspect_message": "A precision calculating slide rule engraved: 'C. Thomas — Master Shipwright & Marine Engineer'. Beside it lie handwritten hull stress calculations and a faded harbor postcard. A note tucked inside the leather case reads: 'Math is honest, steel holds true, and family is everything. — Papaw'"
       }
     ],
     "environmental_effects": [
@@ -13794,7 +13794,7 @@
     "weather": "fog",
     "title": "Resonant Falls",
     "background_image": "images/rooms/world_2/upgraded/stream_falls.webp",
-    "description": "The stream cascades over stone pillars. Behind the falling water, a recess shelter keeps the provisions counter dry. A sheltered cookfire burns while David tends a brisket smoker. Penny the sheepadoodle watches over the camp from her [action:penny camp bed|camp bed], nudging everyone into a protective pack.",
+    "description": "The stream cascades over stone pillars. Behind the falling water, a recess shelter keeps the provisions counter dry. A sheltered cookfire burns while David tends a brisket smoker. Penny, a big shaggy sheepdog, watches over the camp from her [action:penny camp bed|camp bed], nudging everyone into a protective pack.",
     "npcs": [
       "chef_david",
       "hound_penny"
@@ -14185,14 +14185,14 @@
         "name": "driftwood marker",
         "type": "inspect",
         "description": "Inspect the sun-bleached driftwood marker overlooking the surf.",
-        "inspect_message": "A weathered piece of sea-bleached driftwood planted in the cliffside grass, carved with two simple words: 'GO BEACH.' Beside it, petrified in the stone sand, are small, playful paw prints leading toward the warmest patch of afternoon sun."
+        "inspect_message": "A weathered piece of sea-bleached driftwood planted in the cliffside grass, carved with two simple words: 'GO BEACH.' Faintly etched beneath the letters are two names: Kodi & Bella. Beside it, pressed into the warm stone sand, are small, playful paw prints leading toward the sunniest patch of bluff."
       },
       {
         "id": "inspect_elephant_toy",
         "name": "weathered elephant toy",
         "type": "inspect",
         "description": "Inspect the little fabric elephant toy tucked into the cliff hollow.",
-        "inspect_message": "A small, resilient fabric elephant toy tucked into a sunny hollow in the basalt rock. Softened by years of affection, it rests peacefully beside the driftwood marker, looking out over the quiet tide."
+        "inspect_message": "A small, resilient fabric elephant toy tucked into a sunny hollow in the basalt rock, a faded stitch along its ear still spelling 'Bella.' Softened by years of affection, it rests peacefully beside the driftwood marker, looking out over the quiet tide."
       }
     ],
     "environmental_effects": [
@@ -18171,6 +18171,20 @@
         "name": "crew downtime",
         "type": "generic",
         "action_event": "astra_crew_downtime"
+      },
+      {
+        "id": "inspect_paper_guardian",
+        "name": "handmade paper guardian",
+        "type": "inspect",
+        "description": "Inspect the handmade paper guardian beside Nova's pillow.",
+        "inspect_message": "A lopsided, fiercely charming little guardian crafted from folded paper, cotton tufts, and silver repair tape, with hand-drawn armor plates and a tiny chocolate-ration wrapper tucked into its belt. Whoever built it had an entire adventure running in their head."
+      },
+      {
+        "id": "inspect_astronaut_slate",
+        "name": "astronaut slate",
+        "type": "inspect",
+        "description": "Inspect the scuffed star-chart slate on the desk.",
+        "inspect_message": "A scuffed hand-me-down star-chart slate covered in margin sketches of ancient armored dinosaurs beside a plotted course to the outer rim. A neat note at the bottom reads: 'See everything out in space — and still make it home for dinner.'"
       }
     ],
     "description_variants": [
@@ -25659,7 +25673,7 @@
         "name": "framed family holopic",
         "type": "inspect",
         "description": "Inspect the warm family holopic resting on Cheno's tool locker.",
-        "inspect_message": "A warm holopic of Cheno smiling beside his wife Angela, holding an autumn cider. Their headstrong daughter Raegan strikes a hilarious dance pose with a mischievous grin, while dependable older brother Brody stands proudly in his varsity football jacket."
+        "inspect_message": "A warm holopic of Cheno smiling beside his wife Angela, holding an autumn cider. Their headstrong daughter Raegan strikes a hilarious dance pose with a mischievous grin, while dependable older brother Brody stands proudly in his heavy team jacket."
       }
     ]
   },
@@ -25740,7 +25754,7 @@
     "env": "city",
     "title": "Secret Signal Workshop",
     "background_image": "images/rooms/world_3/spire_hidden_studio.webp",
-    "description": "Tucked behind acoustic baffles, a cluttered studio hums with glowing CRT monitors and [action:amplifier roost|tube amplifiers]. A miniature [action:galaxy terminal|galaxy simulation] rotates silently. Meeko the charcoal cat lounges like an executive boss while Jason solders [action:workbench clutter|circuit boards]. A music workstation is wedged between the monitors.",
+    "description": "Tucked behind acoustic baffles, a cluttered studio hums with glowing CRT monitors and [action:amplifier roost|tube amplifiers]. A miniature [action:galaxy terminal|galaxy simulation] rotates silently. Meeko the big white-and-orange cat lounges like an executive boss while Jason solders [action:workbench clutter|circuit boards]. A music workstation is wedged between the monitors.",
     "npcs": [
       "creator_jason",
       "feline_meeko"
@@ -25775,7 +25789,7 @@
         "name": "workbench clutter",
         "type": "inspect",
         "description": "Inspect the crowded creation benches.",
-        "inspect_message": "Soldering irons, hand-wound pickups, game cartridges, and health food wrappers are piled high around a handwritten whiteboard that reads: 'Ideas for next project: don't start until this one is done (ha).'"
+        "inspect_message": "Soldering irons, hand-wound pickups, game cartridges, and clean ration wrappers are piled high around a handwritten whiteboard that reads: 'Ideas for next project: don't start until this one is done (ha).'"
       },
       {
         "id": "inspect_amplifier_roost",
