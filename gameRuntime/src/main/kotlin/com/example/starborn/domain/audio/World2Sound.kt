@@ -2,13 +2,13 @@ package com.example.starborn.domain.audio
 
 import com.example.starborn.domain.session.GameSessionState
 
-/** Campaign-only decisions. Reuse the packaged foley until replacement takes pass audition. */
+/** Campaign-only decisions with approved Milestone H foley and ambience loops. */
 object World2Sound {
     enum class Surface(val cue: String, val gain: Float, val touch: Float, val click: Boolean = false) {
-        SAND("sfx_step_gravel", .22f, .15f),
-        WET_STONE("sfx_step_stone", .32f, .24f),
-        TILE("sfx_step_stone", .34f, .22f, true),
-        DECK("sfx_step_metal", .29f, .28f, true),
+        SAND("sfx_w2_step_sand", .34f, .15f),
+        WET_STONE("sfx_w2_step_wet_stone", .32f, .24f),
+        TILE("sfx_w2_step_tile", .30f, .22f, true),
+        DECK("sfx_w2_step_deck", .29f, .28f, true),
         WATER("sfx_step_water", .27f, .22f),
         FOLIAGE("sfx_step_foliage", .45f, .18f),
         STONE("sfx_step_stone", .38f, .22f),
@@ -98,7 +98,7 @@ object World2Sound {
                 session.roomStates[room]?.get("sluice_drained") == true -> mapOf("amb_cave_drips" to .25f)
             room.startsWith("sector9_hangar_") && "ms_w2_bridge_installed" in flags ->
                 base + ("amb_astra_interior" to .46f)
-            room == "astra_bridge" && inFlight -> mapOf("amb_astra_interior" to .95f)
+            room == "astra_bridge" && inFlight -> mapOf("amb_w2_drive" to .36f)
             else -> base
         }
         val beforeRollCall = room == "sector9_crash_site" && "w2_mq01" in session.activeQuests &&

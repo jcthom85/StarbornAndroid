@@ -3007,7 +3007,14 @@ class ExplorationController(
                 0 -> {
                     cinematicMusicActive = true
                     music("music_zeke_theme", .76f)
-                    emitAudioCommands(World2Cues.dip(.55f, .65f, 90, 2300, 1100))
+                    emitAudioCommands(
+                        audioRouter.commandsForLayerOverride(
+                            AudioCueType.AMBIENT,
+                            cueId = "amb_w2_drive",
+                            gain = .54f,
+                            fadeMs = 2300L
+                        ) + World2Cues.dip(.55f, .65f, 90, 2300, 1100)
+                    )
                     return true
                 }
                 1 -> emitAudioCommands(listOf(World2Cues.sound("ui_click", .24f)))
@@ -3021,7 +3028,10 @@ class ExplorationController(
                         duck(AudioCueType.MUSIC, .68f, 420)
                         duck(AudioCueType.AMBIENT, .55f, 420)
                     }
-                    3 -> emitAudioCommands(World2Cues.dip(.70f, .60f, 60, 1100, 420))
+                    3 -> emitAudioCommands(
+                        World2Cues.dip(.70f, .60f, 60, 1100, 420) +
+                            World2Cues.sound("sfx_w2_airframe_buffet", .47f, SoundPulse.BUFFET)
+                    )
                     5 -> {
                         duck(AudioCueType.MUSIC, 0f, 400)
                         duck(AudioCueType.AMBIENT, 0f, 400)

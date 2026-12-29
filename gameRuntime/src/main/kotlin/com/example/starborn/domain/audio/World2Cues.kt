@@ -56,8 +56,7 @@ object World2Cues {
         else listOf(sound(cue, .52f))
 
     fun wheel(open: Boolean): List<Beat> = if (open) listOf(
-        Beat(0, sound("sfx_tinkering_ratchet", .42f, SoundPulse.WHEEL)),
-        Beat(590, sound("sfx_door_airlock_close", .34f))
+        Beat(0, sound("sfx_w2_sluice", .55f, SoundPulse.WHEEL))
     ) else listOf(
         Beat(0, sound("sfx_door_airlock_close", .34f, SoundPulse.LATCH)),
         Beat(390, AudioCommand.Stop(UI, "sfx_door_airlock_close", 90))

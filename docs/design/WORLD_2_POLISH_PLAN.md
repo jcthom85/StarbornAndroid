@@ -33,7 +33,7 @@ The checklist below tracks World 2 polish work. Dialogue, staging, and timing pr
 | E | Jungle/facility route pacing, cymatic/sluice/prism puzzle clarity, and zero-warning validators | 4 (Verified in automation) |
 | F | Signature story illustrations and the four-crew *Astra* airlane departure | 5 (Verified in automation) |
 | G | Three-hero combat HUD, narrow-phone targeting, and group dialogue hierarchy | 5–6 (Verified in automation) |
-| H | Sector 9 soundscape, cymatic motifs, silence, and tactile feedback *(Approval-gated)* | 6 (Existing audio implemented, new effects awaiting review) |
+| H | Sector 9 soundscape, cymatic motifs, silence, and tactile feedback *(Approval-gated)* | 6 (Approved & integrated · device listening pending) |
 | I | Earned World 2 checkpoints, Maestro suites, and cross-platform regression | 7 (Planned) |
 | J | Revisions based on observed beta playtest behavior | 7 (Planned) |
 

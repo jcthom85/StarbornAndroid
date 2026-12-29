@@ -596,6 +596,35 @@
       "loop_end_ms": 26453
     },
     {
+      "id": "amb_w2_drive",
+      "type": "ambient",
+      "loop": true,
+      "fade_in_ms": 900,
+      "fade_out_ms": 900,
+      "gain": 0.85,
+      "tags": [
+        "world_2",
+        "astra",
+        "flight",
+        "drive"
+      ]
+    },
+    {
+      "id": "amb_w2_headland_wind",
+      "type": "ambient",
+      "loop": true,
+      "fade_in_ms": 900,
+      "fade_out_ms": 900,
+      "gain": 0.85,
+      "tags": [
+        "world_2",
+        "sector9",
+        "wind",
+        "ridge",
+        "outdoor"
+      ]
+    },
+    {
       "id": "amb_astra_quarters",
       "type": "ambient",
       "loop": true,
@@ -3977,6 +4006,96 @@
       "fade_in_ms": 0,
       "fade_out_ms": 120,
       "duration_ms": 1480
+    },
+    {
+      "id": "sfx_w2_beast_mark",
+      "category": "battle",
+      "priority": 8,
+      "gain": 0.92,
+      "fade_in_ms": 0,
+      "fade_out_ms": 80,
+      "duration_ms": 371
+    },
+    {
+      "id": "sfx_w2_beast_brass",
+      "category": "battle",
+      "priority": 8,
+      "gain": 0.92,
+      "fade_in_ms": 0,
+      "fade_out_ms": 80,
+      "duration_ms": 440
+    },
+    {
+      "id": "sfx_w2_beast_frenzy",
+      "category": "battle",
+      "priority": 9,
+      "gain": 0.95,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 1051
+    },
+    {
+      "id": "sfx_w2_beast_pounce",
+      "category": "battle",
+      "priority": 8,
+      "gain": 0.92,
+      "fade_in_ms": 0,
+      "fade_out_ms": 80,
+      "duration_ms": 380
+    },
+    {
+      "id": "sfx_w2_airframe_buffet",
+      "category": "sfx",
+      "priority": 7,
+      "gain": 0.9,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 1165
+    },
+    {
+      "id": "sfx_w2_sluice",
+      "category": "sfx",
+      "priority": 7,
+      "gain": 0.9,
+      "fade_in_ms": 0,
+      "fade_out_ms": 120,
+      "duration_ms": 1521
+    },
+    {
+      "id": "sfx_w2_step_sand",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.9,
+      "fade_in_ms": 0,
+      "fade_out_ms": 80,
+      "duration_ms": 470
+    },
+    {
+      "id": "sfx_w2_step_wet_stone",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.9,
+      "fade_in_ms": 0,
+      "fade_out_ms": 80,
+      "duration_ms": 417
+    },
+    {
+      "id": "sfx_w2_step_tile",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.9,
+      "fade_in_ms": 0,
+      "fade_out_ms": 80,
+      "duration_ms": 440
+    },
+    {
+      "id": "sfx_w2_step_deck",
+      "category": "ui",
+      "priority": 5,
+      "gain": 0.9,
+      "fade_in_ms": 0,
+      "fade_out_ms": 80,
+      "duration_ms": 381
     }
   ]
 }

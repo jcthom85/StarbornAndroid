@@ -2054,7 +2054,7 @@ class CombatController(
             if (campaignBeast && (updated.authored.phases.keys - current.authored.phases.keys)
                     .any { enemyDefinitions[it]?.id == "the_beast" }) {
                 emitAudio(World2Cues.dip(.42f, null, 24, 720, 420) +
-                    World2Cues.sound("sfx_combat_enemy_screech", .72f, SoundPulse.FRENZY, AudioCueType.BATTLE))
+                    World2Cues.sound("sfx_w2_beast_frenzy", .76f, SoundPulse.FRENZY, AudioCueType.BATTLE))
             } else maybePlayTelegraphCue()
         }
         if (updated.outcome != null && pendingLoaderBreak != null) {
@@ -2651,13 +2651,12 @@ class CombatController(
         val brass = preparation.metallicHesitation
         val warning = when (preparation.skillId) {
             "beast_hunt_claw" -> World2Cues.dip(.57f, null, 25, if (brass) 680 else 400, 280) +
-                World2Cues.sound("sfx_combat_telegraph_warn", .76f, SoundPulse.MARK, AudioCueType.BATTLE)
+                World2Cues.sound("sfx_w2_beast_mark", .76f, SoundPulse.MARK, AudioCueType.BATTLE)
             "beast_frenzy_claw" -> World2Cues.dip(.62f, null, 20, 340, 200) +
-                World2Cues.sound("sfx_combat_telegraph_warn", .68f, SoundPulse.CLAW, AudioCueType.BATTLE)
-                    .copy(pitch = 1.17f)
+                World2Cues.sound("sfx_w2_beast_mark", .68f, SoundPulse.CLAW, AudioCueType.BATTLE)
+                    .copy(pitch = 1.12f)
             "beast_frenzy_pounce" -> World2Cues.dip(.54f, null, 14, 240, 170) +
-                World2Cues.sound("sfx_combat_telegraph_warn", .78f, SoundPulse.POUNCE, AudioCueType.BATTLE)
-                    .copy(pitch = .83f)
+                World2Cues.sound("sfx_w2_beast_pounce", .78f, SoundPulse.POUNCE, AudioCueType.BATTLE)
             else -> return false
         }
         emitAudio(warning)
@@ -2667,12 +2666,12 @@ class CombatController(
             delay(if (brass) 210L else 180L)
             if (!pending()) return@launch
             if (brass) {
-                emitAudio(listOf(World2Cues.sound("sfx_step_metal", .75f, SoundPulse.BRASS, AudioCueType.BATTLE)))
+                emitAudio(listOf(World2Cues.sound("sfx_w2_beast_brass", .75f, SoundPulse.BRASS, AudioCueType.BATTLE)))
                 delay(155)
-                if (pending()) emitAudio(listOf(World2Cues.sound("sfx_step_metal", .48f,
-                    type = AudioCueType.BATTLE).copy(pitch = 1.22f)))
-            } else emitAudio(listOf(World2Cues.sound("sfx_combat_telegraph_warn", .55f,
-                type = AudioCueType.BATTLE).copy(pitch = 1.32f)))
+                if (pending()) emitAudio(listOf(World2Cues.sound("sfx_w2_beast_brass", .52f,
+                    type = AudioCueType.BATTLE).copy(pitch = 1.15f)))
+            } else emitAudio(listOf(World2Cues.sound("sfx_w2_beast_mark", .55f,
+                type = AudioCueType.BATTLE).copy(pitch = 1.24f)))
         }
         return true
     }
