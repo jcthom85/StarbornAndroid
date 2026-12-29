@@ -1502,7 +1502,7 @@ fun ExplorationScreen(
         ) {
             val density = hudDensity
             val topHudHeightDp = with(density) { topHudHeightPx.toDp() }
-            val availableEnemyStageHeight = if (topHudHeightPx > 0 && uiState.currentRoom?.id != "astra_bridge") {
+            val availableEnemyStageHeight = if (topHudHeightPx > 0) {
                 (maxHeight - topHudHeightDp - 8.dp).coerceIn(190.dp, 420.dp)
             } else {
                 (maxHeight * if (hasRoomEntities) 0.48f else 0.56f).coerceIn(210.dp, 420.dp)
@@ -1533,14 +1533,11 @@ fun ExplorationScreen(
             Column(
                 modifier = Modifier
                     .maestroTag("room-${uiState.currentRoom?.id.orEmpty()}")
-                    // Keep the bridge windshield above the room controls.
                     .zIndex(2f)
-                    .align(if (uiState.currentRoom?.id == "astra_bridge") Alignment.BottomCenter else Alignment.TopCenter)
+                    .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .onSizeChanged { size ->
-                        if (uiState.currentRoom?.id != "astra_bridge") {
-                            topHudHeightPx = size.height
-                        }
+                        topHudHeightPx = size.height
                     }
                     .then(hudLayout),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -3044,7 +3041,7 @@ fun ExplorationScreen(
             !roomTransitionInProgress &&
             !showInventoryTargetDialog &&
             saveLoadMode == null
-        val directionTopClearance = if (topHudHeightPx > 0 && uiState.currentRoom?.id != "astra_bridge") {
+        val directionTopClearance = if (topHudHeightPx > 0) {
             (with(hudDensity) { topHudHeightPx.toDp() } + 8.dp).coerceIn(112.dp, 460.dp)
         } else {
             112.dp
