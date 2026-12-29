@@ -21,8 +21,9 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class TutorialRuntimeManagerTest {
     @Test fun tutorialHeadingsUseReadablePlayerFacingNames() {
-        assertEquals("Combat Tutorial", TutorialEntry(key = null, message = "Read statuses", context = "Combat").formattedTitle())
-        assertEquals("Combat Tutorial", TutorialEntry(key = null, context = null, message = "Read statuses", metadata = mapOf("title" to "[Combat] Combat")).formattedTitle())
+        assertEquals("Combat", TutorialEntry(key = null, message = "Read statuses", context = "Combat").formattedTitle())
+        assertEquals("Combat", TutorialEntry(key = null, context = null, message = "Read statuses", metadata = mapOf("title" to "[Combat] Combat")).formattedTitle())
+        assertEquals("Combat", TutorialEntry(key = null, context = null, message = "Read statuses", metadata = mapOf("title" to "Combat Tutorial")).formattedTitle())
         assertEquals("Tutorial", TutorialEntry(key = null, context = null, message = "Help").formattedTitle())
     }
 
@@ -36,7 +37,7 @@ class TutorialRuntimeManagerTest {
         assertTrue(manager.playScript("fishing_basics", fallbackContext = "Fallback"))
         val current = prompts.state.value.current as TutorialPrompt
         assertEquals("Tide Fishing", current.entry.metadata["title"])
-        assertEquals("Tide Fishing Tutorial", current.entry.formattedTitle())
+        assertEquals("Tide Fishing", current.entry.formattedTitle())
         assertEquals("Tide Pools", current.entry.context)
     }
 

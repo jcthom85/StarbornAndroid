@@ -36,10 +36,7 @@ data class TutorialScript(
 
 fun TutorialEntry.formattedTitle(): String {
     metadata["heading"]?.let { return it }
-    val title = (metadata["title"] ?: context ?: "").replace(Regex("""\[[^]]*]\s*"""), "").trim()
-    return when {
-        title.isBlank() -> "Tutorial"
-        title.contains("tutorial", ignoreCase = true) -> title
-        else -> "$title Tutorial"
-    }
+    val raw = (metadata["title"] ?: context ?: "").replace(Regex("""\[[^]]*]\s*"""), "").trim()
+    val cleaned = raw.replace(Regex("""\s+tutorial$""", RegexOption.IGNORE_CASE), "").trim()
+    return cleaned.ifBlank { "Tutorial" }
 }

@@ -133,7 +133,7 @@ internal fun CombatDefeatDialog(
                             Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(13.dp)
                         ) {
-                            CombatOutcomeHeading("SQUAD DOWN", "Defeated", accent)
+                            CombatOutcomeHeading("CREW OVERWHELMED", "Defeated", accent)
                             OutcomePartyPortraits(party, victory = false, accentColor = accent)
                             Text(
                                 presentation.recovery, Modifier.fillMaxWidth(),

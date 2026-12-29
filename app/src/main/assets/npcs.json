@@ -521,7 +521,7 @@
     ],
     "role": "Chief Rigging Contractor",
     "description": "A towering, broad-shouldered powerhouse of a man with an easy grin, a booming laugh, and a heart of gold. As lead civil contractor and live audio rigger, Cheno is the person who keeps the Spire's heaviest trusses standing—and the guy who would cross the star system to haul a friend out of a ditch.",
-    "portrait": "images/npcs/contractor_cheno_portrait_v2.webp",
+    "portrait": "images/npcs/contractor_cheno_portrait_v3.png",
     "dialogue": {},
     "interactions": [
       {
@@ -541,7 +541,7 @@
     ],
     "role": "Acoustic Engineer & Lyricist",
     "description": "A sharp-witted audio engineer and brilliant writer with an articulate, observant edge. He works with Andrew in the old subway car to broadcast uncompromised music across the Spire.",
-    "portrait": "images/npcs/musician_chris_portrait_v2.webp",
+    "portrait": "images/npcs/musician_chris_portrait_v3.png",
     "dialogue": {},
     "interactions": [
       {
@@ -561,7 +561,7 @@
     ],
     "role": "Resonance Technician & Guitarist",
     "description": "A quiet, warm, and artistic musician with curly hair and an easy smile. He handles instrument repairs and acoustic resonance coils, keeping the heart of the music alive.",
-    "portrait": "images/npcs/musician_andrew_portrait_v2.webp",
+    "portrait": "images/npcs/musician_andrew_portrait_v3.png",
     "dialogue": {},
     "interactions": [
       {
@@ -581,7 +581,7 @@
     ],
     "role": "Master Camp Cook",
     "description": "A seasoned, warm-hearted frontier cook and retired supply specialist who loves the outdoors, good food, and gathering people around the campfire.",
-    "portrait": "images/npcs/chef_david_portrait_v2.webp",
+    "portrait": "images/npcs/chef_david_portrait_v3.png",
     "dialogue": {},
     "interactions": [
       {
@@ -627,7 +627,7 @@
     ],
     "role": "Master Pipe-Fitter",
     "description": "A tireless, sharp-eyed shipyard pipe-fitter in soot-dusted flame-retardant coveralls. Between seventy-hour double shifts and steam emergencies, Cameron carries on his father Sherman's legacy with flawless welds, high-speed racing pride, and boundless love for his wife Kasey and three daughters.",
-    "portrait": "images/npcs/pipefitter_cameron_portrait_v2.webp",
+    "portrait": "images/npcs/pipefitter_cameron_portrait_v3.png",
     "dialogue": {},
     "interactions": [
       {
@@ -647,7 +647,7 @@
     ],
     "role": "Systems Venture Analyst",
     "description": "A sharp-witted strategist and computer scientist running continuous macro-economic models from a cushioned concourse lounge. Equally capable of pinpointing a fatal flaw in a starship's economy or championing a friend's wildest invention, Charles balances unsparing analytical honesty with a deep heart and an unyielding drive to do good.",
-    "portrait": "images/npcs/analyst_charles_portrait_v2.webp",
+    "portrait": "images/npcs/analyst_charles_portrait_v3.png",
     "dialogue": {},
     "interactions": [
       {
@@ -687,7 +687,7 @@
     ],
     "role": "Relentless Builder",
     "description": "A tireless creator, guitarist, and father with an irreverent grin and a workbench that never empties. Surrounded by vintage synthesizers, monitors, and half-finished inventions, he is always building three things at once and planning the fourth.",
-    "portrait": "images/npcs/creator_jason_portrait_v2.webp",
+    "portrait": "images/npcs/creator_jason_portrait_v3.png",
     "dialogue": {},
     "interactions": [
       {
@@ -746,7 +746,7 @@
     ],
     "role": "Clinical Hygiene and Sanitation Specialist",
     "description": "Megan maintains Tidewatch's water filters and provides practical clinical care for the coastal survivors. Her clinical hygiene background and interest in forensics make her patient with details and cautious about conclusions.",
-    "portrait": "images/npcs/clinician_megan_portrait_v2.webp",
+    "portrait": "images/npcs/clinician_megan_portrait_v3.png",
     "dialogue": {},
     "interactions": [
       {
@@ -766,7 +766,7 @@
     ],
     "role": "Hydroponic Jazz Botanist",
     "description": "A kind, charmingly eccentric gardener with blonde hair, an infectious laugh, and a lifelong love of jazz. Evelyn hums vocal riffs while pruning rare botanical blossoms, beaming with boundless grandmotherly love for her grandsons Tyson and Ian.",
-    "portrait": "images/npcs/botanist_evelyn_portrait_v2.webp",
+    "portrait": "images/npcs/botanist_evelyn_portrait_v3.png",
     "dialogue": {},
     "interactions": [
       {
@@ -786,7 +786,7 @@
     ],
     "role": "Industrial Sanitary Mogul",
     "description": "A courtly, distinguished entrepreneur and former theatrical mime who founded an interstellar industrial cleaning equipment empire. Known for communicating complex equipment tolerances through expressive, silent pantomime and occasionally misplacing his multi-stage floor buffers.",
-    "portrait": "images/npcs/entrepreneur_robert_portrait_v2.webp",
+    "portrait": "images/npcs/entrepreneur_robert_portrait_v3.png",
     "dialogue": {},
     "interactions": [
       {
@@ -805,7 +805,7 @@
     ],
     "role": "Mess-Hall Manager",
     "description": "A sharp-tongued, fiercely loyal mountain matriarch who runs the mess hall, serves the miners, and makes sure nobody leaves hungry. Her skillet biscuits are a personal specialty; Rourke handles the everyday kitchen. Known for her ceramic rooster figurines, blunt honesty, and love for her family and dogs.",
-    "portrait": "images/npcs/matriarch_pam_portrait_v2.webp",
+    "portrait": "images/npcs/matriarch_pam_portrait_v3.png",
     "dialogue": {},
     "interactions": [
       {

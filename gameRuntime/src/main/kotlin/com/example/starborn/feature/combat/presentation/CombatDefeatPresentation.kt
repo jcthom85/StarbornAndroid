@@ -20,7 +20,7 @@ fun combatDefeatPresentation(
         demoMode -> "The expedition ends here."
         returnsToCheckpoint -> "Health and supplies return to where they were before the fight. Challenge the Silence again when you’re ready."
         session.roomId == "astra_simulation_deck" -> "The simulation is over. Return to the deck to regroup."
-        else -> "The crew will regroup here and recover some health."
+        else -> "The crew falls back to regroup and recover partial health. No progress is lost."
     }
     val showTip = tutorialsEnabled && !demoMode && session.roomId != "astra_simulation_deck" &&
         DEFEAT_TUTORIAL_MILESTONE !in session.completedMilestones

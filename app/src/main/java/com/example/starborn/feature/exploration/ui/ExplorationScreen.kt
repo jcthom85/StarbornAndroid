@@ -8047,8 +8047,10 @@ fun TutorialBanner(
     onPrimaryAction: (() -> Unit)? = null
 ) {
     val resolvedTitle = prompt.formattedTitle()
+    val eyebrow = if (resolvedTitle.equals("Tutorial", ignoreCase = true)) null else "TUTORIAL"
     PromptBanner(
         title = resolvedTitle,
+        eyebrow = eyebrow,
         message = prompt.message,
         accentColor = Color(0xFF7BE8FF),
         actionLabel = prompt.metadata["action_label"] ?: "Continue",
@@ -8283,6 +8285,7 @@ private fun PromptBanner(
     actionLabel: String,
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
+    eyebrow: String? = null,
     showTitle: Boolean = true,
     tapToDismiss: Boolean = false,
     secondaryActionLabel: String? = null,
@@ -8290,7 +8293,7 @@ private fun PromptBanner(
     primaryTag: String = "prompt-continue"
 ) {
     val shape = RoundedCornerShape(if (showTitle) 22.dp else 18.dp)
-    val badgeLabel = title.uppercase(Locale.getDefault())
+    val badgeLabel = (eyebrow ?: title).uppercase(Locale.getDefault())
     val badgeIcon = remember(badgeLabel) {
         when {
             badgeLabel.contains("TUTORIAL") -> Icons.Outlined.School
@@ -8355,37 +8358,81 @@ private fun PromptBanner(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .size(if (eyebrow != null) 38.dp else 34.dp)
+                                .clip(RoundedCornerShape(11.dp))
                                 .background(accentColor.copy(alpha = 0.14f))
-                                .border(1.dp, accentColor.copy(alpha = 0.38f), RoundedCornerShape(10.dp)),
+                                .border(1.dp, accentColor.copy(alpha = 0.38f), RoundedCornerShape(11.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = badgeIcon,
                                 contentDescription = null,
                                 tint = accentColor,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(19.dp)
                             )
                         }
-                        com.example.starborn.ui.components.StarbornDialogBadge(
-                            label = badgeLabel,
-                            color = accentColor
-                        )
-                        Spacer(
-                            modifier = Modifier
-                                .height(1.dp)
-                                .weight(1f)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(accentColor.copy(alpha = 0.30f), Color.Transparent)
+                        if (eyebrow != null) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = badgeLabel,
+                                        color = accentColor,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp,
+                                            letterSpacing = 1.4.sp
+                                        )
+                                    )
+                                    Spacer(
+                                        modifier = Modifier
+                                            .height(1.dp)
+                                            .weight(1f)
+                                            .background(
+                                                Brush.horizontalGradient(
+                                                    listOf(accentColor.copy(alpha = 0.30f), Color.Transparent)
+                                                )
+                                            )
+                                    )
+                                }
+                                Text(
+                                    text = title,
+                                    color = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 18.sp,
+                                        lineHeight = 22.sp
                                     )
                                 )
-                        )
+                            }
+                        } else {
+                            com.example.starborn.ui.components.StarbornDialogBadge(
+                                label = badgeLabel,
+                                color = accentColor
+                            )
+                            Spacer(
+                                modifier = Modifier
+                                    .height(1.dp)
+                                    .weight(1f)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(accentColor.copy(alpha = 0.30f), Color.Transparent)
+                                        )
+                                    )
+                            )
+                        }
                     }
                     Text(
                         text = message,

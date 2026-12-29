@@ -3,6 +3,7 @@
     "id": "movement",
     "steps": [
       {
+        "title": "Moving Around",
         "message": "Swipe toward any open exit to move. The minimap pips and connecting lines show nearby routes.",
         "context": "Exploration"
       }
@@ -12,10 +13,12 @@
     "id": "npc_talk",
     "steps": [
       {
+        "title": "Talking to People",
         "message": "Tap a highlighted character name to start a conversation.",
         "context": "Exploration"
       },
       {
+        "title": "Dialogue",
         "message": "Tap the dialogue card to continue the conversation and advance the story.",
         "context": "Exploration",
         "delay_ms": 2000
@@ -26,6 +29,7 @@
     "id": "scene_market_locator",
     "steps": [
       {
+        "title": "Map & Journal",
         "message": "Open the menu to check your Map for routes toward Jed's Workshop, or open Journal anytime to track active quests and objectives.",
         "context": "Navigation"
       }
@@ -36,6 +40,7 @@
     "steps": [
       {
         "key": "bag_basics",
+        "title": "Your Pack",
         "message": "Filter your pack by Food, Field, Craft, or Key Items. Tap any item to inspect it or use consumables between fights.",
         "context": "Items"
       }
@@ -45,6 +50,7 @@
     "id": "menu_save",
     "steps": [
       {
+        "title": "Saving Your Progress",
         "message": "Open the menu to save your progress. Tap the Save icon in the top-right corner for a quick checkpoint, or open Settings > Save Slot to choose a manual save slot.",
         "context": "Save"
       }
@@ -54,6 +60,7 @@
     "id": "rest_recovery",
     "steps": [
       {
+        "title": "Resting Aboard the Astra",
         "message": "Beds aboard the Astra restore the party. Choose Rest in the Living Quarters when the crew needs to recover between missions.",
         "context": "Astra Quarters"
       }
@@ -63,6 +70,7 @@
     "id": "source_art_unlock",
     "steps": [
       {
+        "title": "Source Art: Blast Wave",
         "message": "Source Art unlocked: Blast Wave. Vent the Fork’s residual charge to hit all enemies, break Guard, and inflict Stun; cooldown four turns.",
         "context": "Source Art"
       }
@@ -82,10 +90,12 @@
     "id": "world2_debuffs",
     "steps": [
       {
+        "title": "Status Effects",
         "message": "Enemies can disrupt more than HP. If a status chip appears on a party member, slow down and read it before choosing the next action.",
         "context": "Combat"
       },
       {
+        "title": "Status Effects",
         "message": "Debuffs are temporary. Guard, heal, or switch tactics while they fade; focus controller enemies before they stack more pressure.",
         "context": "Combat",
         "delay_ms": 2200
@@ -96,10 +106,12 @@
     "id": "link_unlock",
     "steps": [
       {
+        "title": "Source Art: Link",
         "message": "Link connects party members through the Bridge circuit. A physical ground carries excess current safely away.",
         "context": "Source Art"
       },
       {
+        "title": "Source Art: Link",
         "message": "Use Link to restore party HP and apply Regen through the Bridge ground. Damage and status effects remain separate.",
         "context": "Combat",
         "delay_ms": 1800
@@ -120,6 +132,7 @@
     "id": "mod_slots_basics",
     "steps": [
       {
+        "title": "Weapon Mods",
         "message": "Nova’s first weapon mod slot is unlocked. In Party, select her weapon to equip a compatible mod. You can craft mods on the Tinker Workbench.",
         "context": "Tinker"
       }
@@ -159,7 +172,7 @@
     "id": "dark_rooms_basics",
     "steps": [
       {
-        "title": "Dark Rooms & Aggressive Hostiles",
+        "title": "Dark Rooms & Hostiles",
         "context": "Deep Mine",
         "message": "Dark rooms hide exits and details—flip breakers or light switches to restore power. Aggressive hostiles attack if you linger: tap them first for +1 Momentum, or move out to evade an Ambush."
       }
@@ -179,6 +192,7 @@
     "id": "scan_unlock",
     "steps": [
       {
+        "title": "Source Art: Scan",
         "message": "Source Art unlocked: Scan. Use the Lens to reveal one enemy’s elemental weaknesses and inflict Discord, cutting its damage by 25% for two turns.",
         "context": "Source Art"
       }
@@ -188,6 +202,7 @@
     "id": "construct_unlock",
     "steps": [
       {
+        "title": "Source Art: Construct",
         "message": "Source Art unlocked: Construct. Use the Anvil to restore HP and raise Guard across all living allies; cooldown three turns.",
         "context": "Source Art"
       }
@@ -197,6 +212,7 @@
     "id": "stasis_unlock",
     "steps": [
       {
+        "title": "Source Art: Stasis",
         "message": "Source Art unlocked: Stasis. Use the Anchor to lock a target in place, inflicting Freeze and Stun; cooldown four turns.",
         "context": "Source Art"
       }
