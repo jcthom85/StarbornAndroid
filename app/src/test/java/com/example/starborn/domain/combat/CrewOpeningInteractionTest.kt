@@ -395,15 +395,15 @@ class CrewOpeningInteractionTest {
         var state = engine.beginEncounter(CombatSetup(listOf(nova, jed), listOf(loader)))
         state = state.copy(combatants = state.combatants + ("nova" to state.combatants.getValue("nova").copy(stability = 50, momentum = 0)))
 
-        // Jed's Prybar Pin inflicts Discord and creates a 2-turn Crew Opening for Nova
+        // Jed's Prybar Pin deals clean physical + stability pressure without stacking Discord or Crew Opening on Fight #1
         val afterPin = proc.execute(state, CombatAction.SkillUse(GuestCombatants.JED_ID, GuestCombatants.PRYBAR_PIN_SKILL, listOf("faulted_loader"))) { CombatReward() }
-        assertEquals(GuestCombatants.JED_ID, openingOn(afterPin, "faulted_loader")?.sourceId)
-        assertTrue(afterPin.combatants.getValue("faulted_loader").statusEffects.any { it.id == "weak" })
+        assertNull(openingOn(afterPin, "faulted_loader"))
+        assertTrue(afterPin.combatants.getValue("faulted_loader").statusEffects.none { it.id == "weak" })
+        assertTrue(afterPin.combatants.getValue("faulted_loader").stability < loader.stats.stability)
 
-        // Nova cashes in Jed's Opening -> +1 basic Momentum + +1 Opening Momentum = 2 & clears Jed's Opening
+        // Nova basic attack builds standard Momentum
         val afterNova = proc.execute(afterPin, CombatAction.BasicAttack("nova", "faulted_loader")) { CombatReward() }
-        assertEquals(2, afterNova.combatants.getValue("nova").momentum)
-        assertNull(openingOn(afterNova, "faulted_loader"))
+        assertEquals(1, afterNova.combatants.getValue("nova").momentum)
 
         // Jed's Steady Hand shields Nova and restores +15 Stability
         val afterSteady = proc.execute(afterNova, CombatAction.SkillUse(GuestCombatants.JED_ID, GuestCombatants.STEADY_HAND_SKILL, listOf("nova"))) { CombatReward() }

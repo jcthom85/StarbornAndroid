@@ -17,8 +17,6 @@ fun tinkeringEffectSummary(recipe: TinkeringRecipeUi): String = recipe.resultSum
 
 fun tinkeringActionLabel(category: String?, method: String?, resultId: String?, batch: Int = 1): String {
     val action = when {
-        resultId == "functional_cryo_inductor" -> "Repair Cryo-Inductor"
-        resultId == "thermal_cutter" && category == "repair" -> "Repair Thermal Cutter"
         category == "repair" -> "Repair"
         method == "mod" -> "Craft mod"
         else -> "Craft"

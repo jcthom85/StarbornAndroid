@@ -26,7 +26,7 @@ class ExplorationBossIntelTest {
     }
 
     @Test
-    fun world1LoaderRelayScoutingExposesLoaderTrimsStabilityAndGrantsMomentum() {
+    fun world1LoaderRelayScoutingTrimsStabilityAndGrantsMomentumWithoutClutteringStatus() {
         val start = initialState(
             listOf(hero("nova", "Nova"), hero("jed", "Jed")),
             listOf(enemy("faulted_loader", "Faulted Loader", stability = 120))
@@ -38,7 +38,7 @@ class ExplorationBossIntelTest {
         val loader = applied!!.state.combatants.getValue("faulted_loader")
         val nova = applied.state.combatants.getValue("nova")
         assertEquals(90, loader.stability)
-        assertTrue(loader.statusEffects.any { it.id == "exposed" && it.remainingTurns == 2 })
+        assertTrue(loader.statusEffects.none { it.id == "exposed" })
         assertEquals(1, nova.momentum)
         assertEquals("SCOUTED: SPLIT RELAY STRIP", applied.bannerPrimary)
     }

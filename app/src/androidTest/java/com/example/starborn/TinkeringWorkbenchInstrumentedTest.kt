@@ -79,7 +79,7 @@ class TinkeringWorkbenchInstrumentedTest {
             compose.onNodeWithText(items.getValue("cryo_inductor").name).performClick()
             compose.onNodeWithText("Component 1", ignoreCase = true).performScrollTo().performClick()
             compose.onNodeWithText("Scrap Metal").performClick()
-            compose.onNodeWithText("Repair Cryo-Inductor").performScrollTo().assertIsEnabled().performClick()
+            compose.onNodeWithText("Repair").performScrollTo().assertIsEnabled().performClick()
             compose.onNodeWithTag("tinkering-result").assertIsDisplayed()
             compose.onNodeWithText("Coil repaired").assertIsDisplayed()
             compose.onNodeWithText("Functional Cryo-Inductor").assertIsDisplayed()

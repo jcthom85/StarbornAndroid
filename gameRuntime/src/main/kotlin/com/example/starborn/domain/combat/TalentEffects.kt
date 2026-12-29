@@ -172,10 +172,6 @@ object TalentEffects {
             val appliedShock = skillEntries.any {
                 it is CombatLogEntry.StatusApplied && it.targetId == targetId && (it.statusId == "shock" || it.statusId == "short")
             }
-            // Jed (guest partner): innate Crew Opening on Prybar Pin so Fight #1 teaches the combo rhythm.
-            if (action.skillId == GuestCombatants.PRYBAR_PIN_SKILL && (appliedWeak || (landedHit && notStatusImmune))) {
-                working = applyCrewOpening(working, actor, target)
-            }
             // Zeke: innate Crew Opening on Shatter Blow Discord; Crew.OPENING extends to Quake Slam + Braced poise.
             if (action.skillId == "zeke_shatter_blow" && appliedWeak) {
                 working = applyCrewOpening(working, actor, target)

@@ -438,6 +438,12 @@ fun ExplorationScreen(
     var finishedAreaEntryId by rememberSaveable { mutableStateOf<Long?>(null) }
     val areaEntryActive = areaEntry != null && areaEntry.id != finishedAreaEntryId
     val areaEntryBlocking = areaEntryActive && areaEntry.firstVisit
+    var areaEntryBackdropStrength by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(areaEntryActive) {
+        if (!areaEntryActive) {
+            areaEntryBackdropStrength = 0f
+        }
+    }
     val systemReducedMotion by com.example.starborn.ui.accessibility.rememberSystemReducedMotion()
     val effectiveDisableScreenshake = uiState.settings.disableScreenshake || systemReducedMotion
     val effectiveDisableFlashes = uiState.settings.disableFlashes || systemReducedMotion
@@ -968,7 +974,21 @@ fun ExplorationScreen(
 
     BackHandler(enabled = true) { handleExplorationBack() }
 
-    val baseModifier = Modifier.fillMaxSize()
+    val areaEntryMaxBlurDp = if (areaEntry?.firstVisit == true) 13.dp else 9.dp
+    val baseModifier = Modifier
+        .fillMaxSize()
+        .graphicsLayer {
+            val blurPx = areaEntryMaxBlurDp.toPx() * areaEntryBackdropStrength
+            renderEffect = if (blurPx > 0.5f) {
+                androidx.compose.ui.graphics.BlurEffect(
+                    radiusX = blurPx,
+                    radiusY = blurPx,
+                    edgeTreatment = androidx.compose.ui.graphics.TileMode.Clamp
+                )
+            } else {
+                null
+            }
+        }
     val swipeGestureModifier = Modifier
         .pointerInput(uiState.availableConnections, uiState.blockedDirections, blockingOverlayActive, roomTransitionInProgress, queuedNotice, uiState.prompt?.id, roomSetpiece != null) {
             if (blockingOverlayActive || roomTransitionInProgress || roomSetpiece != null) {
@@ -2522,16 +2542,6 @@ fun ExplorationScreen(
             com.example.starborn.ui.exploration.ScriptedTravelOverlay(style, roomTransition.destinationTitle,
                 roomTransitionProgress.value, uiState.settings.disableScreenshake, Modifier.zIndex(125f))
         }
-        if (areaEntryActive) {
-            AreaEntryOverlay(
-                entry = areaEntry.copy(region = areaEntry.region ?: uiState.currentHub?.title),
-                accentColor = themeColor(activeTheme?.accent, Color(0xFF63E6FF)),
-                reducedMotion = effectiveDisableScreenshake || effectiveDisableFlashes
-            ) {
-                finishedAreaEntryId = areaEntry.id
-                if (areaEntry.id == hubAreaEntry?.id) onHubAreaEntryFinished()
-            }
-        }
         if (fadeOverlayAnim.value > 0.01f && uiState.cinematic == null) {
             Box(
                 modifier = Modifier
@@ -2951,6 +2961,17 @@ fun ExplorationScreen(
                 .padding(12.dp)
                 .zIndex(1f)
         )
+    }
+    if (areaEntryActive) {
+        AreaEntryOverlay(
+            entry = areaEntry.copy(region = areaEntry.region ?: uiState.currentHub?.title),
+            accentColor = themeColor(uiState.theme?.accent, Color(0xFF63E6FF)),
+            reducedMotion = effectiveDisableScreenshake || effectiveDisableFlashes,
+            onBackdropStrengthChanged = { areaEntryBackdropStrength = it }
+        ) {
+            finishedAreaEntryId = areaEntry.id
+            if (areaEntry.id == hubAreaEntry?.id) onHubAreaEntryFinished()
+        }
     }
 }
 }

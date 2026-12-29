@@ -481,7 +481,10 @@ internal fun ModernTinkerWorkbench(
                         )
                     }
 
-                    TinkerRequirements(scaledRequirements)
+                    val hasTools = scaledRequirements.any { it.label.startsWith("Tool: ") }
+                    if (missingReqs.isNotEmpty() || hasTools || effectiveBatch > 1) {
+                        TinkerRequirements(scaledRequirements)
+                    }
 
                     if (preview.requiresSchematic && !preview.learned) {
                         Text(
@@ -635,33 +638,26 @@ private fun TinkerRequirements(requirements: List<TinkeringRequirementStatus>) {
     val materials = requirements.filterNot { it.label.startsWith("Tool: ") }
     val tools = requirements.filter { it.label.startsWith("Tool: ") }
     if (materials.isNotEmpty()) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "Materials · consumed",
-                color = FieldMenuDesign.text,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-            )
-            if (materials.any { it.available < it.required && it.sources.isNotEmpty() }) {
-                TinkeringIngredientRows(materials)
-            } else FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                materials.forEach { requirement ->
-                    val ok = requirement.available >= requirement.required
-                    val chipColor = if (ok) FieldMenuDesign.mint else FieldMenuDesign.coral
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = FieldMenuDesign.deepCard,
-                        border = BorderStroke(1.dp, chipColor.copy(alpha = if (ok) 0.45f else 0.7f))
-                    ) {
-                        Text(
-                            text = "${requirement.label} ${requirement.available} / ${requirement.required}" + if (ok) " ✓" else " ✕",
-                            color = if (ok) FieldMenuDesign.text else FieldMenuDesign.coral,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
+        if (materials.any { it.available < it.required && it.sources.isNotEmpty() }) {
+            TinkeringIngredientRows(materials)
+        } else FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            materials.forEach { requirement ->
+                val ok = requirement.available >= requirement.required
+                val chipColor = if (ok) FieldMenuDesign.mint else FieldMenuDesign.coral
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = FieldMenuDesign.deepCard,
+                    border = BorderStroke(1.dp, chipColor.copy(alpha = if (ok) 0.45f else 0.7f))
+                ) {
+                    Text(
+                        text = "${requirement.label} ${requirement.available} / ${requirement.required}" + if (ok) " ✓" else " ✕",
+                        color = if (ok) FieldMenuDesign.text else FieldMenuDesign.coral,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
                 }
             }
         }
@@ -675,11 +671,6 @@ private fun TinkerRequirements(requirements: List<TinkeringRequirementStatus>) {
             style = MaterialTheme.typography.bodySmall
         )
     }
-    Text(
-        text = "Equipped items are reserved.",
-        color = secondaryText(),
-        style = MaterialTheme.typography.labelSmall
-    )
 }
 
 @Composable
@@ -921,7 +912,7 @@ internal fun ModernTinkerSchematics(
                         if (recipe.equipmentComparison.isNotEmpty()) {
                             ModComparisonPanel(recipe.equipmentComparison)
                         }
-                        recipe.description?.takeIf { it.isNotBlank() }?.let {
+                        recipe.description?.takeIf { it.isNotBlank() && it !in recipe.resultSummary }?.let {
                             Text(it, color = secondaryText(), style = MaterialTheme.typography.bodySmall)
                         }
                         recipe.sharedCookingNotes.forEach { note ->

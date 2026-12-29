@@ -1,7 +1,7 @@
 package com.example.starborn.feature.crafting
 
 /** Input-neutral instructions shared by the menu and station tutorial presentations. */
-fun tinkeringTutorialInstruction(step: TinkeringTutorialStep, buildLabel: String = "Repair Cryo-Inductor"): String = when (step) {
+fun tinkeringTutorialInstruction(step: TinkeringTutorialStep, buildLabel: String = "Repair"): String = when (step) {
     TinkeringTutorialStep.SLOT_BASE -> "Select the Cryo-Inductor as the base item. It becomes the item you will repair."
     TinkeringTutorialStep.SLOT_COMPONENT -> "Select Scrap Metal to fill Component 1."
     TinkeringTutorialStep.SYNTHESIZE -> "Select $buildLabel to restore the cold loop and unlock Cryo Vent."

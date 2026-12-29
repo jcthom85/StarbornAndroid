@@ -43,11 +43,10 @@ object ExplorationBossIntel {
             val lead = players.firstOrNull { it.combatant.id == "nova" } ?: players.first()
             val trimmedStab = (loader.stability * 0.75).roundToInt().coerceAtLeast(1)
             val updatedLoader = loader.copy(
-                stability = trimmedStab,
-                statusEffects = putStatus(loader.statusEffects, "exposed", 2, lead.combatant.id)
+                stability = trimmedStab
             )
             val updatedLead = lead.copy(momentum = (lead.momentum + 1).coerceAtMost(3))
-            val detail = "Diagnostic strip read — Faulted Loader starts Exposed (-25% Stability) and ${lead.combatant.name} gains +1 Momentum!"
+            val detail = "Diagnostic strip read — Faulted Loader starts at -25% Stability and ${lead.combatant.name} gains +1 Momentum!"
             val next = state.copy(
                 combatants = state.combatants + mapOf(
                     loader.combatant.id to updatedLoader,
@@ -64,7 +63,7 @@ object ExplorationBossIntel {
             return Result(
                 state = next,
                 bannerPrimary = "SCOUTED: SPLIT RELAY STRIP",
-                bannerSecondary = "Faulted Loader starts Exposed (-25% Stability); Nova starts with +1 Momentum.",
+                bannerSecondary = "Faulted Loader starts at -25% Stability; Nova starts with +1 Momentum.",
                 accentKey = "NOVA"
             )
         }

@@ -262,14 +262,14 @@ class MobileFieldMenuReviewTest {
                 compose.onNodeWithText("Component 2").assertDoesNotExist()
                 if (current == TinkeringTutorialStep.SYNTHESIZE) {
                     compose.onNodeWithText("Functional Cryo-Inductor").assertIsDisplayed()
-                    compose.onNodeWithText("Repair Cryo-Inductor")
+                    compose.onNodeWithText("Repair")
                         .performScrollTo().assertIsDisplayed().assertIsEnabled()
                 }
                 capture("${font}-repair-${current.name}")
             }
             compose.runOnIdle { prefilled = true }
             compose.onAllNodesWithText("Tutorial").assertCountEquals(0)
-            compose.onNodeWithText("Repair Cryo-Inductor").performScrollTo().assertIsDisplayed().assertIsEnabled()
+            compose.onNodeWithText("Repair").performScrollTo().assertIsDisplayed().assertIsEnabled()
             compose.runOnIdle { prefilled = false }
         }
     }

@@ -36,9 +36,9 @@ object CombatTutorialCopy {
             }
             CombatTutorialStep.SELECT_JED_SKILL -> "Tap Jed to act first."
             CombatTutorialStep.CHOOSE_JED_SKILLS -> "Open Jed’s Abilities."
-            CombatTutorialStep.CHOOSE_PRYBAR_PIN -> "Choose Prybar Pin to boost Nova’s next hit."
+            CombatTutorialStep.CHOOSE_PRYBAR_PIN -> "Choose Prybar Pin to wear down the Loader’s Stability."
             CombatTutorialStep.TARGET_PRYBAR_PIN -> "Target the Faulted Loader."
-            CombatTutorialStep.AWAIT_JED_PIN -> "Prybar Pin boosts Nova’s next hit."
+            CombatTutorialStep.AWAIT_JED_PIN -> "Prybar Pin chips the Loader’s Stability."
             CombatTutorialStep.SELECT_NOVA_ATTACK -> "Tap Nova when her action is ready."
             CombatTutorialStep.CHOOSE_ATTACK -> if (isLoader) "Choose Attack to strike and build Momentum." else "Choose Attack. First, test the shield."
             CombatTutorialStep.TARGET_BASIC_ATTACK -> if (isLoader) "Choose the Faulted Loader." else "Choose the Shield Trainer."
@@ -78,7 +78,6 @@ object CombatTutorialCopy {
         return when (tutorial.step) {
             CombatTutorialStep.BRIEF -> if (isLoader || tutorial.isAdminLockdown) "Engage" else "Start Training"
             CombatTutorialStep.BLOCKED_EXPLANATION -> when {
-                isLoader && tutorial.hasGuestJed -> "Exploit Opening"
                 isLoader -> "Exploit Weakness"
                 else -> "Break The Guard"
             }

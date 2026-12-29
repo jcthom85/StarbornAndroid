@@ -1324,9 +1324,15 @@ internal fun OutcomePartyPortraits(party: List<Player>, victory: Boolean, accent
                         player.miniIconPath ?: "images/characters/${player.id}_portrait.png"
                     )
                     if (emotePainter != null) {
+                        val portraitAlignment = if (player.id.equals("jed", ignoreCase = true)) {
+                            androidx.compose.ui.BiasAlignment(0f, -0.66f)
+                        } else {
+                            Alignment.Center
+                        }
                         Image(
                             painter = emotePainter,
                             contentDescription = player.name,
+                            alignment = portraitAlignment,
                             modifier = Modifier.matchParentSize().graphicsLayer {
                                 if (victory) {
                                     scaleX = 1.18f

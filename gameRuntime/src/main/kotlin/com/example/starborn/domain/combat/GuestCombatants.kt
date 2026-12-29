@@ -36,9 +36,9 @@ object GuestCombatants {
             type = "active",
             basePower = 75,
             cooldown = 2,
-            description = "Wedges a heavy prybar into the machine's actuator, inflicting Discord for 2 turns and creating a Crew Opening for Nova.",
+            description = "Wedges a heavy prybar into the machine's actuator for solid physical damage and Stability pressure, setting up Nova's Shock break.",
             combatTags = listOf("physical"),
-            statusApplications = listOf("weak"),
+            statusApplications = emptyList(),
             targeting = "single_enemy"
         ),
         Skill(

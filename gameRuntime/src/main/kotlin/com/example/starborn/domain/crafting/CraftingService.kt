@@ -559,16 +559,20 @@ class CraftingService(
             val pct = eq.statusChance?.toInt()?.let { " ($it%)" }.orEmpty()
             "On-hit status: $statusId$pct"
         }
+        val primaryDescription = if (recipe.category == "repair") {
+            recipe.description?.takeIf { it.isNotBlank() } ?: item.description
+        } else {
+            item.description
+        }
         return listOfNotNull(
-            recipe.description?.takeIf { recipe.category == "repair" },
-            item.description,
+            primaryDescription,
             damageLine,
             stats,
             element,
             status,
             if (eq?.slot == "mod") "Equip in an unlocked weapon or armor modification slot." else null,
             if (eq?.slot == "mod") copySummary(item.id) else null,
-            "Produces ${recipe.resultQuantity} item${if (recipe.resultQuantity == 1) "" else "s"}."
+            recipe.resultQuantity.takeIf { it > 1 }?.let { "Produces $it items." }
         ).joinToString("\n")
     }
 

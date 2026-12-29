@@ -1,11 +1,22 @@
 package com.example.starborn.ui.tinkering
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -15,16 +26,29 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlinx.coroutines.launch
 import com.example.starborn.domain.inventory.ModEquipResult
 import com.example.starborn.domain.inventory.ModLocation
 import com.example.starborn.domain.inventory.ModSlotComparison
@@ -497,9 +521,9 @@ fun TinkeringBuildReveal(
     var transfer by remember(build.itemId) { mutableStateOf<Pair<ModLocation, List<ModLocation>>?>(null) }
     var equipError by remember(build.itemId) { mutableStateOf<String?>(null) }
     val choices = build.comparisons.filter { it.blockedReason == null && it.equippedItemId != build.itemId }
-    var lit by remember { mutableStateOf(false) }
-    val light by animateFloatAsState(if (lit) 0.25f else 0.04f, tween(360), label = "workbenchLight")
-    LaunchedEffect(build.itemId) { lit = true }
+    val isCryoRepair = build.itemId == "functional_cryo_inductor"
+    val heroAccent = if (isCryoRepair) Color(0xFF63E6FF) else Palette.gold
+    val heroSecondary = if (isCryoRepair) Color(0xFFB5F4FF) else Palette.cyan
 
     fun tryEquip(target: ModLocation, source: ModLocation? = null) {
         when (val result = equip(target, source)) {
@@ -526,55 +550,143 @@ fun TinkeringBuildReveal(
 
     Dialog(onDismissRequest = ::back) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(22.dp),
             color = Color.Transparent,
-            border = BorderStroke(1.dp, Palette.cyan.copy(alpha = 0.44f)),
-            modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth().testTag("tinkering-result")
+            shadowElevation = 20.dp,
+            border = BorderStroke(1.2.dp, heroAccent.copy(alpha = 0.52f)),
+            modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth().testTag("tinkering-result")
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color(0xF50D1829), Color(0xFA070E18))))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0xF80F1E34),
+                                Color(0xFA091222),
+                                Color(0xFC060C16)
+                            )
+                        )
+                    )
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(2.5.dp)
+                        .height(3.dp)
                         .background(
                             Brush.horizontalGradient(
-                                listOf(Color.Transparent, Palette.cyan, Palette.gold, Color.Transparent)
+                                listOf(Color.Transparent, heroAccent, heroSecondary, heroAccent, Color.Transparent)
                             )
                         )
                 )
                 Column(
-                    Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 540.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 22.dp, vertical = 20.dp),
+                    horizontalAlignment = if (comparing) Alignment.Start else Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                 if (!comparing) {
-                    if (build.itemId == "functional_cryo_inductor") {
-                        Text("Coil repaired", color = Palette.cyan, style = MaterialTheme.typography.labelLarge)
-                        itemArt(build.itemId, Modifier.size(76.dp))
-                        Text(build.name, color = Palette.text, style = MaterialTheme.typography.bodyLarge)
-                        if (build.cryoVentUnlocked) {
-                            Text("Cryo Vent applies Brittle. Follow up with a physical hit for 50% more damage.", color = Palette.mint)
-                        }
-                    } else {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    // Centered eyebrow badge
+                    Surface(
+                        shape = CircleShape,
+                        color = heroAccent.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, heroAccent.copy(alpha = 0.45f))
+                    ) {
+                        Text(
+                            text = if (isCryoRepair) "Coil repaired" else "Build complete",
+                            color = heroSecondary,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.2.sp
+                            ),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                        )
+                    }
+
+                    // Magical animated hero item pedestal
+                    MagicalBuildHeroPedestal(
+                        itemId = build.itemId,
+                        primaryAccent = heroAccent,
+                        secondaryAccent = heroSecondary,
+                        itemArt = itemArt
+                    )
+
+                    // Centered hero title
+                    Text(
+                        text = build.name + if (build.quantity > 1) " ×${build.quantity}" else "",
+                        color = Color(0xFFFDF3D7),
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp,
+                            letterSpacing = 0.4.sp
+                        ),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    if (isCryoRepair && build.cryoVentUnlocked) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xFF0A1D2E).copy(alpha = 0.86f),
+                            border = BorderStroke(1.dp, Color(0xFF63E6FF).copy(alpha = 0.42f))
                         ) {
-                            Box(Modifier.size(86.dp).background(Brush.radialGradient(listOf(Palette.cyan.copy(alpha = light), Palette.panel)))) {
-                                itemArt(build.itemId, Modifier.fillMaxSize())
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("Build complete", color = Palette.cyan, style = MaterialTheme.typography.labelLarge)
-                                Text(build.name + if (build.quantity > 1) " ×${build.quantity}" else "",
-                                    color = Palette.text,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold)
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(2.dp)
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                listOf(Color.Transparent, Color(0xFF63E6FF), Palette.mint, Color.Transparent)
+                                            )
+                                        )
+                                )
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Text(
+                                        text = "✦ NEW SKILL · CRYO VENT",
+                                        color = Color(0xFF7BE4FF),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 1.6.sp
+                                        ),
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Text(
+                                        text = "Cryo Vent applies Brittle. Follow up with a physical hit for 50% more damage.",
+                                        color = Color(0xFFDCEEFB),
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontSize = 13.5.sp,
+                                            lineHeight = 19.sp
+                                        ),
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
                             }
                         }
-                        build.detail?.let { Text(it, color = Palette.textMuted, style = MaterialTheme.typography.bodyMedium) }
+                    } else if (!isCryoRepair) {
+                        build.detail?.takeIf { it.isNotBlank() }?.let { detail ->
+                            Text(
+                                text = detail,
+                                color = Palette.textMuted,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = 13.5.sp,
+                                    lineHeight = 19.sp
+                                ),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 } else {
                     Text("Equip ${build.name}", color = Palette.text, style = MaterialTheme.typography.titleLarge)
@@ -614,19 +726,260 @@ fun TinkeringBuildReveal(
                     }
                     equipError?.let { Text(it, color = Palette.coral) }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = ::back, modifier = Modifier.heightIn(min = 48.dp).testTag("tinkering-result-continue")) {
-                        Text(if (comparing) "Back" else "Done", color = Palette.cyan)
+
+                Spacer(Modifier.height(2.dp))
+                if (!comparing && choices.isEmpty()) {
+                    val ctaTop = if (isCryoRepair) Color(0xFF8BE8FF) else Color(0xFFF7D488)
+                    val ctaBottom = if (isCryoRepair) Color(0xFF47BBE8) else Color(0xFFD4983A)
+                    val ctaText = if (isCryoRepair) Color(0xFF04141F) else Color(0xFF191206)
+                    Surface(
+                        onClick = ::back,
+                        shape = RoundedCornerShape(13.dp),
+                        color = Color.Transparent,
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("tinkering-result-continue")
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Brush.verticalGradient(listOf(ctaTop, ctaBottom)))
+                                .padding(vertical = 13.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Done",
+                                color = ctaText,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.6.sp
+                                )
+                            )
+                        }
                     }
-                    if (!comparing && choices.isNotEmpty()) {
-                        Button(onClick = { comparing = true }, modifier = Modifier.heightIn(min = 48.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Palette.gold, contentColor = Palette.shell)) {
-                            Text("Compare & equip")
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = ::back,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, heroAccent.copy(alpha = 0.45f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("tinkering-result-continue")
+                        ) {
+                            Text(if (comparing) "Back" else "Done", color = heroSecondary, fontWeight = FontWeight.SemiBold)
+                        }
+                        if (!comparing && choices.isNotEmpty()) {
+                            Button(
+                                onClick = { comparing = true },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1.35f).heightIn(min = 48.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Palette.gold, contentColor = Palette.shell)
+                            ) {
+                                Text("Compare & equip", fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MagicalBuildHeroPedestal(
+    itemId: String,
+    primaryAccent: Color,
+    secondaryAccent: Color,
+    itemArt: @Composable (String, Modifier) -> Unit
+) {
+    val popScale = remember(itemId) { Animatable(0.68f) }
+    val burstProgress = remember(itemId) { Animatable(0f) }
+    LaunchedEffect(itemId) {
+        launch {
+            popScale.animateTo(
+                1f,
+                spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessMediumLow)
+            )
+        }
+        launch {
+            burstProgress.animateTo(1f, tween(560, easing = FastOutSlowInEasing))
+        }
+    }
+
+    val infinite = rememberInfiniteTransition(label = "buildRevealMagic")
+    val orbitAngle by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(16000, easing = LinearEasing)),
+        label = "orbitAngle"
+    )
+    val phase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(3600, easing = LinearEasing)),
+        label = "magicPhase"
+    )
+    val pulse by infinite.animateFloat(
+        initialValue = 0.86f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(
+            tween(2200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "auraPulse"
+    )
+    val density = LocalDensity.current
+    val bobPx = with(density) { (sin(phase * 2f * PI.toFloat()) * 4.dp.toPx()) }
+
+    Box(
+        modifier = Modifier.size(164.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val center = Offset(size.width * 0.5f, size.height * 0.5f)
+            val maxR = size.minDimension * 0.5f
+
+            // 1. Soft breathing magical ambient aura
+            val glowR = maxR * 0.96f * pulse
+            drawCircle(
+                brush = Brush.radialGradient(
+                    0f to secondaryAccent.copy(alpha = 0.34f),
+                    0.42f to primaryAccent.copy(alpha = 0.20f),
+                    0.78f to primaryAccent.copy(alpha = 0.05f),
+                    1f to Color.Transparent,
+                    center = center,
+                    radius = glowR.coerceAtLeast(1f)
+                ),
+                radius = glowR,
+                center = center
+            )
+
+            // 2. Rotating tapered starburst light rays
+            val rayCount = 8
+            val rayBaseRad = orbitAngle * (PI.toFloat() / 180f)
+            for (i in 0 until rayCount) {
+                val angle = rayBaseRad + i * (2f * PI.toFloat() / rayCount)
+                val halfSpread = if (i % 2 == 0) 0.11f else 0.07f
+                val innerR = maxR * 0.18f
+                val outerR = maxR * (if (i % 2 == 0) 0.92f else 0.72f) * (0.94f + 0.06f * pulse)
+                val rayPath = Path().apply {
+                    moveTo(center.x + cos(angle - halfSpread) * innerR, center.y + sin(angle - halfSpread) * innerR)
+                    lineTo(center.x + cos(angle) * outerR, center.y + sin(angle) * outerR)
+                    lineTo(center.x + cos(angle + halfSpread) * innerR, center.y + sin(angle + halfSpread) * innerR)
+                    close()
+                }
+                drawPath(
+                    path = rayPath,
+                    brush = Brush.radialGradient(
+                        0f to secondaryAccent.copy(alpha = if (i % 2 == 0) 0.26f else 0.16f),
+                        0.75f to primaryAccent.copy(alpha = 0.07f),
+                        1f to Color.Transparent,
+                        center = center,
+                        radius = outerR.coerceAtLeast(1f)
+                    )
+                )
+            }
+
+            // 3. Dual concentric holographic orbital rings
+            val outerRingR = maxR * 0.76f
+            drawCircle(
+                color = primaryAccent.copy(alpha = 0.28f),
+                radius = outerRingR,
+                center = center,
+                style = Stroke(
+                    width = 1.3.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 9f), orbitAngle * 0.85f)
+                )
+            )
+            val innerRingR = maxR * 0.59f
+            drawCircle(
+                color = secondaryAccent.copy(alpha = 0.36f),
+                radius = innerRingR,
+                center = center,
+                style = Stroke(width = 1.dp.toPx())
+            )
+            // Small luminous orbital node dots riding the outer ring
+            for (dotIdx in 0..2) {
+                val a = rayBaseRad * 1.4f + dotIdx * (2f * PI.toFloat() / 3f)
+                val p = Offset(center.x + cos(a) * outerRingR, center.y + sin(a) * outerRingR)
+                drawCircle(color = secondaryAccent.copy(alpha = 0.9f), radius = 2.4.dp.toPx(), center = p)
+                drawCircle(color = primaryAccent.copy(alpha = 0.32f), radius = 6.dp.toPx(), center = p)
+            }
+
+            // 4. Deep dark circular emblem disc so the item silhouette pops sharply
+            val discR = maxR * 0.56f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    0f to Color(0xFF12273D).copy(alpha = 0.90f),
+                    0.78f to Color(0xFF07111F).copy(alpha = 0.94f),
+                    1f to Color(0xFF040A14).copy(alpha = 0.60f),
+                    center = center,
+                    radius = discR.coerceAtLeast(1f)
+                ),
+                radius = discR,
+                center = center
+            )
+
+            // 5. Rising twinkling star-diamond motes around the item
+            val moteCount = 10
+            for (i in 0 until moteCount) {
+                val t = (phase + i * 0.137f) % 1f
+                val lifeAlpha = sin(t * PI.toFloat()).coerceIn(0f, 1f)
+                val spreadX = ((i * 37 % 100) / 100f - 0.5f) * size.width * 0.78f
+                val driftX = sin((t * 2f + i) * PI.toFloat()) * 4.dp.toPx()
+                val mx = center.x + spreadX + driftX
+                val my = center.y + maxR * 0.58f - t * maxR * 1.24f
+                val r = (if (i % 3 == 0) 3.8.dp else 2.5.dp).toPx() * (0.65f + 0.35f * lifeAlpha)
+                val moteColor = if (i % 2 == 0) secondaryAccent else primaryAccent
+                val star = Path().apply {
+                    moveTo(mx, my - r)
+                    lineTo(mx + r * 0.38f, my - r * 0.38f)
+                    lineTo(mx + r, my)
+                    lineTo(mx + r * 0.38f, my + r * 0.38f)
+                    lineTo(mx, my + r)
+                    lineTo(mx - r * 0.38f, my + r * 0.38f)
+                    lineTo(mx - r, my)
+                    lineTo(mx - r * 0.38f, my - r * 0.38f)
+                    close()
+                }
+                drawPath(star, color = moteColor.copy(alpha = 0.88f * lifeAlpha))
+            }
+
+            // 6. One-shot entrance shockwave ring
+            val bp = burstProgress.value
+            if (bp in 0.01f..0.99f) {
+                val waveR = maxR * (0.34f + 0.64f * bp)
+                val waveAlpha = (1f - bp) * (1f - bp) * 0.78f
+                drawCircle(
+                    color = secondaryAccent.copy(alpha = waveAlpha),
+                    radius = waveR,
+                    center = center,
+                    style = Stroke(width = (3.dp * (1f - bp * 0.65f)).toPx(), cap = StrokeCap.Round)
+                )
+            }
+        }
+
+        // Floating item artwork with entrance pop and gentle levitation
+        Box(
+            modifier = Modifier
+                .size(92.dp)
+                .graphicsLayer {
+                    scaleX = popScale.value
+                    scaleY = popScale.value
+                    translationY = bobPx
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            itemArt(itemId, Modifier.fillMaxSize())
         }
     }
 }

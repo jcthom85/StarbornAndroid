@@ -342,7 +342,7 @@
       "scrap_metal": 1
     },
     "result": "functional_cryo_inductor",
-    "description": "Repair the damaged Cryo-Inductor and wire its cold loop into Nova's cutter to unlock Cryo Vent.",
+    "description": "Restores the cold loop and unlocks Cryo Vent for Nova.",
     "success_message": "The Cryo-Inductor locks into the cutter. Cryo Vent is online: make targets Brittle, then follow with physical attacks.",
     "discovery_hint": "Start with the damaged device. Its repair needs scrap metal."
   },

@@ -556,6 +556,23 @@ fun isConditionArtCovered(statusId: String, visible: List<CombatConditionArt>): 
     return art in SHIELD_STANCE_SET && visible.any { it in SHIELD_STANCE_SET }
 }
 
+private val DEBUFF_VISUAL_PRIORITY = listOf(
+    CombatConditionArt.FREEZE,
+    CombatConditionArt.STUN,
+    CombatConditionArt.SHORT,
+    CombatConditionArt.MELTDOWN,
+    CombatConditionArt.EROSION,
+    CombatConditionArt.BLEED,
+    CombatConditionArt.BRITTLE,
+    CombatConditionArt.MARKED,
+    CombatConditionArt.DISCORD,
+    CombatConditionArt.EXPOSED,
+    CombatConditionArt.BLIND,
+    CombatConditionArt.SILENCE,
+    CombatConditionArt.CONFUSED,
+    CombatConditionArt.TETHERED
+)
+
 @Composable
 fun visibleConditionArt(actor: CombatantState?): List<CombatConditionArt> {
     if (actor == null || !actor.isAlive) return emptyList()
@@ -564,25 +581,35 @@ fun visibleConditionArt(actor: CombatantState?): List<CombatConditionArt> {
     val active = actor.statusEffects.mapNotNull { CombatConditionArt.forStatus(it.id) }.toSet()
     if (active.isEmpty()) return emptyList()
 
+    // Cap simultaneous full-sprite overlays so characters stay legible (max 2 normally, max 1 while
+    // BrokenFieldOverlay is already wrapping the sprite). Overflow effects still appear in the status rail.
+    val maxSlots = if (actor.breakTurns > 0) 1 else 2
+
     // Collapse stacked defensive barriers/stances to the strongest single perimeter visual so
     // combos like Guard + Shield or Guard + Invulnerable don't double-draw or leak into old pips.
     val barrier = SHIELD_STANCE_PRIORITY.firstOrNull { it in active }
     val nonBarrierBeneficial = CombatConditionArt.entries.filter {
         it in active && it.beneficial && it !in SHIELD_STANCE_SET
     }
-    val debuffs = CombatConditionArt.entries.filter { it in active && !it.beneficial }
-
-    // Draw perimeter/beneficial art behind debuffs, up to 3 distinct hybrid condition effects.
-    val chosen = ArrayList<CombatConditionArt>(3)
-    if (barrier != null) chosen += barrier
-    for (buff in nonBarrierBeneficial) {
-        if (chosen.size >= 3) break
-        if (debuffs.isNotEmpty() && chosen.size >= 2) break
-        chosen += buff
+    val orderedDebuffs = buildList {
+        for (art in DEBUFF_VISUAL_PRIORITY) {
+            if (art in active) add(art)
+        }
+        for (art in CombatConditionArt.entries) {
+            if (art in active && !art.beneficial && art !in this) add(art)
+        }
     }
-    for (debuff in debuffs) {
-        if (chosen.size >= 3) break
+
+    // Draw perimeter/beneficial art behind high-priority debuffs within the sprite overlay cap.
+    val chosen = ArrayList<CombatConditionArt>(maxSlots)
+    if (barrier != null && chosen.size < maxSlots) chosen += barrier
+    for (debuff in orderedDebuffs) {
+        if (chosen.size >= maxSlots) break
         chosen += debuff
+    }
+    for (buff in nonBarrierBeneficial) {
+        if (chosen.size >= maxSlots) break
+        chosen += buff
     }
     return chosen
 }
