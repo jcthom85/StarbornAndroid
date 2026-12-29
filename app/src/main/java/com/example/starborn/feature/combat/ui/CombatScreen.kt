@@ -537,7 +537,7 @@ fun CombatScreen(
                                 )
                                 attackHitFx += hitFx
                                 launch {
-                                    delay(attackFxDurationFor(style))
+                                    delay(attackFxDurationFor(style) + 60L)
                                     attackHitFx.remove(hitFx)
                                 }
                             }
