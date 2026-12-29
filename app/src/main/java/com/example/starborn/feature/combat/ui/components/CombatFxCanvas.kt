@@ -212,7 +212,6 @@ fun attackFxStyleFor(sourceId: String): AttackFxStyle? = when (sourceId) {
     "zeke" -> AttackFxStyle.ZEKE_PUNCH
     "orion" -> AttackFxStyle.ORION_JEWEL
     "gh0st", "ghost" -> AttackFxStyle.GHOST_SLASH
-    "ollie" -> AttackFxStyle.OLLIE_TECH
     "jed" -> AttackFxStyle.KINETIC_IMPACT
     else -> null
 }
@@ -302,7 +301,6 @@ fun attackFxStyleForName(name: String): AttackFxStyle? {
         "zeke" in normalized -> AttackFxStyle.ZEKE_PUNCH
         "orion" in normalized -> AttackFxStyle.ORION_JEWEL
         "gh0st" in normalized || "ghost" in normalized -> AttackFxStyle.GHOST_SLASH
-        "ollie" in normalized -> AttackFxStyle.OLLIE_TECH
         "jed" in normalized -> AttackFxStyle.KINETIC_IMPACT
         else -> null
     }
@@ -353,7 +351,6 @@ fun AttackHitFx(
             AttackFxStyle.ZEKE_PUNCH -> Color(0xFFFFAE42)
             AttackFxStyle.ORION_JEWEL -> Color(0xFFC08BFF)
             AttackFxStyle.GHOST_SLASH -> Color(0xFF7BE8FF)
-            AttackFxStyle.OLLIE_TECH -> Color(0xFFFFC15A)
             AttackFxStyle.KINETIC_IMPACT -> Color(0xFFFFD885)
             AttackFxStyle.SHOCK_ARC -> Color(0xFFFFE45C)
             AttackFxStyle.CRYO_SHATTER -> Color(0xFF8BE8FF)
@@ -494,15 +491,15 @@ fun AttackHitFx(
                         )
                     }
 
-                    // Impact bloom, dual compression rings, anisotropic lens glint, and ricochet sparks
+                    // Impact bloom, clean compression ring, anisotropic lens gleam, and sleek ricochet streaks
                     if (impactT > 0f) {
                         val pop = (1f - impactT).coerceIn(0f, 1f)
-                        val flareR = sizeMin * (0.14f + 0.30f * impactT)
+                        val flareR = sizeMin * (0.14f + 0.24f * impactT)
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    Color.White.copy(alpha = 0.92f * pop * flashScale),
-                                    color.copy(alpha = 0.62f * pop),
+                                    Color.White.copy(alpha = 0.94f * pop * flashScale),
+                                    color.copy(alpha = 0.64f * pop),
                                     Color.Transparent
                                 ),
                                 center = center,
@@ -512,106 +509,103 @@ fun AttackHitFx(
                             center = center
                         )
                         drawCircle(
-                            color = color.copy(alpha = 0.72f * pop),
-                            radius = sizeMin * (0.10f + 0.44f * impactT),
+                            color = color.copy(alpha = 0.68f * pop),
+                            radius = sizeMin * (0.10f + 0.36f * impactT),
                             center = center,
-                            style = Stroke(width = sizeMin * (0.034f * pop).coerceAtLeast(1.4f))
-                        )
-                        drawCircle(
-                            color = Color.White.copy(alpha = 0.55f * pop * flashScale),
-                            radius = sizeMin * (0.06f + 0.28f * impactT),
-                            center = center,
-                            style = Stroke(width = sizeMin * (0.018f * pop).coerceAtLeast(1f))
+                            style = Stroke(width = sizeMin * (0.026f * pop).coerceAtLeast(1.4f))
                         )
                         // Sharp horizontal + vertical lens gleam
-                        val horizLen = sizeMin * (0.34f * (1f - impactT * 0.45f))
-                        val vertLen = sizeMin * (0.18f * (1f - impactT * 0.55f))
+                        val horizLen = sizeMin * (0.38f * (1f - impactT * 0.40f))
+                        val vertLen = sizeMin * (0.16f * (1f - impactT * 0.55f))
                         drawLine(
                             brush = Brush.horizontalGradient(
-                                listOf(Color.Transparent, Color.White.copy(alpha = 0.92f * pop * flashScale), Color.Transparent),
+                                listOf(Color.Transparent, Color.White.copy(alpha = 0.95f * pop * flashScale), Color.Transparent),
                                 startX = center.x - horizLen,
                                 endX = center.x + horizLen
                             ),
                             start = Offset(center.x - horizLen, center.y),
                             end = Offset(center.x + horizLen, center.y),
-                            strokeWidth = sizeMin * 0.022f,
+                            strokeWidth = sizeMin * 0.024f,
                             cap = StrokeCap.Round
                         )
                         drawLine(
                             brush = Brush.verticalGradient(
-                                listOf(Color.Transparent, color.copy(alpha = 0.78f * pop), Color.Transparent),
+                                listOf(Color.Transparent, color.copy(alpha = 0.72f * pop), Color.Transparent),
                                 startY = center.y - vertLen,
                                 endY = center.y + vertLen
                             ),
                             start = Offset(center.x, center.y - vertLen),
                             end = Offset(center.x, center.y + vertLen),
-                            strokeWidth = sizeMin * 0.016f,
+                            strokeWidth = sizeMin * 0.014f,
                             cap = StrokeCap.Round
                         )
-                        // Directional ricochet sparks
-                        repeat(12) { i ->
-                            val spread = (-72f + i * 13f + (seed % 11) - 5f) * (PI.toFloat() / 180f)
+                        // 6 sleek, longer directional ricochet plasma streaks (no spiky clutter)
+                        val sparkAngles = listOf(-46f, -24f, -8f, 10f, 28f, 48f)
+                        sparkAngles.forEachIndexed { i, deg ->
+                            val spread = deg * (PI.toFloat() / 180f)
                             val sparkDir = Offset(
                                 dir.x * cos(spread) - dir.y * sin(spread),
                                 dir.x * sin(spread) + dir.y * cos(spread)
                             )
-                            val d0 = sizeMin * (0.08f + 0.38f * impactT)
-                            val len = sizeMin * (0.06f + 0.05f * pop)
+                            val d0 = sizeMin * (0.10f + 0.30f * impactT)
+                            val len = sizeMin * (if (i % 2 == 0) 0.14f else 0.095f) * (0.45f + 0.55f * pop)
                             val s = center + sparkDir * d0
                             val e = s + sparkDir * len
                             drawLine(
-                                color = if (i % 3 == 0) Color.White.copy(alpha = 0.90f * pop) else color.copy(alpha = 0.75f * pop),
+                                color = if (i % 2 == 0) Color.White.copy(alpha = 0.90f * pop) else color.copy(alpha = 0.80f * pop),
                                 start = s,
                                 end = e,
-                                strokeWidth = sizeMin * (if (i % 3 == 0) 0.015f else 0.011f),
+                                strokeWidth = sizeMin * (if (i % 2 == 0) 0.016f else 0.012f),
                                 cap = StrokeCap.Round
                             )
                         }
-                        // Tiny crisp cross-flash along strike normal
+                        // Subtle perpendicular flash accent
                         drawLine(
-                            color = Color.White.copy(alpha = 0.75f * pop * flashScale),
-                            start = center - perp * sizeMin * 0.14f,
-                            end = center + perp * sizeMin * 0.14f,
-                            strokeWidth = sizeMin * 0.014f,
+                            color = Color.White.copy(alpha = 0.55f * pop * flashScale),
+                            start = center - perp * sizeMin * 0.11f,
+                            end = center + perp * sizeMin * 0.11f,
+                            strokeWidth = sizeMin * 0.012f,
                             cap = StrokeCap.Round
                         )
                     }
                 }
 
                 AttackFxStyle.ZEKE_PUNCH -> {
-                    // Visceral heavy gauntlet impact: upward punch arc -> dense white-gold core + fracture lines + ember shards
+                    // Directional heavy gauntlet uppercut/haymaker: thick amber punch sweep -> forward-tilted shock-cone & directional impact cracks
                     val strikeSweep = (t / 0.24f).coerceIn(0f, 1f)
                     val shock = ((t - 0.10f) / 0.90f).coerceIn(0f, 1f)
                     val fade = (1f - shock).coerceIn(0f, 1f)
+                    val punchAngle = -142f * (PI.toFloat() / 180f) // bottom-right -> upper-left punch vector
+                    val punchDir = Offset(cos(punchAngle), sin(punchAngle))
 
-                    // Heavy sweeping gauntlet arc from lower-right into center
+                    // Thick sweeping gauntlet punch arc slamming up-left into center
                     val punchPath = Path().apply {
-                        val pStart = center + Offset(sizeMin * 0.30f, sizeMin * 0.42f)
-                        val pCtrl = center + Offset(sizeMin * 0.22f, sizeMin * 0.08f)
-                        val pEnd = center + Offset(-sizeMin * 0.06f, -sizeMin * 0.08f)
+                        val pStart = center + Offset(sizeMin * 0.42f, sizeMin * 0.36f)
+                        val pCtrl = center + Offset(sizeMin * 0.24f, sizeMin * 0.04f)
+                        val pEnd = center + Offset(-sizeMin * 0.08f, -sizeMin * 0.10f)
                         moveTo(pStart.x, pStart.y)
                         quadraticTo(pCtrl.x, pCtrl.y, pEnd.x, pEnd.y)
                     }
-                    val arcAlpha = (1f - ((t - 0.18f) / 0.34f).coerceIn(0f, 1f))
+                    val arcAlpha = 1f - ((t - 0.22f) / 0.36f).coerceIn(0f, 1f)
                     drawProgressiveArcSlash(
                         slashPath = punchPath,
                         sweepProgress = strikeSweep,
                         slashAlpha = arcAlpha,
-                        outerColor = Color(0xFFFF7024),
+                        outerColor = Color(0xFFFF681A),
                         coreColor = color,
-                        outerStroke = sizeMin * 0.15f,
-                        coreStroke = sizeMin * 0.068f
+                        outerStroke = sizeMin * 0.175f,
+                        coreStroke = sizeMin * 0.082f
                     )
 
                     if (shock > 0f) {
-                        // White-amber core punch flash
-                        val coreR = sizeMin * (0.20f + 0.18f * shock)
+                        // White-amber core knuckle impact flash
+                        val coreR = sizeMin * (0.18f + 0.16f * shock)
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    Color.White.copy(alpha = 0.94f * fade * flashScale),
-                                    Color(0xFFFFD17A).copy(alpha = 0.72f * fade),
-                                    Color(0xFFFF7A1F).copy(alpha = 0.28f * fade),
+                                    Color.White.copy(alpha = 0.95f * fade * flashScale),
+                                    Color(0xFFFFD17A).copy(alpha = 0.74f * fade),
+                                    Color(0xFFFF6E1A).copy(alpha = 0.28f * fade),
                                     Color.Transparent
                                 ),
                                 center = center,
@@ -621,28 +615,41 @@ fun AttackHitFx(
                             center = center
                         )
 
-                        // Double expanding concussion rings
-                        drawCircle(
-                            color = color.copy(alpha = 0.84f * fade),
-                            radius = sizeMin * (0.14f + 0.48f * shock),
-                            center = center,
-                            style = Stroke(width = sizeMin * (0.052f * fade).coerceAtLeast(2f))
-                        )
-                        drawCircle(
-                            color = Color(0xFFFFE5A3).copy(alpha = 0.65f * fade * flashScale),
-                            radius = sizeMin * (0.08f + 0.30f * shock),
-                            center = center,
-                            style = Stroke(width = sizeMin * (0.024f * fade).coerceAtLeast(1.2f))
-                        )
+                        // Directional tilted fist-impact shockwave cone (distinct from Thermal Blast's radial fireball!)
+                        withTransform({
+                            rotate(38f, center)
+                        }) {
+                            val w1 = sizeMin * (0.16f + 0.50f * shock)
+                            val h1 = sizeMin * (0.07f + 0.20f * shock)
+                            drawOval(
+                                color = Color(0xFFFFE5A3).copy(alpha = 0.92f * fade * flashScale),
+                                topLeft = Offset(center.x - w1 / 2f, center.y - h1 / 2f),
+                                size = Size(w1, h1),
+                                style = Stroke(width = sizeMin * (0.048f * fade).coerceAtLeast(2f))
+                            )
+                            val w2 = sizeMin * (0.24f + 0.68f * shock)
+                            val h2 = sizeMin * (0.11f + 0.28f * shock)
+                            drawOval(
+                                color = Color(0xFFFF7A1F).copy(alpha = 0.80f * fade),
+                                topLeft = Offset(center.x - w2 / 2f, center.y - h2 / 2f),
+                                size = Size(w2, h2),
+                                style = Stroke(width = sizeMin * (0.030f * fade).coerceAtLeast(1.5f))
+                            )
+                        }
 
-                        // Jagged impact fracture lines radiating from knuckle point
-                        repeat(7) { i ->
-                            val a = (i * 51.4f + (seed % 37)) * (PI.toFloat() / 180f)
-                            val d = Offset(cos(a), sin(a))
+                        // Forward-spraying jagged force-cracks & molten sparks along the punch direction
+                        val crackAngles = listOf(-58f, -34f, -12f, 10f, 32f, 56f)
+                        crackAngles.forEachIndexed { i, deg ->
+                            val rad = deg * (PI.toFloat() / 180f)
+                            val d = Offset(
+                                punchDir.x * cos(rad) - punchDir.y * sin(rad),
+                                punchDir.x * sin(rad) + punchDir.y * cos(rad)
+                            )
                             val n = Offset(-d.y, d.x)
-                            val p0 = center + d * (sizeMin * 0.06f)
-                            val p1 = center + d * (sizeMin * (0.18f + 0.16f * shock)) + n * (sizeMin * (if (i % 2 == 0) 0.035f else -0.035f))
-                            val p2 = center + d * (sizeMin * (0.26f + 0.26f * shock)) - n * (sizeMin * (if (i % 2 == 0) 0.022f else -0.022f))
+                            val sgn = if (i % 2 == 0) 1f else -1f
+                            val p0 = center + d * (sizeMin * 0.08f)
+                            val p1 = center + d * (sizeMin * (0.20f + 0.18f * shock)) + n * (sizeMin * 0.032f * sgn)
+                            val p2 = center + d * (sizeMin * (0.30f + 0.26f * shock)) - n * (sizeMin * 0.020f * sgn)
                             val crack = Path().apply {
                                 moveTo(p0.x, p0.y)
                                 lineTo(p1.x, p1.y)
@@ -650,24 +657,8 @@ fun AttackHitFx(
                             }
                             drawPath(
                                 crack,
-                                Color(0xFFFFE09E).copy(alpha = 0.85f * fade),
-                                style = Stroke(width = sizeMin * 0.018f, cap = StrokeCap.Round, join = StrokeJoin.Miter)
-                            )
-                        }
-
-                        // Flying kinetic sparks + hot debris chunks
-                        repeat(10) { i ->
-                            val a = (i * 36f + (seed % 45)) * (PI.toFloat() / 180f)
-                            val d = Offset(cos(a), sin(a))
-                            val dist = sizeMin * (0.14f + 0.40f * shock)
-                            val pos = center + d * dist
-                            val len = sizeMin * (0.055f + 0.04f * fade)
-                            drawLine(
-                                color = if (i % 2 == 0) Color.White.copy(alpha = 0.88f * fade) else Color(0xFFFF8A33).copy(alpha = 0.82f * fade),
-                                start = pos,
-                                end = pos + d * len,
-                                strokeWidth = sizeMin * 0.018f,
-                                cap = StrokeCap.Round
+                                if (i % 2 == 0) Color(0xFFFFE6A8).copy(alpha = 0.90f * fade) else color.copy(alpha = 0.85f * fade),
+                                style = Stroke(width = sizeMin * 0.020f, cap = StrokeCap.Round, join = StrokeJoin.Miter)
                             )
                         }
                     }
@@ -806,46 +797,6 @@ fun AttackHitFx(
                             )
                         }
                     }
-                }
-
-                AttackFxStyle.OLLIE_TECH -> {
-                    // Scrap-tech gadget zap: hexagonal lock ping + amber/cyan capacitor rings + corner discharge arcs
-                    val snap = (t / 0.25f).coerceIn(0f, 1f)
-                    val pulse = ((t - 0.10f) / 0.90f).coerceIn(0f, 1f)
-                    val fade = (1f - pulse).coerceIn(0f, 1f)
-                    val hexR = sizeMin * (0.34f - 0.10f * snap + 0.24f * pulse)
-                    val hex = Path().apply {
-                        for (i in 0 until 6) {
-                            val a = (i * 60f - 30f + pulse * 30f) * (PI.toFloat() / 180f)
-                            val p = center + Offset(cos(a) * hexR, sin(a) * hexR)
-                            if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
-                        }
-                        close()
-                    }
-                    drawPath(hex, color.copy(alpha = 0.14f * fade))
-                    drawPath(hex, color.copy(alpha = 0.88f * fade), style = Stroke(width = sizeMin * 0.026f, join = StrokeJoin.Miter))
-                    drawCircle(
-                        color = Color(0xFF4DD0E1).copy(alpha = 0.78f * fade),
-                        radius = sizeMin * (0.10f + 0.32f * pulse),
-                        center = center,
-                        style = Stroke(width = sizeMin * 0.022f)
-                    )
-                    // Corner discharge arcs
-                    repeat(6) { i ->
-                        val a = (i * 60f - 30f + pulse * 30f) * (PI.toFloat() / 180f)
-                        val d = Offset(cos(a), sin(a))
-                        val n = Offset(-d.y, d.x)
-                        val p0 = center + d * (hexR * 0.72f)
-                        val p1 = center + d * (hexR * 1.02f) + n * (sizeMin * 0.032f * if (i % 2 == 0) 1f else -1f)
-                        val p2 = center + d * (hexR * 1.24f)
-                        val zap = Path().apply { moveTo(p0.x, p0.y); lineTo(p1.x, p1.y); lineTo(p2.x, p2.y) }
-                        drawPath(
-                            zap,
-                            if (i % 2 == 0) Color(0xFF80DEEA).copy(alpha = 0.90f * fade) else Color(0xFFFFD54F).copy(alpha = 0.90f * fade),
-                            style = Stroke(width = sizeMin * 0.016f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                        )
-                    }
-                    drawCircle(Color.White.copy(alpha = 0.85f * fade * flashScale), sizeMin * 0.075f * fade, center)
                 }
 
                 // =====================================================================

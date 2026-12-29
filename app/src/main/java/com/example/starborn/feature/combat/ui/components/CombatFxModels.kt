@@ -74,7 +74,6 @@ enum class AttackFxStyle {
     ZEKE_PUNCH,
     ORION_JEWEL,
     GHOST_SLASH,
-    OLLIE_TECH,
     // Skill archetype overrides
     KINETIC_IMPACT,
     SHOCK_ARC,
