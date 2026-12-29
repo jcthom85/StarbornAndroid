@@ -40,10 +40,11 @@ class CrewStatusIndicatorsTest {
         }
         compose.onNodeWithTag("crew-status-icon", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("crew-status-details", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("2t").assertIsDisplayed()
+        compose.onNodeWithText("2t").assertDoesNotExist()
         compose.onNodeWithTag("crew-effects").performClick()
         val effect = statusChipsFor(effects, emptyList()).single()
         compose.onNodeWithText(effect.title).assertIsDisplayed()
+        compose.onNodeWithText("2 turns").assertIsDisplayed()
         effect.detail?.let { compose.onNodeWithText(it).assertIsDisplayed() }
         compose.onNodeWithTag("combat-status-close").performClick()
         compose.onNodeWithTag("combat-status-details").assertDoesNotExist()

@@ -225,17 +225,15 @@ internal fun CrewStatusIndicators(
         Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
             if (entries.isEmpty()) {
                 val effect = allEntries.minBy { it.turns }
-                val turns = "${effect.turns.coerceAtLeast(0)}t"
                 val count = allEntries.size - 1
                 val overflowWidth = if (count > 0) counterWidth + gap else 0.dp
-                val showTurns = iconSize + (turns.length * 7 * fontScale).dp + gap + overflowWidth <= availableWidth
                 if (availableWidth >= iconSize + overflowWidth) {
                     CrewEffectPill(
-                        modifier = Modifier.testTag("crew-status-details"),
-                        accent = effect.tint
+                        modifier = Modifier.width(iconSize).testTag("crew-status-details"),
+                        accent = effect.tint,
+                        horizontalPadding = 0.dp
                     ) {
                         StatusDetailIcon(effect, effect.tint, 14.dp)
-                        if (showTurns) CrewEffectPillText(turns, effect.tint)
                     }
                     if (count > 0) CrewEffectOverflow(count, counterWidth)
                 } else {

@@ -777,8 +777,8 @@ private fun CompactAbilityRow(
     val effectiveCooldown = if (skill.cooldown > 0 && momentum >= 2) (skill.cooldown - 1).coerceAtLeast(0) else skill.cooldown
     val cooldownTag = when {
         !canUse || skill.cooldown <= 0 -> null
-        effectiveCooldown < skill.cooldown -> "CD ${effectiveCooldown}t"
-        else -> "CD ${skill.cooldown}t"
+        effectiveCooldown < skill.cooldown -> "${effectiveCooldown}-turn CD"
+        else -> "${skill.cooldown}-turn CD"
     }
     val overchargePill = when {
         !canUse || !scalesWithOvercharge -> null
