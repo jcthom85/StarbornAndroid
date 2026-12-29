@@ -4,7 +4,7 @@
     "steps": [
       {
         "title": "Moving Around",
-        "message": "Swipe toward any open exit to move. The minimap pips and connecting lines show nearby routes.",
+        "message": "Swipe or tap an exit arrow to move. The minimap pips and connecting lines show nearby routes.",
         "context": "Exploration"
       }
     ]

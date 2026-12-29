@@ -2751,65 +2751,173 @@ fun ExplorationScreen(
         }
 
         uiState.astraFacility?.let { facility ->
-            androidx.compose.ui.window.Dialog(onDismissRequest = viewModel::closeAstraFacility,
-                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-                Surface(Modifier.fillMaxWidth().padding(16.dp), color = FieldMenuDesign.shell,
-                    contentColor = FieldMenuDesign.text, shape = RoundedCornerShape(16.dp)) {
-                    Column(Modifier.heightIn(max = 600.dp).verticalScroll(rememberScrollState()).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(facility.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                            TextButton(onClick = viewModel::closeAstraFacility) { Text("Close") }
-                        }
+            val facilityKicker = if (facility.recordSection != null) {
+                "ASTRA CARGO ARCHIVE"
+            } else {
+                "ASTRA FACILITY"
+            }
+            com.example.starborn.ui.components.StarbornDialog(
+                onDismissRequest = viewModel::closeAstraFacility,
+                title = facility.title,
+                kicker = facilityKicker,
+                tone = com.example.starborn.ui.components.StarbornDialogTone.SKY,
+                maxWidth = 480.dp,
+                content = {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         if (facility.recordSection != null && facility.recordSection != "records") {
                             com.example.starborn.feature.exploration.ui.components.CargoRecordTabs(
                                 facility.recordSection.orEmpty(), viewModel::selectCargoRecord
                             )
                         }
                         if (facility.entries.isEmpty()) {
-                            Text(if (facility.recordSection == null) "The crew is out just now." else "No entries recorded.")
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color.White.copy(alpha = 0.04f),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = if (facility.recordSection == null) "The crew is out just now." else "No entries recorded yet.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = com.example.starborn.ui.components.StarbornDialogTokens.Muted,
+                                    modifier = Modifier.padding(14.dp)
+                                )
+                            }
                         }
                         facility.entries.forEach { entry ->
                             if (entry.action != null) {
-                                OutlinedButton(
+                                Surface(
                                     onClick = { entry.action?.let(viewModel::selectAstraFacilityEntry) },
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = Color(0xFF0B1C2B),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        com.example.starborn.ui.components.StarbornDialogTokens.Sky.copy(alpha = 0.42f)
+                                    )
                                 ) {
-                                    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                                        Text(entry.title, style = MaterialTheme.typography.titleSmall, color = FieldMenuDesign.cyan)
-                                        Text(entry.body, style = MaterialTheme.typography.bodySmall)
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            Text(
+                                                text = entry.title,
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                                    fontWeight = FontWeight.Bold
+                                                ),
+                                                color = com.example.starborn.ui.components.StarbornDialogTokens.Sky
+                                            )
+                                            if (entry.body.isNotBlank()) {
+                                                Text(
+                                                    text = entry.body,
+                                                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                                                    color = com.example.starborn.ui.components.StarbornDialogTokens.BodyText
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = "▸",
+                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = com.example.starborn.ui.components.StarbornDialogTokens.Gold
+                                        )
                                     }
                                 }
                             } else {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(entry.title, color = FieldMenuDesign.cyan, style = MaterialTheme.typography.titleSmall)
-                                    if (entry.body.isNotBlank()) Text(entry.body, style = MaterialTheme.typography.bodyMedium)
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = Color(0xFF0A1624),
+                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f))
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(IntrinsicSize.Min)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(3.dp)
+                                                .fillMaxHeight()
+                                                .background(com.example.starborn.ui.components.StarbornDialogTokens.Sky.copy(alpha = 0.72f))
+                                        )
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = entry.title,
+                                                color = com.example.starborn.ui.components.StarbornDialogTokens.Sky,
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            )
+                                            if (entry.body.isNotBlank()) {
+                                                Text(
+                                                    text = entry.body,
+                                                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
+                                                    color = com.example.starborn.ui.components.StarbornDialogTokens.BodyText
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
+                },
+                actions = {
+                    com.example.starborn.ui.components.StarbornDialogGhostButton(
+                        label = "Close",
+                        onClick = viewModel::closeAstraFacility,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
-            }
+            )
         }
 
         if (uiState.isCatchLogVisible) {
-            androidx.compose.ui.window.Dialog(onDismissRequest = viewModel::closeCatchLog,
-                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-                Surface(Modifier.fillMaxWidth().padding(16.dp), color = FieldMenuDesign.shell,
-                    contentColor = FieldMenuDesign.text, shape = RoundedCornerShape(16.dp)) {
-                    Column(Modifier.heightIn(max = 600.dp).verticalScroll(rememberScrollState()).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Astra Catch Log", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                            TextButton(onClick = viewModel::closeCatchLog) { Text("Close") }
-                        }
+            com.example.starborn.ui.components.StarbornDialog(
+                onDismissRequest = viewModel::closeCatchLog,
+                title = "Astra Catch Log",
+                kicker = "CARGO BAY SPECIMEN ARCHIVE",
+                tone = com.example.starborn.ui.components.StarbornDialogTone.SKY,
+                maxWidth = 480.dp,
+                content = {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         com.example.starborn.feature.exploration.ui.components.CargoRecordTabs("catch", viewModel::selectCargoRecord)
-                        Text("Cargo Bay specimen archive. Records remain after cooking or selling.", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            text = "Records remain permanently logged even after cooking or selling your catch.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = com.example.starborn.ui.components.StarbornDialogTokens.Muted
+                        )
                         com.example.starborn.feature.fishing.ui.FishingJournal(uiState.fishingJournal, initiallyExpanded = true)
                     }
+                },
+                actions = {
+                    com.example.starborn.ui.components.StarbornDialogGhostButton(
+                        label = "Close",
+                        onClick = viewModel::closeCatchLog,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
-            }
+            )
         }
 
         if (uiState.isMilestoneGalleryVisible) {
@@ -4530,126 +4638,193 @@ private fun SimulationDeckDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             modifier = modifier
-                .fillMaxWidth(0.95f)
+                .fillMaxWidth()
+                .widthIn(max = 480.dp)
                 .wrapContentHeight(),
-            shape = RoundedCornerShape(18.dp),
-            color = Color(0xFF070F18),
-            border = BorderStroke(1.5.dp, Color(0xFF00E5FF).copy(alpha = 0.7f))
+            shape = RoundedCornerShape(22.dp),
+            color = Color.Transparent,
+            shadowElevation = 20.dp,
+            border = BorderStroke(1.2.dp, Color(0xFF00E5FF).copy(alpha = 0.52f))
         ) {
             Column(
                 modifier = Modifier
-                    .padding(18.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "ASTRA SIMULATION DECK",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
-                        ),
-                        color = Color(0xFFE0F7FA)
-                    )
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        androidx.compose.material3.Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = "Close",
-                            tint = Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                Text(
-                    text = com.example.starborn.feature.exploration.presentation.AstraCatalog.simulationRules,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.75f)
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    categories.forEach { cat ->
-                        val isSelected = cat == selectedCategory
-                        Surface(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { selectedCategory = cat },
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (isSelected) Color(0xFF00E5FF).copy(alpha = 0.2f) else Color(0xFF0C1B2A),
-                            border = BorderStroke(
-                                1.dp,
-                                if (isSelected) Color(0xFF00E5FF) else Color.White.copy(alpha = 0.15f)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                com.example.starborn.ui.components.StarbornDialogTokens.MidnightTop.copy(alpha = 0.97f),
+                                com.example.starborn.ui.components.StarbornDialogTokens.MidnightBottom.copy(alpha = 0.99f)
                             )
+                        )
+                    )
+            ) {
+                com.example.starborn.ui.components.StarbornDialogHairline(
+                    tone = com.example.starborn.ui.components.StarbornDialogTone.SKY
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 580.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
-                                Text(
-                                    text = when (cat) {
-                                        "THE RESONANCE CRUCIBLE" -> "CRUCIBLE"
-                                        "APEX BOSS ARCHIVES" -> "APEX BOSS"
-                                        else -> "TRAINING"
-                                    },
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = if (isSelected) Color(0xFF00E5FF) else Color.White.copy(alpha = 0.6f),
-                                    textAlign = TextAlign.Center
+                            Text(
+                                text = "COMBAT SIMULATOR",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.5.sp
+                                ),
+                                color = Color(0xFF67E8F9)
+                            )
+                            Text(
+                                text = "ASTRA SIMULATION DECK",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 19.sp,
+                                    letterSpacing = 0.6.sp
+                                ),
+                                color = com.example.starborn.ui.components.StarbornDialogTokens.Cream
+                            )
+                        }
+                        Surface(
+                            onClick = onDismiss,
+                            shape = CircleShape,
+                            color = Color(0xFF122034),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                androidx.compose.material3.Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Close",
+                                    tint = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
                     }
-                }
 
-                if (currentPrograms.isEmpty()) Text("More programs unlock as the crew completes campaign encounters.", color = Color.White.copy(alpha = .75f))
-                currentPrograms.forEach { program ->
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSelectSimulation(program.enemyIds) },
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFF0C1B2A),
-                        border = BorderStroke(1.dp, program.accentColor.copy(alpha = 0.4f))
+                    Text(
+                        text = com.example.starborn.feature.exploration.presentation.AstraCatalog.simulationRules,
+                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                        color = com.example.starborn.ui.components.StarbornDialogTokens.Muted
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = program.title,
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = program.accentColor
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = program.description,
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                    color = Color.White.copy(alpha = 0.7f)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
+                        categories.forEach { cat ->
+                            val isSelected = cat == selectedCategory
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = program.accentColor.copy(alpha = 0.15f),
-                                border = BorderStroke(1.dp, program.accentColor.copy(alpha = 0.7f))
-                            ) {
-                                Text(
-                                    text = "ENGAGE",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = program.accentColor,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 44.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { selectedCategory = cat },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSelected) Color(0xFF00E5FF).copy(alpha = 0.18f) else Color(0xFF0A1624),
+                                border = BorderStroke(
+                                    if (isSelected) 1.2.dp else 1.dp,
+                                    if (isSelected) Color(0xFF67E8F9) else Color.White.copy(alpha = 0.14f)
                                 )
+                            ) {
+                                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
+                                    Text(
+                                        text = when (cat) {
+                                            "THE RESONANCE CRUCIBLE" -> "CRUCIBLE"
+                                            "APEX BOSS ARCHIVES" -> "APEX BOSS"
+                                            else -> "TRAINING"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = if (isSelected) Color(0xFF67E8F9) else com.example.starborn.ui.components.StarbornDialogTokens.Muted,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (currentPrograms.isEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color.White.copy(alpha = 0.04f),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "More programs unlock as the crew completes campaign encounters.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = com.example.starborn.ui.components.StarbornDialogTokens.Muted,
+                                modifier = Modifier.padding(14.dp)
+                            )
+                        }
+                    }
+                    currentPrograms.forEach { program ->
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable { onSelectSimulation(program.enemyIds) },
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xFF0B1928),
+                            border = BorderStroke(1.dp, program.accentColor.copy(alpha = 0.42f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Text(
+                                        text = program.title,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = program.accentColor
+                                    )
+                                    Text(
+                                        text = program.description,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                                        color = com.example.starborn.ui.components.StarbornDialogTokens.BodyText.copy(alpha = 0.84f)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Surface(
+                                    shape = RoundedCornerShape(9.dp),
+                                    color = program.accentColor.copy(alpha = 0.16f),
+                                    border = BorderStroke(1.dp, program.accentColor.copy(alpha = 0.72f))
+                                ) {
+                                    Text(
+                                        text = "ENGAGE",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.6.sp
+                                        ),
+                                        color = program.accentColor,
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -4683,100 +4858,200 @@ private fun AstraNavConsoleDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             modifier = modifier
-                .fillMaxWidth(0.95f)
+                .fillMaxWidth()
+                .widthIn(max = 480.dp)
                 .wrapContentHeight(),
-            shape = RoundedCornerShape(18.dp),
-            color = Color(0xFF070F18),
-            border = BorderStroke(1.5.dp, Color(0xFFFFB703).copy(alpha = 0.7f))
+            shape = RoundedCornerShape(22.dp),
+            color = Color.Transparent,
+            shadowElevation = 20.dp,
+            border = BorderStroke(1.2.dp, com.example.starborn.ui.components.StarbornDialogTokens.Gold.copy(alpha = 0.55f))
         ) {
             Column(
                 modifier = Modifier
-                    .padding(18.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "ASTRA NAVIGATION TERMINAL",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
-                        ),
-                        color = Color(0xFFFFE082)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                com.example.starborn.ui.components.StarbornDialogTokens.MidnightTop.copy(alpha = 0.97f),
+                                com.example.starborn.ui.components.StarbornDialogTokens.MidnightBottom.copy(alpha = 0.99f)
+                            )
+                        )
                     )
-                    IconButton(
-                        onClick = onDismiss,
-                        enabled = transitTitle == null,
-                        modifier = Modifier.size(48.dp)
+            ) {
+                com.example.starborn.ui.components.StarbornDialogHairline(
+                    tone = com.example.starborn.ui.components.StarbornDialogTone.GOLD
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 580.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Top
                     ) {
-                        androidx.compose.material3.Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = "Close",
-                            tint = Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.size(18.dp)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "ORBITAL FLIGHT DECK",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.5.sp
+                                ),
+                                color = com.example.starborn.ui.components.StarbornDialogTokens.Gold
+                            )
+                            Text(
+                                text = "ASTRA NAVIGATION TERMINAL",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 18.5.sp,
+                                    letterSpacing = 0.5.sp
+                                ),
+                                color = com.example.starborn.ui.components.StarbornDialogTokens.Cream
+                            )
+                        }
+                        if (transitTitle == null) {
+                            Surface(
+                                onClick = onDismiss,
+                                shape = CircleShape,
+                                color = Color(0xFF122034),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    androidx.compose.material3.Icon(
+                                        imageVector = Icons.Filled.Close,
+                                        contentDescription = "Close",
+                                        tint = com.example.starborn.ui.components.StarbornDialogTokens.Cream,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF0A1624),
+                        border = BorderStroke(
+                            1.dp,
+                            if (arrivalTitle != null) com.example.starborn.ui.components.StarbornDialogTokens.Emerald.copy(alpha = 0.45f)
+                            else com.example.starborn.ui.components.StarbornDialogTokens.Gold.copy(alpha = 0.28f)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = when {
+                                transitTitle != null -> "IN TRANSIT\nSetting course for $transitTitle…"
+                                arrivalTitle != null -> "ARRIVAL COMPLETE\nDocked at $arrivalTitle. Disembark to explore the regional map, or stay aboard."
+                                else -> "Currently docked at: $dockedTitle\nChoose a route and set course. Use the cargo ramp to disembark."
+                            },
+                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
+                            color = com.example.starborn.ui.components.StarbornDialogTokens.BodyText,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
                         )
                     }
-                }
 
-                Text(
-                    text = when {
-                        transitTitle != null -> "IN TRANSIT\nSetting course for $transitTitle…"
-                        arrivalTitle != null -> "ARRIVAL COMPLETE\nDocked at $arrivalTitle. Disembark to explore the regional map, or stay aboard."
-                        else -> "Currently docked at: $dockedTitle\nChoose a route and set course. Use the cargo ramp to disembark."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.75f)
-                )
-
-                if (transitTitle != null) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                } else if (arrivalTitle != null) {
-                    Button(onClick = onDisembark, modifier = Modifier.fillMaxWidth()) { Text("Disembark") }
-                    TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("Stay aboard") }
-                } else destinations.forEach { dest ->
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable(enabled = dest.worldId != dockedWorldId) { onSelectDestination(dest.worldId, dest.hubId, dest.roomId, dest.nodeId) },
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFF141F2C),
-                        border = BorderStroke(1.dp, Color(0xFFFFB703).copy(alpha = 0.35f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                    if (transitTitle != null) {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(999.dp)),
+                            color = com.example.starborn.ui.components.StarbornDialogTokens.Gold,
+                            trackColor = Color.White.copy(alpha = 0.14f)
+                        )
+                    } else if (arrivalTitle != null) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = dest.title.substringAfter(": "),
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = Color(0xFFFFD54F)
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = dest.desc,
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                    color = Color.White.copy(alpha = 0.7f)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = Color(0xFFFFB703).copy(alpha = 0.15f),
-                                border = BorderStroke(1.dp, Color(0xFFFFB703).copy(alpha = 0.6f))
-                            ) {
-                                Text(
-                                    text = if (dest.worldId == dockedWorldId) "DOCKED" else "SET COURSE",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = Color(0xFFFFD54F),
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                )
+                            com.example.starborn.ui.components.StarbornDialogPrimaryButton(
+                                label = "Disembark",
+                                onClick = onDisembark,
+                                tone = com.example.starborn.ui.components.StarbornDialogTone.GOLD,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            com.example.starborn.ui.components.StarbornDialogGhostButton(
+                                label = "Stay aboard",
+                                onClick = onDismiss,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            destinations.forEach { dest ->
+                                val isDocked = dest.worldId == dockedWorldId
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable(enabled = !isDocked) {
+                                            onSelectDestination(dest.worldId, dest.hubId, dest.roomId, dest.nodeId)
+                                        },
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = if (isDocked) Color(0xFF10222A) else Color(0xFF0E1B2B),
+                                    border = BorderStroke(
+                                        if (isDocked) 1.2.dp else 1.dp,
+                                        if (isDocked) com.example.starborn.ui.components.StarbornDialogTokens.Emerald.copy(alpha = 0.55f)
+                                        else com.example.starborn.ui.components.StarbornDialogTokens.Gold.copy(alpha = 0.38f)
+                                    )
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(12.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            Text(
+                                                text = dest.title.substringAfter(": "),
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                                    fontWeight = FontWeight.Bold
+                                                ),
+                                                color = if (isDocked) com.example.starborn.ui.components.StarbornDialogTokens.Emerald
+                                                else com.example.starborn.ui.components.StarbornDialogTokens.Gold
+                                            )
+                                            Text(
+                                                text = dest.desc,
+                                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                                                color = com.example.starborn.ui.components.StarbornDialogTokens.BodyText.copy(alpha = 0.82f)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Surface(
+                                            shape = RoundedCornerShape(9.dp),
+                                            color = (if (isDocked) com.example.starborn.ui.components.StarbornDialogTokens.Emerald else com.example.starborn.ui.components.StarbornDialogTokens.Gold).copy(alpha = 0.16f),
+                                            border = BorderStroke(
+                                                1.dp,
+                                                (if (isDocked) com.example.starborn.ui.components.StarbornDialogTokens.Emerald else com.example.starborn.ui.components.StarbornDialogTokens.Gold).copy(alpha = 0.65f)
+                                            )
+                                        ) {
+                                            Text(
+                                                text = if (isDocked) "DOCKED" else "SET COURSE",
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                                    fontWeight = FontWeight.Bold,
+                                                    letterSpacing = 0.5.sp
+                                                ),
+                                                color = if (isDocked) com.example.starborn.ui.components.StarbornDialogTokens.Emerald
+                                                else com.example.starborn.ui.components.StarbornDialogTokens.Gold,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -7908,71 +8183,128 @@ private fun MilestoneGalleryOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.65f))
-            .padding(24.dp)
+            .background(Color.Black.copy(alpha = 0.68f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClose
+            )
+            .padding(20.dp),
+        contentAlignment = Alignment.Center
     ) {
         Surface(
-            modifier = Modifier.align(Alignment.Center),
-            color = Color(0xF0102030),
-            shape = RoundedCornerShape(32.dp)
+            modifier = Modifier
+                .widthIn(max = 460.dp)
+                .fillMaxWidth()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {}
+                ),
+            color = Color.Transparent,
+            shape = RoundedCornerShape(22.dp),
+            shadowElevation = 20.dp,
+            border = BorderStroke(1.2.dp, com.example.starborn.ui.components.StarbornDialogTokens.Gold.copy(alpha = 0.45f))
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 440.dp)
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                com.example.starborn.ui.components.StarbornDialogTokens.MidnightTop.copy(alpha = 0.97f),
+                                com.example.starborn.ui.components.StarbornDialogTokens.MidnightBottom.copy(alpha = 0.99f)
+                            )
+                        )
+                    )
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                com.example.starborn.ui.components.StarbornDialogHairline(
+                    tone = com.example.starborn.ui.components.StarbornDialogTone.GOLD
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Column {
-                        Text(
-                            text = "Milestone Gallery",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color.White
-                        )
-                        Text(
-                            text = if (total == 0) "No milestones yet" else "$total milestone${if (total == 1) "" else "s"}",
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                            color = Color.White.copy(alpha = 0.7f)
-                        )
-                    }
-                    Text(
-                        text = "Close",
-                        color = Color.White.copy(alpha = 0.85f),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onClose() }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-
-                if (ordered.isEmpty()) {
-                    Text(
-                        text = "No milestones recorded yet.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.85f)
-                    )
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 480.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Top
                     ) {
-                        items(ordered) { event ->
-                            MilestoneTimelineRow(event)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "CAMPAIGN TIMELINE",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.5.sp
+                                ),
+                                color = com.example.starborn.ui.components.StarbornDialogTokens.Gold
+                            )
+                            Text(
+                                text = "Milestone Gallery",
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 22.sp
+                                ),
+                                color = com.example.starborn.ui.components.StarbornDialogTokens.Cream
+                            )
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = com.example.starborn.ui.components.StarbornDialogTokens.Gold.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, com.example.starborn.ui.components.StarbornDialogTokens.Gold.copy(alpha = 0.52f))
+                        ) {
+                            Text(
+                                text = if (total == 0) "0 logged" else "$total logged",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = com.example.starborn.ui.components.StarbornDialogTokens.Gold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
                         }
                     }
+
+                    if (ordered.isEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color.White.copy(alpha = 0.04f),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "No milestones recorded yet.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = com.example.starborn.ui.components.StarbornDialogTokens.Muted,
+                                modifier = Modifier.padding(14.dp)
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 440.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(ordered) { event ->
+                                MilestoneTimelineRow(event)
+                            }
+                        }
+                    }
+
+                    com.example.starborn.ui.components.StarbornDialogGhostButton(
+                        label = "Close",
+                        onClick = onClose,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
-            }
-            val itemFlavor = currentRoom?.itemFlavor.orEmpty()
-            val itemLines = currentRoom?.items.orEmpty().mapNotNull { itemFlavor[it] }
-            if (itemLines.isNotEmpty()) {
-                FlavorBlock(title = "Finds", lines = itemLines)
             }
         }
     }
@@ -11223,16 +11555,22 @@ fun ShopGreetingOverlay(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val accentColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
-    val goldAccent = Color(0xFFFFC857)
+    val skyAccent = com.example.starborn.ui.components.StarbornDialogTokens.Sky
+    val goldAccent = com.example.starborn.ui.components.StarbornDialogTokens.Gold
+    val creamText = com.example.starborn.ui.components.StarbornDialogTokens.Cream
+    val bodyText = com.example.starborn.ui.components.StarbornDialogTokens.BodyText
+    val mutedText = com.example.starborn.ui.components.StarbornDialogTokens.Muted
+
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            modifier = modifier.widthIn(max = 480.dp).heightIn(max = 600.dp),
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = 10.dp,
-            border = BorderStroke(1.2.dp, accentColor.copy(alpha = 0.55f))
+            modifier = modifier
+                .fillMaxWidth()
+                .widthIn(max = 480.dp)
+                .heightIn(max = 620.dp),
+            shape = RoundedCornerShape(22.dp),
+            color = Color.Transparent,
+            shadowElevation = 20.dp,
+            border = BorderStroke(1.2.dp, goldAccent.copy(alpha = 0.52f))
         ) {
             Column(
                 modifier = Modifier
@@ -11240,172 +11578,207 @@ fun ShopGreetingOverlay(
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                accentColor.copy(alpha = 0.10f),
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.16f)
+                                com.example.starborn.ui.components.StarbornDialogTokens.MidnightTop.copy(alpha = 0.97f),
+                                com.example.starborn.ui.components.StarbornDialogTokens.MidnightBottom.copy(alpha = 0.99f)
                             )
                         )
                     )
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                com.example.starborn.ui.components.StarbornDialogHairline(
+                    tone = com.example.starborn.ui.components.StarbornDialogTone.GOLD
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    greeting.portraitPath?.let { portrait ->
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
-                            shadowElevation = 4.dp,
-                            modifier = Modifier.size(60.dp)
-                        ) {
-                            Image(
-                                painter = rememberAssetPainter(portrait, fallback = painterResource(R.drawable.shop_icon)),
-                                contentDescription = greeting.shopName,
-                                contentScale = ContentScale.Crop
-                            )
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = greeting.shopName,
-                            color = accentColor,
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "MERCHANT",
-                            color = goldAccent.copy(alpha = 0.85f),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(2.dp)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(accentColor.copy(alpha = 0.7f))
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        greeting.lines.forEach { line ->
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                line.speaker?.takeIf { it.isNotBlank() }?.let { speaker ->
-                                    Text(
-                                        text = speaker,
-                                        color = accentColor.copy(alpha = 0.85f),
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                                    )
-                                }
-                                Text(
-                                    text = line.text,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    style = MaterialTheme.typography.bodyLarge
+                        greeting.portraitPath?.let { portrait ->
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFF07111D),
+                                border = BorderStroke(1.2.dp, goldAccent.copy(alpha = 0.58f)),
+                                shadowElevation = 4.dp,
+                                modifier = Modifier.size(62.dp)
+                            ) {
+                                Image(
+                                    painter = rememberAssetPainter(portrait, fallback = painterResource(R.drawable.shop_icon)),
+                                    contentDescription = greeting.shopName,
+                                    contentScale = ContentScale.Crop
                                 )
                             }
                         }
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "OPTIONS",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
-                            color = accentColor.copy(alpha = 0.85f)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(1.dp)
-                                .background(Brush.horizontalGradient(listOf(accentColor.copy(alpha = 0.35f), Color.Transparent)))
-                        )
-                    }
-                    greeting.choices.forEach { choice ->
-                        val isOpenShop = choice.action == ShopDialogueAction.ENTER_SHOP
-                        val isLeave = choice.action == ShopDialogueAction.LEAVE
-                        val isDoneSmalltalk = !choice.enabled && choice.action == ShopDialogueAction.SMALLTALK
-                        val rowTint = when {
-                            isOpenShop -> goldAccent
-                            isLeave -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
-                            isDoneSmalltalk -> accentColor.copy(alpha = 0.45f)
-                            else -> accentColor
-                        }
-                        Surface(
-                            onClick = { onChoice(choice.id) },
-                            enabled = choice.enabled,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = when {
-                                isOpenShop -> goldAccent.copy(alpha = 0.15f)
-                                isLeave -> Color.Transparent
-                                isDoneSmalltalk -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f)
-                                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.50f)
-                            },
-                            border = BorderStroke(
-                                if (isOpenShop) 1.2.dp else 1.dp,
-                                when {
-                                    isOpenShop -> goldAccent.copy(alpha = 0.60f)
-                                    isLeave -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f)
-                                    isDoneSmalltalk -> accentColor.copy(alpha = 0.15f)
-                                    else -> accentColor.copy(alpha = 0.34f)
-                                }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "MERCHANT",
+                                color = goldAccent,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.4.sp
+                                )
                             )
+                            Text(
+                                text = greeting.shopName,
+                                color = creamText,
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                    fontSize = 21.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFF0A1625),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.11f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Min)
                         ) {
-                            Row(
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 13.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    .width(3.dp)
+                                    .fillMaxHeight()
+                                    .background(goldAccent.copy(alpha = 0.80f))
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(horizontal = 13.dp, vertical = 11.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(
-                                    text = when {
-                                        isOpenShop -> "◈"
-                                        isLeave -> "←"
-                                        else -> "▸"
-                                    },
-                                    color = rowTint,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                                greeting.lines.forEach { line ->
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        line.speaker?.takeIf { it.isNotBlank() }?.let { speaker ->
+                                            Text(
+                                                text = speaker,
+                                                color = skyAccent,
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            )
+                                        }
+                                        Text(
+                                            text = line.text,
+                                            color = bodyText,
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontSize = 15.5.sp,
+                                                lineHeight = 22.sp
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "OPTIONS",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.2.sp
+                                ),
+                                color = mutedText
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(1.dp)
+                                    .background(Brush.horizontalGradient(listOf(goldAccent.copy(alpha = 0.35f), Color.Transparent)))
+                            )
+                        }
+                        greeting.choices.forEach { choice ->
+                            val isOpenShop = choice.action == ShopDialogueAction.ENTER_SHOP
+                            val isLeave = choice.action == ShopDialogueAction.LEAVE
+                            val isDoneSmalltalk = !choice.enabled && choice.action == ShopDialogueAction.SMALLTALK
+                            val rowTint = when {
+                                isOpenShop -> goldAccent
+                                isLeave -> mutedText
+                                isDoneSmalltalk -> skyAccent.copy(alpha = 0.45f)
+                                else -> skyAccent
+                            }
+                            Surface(
+                                onClick = { onChoice(choice.id) },
+                                enabled = choice.enabled,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(13.dp),
+                                color = when {
+                                    isOpenShop -> goldAccent.copy(alpha = 0.16f)
+                                    isLeave -> Color(0xFF0A1421)
+                                    isDoneSmalltalk -> Color.White.copy(alpha = 0.03f)
+                                    else -> Color(0xFF0D1D30)
+                                },
+                                border = BorderStroke(
+                                    if (isOpenShop) 1.2.dp else 1.dp,
+                                    when {
+                                        isOpenShop -> goldAccent.copy(alpha = 0.72f)
+                                        isLeave -> Color.White.copy(alpha = 0.16f)
+                                        isDoneSmalltalk -> skyAccent.copy(alpha = 0.16f)
+                                        else -> skyAccent.copy(alpha = 0.38f)
+                                    }
                                 )
-                                Text(
-                                    text = choice.label,
-                                    color = when {
-                                        isOpenShop -> goldAccent
-                                        isDoneSmalltalk -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.52f)
-                                        isLeave -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
-                                        else -> MaterialTheme.colorScheme.onSurface
-                                    },
-                                    style = MaterialTheme.typography.bodyLarge.copy(
-                                        fontWeight = if (isOpenShop) FontWeight.SemiBold else FontWeight.Normal
-                                    ),
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (isDoneSmalltalk) {
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
                                     Text(
-                                        text = "✓",
-                                        color = accentColor.copy(alpha = 0.55f),
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                                        text = when {
+                                            isOpenShop -> "◈"
+                                            isLeave -> "←"
+                                            else -> "▸"
+                                        },
+                                        color = rowTint,
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
                                     )
+                                    Text(
+                                        text = choice.label,
+                                        color = when {
+                                            isOpenShop -> creamText
+                                            isDoneSmalltalk -> mutedText.copy(alpha = 0.55f)
+                                            isLeave -> mutedText
+                                            else -> bodyText
+                                        },
+                                        style = MaterialTheme.typography.bodyLarge.copy(
+                                            fontWeight = if (isOpenShop) FontWeight.Bold else FontWeight.Medium
+                                        ),
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (isDoneSmalltalk) {
+                                        Text(
+                                            text = "✓",
+                                            color = skyAccent.copy(alpha = 0.58f),
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                                        )
+                                    }
                                 }
                             }
                         }

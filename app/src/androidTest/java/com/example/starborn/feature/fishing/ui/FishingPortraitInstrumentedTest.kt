@@ -49,7 +49,7 @@ class FishingPortraitInstrumentedTest {
             rule.onNodeWithText("Set hook").assertIsDisplayed()
             rule.onNodeWithTag("fishing-portrait-scene").performTouchInput { swipeUp() }
             rule.waitUntil(5_000) { vm.uiState.value.fishingState == FishingState.READY }
-            rule.onNodeWithText("I'm ready — start reeling").assertIsDisplayed().performClick()
+            rule.onNodeWithText("Start Reeling").assertIsDisplayed().performClick()
             assertEquals("canopy_fanfin", vm.uiState.value.reelState?.fishItemId)
             val sceneAssets = listOf(fishingFishSpritePath("canopy_fanfin"), fishingWaterBackdropPath("sector9_stream"))
             sceneAssets.forEach { path -> context.assets.open(requireNotNull(path)).close() }
@@ -76,7 +76,7 @@ class FishingPortraitInstrumentedTest {
             rule.waitUntil(5_000) { vm.uiState.value.fishingState == FishingState.RESULT }
             if (held) rule.onRoot().performTouchInput { up() }
             rule.onNodeWithText("Details ›").assertIsDisplayed()
-            rule.onNodeWithText("1 × Canopy Fanfin", substring = true).assertIsDisplayed()
+            rule.onNodeWithText("Canopy Fanfin", substring = true).assertIsDisplayed()
             val resultScreenshot = File(context.getExternalFilesDir(null), "fishing-catch-android.png")
             resultScreenshot.outputStream().use {
                 rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)

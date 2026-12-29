@@ -7,7 +7,16 @@ import com.example.starborn.domain.fishing.handlingSummary
 import com.example.starborn.domain.fishing.catchSummary
 
 import android.hardware.SensorManager
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -20,6 +29,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -32,6 +42,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -62,12 +73,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -658,7 +674,7 @@ private fun FixedBottomFishingDock(
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                             Text(
-                                text = "I'm ready — start reeling",
+                                text = "Start Reeling",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = FishingMist
@@ -1086,24 +1102,19 @@ private fun CompactCatchOverlayCard(
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .size(92.dp)
-                        .background(
-                            Brush.radialGradient(
-                                listOf(Color(0x4D67E8F9), FishingGold.copy(alpha = 0.16f), Color.Transparent)
-                            ),
-                            CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CatchPortrait(catch.itemId, Modifier.size(74.dp))
-                }
+                AquaticCatchPedestal(
+                    itemId = catch.itemId,
+                    cleanCatch = catch.cleanCatch
+                )
 
+                val catchName = catch.displayName.ifBlank { catch.itemId.replace('_', ' ') }
                 Text(
-                    text = "${catch.quantity} × ${catch.displayName.ifBlank { catch.itemId.replace('_', ' ') }}",
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                    color = Color.White,
+                    text = if (catch.quantity > 1) "${catch.quantity} × $catchName" else catchName,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = Color(0xFFFDF3D7),
                     textAlign = TextAlign.Center
                 )
                 catch.flavorText?.takeIf { it.isNotBlank() }?.let { flavor ->
@@ -1201,6 +1212,186 @@ private fun CompactCatchOverlayCard(
     }
 }
 
+private val OceanCyan = Color(0xFF67E8F9)
+private val OceanCream = Color(0xFFFDF3D7)
+private val OceanMint = Color(0xFF5EEAD4)
+
+@Composable
+private fun AquaticCatchPedestal(
+    itemId: String,
+    cleanCatch: Boolean
+) {
+    val popScale = remember(itemId) { Animatable(0.72f) }
+    val rippleProgress = remember(itemId) { Animatable(0f) }
+    LaunchedEffect(itemId) {
+        launch {
+            popScale.animateTo(
+                1f,
+                spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessMediumLow)
+            )
+        }
+        launch {
+            rippleProgress.animateTo(1f, tween(600, easing = FastOutSlowInEasing))
+        }
+    }
+    val infinite = rememberInfiniteTransition(label = "catchPedestal")
+    val orbitAngle by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(15000, easing = LinearEasing)),
+        label = "catchOrbit"
+    )
+    val phase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(3000, easing = LinearEasing)),
+        label = "catchPhase"
+    )
+    val pulse by infinite.animateFloat(
+        initialValue = 0.88f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(
+            tween(2000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "catchPulse"
+    )
+    val primary = if (cleanCatch) FishingGold else OceanCyan
+    val secondary = if (cleanCatch) OceanCyan else OceanMint
+    val density = LocalDensity.current
+    val bobPx = with(density) { (sin(phase * 2f * PI.toFloat()) * 3.dp.toPx()) }
+
+    Box(
+        modifier = Modifier.size(116.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val center = Offset(size.width * 0.5f, size.height * 0.5f)
+            val maxR = size.minDimension * 0.5f
+
+            val glowR = maxR * 0.96f * pulse
+            drawCircle(
+                brush = Brush.radialGradient(
+                    0f to primary.copy(alpha = 0.34f),
+                    0.46f to secondary.copy(alpha = 0.18f),
+                    1f to Color.Transparent,
+                    center = center,
+                    radius = glowR.coerceAtLeast(1f)
+                ),
+                radius = glowR,
+                center = center
+            )
+
+            drawCircle(
+                color = primary.copy(alpha = 0.34f),
+                radius = maxR * 0.78f,
+                center = center,
+                style = Stroke(
+                    width = 1.2.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), orbitAngle * 0.7f)
+                )
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    0f to Color(0xFF0E2938).copy(alpha = 0.90f),
+                    0.82f to Color(0xFF06151E).copy(alpha = 0.94f),
+                    1f to Color.Transparent,
+                    center = center,
+                    radius = maxR * 0.62f
+                ),
+                radius = maxR * 0.62f,
+                center = center
+            )
+
+            // Rising water droplets & starlight motes
+            for (i in 0 until 7) {
+                val t = (phase + i * 0.157f) % 1f
+                val life = sin(t * PI.toFloat()).coerceIn(0f, 1f)
+                val sx = ((i * 37 % 100) / 100f - 0.5f) * size.width * 0.76f
+                val mx = center.x + sx + sin((t * 2f + i) * PI.toFloat()) * 3.dp.toPx()
+                val my = center.y + maxR * 0.55f - t * maxR * 1.15f
+                val r = (if (i % 2 == 0) 2.6.dp else 1.9.dp).toPx() * (0.65f + 0.35f * life)
+                drawCircle(
+                    color = (if (i % 2 == 0) primary else OceanCream).copy(alpha = 0.85f * life),
+                    radius = r,
+                    center = Offset(mx, my)
+                )
+            }
+
+            // Entrance concentric water ripple shockwave
+            val rp = rippleProgress.value
+            if (rp in 0.01f..0.99f) {
+                val waveR = maxR * (0.36f + 0.62f * rp)
+                val waveA = (1f - rp) * (1f - rp) * 0.75f
+                drawCircle(
+                    color = primary.copy(alpha = waveA),
+                    radius = waveR,
+                    center = center,
+                    style = Stroke(width = (2.4.dp * (1f - rp * 0.6f)).toPx())
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .size(74.dp)
+                .graphicsLayer {
+                    scaleX = popScale.value
+                    scaleY = popScale.value
+                    translationY = bobPx
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            CatchPortrait(itemId, Modifier.fillMaxSize())
+        }
+    }
+}
+
+@Composable
+private fun FishingOceanModalContainer(
+    accent: Color,
+    highContrastMode: Boolean = false,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = Color.Transparent,
+        shadowElevation = 20.dp,
+        border = BorderStroke(1.2.dp, accent.copy(alpha = if (highContrastMode) 0.88f else 0.50f)),
+        modifier = modifier.widthIn(max = 460.dp).fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    if (highContrastMode) {
+                        Brush.verticalGradient(listOf(Color(0xFF091018), Color(0xFF05090E)))
+                    } else {
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0xF80D2330),
+                                Color(0xFA081620),
+                                Color(0xFC050E15)
+                            )
+                        )
+                    }
+                )
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, accent, FishingGold, accent, Color.Transparent)
+                        )
+                    )
+            )
+            content()
+        }
+    }
+}
+
 @Composable
 private fun <T> GearPickerModal(
     title: String,
@@ -1220,61 +1411,92 @@ private fun <T> GearPickerModal(
     highContrastMode: Boolean
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = if (highContrastMode) Color(0xFF0B1119) else Color(0xFF0C2029),
-            border = BorderStroke(1.2.dp, Color(0xFF4C7A89)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        FishingOceanModalContainer(accent = OceanCyan, highContrastMode = highContrastMode) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(max = 540.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(horizontal = 18.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "TACKLE BOX",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.6.sp
+                        ),
+                        color = OceanCyan
+                    )
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = FishingGold
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp
+                        ),
+                        color = OceanCream
                     )
-                    OutlinedButton(onClick = onDismiss) {
-                        Text("Close", color = FishingMist)
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items.forEach { item ->
+                        val id = itemIdOf(item)
+                        val name = itemTitle(item)
+                        val isSelected = id == selectedId
+                        GearCard(
+                            itemId = id,
+                            title = name,
+                            subtitle = itemSubtitle(item),
+                            description = itemDescription(item),
+                            selected = isSelected,
+                            onClick = { onSelect(item) },
+                            highContrastMode = highContrastMode,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
 
-                items.forEach { item ->
-                    val id = itemIdOf(item)
-                    val name = itemTitle(item)
-                    val isSelected = id == selectedId
-                    GearCard(
-                        itemId = id,
-                        title = name,
-                        subtitle = itemSubtitle(item),
-                        description = itemDescription(item),
-                        selected = isSelected,
-                        onClick = { onSelect(item) },
-                        highContrastMode = highContrastMode,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
                 if (onToggleMotion != null) {
-                    OutlinedButton(
+                    Surface(
                         onClick = onToggleMotion,
                         enabled = motionSupported,
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF0A1C26),
+                        border = BorderStroke(
+                            1.dp,
+                            if (motionEnabled) FishingGold.copy(alpha = 0.65f) else OceanCyan.copy(alpha = 0.28f)
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = if (motionEnabled) "Motion hook: On" else "Motion hook: Off · touch ready",
-                            color = FishingMist
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (motionEnabled) "Motion hook: On" else "Motion hook: Off · touch ready",
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = OceanCream
+                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = (if (motionEnabled) FishingGold else OceanCyan).copy(alpha = 0.16f),
+                                border = BorderStroke(1.dp, (if (motionEnabled) FishingGold else OceanCyan).copy(alpha = 0.55f))
+                            ) {
+                                Text(
+                                    text = if (motionEnabled) "ON" else "OFF",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp
+                                    ),
+                                    color = if (motionEnabled) FishingGold else OceanCyan,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
                     }
                     if (motionEnabled && onSelectSensitivity != null) {
                         Row(
@@ -1286,21 +1508,30 @@ private fun <T> GearPickerModal(
                                 Surface(
                                     onClick = { onSelectSensitivity(sens) },
                                     shape = RoundedCornerShape(10.dp),
-                                    color = if (selected) Color(0xFF1F4E5C) else Color(0xFF112832),
-                                    border = BorderStroke(1.dp, if (selected) FishingGold else Color.White.copy(alpha = 0.2f)),
+                                    color = if (selected) Color(0xFF1A4656) else Color(0xFF0B1E28),
+                                    border = BorderStroke(1.dp, if (selected) FishingGold else Color.White.copy(alpha = 0.16f)),
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text(
                                         text = sens.name,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = FishingMist,
-                                        modifier = Modifier.padding(vertical = 8.dp),
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = if (selected) FishingGold else FishingMist,
+                                        modifier = Modifier.padding(vertical = 9.dp),
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
                         }
                     }
+                }
+
+                OutlinedButton(
+                    onClick = onDismiss,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, OceanCyan.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Text("Close", color = OceanCream, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -1314,64 +1545,177 @@ private fun CatchDetailsModal(
 ) {
     if (catch == null) return
     Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = Color(0xFF0C2029),
-            border = BorderStroke(1.2.dp, FishingGold.copy(alpha = 0.65f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        FishingOceanModalContainer(accent = FishingGold) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(max = 540.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    CatchPortrait(catch.itemId, Modifier.size(60.dp))
-                    Text(
-                        modifier = Modifier.weight(1f),
-                        text = catch.displayName.ifBlank { catch.itemId.replace('_', ' ') },
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = FishingGold
-                    )
-                    OutlinedButton(onClick = onDismiss) {
-                        Text("Close", color = FishingMist)
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFF071620),
+                        border = BorderStroke(1.dp, FishingGold.copy(alpha = 0.48f)),
+                        modifier = Modifier.size(64.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(6.dp)) {
+                            CatchPortrait(catch.itemId, Modifier.fillMaxSize())
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = "CATCH RECORD",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.4.sp
+                            ),
+                            color = OceanCyan
+                        )
+                        Text(
+                            text = catch.displayName.ifBlank { catch.itemId.replace('_', ' ') },
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = OceanCream
+                        )
+                        if (catch.cleanCatch) {
+                            Surface(
+                                shape = CircleShape,
+                                color = FishingGold.copy(alpha = 0.18f),
+                                border = BorderStroke(1.dp, FishingGold.copy(alpha = 0.65f))
+                            ) {
+                                Text(
+                                    text = "★ CLEAN CATCH!",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 10.sp
+                                    ),
+                                    color = FishingGold,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
                     }
                 }
+
                 catch.flavorText?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = FishingMist)
-                }
-                if (catch.cleanCatch) {
                     Text(
-                        text = "★ CLEAN CATCH!",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                        color = FishingGold
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
+                        color = FishingMist.copy(alpha = 0.90f)
                     )
                 }
+
                 catch.cleanCatchProgress?.let { prog ->
-                    Text(
-                        text = "Clean-catch mastery: $prog/${catch.cleanCatchThreshold} toward +1 bonus fish",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = FishingMist
-                    )
+                    val threshold = catch.cleanCatchThreshold.coerceAtLeast(1)
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF071620),
+                        border = BorderStroke(1.dp, FishingGold.copy(alpha = 0.30f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "Clean-catch mastery",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = FishingGold
+                                )
+                                Text(
+                                    text = "$prog / $threshold (+1 bonus fish)",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = FishingGold
+                                )
+                            }
+                            LinearProgressIndicator(
+                                progress = { (prog.toFloat() / threshold.toFloat()).coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(999.dp)),
+                                color = FishingGold,
+                                trackColor = Color.White.copy(alpha = 0.12f)
+                            )
+                        }
+                    }
                 }
+
                 if (catch.uses.isNotEmpty()) {
-                    Text("Uses", style = MaterialTheme.typography.labelLarge, color = FishingGold)
-                    catch.uses.forEach {
-                        Text("• $it", style = MaterialTheme.typography.bodySmall, color = FishingMist)
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF081A24),
+                        border = BorderStroke(1.dp, OceanMint.copy(alpha = 0.30f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "USES",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.2.sp
+                                ),
+                                color = OceanMint
+                            )
+                            catch.uses.forEach {
+                                Text("• $it", style = MaterialTheme.typography.bodySmall, color = OceanCream)
+                            }
+                        }
                     }
                 }
+
                 if (catch.rewards.isNotEmpty()) {
-                    Text("Milestones", style = MaterialTheme.typography.labelLarge, color = FishingGold)
-                    catch.rewards.forEach {
-                        Text("• $it", style = MaterialTheme.typography.bodySmall, color = FishingGold)
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF171612),
+                        border = BorderStroke(1.dp, FishingGold.copy(alpha = 0.38f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "MILESTONES",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.2.sp
+                                ),
+                                color = FishingGold
+                            )
+                            catch.rewards.forEach {
+                                Text("✦ $it", style = MaterialTheme.typography.bodySmall, color = FishingGold)
+                            }
+                        }
                     }
+                }
+
+                OutlinedButton(
+                    onClick = onDismiss,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, FishingGold.copy(alpha = 0.48f)),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Text("Close", color = OceanCream, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -1386,44 +1730,66 @@ private fun CatchLogModal(
     onDismiss: () -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = Color(0xFF0C2029),
-            border = BorderStroke(1.2.dp, Color(0xFF4C7A89)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        FishingOceanModalContainer(accent = OceanCyan) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .heightIn(max = 580.dp)
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "ANGLER ARCHIVE",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.6.sp
+                        ),
+                        color = OceanCyan
+                    )
                     Text(
                         text = "Catch Log",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = FishingGold
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp
+                        ),
+                        color = OceanCream
                     )
-                    OutlinedButton(onClick = onDismiss) {
-                        Text("Close", color = FishingMist)
-                    }
                 }
-                FishingJournal(
-                    entries = entries,
-                    initiallyExpanded = true,
-                    localZoneId = localZoneId,
-                    localSalvage = localSalvage
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    FishingJournal(
+                        entries = entries,
+                        initiallyExpanded = true,
+                        localZoneId = localZoneId,
+                        localSalvage = localSalvage
+                    )
+                }
+                OutlinedButton(
+                    onClick = onDismiss,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, OceanCyan.copy(alpha = 0.48f)),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Text("Close", color = OceanCream, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
 }
+
+private data class CatchGoalItem(
+    val title: String,
+    val reward: String,
+    val current: Int,
+    val target: Int
+)
 
 @Composable
 fun FishingJournal(
@@ -1439,37 +1805,235 @@ fun FishingJournal(
     val caughtSpecies = species.values.count { records -> records.any { it.caught } }
     val cleanSpecies = species.values.count { records -> records.any { it.clean } }
     val medallionSpecies = anglerFieldMedallionSpecies.count { id -> species[id]?.any { it.caught } == true }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(
-                "Catch Log · $caughtSpecies/${species.size} species · $waters/${entries.size} waters",
-                color = FishingMist
-            )
+    val summaryText = "Catch Log · $caughtSpecies/${species.size} species · $waters/${entries.size} waters"
+
+    val goals = listOf(
+        CatchGoalItem("First clean species", "Glimmer Lure", cleanSpecies.coerceAtMost(1), 1),
+        CatchGoalItem("Three clean species", "Ghost-Signal Lure", cleanSpecies.coerceAtMost(3), 3),
+        CatchGoalItem("Master Angler", "Six-Water Lure", waters, entries.size.coerceAtLeast(1)),
+        CatchGoalItem("Field collection", "Angler's Field Medallion", medallionSpecies, anglerFieldMedallionSpecies.size.coerceAtLeast(1)),
+        CatchGoalItem("Complete Catch Log", "All species logged", caughtSpecies, species.size.coerceAtLeast(1)),
+        CatchGoalItem("Clean-Water Angler", "Clean catch in every water", cleanWaters, entries.size.coerceAtLeast(1))
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (initiallyExpanded) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xFF081B26),
+                border = BorderStroke(1.dp, OceanCyan.copy(alpha = 0.32f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = summaryText,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = OceanCyan,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                )
+            }
+        } else {
+            OutlinedButton(
+                onClick = { expanded = !expanded },
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, OceanCyan.copy(alpha = 0.40f)),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            ) {
+                Text(summaryText, color = FishingMist)
+            }
         }
+
         if (expanded) {
-            Text("Collection goals", style = MaterialTheme.typography.titleMedium, color = FishingGold)
-            Text("First clean species: Glimmer Lure · ${cleanSpecies.coerceAtMost(1)}/1", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
-            Text("Three clean species: Ghost-Signal Lure · ${cleanSpecies.coerceAtMost(3)}/3", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
-            Text("Master Angler: fish in every water for the exclusive Six-Water Lure · $waters/${entries.size}", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
-            Text("Field collection: Angler's Field Medallion · $medallionSpecies/${anglerFieldMedallionSpecies.size}", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
-            Text("Complete Catch Log · $caughtSpecies/${species.size} species", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
-            Text("Clean-Water Angler: a clean catch in every water (2-catch mastery) · $cleanWaters/${entries.size}", style = MaterialTheme.typography.bodyMedium, color = FishingMist)
-            entries.sortedBy { it.zoneId != localZoneId }.forEach { entry ->
-                val caught = entry.species.count { it.caught }
-                Text("${entry.name} · $caught/${entry.species.size}", fontWeight = FontWeight.Bold, color = FishingGold)
-                entry.species.forEach { record ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (record.caught) CatchPortrait(record.itemId, Modifier.size(32.dp))
-                        Text(
-                            if (record.caught) "${record.name}${if (record.clean) " · Clean catch" else " · Caught"}"
-                            else "Undiscovered species",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = FishingMist
-                        )
+            Text(
+                text = "COLLECTION GOALS",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.4.sp
+                ),
+                color = FishingGold
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                goals.forEach { goal ->
+                    val done = goal.current >= goal.target
+                    val progress = (goal.current.toFloat() / goal.target.toFloat()).coerceIn(0f, 1f)
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (done) Color(0xFF15251E) else Color(0xFF091B25),
+                        border = BorderStroke(
+                            1.dp,
+                            if (done) OceanMint.copy(alpha = 0.52f) else Color.White.copy(alpha = 0.12f)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = goal.title,
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = if (done) OceanMint else OceanCream
+                                    )
+                                    Text(
+                                        text = goal.reward,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = FishingMist.copy(alpha = 0.72f)
+                                    )
+                                }
+                                Text(
+                                    text = if (done) "✓ ${goal.current}/${goal.target}" else "${goal.current}/${goal.target}",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = if (done) OceanMint else FishingGold
+                                )
+                            }
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(999.dp)),
+                                color = if (done) OceanMint else FishingGold,
+                                trackColor = Color.White.copy(alpha = 0.10f)
+                            )
+                        }
                     }
                 }
-                if (entry.zoneId == localZoneId && localSalvage != null) {
-                    Text("Salvage here · $localSalvage", style = MaterialTheme.typography.bodySmall, color = FishingMist)
+            }
+
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "WATERS & SPECIES",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.4.sp
+                ),
+                color = OceanCyan
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                entries.sortedBy { it.zoneId != localZoneId }.forEach { entry ->
+                    val caught = entry.species.count { it.caught }
+                    val isHere = entry.zoneId == localZoneId
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFF081A24),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isHere) FishingGold.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.12f)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = entry.name,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = com.example.starborn.ui.theme.OxaniumFont,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = if (isHere) FishingGold else OceanCream
+                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = (if (caught == entry.species.size) OceanMint else OceanCyan).copy(alpha = 0.15f),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        (if (caught == entry.species.size) OceanMint else OceanCyan).copy(alpha = 0.45f)
+                                    )
+                                ) {
+                                    Text(
+                                        text = "$caught/${entry.species.size}",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        color = if (caught == entry.species.size) OceanMint else OceanCyan,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            entry.species.forEach { record ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(9.dp),
+                                        color = Color(0xFF050F16),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (record.clean) FishingGold.copy(alpha = 0.55f)
+                                            else if (record.caught) OceanCyan.copy(alpha = 0.35f)
+                                            else Color.White.copy(alpha = 0.10f)
+                                        ),
+                                        modifier = Modifier.size(34.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(4.dp)) {
+                                            if (record.caught) {
+                                                CatchPortrait(record.itemId, Modifier.fillMaxSize())
+                                            } else {
+                                                Text(
+                                                    text = "?",
+                                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                    color = FishingMist.copy(alpha = 0.38f)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Text(
+                                        text = if (record.caught) {
+                                            "${record.name}${if (record.clean) " · Clean catch" else " · Caught"}"
+                                        } else {
+                                            "Undiscovered species"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontWeight = if (record.caught) FontWeight.SemiBold else FontWeight.Normal
+                                        ),
+                                        color = if (record.caught) OceanCream else FishingMist.copy(alpha = 0.50f),
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (record.clean) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = FishingGold.copy(alpha = 0.16f),
+                                            border = BorderStroke(1.dp, FishingGold.copy(alpha = 0.58f))
+                                        ) {
+                                            Text(
+                                                text = "★",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = FishingGold,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            if (isHere && localSalvage != null) {
+                                Text(
+                                    text = "Salvage here · $localSalvage",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = OceanMint.copy(alpha = 0.85f)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1495,8 +2059,8 @@ private fun GearCard(
     highContrastMode: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val surfaceColor = if (highContrastMode) Color(0xFF111A25) else if (selected) Color(0xFF1B4552) else Color(0xFF102832)
-    val border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) FishingGold else Color.White.copy(alpha = 0.16f))
+    val surfaceColor = if (highContrastMode) Color(0xFF111A25) else if (selected) Color(0xFF153947) else Color(0xFF0A1D27)
+    val border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) FishingGold.copy(alpha = 0.80f) else Color.White.copy(alpha = 0.14f))
     Surface(
         modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
@@ -1512,7 +2076,7 @@ private fun GearCard(
             Surface(
                 shape = RoundedCornerShape(10.dp),
                 color = Color(0xF0050E15),
-                border = BorderStroke(1.dp, if (selected) FishingGold.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.14f)),
+                border = BorderStroke(1.dp, if (selected) FishingGold.copy(alpha = 0.65f) else OceanCyan.copy(alpha = 0.25f)),
                 modifier = Modifier.size(46.dp)
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(5.dp)) {
@@ -1532,22 +2096,32 @@ private fun GearCard(
                         text = title,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = FishingMist,
+                        color = OceanCream,
                         modifier = Modifier.weight(1f)
                     )
                     if (selected) {
-                        Text(
-                            text = "Equipped",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = FishingGold
-                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = FishingGold.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, FishingGold.copy(alpha = 0.62f))
+                        ) {
+                            Text(
+                                text = "EQUIPPED",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.5.sp,
+                                    letterSpacing = 0.8.sp
+                                ),
+                                color = FishingGold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                 }
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = FishingMist.copy(alpha = 0.85f)
+                    color = if (selected) FishingGold else FishingMist.copy(alpha = 0.85f)
                 )
                 description?.takeIf { it.isNotBlank() }?.let {
                     Text(
