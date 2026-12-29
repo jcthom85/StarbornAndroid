@@ -93,11 +93,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -444,6 +447,9 @@ fun CombatScreen(
     val supportFx = remember { mutableStateListOf<SupportFxUi>() }
     val telegraphFx = remember { mutableStateListOf<TelegraphFxUi>() }
     val attackHitFx = remember { mutableStateListOf<AttackHitFxUi>() }
+    val stageProjectiles = remember { mutableStateListOf<StageProjectileFxUi>() }
+    val actorCenters = remember { mutableStateMapOf<String, Offset>() }
+    var stageOriginInRoot by remember { mutableStateOf(Offset.Zero) }
     val shieldBreakFx = remember { mutableStateListOf<ShieldBreakFxUi>() }
     var activeMaxCutIn by remember { mutableStateOf<MaxOverchargeCutInUi?>(null) }
 
@@ -539,6 +545,25 @@ fun CombatScreen(
                                 launch {
                                     delay(attackFxDurationFor(style) + 60L)
                                     attackHitFx.remove(hitFx)
+                                }
+                                if (!systemReducedMotion && styleUsesStageProjectile(style)) {
+                                    val normalizedSrc = normalizeAttackSourceId(event.sourceId)
+                                    val srcRoot = actorCenters[event.sourceId] ?: actorCenters[normalizedSrc]
+                                    val dstRoot = actorCenters[event.targetId]
+                                    if (srcRoot != null && dstRoot != null) {
+                                        val proj = StageProjectileFxUi(
+                                            id = UUID.randomUUID().toString(),
+                                            from = srcRoot - stageOriginInRoot,
+                                            to = dstRoot - stageOriginInRoot,
+                                            style = style,
+                                            critical = event.critical
+                                        )
+                                        stageProjectiles += proj
+                                        launch {
+                                            delay(280L)
+                                            stageProjectiles.remove(proj)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1205,6 +1230,7 @@ fun CombatScreen(
             Box(
                 modifier = Modifier
                     .matchParentSize()
+                    .onGloballyPositioned { stageOriginInRoot = it.positionInRoot() }
                     .graphicsLayer {
                         translationX = shakeOffset.value.x * 0.45f
                         translationY = shakeOffset.value.y * 0.45f
@@ -1832,7 +1858,8 @@ fun CombatScreen(
                                                 onEnemyTap = { handleEnemyTap(it) }
                                             )
                                         }
-                                    } else null
+                                    } else null,
+                                    onCombatantPositioned = { id, center -> actorCenters[id] = center }
                                 )
                             }
                             val multipartReadouts: @Composable (List<String>) -> Unit = { ids ->
@@ -1968,6 +1995,7 @@ fun CombatScreen(
                                 stackPortraits = phoneBattle,
                                 compact = compactCrew,
                                 highlightedThreatTargets = focusedPreparation?.targetIds.orEmpty(),
+                                onCombatantPositioned = { id, center -> actorCenters[id] = center },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = if (phoneBattle) 10.dp else 0.dp)
@@ -2003,6 +2031,12 @@ fun CombatScreen(
                         .statusBarsPadding().navigationBarsPadding().padding(contentPadding)
                         .width(landscapePanelWidth).heightIn(max = drawerHeight),
                     content = drawers
+                )
+            }
+            if (stageProjectiles.isNotEmpty()) {
+                StageProjectileOverlay(
+                    projectiles = stageProjectiles,
+                    modifier = Modifier.matchParentSize().zIndex(18f)
                 )
             }
             }

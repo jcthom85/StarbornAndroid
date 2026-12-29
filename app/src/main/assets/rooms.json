@@ -18173,18 +18173,11 @@
         "action_event": "astra_crew_downtime"
       },
       {
-        "id": "inspect_paper_guardian",
-        "name": "handmade paper guardian",
+        "id": "inspect_bunkside_keepsakes",
+        "name": "bunkside keepsakes",
         "type": "inspect",
-        "description": "Inspect the handmade paper guardian beside Nova's pillow.",
-        "inspect_message": "A lopsided, fiercely charming little guardian crafted from folded paper, cotton tufts, and silver repair tape, with hand-drawn armor plates and a tiny chocolate-ration wrapper tucked into its belt. Whoever built it had an entire adventure running in their head."
-      },
-      {
-        "id": "inspect_astronaut_slate",
-        "name": "astronaut slate",
-        "type": "inspect",
-        "description": "Inspect the scuffed star-chart slate on the desk.",
-        "inspect_message": "A scuffed hand-me-down star-chart slate covered in margin sketches of ancient armored dinosaurs beside a plotted course to the outer rim. A neat note at the bottom reads: 'See everything out in space — and still make it home for dinner.'"
+        "description": "Inspect the handmade paper guardian and scuffed star-chart slate beside Nova's bunk.",
+        "inspect_message": "Beside the pillow sits a lopsided, fiercely charming guardian crafted from folded paper, cotton tufts, and silver repair tape, with hand-drawn armor plates and a tiny chocolate-ration wrapper tucked into its belt. Next to it rests a scuffed star-chart slate covered in margin sketches of ancient armored dinosaurs beside a plotted course to the outer rim—a neat note at the bottom reads: 'See everything out in space — and still make it home for dinner.'"
       }
     ],
     "description_variants": [

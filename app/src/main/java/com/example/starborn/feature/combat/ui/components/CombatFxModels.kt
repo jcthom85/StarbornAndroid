@@ -1,5 +1,7 @@
 package com.example.starborn.feature.combat.ui.components
 
+import androidx.compose.ui.geometry.Offset
+
 data class DamageFxUi(
     val id: String,
     val targetId: String,
@@ -58,6 +60,14 @@ data class TelegraphFxUi(
 data class AttackHitFxUi(
     val id: String,
     val targetId: String,
+    val style: AttackFxStyle,
+    val critical: Boolean
+)
+
+data class StageProjectileFxUi(
+    val id: String,
+    val from: Offset,
+    val to: Offset,
     val style: AttackFxStyle,
     val critical: Boolean
 )

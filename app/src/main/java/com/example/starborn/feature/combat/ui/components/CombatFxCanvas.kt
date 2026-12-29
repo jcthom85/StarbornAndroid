@@ -564,6 +564,233 @@ fun AttackHitFx(
     }
 }
 
+/**
+ * Reactive 2.5D floor-plane light pool & expanding ground shockwave rendered beneath an enemy's feet
+ * whenever an attack hits, grounding the VFX onto the receding arena plane.
+ */
+@Composable
+fun FloorImpactLightPool(
+    attackFx: List<AttackHitFxUi>,
+    modifier: Modifier = Modifier
+) {
+    val active = attackFx.lastOrNull() ?: return
+    val flashesDisabled = LocalCombatFlashesDisabled.current
+    val intensity = if (flashesDisabled) 0.45f else 1f
+    val progress = remember(active.id) { Animatable(0f) }
+    LaunchedEffect(active.id) {
+        progress.snapTo(0f)
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = attackFxDurationFor(active.style).toInt(), easing = LinearEasing)
+        )
+    }
+    val t = progress.value.coerceIn(0f, 1f)
+    val fadeIn = smoothStep(t / 0.14f)
+    val fadeOut = 1f - smoothStep((t - 0.35f) / 0.60f)
+    val alpha = (fadeIn * fadeOut * intensity).coerceIn(0f, 1f)
+    if (alpha <= 0.01f) return
+    val color = attackFxFallbackColor(active.style)
+    val critBoost = if (active.critical) 1.18f else 1f
+
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        if (w <= 0f || h <= 0f) return@Canvas
+        val cx = w * 0.5f
+        val cy = h * 0.915f
+        val expand = easeOutCubic(t)
+        val poolRadius = w * (0.28f + 0.26f * expand) * critBoost
+        // Perspective-flattened luminous splash across the floor plane
+        withTransform({
+            scale(scaleX = 1f, scaleY = 0.20f, pivot = Offset(cx, cy))
+        }) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.55f * alpha),
+                        color.copy(alpha = 0.62f * alpha),
+                        color.copy(alpha = 0.18f * alpha),
+                        Color.Transparent
+                    ),
+                    center = Offset(cx, cy),
+                    radius = poolRadius.coerceAtLeast(1f)
+                ),
+                radius = poolRadius,
+                center = Offset(cx, cy)
+            )
+            // Expanding ground-plane shockwave ring
+            val ringR = w * (0.16f + 0.44f * expand) * critBoost
+            drawCircle(
+                color = color.copy(alpha = 0.80f * alpha),
+                radius = ringR,
+                center = Offset(cx, cy),
+                style = Stroke(width = (w * 0.036f * (1f - 0.45f * expand)).coerceAtLeast(2.5f))
+            )
+        }
+    }
+}
+
+fun styleUsesStageProjectile(style: AttackFxStyle): Boolean = when (style) {
+    AttackFxStyle.NOVA_LASER,
+    AttackFxStyle.ORION_JEWEL,
+    AttackFxStyle.SHOCK_ARC,
+    AttackFxStyle.CRYO_SHATTER,
+    AttackFxStyle.THERMAL_BLAST,
+    AttackFxStyle.SOLAR_BEAM,
+    AttackFxStyle.ACID_CORROSION,
+    AttackFxStyle.PRECISION_SHOT,
+    AttackFxStyle.SOURCE_RESONANCE -> true
+    AttackFxStyle.ZEKE_PUNCH,
+    AttackFxStyle.KINETIC_IMPACT,
+    AttackFxStyle.GHOST_SLASH,
+    AttackFxStyle.BLADE_FLURRY -> false
+}
+
+/**
+ * Full-stage 2.5D crew-to-enemy projectile overlay firing bolts, lightning tethers, or arcane arcs
+ * from the acting crew card at the bottom straight up into the target enemy's coordinates.
+ */
+@Composable
+fun StageProjectileOverlay(
+    projectiles: List<StageProjectileFxUi>,
+    modifier: Modifier = Modifier
+) {
+    if (projectiles.isEmpty()) return
+    Box(modifier = modifier) {
+        projectiles.forEach { proj ->
+            key(proj.id) {
+                StageProjectileItem(
+                    proj = proj,
+                    modifier = Modifier.matchParentSize()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StageProjectileItem(
+    proj: StageProjectileFxUi,
+    modifier: Modifier = Modifier
+) {
+    val flashesDisabled = LocalCombatFlashesDisabled.current
+    val flashScale = if (flashesDisabled) 0.55f else 1f
+    val anim = remember(proj.id) { Animatable(0f) }
+    val seed = remember(proj.id) { abs(proj.id.hashCode()) }
+    LaunchedEffect(proj.id) {
+        anim.snapTo(0f)
+        anim.animateTo(1f, tween(durationMillis = 220, easing = LinearEasing))
+    }
+    val t = anim.value.coerceIn(0f, 1f)
+    val fade = (smoothStep(t / 0.14f) * (1f - smoothStep((t - 0.58f) / 0.38f))).coerceIn(0f, 1f)
+    if (fade <= 0.01f) return
+
+    val color = attackFxFallbackColor(proj.style)
+    val critW = if (proj.critical) 1.25f else 1f
+
+    Canvas(modifier = modifier) {
+        val from = if (proj.style == AttackFxStyle.SOLAR_BEAM) {
+            Offset(proj.to.x, 0f)
+        } else {
+            proj.from
+        }
+        val to = proj.to
+        val delta = to - from
+        val dist = hypot(delta.x, delta.y)
+        if (dist < 12f) return@Canvas
+        val dir = Offset(delta.x / dist, delta.y / dist)
+        val perp = Offset(-dir.y, dir.x)
+
+        when (proj.style) {
+            AttackFxStyle.SHOCK_ARC -> {
+                // Jagged lightning tether snapping across the entire stage from crew card to target
+                val segments = 8
+                val reach = easeOutCubic((t / 0.42f).coerceIn(0f, 1f))
+                val path = Path().apply {
+                    moveTo(from.x, from.y)
+                    val maxSeg = (segments * reach).coerceAtLeast(1f)
+                    val fullSteps = maxSeg.toInt()
+                    for (s in 1..fullSteps) {
+                        val frac = s.toFloat() / segments
+                        val env = sin(frac * PI.toFloat())
+                        val sign = if ((seed + s * 19 + (if (t > 0.45f) 1 else 0)) % 2 == 0) 1f else -1f
+                        val jitter = (16.dp.toPx() + (s % 3) * 6.dp.toPx()) * env * sign
+                        val pt = from + delta * frac + perp * jitter
+                        lineTo(pt.x, pt.y)
+                    }
+                    if (reach >= 0.99f) lineTo(to.x, to.y)
+                }
+                drawPath(path, color.copy(alpha = 0.42f * fade), style = Stroke(12.dp.toPx() * critW, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(path, Color(0xFF7AEBFF).copy(alpha = 0.88f * fade), style = Stroke(4.5.dp.toPx() * critW, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(path, Color.White.copy(alpha = 0.94f * fade * flashScale), style = Stroke(2.dp.toPx() * critW, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+            AttackFxStyle.ORION_JEWEL,
+            AttackFxStyle.SOURCE_RESONANCE -> {
+                // Curving luminous astral/harmonic ribbon soaring from crew card into target
+                val curveSide = if (from.x <= to.x) -1f else 1f
+                val ctrl = Offset((from.x + to.x) * 0.5f, (from.y + to.y) * 0.5f) + perp * (dist * 0.16f * curveSide)
+                val fullPath = Path().apply {
+                    moveTo(from.x, from.y)
+                    quadraticTo(ctrl.x, ctrl.y, to.x, to.y)
+                }
+                val measure = PathMeasure().apply { setPath(fullPath, false) }
+                val total = measure.length
+                val head = total * easeOutCubic((t / 0.58f).coerceIn(0f, 1f))
+                val tail = total * smoothStep(((t - 0.24f) / 0.68f).coerceIn(0f, 1f))
+                val seg = Path()
+                if (head > tail + 1f && measure.getSegment(tail, head, seg, true)) {
+                    drawPath(seg, color.copy(alpha = 0.45f * fade), style = Stroke(13.dp.toPx() * critW, cap = StrokeCap.Round))
+                    drawPath(seg, Color(0xFFFFD87D).copy(alpha = 0.78f * fade), style = Stroke(5.dp.toPx() * critW, cap = StrokeCap.Round))
+                    drawPath(seg, Color.White.copy(alpha = 0.92f * fade * flashScale), style = Stroke(2.2.dp.toPx() * critW, cap = StrokeCap.Round))
+                    val tip = measure.getPosition(head)
+                    drawCircle(
+                        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.9f * fade * flashScale), color.copy(alpha = 0.5f * fade), Color.Transparent), tip, 18.dp.toPx()),
+                        18.dp.toPx(),
+                        tip
+                    )
+                }
+            }
+            else -> {
+                // Blistering plasma/piercing/elemental bolt streaking from crew card straight into target
+                val headFrac = easeOutCubic((t / 0.52f).coerceIn(0f, 1f))
+                val tailFrac = smoothStep(((t - 0.18f) / 0.68f).coerceIn(0f, 1f))
+                val headPt = from + delta * headFrac
+                val tailPt = from + delta * tailFrac
+                val outerW = (if (proj.style == AttackFxStyle.PRECISION_SHOT) 7.dp else 11.dp).toPx() * critW
+                val innerW = (if (proj.style == AttackFxStyle.PRECISION_SHOT) 2.5.dp else 4.dp).toPx() * critW
+                drawLine(
+                    brush = Brush.linearGradient(
+                        listOf(Color.Transparent, color.copy(alpha = 0.78f * fade), Color.White.copy(alpha = 0.96f * fade * flashScale)),
+                        start = tailPt,
+                        end = headPt
+                    ),
+                    start = tailPt,
+                    end = headPt,
+                    strokeWidth = outerW,
+                    cap = StrokeCap.Round
+                )
+                drawLine(
+                    color = Color.White.copy(alpha = 0.96f * fade * flashScale),
+                    start = tailPt + (headPt - tailPt) * 0.35f,
+                    end = headPt,
+                    strokeWidth = innerW,
+                    cap = StrokeCap.Round
+                )
+                // Muzzle flash right at the acting crew card on launch
+                val muzzleFade = (1f - (t / 0.34f)).coerceIn(0f, 1f) * fade
+                if (muzzleFade > 0.02f && proj.style != AttackFxStyle.SOLAR_BEAM) {
+                    val mr = 20.dp.toPx() * (0.6f + 0.5f * (1f - muzzleFade))
+                    drawCircle(
+                        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.85f * muzzleFade * flashScale), color.copy(alpha = 0.55f * muzzleFade), Color.Transparent), from, mr),
+                        mr,
+                        from
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun ImpactBurst(
     fx: DamageFxUi,

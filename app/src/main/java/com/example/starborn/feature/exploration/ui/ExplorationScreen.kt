@@ -765,7 +765,7 @@ fun ExplorationScreen(
                         )
                     )
                 }
-                roomTransitionProgress.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
+                roomTransitionProgress.animateTo(1f, tween(280, easing = FastOutSlowInEasing))
             } else {
                 com.example.starborn.ui.exploration.animateScriptedTravel(roomTransitionProgress, style,
                     uiState.settings.disableScreenshake, { cue ->
@@ -1091,13 +1091,13 @@ fun ExplorationScreen(
         Box(modifier = baseModifier) {
             val transitionDirection = roomTransition?.direction
             val enterX = when (transitionDirection) {
-                "east" -> -1f
-                "west" -> 1f
+                "east" -> 1f
+                "west" -> -1f
                 else -> 0f
             }
             val enterY = when (transitionDirection) {
-                "north" -> 1f
-                "south" -> -1f
+                "north" -> -1f
+                "south" -> 1f
                 else -> 0f
             }
             // The west door and its amber work light are already in the left edge of
@@ -1114,9 +1114,18 @@ fun ExplorationScreen(
                     .graphicsLayer {
                         val bp = readBackdropProgress()
                         val remaining = 1f - bp
-                        translationX = if (effectiveReduceMotion) 0f else enterX * size.width * 0.085f * remaining
-                        translationY = if (effectiveReduceMotion) 0f else enterY * size.height * 0.085f * remaining
-                        val baseScale = if (effectiveReduceMotion) 1f else 0.992f + (0.008f * bp)
+                        // Directional 2.5D perspective arrival: North steps forward from depth (0.94 -> 1.0),
+                        // South arrives from closer-in (1.06 -> 1.0), East/West glides cleanly sideways.
+                        translationX = if (effectiveReduceMotion) 0f else enterX * size.width * 0.10f * remaining
+                        translationY = if (effectiveReduceMotion) 0f else enterY * size.height * 0.025f * remaining
+                        val baseScale = if (effectiveReduceMotion) {
+                            1f
+                        } else when (transitionDirection) {
+                            "north" -> 0.94f + (0.06f * bp)
+                            "south" -> 1.06f - (0.06f * bp)
+                            "east", "west" -> 1.015f - (0.015f * bp)
+                            else -> 0.985f + (0.015f * bp)
+                        }
                         scaleX = baseScale * areaArrivalScale
                         scaleY = scaleX
                     },
@@ -1124,13 +1133,13 @@ fun ExplorationScreen(
             )
             if (outgoingBackgroundPath != null && !roomTransitionSettled) {
                 val exitX = when (transitionDirection) {
-                    "east" -> 1f
-                    "west" -> -1f
+                    "east" -> -1f
+                    "west" -> 1f
                     else -> 0f
                 }
                 val exitY = when (transitionDirection) {
-                    "north" -> -1f
-                    "south" -> 1f
+                    "north" -> 1f
+                    "south" -> -1f
                     else -> 0f
                 }
                 Image(
@@ -1141,10 +1150,19 @@ fun ExplorationScreen(
                         .fillMaxSize()
                         .graphicsLayer {
                             val exitProgress = readBackdropProgress()
-                            translationX = if (effectiveReduceMotion) 0f else exitX * size.width * 0.22f * exitProgress
-                            translationY = if (effectiveReduceMotion) 0f else exitY * size.height * 0.22f * exitProgress
-                            alpha = (1f - (exitProgress / 0.85f)).coerceIn(0f, 1f)
-                            scaleX = if (effectiveReduceMotion) 1f else 1f - (0.012f * exitProgress)
+                            // Outgoing 2.5D perspective push-through: North dollies past camera (1.0 -> 1.08),
+                            // South recedes away (1.0 -> 0.93), East/West glides sideways with gentle depth breath.
+                            translationX = if (effectiveReduceMotion) 0f else exitX * size.width * 0.18f * exitProgress
+                            translationY = if (effectiveReduceMotion) 0f else exitY * size.height * 0.025f * exitProgress
+                            alpha = (1f - (exitProgress / 0.88f)).coerceIn(0f, 1f)
+                            scaleX = if (effectiveReduceMotion) {
+                                1f
+                            } else when (transitionDirection) {
+                                "north" -> 1f + (0.08f * exitProgress)
+                                "south" -> 1f - (0.07f * exitProgress)
+                                "east", "west" -> 1f - (0.015f * exitProgress)
+                                else -> 1f - (0.015f * exitProgress)
+                            }
                             scaleY = scaleX
                         }
                         .zIndex(0.5f),

@@ -284,9 +284,27 @@ private fun GroundMark(
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        val base = Offset(w / 2, h * .91f)
-        scale(1f, .17f, base) {
-            drawCircle(Brush.radialGradient(listOf(Color.Black.copy(.85f), Color.Transparent), base, w * .49f), w * .49f, base)
+        val base = Offset(w / 2, h * .915f)
+        // Two-layer grounded contact shadow: broad ambient drop + tight dark core under feet/chassis.
+        scale(1f, .19f, base) {
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color.Black.copy(0.68f), Color.Black.copy(0.28f), Color.Transparent),
+                    base,
+                    w * .52f
+                ),
+                w * .52f,
+                base
+            )
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color.Black.copy(0.92f), Color.Black.copy(0.50f), Color.Transparent),
+                    base,
+                    w * .31f
+                ),
+                w * .31f,
+                base
+            )
         }
         if (showRing) {
             val rx = w * .41f

@@ -60,6 +60,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import com.example.starborn.ui.combat.beastStance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -133,6 +135,7 @@ fun PartyRoster(
     stackPortraits: Boolean = false,
     compact: Boolean = false,
     highlightedThreatTargets: List<String> = emptyList(),
+    onCombatantPositioned: ((String, Offset) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     if (party.isEmpty()) return
@@ -258,7 +261,16 @@ fun PartyRoster(
                                 animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
                                 label = "party_active_scale_${member.id}"
                             )
-                            BoxWithConstraints(modifier = interactiveModifier) {
+                            val positionedModifier = if (onCombatantPositioned != null) {
+                                interactiveModifier.onGloballyPositioned { coords ->
+                                    val pos = coords.positionInRoot()
+                                    onCombatantPositioned(
+                                        member.id,
+                                        Offset(pos.x + coords.size.width * 0.5f, pos.y + coords.size.height * 0.24f)
+                                    )
+                                }
+                            } else interactiveModifier
+                            BoxWithConstraints(modifier = positionedModifier) {
                                 // Reserve room for the name and pips in narrow four-card rows.
                                 val portraitFrameSize = if (stackPortraits) preferredPortraitFrameSize else minOf(
                                     preferredPortraitFrameSize, (maxWidth - 90.dp).coerceAtLeast(36.dp)
@@ -774,7 +786,8 @@ fun EnemyRoster(
     phoneBattle: Boolean = false,
     highlightedThreatSource: String? = null,
     showInspectHint: Boolean = false,
-    turnRibbon: (@Composable () -> Unit)? = null
+    turnRibbon: (@Composable () -> Unit)? = null,
+    onCombatantPositioned: ((String, Offset) -> Unit)? = null
 ) {
     val preparingSourceIds = remember(combatState.authored.preparations) {
         combatState.authored.preparations.values.map { it.sourceId }.toSet()
@@ -815,28 +828,49 @@ fun EnemyRoster(
             label = "enemy_idle_wave"
         )
         val enemyBroken = (enemyState?.breakTurns ?: 0) > 0
+        val recoilUnitPx = with(LocalDensity.current) { 20.dp.toPx() }.coerceAtLeast(1f)
+        val recoilNorm = (kotlin.math.abs(hitRecoilY) / recoilUnitPx).coerceIn(0f, 1.35f)
+        val depthRecoilScale = 1f - 0.085f * recoilNorm
+        val enemyAttackFx = attackFx.filter { it.targetId == combatantId }
+        if (isAlive && enemyAttackFx.isNotEmpty()) {
+            FloorImpactLightPool(
+                attackFx = enemyAttackFx,
+                modifier = Modifier.align(Alignment.Center).then(spriteFrame)
+            )
+        }
         Box(
             modifier = Modifier
                 .align(Alignment.Center)
                 .then(spriteFrame)
+                .then(
+                    if (onCombatantPositioned != null) {
+                        Modifier.onGloballyPositioned { coords ->
+                            val pos = coords.positionInRoot()
+                            onCombatantPositioned(
+                                combatantId,
+                                Offset(pos.x + coords.size.width * 0.5f, pos.y + coords.size.height * 0.50f)
+                            )
+                        }
+                    } else Modifier
+                )
                 .maestroTag("combat-sprite-$combatantId")
                 .graphicsLayer {
                     compositingStrategy = CompositingStrategy.Offscreen
                     if (enemyBroken) {
                         val brokenDazeWave = sin(idleWave * 2f + idlePhase)
                         val brokenSway = sin(idleWave + idlePhase)
-                        scaleX = 1f + 0.015f * brokenDazeWave
-                        scaleY = 0.96f - 0.01f * brokenDazeWave
-                        translationY = hitRecoilY + 6f + brokenDazeWave * 3.5f
-                        rotationZ = brokenSway * 4.2f
+                        scaleX = (1f + 0.015f * brokenDazeWave) * depthRecoilScale
+                        scaleY = (0.96f - 0.01f * brokenDazeWave) * depthRecoilScale
+                        translationY = hitRecoilY * 0.85f + 6f + brokenDazeWave * 3.5f
+                        rotationZ = brokenSway * 4.2f + recoilNorm * 3.2f
                     } else {
                         val idleBreath = sin(idleWave + idlePhase)
                         val idleBob = idleBreath * 2.2f
                         val idlePuff = 1f + 0.012f * idleBreath
-                        scaleX = 1f + 0.006f * idleBreath
-                        scaleY = idlePuff
-                        translationY = hitRecoilY + idleBob
-                        rotationZ = 0f
+                        scaleX = (1f + 0.006f * idleBreath) * depthRecoilScale
+                        scaleY = idlePuff * depthRecoilScale
+                        translationY = hitRecoilY * 0.85f + idleBob
+                        rotationZ = recoilNorm * 3.8f
                     }
                     beastStance(combatState, combatantId)
                 }
