@@ -126,7 +126,7 @@ internal fun DesktopMenuAttributesContent(services: DesktopAppServices, details:
             if (skill != null) {
                 Surface(Modifier.fillMaxWidth(), color = FieldMenuDesign.panel, shape = RoundedCornerShape(6.dp), border = if (com.example.starborn.feature.exploration.ui.menu.LocalFieldMenuHighContrast.current) BorderStroke(1.dp, Color.White) else null) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(skill.name, color = FieldMenuDesign.gold)
+                        Text(details.skillLabel(skill.name), color = FieldMenuDesign.gold)
                         Text(skill.description)
                         if (skill.type != "passive") Text("Cooldown: ${skill.cooldown} turns", style = MaterialTheme.typography.bodySmall)
                         skill.targeting?.let { Text("Target: ${it.replace('_', ' ')}") }

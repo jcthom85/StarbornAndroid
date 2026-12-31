@@ -17,6 +17,9 @@ import com.example.starborn.domain.session.GameSessionPersistence
 import com.example.starborn.feature.combat.ui.CombatScreen
 import com.example.starborn.feature.combat.viewmodel.CombatViewModel
 import com.example.starborn.feature.combat.viewmodel.CombatViewModelFactory
+import com.example.starborn.feature.exploration.ui.components.PartyMemberDetailsDialog
+import com.example.starborn.feature.exploration.viewmodel.ExplorationViewModel
+import com.example.starborn.feature.exploration.viewmodel.ExplorationViewModelFactory
 import com.example.starborn.ui.theme.StarbornTheme
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
@@ -30,6 +33,43 @@ class NovaKitReviewTest {
 
     @Test fun campaign() = review(1)
     @Test fun postgameLarge() = review(2)
+
+    @Test fun restoredSheetIncludesPurchasedMovesAndPrices() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val folder = File(context.filesDir, "nova-kit")
+        Assume.assumeTrue(File(folder, "game_session_slot2.pb").exists())
+        val saved = requireNotNull(runBlocking { GameSessionPersistence(folder).readSlot(2) })
+        val services = compose.runOnUiThread { AppServices(IsolatedProgressionContext(context), true) }
+        val vm = compose.runOnUiThread {
+            services.sessionStore.restore(saved)
+            services.inventoryService.restore(saved.inventory)
+            ExplorationViewModelFactory(services).create(ExplorationViewModel::class.java)
+        }
+        try {
+            compose.waitUntil(15_000) { !vm.uiState.value.isLoading && vm.uiState.value.currentRoom != null }
+            compose.runOnUiThread { vm.openPartyMemberDetails("nova") }
+            compose.waitUntil(8_000) { vm.uiState.value.partyMemberDetails?.id == "nova" }
+            val details = requireNotNull(vm.uiState.value.partyMemberDetails)
+            compose.setContent {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.35f)) {
+                    StarbornTheme { PartyMemberDetailsDialog(details) {} }
+                }
+            }
+            for (move in listOf("Arc Tether", "Hydraulic Kick", "Breaker Bolt", "Scatter Charge")) {
+                val label = compose.onNodeWithText("$move · 1 Momentum min", useUnmergedTree = true)
+                label.performScrollTo().assertIsDisplayed()
+                val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                label.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                assertFalse("$move truncated", layouts.single().hasVisualOverflow)
+            }
+            val bitmap = compose.onNode(isDialog()).captureToImage().asAndroidBitmap()
+            File(context.getExternalFilesDir(null), "sheet.png").outputStream().use {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        } finally {
+            compose.runOnUiThread { vm.viewModelScope.cancel(); services.release() }
+        }
+    }
 
     private fun review(slot: Int) {
         val context = ApplicationProvider.getApplicationContext<Context>()

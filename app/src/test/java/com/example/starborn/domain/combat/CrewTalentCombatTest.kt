@@ -225,8 +225,9 @@ class CrewTalentCombatTest {
 
     @Test fun questPassivesAndBracedStatusWorkProperlyInCombat() {
         // 1. Corporate Insight (> 50% HP) & Nova Legacy (< 50% HP)
-        val highHpBase = cast(encounter("nova"), "nova", "nova_arc_tether")
-        val highHpInsight = cast(encounter("nova", setOf(Crew.CORPORATE_INSIGHT)), "nova", "nova_arc_tether")
+        fun tether(state: CombatState) = cast(state.withPips("nova", 1), "nova", "nova_arc_tether")
+        val highHpBase = tether(encounter("nova"))
+        val highHpInsight = tether(encounter("nova", setOf(Crew.CORPORATE_INSIGHT)))
         assertEquals((hit(highHpBase) * 1.1).roundToInt(), hit(highHpInsight))
 
         val lowHpState = encounter("nova").let { s ->
@@ -235,8 +236,8 @@ class CrewTalentCombatTest {
         val lowHpLegacyState = encounter("nova", setOf(Crew.NOVA_LEGACY)).let { s ->
             s.copy(combatants = s.combatants + ("nova" to s.combatants.getValue("nova").copy(hp = 400)))
         }
-        assertEquals((hit(cast(lowHpState, "nova", "nova_arc_tether")) * 1.15).roundToInt(),
-            hit(cast(lowHpLegacyState, "nova", "nova_arc_tether")))
+        assertEquals((hit(tether(lowHpState)) * 1.15).roundToInt(),
+            hit(tether(lowHpLegacyState)))
 
         // 2. Data Shield blocks hostile silence, jammed, and short for party members
         val shieldedParty = encounter("zeke", setOf(Crew.DATA_SHIELD))

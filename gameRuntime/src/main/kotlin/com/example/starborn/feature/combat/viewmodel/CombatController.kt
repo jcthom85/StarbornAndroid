@@ -13,6 +13,7 @@ import com.example.starborn.domain.audio.AudioCueType
 import com.example.starborn.domain.audio.AudioRouter
 import com.example.starborn.domain.combat.CombatAction
 import com.example.starborn.domain.combat.WardenLockOn
+import com.example.starborn.feature.combat.presentation.WardenTiming
 import com.example.starborn.domain.combat.AuthoredEncounterRules
 import com.example.starborn.domain.combat.EnemyPreparation
 import com.example.starborn.domain.combat.TurnSlot
@@ -305,6 +306,9 @@ class CombatController(
     private var lastTelegraphCueAtMs: Long = 0L
     private var combatPauseMuffled: Boolean = false
     private var currentCombatMuffleAmount: Float = 0f
+    // Only the first Riot Shield in the Launch Bay gives Nova time to earn Tether.
+    private enum class ShieldOpening { BEFORE_SHIELD, BUILDING, FINISHED }
+    private var shieldOpening = ShieldOpening.BEFORE_SHIELD
     private var firstShieldLockSeen: Boolean = false
     private var firstShieldLockGraceSeconds: Float = 0f
 
@@ -321,6 +325,29 @@ class CombatController(
             }
         }
         return eligible && listOf("nova", "zeke").any { (meters[it] ?: 0f) < 0.999f }
+    }
+
+    fun firstShieldCue(state: CombatState): String? {
+        if (firstShieldLockSeen || state.outcome != null || !wardenFacesCrew(WARDEN_ID) ||
+            state.combatants[WARDEN_ID]?.statusEffects?.any { it.id == "shield" } != true ||
+            state.combatants["nova"]?.isAlive != true || state.combatants["zeke"]?.isAlive != true) return null
+        return if (state.combatants.getValue("nova").momentum == 0) "Nova · Attack to build Momentum"
+            else "Save Momentum for Arc Tether"
+    }
+
+    fun wardenTiming(state: CombatState, meters: Map<String, Float>): WardenTiming? {
+        if (!WardenLockOn.active(state, WARDEN_ID)) return null
+        val nova = state.combatants.getValue("nova")
+        val ready = (meters["nova"] ?: 0f) >= .999f
+        val gauge = meters[WARDEN_ID] ?: 1f
+        val tether = skillById[WardenLockOn.TETHER]
+        val build = nova.momentum == 0 && nova.breakTurns == 0 && tether != null &&
+            (ready || isWaitingForProtectedPairReady()) && SkillEconomy.basicGain(nova) > 0 &&
+            skillUnavailableReason("nova", tether, momentum = 1) == null
+        return WardenTiming(
+            novaReady = ready, zekeReady = (meters["zeke"] ?: 0f) >= .999f, canBuild = build,
+            timeForBoth = gauge <= .65f, timeForStop = gauge < .85f, timeForSetup = gauge <= .4f
+        )
     }
 
     fun controlProtectionHint(skill: Skill, state: CombatState?, targetId: String? = null): String? {
@@ -899,6 +926,12 @@ class CombatController(
             triggerAttackLunge(attackerId, style)
             clearAwaitingAction(attackerId)
             concludeActorTurn(attackerId)
+            // A charged weapon's first command does not hit or pay Momentum.
+            val lesson = _combatTutorial.value
+            if (lesson?.step == CombatTutorialStep.AWAIT_BASIC_RESULT &&
+                _state.value?.combatants?.get(attackerId)?.weaponCharge != null) {
+                scheduleTutorialExplanation(lesson, CombatTutorialStep.SELECT_NOVA_ATTACK, 0L)
+            }
         } else {
             removeFromReadyQueue(attackerId)
             updateActiveActorFromQueue()
@@ -1368,12 +1401,8 @@ class CombatController(
 
     fun checkCombatEnd(): Boolean = combatState?.outcome != null
 
-    private fun earnedSkillIds(playerId: String, snapshot: GameSessionState): Set<String> {
-        val grants = if (com.example.starborn.domain.leveling.NovaBuildPrototype.isEnabled(snapshot))
-            com.example.starborn.domain.leveling.CrewBuildPrototype.activeSkills(snapshot.purchasedSkillNodes) +
-                com.example.starborn.domain.leveling.CrewBuildPrototype.coreSkills(snapshot) else emptySet()
-        return snapshot.unlockedSkills + playerDefaultSkillIds[playerId].orEmpty() + grants
-    }
+    private fun earnedSkillIds(playerId: String, snapshot: GameSessionState): Set<String> =
+        com.example.starborn.domain.leveling.CrewBuildPrototype.earnedSkills(snapshot) + playerDefaultSkillIds[playerId].orEmpty()
 
     fun skillsForPlayer(playerId: String): List<Skill> =
         run {
@@ -1400,7 +1429,10 @@ class CombatController(
     fun canUseSkill(actorId: String, skill: Skill): Boolean =
         skillUnavailableReason(actorId, skill) == null
 
-    fun skillUnavailableReason(actorId: String, skill: Skill): String? {
+    fun skillUnavailableReason(actorId: String, skill: Skill): String? =
+        skillUnavailableReason(actorId, skill, momentumFor(actorId))
+
+    private fun skillUnavailableReason(actorId: String, skill: Skill, momentum: Int): String? {
         if (CombatPlaytestBridge.isOpMode) return null
         val state = _state.value ?: return "Combat unavailable"
         
@@ -1428,7 +1460,7 @@ class CombatController(
         // 3. Check Conditions (Weapon Requirements, HP thresholds, etc.)
         if (!checkSkillConditions(actorId, skill, state)) return "Requirements not met - see details"
         
-        return SkillEconomy.resolve(skill, actorState.momentum).unavailable
+        return SkillEconomy.resolve(skill, momentum).unavailable
     }
 
     fun skillCooldownRemaining(actorId: String, skillId: String): Int {
@@ -2152,7 +2184,10 @@ class CombatController(
                         if (targetDefeated) {
                             tutorialTracker.completeCombatTutorial()
                         } else {
-                            scheduleTutorialExplanation(tutorial, CombatTutorialStep.SELECT_NOVA_SKILL, effectDelayMs)
+                            val bank = updated.combatants[COMBAT_TUTORIAL_PLAYER_ID]?.momentum ?: 0
+                            val next = if (bank == 0) CombatTutorialStep.SELECT_NOVA_ATTACK
+                                else CombatTutorialStep.SELECT_NOVA_SKILL
+                            scheduleTutorialExplanation(tutorial, next, effectDelayMs)
                         }
                     } else if (tutorial?.step == CombatTutorialStep.AWAIT_SHIELD_BREAK &&
                         entry.sourceId == COMBAT_TUTORIAL_PLAYER_ID &&
@@ -3440,6 +3475,13 @@ class CombatController(
     }
 
     private fun concludeActorTurn(actorId: String) {
+        // The Warden charges normally if Nova waits. Never reset a nearly full gauge.
+        if (shieldOpening == ShieldOpening.BUILDING && (actorId == "nova" || actorId == WARDEN_ID)) {
+            shieldOpening = ShieldOpening.FINISHED
+            if (actorId == "nova" && !firstShieldLockSeen) {
+                boostAtb(WARDEN_ID, RIOT_SHIELD_FOLLOW_UP - (_atbMeters.value[WARDEN_ID] ?: 0f))
+            }
+        }
         if (actorId in playerIdList) {
             loaderBreakGraceSeconds = 0f
             firstShieldLockGraceSeconds = 0f
@@ -3600,7 +3642,12 @@ class CombatController(
                 if (executed && skillUse != null) {
                     val enemyType = enemyDefinitions.getValue(enemyId).id
                     val followUp = when {
-                        wardenFacesCrew(enemyType) && skillUse.skillId == "iron_warden_riot_shield" -> 0.88f
+                        wardenFacesCrew(enemyType) && skillUse.skillId == "iron_warden_riot_shield" -> {
+                            if (shieldOpening == ShieldOpening.BEFORE_SHIELD) {
+                                shieldOpening = ShieldOpening.BUILDING
+                                0f
+                            } else RIOT_SHIELD_FOLLOW_UP
+                        }
                         wardenFacesCrew(enemyType) && skillUse.skillId == "iron_warden_overclock" -> 0.72f
                         enemyType == "the_beast" -> when (skillUse.skillId) {
                             "beast_frenzy_roar", "beast_frenzy_claw" -> .94f
@@ -3625,7 +3672,7 @@ class CombatController(
     }
 
     private fun wardenFacesCrew(enemyType: String): Boolean = encounterRoomId == "launch_bay" &&
-        enemyType == "the_iron_warden" && "zeke" in playerIdList
+        enemyType == WARDEN_ID && "zeke" in playerIdList
 
     /** A charged action consumes a real ATB opportunity, leaving the party free to respond. */
     private fun waitAuthoredTurn(id: String, reason: String, nextAtb: Float = 0f) {
@@ -4504,7 +4551,9 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
             // Leave the impact, block badge and break effect visible before explaining them.
             delay(effectDelayMs + 1100L)
             if (_combatTutorial.value == expected && _state.value?.outcome == null) {
-                if (next == CombatTutorialStep.SELECT_NOVA_SKILL) primeTutorialTurn(COMBAT_TUTORIAL_PLAYER_ID)
+                if (next == CombatTutorialStep.SELECT_NOVA_SKILL || next == CombatTutorialStep.SELECT_NOVA_ATTACK) {
+                    primeTutorialTurn(COMBAT_TUTORIAL_PLAYER_ID)
+                }
                 tutorialTracker.setCombatTutorialStep(next)
             }
         }
@@ -4908,6 +4957,8 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
         private const val STATUS_SOURCE_PREFIX = "status_"
         private const val ATB_SPEED_SCALE = 90f
         private const val LOADER_BREAK_GRACE_SECONDS = 3.2f
+        private const val WARDEN_ID = "the_iron_warden"
+        private const val RIOT_SHIELD_FOLLOW_UP = .88f
         private const val FIRST_SHIELD_LOCK_GRACE_SECONDS = 3.2f
         private const val FIRST_SHIELD_PAIR_SECONDS = 3.0f
         private val CONTACT_SYNCED_SKILL_CUES = setOf(

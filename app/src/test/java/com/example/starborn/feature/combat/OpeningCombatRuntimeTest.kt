@@ -76,8 +76,8 @@ class OpeningCombatRuntimeTest {
         val vm = createCombat()
         try {
             val skill = vm.skillsForPlayer("nova").single()
-            assertNull(vm.skillUnavailableReason("nova", skill))
-            assertTrue(vm.canUseSkill("nova", skill))
+            assertEquals("Need 1 more Momentum", vm.skillUnavailableReason("nova", skill))
+            assertFalse(vm.canUseSkill("nova", skill))
             assertEquals("Character unavailable", vm.skillUnavailableReason("missing", skill))
             val exhausted = skill.copy(usesPerBattle = 0)
             assertEquals("Battle use limit reached", vm.skillUnavailableReason("nova", exhausted))
@@ -109,7 +109,7 @@ class OpeningCombatRuntimeTest {
                     ("nova" to nova.copy(activeCooldowns = mapOf(skill.id to 2))))
                 assertEquals("On cooldown", vm.skillUnavailableReason("nova", skill))
                 assertFalse(vm.canUseSkill("nova", skill))
-                flow.value = initial
+                flow.value = initial.copy(combatants = initial.combatants + ("nova" to nova.copy(momentum = 1)))
                 assertNull(vm.skillUnavailableReason("nova", skill))
                 assertTrue(vm.canUseSkill("nova", skill))
             }
@@ -144,7 +144,21 @@ class OpeningCombatRuntimeTest {
                 val start = enemy().stability
                 act(GuestCombatants.JED_ID, GuestCombatants.PRYBAR_PIN_SKILL)
                 val pin = enemy().stability
+                if (!scouted) {
+                    vm.selectReadyPlayer("nova")
+                    assertTrue(vm.onCombatTutorialCommand("Attack"))
+                    vm.playerAttack(target)
+                    repeat(50) {
+                        dispatcher.scheduler.advanceTimeBy(50)
+                        dispatcher.scheduler.runCurrent()
+                        if (vm.lungeActorId.value != null) vm.onLungeFinished(vm.lungeToken.value)
+                        if (vm.missLungeActorId.value != null) vm.onMissLungeFinished(vm.missLungeToken.value)
+                    }
+                    vm.onCombatTutorialContinue()
+                }
+                assertTrue(vm.momentumFor("nova") >= 1)
                 act("nova", "nova_arc_tether")
+                assertEquals(0, vm.momentumFor("nova"))
                 assertTrue(pin in 1 until start)
                 assertEquals(scouted, enemy().breakTurns > 0)
                 fun waitForReadyActor(): String {
@@ -288,18 +302,27 @@ class OpeningCombatRuntimeTest {
         } finally { vm.viewModelScope.cancel(); dispatcher.scheduler.runCurrent() }
     }
 
-    @Test fun `starting skill command is accepted by production combat runtime`() {
+    @Test fun `starting Tether preserves the turn until Attack earns Momentum`() {
         val vm = createCombat()
         try {
             val skill = vm.skillsForPlayer("nova").single()
             repeat(80) {
                 dispatcher.scheduler.advanceTimeBy(250)
                 dispatcher.scheduler.runCurrent()
+                if (vm.lungeActorId.value != null) vm.onLungeFinished(vm.lungeToken.value)
+                if (vm.missLungeActorId.value != null) vm.onMissLungeFinished(vm.missLungeToken.value)
                 vm.selectReadyPlayer("nova")
                 if (vm.awaitingAction.value == "nova") {
-                    assertTrue(vm.canUseSkill("nova", skill))
                     val before = vm.combatState
-                    vm.useSkill(skill, listOf("faulted_loader"))
+                    if (vm.momentumFor("nova") == 0) {
+                        assertFalse(vm.useSkill(skill, listOf("faulted_loader")))
+                        assertEquals(before, vm.combatState)
+                        assertEquals("nova", vm.awaitingAction.value)
+                        vm.playerAttack("faulted_loader")
+                        return@repeat
+                    }
+                    assertTrue(vm.canUseSkill("nova", skill))
+                    assertTrue(vm.useSkill(skill, listOf("faulted_loader")))
                     dispatcher.scheduler.runCurrent()
                     assertNotEquals("A legal starting skill must change combat state", before, vm.combatState)
                     return

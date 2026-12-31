@@ -1,11 +1,19 @@
 package com.example.starborn.desktop
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asAwtImage
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.example.starborn.desktop.ui.DesktopCombatScreen
+import com.example.starborn.desktop.ui.DesktopCombatCue
+import com.example.starborn.desktop.ui.DesktopCombatHit
 import com.example.starborn.desktop.ui.DesktopStarbornTheme
 import kotlinx.coroutines.runBlocking
 import com.example.starborn.domain.combat.*
@@ -22,6 +30,30 @@ import javax.imageio.ImageIO
 
 class DesktopCombatClarityTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun onlyContactDrawsAnImpactRing() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            Row {
+                for (element in listOf("miss", "physical", "blocked")) {
+                    val cue = DesktopCombatCue(1, "nova", element, Color.White,
+                        amount = if (element == "physical") 10 else 0, element = element)
+                    Box(Modifier.size(100.dp).background(Color.Black).testTag(element)) {
+                        DesktopCombatHit(cue, false, Modifier.matchParentSize())
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(128)
+        fun hasImpact(element: String): Boolean {
+            val image = compose.onNodeWithTag(element).captureToImage().asAwtImage()
+            return image.getRGB(0, 0, image.width, image.height, null, 0, image.width)
+                .any { it and 0xFFFFFF != 0 }
+        }
+        assertFalse(hasImpact("miss"))
+        assertTrue(hasImpact("physical"))
+        assertTrue(hasImpact("blocked"))
+    }
 
     @Test fun silenceTideShowsMissOnTheEvaderAndOnlySilencesTheHitTarget() {
         val assets = WorldAssetDataSource(AssetJsonReader(DesktopAssetProvider(), MoshiProvider.instance))

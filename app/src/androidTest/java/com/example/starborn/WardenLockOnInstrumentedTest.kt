@@ -42,8 +42,12 @@ class WardenLockOnInstrumentedTest {
 
     private fun play(vent: Boolean, compact: Boolean = false) {
         val base = ApplicationProvider.getApplicationContext<Context>()
+        val args = androidx.test.platform.app.InstrumentationRegistry.getArguments()
+        val large = compact || args.getString("large") == "true"
+        val live = args.getString("live") == "true"
         val checkpoint = requireNotNull(MoshiProvider.instance.adapter(GameSessionState::class.java)
-            .fromJson(base.assets.open("playtest/world1/world1_w1_mq05.json").bufferedReader().use { it.readText() }))
+            .fromJson(if (args.getString("earned") == "true") File(base.filesDir, "launch5g.json").readText()
+                else base.assets.open("playtest/world1/world1_w1_mq05.json").bufferedReader().use { it.readText() }))
         val intel = "ms_w1_warden_vent_intel"
         val enemy = "the_iron_warden"
         val clock = AtomicLong(10000)
@@ -59,7 +63,7 @@ class WardenLockOnInstrumentedTest {
                 services.statusRegistry, services.sessionStore, services.inventoryService, services.itemRepository,
                 services.levelingManager, services.progressionData, services.audioRouter, services.themeRepository,
                 services.environmentThemeManager, services.encounterCoordinator, listOf(enemy),
-                tutorialsEnabled = false, elapsedRealtime = clock::get, random = SeededCombatRandom(17)
+                tutorialsEnabled = false, elapsedRealtime = { if (live) android.os.SystemClock.elapsedRealtime() else clock.get() }, random = SeededCombatRandom(17)
             )
         }
         try {
@@ -67,12 +71,12 @@ class WardenLockOnInstrumentedTest {
             compose.mainClock.autoAdvance = false
             compose.setContent {
                 val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides if (compact) Density(density.density, 1.3f) else density) {
+                CompositionLocalProvider(LocalDensity provides if (large) Density(density.density, if (compact) 1.3f else 1.35f) else density) {
                     StarbornTheme {
                         Box(if (compact) Modifier.heightIn(max = 610.dp) else Modifier) {
                             CombatScreen(rememberNavController(), vm, services.audioCuePlayer,
                                 suppressFlashes = vent, suppressScreenshake = vent,
-                                highContrastMode = false, largeTouchTargets = compact, showCombatActionText = true)
+                                highContrastMode = false, largeTouchTargets = large, showCombatActionText = true)
                         }
                     }
                 }
@@ -86,33 +90,85 @@ class WardenLockOnInstrumentedTest {
                 compose.mainClock.advanceTimeBy(160)
             }
             fun capture(name: String) {
+                if (live) return
+                compose.mainClock.advanceTimeBy(300)
+                compose.waitForIdle()
                 val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-                val prefix = if (compact) "warden-compact" else "warden"
+                val prefix = if (compact) "warden-compact" else if (large) "warden-large" else "warden"
                 File(base.getExternalFilesDir(null), "$prefix-$name.png").outputStream().use {
                     bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
                 }
             }
-            // Advance ATB to the choice, then leave the simulation clock still while tapping.
+            val trace = File(base.getExternalFilesDir(null), "timing-$vent-$compact-$live.txt")
+            trace.writeText("")
+            fun log(label: String) {
+                trace.appendText("$label wall=${android.os.SystemClock.elapsedRealtime()} sim=${clock.get()} " +
+                    "bank=${vm.runtime.momentumFor("nova")} meters=${vm.atbMeters.value}\n")
+            }
+            log("start")
             advanceUntil {
-                val ready = listOf("nova", "zeke").all { vm.atbMeters.value[it] == 1f }
+                val ready = vm.atbMeters.value["nova"] == 1f && vm.runtime.firstShieldCue(vm.combatState!!) != null
+                if (!ready) clock.addAndGet(40)
+                ready
+            }
+            log("ready")
+            compose.onNodeWithText("Nova · Attack to build Momentum", useUnmergedTree = true).assertIsDisplayed()
+            capture("build")
+            compose.onNodeWithTag("combat-ready-nova").performClick()
+            compose.mainClock.advanceTimeBy(300)
+            compose.onNodeWithTag("combat-command-attack").performClick()
+            compose.mainClock.advanceTimeBy(250)
+            log("before-attack")
+            compose.onNodeWithTag("combat-target-${vm.enemies.single().name}", useUnmergedTree = true).performClick()
+            log("after-attack")
+            assertTrue(vm.runtime.momentumFor("nova") >= 1)
+            compose.mainClock.advanceTimeBy(240)
+            if (!live) {
+                compose.onNodeWithText("Save Momentum for Arc Tether", useUnmergedTree = true).assertIsDisplayed()
+                capture("banked")
+            }
+            // With the test clock, advance until both turn gauges and the warning are present.
+            advanceUntil {
+                val ready = WardenLockOn.active(vm.combatState!!, enemy) &&
+                    listOf("nova", "zeke").all { vm.atbMeters.value[it] == 1f }
                 if (!ready) clock.addAndGet(25)
                 ready
             }
+            // Let the old hint leave the animated warning before querying the new card.
+            compose.mainClock.advanceTimeBy(400)
+            compose.waitForIdle()
+            log("paired")
             assertTrue(WardenLockOn.active(vm.combatState!!, enemy))
             val stage = compose.onNodeWithTag("combat-enemies")
             val bounds = stage.fetchSemanticsNode().boundsInRoot
             compose.onNodeWithTag("combat-preparation-$enemy").assertIsDisplayed()
+            var readoutWidth = 0f
             if (compact) {
                 val label = compose.onNodeWithTag("combat-target-${vm.enemies.single().name}", useUnmergedTree = true)
                     .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-                assertTrue("Boss readout should stay readable at large text", label.width > with(compose.density) { 128.dp.toPx() })
+                readoutWidth = label.width / compose.density.density
+                log("readout=$readoutWidth")
             }
             val intelLabel = compose.onNodeWithText("Vents scouted", substring = true, useUnmergedTree = true)
             if (vent) intelLabel.assertIsDisplayed() else intelLabel.assertDoesNotExist()
             compose.onNodeWithText("Shatter Blow → Arc Tether", substring = true, useUnmergedTree = true)
                 .assertIsDisplayed()
             capture(if (vent) "scouted" else "unscouted")
+            if (!compact && !live) {
+                compose.onNodeWithTag("combat-preparation-$enemy").performTouchInput { longClick() }
+                compose.mainClock.advanceTimeBy(500)
+                advanceUntil { vm.inspectedEnemyId.value == enemy }
+                capture("inspect-$vent")
+                val advice = compose.onNodeWithText("The shield grounds Shock.", substring = true, useUnmergedTree = true)
+                advice.performScrollTo()
+                compose.mainClock.advanceTimeBy(400)
+                advice.assertIsDisplayed()
+                capture("inspect-advice-$vent")
+                compose.onNodeWithText("Close", ignoreCase = true).performClick()
+                compose.mainClock.advanceTimeBy(500)
+            }
             fun choose(actor: String, skill: String) {
+                log("select-$actor")
                 compose.onNodeWithTag("combat-ready-$actor").performClick()
                 compose.mainClock.advanceTimeBy(300)
                 compose.onNodeWithTag("combat-command-abilities").performClick()
@@ -120,7 +176,9 @@ class WardenLockOnInstrumentedTest {
                 compose.onNodeWithContentDescription("Use $skill").performScrollTo().performClick()
                 compose.mainClock.advanceTimeBy(250)
                 compose.onNodeWithTag("warden-hold-art", useUnmergedTree = true).assertDoesNotExist()
+                if (actor == "nova") capture("tether-$vent")
                 compose.onNodeWithTag("combat-target-${vm.enemies.single().name}", useUnmergedTree = true).performClick()
+                log("commit-$actor")
             }
             fun shatter() = choose("zeke", "Shatter Blow")
             fun tether() = choose("nova", "Arc Tether")
@@ -147,7 +205,8 @@ class WardenLockOnInstrumentedTest {
             assertEquals(if (vent) null else enemy, vm.combatState!!.authored.wedgedShield)
             compose.onNodeWithTag("warden-hold-art", useUnmergedTree = true).assertDoesNotExist()
             capture(if (vent) "vent" else "wedge")
-            if (!vent) {
+            log("resolved")
+            if (!vent && !live) {
                 advanceUntil {
                     val fired = vm.combatState!!.log.filterIsInstance<CombatLogEntry.PassiveTriggered>()
                         .any { it.label == WardenLockOn.GAP }
@@ -167,6 +226,7 @@ class WardenLockOnInstrumentedTest {
                 advanceUntil { vm.combatState!!.authored.wedgedShield == null }
                 assertTrue(vm.combatState!!.combatants.getValue(enemy).statusEffects.any { it.id == "shield" })
             }
+            if (compact) assertTrue("Boss readout width was $readoutWidth dp", readoutWidth > 128f)
         } finally {
             compose.runOnUiThread {
                 vm.runtime.close()

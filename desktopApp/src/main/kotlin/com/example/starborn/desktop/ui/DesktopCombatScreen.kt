@@ -444,7 +444,11 @@ internal fun DesktopCombatContent(
         targetAction = { target -> targetAction = null; instruction = null; action(target) }
     }
     fun chooseSkill(skill: com.example.starborn.domain.model.Skill) {
-        val label = listOfNotNull("Choose a target for ${skill.name}", runtime.controlProtectionHint(skill, state))
+        val label = listOfNotNull(
+            "Choose a target for ${skill.name}",
+            SkillEconomy.targetSpend(skill, actorId?.let(runtime::momentumFor) ?: 0, runtime.isOpMode.value),
+            runtime.controlProtectionHint(skill, state)
+        )
             .joinToString("\n")
         chooseTarget(runtime.targetRequirementFor(skill), label) { target ->
             if (runtime.useSkill(skill, target?.let(::listOf)) && skill.id == TUNE_WORLD_ID) {
@@ -474,11 +478,18 @@ internal fun DesktopCombatContent(
     val attackTargetsAll = runtime.basicAttackTargetsAllEnemies(actorId)
     val attackLabel = actor?.let(SkillEconomy::attackLabel) ?: "Attack"
 
+    val shieldCue = runtime.firstShieldCue(battle)
+    val wardenTiming = runtime.wardenTiming(battle, meters)
+
     // Require the player to select the ready character during training.
-    LaunchedEffect(actorId, meters, timedPrompt, targetAction, menu, battle.outcome, tutorial) {
+    LaunchedEffect(actorId, meters, timedPrompt, targetAction, menu, battle.outcome, tutorial, shieldCue) {
         if (actorId == null && timedPrompt == null && targetAction == null && menu == null &&
             battle.outcome == null && tutorial == null && !runtime.isWaitingForProtectedPairReady()) {
-            val readyMember = party.firstOrNull { (meters[it.combatant.id] ?: 0f) >= 0.999f && it.isAlive }
+            // Don't pause the Warden's first tell by automatically opening Zeke's menu.
+            val readyMember = party.firstOrNull {
+                val mayAutoSelect = shieldCue == null || (it.combatant.id == "nova" && it.momentum == 0)
+                mayAutoSelect && (meters[it.combatant.id] ?: 0f) >= 0.999f && it.isAlive
+            }
             if (readyMember != null) {
                 runtime.selectReadyPlayer(readyMember.combatant.id)
             }
@@ -974,8 +985,8 @@ internal fun DesktopCombatContent(
         val accentValues = runtime.theme?.accent
         val commandAccent = if (accentValues != null && accentValues.size >= 3) Color(accentValues[0], accentValues[1], accentValues[2], accentValues.getOrElse(3) { 1f }) else Color(0xFFFFBB55)
         val commandColors = MaterialTheme.colorScheme.copy(primary = commandAccent, onPrimary = Color(0xFF050A10))
-        val activeTargetingThreats = remember(battle, runtime.enemies, intents.toMap()) {
-            resolveIncomingThreats(battle, runtime.enemies, runtime::canOfferCounter, runtime::skillDisplayName)
+        val activeTargetingThreats = remember(battle, runtime.enemies, intents.toMap(), wardenTiming) {
+            resolveIncomingThreats(battle, runtime.enemies, runtime::canOfferCounter, runtime::skillDisplayName, wardenTiming)
                 .map { "${it.actionLabel} → ${it.targetSummary}" }
                 .ifEmpty {
                     enemies.filter { it.isAlive }.mapNotNull { member ->
@@ -1074,7 +1085,7 @@ internal fun DesktopCombatContent(
                             Text(if (menu == "skills") "Abilities" else "Items", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                             TextButton(onClick = { menu = null; runtime.onCombatTutorialSkillDialogDismissed() }) { Text("Back") }
                         }
-                        val activeThreats = resolveIncomingThreats(battle, runtime.enemies, runtime::canOfferCounter, runtime::skillDisplayName)
+                        val activeThreats = resolveIncomingThreats(battle, runtime.enemies, runtime::canOfferCounter, runtime::skillDisplayName, wardenTiming)
                         activeThreats.firstOrNull()?.let { threat ->
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
@@ -1563,7 +1574,8 @@ DesktopBattleFormation(enemies, services, Modifier.fillMaxWidth().weight(if (wid
                     if (com.example.starborn.ui.combat.hasAuthoredPreparation(battle))
                         com.example.starborn.ui.combat.AuthoredEncounterPanel(battle, runtime.enemies,
                             runtime::focusEnemyTarget, compact = true, canOfferCounter = runtime::canOfferCounter,
-                            skillName = runtime::skillDisplayName)
+                            skillName = runtime::skillDisplayName, warden = wardenTiming)
+                    else if (shieldCue != null) Text(shieldCue, color = Color.White)
                     else com.example.starborn.ui.combat.AuthoredEncounterStatus(battle)
                 }
                 if (!wide && targetAction == null && actor != null && false) Unit

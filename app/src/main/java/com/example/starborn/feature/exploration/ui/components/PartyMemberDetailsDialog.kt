@@ -387,8 +387,8 @@ fun PartyMemberDetailsContent(
                                             modifier = Modifier.size(12.dp)
                                         )
                                         Text(
-                                            text = skill,
-                                            maxLines = 1,
+                                            text = details.skillLabel(skill),
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis,
                                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                             color = StarbornDialogTokens.Cream
@@ -678,8 +678,8 @@ fun PartyMemberDetailsContent(
                                                 modifier = Modifier.size(12.dp)
                                             )
                                             Text(
-                                                text = skill,
-                                                maxLines = 1,
+                                                text = details.skillLabel(skill),
+                                                maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis,
                                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp),
                                                 color = Color.White

@@ -1,0 +1,71 @@
+Enemy ID,Name,Tier,Entry reference,Authored windups,Additional check beyond shared effects,KO branch,5f baseline encounter records,5f varied encounter records
+faulted_loader,Faulted Loader,common,room or party,no,shared effects,standard,16,16
+echo_borer,Echo-Borer,standard,room or party,no,shared effects,standard,16,16
+siren_skimmer,Siren Skimmer,standard,room or party,no,shared effects,standard,0,0
+dominion_dampener,Dominion Dampener,standard,room or party,no,shared effects,standard,16,16
+acoustic_bulwark,Acoustic Bulwark,elite,room or party,no,shared effects,standard,32,32
+resonance_buoy,Resonance Buoy,standard,room or party,no,shared effects,standard,32,32
+pressure_hauler,Pressure Hauler,elite,room or party,no,shared effects,standard,0,0
+the_iron_warden,The Iron Warden,boss,room or party,yes,five shield states,industrial,16,16
+shard_hound,Shard-Hound,standard,room or party,yes,shared effects,standard,0,0
+spore_spitter,Spore-Spitter,standard,room or party,yes,shared effects,standard,16,16
+ruin_guardian,Ruin-Guardian,elite,room or party,yes,shared effects,standard,0,0
+razor_vine,Razor-Vine,standard,room or party,yes,shared effects,standard,0,0
+stalker_vine,Stalker-Vine,elite,room or party,yes,shared effects,standard,16,16
+sentinel_orb,Sentinel Orb,elite,room or party,yes,shared effects,standard,0,0
+the_beast,The Source Beast,boss,event,yes,recovery light,organic,16,16
+sewer_crawler,Sewer Crawler,normal,room or party,yes,shared effects,standard,16,16
+riot_guard,Riot Guard,normal,room or party,yes,shared effects,standard,0,0
+sentinel_mki,Sentinel Mk. I,elite,room or party,yes,shared effects,standard,0,0
+aero_drone,Aero Drone,standard,room or party,yes,shared effects,standard,32,32
+corporate_assassin,Corporate Assassin,elite,room or party,yes,shared effects,standard,0,0
+heavy_mech,Heavy Mech,elite,room or party,yes,shared effects,standard,16,16
+administrator_boss,Administrator,boss,room or party,yes,reinforcements / shared conditions,cyber,16,16
+magma_drone,Magma Drone,standard,room or party,yes,shared effects,standard,32,32
+slag_golem,Slag Golem,elite,room or party,yes,shared effects,standard,0,0
+welder_bot,Welder Bot,standard,room or party,yes,shared effects,standard,16,16
+flame_trooper,Flame Trooper,elite,room or party,yes,shared effects,standard,0,0
+phantom_prototype,Phantom,elite,room or party,yes,shared effects,standard,0,0
+conveyor_crusher,Conveyor Crusher,hazard,room or party,yes,shared effects,standard,0,0
+titan_walker_boss,Titan Walker,boss,room or party,yes,fixed struts,industrial,16,16
+orbital_fighter,Compliance Fighter,elite,room or party,yes,shared effects,standard,16,16
+compliance_officer,Compliance Officer,elite,room or party,yes,shared effects,standard,16,16
+null_g_drone,Null-G Drone,common,room or party,yes,shared effects,standard,16,16
+void_turret,Void Turret,common,room or party,yes,shared effects,standard,0,0
+hk_droid,Hunter-Killer Droid,elite,room or party,no,shared effects,standard,0,0
+elite_guard,Elite Guard,elite,room or party,yes,shared effects,standard,0,0
+firewall_construct,Firewall Construct,elite,room or party,yes,two frequency switches,standard,16,16
+compliance_avatar,Compliance Avatar,boss,room or party,yes,living partner arc,cyber,16,16
+manager_projection,The Manager,elite,room or party,yes,shared effects,standard,16,16
+endless_war_echo,War Echo,elite,room or party,yes,shared effects,standard,16,16
+silent_shore_wraith,Silent Shore,elite,room or party,yes,shared effects,standard,16,16
+source_shadow,Source Shadow,common,room or party,yes,shared effects,standard,16,16
+distorted_sentinel,Warped Sentinel,common,room or party,yes,shared effects,standard,16,16
+glitch_hound,Glitch Hound,common,room or party,yes,shared effects,standard,16,16
+memory_leak,Memory Leak,elite,room or party,yes,shared effects,standard,16,16
+nightmare_guard,Nightmare Guard,elite,room or party,yes,shared effects,standard,16,16
+ascended_vale,The Ascended: Soloist,boss,room or party,yes,violet halo,cosmic,16,16
+ascended_god,The Ascended: Silence,boss,room or party,yes,phase halo and living anchor links,cosmic,16,16
+crucible_champion,Crucible Champion,boss,event,yes,phase furnace lights,industrial,0,0
+moss_borer,Moss Borer,standard,room or party,yes,shared effects,standard,16,16
+mist_glider,Mist Glider,standard,room or party,yes,shared effects,standard,0,0
+concierge_relay,Concierge Relay,standard,room or party,yes,shared effects,standard,0,0
+administrator_interdictor,Interdictor Drone,standard,reserve for administrator_boss,yes,reserve arrival and death,standard,16,16
+titan_missile_battery,Missile Battery,standard,linked to titan_walker_boss,no,part loss / link visibility,standard,16,16
+titan_cutting_arm,Cutting Arm,standard,linked to titan_walker_boss,no,part loss / link visibility,standard,16,16
+titan_anchor_cannon,Anchor Cannon,standard,linked to titan_walker_boss,no,part loss / link visibility,standard,16,16
+titan_shield_projector,Shield Projector,standard,linked to titan_walker_boss,no,part loss / link visibility,standard,16,16
+directive_conductor,Directive Conductor,elite,partner of compliance_avatar,no,link removal,standard,16,16
+boardroom_bailiff,Boardroom Bailiff,elite,room or party,yes,shared effects,standard,0,0
+customs_screener,Customs Screener,standard,room or party,yes,shared effects,standard,16,16
+tether_rigger,Tether Rigger,standard,room or party,yes,shared effects,standard,0,0
+prism_surveyor,Prism Surveyor,standard,room or party,yes,shared effects,standard,16,16
+threshold_remnant,Threshold Remnant,standard,room or party,yes,shared effects,standard,0,0
+review_clerk,Review Clerk,standard,room or party,yes,shared effects,standard,0,0
+war_order_fragment,War Order Fragment,standard,room or party,yes,shared effects,standard,0,0
+tide_murmur,Tide Murmur,standard,room or party,yes,shared effects,standard,0,0
+silence_voice_anchor,Voice Anchor,elite,linked to ascended_god,no,part loss / link visibility,standard,16,16
+silence_memory_anchor,Memory Anchor,elite,linked to ascended_god,no,part loss / link visibility,standard,16,16
+quench_mite,Quench Mite,standard,room or party,yes,shared effects,standard,0,0
+magnet_sifter,Magnet Sifter,standard,room or party,yes,shared effects,standard,0,0
+aethel_first_choir,The First Choir,boss,event,yes,phase halos / lines / ovals,cosmic,0,0

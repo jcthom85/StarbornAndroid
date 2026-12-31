@@ -34,6 +34,9 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -904,9 +907,23 @@ fun DamageNumberBubble(
         else -> "$displayAmount"
     }
     val (topColor, bottomColor) = damageNumberColors(fx.element, fx.critical, isHealing)
-    val bubbleModifier = modifier.graphicsLayer {
+    // Let long outcomes span a small portrait, but keep the scaled text inside the screen.
+    val fitOutcome = isBlocked || fx.isImmune
+    var screenSpace by remember(fx.id) { mutableStateOf(Offset.Zero) }
+    val bubbleBounds = if (fitOutcome) {
+        modifier.wrapContentWidth(unbounded = true).width(IntrinsicSize.Max).onPlaced { coordinates ->
+            val center = coordinates.positionInRoot().x + coordinates.size.width / 2f
+            screenSpace = Offset(center, coordinates.findRootCoordinates().size.width - center)
+        }
+    } else modifier
+    val bubbleModifier = bubbleBounds.graphicsLayer {
         translationY = currentY
-        translationX = currentX
+        translationX = if (fitOutcome) {
+            val margin = size.width * scaleAnim.value / 2f + 4.dp.toPx()
+            val left = margin - screenSpace.x
+            val right = screenSpace.y - margin
+            if (left <= right) currentX.coerceIn(left, right) else currentX
+        } else currentX
         alpha = currentAlpha
         scaleX = scaleAnim.value
         scaleY = scaleAnim.value
@@ -1028,11 +1045,6 @@ fun DamageNumberBubble(
                         fontStyle = if (isHealing) FontStyle.Italic else FontStyle.Normal,
                         fontWeight = FontWeight.Black
                     )
-                    val textModifier = if (isBlocked || fx.isImmune) {
-                        Modifier.requiredWidth(112.dp)
-                    } else {
-                        Modifier
-                    }
 
                     // Outline layers
                     listOf(
@@ -1045,7 +1057,7 @@ fun DamageNumberBubble(
                             text = headline,
                             style = textStyle,
                             color = outlineColor,
-                            modifier = textModifier.offset(
+                            modifier = Modifier.offset(
                                 x = (offset.x * outlineOffset.value).dp,
                                 y = (offset.y * outlineOffset.value).dp
                             ),
@@ -1066,7 +1078,6 @@ fun DamageNumberBubble(
                             )
                         ),
                         color = topColor,
-                        modifier = textModifier,
                         maxLines = 1,
                         softWrap = false,
                         textAlign = TextAlign.Center

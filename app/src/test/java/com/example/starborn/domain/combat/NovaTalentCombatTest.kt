@@ -26,7 +26,7 @@ class NovaTalentCombatTest {
         val state = engine.beginEncounter(CombatSetup(listOf(nova), listOf(enemy)))
         return state.copy(combatants = state.combatants + ("target" to state.combatants.getValue("target").copy(hp = hp, statusEffects = statuses)))
     }
-    private fun use(state: CombatState, skill: String) = processor().execute(if (skill == "nova_arc_tether") state else state.withPips("nova", 1),
+    private fun use(state: CombatState, skill: String) = processor().execute(state.withPips("nova", 1),
         CombatAction.SkillUse("nova", skill, listOf("target"))) { CombatReward() }
     private fun hit(state: CombatState) = state.log.filterIsInstance<CombatLogEntry.Damage>().last { it.sourceId == "nova" }
 

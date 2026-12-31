@@ -31,7 +31,7 @@ internal fun DesktopRuntimeStatsContent(services: DesktopAppServices) {
             details.unlockedSkills.forEach { id ->
                 val skill = services.skillDefinitions[id] ?: services.skillDefinitions.values.firstOrNull { it.name.equals(id, true) }
                 if (skill != null) {
-                    Text(skill.name, color = Color.White)
+                    Text(details.skillLabel(skill.name), color = Color.White)
                     Text(skill.description)
                     if (skill.type != "passive") Text("Cooldown: ${skill.cooldown} turns")
                     skill.targeting?.let { Text("Target: ${it.replace('_', ' ')}") }

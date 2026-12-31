@@ -776,12 +776,12 @@ private fun CompactAbilityRow(
         val statusNames = skill.statusApplications.orEmpty()
             .mapNotNull { raw -> raw.takeIf { it.isNotBlank() }?.let(CombatClarity::statusName) }
             .distinct()
-            .filterNot { name -> name.equals(visuals.primaryLabel, ignoreCase = true) || name.equals("Brittle", true) }
+            .filterNot { name -> name.equals(visuals.primaryLabel, ignoreCase = true) }
             .take(1)
         buildList {
             if (visuals.breaksGuard) add("Guard Break")
             addAll(statusNames)
-        }.firstOrNull()
+        }.joinToString(" · ")
     }
     val effectiveCooldown = payment.cooldown
     val cooldownTag = when {
@@ -799,13 +799,13 @@ private fun CompactAbilityRow(
     val subtitleText = buildString {
         append(unavailableReason?.takeUnless { it == "On cooldown" } ?: payment.preview)
         append(" · ")
-        append(visuals.primaryLabel)
-        append(" · ")
         append(scopeText)
-        if (statusPreview != null) {
-            append(" · ")
+        append(" · ")
+        if (statusPreview.isNotEmpty()) {
             append(statusPreview)
+            append(" · ")
         }
+        append(visuals.primaryLabel)
     }
     val stackForLargeText = LocalDensity.current.fontScale >= 1.5f
     val statusText = when {
@@ -1009,7 +1009,7 @@ private fun CompactAbilityRow(
                             text = subtitleText,
                             style = MaterialTheme.typography.labelSmall,
                             color = visuals.tint.copy(alpha = if (canUse) 0.9f else 0.55f),
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         protectionHint?.let { ControlProtectionText(it) }

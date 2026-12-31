@@ -144,7 +144,7 @@
       {
         "title": "Momentum & Burst",
         "context": "Combat",
-        "message": "Basic attacks build up to 3 Momentum. Damage an ally’s Opening with a Basic for one extra. Attack skills spend all stored Momentum for +25%, +50% or +80% power. At 2 or more, cooldown drops by a turn. At 3, hits always crit."
+        "message": "Attack builds up to 3 Momentum. Arc Tether and Hydraulic Kick need at least 1. Hit an ally’s Opening with Attack for one extra. Attack skills spend all stored Momentum for +25%, +50% or +80% power. At 2 or more, cooldown drops by a turn. At 3, hits always crit."
       }
     ]
   },

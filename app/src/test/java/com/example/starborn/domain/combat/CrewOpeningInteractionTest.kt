@@ -7,6 +7,8 @@ import com.example.starborn.data.assets.WorldAssetDataSource
 import com.example.starborn.domain.leveling.CrewBuildPrototype as Crew
 import com.example.starborn.domain.leveling.NovaBuildPrototype as Nova
 import com.example.starborn.domain.session.GameSessionState
+import com.example.starborn.feature.combat.presentation.WardenTiming
+import com.example.starborn.feature.combat.presentation.inspectOpeningSummary
 import com.example.starborn.feature.combat.presentation.resolveIncomingThreats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -321,7 +323,7 @@ class CrewOpeningInteractionTest {
         val base = engine.beginEncounter(CombatSetup(listOf(nova, zeke, orion, gh0st), listOf(targetA)))
 
         // 1. Nova starter Arc Tether (Shock) and Cryo Vent (Brittle) both create innate Openings
-        val afterArcTether = proc.execute(base, CombatAction.SkillUse("nova", "nova_arc_tether", listOf("target_a"))) { CombatReward() }
+        val afterArcTether = proc.execute(base.withPips("nova", 1), CombatAction.SkillUse("nova", "nova_arc_tether", listOf("target_a"))) { CombatReward() }
         assertEquals("nova", openingOn(afterArcTether, "target_a")?.sourceId)
         val afterNova = proc.execute(base.withPips("nova", 1), CombatAction.SkillUse("nova", "nova_cryo_vent", listOf("target_a"))) { CombatReward() }
         assertEquals("nova", openingOn(afterNova, "target_a")?.sourceId)
@@ -510,7 +512,7 @@ class CrewOpeningInteractionTest {
             .map { it.combatant }.filter { it.side == CombatSide.PLAYER }
         val boss = Combatant(warden, "The Iron Warden", CombatSide.ENEMY,
             StatBlock(5000, 10, 5, 5, 5, 1, 5, stability = 5000), ResistanceProfile(shock = -100))
-        val state = engine.beginEncounter(CombatSetup(players, listOf(boss)))
+        val state = engine.beginEncounter(CombatSetup(players, listOf(boss))).withPips("nova", 1)
         val lock = EnemyPreparation(warden, warden, "triple_burst", listOf("nova"), "Burst", shieldLock = true)
         return state.copy(
             combatants = state.combatants + (warden to state.combatants.getValue(warden)
@@ -526,6 +528,28 @@ class CrewOpeningInteractionTest {
 
     private fun CombatState.withBoss(update: (CombatantState) -> CombatantState): CombatState =
         copy(combatants = combatants + (warden to update(combatants.getValue(warden))))
+
+    @Test fun wardenWarningAndInspectionOnlyOfferTimelyResponses() {
+        val start = lockedWarden()
+        val ready = WardenTiming(novaReady = true, zekeReady = true, canBuild = false,
+            timeForBoth = true, timeForStop = true, timeForSetup = true)
+        fun hint(timing: WardenTiming, bank: Int = 1): String {
+            val state = start.withPips("nova", bank)
+            val threat = resolveIncomingThreats(state, canOfferCounter = { actor, _ ->
+                actor != "nova" || bank > 0
+            }, warden = timing).single()
+            val line = requireNotNull(threat.shieldHint)
+            assertEquals(line, threat.counterHint)
+            assertEquals("The shield grounds Shock. $line.", inspectOpeningSummary(state, warden, line))
+            return line
+        }
+        assertTrue("Tether first" in hint(ready))
+        assertTrue("Tether first" !in hint(ready.copy(novaReady = false)))
+        assertEquals("Shatter Blow → Arc Tether stops it", hint(ready.copy(timeForBoth = false)))
+        assertEquals("Nova Attack → Shatter Blow → Arc Tether", hint(ready.copy(canBuild = true), 0))
+        assertEquals("Guard or break Stability", hint(ready.copy(timeForStop = false, timeForBoth = false)))
+        assertEquals("Guard or break Stability", hint(ready, 0))
+    }
 
     @Test fun ventSpendsBothMarksAndInterruptsOnlyTheCurrentLock() {
         val start = lockedWarden()

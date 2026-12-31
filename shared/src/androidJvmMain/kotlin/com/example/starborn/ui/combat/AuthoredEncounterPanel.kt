@@ -37,6 +37,7 @@ import com.example.starborn.feature.combat.presentation.EncounterPhaseUi
 import com.example.starborn.feature.combat.presentation.EnemyChargeUi
 import com.example.starborn.feature.combat.presentation.IncomingThreatUi
 import com.example.starborn.feature.combat.presentation.encounterPhase
+import com.example.starborn.feature.combat.presentation.WardenTiming
 import com.example.starborn.feature.combat.presentation.resolveIncomingThreats
 
 val ThreatCoral = Color(0xFFFF9C88)
@@ -53,9 +54,10 @@ fun AuthoredEncounterPanel(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     canOfferCounter: (String, String) -> Boolean = { _, _ -> true },
-    skillName: (String) -> String? = { null }
+    skillName: (String) -> String? = { null },
+    warden: WardenTiming? = null
 ) {
-    val threats = resolveIncomingThreats(state, enemies, canOfferCounter, skillName)
+    val threats = resolveIncomingThreats(state, enemies, canOfferCounter, skillName, warden)
     if (threats.isEmpty()) return
     BoxWithConstraints(modifier.fillMaxWidth().testTag("combat-authored-warnings")
         .semantics { liveRegion = LiveRegionMode.Polite }) {

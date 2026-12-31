@@ -1306,11 +1306,13 @@ fun CombatScreen(
             val protectionHint = (pendingTargetRequest as? PendingTargetRequest.SkillRequest)?.let { request ->
                 viewModel.runtime.controlProtectionHint(request.skill, state)
             }
-            val targetPromptText = when {
-                protectionHint != null -> "${pendingInstruction ?: "Choose an enemy"}\n$protectionHint"
-                !pendingInstruction.isNullOrBlank() -> pendingInstruction.orEmpty()
-                pendingTargetRequest != null -> "Choose a target"
-                else -> null
+            val targetSpend = (pendingTargetRequest as? PendingTargetRequest.SkillRequest)?.let { request ->
+                SkillEconomy.targetSpend(request.skill, menuActorState?.momentum ?: 0, isOpMode)
+            }
+            val targetPromptText = pendingTargetRequest?.let {
+                val instruction = pendingInstruction?.takeIf { it.isNotBlank() } ?: "Choose a target"
+                val prompt = listOfNotNull(instruction, targetSpend).joinToString(" · ")
+                listOfNotNull(prompt, protectionHint).joinToString("\n")
             }
             val targetMode = !targetPromptText.isNullOrBlank()
             val actionDrawerOpen = (showSkillsDialog.value || showItemsDialog.value) &&
@@ -1373,8 +1375,10 @@ fun CombatScreen(
                     charges.takeIf { it.isNotEmpty() }?.let { id to it }
                 }.toMap()
             }
-            val incomingThreats = remember(state.authored, state.combatants, state.outcome, enemies) {
-                resolveIncomingThreats(state, enemies, viewModel.runtime::canOfferCounter, viewModel.runtime::skillDisplayName)
+            val wardenTiming = viewModel.runtime.wardenTiming(state, atbMeters)
+            val shieldCue = viewModel.runtime.firstShieldCue(state)
+            val incomingThreats = remember(state.authored, state.combatants, state.outcome, enemies, wardenTiming) {
+                resolveIncomingThreats(state, enemies, viewModel.runtime::canOfferCounter, viewModel.runtime::skillDisplayName, wardenTiming)
             }
             val enemyAffinities = remember(state.combatants, enemyCombatantIds, enemies, environmentSession.knownEnemyWeaknesses) {
                 enemyCombatantIds.zip(enemies).associate { (id, enemy) ->
@@ -1466,7 +1470,9 @@ fun CombatScreen(
                 }
             }
             val warnings: @Composable (List<IncomingThreatUi>) -> Unit = { threats ->
-                com.example.starborn.ui.combat.AuthoredEncounterPanel(
+                if (threats.isEmpty() && shieldCue != null) {
+                    Text(shieldCue, style = MaterialTheme.typography.labelMedium, color = Color.White)
+                } else com.example.starborn.ui.combat.AuthoredEncounterPanel(
                     threats, hintActors, focusedActor, showWarningTargets,
                     onInspect = { if (!combatLocked) viewModel.inspectEnemy(it) }
                 )
@@ -1504,7 +1510,7 @@ fun CombatScreen(
                         animationSpec = noticeAnimation,
                         label = "combat notice"
                     ) { threats ->
-                        if (threats.isNotEmpty()) {
+                        if (threats.isNotEmpty() || (!reserveWarningSlot && shieldCue != null)) {
                             warnings(threats)
                         } else {
                             Row(
@@ -1677,7 +1683,8 @@ fun CombatScreen(
                     CombatTargetControls(
                         targetName = target.combatant.name,
                         protectionHint = (oneHandedRequest as? PendingTargetRequest.SkillRequest)?.let {
-                            viewModel.runtime.controlProtectionHint(it.skill, state, targetId)
+                            listOfNotNull(targetSpend, viewModel.runtime.controlProtectionHint(it.skill, state, targetId))
+                                .joinToString(" · ").ifBlank { null }
                         },
                         ally = targetId !in enemyCombatantIds,
                         mixedTargets = oneHandedRequest.accepts(TargetFilter.ENEMY) && oneHandedRequest.accepts(TargetFilter.ALLY),
@@ -1787,7 +1794,7 @@ fun CombatScreen(
                     if (packHeader) {
                         val needsCancel = pendingTargetRequest != null && !commandPaletteVisible && !oneHandedTargetBarVisible
                         Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(combatMessageHeight), contentAlignment = Alignment.CenterStart) {
-                            if (incomingThreats.isNotEmpty() || phaseCueVisible || recovering || message != null) {
+                            if (incomingThreats.isNotEmpty() || shieldCue != null || phaseCueVisible || recovering || message != null) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     if (incomingThreats.isNotEmpty() && state.authored.wedgedShield != null) {
                                         WardenSignal(vent = false, reducedMotion = systemReducedMotion)
@@ -2279,7 +2286,10 @@ fun CombatScreen(
                     onInspectThreat = viewModel::inspectEnemy,
                     phase = state.authored.phases[focusEnemyCombatantId]?.let(::encounterPhase),
                     charges = chargesByActor[focusEnemyCombatantId].orEmpty(),
-                    openingSummary = com.example.starborn.feature.combat.presentation.inspectOpeningSummary(state, focusEnemyCombatantId),
+                    openingSummary = com.example.starborn.feature.combat.presentation.inspectOpeningSummary(
+                        state, focusEnemyCombatantId,
+                        incomingThreats.firstOrNull { it.actorId == focusEnemyCombatantId }?.shieldHint
+                    ),
                     onPreviousEnemy = if (livingEnemies.size > 1) {
                         {
                             val prevIdx = if (currentEnemyIdx <= 0) livingEnemies.lastIndex else currentEnemyIdx - 1

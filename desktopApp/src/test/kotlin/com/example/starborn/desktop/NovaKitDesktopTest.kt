@@ -164,6 +164,10 @@ class NovaKitDesktopTest {
             log.writeText("Details=${details.unlockedSkills}\nPassives=${details.attackUpgrades}\n" +
                 "Commands=${list.map { it.name }}\nMissing=${list.map { it.name } - details.unlockedSkills.toSet()}\n")
             assertEquals(5, details.attackUpgrades.size)
+            assertTrue(details.unlockedSkills.containsAll(list.map { it.name }))
+            for (name in listOf("Arc Tether", "Hydraulic Kick", "Breaker Bolt", "Scatter Charge")) {
+                assertEquals(name, "1 Momentum min", details.skillMinimums[name])
+            }
             // Wait for the actual queue. A manually filled queue can leave activeTurnIndex stale.
             controller.onScreenReady()
             for (tick in 0 until 800) {

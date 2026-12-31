@@ -1,0 +1,26 @@
+case=basic
+event=Impact(sourceId=nova, targetId=welder_bot, amount=13, element=physical, critical=false, isWeakness=false, isBrokenBonus=false, isGuardBreak=false, showAttackFx=true, targetDefeated=false, usedCrewOpening=false, isVantage=false, isResisted=false, isImmune=false, braceDamagePrevented=0, guardDamagePrevented=0, linkDamagePrevented=0, isTripleBurst=false, skillId=null)
+case=tether
+event=Impact(sourceId=nova, targetId=welder_bot, amount=13, element=shock, critical=false, isWeakness=false, isBrokenBonus=false, isGuardBreak=false, showAttackFx=true, targetDefeated=false, usedCrewOpening=false, isVantage=false, isResisted=false, isImmune=false, braceDamagePrevented=0, guardDamagePrevented=0, linkDamagePrevented=0, isTripleBurst=false, skillId=nova_arc_tether)
+case=miss
+event=Impact(sourceId=nova, targetId=welder_bot, amount=0, element=miss, critical=false, isWeakness=false, isBrokenBonus=false, isGuardBreak=false, showAttackFx=false, targetDefeated=false, usedCrewOpening=false, isVantage=false, isResisted=false, isImmune=false, braceDamagePrevented=0, guardDamagePrevented=0, linkDamagePrevented=0, isTripleBurst=false, skillId=null)
+case=incomingMiss
+event=Impact(sourceId=welder_bot, targetId=nova, amount=0, element=miss, critical=false, isWeakness=false, isBrokenBonus=false, isGuardBreak=false, showAttackFx=false, targetDefeated=false, usedCrewOpening=false, isVantage=false, isResisted=false, isImmune=false, braceDamagePrevented=0, guardDamagePrevented=0, linkDamagePrevented=0, isTripleBurst=false, skillId=null)
+case=incoming
+event=Impact(sourceId=welder_bot, targetId=nova, amount=13, element=physical, critical=false, isWeakness=false, isBrokenBonus=false, isGuardBreak=false, showAttackFx=true, targetDefeated=false, usedCrewOpening=false, isVantage=false, isResisted=false, isImmune=false, braceDamagePrevented=0, guardDamagePrevented=0, linkDamagePrevented=0, isTripleBurst=false, skillId=null)
+case=tick
+event=Impact(sourceId=status_meltdown, targetId=welder_bot, amount=13, element=burn, critical=false, isWeakness=false, isBrokenBonus=false, isGuardBreak=false, showAttackFx=false, targetDefeated=false, usedCrewOpening=false, isVantage=false, isResisted=false, isImmune=false, braceDamagePrevented=0, guardDamagePrevented=0, linkDamagePrevented=0, isTripleBurst=false, skillId=null)
+case=block
+event=Impact(sourceId=nova, targetId=welder_bot, amount=0, element=blocked, critical=false, isWeakness=false, isBrokenBonus=false, isGuardBreak=false, showAttackFx=false, targetDefeated=false, usedCrewOpening=false, isVantage=false, isResisted=false, isImmune=false, braceDamagePrevented=0, guardDamagePrevented=0, linkDamagePrevented=0, isTripleBurst=false, skillId=null)
+case=incomingBlock
+event=Impact(sourceId=welder_bot, targetId=nova, amount=0, element=blocked, critical=false, isWeakness=false, isBrokenBonus=false, isGuardBreak=false, showAttackFx=false, targetDefeated=false, usedCrewOpening=false, isVantage=false, isResisted=false, isImmune=false, braceDamagePrevented=0, guardDamagePrevented=0, linkDamagePrevented=0, isTripleBurst=false, skillId=null)
+case=kick
+event=ShieldBreak(targetId=welder_bot, isStabilityBreak=false)
+event=Impact(sourceId=nova, targetId=welder_bot, amount=13, element=physical, critical=false, isWeakness=false, isBrokenBonus=false, isGuardBreak=true, showAttackFx=true, targetDefeated=false, usedCrewOpening=false, isVantage=false, isResisted=false, isImmune=false, braceDamagePrevented=0, guardDamagePrevented=0, linkDamagePrevented=0, isTripleBurst=false, skillId=nova_hydraulic_kick)
+case=multi
+event=Impact(sourceId=nova, targetId=welder_bot, amount=13, element=physical, critical=false, isWeakness=false, isBrokenBonus=false, isGuardBreak=false, showAttackFx=true, targetDefeated=false, usedCrewOpening=false, isVantage=false, isResisted=false, isImmune=false, braceDamagePrevented=0, guardDamagePrevented=0, linkDamagePrevented=0, isTripleBurst=false, skillId=null)
+event=Impact(sourceId=nova, targetId=welder_bot, amount=13, element=physical, critical=false, isWeakness=false, isBrokenBonus=false, isGuardBreak=false, showAttackFx=true, targetDefeated=false, usedCrewOpening=false, isVantage=false, isResisted=false, isImmune=false, braceDamagePrevented=0, guardDamagePrevented=0, linkDamagePrevented=0, isTripleBurst=false, skillId=null)
+case=shieldMiss
+event=Impact(sourceId=nova, targetId=welder_bot, amount=0, element=miss, critical=false, isWeakness=false, isBrokenBonus=false, isGuardBreak=false, showAttackFx=false, targetDefeated=false, usedCrewOpening=false, isVantage=false, isResisted=false, isImmune=false, braceDamagePrevented=0, guardDamagePrevented=0, linkDamagePrevented=0, isTripleBurst=false, skillId=null)
+case=shieldHit
+event=Impact(sourceId=nova, targetId=welder_bot, amount=13, element=physical, critical=false, isWeakness=false, isBrokenBonus=false, isGuardBreak=false, showAttackFx=true, targetDefeated=false, usedCrewOpening=false, isVantage=false, isResisted=false, isImmune=false, braceDamagePrevented=0, guardDamagePrevented=0, linkDamagePrevented=0, isTripleBurst=false, skillId=null)

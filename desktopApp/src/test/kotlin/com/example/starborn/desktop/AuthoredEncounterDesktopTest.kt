@@ -502,6 +502,12 @@ class AuthoredEncounterDesktopTest {
                     }
                 }
             }
+            compose.waitUntil(30_000) {
+                val attack = compose.onAllNodesWithTag("combat-action-attack").fetchSemanticsNodes().singleOrNull()
+                attack?.config?.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled) == false
+            }
+            compose.onNodeWithTag("combat-action-attack").performClick()
+            compose.onRoot().performKeyInput { pressKey(Key.Enter) }
             // Wait until the protected opening lock-on appears AND the pair is ready to act
             compose.waitUntil(30_000) {
                 val skillsBtn = compose.onAllNodesWithTag("combat-action-skills").fetchSemanticsNodes().singleOrNull()

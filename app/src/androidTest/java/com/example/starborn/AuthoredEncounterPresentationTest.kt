@@ -6,11 +6,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
@@ -86,6 +89,41 @@ class AuthoredEncounterPresentationTest {
             compose.onAllNodesWithContentDescription("$name, 0 of 2 left", useUnmergedTree = true).assertCountEquals(2)
         } finally {
             instrumentation.runOnMainSync { vm.viewModelScope.cancel(); services.release() }
+        }
+    }
+
+    @Test fun blockedAndImmuneFitAtEitherScreenEdge() {
+        compose.mainClock.autoAdvance = false
+        var fontScale by mutableStateOf(1f)
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                StarbornTheme {
+                    Box(Modifier.fillMaxSize()) {
+                        Box(Modifier.align(androidx.compose.ui.Alignment.TopStart).width(56.dp).height(96.dp),
+                            contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            DamageNumberBubble(DamageFxUi("left", "nova", 0, "blocked", false))
+                        }
+                        Box(Modifier.align(androidx.compose.ui.Alignment.BottomEnd).width(56.dp).height(96.dp),
+                            contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            DamageNumberBubble(DamageFxUi("right", "enemy", 0, "shock", false, isImmune = true))
+                        }
+                    }
+                }
+            }
+        }
+        for (scale in listOf(1f, 1.3f)) {
+            compose.runOnUiThread { fontScale = scale }
+            compose.mainClock.advanceTimeBy(144)
+            for (text in listOf("BLOCKED", "IMMUNE")) {
+                val label = compose.onAllNodesWithText(text, useUnmergedTree = true).onLast()
+                val results = mutableListOf<TextLayoutResult>()
+                label.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+                val layout = results.single()
+                assertFalse("$text overflow at $scale", layout.hasVisualOverflow)
+                val width = label.fetchSemanticsNode().boundsInRoot.width
+                assertTrue("$text clipped to $width at $scale", width >= layout.size.width * 0.95f)
+            }
         }
     }
 

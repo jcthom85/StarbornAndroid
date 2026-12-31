@@ -1226,7 +1226,9 @@ class CombatViewModelTest {
         assertTrue(viewModel.onCombatTutorialCommand("Skills"))
         assertTrue(viewModel.onCombatTutorialSkillSelected(COMBAT_TUTORIAL_SKILL_ID))
         val hydraulicKick = viewModel.skillsForPlayer("nova").first { it.id == COMBAT_TUTORIAL_SKILL_ID }
+        assertTrue(viewModel.momentumFor("nova") >= 1)
         viewModel.useSkill(hydraulicKick, listOf("acoustic_bulwark"))
+        assertEquals(0, viewModel.momentumFor("nova"))
 
         assertEquals(CombatTutorialStep.AWAIT_SHIELD_BREAK, viewModel.combatTutorial.value?.step)
         assertTrue(viewModel.combatState!!.combatants.getValue("acoustic_bulwark").isAlive)
@@ -1388,9 +1390,23 @@ class CombatViewModelTest {
                 assertEquals(CombatTutorialStep.AWAIT_JED_PIN, viewModel.combatTutorial.value?.step)
                 runCurrent(); testScheduler.advanceTimeBy(1500); runCurrent()
 
-                // The opening is explained inline. Nova still needs a deliberate portrait tap.
+                if (!inspected) {
+                    assertEquals(CombatTutorialStep.SELECT_NOVA_ATTACK, viewModel.combatTutorial.value?.step)
+                    viewModel.selectReadyPlayer("nova")
+                    assertTrue(viewModel.onCombatTutorialCommand("Attack"))
+                    viewModel.onCombatTutorialTargetCancelled()
+                    assertEquals(CombatTutorialStep.CHOOSE_ATTACK, viewModel.combatTutorial.value?.step)
+                    assertEquals(0, viewModel.momentumFor("nova"))
+                    assertTrue(viewModel.onCombatTutorialCommand("Attack"))
+                    viewModel.playerAttack("faulted_loader")
+                    testScheduler.advanceTimeBy(2500)
+                    runCurrent()
+                    assertEquals(CombatTutorialStep.BLOCKED_EXPLANATION, viewModel.combatTutorial.value?.step)
+                    viewModel.onCombatTutorialContinue()
+                }
+                assertTrue(viewModel.momentumFor("nova") >= 1)
                 val openingCopy = com.example.starborn.feature.combat.presentation.CombatTutorialCopy.message(viewModel.combatTutorial.value!!)
-                assertTrue("Weak to Shock" in openingCopy && "Tap Nova" in openingCopy)
+                assertTrue("Momentum" in openingCopy && "Tap Nova" in openingCopy)
                 assertEquals(CombatTutorialStep.SELECT_NOVA_SKILL, viewModel.combatTutorial.value?.step)
                 assertEquals("nova", viewModel.combatTutorial.value?.expectedActorId)
                 assertEquals(1f, viewModel.atbMeters.value["nova"] ?: 0f, 0.001f)

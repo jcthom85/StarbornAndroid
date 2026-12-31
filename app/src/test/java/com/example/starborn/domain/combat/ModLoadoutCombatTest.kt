@@ -109,7 +109,7 @@ class ModLoadoutCombatTest {
                 assertTrue(vent.hasStatus("a", "brittle"))
                 vent
             } else start
-            return execute(ready, CombatAction.SkillUse("nova", "nova_hydraulic_kick", listOf("a")), 90.0).damageFor("a")
+            return execute(ready.withPips("nova", 1), CombatAction.SkillUse("nova", "nova_hydraulic_kick", listOf("a")), 90.0).damageFor("a")
         }
         val physical = kick(null, false)
         assertEquals("physical", physical.element)

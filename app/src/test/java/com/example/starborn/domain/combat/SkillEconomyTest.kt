@@ -30,6 +30,26 @@ class SkillEconomyTest {
         listOf("a", "b").map { Combatant(it, it, CombatSide.ENEMY, stats) }
     ))
 
+    @Test fun novaStartersRequireOneAndSpendTheWholeBankOnCommit() {
+        for (id in listOf("nova_arc_tether", "nova_hydraulic_kick")) {
+            val skill = skills.getValue(id)
+            val action = CombatAction.SkillUse("nova", id, listOf("a"))
+            assertEquals("1 Momentum min", SkillEconomy.minimumLabel(skill))
+            for (bank in 0..3) {
+                val state = start().withPips("nova", bank)
+                val result = processor.execute(state, action) { CombatReward() }
+                if (bank == 0) {
+                    assertSame(state, result)
+                    assertNull(SkillEconomy.targetSpend(skill, bank))
+                } else {
+                    assertEquals("Spend $bank Momentum", SkillEconomy.targetSpend(skill, bank))
+                    assertEquals(bank, result.log.filterIsInstance<CombatLogEntry.Damage>().single().momentumSpent)
+                    assertEquals(0, result.combatants.getValue("nova").momentum)
+                }
+            }
+        }
+    }
+
     @Test fun catalogAndTierCoverage() {
         val playable = skills.values.filter { it.character in setOf("nova", "orion", "gh0st", "zeke") && it.type != "passive" }
         assertTrue(playable.size >= 30)

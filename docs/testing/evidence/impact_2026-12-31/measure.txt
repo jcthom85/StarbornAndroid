@@ -1,0 +1,2 @@
+cell=6 size=0 x 0
+cell=7 size=315 x 315

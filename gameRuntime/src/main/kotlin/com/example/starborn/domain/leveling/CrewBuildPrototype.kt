@@ -107,6 +107,11 @@ object CrewBuildPrototype {
         Skill(DISARM_SKILL, "Disarm", "gh0st", "active", 60, 3, "Agility-scaled physical shot that inflicts Discord for 2 turns.", combatTags = listOf("physical"), scaling = "agility", statusApplications = listOf("weak"), targeting = "single_enemy")
     )
     fun isEnabled(state: GameSessionState) = NovaBuildPrototype.isEnabled(state)
+    /** Derived each time so a respec never leaves a purchased technique permanently unlocked. */
+    fun earnedSkills(state: GameSessionState): Set<String> =
+        if (isEnabled(state)) state.unlockedSkills + activeSkills(state.purchasedSkillNodes) + coreSkills(state)
+        else state.unlockedSkills
+
     fun activeSkills(purchases: Map<String, Int>): Set<String> = purchases.keys.mapNotNull { id ->
         nodes[id]?.effect?.takeIf { it.type == "active" }?.subtype
     }.toSet()

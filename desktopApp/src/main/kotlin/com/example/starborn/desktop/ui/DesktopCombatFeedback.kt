@@ -336,7 +336,8 @@ internal fun DesktopCombatHit(cue: DesktopCombatCue, flashesDisabled: Boolean, m
                     modifier = Modifier.matchParentSize()
                 )
             }
-            if (cue.amount != null || cue.style != null || cue.heroFxStyle != null) {
+            val missed = cue.amount == 0 && cue.element.equals("miss", ignoreCase = true)
+            if (!missed && (cue.amount != null || cue.style != null || cue.heroFxStyle != null)) {
                 DesktopElementalImpactBurst(
                     token = cue.token,
                     element = cue.element,

@@ -63,11 +63,11 @@ class Phase2BCombatAndProgressionTest {
         }
 
         val neutralAfter = processor.execute(
-            neutralStart,
+            neutralStart.withPips("nova", 1),
             CombatAction.SkillUse("nova", "nova_arc_tether", listOf("neutral_boss"))
         ) { CombatReward() }
         val vantageAfter = processor.execute(
-            vantageStart,
+            vantageStart.withPips("nova", 1),
             CombatAction.SkillUse("nova", "nova_arc_tether", listOf("vantage_boss"))
         ) { CombatReward() }
 
@@ -112,8 +112,8 @@ class Phase2BCombatAndProgressionTest {
             ))
         )
 
-        val uncritResult = processor.execute(base, CombatAction.SkillUse("nova", "nova_arc_tether", listOf("drone"))) { CombatReward() }
-        val critResult = processor.execute(locked, CombatAction.SkillUse("nova", "nova_arc_tether", listOf("drone"))) { CombatReward() }
+        val uncritResult = processor.execute(base.withPips("nova", 1), CombatAction.SkillUse("nova", "nova_arc_tether", listOf("drone"))) { CombatReward() }
+        val critResult = processor.execute(locked.withPips("nova", 1), CombatAction.SkillUse("nova", "nova_arc_tether", listOf("drone"))) { CombatReward() }
 
         val uncritEntry = uncritResult.log.filterIsInstance<CombatLogEntry.Damage>().last()
         val critEntry = critResult.log.filterIsInstance<CombatLogEntry.Damage>().last()
@@ -133,7 +133,7 @@ class Phase2BCombatAndProgressionTest {
                 statusEffects = listOf(StatusEffect("blind", remainingTurns = 2, stacks = 1))
             ))
         )
-        val missResult = blindProcessor.execute(blinded, CombatAction.SkillUse("nova", "nova_arc_tether", listOf("drone"))) { CombatReward() }
+        val missResult = blindProcessor.execute(blinded.withPips("nova", 1), CombatAction.SkillUse("nova", "nova_arc_tether", listOf("drone"))) { CombatReward() }
         val missEntry = missResult.log.filterIsInstance<CombatLogEntry.Damage>().last()
         assertEquals("miss", missEntry.element)
         assertEquals(0, missEntry.amount)

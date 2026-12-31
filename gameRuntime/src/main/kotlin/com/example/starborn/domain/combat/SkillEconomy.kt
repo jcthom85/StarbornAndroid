@@ -12,9 +12,9 @@ object SkillEconomy {
         fun group(cost: Int, spend: Spend, vararg ids: String) {
             ids.forEach { check(put(it, Rule(cost, spend)) == null) }
         }
-        group(0, Spend.ATTACK, "nova_arc_tether", "nova_hydraulic_kick", "zeke_shatter_blow",
+        group(0, Spend.ATTACK, "zeke_shatter_blow",
             "orion_prism_lance", "gh0st_headshot", "scrap_shot", "slide_kick", GuestCombatants.PRYBAR_PIN_SKILL)
-        group(1, Spend.ATTACK, "nova_cryo_vent", "nova_breaker_bolt", "nova_scatter_charge",
+        group(1, Spend.ATTACK, "nova_arc_tether", "nova_hydraulic_kick", "nova_cryo_vent", "nova_breaker_bolt", "nova_scatter_charge",
             "nova_pulse_grenade", "zeke_overload_fists",
             "zeke_signal_jammer", "orion_sunbeam", "gh0st_venom_edge", "gh0st_disarm", "gh0st_phase_counter")
         group(2, Spend.ATTACK, "nova_blast_wave", "source_art_stasis", "zeke_quake_slam",
@@ -26,6 +26,12 @@ object SkillEconomy {
             "gh0st_intercept", "gh0st_harden", "gh0st_target_lock", GuestCombatants.STEADY_HAND_SKILL)
         group(1, Spend.FIXED, "orion_disruption_pulse", CONSTRUCT)
     }
+
+    fun minimumLabel(skill: Skill): String? = rules[skill.id]?.minimum
+        ?.takeIf { it > 0 }?.let { "$it Momentum min" }
+
+    fun targetSpend(skill: Skill, bank: Int, bypass: Boolean = false): String? =
+        resolve(skill, bank, bypass).spent.takeIf { it > 0 }?.let { "Spend $it Momentum" }
 
     fun classified(id: String) = id in rules
 

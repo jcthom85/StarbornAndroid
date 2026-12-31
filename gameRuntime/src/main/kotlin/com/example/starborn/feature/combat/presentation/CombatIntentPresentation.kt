@@ -34,11 +34,22 @@ fun encounterCombatantName(state: CombatState, id: String): String? {
     return "${actor.name} #$number"
 }
 
+/** Only changes when the set of timely Warden responses changes. */
+data class WardenTiming(
+    val novaReady: Boolean,
+    val zekeReady: Boolean,
+    val canBuild: Boolean,
+    val timeForBoth: Boolean,
+    val timeForStop: Boolean,
+    val timeForSetup: Boolean
+)
+
 fun resolveIncomingThreats(
     state: CombatState?,
     enemies: List<Enemy> = emptyList(),
     canOfferCounter: (String, String) -> Boolean = { _, _ -> true },
-    skillName: (String) -> String? = { null }
+    skillName: (String) -> String? = { null },
+    warden: WardenTiming? = null
 ): List<IncomingThreatUi> {
     if (state == null || state.outcome != null) return emptyList()
     val party = state.combatants.values.filter {
@@ -75,14 +86,24 @@ fun resolveIncomingThreats(
                     return member.breakTurns == 0 && member.activeCooldowns.getOrDefault(skill, 0) == 0 &&
                         canOfferCounter(actor, skill)
                 }
-                val novaReady = available("nova", WardenLockOn.TETHER)
-                val zekeReady = available("zeke", WardenLockOn.SHATTER)
+                val tether = available("nova", WardenLockOn.TETHER)
+                val shatter = available("zeke", WardenLockOn.SHATTER)
+                val novaReady = warden?.novaReady != false
+                val zekeReady = warden?.zekeReady != false
                 val mark = source.statusEffects.firstOrNull { it.id == CrewBuildPrototype.OPENING_STATUS }
+                val fallback = "Guard or break Stability"
                 when {
-                    mark?.sourceId == "nova" && zekeReady -> "Shatter Blow · Weaker burst, one hit through"
-                    mark?.sourceId == "zeke" && novaReady -> "“Nova! I’ve got it!” · Arc Tether stops burst"
-                    novaReady && zekeReady -> "Shatter Blow → Arc Tether stops it · Reverse weakens it"
-                    else -> "Guard or break Stability"
+                    mark?.sourceId == "nova" -> if (shatter && zekeReady)
+                        "Shatter Blow · Weaken burst and open a gap" else fallback
+                    mark?.sourceId == "zeke" -> if (tether && novaReady)
+                        "“Nova! I’ve got it!” · Arc Tether stops burst" else fallback
+                    !shatter || warden?.timeForStop == false -> fallback
+                    tether && novaReady && zekeReady && warden?.timeForBoth != false ->
+                        "Shatter Blow → Arc Tether stops it · Tether first weakens it"
+                    tether && zekeReady -> "Shatter Blow → Arc Tether stops it"
+                    tether && warden?.timeForSetup == true -> "Hold Momentum for Shatter Blow → Arc Tether"
+                    warden?.canBuild == true && warden.timeForSetup -> "Nova Attack → Shatter Blow → Arc Tether"
+                    else -> fallback
                 }
             }
         }
@@ -146,15 +167,15 @@ fun openingEligibleAllies(state: CombatState, target: CombatantState): List<Comb
 }
 
 /** R02: Plain-language Inspect summary for an active crew_opening mark on [targetId]. */
-fun inspectOpeningSummary(state: CombatState?, targetId: String?): String? {
+fun inspectOpeningSummary(state: CombatState?, targetId: String?, counterHint: String? = null): String? {
     if (state == null || targetId.isNullOrBlank()) return null
     val target = state.combatants[targetId]?.takeIf { it.isAlive } ?: return null
     if (state.authored.wedgedShield == targetId) return "The next crew attack goes through the shield."
     if (WardenLockOn.active(state, targetId)) {
         val intel = if (ExplorationBossIntel.INTEL_WARDEN_VENT_TIMING in state.authored.activeBossIntel)
             "Vent intel lowered starting Stability by 15%. When the shield drops, the vents turn Brittle. " else ""
-        return intel + "The shield grounds Shock. Shatter Blow then Arc Tether stops the burst and seals the gap. " +
-            "Reverse the order to take a weaker burst and get one hit through the shield. Guard and Stability breaks still work."
+        val advice = counterHint ?: "Build Momentum with Nova’s Attack. Shatter Blow then Arc Tether stops the burst"
+        return intel + "The shield grounds Shock. $advice."
     }
     val mark = target.statusEffects.firstOrNull {
         it.id == CrewBuildPrototype.OPENING_STATUS

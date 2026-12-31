@@ -535,8 +535,11 @@ data class PartyMemberDetailsUi(
     val unlockedSkills: List<String>,
     val hpProgress: Float? = null,
     val xpProgress: Float = 0f,
-    val attackUpgrades: Map<String, String> = emptyMap()
-)
+    val attackUpgrades: Map<String, String> = emptyMap(),
+    val skillMinimums: Map<String, String> = emptyMap()
+) {
+    fun skillLabel(name: String): String = skillMinimums[name]?.let { "$name · $it" } ?: name
+}
 
 data class CharacterStatValueUi(
     val label: String,

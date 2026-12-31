@@ -4909,11 +4909,10 @@ class ExplorationController(
                     CombatFormulas.generalResistance(character.focus).toString()
                 )
             )
-            val unlockedSkillNames = sessionState.unlockedSkills
-                .mapNotNull { skillId ->
-                    skillsById[skillId]?.takeIf { it.character == character.id }?.name
-                }
-                .sortedBy { it.lowercase(Locale.getDefault()) }
+            val learned = com.example.starborn.domain.leveling.CrewBuildPrototype.earnedSkills(sessionState)
+                .mapNotNull { skillsById[it] }
+                .filter { it.character == character.id }
+                .sortedBy { it.name.lowercase(Locale.getDefault()) }
 
             playUiCue("menu_open")
             _uiState.update {
@@ -4931,7 +4930,10 @@ class ExplorationController(
                         xpProgress = nextXp?.let { next ->
                             if (next > startXp) ((xp - startXp).toFloat() / (next - startXp)).coerceIn(0f, 1f) else 1f
                         } ?: 1f,
-                        unlockedSkills = unlockedSkillNames,
+                        unlockedSkills = learned.map { it.name },
+                        skillMinimums = learned.mapNotNull { skill ->
+                            com.example.starborn.domain.combat.SkillEconomy.minimumLabel(skill)?.let { skill.name to it }
+                        }.toMap(),
                         attackUpgrades = com.example.starborn.domain.combat.NovaWeaponUpgrades.combatPassives
                             .filter { it in sessionState.unlockedSkills }
                             .mapNotNull { skillsById[it]?.takeIf { skill -> skill.character == character.id } }

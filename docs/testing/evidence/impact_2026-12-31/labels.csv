@@ -1,0 +1,7 @@
+fontScale,label,boxWidthPx,lineWidthPx,overflow,matchingTextLayers
+1.0,MISS!,199,198.0,true,9
+1.0,BLOCKED,294,264.0,true,9
+1.0,IMMUNE,294,282.0,false,9
+1.3,MISS!,221,220.0,true,9
+1.3,BLOCKED,294,292.0,true,9
+1.3,IMMUNE,294,258.0,true,9

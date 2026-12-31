@@ -5133,6 +5133,14 @@ class LegalRouteCampaignRunnerTest {
                     val lock = window && !done
                     if (lock && (plan == WardenPlan.MISS ||
                             (plan == WardenPlan.LATE && combat.atbMeters.value.getValue(enemy) < .90f))) continue
+                    // Earn Tether before the warning, holding Zeke for the pair.
+                    if (!window && response) {
+                        if (combat.momentumFor("nova") == 0) {
+                            combat.selectReadyPlayer("nova")
+                            if (combat.awaitingAction.value == "nova") combat.playerAttack(enemy)
+                        }
+                        continue
+                    }
                     // Wait before selecting a portrait. Selection itself freezes both gauges.
                     if (delayTicks > 0) {
                         if (party.none { (combat.atbMeters.value[it] ?: 0f) >= 1f }) {
@@ -5195,9 +5203,16 @@ class LegalRouteCampaignRunnerTest {
                 assertTrue("Missing lock-on for $plan, seed $seed", window)
                 when (plan) {
                     WardenPlan.VENT, WardenPlan.LATE -> assertEquals(1, vented)
-                    WardenPlan.WEDGE -> if (seed == 17) {
-                        assertEquals(1, wedged)
-                        assertTrue(burst >= 0 && gapHit > 0)
+                    WardenPlan.WEDGE -> {
+                        // With vent intel Nova can bank two and break Stability before the wedge.
+                        val intel = "ms_w1_warden_vent_intel" in sessionStore.state.value.completedMilestones
+                        if (intel && seed != 101) {
+                            assertEquals("break", firstLock)
+                            assertEquals(0, wedged)
+                        } else {
+                            assertEquals(1, wedged)
+                            assertTrue(burst >= 0 && gapHit > 0)
+                        }
                     }
                     WardenPlan.GUARD -> assertTrue(crew.any { it.action is CombatAction.Defend })
                     WardenPlan.MISS -> assertTrue(burst >= 0 && vented + wedged == 0)

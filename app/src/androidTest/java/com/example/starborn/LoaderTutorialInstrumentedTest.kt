@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.example.starborn.di.AppServices
+import com.example.starborn.core.MoshiProvider
 import com.example.starborn.domain.session.GameSessionState
 import com.example.starborn.feature.combat.ui.CombatScreen
 import com.example.starborn.feature.combat.viewmodel.CombatTutorialStep
@@ -28,11 +29,18 @@ import org.junit.Test
 class LoaderTutorialInstrumentedTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun prybarPinRequiresTheAbilitiesMenuThenAnEnemyTap() {
+    @Test fun prybarPinRequiresTheAbilitiesMenuThenAnEnemyTap() = play(scouted = true)
+    @Test fun unscoutedLoaderEarnsTetherAfterPin() = play(scouted = false)
+
+    private fun play(scouted: Boolean) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val services = compose.runOnUiThread { AppServices(IsolatedProgressionContext(context), isTestSession = true) }
+        val earned = InstrumentationRegistry.getArguments().getString("earnedLoader") == "true"
         val vm = compose.runOnUiThread {
-            services.sessionStore.restore(GameSessionState(
+            val snapshot = if (earned) {
+                val input = File(context.filesDir, "faulted_loader-$scouted.json")
+                requireNotNull(MoshiProvider.instance.adapter(GameSessionState::class.java).fromJson(input.readText()))
+            } else GameSessionState(
                 worldId = "world_1",
                 hubId = "hub_1_homestead",
                 roomId = "workshop_yard",
@@ -41,8 +49,11 @@ class LoaderTutorialInstrumentedTest {
                 activeQuests = setOf("w1_mq01"),
                 progressionPrototypeVersion = com.example.starborn.domain.leveling.CrewBuildPrototype.VERSION,
                 unlockedSkills = setOf("nova_arc_tether"),
-                completedMilestones = setOf("ms_w1_mq01_jed_talked", "ms_w1_mq01_loader_inspected")
-            ))
+                completedMilestones = setOf("ms_w1_mq01_jed_talked") +
+                    if (scouted) setOf("ms_w1_mq01_loader_inspected") else emptySet()
+            )
+            services.sessionStore.restore(snapshot)
+            services.inventoryService.restore(snapshot.inventory)
             CombatViewModelFactory(services, listOf("faulted_loader")).create(CombatViewModel::class.java)
         }
         try {
@@ -65,13 +76,14 @@ class LoaderTutorialInstrumentedTest {
                 compose.mainClock.advanceTimeBy(300)
                 compose.waitForIdle()
                 val image = requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
-                File(context.cacheDir, "loader-$name.png").outputStream().use {
+                val prefix = if (earned) "earned" else "loader"
+                File(context.cacheDir, "$prefix-$scouted-$name.png").outputStream().use {
                     image.compress(Bitmap.CompressFormat.PNG, 100, it)
                 }
                 image.recycle()
             }
             compose.onNodeWithText("Break Stability").assertIsDisplayed()
-            compose.onNodeWithText("Shock weakness", substring = true).assertIsDisplayed()
+            compose.onNodeWithText(if (scouted) "Shock weakness" else "Inspect the Loader", substring = true).assertIsDisplayed()
             capture("start")
             compose.onNodeWithText("Engage").performSemanticsAction(SemanticsActions.OnClick)
             compose.waitUntil(5_000) {
@@ -96,24 +108,70 @@ class LoaderTutorialInstrumentedTest {
             assertNotEquals(CombatTutorialStep.TARGET_PRYBAR_PIN, vm.combatTutorial.value?.step)
             compose.waitUntil(8_000) {
                 compose.mainClock.advanceTimeBy(100)
-                vm.combatTutorial.value?.step == CombatTutorialStep.SELECT_NOVA_SKILL
+                vm.combatTutorial.value?.step == if (scouted) CombatTutorialStep.SELECT_NOVA_SKILL
+                    else CombatTutorialStep.SELECT_NOVA_ATTACK
             }
             val stability = vm.combatState!!.combatants.getValue("faulted_loader").stability
             assertTrue("Pin should reduce Stability without breaking the Loader", stability in 1 until startingStability)
             compose.onNodeWithText("Stability", useUnmergedTree = true).assertIsDisplayed()
             // The state transition can precede the next Compose frame on a paused clock.
             capture("weakness")
-            compose.onNodeWithText("Weak to Shock. Tap Nova.").assertIsDisplayed()
+            fun bank() = vm.runtime.momentumFor("nova")
+            if (!scouted) {
+                assertEquals(0, bank())
+                compose.onNodeWithTag("combat-ready-nova").performClick()
+                compose.mainClock.advanceTimeBy(350)
+                val attack = compose.onNodeWithTag("combat-command-attack", useUnmergedTree = true)
+                attack.performClick()
+                compose.mainClock.advanceTimeBy(300)
+                compose.onNodeWithContentDescription("Cancel targeting").performClick()
+                compose.mainClock.advanceTimeBy(300)
+                assertEquals(0, bank())
+                assertEquals(CombatTutorialStep.CHOOSE_ATTACK, vm.combatTutorial.value?.step)
+                attack.performClick()
+                compose.mainClock.advanceTimeBy(300)
+                compose.onNodeWithTag("combat-enemy-faulted_loader", useUnmergedTree = true).performTouchInput { click() }
+                compose.waitUntil(8_000) {
+                    compose.mainClock.advanceTimeBy(100)
+                    compose.onAllNodesWithText("Exploit Weakness").fetchSemanticsNodes().isNotEmpty()
+                }
+                capture("earned")
+                compose.onNodeWithText("Arc Tether needs at least 1 Momentum", substring = true).assertIsDisplayed()
+                compose.onNodeWithText("Exploit Weakness").performClick()
+                compose.mainClock.advanceTimeBy(350)
+            } else {
+                compose.onNodeWithText("Scouting gave you 1 Momentum. Tap Nova.").assertIsDisplayed()
+            }
+            assertEquals(1, bank())
             compose.onNodeWithTag("combat-ready-nova").performClick()
             compose.mainClock.advanceTimeBy(350)
             compose.onNodeWithTag("combat-command-abilities", useUnmergedTree = true).performClick()
             compose.mainClock.advanceTimeBy(350)
-            compose.onNodeWithContentDescription("Use Arc Tether").performScrollTo().performClick()
-            compose.mainClock.advanceTimeBy(250)
+            fun aimTether() {
+                compose.onNodeWithContentDescription("Use Arc Tether").performScrollTo().performClick()
+                compose.mainClock.advanceTimeBy(350)
+            }
+            capture("abilities")
+            aimTether()
+            capture("target")
+            compose.onNodeWithContentDescription("Cancel targeting").performClick()
+            compose.mainClock.advanceTimeBy(350)
+            assertEquals(1, bank())
+            compose.onNodeWithTag("combat-command-abilities", useUnmergedTree = true).performClick()
+            compose.mainClock.advanceTimeBy(350)
+            aimTether()
             compose.onNodeWithTag("combat-enemy-faulted_loader", useUnmergedTree = true).performTouchInput { click() }
             compose.waitUntil(8_000) {
                 compose.mainClock.advanceTimeBy(100)
-                compose.onAllNodesWithText("Take your shot").fetchSemanticsNodes().isNotEmpty()
+                vm.combatTutorial.value == null ||
+                    compose.onAllNodesWithText("Take your shot").fetchSemanticsNodes().isNotEmpty()
+            }
+            assertEquals(0, bank())
+            if (!scouted && vm.combatTutorial.value == null) {
+                capture("follow-up")
+                assertEquals(null, vm.combatState?.outcome)
+                assertTrue(vm.combatState!!.combatants.getValue("faulted_loader").stability > 0)
+                return
             }
             compose.onNodeWithText("25% more damage", substring = true).assertIsDisplayed()
             capture("broken")
@@ -126,6 +184,23 @@ class LoaderTutorialInstrumentedTest {
                 bonus.fetchSemanticsNode().boundsInRoot.bottom <= meter.fetchSemanticsNode().boundsInRoot.top)
             assertEquals(null, vm.combatTutorial.value)
             assertEquals(null, vm.combatState?.outcome)
+            if (earned) {
+                // The first voluntary Nova command must still work after the guide lets go.
+                compose.waitUntil(10_000) {
+                    compose.mainClock.advanceTimeBy(100)
+                    vm.atbMeters.value["nova"] == 1f && vm.lungeActorId.value == null
+                }
+                compose.mainClock.advanceTimeBy(300)
+                compose.onNodeWithTag("combat-ready-nova").performClick()
+                compose.mainClock.advanceTimeBy(350)
+                capture("choice")
+                compose.onNodeWithTag("combat-command-attack", useUnmergedTree = true).performClick()
+                compose.mainClock.advanceTimeBy(350)
+                compose.onNodeWithTag("combat-confirm-enemy-target").performClick()
+                compose.mainClock.advanceTimeBy(350)
+                assertEquals(1, bank())
+                capture("paid")
+            }
         } finally {
             compose.runOnUiThread {
                 vm.runtime.close()

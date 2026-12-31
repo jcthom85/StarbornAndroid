@@ -57,9 +57,7 @@ internal fun buildPartyStatusUi(
         val currentHp = (sessionState.partyMemberHp[id] ?: maxHp).coerceIn(0, maxHp)
         val hpLabel = if (maxHp > 0) "$currentHp / $maxHp HP" else null
         val hpProgress = if (maxHp > 0) currentHp.toFloat() / maxHp else null
-        val unlockedSkills = (sessionState.unlockedSkills +
-            if (com.example.starborn.domain.leveling.NovaBuildPrototype.isEnabled(sessionState))
-                com.example.starborn.domain.leveling.CrewBuildPrototype.activeSkills(sessionState.purchasedSkillNodes) + com.example.starborn.domain.leveling.CrewBuildPrototype.coreSkills(sessionState) else emptySet())
+        val unlockedSkills = com.example.starborn.domain.leveling.CrewBuildPrototype.earnedSkills(sessionState)
             .mapNotNull { skillId -> skillsById[skillId]?.takeIf { it.character == character.id }?.name }
             .sorted()
         PartyMemberStatusUi(

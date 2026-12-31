@@ -594,7 +594,7 @@
     "name": "Arc Tether",
     "character": "nova",
     "type": "active",
-    "description": "Ground an enemy with Nova\u2019s high-voltage line. Deals Shock damage and can inflict Short, which costs the target a turn.",
+    "description": "Deal Shock damage to one enemy. Short can cost it a turn. Requires 1 Momentum and spends all stored Momentum.",
     "combat_tags": [
       "shock"
     ],
@@ -860,7 +860,7 @@
     "name": "Hydraulic Kick",
     "character": "nova",
     "type": "active",
-    "description": "Drive a powered work boot into the target. Strips Guard and shields before dealing heavy physical damage.",
+    "description": "Strip Guard and shields from one enemy before dealing heavy physical damage. Requires 1 Momentum and spends all stored Momentum.",
     "combat_tags": [
       "dmg",
       "guard_break"
