@@ -60,7 +60,16 @@ class NovaKitReviewTest {
                 label.performScrollTo().assertIsDisplayed()
                 val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
                 label.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layouts) }
-                assertFalse("$move truncated", layouts.single().hasVisualOverflow)
+                val layout = layouts.single()
+                // Wrap-content chips can round a fractional glyph advance to an integer pixel.
+                // Check every rendered line and the end of the price, including wrapped text.
+                assertFalse("$move clipped vertically", layout.didOverflowHeight)
+                assertEquals(layout.layoutInput.text.length, layout.getLineEnd(layout.lineCount - 1))
+                for (line in 0 until layout.lineCount) {
+                    assertFalse("$move shortened", layout.isLineEllipsized(line))
+                    assertTrue("$move outside chip: ${layout.getLineRight(line)} of ${layout.size.width}",
+                        layout.getLineRight(line) <= layout.size.width + 1f)
+                }
             }
             val bitmap = compose.onNode(isDialog()).captureToImage().asAndroidBitmap()
             File(context.getExternalFilesDir(null), "sheet.png").outputStream().use {

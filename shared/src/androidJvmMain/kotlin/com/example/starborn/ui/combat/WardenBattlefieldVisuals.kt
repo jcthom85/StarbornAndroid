@@ -9,6 +9,12 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -99,6 +105,39 @@ fun resolveWardenFieldVisualState(state: CombatState?, combatantId: String): War
     return null
 }
 
+// Keep the face, chest and lower-right Opening arrows clear. The matching readout
+// remains available with motion off or while the texture is unavailable.
+@Composable
+private fun WardenShieldAccent(
+    state: WardenFieldVisualState,
+    reducedMotion: Boolean,
+    modifier: Modifier,
+    loadArt: @Composable (String) -> Painter?
+) {
+    val art = when (state) {
+        WardenFieldVisualState.ZEKE_HOLDING_SEAM -> "fx/fx_zeke_punch"
+        WardenFieldVisualState.NOVA_RELAY_MARKED -> "fx/fx_shock_arc"
+        WardenFieldVisualState.VENTS_DISCHARGED -> "status/status_exposed"
+        WardenFieldVisualState.SHIELD_WEDGED -> "status/status_discord"
+        WardenFieldVisualState.SHIELD_GAP_OPEN -> "status/status_marked"
+    }
+    val painter = loadArt("images/combat/$art.png")
+    val pulse = if (reducedMotion) null else rememberInfiniteTransition(label = "shield").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(820, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "shield light"
+    )
+    Box(modifier.testTag(state.testTag).semantics { contentDescription = state.accessibilityDescription }) {
+        if (painter != null) {
+            Image(painter, contentDescription = null, modifier = Modifier.align(Alignment.CenterEnd)
+                .fillMaxSize(.30f).graphicsLayer {
+                    translationX = -size.width * .23f
+                    translationY = -size.height * .41f
+                    alpha = .76f + .24f * (pulse?.value ?: .55f)
+                })
+        }
+    }
+}
+
 /**
  * Diegetic mechanical state drawn directly over the Iron Warden's figure so every partnership
  * state and lock-on resolution reads clearly on the battlefield even with damage numbers hidden.
@@ -108,9 +147,15 @@ fun WardenBattlefieldOverlay(
     state: CombatState?,
     combatantId: String,
     reducedMotion: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    loadArt: (@Composable (String) -> Painter?)? = null
 ) {
     val visualState = resolveWardenFieldVisualState(state, combatantId) ?: return
+    if (loadArt != null) {
+        WardenShieldAccent(visualState, reducedMotion, modifier, loadArt)
+        return
+    }
+    // Retain the original presentation for callers without the Android art loader.
     val transition = rememberInfiniteTransition(label = "warden_field_${visualState.name}")
     val animatedPulse by transition.animateFloat(
         initialValue = 0f,

@@ -40,6 +40,20 @@ class WardenLockOnInstrumentedTest {
 
     @Test fun compactWarningSurvivesLargerText() = play(vent = false, compact = true)
 
+    @Test fun compactScoutedWarningSurvivesLargerText() = play(vent = true, compact = true)
+
+    private fun SemanticsNodeInteraction.assertFits() {
+        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        assertIsDisplayed().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) {
+            it(layouts)
+        }
+        val layout = layouts.single()
+        val last = layout.lineCount - 1
+        assertFalse("Ellipsized: ${layout.layoutInput.text}", layout.isLineEllipsized(last))
+        assertEquals(layout.layoutInput.text.length, layout.getLineEnd(last))
+        assertFalse("Clipped: ${layout.layoutInput.text} ${layout.size} ${layout.multiParagraph.height}", layout.didOverflowHeight)
+    }
+
     private fun play(vent: Boolean, compact: Boolean = false) {
         val base = ApplicationProvider.getApplicationContext<Context>()
         val args = androidx.test.platform.app.InstrumentationRegistry.getArguments()
@@ -151,18 +165,22 @@ class WardenLockOnInstrumentedTest {
             }
             val intelLabel = compose.onNodeWithText("Vents scouted", substring = true, useUnmergedTree = true)
             if (vent) intelLabel.assertIsDisplayed() else intelLabel.assertDoesNotExist()
-            compose.onNodeWithText("Shatter Blow → Arc Tether", substring = true, useUnmergedTree = true)
-                .assertIsDisplayed()
             capture(if (vent) "scouted" else "unscouted")
-            if (!compact && !live) {
+            compose.onNodeWithText("Shatter Blow → Arc Tether stops it\nTether first weakens it",
+                useUnmergedTree = true).assertFits()
+            if (!live) {
                 compose.onNodeWithTag("combat-preparation-$enemy").performTouchInput { longClick() }
                 compose.mainClock.advanceTimeBy(500)
                 advanceUntil { vm.inspectedEnemyId.value == enemy }
                 capture("inspect-$vent")
                 val advice = compose.onNodeWithText("The shield grounds Shock.", substring = true, useUnmergedTree = true)
-                advice.performScrollTo()
-                compose.mainClock.advanceTimeBy(400)
-                advice.assertIsDisplayed()
+                // A paragraph can exceed the remaining viewport. A bounded gesture avoids
+                // repeatedly scrolling to opposite edges on a paused Compose clock.
+                compose.onNode(hasScrollAction() and hasAnyDescendant(
+                    hasText("The shield grounds Shock.", substring = true)
+                ), useUnmergedTree = true).performTouchInput { swipeUp() }
+                compose.mainClock.advanceTimeBy(1000)
+                advice.assertFits()
                 capture("inspect-advice-$vent")
                 compose.onNodeWithText("Close", ignoreCase = true).performClick()
                 compose.mainClock.advanceTimeBy(500)
@@ -193,18 +211,22 @@ class WardenLockOnInstrumentedTest {
                 advanceUntil { compose.onAllNodesWithTag("warden-hold-art", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithTag("warden-hold-art", useUnmergedTree = true).assertIsDisplayed()
             } else compose.onNodeWithTag("warden-hold-art", useUnmergedTree = true).assertDoesNotExist()
+            compose.onNodeWithTag(if (vent) "warden-field-seam" else "warden-field-relay", true).assertIsDisplayed()
             capture(if (vent) "seam" else "relay")
             if (vent) tether() else shatter()
             val signal = if (vent) "warden-vent" else "warden-wedge"
             // On short screens the target warning keeps the one available notice slot until the shot.
-            val notice = if (compact) hasText("Discord cuts damage", substring = true) else hasTestTag(signal)
+            val notice = if (compact && !vent) hasText("Discord cuts damage", substring = true) else hasTestTag(signal)
             advanceUntil { compose.onAllNodes(notice, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
             compose.mainClock.advanceTimeBy(320)
             compose.onNode(notice, useUnmergedTree = true).assertIsDisplayed()
             assertEquals(!vent, vm.combatState!!.authored.preparations.containsKey(enemy))
             assertEquals(if (vent) null else enemy, vm.combatState!!.authored.wedgedShield)
             compose.onNodeWithTag("warden-hold-art", useUnmergedTree = true).assertDoesNotExist()
+            compose.onNodeWithTag(if (vent) "warden-field-vent" else "warden-field-wedge", true).assertIsDisplayed()
             capture(if (vent) "vent" else "wedge")
+            compose.onNodeWithText(if (vent) "Burst stopped" else "Weaker burst", useUnmergedTree = true).assertFits()
+            if (!live) assertEquals(if (vent) 0f else .82f, vm.atbMeters.value.getValue(enemy), .001f)
             log("resolved")
             if (!vent && !live) {
                 advanceUntil {
@@ -215,6 +237,7 @@ class WardenLockOnInstrumentedTest {
                         false
                     } else true
                 }
+                compose.onNodeWithTag("warden-field-gap", true).assertIsDisplayed()
                 capture("gap")
                 assertEquals(enemy, vm.combatState!!.authored.wedgedShield)
                 compose.onNodeWithTag("combat-ready-nova").performClick()

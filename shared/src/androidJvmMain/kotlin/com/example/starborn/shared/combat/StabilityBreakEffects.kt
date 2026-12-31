@@ -20,7 +20,8 @@ import kotlin.math.*
 fun StabilityBrokenField(
     modifier: Modifier = Modifier,
     color: Color = Color(0xFFB388FF),
-    flashesDisabled: Boolean = false
+    flashesDisabled: Boolean = false,
+    showFracture: Boolean = true
 ) {
     val transition = rememberInfiniteTransition(label = "broken_field")
     val animatedPulse by transition.animateFloat(
@@ -74,58 +75,60 @@ fun StabilityBrokenField(
         drawRect(brush = fissure, blendMode = maskBlend)
 
         val crackStroke = size.minDimension * 0.024f
-        val crackColor = Color(0xFFF3E5F5).copy(alpha = 0.48f + 0.28f * pulse)
-        val crackHighlight = Color.White.copy(alpha = 0.28f + 0.2f * pulse)
+        if (showFracture) {
+            val crackColor = Color(0xFFF3E5F5).copy(alpha = 0.48f + 0.28f * pulse)
+            val crackHighlight = Color.White.copy(alpha = 0.28f + 0.2f * pulse)
 
-        val shardCenter = Offset(size.width * 0.46f, size.height * 0.44f)
-        val mainStart = Offset(size.width * 0.12f, size.height * 0.08f)
-        val mainEnd = Offset(size.width * 0.9f, size.height * 0.86f)
-        drawLine(color = crackColor, start = mainStart, end = shardCenter, strokeWidth = crackStroke, blendMode = maskBlend)
-        drawLine(color = crackColor, start = shardCenter, end = mainEnd, strokeWidth = crackStroke, blendMode = maskBlend)
-        drawLine(color = crackHighlight, start = mainStart, end = shardCenter, strokeWidth = crackStroke * 0.55f, blendMode = maskBlend)
-        drawLine(color = crackHighlight, start = shardCenter, end = mainEnd, strokeWidth = crackStroke * 0.55f, blendMode = maskBlend)
+            val shardCenter = Offset(size.width * 0.46f, size.height * 0.44f)
+            val mainStart = Offset(size.width * 0.12f, size.height * 0.08f)
+            val mainEnd = Offset(size.width * 0.9f, size.height * 0.86f)
+            drawLine(color = crackColor, start = mainStart, end = shardCenter, strokeWidth = crackStroke, blendMode = maskBlend)
+            drawLine(color = crackColor, start = shardCenter, end = mainEnd, strokeWidth = crackStroke, blendMode = maskBlend)
+            drawLine(color = crackHighlight, start = mainStart, end = shardCenter, strokeWidth = crackStroke * 0.55f, blendMode = maskBlend)
+            drawLine(color = crackHighlight, start = shardCenter, end = mainEnd, strokeWidth = crackStroke * 0.55f, blendMode = maskBlend)
 
-        val branchStroke = crackStroke * 0.7f
-        val branches = listOf(
-            shardCenter to shardCenter + Offset(size.width * 0.26f, size.height * -0.14f),
-            shardCenter to shardCenter + Offset(size.width * -0.18f, size.height * 0.26f),
-            shardCenter to shardCenter + Offset(size.width * 0.12f, size.height * 0.3f)
-        )
-        branches.forEach { (start, end) ->
-            drawLine(color = crackColor, start = start, end = end, strokeWidth = branchStroke, blendMode = maskBlend)
-            drawLine(color = crackHighlight, start = start, end = end, strokeWidth = branchStroke * 0.55f, blendMode = maskBlend)
-        }
-
-        val burstRadius = size.minDimension * 0.08f
-        val burstCount = 7
-        repeat(burstCount) { idx ->
-            val angle = (idx / burstCount.toFloat()) * 360f + 12f
-            val length = burstRadius * (0.7f + 0.5f * (idx % 2))
-            val rad = Math.toRadians(angle.toDouble())
-            val end = Offset(
-                shardCenter.x + (cos(rad) * length).toFloat(),
-                shardCenter.y + (sin(rad) * length).toFloat()
+            val branchStroke = crackStroke * 0.7f
+            val branches = listOf(
+                shardCenter to shardCenter + Offset(size.width * 0.26f, size.height * -0.14f),
+                shardCenter to shardCenter + Offset(size.width * -0.18f, size.height * 0.26f),
+                shardCenter to shardCenter + Offset(size.width * 0.12f, size.height * 0.3f)
             )
-            drawLine(color = crackHighlight, start = shardCenter, end = end, strokeWidth = crackStroke * 0.45f, blendMode = maskBlend)
-        }
+            branches.forEach { (start, end) ->
+                drawLine(color = crackColor, start = start, end = end, strokeWidth = branchStroke, blendMode = maskBlend)
+                drawLine(color = crackHighlight, start = start, end = end, strokeWidth = branchStroke * 0.55f, blendMode = maskBlend)
+            }
 
-        val glintRadius = size.minDimension * 0.18f
-        val glintBrush = Brush.radialGradient(
-            colors = listOf(
-                Color.Transparent,
-                Color.White.copy(alpha = 0.12f + 0.08f * pulse),
-                Color.Transparent,
-                Color.Transparent
-            ),
-            center = shardCenter + Offset(glintRadius * 0.2f, -glintRadius * 0.2f),
-            radius = glintRadius
-        )
-        drawCircle(
-            brush = glintBrush,
-            radius = glintRadius,
-            center = shardCenter + Offset(glintRadius * 0.2f, -glintRadius * 0.2f),
-            blendMode = maskBlend
-        )
+            val burstRadius = size.minDimension * 0.08f
+            val burstCount = 7
+            repeat(burstCount) { idx ->
+                val angle = (idx / burstCount.toFloat()) * 360f + 12f
+                val length = burstRadius * (0.7f + 0.5f * (idx % 2))
+                val rad = Math.toRadians(angle.toDouble())
+                val end = Offset(
+                    shardCenter.x + (cos(rad) * length).toFloat(),
+                    shardCenter.y + (sin(rad) * length).toFloat()
+                )
+                drawLine(color = crackHighlight, start = shardCenter, end = end, strokeWidth = crackStroke * 0.45f, blendMode = maskBlend)
+            }
+
+            val glintRadius = size.minDimension * 0.18f
+            val glintBrush = Brush.radialGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color.White.copy(alpha = 0.12f + 0.08f * pulse),
+                    Color.Transparent,
+                    Color.Transparent
+                ),
+                center = shardCenter + Offset(glintRadius * 0.2f, -glintRadius * 0.2f),
+                radius = glintRadius
+            )
+            drawCircle(
+                brush = glintBrush,
+                radius = glintRadius,
+                center = shardCenter + Offset(glintRadius * 0.2f, -glintRadius * 0.2f),
+                blendMode = maskBlend
+            )
+        }
 
         // Orbiting dizzy / dazed stars around the top of the combatant
         val haloCenter = Offset(size.width * 0.5f, size.height * 0.16f)

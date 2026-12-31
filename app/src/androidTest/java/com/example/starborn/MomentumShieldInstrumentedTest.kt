@@ -33,14 +33,25 @@ class MomentumShieldInstrumentedTest {
     @Test fun blockedAttackFundsTheTrainingKick() = play(post = false)
     @Test fun securityPostAllowsAFreeChoiceAndOneHandedCancel() = play(post = true)
 
-    private fun play(post: Boolean) {
+    @Test fun scoutedRouteAlsoSupportsVoluntaryKick() = play(post = true, scouted = true)
+
+    private fun play(post: Boolean, scouted: Boolean = false) {
         val base = ApplicationProvider.getApplicationContext<Context>()
         val enemy = "acoustic_bulwark"
         val clock = AtomicLong(10000)
         val services = compose.runOnUiThread { AppServices(IsolatedProgressionContext(base), isTestSession = true) }
-        val staged = File(base.filesDir, "$enemy-false.json")
+        val staged = File(base.filesDir, "$enemy-$scouted.json")
         val state = if (post && staged.isFile) {
-            requireNotNull(MoshiProvider.instance.adapter(GameSessionState::class.java).fromJson(staged.readText()))
+            val earned = requireNotNull(MoshiProvider.instance.adapter(GameSessionState::class.java).fromJson(staged.readText()))
+            assertEquals(scouted, "ms_w1_mq01_loader_inspected" in earned.completedMilestones)
+            val storage = com.example.starborn.domain.session.GameSessionPersistence(File(base.cacheDir, "post-$scouted"))
+            kotlinx.coroutines.runBlocking {
+                storage.writeQuickSave(earned)
+                requireNotNull(storage.readQuickSave()).also {
+                    assertEquals(earned.roomId, it.roomId)
+                    assertEquals(earned.unlockedSkills, it.unlockedSkills)
+                }
+            }
         } else GameSessionState(
             worldId = "world_1", hubId = "hub_1_homestead",
             roomId = if (post) "admin_security" else "workshop_dock",
@@ -84,7 +95,7 @@ class MomentumShieldInstrumentedTest {
                 compose.mainClock.advanceTimeBy(350)
                 compose.waitForIdle()
                 val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-                File(base.getExternalFilesDir(null), "shield-$post-$name.png").outputStream().use {
+                File(base.getExternalFilesDir(null), "shield-$post-$scouted-$name.png").outputStream().use {
                     bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
                 }
             }

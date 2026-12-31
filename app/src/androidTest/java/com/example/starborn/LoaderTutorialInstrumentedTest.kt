@@ -199,7 +199,44 @@ class LoaderTutorialInstrumentedTest {
                 compose.onNodeWithTag("combat-confirm-enemy-target").performClick()
                 compose.mainClock.advanceTimeBy(350)
                 assertEquals(1, bank())
-                capture("paid")
+                capture("banked")
+                val tether = vm.skillsForPlayer("nova").single { it.id == "nova_arc_tether" }
+                fun readyNova() {
+                    compose.waitUntil(15_000) {
+                        compose.mainClock.advanceTimeBy(100)
+                        vm.atbMeters.value["nova"] == 1f && vm.lungeActorId.value == null
+                    }
+                    compose.mainClock.advanceTimeBy(300)
+                    compose.onNodeWithTag("combat-ready-nova").performClick()
+                    compose.mainClock.advanceTimeBy(350)
+                }
+                readyNova()
+                // A pip does not bypass cooldown. Use another Basic if necessary.
+                if (vm.runtime.skillUnavailableReason("nova", tether) != null) {
+                    compose.onNodeWithTag("combat-command-attack", true).performClick()
+                    compose.mainClock.advanceTimeBy(350)
+                    compose.onNodeWithTag("combat-confirm-enemy-target").performClick()
+                    compose.mainClock.advanceTimeBy(350)
+                    readyNova()
+                }
+                assertEquals(null, vm.runtime.skillUnavailableReason("nova", tether))
+                assertEquals(null, vm.combatTutorial.value)
+                val saved = bank()
+                assertTrue(saved >= 1)
+                compose.onNodeWithTag("combat-command-abilities", true).performClick()
+                compose.mainClock.advanceTimeBy(350)
+                aimTether()
+                capture("voluntary")
+                compose.onNodeWithContentDescription("Cancel target selection").performClick()
+                compose.mainClock.advanceTimeBy(350)
+                assertEquals(saved, bank())
+                compose.onNodeWithTag("combat-command-abilities", true).performClick()
+                compose.mainClock.advanceTimeBy(350)
+                aimTether()
+                compose.onNodeWithTag("combat-confirm-enemy-target").performClick()
+                compose.mainClock.advanceTimeBy(350)
+                assertEquals(0, bank())
+                capture("spent")
             }
         } finally {
             compose.runOnUiThread {

@@ -444,11 +444,15 @@ fun FocusedEnemyStats(
     val phase = state.authored.phases[id]?.let { encounterPhase(it).title }
     val reserves = enemy.authored?.reinforcements?.pool?.size ?: 0
     val parts = definitions.count { (key, part) -> part.authored?.linkedTo == enemy.id && state.combatants[key]?.isAlive == true }
+    val wardenState = resolveWardenFieldVisualState(state, id)
     val detail = when {
+        wardenState == WardenFieldVisualState.VENTS_DISCHARGED -> "Burst stopped"
+        wardenState == WardenFieldVisualState.SHIELD_WEDGED -> "Weaker burst"
+        wardenState == WardenFieldVisualState.SHIELD_GAP_OPEN -> "Gap open"
         actor.breakTurns > 0 -> "Broken · ${actor.breakTurns}"
         phase != null -> phase
         reserves > 0 -> "Reserves ${reserves - (state.authored.reservesUsed[id] ?: 0)}/$reserves"
-        enemy.id == "the_iron_warden" -> resolveWardenFieldVisualState(state, id)?.statusLabel ?: "Riot shield raised"
+        enemy.id == "the_iron_warden" -> wardenState?.statusLabel ?: "Riot shield raised"
         enemy.id == "ascended_god" -> "Anchors $parts/2"
         enemy.id == "titan_walker_boss" -> "Chassis · $parts systems"
         enemy.id == "compliance_avatar" -> if (state.combatants["directive_conductor"]?.isAlive == true) "Command link active" else "Link severed"
@@ -522,7 +526,8 @@ fun FocusedEnemyStats(
                     Text("${charge.label} ${charge.remaining}/${charge.capacity}", Modifier.testTag("combat-charge-${charge.skillId}").semantics { contentDescription = "${charge.label}, ${charge.remaining} of ${charge.capacity} left" },
                         fontSize = 11.sp, lineHeight = 14.sp, color = cyan, fontWeight = FontWeight.Bold)
                 }
-                if (detail.isNotEmpty()) Text(detail, color = Color.White, fontSize = 11.sp, lineHeight = 14.sp)
+                if (detail.isNotEmpty()) Text(detail, color = wardenState?.statusColor ?: Color.White,
+                    fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1)
                 affinities.forEach { affinity ->
                     val tint = combatAffinityColor(affinity.tier)
                     Row(

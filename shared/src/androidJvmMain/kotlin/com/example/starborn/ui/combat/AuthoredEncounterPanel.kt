@@ -148,7 +148,10 @@ fun AuthoredEncounterPanel(
                         }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             if (compactWarning || threat.shieldHint != null) {
-                                Text(hint.orEmpty(), color = Color(0xFFF2E7CC),
+                                // Keep both Warden responses on their own lines inside the fixed slot.
+                                val text = if (threat.shieldHint != null) hint.orEmpty()
+                                    .replace(" · Tether first", "\nTether first") else hint.orEmpty()
+                                Text(text, color = Color(0xFFF2E7CC),
                                     style = detail.copy(lineHeight = detail.fontSize * 1.18f),
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                             } else {

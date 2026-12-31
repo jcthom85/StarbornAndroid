@@ -947,6 +947,7 @@ fun EnemyRoster(
             state = combatState,
             combatantId = combatantId,
             reducedMotion = LocalCombatFlashesDisabled.current || LocalConditionMotionDisabled.current,
+            loadArt = AndroidConditionTextureLoader,
             modifier = Modifier.align(Alignment.Center).then(spriteFrame)
         )
         if (!phoneBattle && isAlive && isSelected) {

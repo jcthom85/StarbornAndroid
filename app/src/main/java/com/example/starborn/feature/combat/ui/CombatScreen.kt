@@ -1323,7 +1323,9 @@ fun CombatScreen(
                 highlightedTarget != null && !combatLocked && inspectedEnemyId == null
             // On very short portrait windows the dock shares the lower deck with the
             // crew. Restore direct ally taps and the header cancel affordance when aiming.
-            val sharedDeck = maxHeight < 640.dp && maxWidth <= maxHeight && playerParty.size > 2
+            val wardenFight = phoneBattle && enemies.singleOrNull()?.id == "the_iron_warden"
+            val sharedDeck = maxHeight < 640.dp && maxWidth <= maxHeight &&
+                (playerParty.size > 2 || wardenFight)
             val commandPaletteVisible = commandActor != null &&
                 !(sharedDeck && allowAllySelection) &&
                 !combatLocked &&
@@ -1403,6 +1405,8 @@ fun CombatScreen(
             val warningHeight = 50.dp * hudTextScale
             // Reserve a second instruction line for enlarged boss phase messages before combat starts.
             val combatMessageHeight = when {
+                // Reserve two full hint lines even before Triple Burst starts.
+                wardenFight -> 62.dp
                 !phoneBattle -> 54.dp
                 bossFormation && hudTextScale > 1.1f -> 52.dp
                 else -> 46.dp

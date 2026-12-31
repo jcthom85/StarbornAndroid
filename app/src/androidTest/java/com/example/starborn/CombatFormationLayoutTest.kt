@@ -553,6 +553,14 @@ class CombatFormationLayoutTest {
             }
         }
         val encounterGroups = listOf(
+            listOf("pressure_hauler", "shard_hound", "razor_vine"),
+            listOf("sentinel_orb", "riot_guard", "sentinel_mki"),
+            listOf("corporate_assassin", "slag_golem", "flame_trooper"),
+            listOf("phantom_prototype", "conveyor_crusher", "void_turret"),
+            listOf("hk_droid", "elite_guard", "mist_glider"),
+            listOf("concierge_relay", "boardroom_bailiff", "tether_rigger"),
+            listOf("threshold_remnant", "review_clerk", "war_order_fragment"),
+            listOf("tide_murmur", "quench_mite", "magnet_sifter"),
             listOf("the_iron_warden"),
             listOf("the_beast"),
             listOf("administrator_boss", "aero_drone", "heavy_mech"),
@@ -579,9 +587,27 @@ class CombatFormationLayoutTest {
                 val stage = compose.onNodeWithTag("combat-enemies").fetchSemanticsNode().boundsInRoot
                 val party = compose.onNodeWithTag("combat-party").fetchSemanticsNode().boundsInRoot
                 val label = "${encounter.first()}-${encounter.size}enemies-$screenHeight"
-                val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-                File(evidence, "$label.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                bitmap.recycle()
+                fun capture(suffix: String = "") {
+                    val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+                    File(evidence, "$label$suffix.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    bitmap.recycle()
+                }
+                capture()
+                val boss = encounter.first()
+                if (boss == "crucible_champion" || boss == "aethel_first_choir") {
+                    // Stage just the phase artwork. This is a layout check, not a combat transition.
+                    compose.runOnIdle {
+                        val vm = requireNotNull(current)
+                        val phase = requireNotNull(vm.enemies.first { it.id == boss }.authored?.phase)
+                        val field = CombatController::class.java.getDeclaredField("_state").apply { isAccessible = true }
+                        @Suppress("UNCHECKED_CAST")
+                        val runtime = field.get(vm.runtime) as MutableStateFlow<CombatState?>
+                        val state = requireNotNull(runtime.value)
+                        runtime.value = state.copy(authored = state.authored.copy(phases = mapOf(boss to phase.name)))
+                    }
+                    compose.waitForIdle()
+                    capture("-phase")
+                }
                 assertTrue("$label enemy stage has usable height and fits above crew",
                     stage.height > 100f && stage.bottom < party.top)
                 val enemies = current!!.enemies

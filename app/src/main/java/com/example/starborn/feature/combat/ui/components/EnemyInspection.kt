@@ -304,8 +304,7 @@ fun EnemyInspectionSheet(
                                         fontWeight = FontWeight.SemiBold,
                                         color = Color.White
                                     ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    maxLines = 2
                                 )
                                 StatBar(
                                     current = state.hp,
@@ -327,8 +326,7 @@ fun EnemyInspectionSheet(
                                         fontWeight = FontWeight.SemiBold,
                                         color = Color.White
                                     ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    maxLines = 2
                                 )
                                 StatBar(
                                     current = if (isBroken) 0 else state.stability,
@@ -442,8 +440,6 @@ fun EnemyInspectionSheet(
                                             text = openingSummary,
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                             color = CrewOpeningRose,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                         )
                                     }

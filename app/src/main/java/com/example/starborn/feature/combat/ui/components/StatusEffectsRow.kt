@@ -426,7 +426,11 @@ fun ShieldFieldOverlay(
 
 @Composable
 fun BrokenFieldOverlay(modifier: Modifier = Modifier, color: Color = Color(0xFFB388FF)) {
-    com.example.starborn.shared.combat.StabilityBrokenField(modifier, color)
+    // The painted conditions and the Break badge already identify the target.
+    // Keep the dazed stars and light without scoring the entire figure in white.
+    com.example.starborn.shared.combat.StabilityBrokenField(
+        modifier, color, flashesDisabled = LocalCombatFlashesDisabled.current, showFracture = false
+    )
 }
 
 private fun visibleEffectLabel(chip: StatusChip): String = chip.value?.let {
