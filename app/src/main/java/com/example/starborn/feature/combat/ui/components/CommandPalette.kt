@@ -88,7 +88,8 @@ fun CommandPalette(
     currentHp: Int,
     maxHp: Int,
     canAttack: Boolean,
-    attackTargetsAll: Boolean,
+    attackLabel: String,
+    openingBonus: Boolean,
     hasSkills: Boolean,
     hasItems: Boolean,
     onAttack: () -> Unit,
@@ -218,7 +219,7 @@ fun CommandPalette(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                             CombatCommandButton(
-                                if (attackTargetsAll) "Attack All" else "Attack",
+                                if (openingBonus) "$attackLabel\nOpening hit +1" else attackLabel,
                                 Icons.Rounded.Whatshot, canAttack, onAttack, largeTouchTargets,
                                 refined = refined, modifier = Modifier.weight(1f), hero = true, attack = true,
                                 signatureColor = signature
@@ -430,7 +431,7 @@ private fun CombatCommandButton(
         refined && hero -> signatureColor
         else -> Color(0xFFC8DAEE)
     }
-    val tagLabel = if (cooldownRemaining > 0) "$label (ready in $cooldownRemaining turns)" else label
+    val tagLabel = if (attack) label.substringBefore(" +") else if (cooldownRemaining > 0) "$label (ready in $cooldownRemaining turns)" else label
     val shape = RoundedCornerShape(if (refined) 8.dp else if (hero) 15.dp else 12.dp)
     Box(
         modifier.graphicsLayer {
@@ -503,7 +504,8 @@ private fun CombatCommandButton(
                             }
                         } else Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(21.dp))
                         Text(
-                            label, color = if (maxActive) Color(0xFFFFF8E0) else Color.White, fontFamily = CombatNameFont, fontSize = 15.sp,
+                            label, color = if (maxActive) Color(0xFFFFF8E0) else Color.White, fontFamily = CombatNameFont,
+                            fontSize = if (attack && label.contains('\n')) 12.sp else 15.sp,
                             maxLines = 2, overflow = TextOverflow.Ellipsis
                         )
                     }

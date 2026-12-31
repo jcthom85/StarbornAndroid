@@ -361,12 +361,15 @@ fun PartyMemberDetailsContent(
                                 letterSpacing = 1.1.sp
                             )
                         )
+                        details.attackUpgrades.forEach { (name, description) ->
+                            Text("$name · $description", color = Color.White, style = MaterialTheme.typography.bodySmall)
+                        }
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(7.dp),
                             verticalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
-                            details.unlockedSkills.forEach { skill ->
+                            details.unlockedSkills.filterNot { it in details.attackUpgrades }.forEach { skill ->
                                 Surface(
                                     shape = RoundedCornerShape(999.dp),
                                     color = sig.copy(alpha = 0.13f),
@@ -649,12 +652,15 @@ fun PartyMemberDetailsContent(
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
                                 color = accentColor
                             )
+                            details.attackUpgrades.forEach { (name, description) ->
+                                Text("$name · $description", color = Color.White, style = MaterialTheme.typography.bodySmall)
+                            }
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                details.unlockedSkills.forEach { skill ->
+                                details.unlockedSkills.filterNot { it in details.attackUpgrades }.forEach { skill ->
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
                                         color = accentColor.copy(alpha = 0.12f),

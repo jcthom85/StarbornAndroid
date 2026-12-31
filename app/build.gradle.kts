@@ -190,6 +190,9 @@ tasks.withType<Test>().configureEach {
         "CREW_BALANCE_COVER_POLICY", "CREW_BALANCE_REPORT").forEach { name ->
         inputs.property(name, providers.environmentVariable(name).orElse(""))
     }
+    providers.environmentVariable("CREW_BALANCE_DOCK_FIXTURE").orNull?.let { fixture ->
+        inputs.file(fixture).withPropertyName("crewBalanceDockFixture")
+    }
     val isolatedHome = layout.buildDirectory.dir("test-home")
     val isolatedTmp = layout.buildDirectory.dir("test-tmp")
     systemProperty("user.home", isolatedHome.get().asFile.absolutePath)

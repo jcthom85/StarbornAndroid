@@ -389,6 +389,8 @@ private fun DesktopBattleFigure(
             if (!enemySide && state.momentum > 0) Row(Modifier.fillMaxWidth().height(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 repeat(3) { index -> Box(Modifier.weight(1f).fillMaxHeight().background(if (state.momentum > index) Color(0xFF63E6FF) else Color.White.copy(alpha = .12f))) }
             }
+            if (state.linkProtected) Text("LINK", color = mint, fontWeight = FontWeight.Bold,
+                fontSize = 10.sp, lineHeight = 11.sp, maxLines = 1)
             figureNotice()
             val focusLabel = when {
                 targeting && targetLocked && validTarget ->

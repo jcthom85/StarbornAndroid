@@ -61,6 +61,7 @@ class WeaponAttackStyleTest {
             .map { it.targetId }
             .toSet()
         assertEquals(enemies.map { it.id }.toSet(), damageTargets)
+        assertEquals(1, result.combatants.getValue(attacker.id).momentum)
     }
 
     @Test
@@ -107,12 +108,21 @@ class WeaponAttackStyleTest {
         ) { CombatReward() }
 
         assertNotNull(charged.combatants.getValue(attacker.id).weaponCharge)
+        assertEquals(0, charged.combatants.getValue(attacker.id).momentum)
         assertTrue(charged.log.filterIsInstance<CombatLogEntry.Damage>().isEmpty())
         assertTrue(
             charged.log.any { entry ->
                 entry is CombatLogEntry.TurnSkipped && entry.actorId == attacker.id && entry.reason.contains("charging", ignoreCase = true)
             }
         )
+
+        // Branch from the same charge. Switching to Guard cancels it without a payout.
+        val guarded = processor.execute(charged, CombatAction.Defend(attacker.id)) { CombatReward() }
+        assertNull(guarded.combatants.getValue(attacker.id).weaponCharge)
+        assertEquals(0, guarded.combatants.getValue(attacker.id).momentum)
+        val restarted = processor.execute(guarded, CombatAction.BasicAttack(attacker.id, enemies.first().id)) { CombatReward() }
+        assertNotNull(restarted.combatants.getValue(attacker.id).weaponCharge)
+        assertTrue(restarted.log.filterIsInstance<CombatLogEntry.Damage>().isEmpty())
 
         val beforeSecond = charged.log.size
         val fired = processor.execute(
@@ -121,6 +131,7 @@ class WeaponAttackStyleTest {
         ) { CombatReward() }
 
         assertNull(fired.combatants.getValue(attacker.id).weaponCharge)
+        assertEquals(2, fired.combatants.getValue(attacker.id).momentum)
 
         val newEntries = fired.log.drop(beforeSecond)
         val damageTargets = newEntries

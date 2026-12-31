@@ -55,7 +55,7 @@ object DebugScenarioCatalog {
         scenario("tut_party_combat", "Tutorial: Party Switching", "Enter combat with Nova & Zeke to test character switching and turn rotation.", DebugScenarioCategory.TUTORIAL, worldLabel = "World 2: Sector 9"),
         scenario("tut_world2_debuffs", "Tutorial: Status Debuffs", "Enter Sector 9 combat with status debuff tutorial prompt active.", DebugScenarioCategory.TUTORIAL, worldLabel = "World 2: Sector 9"),
         scenario("tut_source_blast_wave", "Tutorial: Source Art - Blast Wave", "Enter combat with Blast Wave unlocked to test AOE guard break and stun.", DebugScenarioCategory.TUTORIAL, worldLabel = "World 1: The Mines"),
-        scenario("tut_source_link", "Tutorial: Source Art - Link", "Enter combat with Link unlocked to test party regen and bridge tutorial.", DebugScenarioCategory.TUTORIAL, worldLabel = "World 2: Sector 9"),
+        scenario("tut_source_link", "Tutorial: Source Art - Link", "Follow Nova’s Opening to test Link protection and the Bridge tutorial.", DebugScenarioCategory.TUTORIAL, worldLabel = "World 2: Sector 9"),
         scenario("tut_rest_recovery", "Tutorial: Rest & Recovery", "Start aboard the Astra with damaged party to test rest recovery.", DebugScenarioCategory.TUTORIAL, worldLabel = "The Astra"),
 
         // --- STORY SCENARIOS ---

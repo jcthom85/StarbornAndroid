@@ -104,7 +104,7 @@ class ModLoadoutCombatTest {
         fun kick(weaponElement: String?, brittle: Boolean): CombatLogEntry.Damage {
             val start = encounter(WeaponAttack.SingleTarget(element = weaponElement))
             val ready = if (brittle) {
-                val vent = execute(start, CombatAction.SkillUse("nova", "nova_cryo_vent", listOf("a")), 90.0)
+                val vent = execute(start.withPips("nova", 1), CombatAction.SkillUse("nova", "nova_cryo_vent", listOf("a")), 90.0)
                 assertEquals("freeze", vent.damageFor("a").element)
                 assertTrue(vent.hasStatus("a", "brittle"))
                 vent
@@ -158,15 +158,15 @@ class ModLoadoutCombatTest {
 
     @Test
     fun weaponStatusFromSkillsRequiresDamageAndRollsForEachTarget() {
-        val action = CombatAction.SkillUse("nova", "nova_plasma_burst", listOf("a", "b"))
+        val action = CombatAction.SkillUse("nova", "nova_pulse_grenade", listOf("a", "b"))
         val ready = encounter(WeaponAttack.SingleTarget(), "shock", 25.0, evasiveEnemies = true)
-        val resolved = execute(ready, action, 99.0, 10.0, 90.0, 10.0)
+        val resolved = execute(ready.withPips("nova", 1), action, 99.0, 10.0, 90.0, 10.0)
         assertEquals("miss", resolved.damageFor("a").element)
         assertFalse(resolved.hasStatus("a", "short"))
         assertTrue(resolved.hasStatus("b", "short"))
 
         // Both hits land, then only the first of two payload rolls succeeds.
-        val bothHit = execute(encounter(WeaponAttack.SingleTarget(), "freeze", 20.0),
+        val bothHit = execute(encounter(WeaponAttack.SingleTarget(), "freeze", 20.0).withPips("nova", 1),
             action, 90.0, 90.0, 10.0, 90.0)
         assertTrue(bothHit.hasStatus("a", "freeze"))
         assertFalse(bothHit.hasStatus("b", "freeze"))

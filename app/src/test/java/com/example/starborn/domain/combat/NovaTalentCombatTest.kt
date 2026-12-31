@@ -26,7 +26,7 @@ class NovaTalentCombatTest {
         val state = engine.beginEncounter(CombatSetup(listOf(nova), listOf(enemy)))
         return state.copy(combatants = state.combatants + ("target" to state.combatants.getValue("target").copy(hp = hp, statusEffects = statuses)))
     }
-    private fun use(state: CombatState, skill: String) = processor().execute(state,
+    private fun use(state: CombatState, skill: String) = processor().execute(if (skill == "nova_arc_tether") state else state.withPips("nova", 1),
         CombatAction.SkillUse("nova", skill, listOf("target"))) { CombatReward() }
     private fun hit(state: CombatState) = state.log.filterIsInstance<CombatLogEntry.Damage>().last { it.sourceId == "nova" }
 
@@ -64,7 +64,7 @@ class NovaTalentCombatTest {
     }
 
     @Test fun scatterChargeDamagesEveryEnemyAndHasNoStatuses() {
-        val initial = encounter(setOf(Nova.SCATTER))
+        val initial = encounter(setOf(Nova.SCATTER)).withPips("nova", 1)
         val extra = initial.combatants.getValue("target").let { it.copy(combatant = it.combatant.copy(id = "second")) }
         val state = initial.copy(combatants = initial.combatants + ("second" to extra))
         val result = processor().execute(state, CombatAction.SkillUse("nova", Nova.SCATTER_SKILL,

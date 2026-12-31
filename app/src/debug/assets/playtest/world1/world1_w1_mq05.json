@@ -16,7 +16,7 @@
     "zeke": 4
   },
   "partyMemberHp": {
-    "nova": 205,
+    "nova": 167,
     "zeke": 299
   },
   "trackedQuestId": "w1_mq05",
@@ -156,15 +156,16 @@
     "mining_pistol": 1,
     "nova_flux_liner": 1,
     "scrap_metal": 2,
-    "ration_pack": 13,
+    "ration_pack": 11,
     "medkit": 5,
     "pulse_grenade": 3,
+    "vial_of_venom": 1,
     "mod_corrosive_rounds": 1,
     "mine_access_badge": 1,
     "circuit_board": 1,
     "zeke_shock_fists": 1,
     "zeke_surge_harness": 1,
-    "wiring_bundle": 2,
+    "wiring_bundle": 1,
     "hydraulic_fluid": 1,
     "heavy_gear": 1,
     "beast_meat": 2,
@@ -172,6 +173,7 @@
     "crew_datapad": 1,
     "tuning_fork": 1,
     "stability_gyro": 1,
+    "armor_plate": 1,
     "ghost_signal_cell": 1
   },
   "equippedItems": {},

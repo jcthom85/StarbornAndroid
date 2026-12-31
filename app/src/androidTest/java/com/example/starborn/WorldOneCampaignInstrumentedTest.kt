@@ -20,10 +20,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.starborn.di.AppServices
 import com.example.starborn.domain.prompt.ItemGrantedPrompt
 import com.example.starborn.domain.session.GameSessionState
+import com.example.starborn.feature.entitlement.AccessOverride
+import com.example.starborn.feature.entitlement.DemoEndUnlockOverlay
+import com.example.starborn.feature.entitlement.FullGameEntitlementUiState
 import com.example.starborn.feature.exploration.ui.ExplorationScreen
 import com.example.starborn.feature.exploration.viewmodel.ExplorationViewModel
 import com.example.starborn.feature.exploration.viewmodel.ExplorationViewModelFactory
 import com.example.starborn.ui.theme.StarbornTheme
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -470,7 +474,32 @@ class WorldOneCampaignInstrumentedTest {
         }
     }
 
-    @Test fun pendingLaunchResumesIntoTheCampaignAndOpensWorldTwoOnce() {
+    @Test fun demoWaitsForTheWriteAndCanRetryWithoutLeavingTheWreck() {
+        val write = CompletableDeferred<Boolean>()
+        var attempts = 0
+        compose.setContent { StarbornTheme {
+            DemoEndUnlockOverlay(
+                entitlement = FullGameEntitlementUiState(),
+                isEndOfDemo = true,
+                onUnlockClick = {}, onRestoreClick = {}, onRedeemCodeClick = {}, onSecondaryExit = {},
+                saveBeforeUnlock = { if (++attempts == 1) write.await() else true }
+            )
+        } }
+        val offer = compose.onNodeWithTag("demo-unlock-buy-button")
+        offer.assertDoesNotExist()
+        write.complete(false)
+        compose.onNodeWithTag("demo-save-retry").assertIsDisplayed()
+        offer.assertDoesNotExist()
+        compose.onNodeWithTag("demo-save-retry").performClick()
+        offer.assertExists()
+        compose.runOnIdle { assertEquals(2, attempts) }
+    }
+
+    @Test fun pendingLaunchResumesIntoTheCampaignAndOpensWorldTwoOnce() = resumeLaunch(false)
+
+    @Test fun demoSavesTheWreckBeforeUnlockAndContinuesWithoutRepeatingLaunch() = resumeLaunch(true)
+
+    private fun resumeLaunch(forceDemo: Boolean) {
         val services = compose.runOnUiThread { AppServices(IsolatedProgressionContext(app)) }
         val arrival = launchCheckpoint()
         val pending = arrival.copy(roomId = "launch_pod",
@@ -479,6 +508,11 @@ class WorldOneCampaignInstrumentedTest {
             pendingEventCinematics = setOf("scene_launch_crash"),
             completedEvents = arrival.completedEvents + "w1_mq05_use_nav_console")
         try {
+            val access = services.fullGameEntitlementManager
+            if (forceDemo) {
+                compose.runOnUiThread { access.setDebugOverride(AccessOverride.FORCE_DEMO) }
+                compose.waitUntil(10_000) { access.uiState.value.effectiveOverride == AccessOverride.FORCE_DEMO }
+            }
             compose.runOnUiThread { services.restoreDebugCheckpoint(pending) }
             compose.mainClock.autoAdvance = false
             compose.setContent { StarbornTheme {
@@ -491,6 +525,7 @@ class WorldOneCampaignInstrumentedTest {
                 compose.mainClock.advanceTimeBy(100)
                 services.cinematicCoordinator.state.value?.scene?.id == "scene_launch_crash"
             }
+            compose.onNodeWithTag("demo-end-unlock-overlay").assertDoesNotExist()
             compose.runOnUiThread { services.cinematicCoordinator.skip() }
             compose.waitUntil(15_000) {
                 compose.mainClock.advanceTimeBy(100)
@@ -502,6 +537,25 @@ class WorldOneCampaignInstrumentedTest {
             assertTrue("w2_mq01" in crash.activeQuests)
             assertTrue(crash.pendingEventCinematics.isEmpty())
             assertFalse("check_on_zeke" in crash.questTasksCompleted["w2_mq01"].orEmpty())
+            if (forceDemo) {
+                compose.waitUntil(15_000) {
+                    compose.mainClock.advanceTimeBy(100)
+                    compose.onAllNodesWithTag("demo-unlock-exit-button").fetchSemanticsNodes().isNotEmpty()
+                }
+                val saved = runBlocking { requireNotNull(services.autosaveState()) }
+                assertEquals(crash.roomId, saved.roomId)
+                assertEquals(crash.playerXp, saved.playerXp)
+                assertEquals(crash.inventory, saved.inventory)
+                assertEquals("w2_mq01", saved.trackedQuestId)
+                assertTrue(saved.pendingEventCinematics.isEmpty())
+                compose.runOnUiThread { access.setDebugOverride(AccessOverride.FORCE_FULL) }
+                compose.waitUntil(10_000) {
+                    compose.mainClock.advanceTimeBy(100)
+                    compose.onAllNodesWithTag("demo-end-unlock-overlay").fetchSemanticsNodes().isEmpty()
+                }
+                assertEquals("sector9_crash_site", services.sessionStore.state.value.roomId)
+                assertEquals(crash.inventory, services.sessionStore.state.value.inventory)
+            }
             compose.runOnUiThread { services.cinematicCoordinator.skip() }
             assertEquals(crash.playerXp, services.sessionStore.state.value.playerXp)
         } finally {

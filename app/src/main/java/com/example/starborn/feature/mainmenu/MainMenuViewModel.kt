@@ -24,13 +24,20 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 
 
 class MainMenuViewModel(
     private val services: AppServices
 ) : ViewModel() {
+
+    private val slotReads = Mutex()
+    private val _continueSave = MutableStateFlow<SaveSlotSummary?>(null)
+    val continueSave = _continueSave.asStateFlow()
 
     private val _slots = MutableStateFlow<List<SaveSlotSummary>>(emptyList())
     val slots: StateFlow<List<SaveSlotSummary>> = _slots.asStateFlow()
@@ -54,20 +61,53 @@ class MainMenuViewModel(
 
     fun refreshSlots() {
         viewModelScope.launch {
-            val quicksave = runCatching { services.quickSaveInfo() }.getOrNull().toQuickSaveSummary()
-            val autosave = runCatching { services.autosaveInfo() }.getOrNull().toAutosaveSummary()
-            val summaries = SessionSaveRepository.MANUAL_SLOTS.map { slot ->
-                val info = runCatching { services.slotInfo(slot) }.getOrNull()
-                info.toSummary(slot)
-            }
-            _slots.value = buildList {
-                add(quicksave)
-                add(autosave)
-                addAll(summaries)
-            }
+            slotReads.withLock { refreshSaveList() }
             _newGamePlusUnlocked.value = runCatching {
                 services.isNewGamePlusUnlocked()
             }.getOrDefault(false)
+        }
+    }
+
+    private suspend fun refreshSaveList(): SaveSlotSummary? {
+        var complete = services.awaitStartupRecovery()
+        suspend fun readSlot(read: suspend () -> GameSessionSlotInfo?): GameSessionSlotInfo? =
+            try {
+                read()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                complete = false
+                null
+            }
+
+        // Keep readable saves available for explicit loading even on recovery failure.
+        val saves = buildList {
+            add(readSlot { services.quickSaveInfo() }.toQuickSaveSummary())
+            add(readSlot { services.autosaveInfo() }.toAutosaveSummary())
+            for (slot in SessionSaveRepository.MANUAL_SLOTS) {
+                add(readSlot { services.slotInfo(slot) }.toSummary(slot))
+            }
+        }
+        _slots.value = saves
+        val latest = if (complete) saves.filter { !it.isEmpty && it.state != null }
+            .maxByOrNull { it.savedAtMillis ?: 0L } else null
+        _continueSave.value = latest
+        return latest
+    }
+
+    suspend fun continueFrom(displayed: SaveSlotSummary): Boolean = slotReads.withLock {
+        val latest = refreshSaveList()
+        if (latest == null || latest != displayed) {
+            emitMessage(if (latest == null) "Check your saves in Load Game." else "Save updated. Check Continue and tap again.")
+            return@withLock false
+        }
+        try {
+            services.restoreSave(latest.slot, requireNotNull(latest.state))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emitMessage("Unable to continue. Check your saves in Load Game.")
+            false
         }
     }
 

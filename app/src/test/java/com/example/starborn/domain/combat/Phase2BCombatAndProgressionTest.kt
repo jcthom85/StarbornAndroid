@@ -156,7 +156,7 @@ class Phase2BCombatAndProgressionTest {
         assertEquals(600 - 60, afterBossTick.combatants.getValue("mob").hp)
         assertEquals(2600 - 120, afterBossTick.combatants.getValue("boss").hp)
 
-        assertEquals(3, skills.getValue("nova_rend_round").cooldown)
+        assertEquals("passive", skills.getValue("nova_rend_round").type)
         assertEquals(3, skills.getValue("zeke_overload_fists").cooldown)
         assertEquals(3, skills.getValue("gh0st_venom_edge").cooldown)
 

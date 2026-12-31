@@ -154,10 +154,11 @@ class World2DesktopFramesTest {
                 scope.testScheduler.runCurrent()
                 assertTrue(hp("zeke") > zeke)
                 compose.runOnIdle { runtime.selectReadyPlayer("nova") }
-                val orion = hp("orion")
-                skill("nova_link")
-                capture("link")
-                assertTrue(hp("orion") > orion)
+                compose.runOnIdle {
+                    assertTrue("nova_link" in runtime.combatState!!.combatants.getValue("nova").combatant.talents)
+                    assertTrue(runtime.skillsForPlayer("nova").none { it.id == "nova_link" })
+                }
+                capture("passive-link")
                 if (w != 1280 || font != 1.35f) compose.runOnIdle { runtime.close(); runtime = newBattle() }
             }
         } finally { runtime.close() }

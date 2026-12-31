@@ -17,6 +17,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.starborn.core.MoshiProvider
+import com.example.starborn.core.platform.AndroidAssetProvider
+import com.example.starborn.data.assets.AssetJsonReader
+import com.example.starborn.data.assets.WorldAssetDataSource
+import com.example.starborn.domain.combat.SkillEconomy
 import com.example.starborn.domain.model.Skill
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -70,6 +76,27 @@ class AbilityRowInstrumentedTest {
         compose.runOnIdle { assertEquals(1, uses) }
     }
 
+    @Test fun insufficientMomentumKeepsDetailsAvailable() {
+        val blast = Skill("nova_blast_wave", "Blast Wave", "nova", "active",
+            basePower = 120, cooldown = 3, description = "Area damage")
+        val payment = com.example.starborn.domain.combat.SkillEconomy.resolve(blast, 1)
+        var details = 0
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.width(320.dp)) {
+                    AbilityRow(skill = blast, cooldownRemaining = 0, momentum = 1,
+                        canUse = payment.unavailable == null, unavailableReason = payment.unavailable,
+                        highlighted = false, accent = Color.Cyan, border = Color.Cyan,
+                        highContrastMode = false, onDetails = { details++ }, onUse = { error("Locked") })
+                }
+            }
+        }
+        compose.onNodeWithText("Need 1 more Momentum").assertIsDisplayed()
+        compose.onNodeWithText("Use").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Details for Blast Wave").assertIsEnabled().performClick()
+        compose.runOnIdle { assertEquals(1, details) }
+    }
+
     @Test fun overchargedAndCooldownCardsShowTacticalChipsAndCountdown() {
         val arc = Skill(
             id = "nova_arc_tether",
@@ -83,15 +110,15 @@ class AbilityRowInstrumentedTest {
             scaling = "agility",
             statusApplications = listOf("shock")
         )
-        val plasma = Skill(
-            id = "nova_plasma_burst",
-            name = "Plasma Burst",
+        val grenade = Skill(
+            id = "nova_pulse_grenade",
+            name = "Pulse Grenade",
             character = "nova",
             type = "active",
-            basePower = 90,
+            basePower = 85,
             cooldown = 3,
-            description = "Detonates superheated plasma across all foes.",
-            combatTags = listOf("burn", "aoe"),
+            description = "Throws an excavation charge at all foes.",
+            combatTags = listOf("physical", "aoe"),
             scaling = "agility"
         )
         compose.setContent {
@@ -113,7 +140,7 @@ class AbilityRowInstrumentedTest {
                             targetScopeLabel = "One enemy"
                         )
                         AbilityRow(
-                            skill = plasma,
+                            skill = grenade,
                             cooldownRemaining = 2,
                             canUse = false,
                             unavailableReason = "On cooldown",
@@ -130,6 +157,7 @@ class AbilityRowInstrumentedTest {
                 }
             }
         }
+        compose.onNodeWithText("0 min · Spend 3", substring = true).assertIsDisplayed()
         compose.onNodeWithText("⚡ 144% · Crit").assertIsDisplayed()
         compose.onNodeWithText("One enemy").assertIsDisplayed()
         compose.onNodeWithText("Use").assertIsEnabled()
@@ -188,16 +216,40 @@ class AbilityRowInstrumentedTest {
         compose.onNodeWithText("Use").assertIsEnabled()
     }
 
-    @Test fun novaLinkCardRetainsHealsPartyAndRegenLabel() {
-        val link = Skill(
-            id = "nova_link",
-            name = "Link",
-            character = "nova",
-            type = "support",
-            basePower = 90,
-            cooldown = 4,
-            description = "Restore party HP and apply Regen through the Bridge ground.",
-            combatTags = listOf("source", "heal", "support", "aoe"),
+    @Test fun constructShowsFixedCostAndPartyScopeAtFullMomentum() {
+        val assets = WorldAssetDataSource(AssetJsonReader(AndroidAssetProvider(
+            InstrumentationRegistry.getInstrumentation().targetContext), MoshiProvider.instance))
+        val skill = assets.loadSkills(1).single { it.id == SkillEconomy.CONSTRUCT }
+        var uses = 0
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.width(340.dp)) {
+                    AbilityRow(
+                        skill = skill, cooldownRemaining = 0, canUse = true, unavailableReason = null,
+                        highlighted = false, momentum = 3, accent = Color.Cyan, border = Color.Cyan,
+                        highContrastMode = false, onDetails = {}, onUse = { uses++ },
+                        targetScopeLabel = "All allies"
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("All allies").assertIsDisplayed()
+        compose.onNodeWithText("Spend 1 · Keep 2", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Restore 15 Stability", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Use").assertIsEnabled().performClick()
+        assertEquals(1, uses)
+    }
+
+    @Test fun nanoRepairCardShowsPartyScope() {
+        val repair = Skill(
+            id = "orion_nano_repair",
+            name = "Nano Repair",
+            character = "orion",
+            type = "active",
+            basePower = 0,
+            cooldown = 3,
+            description = "Deploys medical nanites that grant Regen to all living allies.",
+            combatTags = listOf("support"),
             scaling = "focus",
             statusApplications = listOf("regen"),
             targeting = "all_allies"
@@ -206,7 +258,7 @@ class AbilityRowInstrumentedTest {
             MaterialTheme {
                 Box(Modifier.width(340.dp)) {
                     AbilityRow(
-                        skill = link,
+                        skill = repair,
                         cooldownRemaining = 0,
                         canUse = true,
                         unavailableReason = null,
@@ -222,8 +274,7 @@ class AbilityRowInstrumentedTest {
                 }
             }
         }
-        compose.onNodeWithText("Heals party + Regen", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Heal 90 HP").assertIsDisplayed()
+        compose.onNodeWithText("Nano Repair", ignoreCase = true).assertIsDisplayed()
         compose.onNodeWithText("All allies").assertIsDisplayed()
     }
 }

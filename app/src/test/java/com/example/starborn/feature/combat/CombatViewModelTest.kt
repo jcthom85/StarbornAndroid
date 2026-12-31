@@ -1518,19 +1518,26 @@ class CombatViewModelTest {
     }
 
     @Test
-    fun scanDiscoversEnemyWeaknessWithoutDamage() = runTest {
-        val runtime = createWeaknessRewardViewModel()
-        try {
-            val initialHp = runtime.state.value!!.combatants["shock_weak_drone"]!!.hp
-            val field = CombatViewModel::class.java.getDeclaredField("readyQueue").apply { isAccessible = true }
-            @Suppress("UNCHECKED_CAST")
-            (field.get(runtime) as MutableList<String>).add("nova")
-            runtime.selectReadyPlayer("nova")
-            runtime.useSkill(runtime.skillsForPlayer("nova").first { it.id == "source_art_scan" }, listOf("shock_weak_drone"))
-            runCurrent()
-            assertEquals(initialHp, runtime.state.value!!.combatants["shock_weak_drone"]!!.hp)
-            assertEquals(setOf("shock"), runtime.weaknessKnowledge.value.knownEnemyWeaknesses["shock_weak_drone"])
-        } finally { runtime.viewModelScope.cancel() }
+    fun scanDiscoversEnemyWeaknessEvenOnResistanceOrFinalBlow() = runTest {
+        for (hp in listOf(90, 1)) {
+            val runtime = createWeaknessRewardViewModel(hp = hp, resistance = 100)
+            try {
+                val initialHp = runtime.state.value!!.combatants["shock_weak_drone"]!!.hp
+                val field = CombatViewModel::class.java.getDeclaredField("readyQueue").apply { isAccessible = true }
+                @Suppress("UNCHECKED_CAST")
+                (field.get(runtime) as MutableList<String>).add("nova")
+                runtime.selectReadyPlayer("nova")
+                assertTrue(runtime.skillsForPlayer("nova").none { it.id == "source_art_scan" })
+                runtime.playerAttack("shock_weak_drone")
+                runtime.onLungeFinished(runtime.lungeToken.value)
+                runCurrent()
+                assertTrue(runtime.state.value!!.combatants.getValue("shock_weak_drone").hp < initialHp)
+                val enemy = runtime.state.value!!.combatants.getValue("shock_weak_drone")
+                assertEquals(hp > 1, enemy.isAlive)
+                assertTrue(enemy.statusEffects.none { it.id == "weak" })
+                assertEquals(setOf("shock"), runtime.weaknessKnowledge.value.knownEnemyWeaknesses["shock_weak_drone"])
+            } finally { runtime.viewModelScope.cancel() }
+        }
     }
 
     @Test
@@ -1582,7 +1589,7 @@ class CombatViewModelTest {
     }
 
     @Test
-    fun playerSkillBannerIncludesActorAttributionAndOverchargeSubtitle() = runTest {
+    fun scanBannerIncludesActorWithoutSpendingOrAdvertisingOvercharge() = runTest {
         val viewModel = createWeaknessRewardViewModel()
         val stateField = CombatViewModel::class.java.getDeclaredField("_state").apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST")
@@ -1598,16 +1605,18 @@ class CombatViewModelTest {
             )
             readyQueue.add("nova")
             viewModel.selectReadyPlayer("nova")
-            val scanSkill = viewModel.skillsForPlayer("nova").first { it.id == "source_art_scan" }
-            viewModel.useSkill(scanSkill, listOf("shock_weak_drone"))
+            viewModel.playerAttack("shock_weak_drone")
+            viewModel.onLungeFinished(viewModel.lungeToken.value)
             runCurrent()
 
             val banner = viewModel.combatBanner.value
             assertNotNull(banner)
             assertEquals("Scan", banner?.primary)
+            assertEquals("Shock · Discord", banner?.secondary)
             assertEquals("Nova", banner?.actorLabel)
             assertTrue(banner?.isPlayerActor == true)
-            assertTrue(banner?.secondary.orEmpty().contains("Overcharge II"))
+            assertFalse(banner?.secondary.orEmpty().contains("Overcharge"))
+            assertEquals(3, viewModel.momentumFor("nova"))
         } finally {
             viewModel.viewModelScope.cancel()
         }
@@ -1824,7 +1833,7 @@ class CombatViewModelTest {
         }
     }
 
-    private fun createWeaknessRewardViewModel(clock: () -> Long = { 1_000L }): CombatViewModel {
+    private fun createWeaknessRewardViewModel(hp: Int = 90, resistance: Int = 0, clock: () -> Long = { 1_000L }): CombatViewModel {
         val player = Player(
             id = "nova",
             name = "Nova",
@@ -1843,9 +1852,10 @@ class CombatViewModelTest {
             id = "shock_weak_drone",
             name = "Shock-Weak Drone",
             tier = "normal",
-            hp = 90,
+            hp = hp,
+            statusResistance = resistance,
             strength = 8,
-            vitality = 6,
+            vitality = if (hp == 1) 0 else 6,
             agility = 5,
             focus = 3,
             luck = 2,
@@ -1874,8 +1884,7 @@ class CombatViewModelTest {
             combatTags = listOf("shock")
         )
         val scanSkill = Skill(id = "source_art_scan", name = "Scan", character = player.id,
-            type = "active", basePower = 0, cooldown = 2, description = "Analyze weaknesses",
-            combatTags = listOf("support", "debuff"), statusApplications = listOf("weak"))
+            type = "passive", basePower = 0, description = "Analyze weaknesses")
         val worldAssets = mock<WorldAssetDataSource> {
             on { loadCharacters() } doReturn listOf(player)
             on { loadEnemies() } doReturn listOf(enemy)
@@ -1911,6 +1920,7 @@ class CombatViewModelTest {
             encounterCoordinator = EncounterCoordinator(),
             enemyIds = listOf(enemy.id),
             tutorialsEnabled = false,
+            random = com.example.starborn.domain.combat.SeededCombatRandom(9),
             elapsedRealtime = clock
         )
     }

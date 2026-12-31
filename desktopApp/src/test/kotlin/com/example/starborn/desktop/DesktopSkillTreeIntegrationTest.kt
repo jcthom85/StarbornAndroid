@@ -44,7 +44,15 @@ class DesktopSkillTreeIntegrationTest {
 
             val smokeBomb = requireNotNull(novaNodes["nova_smoke_bomb"])
             assertEquals(SkillNodeCategory.KEYSTONE, smokeBomb.category)
-            assertNotNull(smokeBomb.activeCombatSkill)
+            assertNull(smokeBomb.activeCombatSkill)
+            assertTrue(smokeBomb.description.orEmpty().contains("Guard upgrade"))
+            val nodes = novaTree.branches.values.flatten().associateBy { it.id }
+            val owned = nodes.keys - setOf("nova_pickpocket_master", "nova_shadow_escape")
+            for (id in listOf("nova_pickpocket_master", "nova_shadow_escape")) {
+                val node = nodes.getValue(id)
+                assertFalse(evaluateNodeStatus(node, novaTree, owned - smokeBomb.id, emptySet(), 10).canPurchase)
+                assertTrue(evaluateNodeStatus(node, novaTree, owned, emptySet(), 10).canPurchase)
+            }
 
             val quietSteps = requireNotNull(novaNodes["nova_quiet_steps"])
             assertEquals(SkillNodeCategory.STAT, quietSteps.category)

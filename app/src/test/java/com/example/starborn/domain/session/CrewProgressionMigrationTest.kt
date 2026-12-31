@@ -87,6 +87,38 @@ class CrewProgressionMigrationTest {
         assertEquals(Int.MAX_VALUE, store.state.value.playerAp)
     }
 
+    @Test fun permanentWeaponUpgradesSurviveLegacyCreditRollbackAndNewGamePlus() = runBlocking {
+        val ids = setOf("nova_plasma_burst", "nova_rend_round")
+        val progression = requireNotNull(assets.loadProgressionData())
+        val characters = assets.loadCharacters()
+        for (level in listOf(7, 8, 11, 12)) {
+            val starting = GameBootstrap.startingSkills(listOf("nova"), characters, progression, level)
+            assertEquals(level >= 8, "nova_plasma_burst" in starting)
+            assertEquals(level >= 12, "nova_rend_round" in starting)
+        }
+        val folder = Files.createTempDirectory("starborn-weapon-upgrades-").toFile()
+        try {
+            val old = legacy().copy(playerAp = 5, unlockedSkills = ids, pendingBattleJson = "pending")
+            val live = old.copy(battleCheckpoint = old).migrateCrewProgressionState()
+            val checkpoint = requireNotNull(live.battleCheckpoint)
+            assertEquals(8, checkpoint.playerAp) // Existing Plasma respec credit only.
+            assertEquals(ids, checkpoint.unlockedSkills)
+            assertEquals(live, live.migrateCrewProgressionState())
+            val disk = GameSessionPersistence(folder)
+            disk.writeSlot(1, live)
+            disk.writeAutosave(live)
+            disk.writeQuickSave(live)
+            repeat(2) {
+                for (loaded in listOf(disk.readSlot(1), disk.readAutosave(), disk.readQuickSave())) {
+                    assertEquals(checkpoint, requireNotNull(loaded).migrateCrewProgressionState())
+                }
+            }
+            val plus = GameBootstrap.newGamePlus(characters, emptyList(), checkpoint)
+            assertEquals(ids, plus.unlockedSkills)
+            assertEquals(8, plus.playerAp)
+        } finally { folder.deleteRecursively() }
+    }
+
     @Test fun battleRollbackAndEverySaveKindKeepMigrationIdempotent() = runBlocking {
         val folder = Files.createTempDirectory("starborn-crew-migration-").toFile()
         try {

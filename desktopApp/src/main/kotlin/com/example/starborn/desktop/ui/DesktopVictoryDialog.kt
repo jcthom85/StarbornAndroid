@@ -494,7 +494,7 @@ internal fun DesktopVictoryLevelUpCard(
                             tint = Color(0xFFFFE082)
                         )
                         Text(
-                            text = if (summary.unlockedSkills.size == 1) "New Ability" else "New Abilities",
+                            text = if (summary.unlockedSkills.size == 1) "New Unlock" else "New Unlocks",
                             style = MaterialTheme.typography.labelLarge,
                             color = Color(0xFFFFE082)
                         )

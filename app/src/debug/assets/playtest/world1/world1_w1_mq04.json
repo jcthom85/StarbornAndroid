@@ -17,7 +17,7 @@
   },
   "partyMemberHp": {
     "nova": 189,
-    "zeke": 252
+    "zeke": 247
   },
   "trackedQuestId": "w1_mq04",
   "activeQuests": [
@@ -151,9 +151,10 @@
     "mining_pistol": 1,
     "nova_flux_liner": 1,
     "scrap_metal": 2,
-    "ration_pack": 9,
+    "ration_pack": 8,
     "medkit": 4,
     "pulse_grenade": 3,
+    "vial_of_venom": 1,
     "mod_corrosive_rounds": 1,
     "mine_access_badge": 1,
     "circuit_board": 1,

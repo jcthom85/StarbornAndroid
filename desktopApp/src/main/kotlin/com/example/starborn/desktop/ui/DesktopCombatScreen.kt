@@ -1,5 +1,8 @@
 package com.example.starborn.desktop.ui
 
+import com.example.starborn.shared.combat.TUNE_WORLD_ID
+import com.example.starborn.shared.combat.TuneWorldChoir
+import com.example.starborn.domain.combat.SkillEconomy
 import com.example.starborn.domain.combat.CombatElements
 import com.example.starborn.domain.environment.EnvironmentalGeometry
 
@@ -156,6 +159,13 @@ internal fun DesktopCombatContent(
     val pendingEnemyKnockouts by runtime.pendingEnemyKnockouts.collectAsState()
     var cueToken by remember(runtime) { mutableLongStateOf(0) }
     val history = remember(runtime) { mutableStateListOf<String>() }
+    var choirCast by remember(runtime) { mutableStateOf<String?>(null) }
+    LaunchedEffect(choirCast) {
+        if (choirCast != null) {
+            delay(465L) // Same window as Android's max overcharge. Never pause the battle.
+            choirCast = null
+        }
+    }
     val probedElementsByEnemyType = remember(runtime) { mutableStateMapOf<String, Set<String>>() }
     val playerIdSet = remember(runtime.playerParty) { runtime.playerParty.map { it.id.lowercase() }.toSet() }
     val stageShakeX = remember { Animatable(0f) }
@@ -208,6 +218,7 @@ internal fun DesktopCombatContent(
         isStabilityBreak: Boolean = true,
         braceDamagePrevented: Int = 0,
         guardDamagePrevented: Int = 0,
+        linkDamagePrevented: Int = 0,
         element: String? = null,
         sourceId: String? = null,
         statusId: String? = null,
@@ -233,6 +244,7 @@ internal fun DesktopCombatContent(
             isStabilityBreak = isStabilityBreak,
             braceDamagePrevented = braceDamagePrevented,
             guardDamagePrevented = guardDamagePrevented,
+            linkDamagePrevented = linkDamagePrevented,
             element = element,
             sourceId = sourceId,
             statusId = statusId,
@@ -274,6 +286,7 @@ internal fun DesktopCombatContent(
                     val tags = listOfNotNull(
                         "IMMUNE".takeIf { effect.isImmune },
                         "RESISTED".takeIf { effect.isResisted && !effect.isImmune },
+                        "LINK −${effect.linkDamagePrevented}".takeIf { effect.linkDamagePrevented > 0 },
                         "BRACED".takeIf { effect.braceDamagePrevented > 0 },
                         "GUARDED".takeIf { effect.guardDamagePrevented > 0 && effect.braceDamagePrevented == 0 },
                         "CRITICAL".takeIf { effect.critical && !effect.isImmune },
@@ -322,6 +335,7 @@ internal fun DesktopCombatContent(
                         isGuardBreak = effect.isGuardBreak,
                         braceDamagePrevented = effect.braceDamagePrevented,
                         guardDamagePrevented = effect.guardDamagePrevented,
+                        linkDamagePrevented = effect.linkDamagePrevented,
                         isTripleBurst = effect.isTripleBurst,
                         element = effect.element,
                         sourceId = effect.sourceId,
@@ -429,6 +443,15 @@ internal fun DesktopCombatContent(
         instruction = label
         targetAction = { target -> targetAction = null; instruction = null; action(target) }
     }
+    fun chooseSkill(skill: com.example.starborn.domain.model.Skill) {
+        val label = listOfNotNull("Choose a target for ${skill.name}", runtime.controlProtectionHint(skill, state))
+            .joinToString("\n")
+        chooseTarget(runtime.targetRequirementFor(skill), label) { target ->
+            if (runtime.useSkill(skill, target?.let(::listOf)) && skill.id == TUNE_WORLD_ID) {
+                choirCast = skill.name
+            }
+        }
+    }
     fun attack() {
         if (actorId != null && timedPrompt == null && targetAction == null && runtime.onCombatTutorialCommand("attack")) {
             val requirement = if (runtime.basicAttackTargetsAllEnemies(actorId)) TargetRequirement.NONE else TargetRequirement.ENEMY
@@ -449,7 +472,7 @@ internal fun DesktopCombatContent(
     val enemies = battle.combatants.values.filter { it.combatant.side == CombatSide.ENEMY }
     val actor = battle.combatants[actorId]
     val attackTargetsAll = runtime.basicAttackTargetsAllEnemies(actorId)
-    val attackLabel = if (attackTargetsAll) "Attack All" else "Attack"
+    val attackLabel = actor?.let(SkillEconomy::attackLabel) ?: "Attack"
 
     // Require the player to select the ready character during training.
     LaunchedEffect(actorId, meters, timedPrompt, targetAction, menu, battle.outcome, tutorial) {
@@ -557,9 +580,7 @@ internal fun DesktopCombatContent(
                     val skill = skills[numKeyIndex]
                     if (runtime.canUseSkill(requireNotNull(actorId), skill) && (tutorial?.isSkillSelectionStep != true || skill.id == tutorial?.expectedSkillId)) {
                         if (runtime.onCombatTutorialSkillSelected(skill.id)) {
-                            chooseTarget(runtime.targetRequirementFor(skill), "Choose a target for ${skill.name}") { target ->
-                                runtime.useSkill(skill, target?.let(::listOf))
-                            }
+                            chooseSkill(skill)
                         }
                     }
                     true
@@ -790,18 +811,12 @@ internal fun DesktopCombatContent(
                             intents[target.combatant.id]?.let { Text(it, color = Color(0xFFFFBB55), fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                             val discovered = (weaknessKnowledge.knownEnemyWeaknesses[enemyTypeId].orEmpty() +
                                 probedElementsByEnemyType[enemyTypeId].orEmpty()).sorted()
-                            val weakElements = discovered.filter {
-                                ElementalAffinityRules.tierForValue(resistanceValueForElement(target.combatant.resistances, it)) == AffinityTier.WEAKNESS
-                            }
-                            val vantageElements = discovered.filter {
-                                ElementalAffinityRules.tierForValue(resistanceValueForElement(target.combatant.resistances, it)) == AffinityTier.VANTAGE
-                            }
-                            val resistElements = discovered.filter {
-                                ElementalAffinityRules.tierForValue(resistanceValueForElement(target.combatant.resistances, it)) == AffinityTier.RESIST
-                            }
-                            val immuneElements = discovered.filter {
-                                ElementalAffinityRules.tierForValue(resistanceValueForElement(target.combatant.resistances, it)) == AffinityTier.IMMUNE
-                            }
+                            val affinities = runtime.knownAffinities(target, discovered.toSet())
+                            fun elements(tier: AffinityTier) = affinities.filter { it.tier == tier }.map { it.element }
+                            val weakElements = elements(AffinityTier.WEAKNESS)
+                            val vantageElements = elements(AffinityTier.VANTAGE)
+                            val resistElements = elements(AffinityTier.RESIST)
+                            val immuneElements = elements(AffinityTier.IMMUNE)
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("combat-affinity-radar")) {
                                 if (runtime.encounterRoomId == "workshop_yard" && enemyTypeId == "faulted_loader" &&
                                     "shock" !in discovered && target.isAlive) {
@@ -810,7 +825,7 @@ internal fun DesktopCombatContent(
                                     }
                                 } else if (weakElements.isEmpty() && vantageElements.isEmpty() && resistElements.isEmpty() && immuneElements.isEmpty()) {
                                     Text("Weaknesses", color = Color(0xFF63E6FF), fontSize = 10.sp)
-                                    Text("Not discovered", color = Color(0xFF91A8B3), fontSize = 12.sp)
+                                    Text(if (target.scannedByLens) "Scan · No weaknesses found" else "Not discovered", color = Color(0xFF91A8B3), fontSize = 12.sp)
                                 } else {
                                     if (weakElements.isNotEmpty()) {
                                         Text("Weaknesses (2× Stability · -1 CD)", color = com.example.starborn.shared.combat.CombatElementPalette.AFFINITY_WEAKNESS, fontSize = 10.sp)
@@ -1080,6 +1095,7 @@ internal fun DesktopCombatContent(
                             item { Text("Cooldowns count this character's turns.", style = MaterialTheme.typography.bodySmall) }
                             if (runtime.activePlayerSkills().isEmpty()) item { Text("No abilities available") }
                             itemsIndexed(runtime.activePlayerSkills(), key = { _, it -> it.id }) { index, skill ->
+                                val payment = SkillEconomy.resolve(skill, actor?.momentum ?: 0)
                                 val canUse = runtime.canUseSkill(requireNotNull(actorId), skill) && (tutorial?.isSkillSelectionStep != true || skill.id == tutorial?.expectedSkillId)
                                 val keyGlyph = if (index < 9) "[${index + 1}]" else ""
                                 DesktopRichTooltip(
@@ -1087,8 +1103,8 @@ internal fun DesktopCombatContent(
                                         DesktopSkillTooltipContent(
                                             skillName = skill.name,
                                             description = skill.description,
-                                            cooldown = skill.cooldown,
-                                            targeting = runtime.skillTargetScopeLabel(skill),
+                                            cooldown = payment.cooldown,
+                                            targeting = "${runtime.skillTargetScopeLabel(skill)} · ${payment.preview}",
                                             keyGlyph = keyGlyph.takeIf { it.isNotBlank() },
                                             accent = if (canUse) Color(0xFF63E6FF) else Color(0xFF7E8F9B)
                                         )
@@ -1136,24 +1152,30 @@ internal fun DesktopCombatContent(
                                             CombatElements.brittleHint(skill, weaponElement, runtime.hasBrittleEnemy(), runtime.hasCryoBypass(requireNotNull(actorId)))?.let {
                                                 Text(it, color = Color(0xFFFFBB55), style = MaterialTheme.typography.labelSmall)
                                             }
+                                            runtime.controlProtectionHint(skill, battle)?.let { hint ->
+                                                Text(hint, color = Color(0xFFFFD48B), style = MaterialTheme.typography.labelMedium,
+                                                    fontWeight = FontWeight.Bold)
+                                            }
                                             runtime.tacticalHintForSkill(requireNotNull(actorId), skill)?.let { hint ->
                                                 Text(hint, color = Color(0xFFFFD48B), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold))
                                             }
                                             runtime.skillUnavailableReason(requireNotNull(actorId), skill)?.takeUnless { it == "On cooldown" }?.let { reason ->
                                                 Text(reason, color = Color(0xFFFFBB55), style = MaterialTheme.typography.bodySmall)
                                             }
+                                            if (payment.unavailable == null) {
+                                                Text(listOf(payment.preview, payment.bonusLabel).filter { it.isNotEmpty() }.joinToString(" · "),
+                                                    style = MaterialTheme.typography.labelSmall)
+                                            }
                                             val remaining = runtime.skillCooldownRemaining(requireNotNull(actorId), skill.id)
                                             if (remaining > 0) Text("Ready in ${com.example.starborn.domain.combat.CombatClarity.turns(remaining)}", color = Color(0xFFFFBB55), style = MaterialTheme.typography.bodySmall)
                                             Text(
-                                                "Target: ${runtime.skillTargetScopeLabel(skill)}  |  Cooldown: ${com.example.starborn.domain.combat.CombatClarity.skillCooldownLabel(skill.cooldown, 0, actor?.momentum ?: 0)}",
+                                                "Target: ${runtime.skillTargetScopeLabel(skill)}  |  Cooldown: ${com.example.starborn.domain.combat.CombatClarity.skillCooldownLabel(skill.cooldown, 0, payment.powerTier)}",
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall
                                             )
                                             Button(
                                                 onClick = {
                                                     if (runtime.onCombatTutorialSkillSelected(skill.id)) {
-                                                        chooseTarget(runtime.targetRequirementFor(skill), "Choose a target for ${skill.name}") { target ->
-                                                            runtime.useSkill(skill, target?.let(::listOf))
-                                                        }
+                                                        chooseSkill(skill)
                                                     }
                                                 },
                                                 enabled = canUse,
@@ -1238,7 +1260,7 @@ internal fun DesktopCombatContent(
                             DesktopCombatActionTooltipContent(
                                 title = attackLabel,
                                 shortcut = attackGlyph,
-                                description = "Attack with the equipped weapon. Builds Momentum for Overcharge; spends one action.",
+                                description = "A completed attack builds Momentum. Damaging an ally’s Opening adds one more, up to 3.",
                                 details = if (attackTargetsAll) "Consumes turn  |  Hits all enemies"
                                     else "Consumes turn  |  Requires targeted enemy"
                             )
@@ -1252,7 +1274,12 @@ internal fun DesktopCombatContent(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(attackLabel, fontWeight = FontWeight.SemiBold)
+                                Column(Modifier.weight(1f)) {
+                                    Text(attackLabel, fontWeight = FontWeight.SemiBold)
+                                    if (actor != null && SkillEconomy.openingBonusPossible(actor, battle)) {
+                                        Text("Opening hit +1", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
                                 Surface(
                                     shape = RoundedCornerShape(4.dp),
                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
@@ -1573,6 +1600,13 @@ DesktopBattleFormation(party, services, Modifier.fillMaxWidth().weight(if (wide)
                         if (targetAction != null && id in validIds) targetAction?.invoke(id)
                         else if (targetAction == null && timedPrompt == null && tutorial?.showsModal != true) runtime.selectReadyPlayer(id)
                     })
+            }
+            choirCast?.let { title ->
+                TuneWorldChoir(title, Modifier.offset(x = centerX, y = if (wide) 8.dp else 64.dp)
+                    .width(stageWidth).wrapContentWidth().widthIn(max = 420.dp).fillMaxWidth().height(80.dp)
+                    .background(Color(0xF5120E24), RoundedCornerShape(8.dp))) { path ->
+                    rememberDesktopAssetPainter(path, services.assetProvider)
+                }
             }
             if (wide) {
                 Box(Modifier.width(with(density) { layout.left.width.toDp() }).fillMaxHeight().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 64.dp)) {

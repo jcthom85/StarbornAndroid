@@ -6,6 +6,29 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OpeningNarrativeMigrationTest {
+    @Test fun loaderVictoryRestoresQueuedTasksWithoutReplayingRewardsOrScouting() {
+        val before = GameSessionState(
+            worldId = "world_1", roomId = "workshop_yard", activeQuests = setOf("w1_mq01"),
+            playerXp = 35, inventory = mapOf("cryo_inductor" to 1, "scrap_metal" to 3),
+            questTasksCompleted = mapOf("w1_mq01" to setOf("talk_to_jed"))
+        )
+        for (scouted in listOf(false, true)) {
+            val start = if (scouted) before.copy(
+                completedMilestones = setOf("ms_w1_mq01_loader_inspected"),
+                questTasksCompleted = mapOf("w1_mq01" to setOf("talk_to_jed", "inspect_loader_relay"))
+            ) else before
+            assertEquals(start, start.migrateOpeningNarrativeState())
+            val victory = start.copy(
+                completedEvents = setOf("w1_mq01_faulted_loader_victory"),
+                completedMilestones = start.completedMilestones + "ms_w1_mq01_loader_cleared"
+            )
+            val restored = victory.migrateOpeningNarrativeState()
+            val tasks = setOf("talk_to_jed", "inspect_loader_relay", "clear_faulted_loader")
+            assertEquals(victory.copy(questTasksCompleted = mapOf("w1_mq01" to tasks)), restored)
+            assertEquals(restored, restored.migrateOpeningNarrativeState())
+        }
+    }
+
     @Test fun crossedLiftSaveRecruitsZekeWithHisKitWithoutRepeatingJedsRewards() {
         val before = GameSessionState(worldId = "world_1", roomId = "launch_lift", partyMembers = listOf("nova"),
             activeQuests = setOf("w1_mq04"), playerXp = 77, playerLevel = 4, playerCredits = 123,

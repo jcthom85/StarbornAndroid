@@ -134,7 +134,7 @@ class BurgQuestNavigationTest {
                     continueButton.onFirst().performClick()
                     continue
                 }
-                val attack = compose.onAllNodes(hasText("Attack") and hasClickAction())
+                val attack = compose.onAllNodes((hasText("Attack") or hasText("Attack +1", substring = true)) and hasClickAction())
                 if (attack.fetchSemanticsNodes().isEmpty()) {
                     val member = listOf("Nova", "Zeke", "Orion", "Gh0st")[turn++ % 4]
                     val portrait = compose.onAllNodesWithContentDescription(member, ignoreCase = true)

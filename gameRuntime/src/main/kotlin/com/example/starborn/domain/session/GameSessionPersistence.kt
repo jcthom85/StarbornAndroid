@@ -213,10 +213,18 @@ class GameSessionPersistence(
     suspend fun importBackupArchive(backup: PreparedSaveBackup): Int {
         for ((slot, proto) in backup.saves) {
             when (slot) {
-                0 -> autosaveStore.updateWithBackup(autosaveFile) { proto }
-                -1 -> quickSaveStore.updateWithBackup(quickSaveFile) { proto }
+                SessionSaveRepository.AUTOSAVE_SLOT -> continue
+                SessionSaveRepository.QUICKSAVE_SLOT -> quickSaveStore.updateWithBackup(quickSaveFile) { proto }
                 else -> slotStore(slot).write { proto }
             }
+        }
+        // Commit the recovery pair last. A failure writing an unrelated slot
+        // must not invalidate the interrupted run.
+        backup.saves[SessionSaveRepository.AUTOSAVE_SLOT]?.let { proto ->
+            autosaveStore.updateWithBackup(autosaveFile) { proto }
+            // Startup promotes a live checkpoint to autosave. Retire the previous
+            // run only after its replacement is safely on disk.
+            dataStore.updateData { GameSessionProto.getDefaultInstance() }
         }
         return backup.slots.size
     }

@@ -182,7 +182,7 @@ fun buildSkillTreeOverlayUi(
                 node.effect?.type == "damage" || node.effect?.type == "utility" || node.effect?.type == "heal" || node.effect?.subtype != null -> SkillNodeCategory.PERK
                 else -> SkillNodeCategory.STAT
             }
-            val activeCombatSkill = combatSkill?.let { cs ->
+            val activeCombatSkill = combatSkill?.takeUnless { it.type == "passive" }?.let { cs ->
                 ActiveCombatSkillSummary(
                     id = cs.id,
                     name = cs.name,

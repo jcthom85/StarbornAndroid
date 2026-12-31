@@ -352,7 +352,7 @@ fun EnemyInspectionSheet(
                         // Compact Affinities Row
                         if (affinities.isEmpty()) {
                             Text(
-                                text = "Affinities unknown · Use elements or Scan",
+                                text = if (state.scannedByLens) "Scan · No weaknesses found" else "Affinities unknown · Try elemental attacks",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color(0xFF9EB3C2)
                             )

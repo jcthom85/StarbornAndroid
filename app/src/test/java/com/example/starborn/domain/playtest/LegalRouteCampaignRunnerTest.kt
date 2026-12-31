@@ -1,6 +1,8 @@
 package com.example.starborn.domain.playtest
 
 import com.example.starborn.feature.combat.viewmodel.TargetRequirement
+import com.example.starborn.feature.entitlement.FullGameAccessPolicy
+import com.example.starborn.feature.entitlement.FullGameEntitlementUiState
 
 import com.example.starborn.core.DispatcherProvider
 import org.junit.Assert.assertNull
@@ -35,6 +37,7 @@ import com.example.starborn.domain.combat.CombatAction
 import com.example.starborn.domain.combat.CombatEngine
 import com.example.starborn.domain.combat.CombatLogEntry
 import com.example.starborn.domain.combat.WardenLockOn
+import com.example.starborn.domain.combat.NovaWeaponUpgrades
 import com.example.starborn.domain.combat.EncounterCoordinator
 import com.example.starborn.domain.combat.SeededCombatRandom
 import com.example.starborn.domain.combat.StatusRegistry
@@ -136,7 +139,9 @@ class LegalRouteCampaignRunnerTest {
     private var recordSystemsAudit = false
     private var compareEarnedBossChoices = false
     private var compareEarnedGear = false
+    private var focusStarts: MutableList<EarnedFight>? = null
     private var progressionRoute: String? = null
+    private var linkCampaign: LinkCampaignTrace? = null
     private val progressionRows = mutableListOf<Map<String, Any?>>()
     private enum class SalvoResponse { INTERRUPT, GUARD, CHASSIS }
 
@@ -199,6 +204,38 @@ class LegalRouteCampaignRunnerTest {
             val late = h.saveSlot(8)
             CrewBalanceExperiment(reader, testDispatcher).run(mapOf("early" to early, "middle" to prepared, "late" to late), preparationLog)
         } finally { h.close() }
+    }
+
+    @Test
+    fun compareCombatEconomyFromEarnedStarts() = withEarnedDock(CrewBalanceExperiment::compareEconomy)
+
+    @Test
+    fun compareDeliberateMomentumSaving() = withEarnedDock(CrewBalanceExperiment::compareSaving)
+
+    private fun withEarnedDock(run: (CrewBalanceExperiment, GameSessionState) -> Unit) {
+        useProductionCrewRules = true
+        val reader = AssetJsonReader(DesktopAssetProvider(listOf(assets)), moshi)
+        val ring = requireNotNull(WorldAssetDataSource(reader).loadCrewCheckpoint("middle"))
+        val h = ProductionCampaignHarness(saveDir, testDispatcher, testScope, initialState = ring)
+        val afterDock = try {
+            val agent = LegalCampaignAgent(h)
+            agent.prepareWorld5Supplies()
+            agent.performAction("w5_mq21_force_dock")
+            h.playPublicEncounter("orbital_fighter")
+            assertTrue(assistance.isEmpty())
+            val earned = h.saveSlot(8)
+            assertTrue("ms_w5_fighter_screen_broken" in earned.completedMilestones)
+            assertEquals(earned, h.loadSlot(8))
+            earned
+        } finally { h.close() }
+        run(CrewBalanceExperiment(reader, testDispatcher), afterDock)
+    }
+
+    @Test
+    fun compareNovaWeaponUpgrades() {
+        useProductionCrewRules = true
+        val reader = AssetJsonReader(DesktopAssetProvider(listOf(assets)), moshi)
+        CrewBalanceExperiment(reader, testDispatcher).compareNovaWeaponUpgrades()
     }
 
     @Test
@@ -565,6 +602,23 @@ class LegalRouteCampaignRunnerTest {
             assertEquals("sector9_crash_site", state.roomId)
             assertTrue("w2_mq01" in state.activeQuests)
             val saved = h.saveSlot(7)
+            // The demo resumes from the automatic slot, even if the player never opened Save.
+            val wreck = runBlocking {
+                h.persistence.writeAutosave(state)
+                requireNotNull(h.persistence.readAutosave())
+            }
+            assertEquals(saved, wreck)
+            assertTrue(wreck.pendingEventCinematics.isEmpty())
+            assertEquals("w2_mq01", wreck.trackedQuestId)
+            fun gated(access: FullGameEntitlementUiState, playing: Boolean = false) =
+                FullGameAccessPolicy.shouldShowDemoGate(
+                    wreck.worldId, wreck.roomId, wreck.hubId, access, cinematicActive = playing
+                )
+            val demo = FullGameEntitlementUiState()
+            assertFalse(gated(demo, playing = true))
+            assertTrue(gated(demo))
+            assertFalse(gated(demo.copy(playPurchaseUnlocked = true)))
+            assertFalse(gated(demo.copy(betaFounderUnlocked = true)))
             h.sessionStore.addAp(99)
             assertEquals(saved, h.loadSlot(7))
             assertEquals(8, h.sessionStore.state.value.playerAp)
@@ -1561,7 +1615,332 @@ class LegalRouteCampaignRunnerTest {
     }
 
     @Test
+    fun compareConstructBeforeImpact() = runConstructPanel(recovery = false)
+
+    @Test
+    fun comparePassiveLinkFromEarnedStarts() {
+        // The paired audit compares every control decision against the frozen Construct panel.
+        org.junit.Assume.assumeTrue("Supply the matched post-dock fixture for the Link experiment",
+            System.getenv("CREW_BALANCE_DOCK_FIXTURE") != null)
+        runConstructPanel(recovery = true)
+    }
+
+    private fun runConstructPanel(recovery: Boolean) {
+        val earned = mutableListOf<EarnedFight>()
+        focusStarts = earned
+        try { traceEarnedRoutes() } finally { focusStarts = null }
+        progressionRoute = null
+        withEarnedDock { experiment, dock -> experiment.compareConstruct(earned, dock, recovery) }
+    }
+
+    @Test
+    fun compareDeepTearAndSilence() {
+        val earned = mutableListOf<EarnedFight>()
+        focusStarts = earned
+        try { traceEarnedRoutes() } finally { focusStarts = null }
+        progressionRoute = null
+        withEarnedDock { experiment, dock -> experiment.compareFocus(earned, dock) }
+    }
+
+    // Capture pending encounters before any test commands. Restore the same earned inputs for every policy.
+    private var stasisStarts: MutableList<Pair<String, GameSessionState>>? = null
+
+    @Test fun compareStasisFromLinkCampaign() {
+        org.junit.Assume.assumeTrue(System.getenv("STASIS_PANEL") == "1")
+        require(System.getenv("LINK_CAMPAIGN_AVATAR_RETRY") == null)
+        val seeds = (System.getenv("CREW_BALANCE_SEEDS") ?: "17").split(',').map { it.trim().toInt() }
+        require(seeds.distinct() == seeds)
+        val failures = mutableListOf<String>()
+        val output = if (System.getenv("CONTROL_AUDIT") == "1") "control-audit" else "stasis"
+        val reports = File("build/reports/$output").apply { mkdirs() }
+        for (seed in seeds) {
+            val starts = mutableListOf<Pair<String, GameSessionState>>()
+            stasisStarts = starts
+            try {
+                playLinkCampaign("stasis-reference", seed)
+            } catch (failure: IllegalStateException) {
+                if (failure.message?.startsWith("Public combat failed in ") != true) throw failure
+                failures += "campaign $seed " + failure.message.orEmpty().substringBefore(';')
+            } finally { stasisStarts = null }
+            progressionRoute = null
+            check(starts.isNotEmpty() && assistance.isEmpty())
+            val harness = ProductionCampaignHarness(File(saveDir, "stasis-$seed"), testDispatcher, testScope, starts.first().second)
+            try {
+                val attacks = harness.worldDataSource.loadSkills(1).filter { it.basePower > 0 &&
+                    !com.example.starborn.domain.combat.CombatElements.isHealing(it) }.map { it.id }.toSet()
+                File(reports, "$seed.jsonl").bufferedWriter().use { writer ->
+                    for ((id, snapshot) in starts) for (plan in StasisTrial.plans) {
+                        harness.sessionStore.restore(snapshot)
+                        harness.inventoryService.restore(snapshot.inventory)
+                        val trace = LinkCampaignTrace(seed, null)
+                        linkCampaign = trace
+                        harness.playPublicEncounter(id, pending = true, stasis = StasisTrial(plan, attacks))
+                        val row = trace.encounters.single()
+                        writer.appendLine(moshi.adapter(Map::class.java).toJson(row))
+                        if (row["outcome"] == "timeout") failures += "$seed $id $plan timeout"
+                    }
+                }
+            } finally {
+                linkCampaign = null
+                harness.close()
+            }
+        }
+        assertTrue("Unfinished runs: $failures", failures.isEmpty())
+    }
+
+    private val smokeStarts = mutableListOf<Pair<String, GameSessionState>>()
+
+    private fun compareSmokeGuard(seed: Int, panel: String) {
+        check(smokeStarts.isNotEmpty() && assistance.isEmpty())
+        progressionRoute = null
+        val harness = ProductionCampaignHarness(File(saveDir, "smoke-$seed"), testDispatcher, testScope, smokeStarts.first().second)
+        try {
+            File("build/reports/smoke-idle-$panel/choices-$seed.jsonl").bufferedWriter().use { writer ->
+                for ((id, snapshot) in smokeStarts) {
+                    for (plan in SmokeGuardTrial.plans) {
+                        harness.sessionStore.restore(snapshot)
+                        harness.inventoryService.restore(snapshot.inventory)
+                        val trace = LinkCampaignTrace(seed, null)
+                        linkCampaign = trace
+                        val audit = CampaignMissAudit(harness.worldDataSource, varyOpening = panel == "varied")
+                        harness.missAudit = audit
+                        val trial = SmokeGuardTrial(plan, harness.smokeAttacks)
+                        harness.playPublicEncounter(id, pending = true, smokeReplay = trial)
+                        val row = trace.encounters.single() + ("audit" to audit.fights.single())
+                        writer.appendLine(moshi.adapter(Map::class.java).toJson(row))
+                        // No defensive decision to vary on this earned start.
+                        if (plan == "normal" && (row["first"] as Map<*, *>).isEmpty()) break
+                    }
+                }
+            }
+        } finally {
+            linkCampaign = null
+            smokeStarts.clear()
+            harness.close()
+        }
+    }
+
+    private var shoreArrival: GameSessionState? = null
+
+    // Replay a single earned arrival three ways. No isolated outcome flows back to the route.
+    private fun compareShore(seed: Int, arrival: GameSessionState) {
+        val study = requireNotNull(System.getenv("CAMPAIGN_MISS_AUDIT"))
+        val output = File("build/reports/control-hit-shore-$study/shore-$seed.jsonl")
+        output.parentFile!!.mkdirs()
+        progressionRoute = null
+        output.bufferedWriter().use { writer ->
+            for (arm in ControlHitTrial.entries) {
+                val harness = ProductionCampaignHarness(File(saveDir, "shore-$seed-$arm"), testDispatcher, testScope, arrival)
+                try {
+                    harness.sessionStore.restore(arrival)
+                    harness.inventoryService.restore(arrival.inventory)
+                    val trace = LinkCampaignTrace(seed, null)
+                    linkCampaign = trace
+                    val audit = CampaignMissAudit(harness.worldDataSource, varyOpening = study == "varied")
+                    harness.missAudit = audit
+                    harness.controlHitTrial = arm
+                    harness.playPublicEncounter("silent_shore_wraith", pending = true, isolatedShore = true)
+                    val row = trace.encounters.single() + mapOf("arm" to arm.name, "audit" to audit.fights.single())
+                    writer.appendLine(moshi.adapter(Map::class.java).toJson(row))
+                    check(row["outcome"] != "timeout" && assistance.isEmpty())
+                } finally {
+                    linkCampaign = null
+                    harness.close()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun continuousMainLinkComparison() {
+        val mode = System.getenv("LINK_CAMPAIGN")
+        org.junit.Assume.assumeTrue("Opt in with LINK_CAMPAIGN=passive", mode != null)
+        require(mode == "passive")
+        val seeds = (System.getenv("CREW_BALANCE_SEEDS") ?: "17").split(',').map { it.trim().toInt() }
+        require(seeds.distinct() == seeds)
+        val failures = mutableListOf<String>()
+        for (seed in seeds) {
+            try {
+                playLinkCampaign(requireNotNull(mode), seed)
+            } catch (failure: IllegalStateException) {
+                if (failure.message?.startsWith("Public combat failed in ") != true) throw failure
+                failures += "seed $seed: " + failure.message.orEmpty().substringBefore(';')
+            }
+            if (System.getenv("SMOKE_GUARD") == "idle")
+                compareSmokeGuard(seed, requireNotNull(System.getenv("CAMPAIGN_MISS_AUDIT")))
+            shoreArrival?.let { compareShore(seed, it) }
+            shoreArrival = null
+        }
+        assertTrue("Unfinished campaigns: $failures", failures.isEmpty())
+    }
+
+    private fun playLinkCampaign(mode: String, seed: Int) {
+        val retrySeed = System.getenv("LINK_CAMPAIGN_AVATAR_RETRY")?.toInt()
+        val trace = LinkCampaignTrace(seed, retrySeed)
+        publicCombats.clear()
+        progressionRows.clear()
+        prototypeSkillsUsed.clear()
+        world3RewardObservations.clear()
+        linkCampaign = trace
+        useProductionCrewRules = true
+        progressionRoute = "main"
+        val folder = File(saveDir, "$mode-$seed").apply { mkdirs() }
+        val harness = ProductionCampaignHarness(folder, testDispatcher, testScope)
+        val missStudy = System.getenv("CAMPAIGN_MISS_AUDIT")
+        val observeMisses = missStudy in setOf("baseline", "varied")
+        val trial = System.getenv("CONTROL_HIT_TRIAL")
+        val smoke = System.getenv("SMOKE_GUARD")
+        val openingPlan = System.getenv("ALLY_OPENING")
+        if (openingPlan != null) {
+            require(openingPlan in setOf("ordinary", "basic") && smoke == "upgrade" && observeMisses &&
+                trial == null && retrySeed == null && System.getenv("TUNE_WORLD_AUDIT") == null)
+            harness.openingTrial = AllyOpeningTrial(openingPlan == "basic")
+        }
+        val ending = if (System.getenv("TUNE_WORLD_AUDIT") == "1") {
+            require(observeMisses && smoke == "upgrade" && retrySeed == null)
+            TuneWorldObservation(File("build/reports/tune-world-$missStudy"), seed)
+        } else null
+        if (smoke != null) {
+            require(observeMisses && trial == null && smoke in setOf("idle", "upgrade"))
+            harness.smokePlan = smoke
+        }
+        if (trial != null) {
+            require(observeMisses && trial in setOf("shore", "hit", "rolls"))
+            harness.controlHitTrial = when (trial) {
+                "hit" -> ControlHitTrial.REQUIRE_HIT
+                "rolls" -> ControlHitTrial.MATCH_ROLLS
+                else -> ControlHitTrial.CONTROL
+            }
+        }
+        if (observeMisses) {
+            require(mode == "passive" && retrySeed == null)
+            harness.missAudit = CampaignMissAudit(harness.worldDataSource, varyOpening = missStudy == "varied")
+        }
+        try {
+            val agent = LegalCampaignAgent(harness)
+            agent.playWorld1()
+            agent.playWorld2()
+            agent.playWorld3()
+            agent.playWorld4()
+            agent.playWorld5()
+            agent.playWorld6(ending = ending)
+            val end = harness.sessionStore.state.value
+            assertTrue(assistance.isEmpty())
+            assertEquals("source_new_world", end.roomId)
+            assertTrue("ms_game_complete" in end.completedMilestones && "ms_credits_seen" in end.completedMilestones)
+            assertTrue("source_art_tune_world" in end.unlockedSkills)
+            assertEquals(30, end.completedQuests.count { it.matches(Regex("w[1-6]_mq[0-9]{2}")) })
+            val complete = harness.saveSlot(3)
+            assertEquals(complete, harness.loadSlot(3))
+            if (ending != null) {
+                linkCampaign = null
+                observePostgame(complete, seed, ending)
+            }
+        } finally {
+            val end = harness.sessionStore.state.value
+            val result = mapOf("mode" to mode, "encounters" to trace.encounters, "rests" to trace.rests,
+                "progression" to progressionRows, "log" to publicCombats, "assistance" to assistance,
+                "creditsSeen" to ("ms_credits_seen" in end.completedMilestones),
+                "quests" to end.completedQuests.sorted(), "credits" to end.playerCredits,
+                "inventory" to harness.inventoryService.snapshot(), "hp" to end.partyMemberHp)
+            val label = retrySeed?.let { "-retry-$it" }.orEmpty()
+            val directory = when {
+                openingPlan != null -> "ally-opening-$openingPlan-$missStudy"
+                ending != null -> "tune-world-$missStudy"
+                smoke != null -> "smoke-$smoke-$missStudy"
+                trial != null -> "control-hit-$trial-$missStudy"
+                observeMisses -> "control-misses-$missStudy"
+                else -> "link-campaign"
+            }
+            if (observeMisses) {
+                val fights = requireNotNull(harness.missAudit).fights
+                check(fights.size == trace.encounters.size)
+                harness.openingTrial?.let { audit ->
+                    check(audit.fights.size == fights.size)
+                    File("build/reports/$directory/commands-$seed.json").apply {
+                        parentFile!!.mkdirs()
+                        writeText(moshi.adapter(List::class.java).toJson(audit.fights))
+                    }
+                }
+                File("build/reports/$directory/events-$seed$label.json").apply {
+                    parentFile!!.mkdirs()
+                    writeText(moshi.adapter(List::class.java).toJson(fights))
+                }
+            }
+            File("build/reports/$directory/$mode-$seed$label.json").apply {
+                parentFile!!.mkdirs()
+                writeText(moshi.adapter(Map::class.java).indent("  ").toJson(result))
+            }
+            harness.close()
+            linkCampaign = null
+        }
+    }
+
+    // Only the test copy enters postgame. Keep the original campaign report intact.
+    private fun observePostgame(complete: GameSessionState, seed: Int, trace: TuneWorldObservation) {
+        val h = ProductionCampaignHarness(File(saveDir, "diner-$seed"), testDispatcher, testScope, complete)
+        try {
+            h.settle()
+            val agent = LegalCampaignAgent(h)
+            val save = h.sessionStore.state.value
+            trace.checkpoint("Diner reload", save)
+            check(save.unlockedSkills == complete.unlockedSkills && save.playerXp == complete.playerXp)
+            val plus = com.example.starborn.domain.session.GameBootstrap.newGamePlus(
+                h.worldDataSource.loadCharacters(), h.itemRepository.allItems().toList(), save)
+            trace.checkpoint("NG+ seed only", plus)
+            agent.performAction("w6_replay_epilogue")
+            trace.checkpoint("Photo replay", h.sessionStore.state.value)
+            check(h.sessionStore.state.value.playerXp == save.playerXp)
+            h.restAtVisibleStop()
+            for (room in listOf("source_center", "source_spire_arena", "source_memory_fragments",
+                "source_memory_stair_node_scale_02")) {
+                agent.navigateLegalPath(room)
+                val enemies = h.explorationVm.uiState.value.enemies
+                trace.record("Walk | $room enemies=$enemies")
+                if (enemies.isEmpty()) continue
+                if (seed == 17) runBlocking {
+                    val copy = GameSessionPersistence(File("build/reports/tune-world-device").apply { mkdirs() })
+                    copy.writeSlot(1, complete)
+                    copy.writeSlot(2, h.sessionStore.state.value)
+                }
+                h.explorationVm.engageEnemy(enemies.first())
+                h.settle()
+                val pending = h.sessionStore.state.value.pendingBattleJson
+                if (pending.isBlank()) continue
+                val descriptor = requireNotNull(moshi.adapter(com.example.starborn.domain.combat.EncounterDescriptor::class.java)
+                    .fromJson(pending))
+                val vm = h.publicCombat(descriptor.enemies.map { it.enemyId }, seed)
+                try {
+                    vm.onScreenReady()
+                    for (tick in 0 until 4800) {
+                        testDispatcher.scheduler.advanceTimeBy(50)
+                        testDispatcher.scheduler.runCurrent()
+                        if (vm.lungeActorId.value != null) vm.onLungeFinished(vm.lungeToken.value)
+                        if (vm.missLungeActorId.value != null) vm.onMissLungeFinished(vm.missLungeToken.value)
+                        if (vm.combatState?.outcome != null) break
+                        if (vm.buildHint.value != null) vm.dismissBuildHint()
+                        save.partyMembers.forEach(vm::selectReadyPlayer)
+                        val actor = vm.awaitingAction.value ?: continue
+                        if (trace.command(vm, actor)) return
+                    }
+                    trace.record("Ended before cast | ${vm.combatState?.outcome}")
+                    return
+                } finally { vm.close() }
+            }
+            trace.record("No engagement on return path")
+        } finally { h.close() }
+    }
+
+    @Test
     fun earnedRoutesTraceUnlocksAndEquipmentBeforeCombat() {
+        traceEarnedRoutes()
+        File("build/reports/player-choices/earned-progression.json").apply {
+            parentFile!!.mkdirs()
+            writeText(moshi.adapter(List::class.java).indent("  ").toJson(progressionRows))
+        }
+    }
+
+    private fun traceEarnedRoutes() {
         useProductionCrewRules = true
         for (optional in listOf(false, true)) {
             progressionRoute = if (optional) "optional" else "main"
@@ -1581,10 +1960,6 @@ class LegalRouteCampaignRunnerTest {
         for (route in listOf("main", "optional")) {
             assertEquals((1..6).map { "world_$it" }.toSet(),
                 progressionRows.filter { it["route"] == route }.map { it["world"] }.toSet())
-        }
-        File("build/reports/player-choices/earned-progression.json").apply {
-            parentFile!!.mkdirs()
-            writeText(moshi.adapter(List::class.java).indent("  ").toJson(progressionRows))
         }
     }
 
@@ -3928,6 +4303,20 @@ class LegalRouteCampaignRunnerTest {
             performAction("w5_mq24_take_anchor")
             assertTrue("w5_mq24 completed", harness.sessionStore.state.value.completedQuests.contains("w5_mq24"))
             assertTrue("The Anchor acquired", (harness.sessionStore.state.value.inventory["anchor_relic"] ?: 0) >= 1)
+            stasisStarts?.let { starts ->
+                // The main route walks past the intended counter. Engage it on a separate earned copy.
+                val earned = harness.sessionStore.state.value.copy(inventory = harness.inventoryService.snapshot())
+                check(StasisTrial.STASIS in earned.unlockedSkills)
+                val copy = ProductionCampaignHarness(File(saveDir, "anchor-copy"), testDispatcher, testScope, earned)
+                try {
+                    check("hk_droid" in copy.explorationVm.uiState.value.enemies)
+                    copy.explorationVm.engageEnemy("hk_droid")
+                    copy.settle()
+                    val pending = copy.sessionStore.state.value
+                    check(pending.pendingBattleJson.isNotBlank())
+                    starts.add("hk_droid" to pending.copy(inventory = copy.inventoryService.snapshot()))
+                } finally { copy.close() }
+            }
             assertTrue("w5_mq25 active", harness.sessionStore.state.value.activeQuests.contains("w5_mq25"))
 
             navigateLegalPath("deep_throne_room")
@@ -3945,7 +4334,17 @@ class LegalRouteCampaignRunnerTest {
             assertFalse("Uncleared breach must not unlock World 6", "ms_w6_access_unlocked" in harness.sessionStore.state.value.completedMilestones)
             if (exportProgressionSaves) harness.exportProgressionSave(6, "compliance_avatar")
             if (compareEarnedGear) harness.compareBossGear("compliance_avatar")
-            harness.playPublicEncounter("compliance_avatar", seed = avatarSeed, preferChassis = avatarBodyFirst)
+            // Optional diagnostic only. Keep the failed attempt and restore its actual pre-fight save.
+            val retrySeed = linkCampaign?.avatarRetry
+            val checkpoint = if (retrySeed != null) harness.saveSlot(6) else null
+            try {
+                harness.playPublicEncounter("compliance_avatar", seed = avatarSeed, preferChassis = avatarBodyFirst)
+            } catch (failure: IllegalStateException) {
+                if (checkpoint == null || retrySeed == null || linkCampaign?.encounters?.lastOrNull()?.get("outcome") != "Defeat" ||
+                    failure.message?.startsWith("Public combat failed in deep_tear:") != true) throw failure
+                assertEquals(checkpoint, harness.loadSlot(6))
+                harness.playPublicEncounter("compliance_avatar", seed = retrySeed, preferChassis = avatarBodyFirst)
+            }
             if (sweepOptionalCombat) {
                 val ringRooms = harness.rooms.filter { it.backgroundImage.contains("/world_5/") && it.enemies.isNotEmpty() }
                 for (room in ringRooms) {
@@ -3991,7 +4390,9 @@ class LegalRouteCampaignRunnerTest {
             assertEquals("source_campfire", harness.sessionStore.state.value.roomId)
         }
 
-        fun playWorld6(completionist: Boolean = false, alternate: Boolean = false) {
+        fun playWorld6(completionist: Boolean = false, alternate: Boolean = false, ending: TuneWorldObservation? = null) {
+            fun note(label: String) = ending?.checkpoint(label, harness.sessionStore.state.value,
+                harness.cinematicCoordinator.state.value?.scene?.id)
             assertTrue(harness.sessionStore.state.value.activeQuests.contains("w6_mq26"))
             if (exportProgressionSaves) harness.exportProgressionSave(7)
             if (useProductionCrewRules) {
@@ -4011,7 +4412,9 @@ class LegalRouteCampaignRunnerTest {
                 navigateLegalPath(room); harness.playPublicEncounter(enemy)
                 navigateLegalPath("source_campfire"); harness.restAtVisibleStop()
             }
+            note("Before reunion")
             performAction("w6_mq26_reassemble")
+            note("Reunion finished")
             if (completionist) completeSourceNightmareQuests(alternate)
 
             navigateLegalPath("source_echo_mines")
@@ -4095,7 +4498,9 @@ class LegalRouteCampaignRunnerTest {
             assertFalse("Premature tuning must not complete the game", "ms_game_complete" in harness.sessionStore.state.value.completedMilestones)
             if (completionist) harness.verifyStarbornRewardEquipment()
             if (exportProgressionSaves) harness.exportProgressionSave(9, "ascended_vale")
+            note("Focus locked")
             harness.playPublicEncounter("ascended_vale")
+            note("Vale down")
             assertEquals("scene_w6_silence_rises", harness.cinematicCoordinator.state.value?.scene?.id)
             finishDialogue("correct")
             assertFalse("scene_w6_silence_rises" in harness.sessionStore.state.value.pendingEventCinematics)
@@ -4116,10 +4521,12 @@ class LegalRouteCampaignRunnerTest {
             assertEquals(interlude.playerXp, harness.sessionStore.state.value.playerXp)
             assertEquals(interlude.playerAp, harness.sessionStore.state.value.playerAp)
             assertEquals(listOf("ascended_god"), harness.explorationVm.uiState.value.enemies)
+            note("Interlude reload")
             if (compareEarnedBossChoices) harness.compareBossChoices("ascended_god")
             if (compareEarnedGear) harness.compareBossGear("ascended_god")
             harness.playPublicEncounter("ascended_god", seed = if (alternate) 41 else 17, preferChassis = alternate)
             val aftermath = requireNotNull(harness.cinematicCoordinator.state.value).scene
+            note("Silence down")
             assertEquals("scene_w6_after_silence", aftermath.id)
             assertTrue("scene_w6_after_silence" in harness.sessionStore.state.value.pendingEventCinematics)
             if (alternate) {
@@ -4136,6 +4543,7 @@ class LegalRouteCampaignRunnerTest {
             }
             assertNull(harness.cinematicCoordinator.state.value)
             assertEquals("final_note", harness.sessionStore.state.value.questStageById["w6_mq30"])
+            note("Focus available")
             if (exportNarrativeReview) harness.exportNarrativeReviewSave(10)
             if (exportStoryReview && !alternate) harness.exportStoryReviewSave(29)
             val finalTuning = harness.explorationVm.uiState.value.actions.single {
@@ -4152,11 +4560,13 @@ class LegalRouteCampaignRunnerTest {
             harness.settle()
             assertNotNull(harness.explorationVm.uiState.value.tuningPuzzle?.feedback)
             assertFalse("tune_world" in harness.sessionStore.state.value.questTasksCompleted["w6_mq30"].orEmpty())
+            note("Wrong phrase")
             harness.explorationVm.updateTuningSlider("entry", 2f)
             harness.explorationVm.updateTuningSlider("interval", 1f)
             val beforeEnding = harness.sessionStore.state.value
             harness.explorationVm.submitTuningPuzzle()
             harness.settle()
+            note("Correct phrase")
             if (completionist) {
                 assertNotNull("Final note must be pending before credits", harness.cinematicCoordinator.state.value)
                 assertEquals("Ending XP waits for completion", beforeEnding.playerXp, harness.sessionStore.state.value.playerXp)
@@ -4164,8 +4574,20 @@ class LegalRouteCampaignRunnerTest {
                 assertNotNull("Pending finale survives reload", harness.cinematicCoordinator.state.value)
             }
             while (harness.cinematicCoordinator.state.value != null) {
-                harness.explorationVm.skipCinematic()
-                harness.settle()
+                val scene = requireNotNull(harness.cinematicCoordinator.state.value).scene
+                if (ending == null) {
+                    harness.explorationVm.skipCinematic()
+                    harness.settle()
+                } else {
+                    repeat(scene.steps.size) {
+                        if (harness.cinematicCoordinator.state.value?.scene?.id == scene.id) {
+                            harness.explorationVm.advanceCinematic()
+                            harness.settle()
+                        }
+                    }
+                    check(harness.cinematicCoordinator.state.value?.scene?.id != scene.id)
+                    note("Finished ${scene.id}")
+                }
             }
 
             assertTrue("w6_mq30 completed", harness.sessionStore.state.value.completedQuests.contains("w6_mq30"))
@@ -4185,6 +4607,12 @@ class LegalRouteCampaignRunnerTest {
         val moshi = MoshiProvider.instance
         private val reader = AssetJsonReader(DesktopAssetProvider(listOf(assets)), moshi)
         val worldDataSource = WorldAssetDataSource(reader)
+        var missAudit: CampaignMissAudit? = null
+        var controlHitTrial = ControlHitTrial.MATCH_ROLLS
+        var openingTrial: AllyOpeningTrial? = null
+        var smokePlan: String? = null
+        val smokeAttacks by lazy { worldDataSource.loadSkills(1).filter { it.basePower > 0 &&
+            !com.example.starborn.domain.combat.CombatElements.isHealing(it) }.map { it.id }.toSet() }
         val itemRepository = ItemRepository(ItemAssetDataSource(reader)).apply { load() }
         val questRepository = QuestRepository(QuestAssetDataSource(reader)).apply { load() }
         val milestoneRepository = MilestoneRepository(MilestoneAssetDataSource(reader)).apply { load() }
@@ -4375,8 +4803,13 @@ class LegalRouteCampaignRunnerTest {
         fun restAtVisibleStop() {
             val stop = explorationVm.uiState.value.actions.filterIsInstance<com.example.starborn.domain.model.RestStopAction>()
                 .first { it.cookSource == null }
+            val beforeRest = sessionStore.state.value
             explorationVm.onActionSelected(stop)
             settle()
+            linkCampaign?.let { trace ->
+                trace.rests.add(mapOf("room" to beforeRest.roomId.orEmpty(), "afterEncounters" to trace.encounters.size,
+                    "before" to beforeRest.partyMemberHp, "after" to sessionStore.state.value.partyMemberHp))
+            }
         }
 
         fun buyAtVisibleShop(shopId: String, itemId: String, quantity: Int) {
@@ -4512,9 +4945,11 @@ class LegalRouteCampaignRunnerTest {
 
         fun publicCombat(encounterIds: List<String>, seed: Int, tutorialsEnabled: Boolean = false): CombatViewModel {
             val registry = StatusRegistry(worldDataSource.loadStatuses())
+            val engine = controlHitTrial.wrap(
+                CombatEngine(statusRegistry = registry, random = kotlin.random.Random(seed)), registry)
             return CombatViewModel(
                 worldAssets = worldDataSource,
-                combatEngine = CombatEngine(statusRegistry = registry, random = kotlin.random.Random(seed)),
+                combatEngine = engine,
                 statusRegistry = registry,
                 sessionStore = sessionStore,
                 inventoryService = inventoryService,
@@ -4878,7 +5313,9 @@ class LegalRouteCampaignRunnerTest {
         fun playPublicEncounter(
             enemyId: String, retreat: Boolean = false, pending: Boolean = false, seed: Int = 17,
             verifyIntercept: Boolean = false, preferChassis: Boolean = false, bossChoice: BossChoice? = null,
-            gearLabel: String? = null, basicAttacksOnly: Boolean = false, salvoResponse: SalvoResponse? = null
+            gearLabel: String? = null, basicAttacksOnly: Boolean = false, salvoResponse: SalvoResponse? = null,
+            stasis: StasisTrial? = null, isolatedShore: Boolean = false,
+            smokeReplay: SmokeGuardTrial? = null
         ) {
             val room = requireNotNull(sessionStore.state.value.roomId)
             if (!pending && enemyId in setOf("the_iron_warden", "stalker_vine", "shard_hound")) {
@@ -4909,6 +5346,17 @@ class LegalRouteCampaignRunnerTest {
             }
             val descriptor = requireNotNull(moshi.adapter(com.example.starborn.domain.combat.EncounterDescriptor::class.java)
                 .fromJson(sessionStore.state.value.pendingBattleJson))
+            // A pending replay bypasses engageEnemy. Restore its authored overrides and extra drops too.
+            if (stasis != null || isolatedShore || smokeReplay != null) encounterCoordinator.setPendingEncounter(descriptor)
+            val ownsSmoke = com.example.starborn.domain.combat.NovaWeaponUpgrades.SMOKE in sessionStore.state.value.unlockedSkills
+            if (smokePlan == "idle" && ownsSmoke && !retreat)
+                smokeStarts += enemyId to sessionStore.state.value.copy(inventory = inventoryService.snapshot())
+            val smoke = smokeReplay ?: smokePlan?.takeIf { it in SmokeGuardTrial.plans && ownsSmoke }
+                ?.let { SmokeGuardTrial(it, smokeAttacks) }
+            if (!isolatedShore && enemyId == "silent_shore_wraith" && System.getenv("CONTROL_HIT_TRIAL") == "shore") {
+                check(shoreArrival == null)
+                shoreArrival = sessionStore.state.value.copy(inventory = inventoryService.snapshot())
+            }
             val encounterIds = descriptor.enemies.map { it.enemyId }
             assertTrue("Public encounter must include $enemyId", enemyId in encounterIds)
             val previousOpMode = com.example.starborn.domain.combat.CombatPlaytestBridge.isOpMode
@@ -4917,7 +5365,22 @@ class LegalRouteCampaignRunnerTest {
                 assistance += "Temporary combat assistance: $room / $enemyId"
             }
             val zekeAtCheckpoint = room == "launch_checkpoint" && "zeke" in sessionStore.state.value.partyMembers
-            val combat = publicCombat(encounterIds, seed, tutorialsEnabled = zekeAtCheckpoint)
+            val trace = linkCampaign
+            val fightSeed = when {
+                trace == null -> seed
+                missAudit?.varyOpening == true -> trace.seed
+                "nova_link" !in sessionStore.state.value.unlockedSkills -> seed
+                trace.avatarRetry != null && trace.encounters.lastOrNull()?.get("outcome") == "Defeat" -> seed
+                else -> trace.seed
+            }
+            if (stasisStarts != null && StasisTrial.STASIS in sessionStore.state.value.unlockedSkills) {
+                stasisStarts?.add(enemyId to sessionStore.state.value.copy(inventory = inventoryService.snapshot()))
+            }
+            trace?.begin(sessionStore.state.value, inventoryService.snapshot(), enemyId, fightSeed)
+            val started = dispatcher.scheduler.currentTime
+            val audit = if (stasis != null && System.getenv("CONTROL_AUDIT") == "1")
+                ControlAudit(StatusRegistry(worldDataSource.loadStatuses())) else null
+            val combat = publicCombat(encounterIds, fightSeed, tutorialsEnabled = zekeAtCheckpoint)
             try {
                 combat.onScreenReady()
                 if (zekeAtCheckpoint) {
@@ -4933,13 +5396,28 @@ class LegalRouteCampaignRunnerTest {
                     assertEquals("tut_zeke_shatter_blow", combat.buildHint.value?.key)
                     combat.dismissBuildHint()
                     val shatterBlow = combat.skillsForPlayer("zeke").single { it.id == "zeke_shatter_blow" }
+                    openingTrial?.begin(combat, requireNotNull(combat.combatState), "zeke")
                     combat.useSkill(shatterBlow, listOf(enemyId))
                     assertTrue(combat.onCombatTutorialCommand("Abilities"))
                     assertNull(combat.buildHint.value)
                 }
                 progressionRoute?.let { route ->
                     val snapshot = sessionStore.state.value
+                    val upgrades = combat.combatState?.combatants?.get("nova")?.combatant?.talents
+                        .orEmpty().intersect(NovaWeaponUpgrades.ids)
+                    if ("nova" in snapshot.partyMembers) {
+                        assertEquals("Earned upgrades in $room", snapshot.unlockedSkills.intersect(NovaWeaponUpgrades.ids), upgrades)
+                        assertEquals("Lens ownership in $room", NovaWeaponUpgrades.SCAN in snapshot.unlockedSkills,
+                            NovaWeaponUpgrades.SCAN in combat.combatState!!.combatants.getValue("nova").combatant.talents)
+                        assertEquals("Bridge ownership in $room", NovaWeaponUpgrades.LINK in snapshot.unlockedSkills,
+                            NovaWeaponUpgrades.LINK in combat.combatState!!.combatants.getValue("nova").combatant.talents)
+                        assertTrue(combat.skillsForPlayer("nova").none { it.id in NovaWeaponUpgrades.combatPassives })
+                    }
+                    if (enemyId == "compliance_avatar" || enemyId == "ascended_god" || NovaWeaponUpgrades.REND in upgrades) {
+                        focusStarts?.add(EarnedFight(route, snapshot.copy(inventory = inventoryService.snapshot()), encounterIds))
+                    }
                     progressionRows += linkedMapOf(
+                        "novaAttackUpgrades" to upgrades.sorted(),
                         "route" to route,
                         "world" to snapshot.worldId,
                         "room" to room,
@@ -4974,6 +5452,9 @@ class LegalRouteCampaignRunnerTest {
                 var interceptUsed = false
                 var choiceActions = 0
                 for (tick in 0 until 4800) {
+                    audit?.resolve(combat)
+                    openingTrial?.resolve(requireNotNull(combat.combatState))
+                    trace?.resolve(requireNotNull(combat.combatState))
                     dispatcher.scheduler.advanceTimeBy(50)
                     dispatcher.scheduler.runCurrent()
                     if (combat.lungeActorId.value != null) combat.onLungeFinished(combat.lungeToken.value)
@@ -4983,11 +5464,15 @@ class LegalRouteCampaignRunnerTest {
                     if (combat.buildHint.value != null) combat.dismissBuildHint()
                     sessionStore.state.value.partyMembers.forEach(combat::selectReadyPlayer)
                     if (combat.awaitingAction.value != null) {
+                        openingTrial?.begin(combat, state, requireNotNull(combat.awaitingAction.value))
                         if (retreat) {
                             combat.attemptRetreat()
                             continue
                         }
                         val actor = requireNotNull(combat.awaitingAction.value)
+                        audit?.begin(state, actor)
+                        missAudit?.decision(combat, state, actor)
+                        trace?.command(state, actor)
                         val active = state.combatants.getValue(actor)
                         val livingEnemies = state.combatants.values.filter { it.combatant.side == com.example.starborn.domain.combat.CombatSide.ENEMY && it.isAlive }
                         if (basicAttacksOnly) {
@@ -5047,7 +5532,6 @@ class LegalRouteCampaignRunnerTest {
                             it.combatant.side == com.example.starborn.domain.combat.CombatSide.PLAYER && it.isAlive && it.hp < it.combatant.stats.maxHp * .7
                         }
                         val supportId = when {
-                            actor == "nova" && injuredAllies >= 2 -> "nova_link"
                             actor == "orion" && active.hp < active.combatant.stats.maxHp * .8 && active.statusEffects.none { it.id == "regen" } -> "orion_nano_repair"
                             actor == "zeke" && active.statusEffects.none { it.id == "guard" } -> "zeke_bulwark_stance"
                             else -> null
@@ -5080,10 +5564,7 @@ class LegalRouteCampaignRunnerTest {
                         val canFinishLastEnemy = livingEnemies.size == 1 && livingEnemies.single().hp <= 35
                         val shouldHeal = !canFinishLastEnemy && wounded != null && healing != null &&
                             (actor != "gh0st" || wounded.combatant.id == "gh0st" || partyHealing != null)
-                        if (support?.id == "nova_link") {
-                            combat.useSkill(support)
-                            continue
-                        } else if (shouldHeal && healing != null && wounded != null) {
+                        if (shouldHeal && healing != null && wounded != null) {
                             val healTarget = if (healing.item.effect?.target?.trim()?.lowercase() == "party") null else wounded.combatant.id
                             combat.useItem(healing, healTarget)
                             continue
@@ -5098,6 +5579,8 @@ class LegalRouteCampaignRunnerTest {
                             state.combatants.values.filter { it.combatant.side == com.example.starborn.domain.combat.CombatSide.ENEMY && it.isAlive }
                                 .minBy { it.hp }.combatant.id
                         }
+                        if (actor == "nova" && smoke?.choose(combat, state) == true) continue
+                        if (actor == "nova" && stasis?.choose(combat, state, target) == true) continue
                         if ((prototypeBranch != null || useProductionCrewRules) && actor == "nova") {
                             val useAreaAttack = !preferChassis && livingEnemies.size > 1
                             val preferred = if (useAreaAttack) "nova_scatter_charge" else "nova_breaker_bolt"
@@ -5123,6 +5606,10 @@ class LegalRouteCampaignRunnerTest {
                             if (idx >= 0) idx else 999
                         } else availableSkills.maxByOrNull { it.basePower }
                         if (skill != null) {
+                            if (openingTrial?.replaceAttack(state, actor, target, skill.id) == true) {
+                                combat.playerAttack(target)
+                                continue
+                            }
                             if (combat.targetRequirementFor(skill) == com.example.starborn.feature.combat.viewmodel.TargetRequirement.NONE) {
                                 combat.useSkill(skill)
                                 val newEntries = requireNotNull(combat.combatState).log.drop(state.log.size)
@@ -5149,6 +5636,22 @@ class LegalRouteCampaignRunnerTest {
                     }
                 }
                 val state = requireNotNull(combat.combatState)
+                trace?.finish(state, sessionStore.state.value.partyMembers, inventoryService.snapshot(),
+                    dispatcher.scheduler.currentTime - started)
+                openingTrial?.finish(state)
+                missAudit?.record(state, sessionStore.state.value, requireNotNull(trace).encounters.last())
+                if (smoke != null) {
+                    val rows = requireNotNull(trace).encounters
+                    rows[rows.lastIndex] = rows.last() + smoke.report(state)
+                    if (smokeReplay != null) return
+                }
+                if (isolatedShore) return
+                if (stasis != null) {
+                    val rows = requireNotNull(trace).encounters
+                    rows[rows.lastIndex] = rows.last() + stasis.report(state)
+                    if (audit != null) rows[rows.lastIndex] = rows.last() + ("control" to audit.results(combat))
+                    return
+                }
                 if (bossChoice != null) {
                     val crew = sessionStore.state.value.partyMembers
                     val actions = state.log.filterIsInstance<CombatLogEntry.ActionQueued>().filter { it.actorId in crew }
@@ -5159,7 +5662,7 @@ class LegalRouteCampaignRunnerTest {
                     val items = actions.count { it.action is com.example.starborn.domain.combat.CombatAction.ItemUse }
                     val outcome = state.outcome?.javaClass?.simpleName ?: "timeout"
                     val policyLabel = if (gearLabel == null) "CHOICE" else "GEAR"
-                    publicCombats += "$policyLabel boss=$enemyId seed=$seed policy=${gearLabel ?: bossChoice} outcome=$outcome actions=${actions.size} overrides=$choiceActions damage=$damage heal=$healing items=$items interrupts=$interrupts knockouts=$knockouts"
+                    publicCombats += "$policyLabel boss=$enemyId seed=$fightSeed policy=${gearLabel ?: bossChoice} outcome=$outcome actions=${actions.size} overrides=$choiceActions damage=$damage heal=$healing items=$items interrupts=$interrupts knockouts=$knockouts"
                     return
                 }
                 if (retreat) {
@@ -5168,7 +5671,8 @@ class LegalRouteCampaignRunnerTest {
                     settle()
                     if (!pending) assertTrue("Retreat must preserve the undefeated enemy", enemyId in explorationVm.uiState.value.enemies)
                     assertTrue("Retreat must release the pending battle", sessionStore.state.value.pendingBattleJson.isBlank())
-                    publicCombats += "room=$room enemy=$enemyId seed=$seed outcome=retreat; enemy remains undefeated"
+                    trace?.settled(sessionStore.state.value, inventoryService.snapshot())
+                    publicCombats += "room=$room enemy=$enemyId seed=$fightSeed outcome=retreat; enemy remains undefeated"
                     return
                 }
                 val victory = state.outcome as? com.example.starborn.domain.combat.CombatOutcome.Victory
@@ -5195,7 +5699,7 @@ class LegalRouteCampaignRunnerTest {
                         assertTrue("The Warden should enter his second phase: $skills, $beats", enemyId in state.authored.phases)
                         if (basicAttacksOnly) {
                             assertTrue("Basic attacks alone should leave the crew exposed: $skills, damage=$wardenDamage", wardenDamage >= 25)
-                            publicCombats += "Warden basic attacks seed=$seed: encountered $wardenDamage damage"
+                            publicCombats += "Warden basic attacks seed=$fightSeed: encountered $wardenDamage damage"
                             return
                         }
                     }
@@ -5213,7 +5717,7 @@ class LegalRouteCampaignRunnerTest {
                 }
                 val knockedOut = state.combatants.values.filter { it.combatant.side == com.example.starborn.domain.combat.CombatSide.PLAYER && !it.isAlive }
                     .map { it.combatant.id }
-                publicCombats += "room=$room enemies=$encounterIds seed=$seed damageEvents=${state.log.count { it is com.example.starborn.domain.combat.CombatLogEntry.Damage }} xp=${reward.xp} ap=${reward.ap} credits=${reward.credits} persistedHp=${sessionStore.state.value.partyMemberHp} knockedOut=$knockedOut usedItems=$usedItems"
+                publicCombats += "room=$room enemies=$encounterIds seed=$fightSeed damageEvents=${state.log.count { it is com.example.starborn.domain.combat.CombatLogEntry.Damage }} xp=${reward.xp} ap=${reward.ap} credits=${reward.credits} persistedHp=${sessionStore.state.value.partyMemberHp} knockedOut=$knockedOut usedItems=$usedItems"
                 val guaranteedDrop = when (room) {
                     "foundry_conveyor_belt" -> "wiring_bundle" to 1
                     "sector9_wilds_nest" -> "ion_poppers" to 1
@@ -5244,20 +5748,20 @@ class LegalRouteCampaignRunnerTest {
                             .map { it.targetId }.filter { it.startsWith("titan_") && it != enemyId }
                         assertTrue("Chassis strategy must leave at least one system untouched", defeatedParts.distinct().size < 4)
                     }
-                    File("build/reports/world4-readiness/$enemyId-$seed-combat.txt").apply {
+                    File("build/reports/world4-readiness/$enemyId-$fightSeed-combat.txt").apply {
                         parentFile!!.mkdirs()
                         writeText(publicCombats.last() + "\n" + state.log.joinToString("\n") + "\nOutcome: ${state.outcome}\n")
                     }
                 }
-                if (room.startsWith("spire_")) File("build/reports/world3-readiness/$room-$enemyId-$seed-combat.txt").apply {
+                if (room.startsWith("spire_")) File("build/reports/world3-readiness/$room-$enemyId-$fightSeed-combat.txt").apply {
                     parentFile!!.mkdirs()
                     writeText(state.log.joinToString("\n") + "\nOutcome: ${state.outcome}\n")
                 }
-                if (room.startsWith("sector9_")) File("build/reports/world2-authored/$enemyId-$seed-combat.txt").apply {
+                if (room.startsWith("sector9_")) File("build/reports/world2-authored/$enemyId-$fightSeed-combat.txt").apply {
                     parentFile!!.mkdirs();writeText(state.log.joinToString("\n")+"\nOutcome: ${state.outcome}\n")
                 }
                 if (room == "source_memory_fragments" || room == "source_spire_arena") {
-                    File("build/reports/world6-authored/$enemyId-$seed-combat.txt").apply {
+                    File("build/reports/world6-authored/$enemyId-$fightSeed-combat.txt").apply {
                         parentFile!!.mkdirs()
                         writeText(state.log.joinToString("\n") + "\nOutcome: ${state.outcome}\n")
                     }
@@ -5271,6 +5775,7 @@ class LegalRouteCampaignRunnerTest {
                     rewardItems = reward.drops.associate { it.itemId to it.quantity }
                 ))
                 settle()
+                trace?.settled(sessionStore.state.value, inventoryService.snapshot())
             } finally {
                 combat.close()
                 com.example.starborn.domain.combat.CombatPlaytestBridge.isOpMode = previousOpMode

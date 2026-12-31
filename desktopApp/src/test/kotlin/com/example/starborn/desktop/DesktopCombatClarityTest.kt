@@ -8,6 +8,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import com.example.starborn.desktop.ui.DesktopCombatScreen
 import com.example.starborn.desktop.ui.DesktopStarbornTheme
 import kotlinx.coroutines.runBlocking
+import com.example.starborn.domain.combat.*
+import com.example.starborn.core.MoshiProvider
+import com.example.starborn.core.platform.DesktopAssetProvider
+import com.example.starborn.data.assets.AssetJsonReader
+import com.example.starborn.data.assets.WorldAssetDataSource
+import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
@@ -16,6 +22,46 @@ import javax.imageio.ImageIO
 
 class DesktopCombatClarityTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun silenceTideShowsMissOnTheEvaderAndOnlySilencesTheHitTarget() {
+        val assets = WorldAssetDataSource(AssetJsonReader(DesktopAssetProvider(), MoshiProvider.instance))
+        val registry = StatusRegistry(assets.loadStatuses())
+        val skills = assets.loadSkills(1).associateBy { it.id }
+        val engine = CombatEngine(statusRegistry = registry)
+        val processor = CombatActionProcessor(engine, registry, skills::get, prototypeMode = true,
+            random = object : CombatRandom {
+                override fun nextDouble(from: Double, until: Double) = until - 0.0001
+                override fun nextInt(from: Int, until: Int) = from
+            })
+        val stats = StatBlock(5000, 30, 10, 20, 30, 5, 12)
+        val caster = Combatant("silent_shore_wraith", "Wraith", CombatSide.ENEMY, stats)
+        val party = listOf(Combatant("nova", "Nova", CombatSide.PLAYER, stats.copy(evasionBonus = 90.0)),
+            Combatant("zeke", "Zeke", CombatSide.PLAYER, stats))
+        val start = engine.beginEncounter(CombatSetup(party, listOf(caster)))
+        val end = processor.execute(start, CombatAction.SkillUse(caster.id, "source_tide", party.map { it.id })) {
+            CombatReward()
+        }
+        val miss = end.log.filterIsInstance<CombatLogEntry.Damage>().single { it.element == "miss" }
+        assertEquals("nova", miss.targetId)
+        assertEquals(listOf("zeke"), end.log.filterIsInstance<CombatLogEntry.StatusApplied>()
+            .filter { it.statusId == "silence" }.map { it.targetId })
+        compose.mainClock.autoAdvance = false
+        compose.setContent { DesktopStarbornTheme {
+            androidx.compose.foundation.layout.Box(
+                androidx.compose.ui.Modifier.size(360.dp, 240.dp),
+                contentAlignment = androidx.compose.ui.Alignment.Center
+            ) {
+                com.example.starborn.desktop.ui.DesktopDamageBubble(
+                    com.example.starborn.desktop.ui.DesktopCombatCue(1, miss.targetId,
+                        "-${miss.amount} ${miss.element?.uppercase()}", androidx.compose.ui.graphics.Color.White,
+                        amount = miss.amount, element = miss.element))
+            }
+        } }
+        compose.mainClock.advanceTimeBy(300)
+        compose.onAllNodesWithText("MISS!", useUnmergedTree = true).onFirst().assertIsDisplayed()
+        val output = File("build/reports/combat-clarity").apply { mkdirs() }
+        ImageIO.write(compose.onRoot().captureToImage().asAwtImage(), "png", File(output, "tide-miss.png"))
+    }
 
     @Test fun guardBreakCalloutRemainsReadableAfterOneSecond() {
         compose.mainClock.autoAdvance = false

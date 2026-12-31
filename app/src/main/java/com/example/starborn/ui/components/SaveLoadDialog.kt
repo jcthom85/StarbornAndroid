@@ -57,10 +57,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.example.starborn.R
-import com.example.starborn.domain.session.GameSessionPersistence
+import com.example.starborn.di.AppServices
 import com.example.starborn.feature.mainmenu.SaveSlotSummary
 import com.example.starborn.ui.background.rememberAssetPainter
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -77,6 +76,10 @@ private val SaveCoral = Color(0xFFF08A7E)
 private val SaveIndigoTop = Color(0xFF0D1829)
 private val SaveIndigoBottom = Color(0xFF070E19)
 private val SaveMoonBorder = Color(0x33D6E8FF)
+
+internal val LocalSaveServices = androidx.compose.runtime.staticCompositionLocalOf<AppServices> {
+    error("SaveLoadDialog requires the active campaign services")
+}
 
 @Composable
 fun SaveLoadDialog(
@@ -101,9 +104,7 @@ fun SaveLoadDialog(
 ) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    val backupPersistence = remember(context) {
-        GameSessionPersistence(File(context.filesDir, "datastore"))
-    }
+    val backupPersistence = LocalSaveServices.current
     var backupStatusMessage by remember { mutableStateOf<String?>(null) }
     var backupBusy by remember { mutableStateOf(false) }
     val effectiveBusy = busy || backupBusy

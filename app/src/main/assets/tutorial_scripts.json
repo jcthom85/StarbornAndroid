@@ -112,7 +112,7 @@
       },
       {
         "title": "Source Art: Link",
-        "message": "Use Link to restore party HP and apply Regen through the Bridge ground. Damage and status effects remain separate.",
+        "message": "Link is passive. When a teammate follows Nova’s Opening, each takes 20% less damage from the next enemy hit before their own turn. Link does not stack.",
         "context": "Combat",
         "delay_ms": 1800
       }
@@ -144,7 +144,7 @@
       {
         "title": "Momentum & Burst",
         "context": "Combat",
-        "message": "Basic attacks build up to 3 Momentum. Spending Momentum on an Ability boosts power (1.25x / 1.5x / 1.8x), refunds 1 turn of cooldown at 2 stacks, and guarantees a Critical Hit at 3 stacks."
+        "message": "Basic attacks build up to 3 Momentum. Damage an ally’s Opening with a Basic for one extra. Attack skills spend all stored Momentum for +25%, +50% or +80% power. At 2 or more, cooldown drops by a turn. At 3, hits always crit."
       }
     ]
   },
@@ -193,7 +193,7 @@
     "steps": [
       {
         "title": "Source Art: Scan",
-        "message": "Source Art unlocked: Scan. Use the Lens to reveal one enemy’s elemental weaknesses and inflict Discord, cutting its damage by 25% for two turns.",
+        "message": "Scan is automatic. In each fight, the first time Nova deals damage to an enemy with Attack, the Lens reveals its weaknesses in Inspect. Even if it resists Discord (−25% damage dealt for two turns), you keep the discovery.",
         "context": "Source Art"
       }
     ]
@@ -203,7 +203,7 @@
     "steps": [
       {
         "title": "Source Art: Construct",
-        "message": "Source Art unlocked: Construct. Use the Anvil to restore HP and raise Guard across all living allies; cooldown three turns.",
+        "message": "Spend 1 Momentum before a heavy hit. The Anvil restores 15 Stability to each living ally and grants Guard until the end of their next turn. Construct no longer heals HP. Cooldown is 3 turns.",
         "context": "Source Art"
       }
     ]

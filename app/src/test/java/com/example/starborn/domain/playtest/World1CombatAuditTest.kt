@@ -1018,8 +1018,9 @@ class World1CombatAuditTest {
                     if (guardedEnemy != null) {
                         skill("nova_hydraulic_kick")?.let { combat.useSkill(it, listOf(guardedEnemy.combatant.id)); return }
                     }
-                    if (actorState.statusEffects.none { it.id == "shield" } && actorState.buffs.none { it.effect.stat == "evasion" }) {
-                        skill("nova_smoke_bomb")?.let { combat.useSkill(it); return }
+                    if (NovaWeaponUpgrades.hasSmokeGuard(actorState) && actorState.buffs.none { it.effect.stat == "evasion" }) {
+                        combat.guard()
+                        return
                     }
                 }
                 combat.playerAttack(lowestHpEnemy)

@@ -97,7 +97,7 @@ class FinalePresentationTest {
         }
     }
 
-    @Test fun openingCueAndLinkSelection() {
+    @Test fun openingCueAndPassiveLink() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val base = ApplicationProvider.getApplicationContext<Context>()
         val isolated = IsolatedProgressionContext(base)
@@ -154,37 +154,13 @@ class FinalePresentationTest {
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Abilities").fetchSemanticsNodes().isNotEmpty() }
             compose.onAllNodesWithText("Abilities").onFirst().performClick()
             compose.mainClock.advanceTimeBy(500)
-            val linkIndex = compose.runOnUiThread { vm.activePlayerSkills().indexOfFirst { it.id == "nova_link" } }
-            assertTrue("Link must be available to Nova", linkIndex >= 0)
-            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(linkIndex)
-            compose.mainClock.advanceTimeBy(500)
-            compose.waitUntil(10_000) { compose.onAllNodesWithText("Link").fetchSemanticsNodes().isNotEmpty() }
-            capture("link-menu")
-            compose.onNodeWithText("Heals party + Regen", substring = true).assertExists()
+            compose.runOnUiThread {
+                assertTrue("nova_link" in vm.combatState!!.combatants.getValue("nova").combatant.talents)
+                assertTrue(vm.activePlayerSkills().none { it.id == "nova_link" })
+            }
+            compose.onNodeWithText("Link").assertDoesNotExist()
+            capture("passive-link-menu")
             File(output, "semantics.txt").writeText(compose.onAllNodes(isRoot(), useUnmergedTree = true).printToString())
-            lateinit var before: CombatState
-            instrumentation.runOnMainSync { before = requireNotNull(vm.combatState) }
-            val linkNode = compose.onNodeWithText("Link").fetchSemanticsNode()
-            val useNode = compose.onAllNodesWithText("Use").fetchSemanticsNodes()
-                .minBy { kotlin.math.abs(it.boundsInRoot.center.y - linkNode.boundsInRoot.center.y) }
-            compose.onNode(SemanticsMatcher("Link row Use button") { it.id == useNode.id }).performClick()
-            compose.waitUntil(10_000) {
-                compose.mainClock.advanceTimeBy(50)
-                requireNotNull(vm.combatState).log.drop(before.log.size).filterIsInstance<CombatLogEntry.Heal>().isNotEmpty()
-            }
-            instrumentation.runOnMainSync {
-                val after = requireNotNull(vm.combatState)
-                before.combatants.forEach { (id, actor) ->
-                    if (actor.combatant.side == CombatSide.PLAYER) assertTrue(after.combatants.getValue(id).hp > actor.hp)
-                    else assertEquals(actor.hp, after.combatants.getValue(id).hp)
-                }
-                File(output, "link-result.txt").writeText("before=$before\nafter=$after")
-            }
-            compose.mainClock.advanceTimeBy(500)
-            compose.waitUntil(10_000) { compose.onAllNodesWithText("Close").fetchSemanticsNodes().isEmpty() }
-            compose.waitForIdle()
-            SystemClock.sleep(300)
-            capture("link-result")
             android.util.Log.i("FinalePresentation", "Evidence: ${output.absolutePath}")
         } finally {
             instrumentation.runOnMainSync {

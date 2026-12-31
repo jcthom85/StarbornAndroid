@@ -534,7 +534,8 @@ data class PartyMemberDetailsUi(
     val combatStats: List<CharacterStatValueUi>,
     val unlockedSkills: List<String>,
     val hpProgress: Float? = null,
-    val xpProgress: Float = 0f
+    val xpProgress: Float = 0f,
+    val attackUpgrades: Map<String, String> = emptyMap()
 )
 
 data class CharacterStatValueUi(

@@ -61,7 +61,7 @@ class Sprint1CombatBugFixesTest {
         )
         val initial = engine.beginEncounter(CombatSetup(listOf(nova), listOf(e1, e2)))
         val after = processor.execute(
-            initial,
+            initial.withPips("nova", 3),
             CombatAction.SkillUse("nova", "source_art_tune_world", listOf("e1", "e2"))
         ) { CombatReward() }
 

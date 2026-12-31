@@ -18,12 +18,12 @@ class ModPassivesCombatTest {
     @Test fun cryoBypassKeepsOnlyEligibleSkillHitsPhysicalPerTarget() {
         val nova = fighter("nova", passive = ModPassives.CRYO_BYPASS, element = "shock")
         val start = encounter(nova).update("a") { copy(statusEffects = listOf(StatusEffect("brittle", 2))) }
-        val spread = use(start, CombatAction.SkillUse("nova", Nova.SCATTER_SKILL, listOf("a", "b")))
+        val spread = use(start.withPips("nova", 1), CombatAction.SkillUse("nova", Nova.SCATTER_SKILL, listOf("a", "b")))
         val damage = spread.log.filterIsInstance<CombatLogEntry.Damage>()
         assertEquals(listOf("physical", "shock"), damage.map { it.element })
         assertEquals(1.5, damage.first().amount.toDouble() / damage.last().amount, 0.02)
         assertEquals("shock", use(start, CombatAction.BasicAttack("nova", "a")).lastHit().element)
-        assertEquals("freeze", use(start, CombatAction.SkillUse("nova", "nova_cryo_vent", listOf("a"))).lastHit().element)
+        assertEquals("freeze", use(start.withPips("nova", 1), CombatAction.SkillUse("nova", "nova_cryo_vent", listOf("a"))).lastHit().element)
     }
 
     @Test fun gravitonCapsTheFirstGuardedHitAndSpendsItOnceOnPhysical() {

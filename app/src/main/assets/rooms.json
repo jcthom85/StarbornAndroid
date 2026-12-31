@@ -15517,7 +15517,7 @@
         "type": "generic",
         "show_when_state": "beast_defeated",
         "hide_when_state": "anchor_drill_complete",
-        "condition_unmet_message": "Zeke takes the ground lead. Ask a willing partner to close the circuit. Link restores crew health over time and leaves each person’s injuries their own.",
+        "condition_unmet_message": "Zeke takes the ground lead. Ask a willing partner to close the circuit. Link protects both partners when a teammate follows Nova’s Opening.",
         "requires_milestone_not_set": "ms_w2_mq04_complete"
       }
     ]

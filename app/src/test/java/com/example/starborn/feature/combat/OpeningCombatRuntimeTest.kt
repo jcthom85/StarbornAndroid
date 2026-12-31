@@ -11,7 +11,9 @@ import com.example.starborn.domain.audio.AudioRouter
 import com.example.starborn.domain.combat.*
 import com.example.starborn.domain.inventory.InventoryService
 import com.example.starborn.domain.inventory.ItemCatalog
+import com.example.starborn.domain.leveling.ExplorationXpAwarder
 import com.example.starborn.domain.leveling.LevelingManager
+import com.example.starborn.domain.leveling.LevelUpSummary
 import com.example.starborn.domain.model.Item
 import com.example.starborn.domain.session.GameSessionState
 import com.example.starborn.domain.session.GameSessionStore
@@ -221,9 +223,13 @@ class OpeningCombatRuntimeTest {
         } finally { vm.viewModelScope.cancel() }
     }
 
-    @Test fun `finale enemy applies authored status and combat turns expire it`() {
+    @Test fun `finale enemy applies authored status and combat turns expire it`() = checkValeCommand(17, false)
+
+    @Test fun `evading Vale command prevents Silence in live combat`() = checkValeCommand(19, true)
+
+    private fun checkValeCommand(seed: Int, expectMiss: Boolean) {
         val session = world4Session()
-        val vm = createCombat(session, listOf("ascended_vale"), SeededCombatRandom(19))
+        val vm = createCombat(session, listOf("ascended_vale"), SeededCombatRandom(seed))
         try {
             var applied: Pair<String, StatusEffect>? = null
             for (tick in 0 until 480) {
@@ -232,10 +238,26 @@ class OpeningCombatRuntimeTest {
                 if (vm.lungeActorId.value != null) vm.onLungeFinished(vm.lungeToken.value)
                 if (vm.missLungeActorId.value != null) vm.onMissLungeFinished(vm.missLungeToken.value)
                 val state = requireNotNull(vm.combatState)
+                if (expectMiss) {
+                    val miss = state.log.filterIsInstance<CombatLogEntry.Damage>().firstOrNull {
+                        it.sourceId == "ascended_vale" && it.element == "miss"
+                    }
+                    if (miss != null) {
+                        val command = state.log.takeWhile { it !== miss }
+                            .filterIsInstance<CombatLogEntry.ActionQueued>().last().action as CombatAction.SkillUse
+                        assertEquals("source_vale_command", command.skillId)
+                        assertEquals(listOf("nova"), command.targetIds)
+                        assertEquals("nova", miss.targetId)
+                        assertFalse(state.combatants.getValue("nova").statusEffects.any { it.id == "silence" })
+                        assertFalse(state.log.dropWhile { it !== miss }.filterIsInstance<CombatLogEntry.StatusApplied>()
+                            .any { it.targetId == "nova" && it.statusId == "silence" })
+                        return
+                    }
+                }
                 applied = state.combatants.values
                     .filter { it.combatant.side == CombatSide.PLAYER }
                     .firstNotNullOfOrNull { actor ->
-                        actor.statusEffects.firstOrNull { it.id in setOf("silence", "weak") }
+                        actor.statusEffects.firstOrNull { it.id == "silence" }
                             ?.let { actor.combatant.id to it }
                     }
                 if (applied != null) break
@@ -244,9 +266,13 @@ class OpeningCombatRuntimeTest {
                     vm.playerAttack("ascended_vale")
                 }
             }
+            assertFalse("Seed 19 must exercise Nova evading Vale’s Command", expectMiss)
             val (targetId, status) = requireNotNull(applied) {
-                "Ascended Vale never applied silence or weak through production ATB/AI"
+                "Ascended Vale never applied silence through production ATB/AI"
             }
+            assertTrue(requireNotNull(vm.combatState).log.filterIsInstance<CombatLogEntry.Damage>().any {
+                it.sourceId == "ascended_vale" && it.targetId == targetId && it.amount > 0
+            })
             assertTrue("Applied status must have a finite duration", status.remainingTurns > 0)
             assertTrue(requireNotNull(vm.combatState).log.any {
                 it is CombatLogEntry.StatusApplied && it.targetId == targetId && it.statusId == status.id
@@ -283,6 +309,45 @@ class OpeningCombatRuntimeTest {
         } finally { vm.viewModelScope.cancel() }
     }
 
+    @Test fun smokeGuardIsEarnedOnceByCombatOrExplorationWithoutAnApPurchase() {
+        val leveling = LevelingManager(requireNotNull(assets.loadLevelingData()))
+        val xp = leveling.levelBounds(4).first - 1
+        val id = NovaWeaponUpgrades.SMOKE
+        for (exploration in listOf(false, true)) {
+            val session = GameSessionStore().apply {
+                restore(GameSessionState(worldId = "world_1", roomId = "workshop_yard",
+                    playerId = "nova", partyMembers = listOf("nova"), playerLevel = 3, playerXp = xp,
+                    partyMemberLevels = mapOf("nova" to 3), partyMemberXp = mapOf("nova" to xp),
+                    playerAp = 7, progressionPrototypeVersion = 1))
+            }
+            val vm = createCombat(session)
+            try {
+                assertFalse(NovaWeaponUpgrades.hasSmokeGuard(vm.combatState?.combatants?.get("nova")))
+                if (exploration) {
+                    ExplorationXpAwarder(session, leveling, requireNotNull(assets.loadProgressionData()))
+                        .award(leveling.levelBounds(5).first - xp)
+                } else {
+                    val grant = CombatViewModel::class.java.getDeclaredMethod("applyVictoryRewards", CombatReward::class.java)
+                        .apply { isAccessible = true }
+                    fun earn() = (grant.invoke(vm, CombatReward(xp = 1)) as List<*>).filterIsInstance<LevelUpSummary>()
+                    assertEquals("Smoke Bomb · Guard upgrade", earn().single().unlockedSkills.single().name)
+                    assertTrue(earn().isEmpty())
+                }
+            } finally { vm.viewModelScope.cancel() }
+            val save = session.state.value
+            assertEquals(if (exploration) 5 else 4, save.playerLevel)
+            assertTrue(id in save.unlockedSkills)
+            assertEquals(7, save.playerAp)
+            assertTrue(save.purchasedSkillNodes.isEmpty())
+            val next = createCombat(GameSessionStore().apply { restore(save) })
+            try {
+                assertTrue(NovaWeaponUpgrades.hasSmokeGuard(next.combatState?.combatants?.get("nova")))
+                assertFalse(next.canOfferCounter("nova", id))
+                assertTrue(next.skillsForPlayer("nova").none { it.id == id })
+            } finally { next.viewModelScope.cancel() }
+        }
+    }
+
     @Test fun `combat rewards preserve a level earned under the previous curve`() {
         val session = GameSessionStore().apply {
             restore(GameSessionState(worldId = "world_1", roomId = "workshop_yard",
@@ -317,6 +382,104 @@ class OpeningCombatRuntimeTest {
         }
     }
 
+    @Test fun protectionUsesTheAffectedEnemiesAndOnlyExplicitControlEffects() {
+        val session = world4Session()
+        session.restore(session.state.value.copy(progressionPrototypeVersion = 1))
+        val vm = createCombat(session, listOf("compliance_avatar", "hk_droid"), SeededCombatRandom(17))
+        try {
+            val skills = assets.loadSkills(1).associateBy { it.id }
+            val base = requireNotNull(vm.combatState)
+            val boss = base.combatants.getValue("compliance_avatar")
+            val partner = base.combatants.getValue("hk_droid")
+            val protected = base.copy(combatants = base.combatants +
+                ("compliance_avatar" to boss.copy(ccGraceTurns = 2)))
+            val cases = mapOf(
+                "nova_arc_tether" to "Short", "zeke_overload_fists" to "Short",
+                "orion_stasis_field" to "Freeze", "gh0st_system_crash" to "Stun",
+                "nova_blast_wave" to "Stun", "zeke_signal_jammer" to "Silence",
+                "nova_pulse_grenade" to "Stun", "slide_kick" to "Stun",
+                "source_art_stasis" to "Freeze & Stun", "source_art_tune_world" to "Stun"
+            )
+            for ((id, effect) in cases) {
+                val skill = skills.getValue(id)
+                assertNull(vm.controlProtectionHint(skill, base))
+                assertEquals("${boss.combatant.name} recovering · $effect blocked", vm.controlProtectionHint(skill, protected))
+                assertEquals("Recovering · $effect blocked", vm.controlProtectionHint(skill, protected, boss.combatant.id))
+                assertNull(vm.controlProtectionHint(skill, protected, partner.combatant.id))
+                assertNull(vm.controlProtectionHint(skill, protected, "nova"))
+            }
+            for (skill in skills.values.filter { it.character in setOf("nova", "zeke", "orion", "gh0st") && it.id !in cases }) {
+                assertNull(skill.id, vm.controlProtectionHint(skill, protected))
+            }
+            val wave = skills.getValue("nova_blast_wave")
+            val dead = protected.copy(combatants = protected.combatants +
+                ("compliance_avatar" to boss.copy(hp = 0, ccGraceTurns = 1)))
+            assertNull(vm.controlProtectionHint(wave, dead))
+            val all = protected.copy(combatants = protected.combatants.mapValues { (_, unit) ->
+                if (unit.combatant.side == CombatSide.ENEMY) unit.copy(ccGraceTurns = 1) else unit
+            })
+            assertEquals("All enemies recovering · Stun blocked", vm.controlProtectionHint(wave, all))
+        } finally { vm.viewModelScope.cancel() }
+    }
+
+    @Test fun stasisFromRestoredProfilesChecksOwnershipAndRecoveryFiltering() {
+        val id = "source_art_stasis"
+        val boss = "compliance_avatar"
+        for (version in listOf(0, 1)) for (owned in listOf(false, true)) {
+            val saved = world4Session().state.value.copy(worldId = "world_5", roomId = "deep_tear",
+                progressionPrototypeVersion = version, unlockedSkills = if (owned) setOf(id) else emptySet())
+            val session = GameSessionStore().apply { restore(saved) }
+            val vm = createCombat(session, listOf(boss), SeededCombatRandom(17))
+            try {
+                val skill = vm.skillsForPlayer("nova").singleOrNull { it.id == id }
+                assertEquals(owned, skill != null)
+                if (skill == null) continue
+                assertEquals("One enemy", vm.skillTargetScopeLabel(skill))
+                val base = requireNotNull(vm.combatState).withPips("nova", 2)
+                val target = base.combatants.getValue(boss)
+                assertTrue(target.combatant.ccRecoveryGrace)
+                val processor = CombatViewModel::class.java.getDeclaredField("actionProcessor")
+                    .apply { isAccessible = true }.get(vm) as CombatActionProcessor
+                for (grace in 0..2) {
+                    val before = base.copy(combatants = base.combatants + (boss to target.copy(ccGraceTurns = grace)))
+                    val warning = if (version == 1 && grace > 0) "Recovering · Freeze & Stun blocked" else null
+                    // The Avatar deploys other enemies. Only the protected boss should be named.
+                    assertEquals(warning?.let { "Compliance Avatar recovering · Freeze & Stun blocked" },
+                        vm.controlProtectionHint(skill, before))
+                    assertEquals(warning, vm.controlProtectionHint(skill, before, boss))
+                    val result = processor.execute(before, CombatAction.SkillUse("nova", id, listOf(boss))) { CombatReward() }
+                    val controls = result.combatants.getValue(boss).statusEffects.map { it.id }.filter { it in setOf("freeze", "stun") }
+                    println("Stasis version=$version grace=$grace control=$controls")
+                    assertEquals(0, result.combatants.getValue("nova").momentum)
+                    if (grace == 0) assertEquals(listOf("freeze", "stun"), controls)
+                    if (version == 1 && grace > 0) assertTrue(controls.isEmpty())
+                }
+            } finally { vm.viewModelScope.cancel() }
+        }
+    }
+
+    @Test fun `restoring owned passives never requires AP or a specific level or branch`() {
+        val original = world4Session().state.value
+        for (version in listOf(0, 1)) for (ids in listOf(emptySet(), NovaWeaponUpgrades.combatPassives)) {
+            val copy = original.copy(progressionPrototypeVersion = version, playerAp = 11,
+                unlockedSkills = setOf("nova_arc_tether") + ids)
+            repeat(2) {
+                val session = GameSessionStore().apply { restore(copy) }
+                val vm = createCombat(session, listOf("titan_walker_boss"))
+                try {
+                    val state = requireNotNull(vm.combatState)
+                    val nova = state.combatants.getValue("nova")
+                    assertEquals(ids, nova.combatant.talents.intersect(NovaWeaponUpgrades.combatPassives))
+                    assertEquals(0, nova.plasmaRecharge)
+                    assertTrue(vm.skillsForPlayer("nova").none { it.id in NovaWeaponUpgrades.combatPassives })
+                    assertEquals(copy.playerAp, session.state.value.playerAp)
+                    assertEquals(copy.purchasedSkillNodes, session.state.value.purchasedSkillNodes)
+                    assertEquals(ids, session.state.value.unlockedSkills.intersect(NovaWeaponUpgrades.combatPassives))
+                } finally { vm.viewModelScope.cancel() }
+            }
+        }
+    }
+
     @Test fun `world four party exposes earned skill tiers against Titan Walker`() {
         val session = world4Session()
         val vm = createCombat(session, listOf("titan_walker_boss"))
@@ -327,7 +490,10 @@ class OpeningCombatRuntimeTest {
             session.state.value.partyMembers.forEach { id ->
                 val expected = session.state.value.unlockedSkills.filter { it.startsWith("${id}_") }.toSet() +
                     assets.loadCharacters().single { it.id == id }.skills
-                assertEquals("Earned skills for $id", expected, vm.skillsForPlayer(id).map { it.id }.toSet())
+                assertEquals("Earned commands for $id", expected - NovaWeaponUpgrades.combatPassives, vm.skillsForPlayer(id).map { it.id }.toSet())
+                val talents = party.single { it.combatant.id == id }.combatant.talents
+                assertEquals(id == "nova", NovaWeaponUpgrades.PLASMA in talents)
+                assertEquals(id == "nova", NovaWeaponUpgrades.SMOKE in talents)
             }
             assertEquals(listOf("titan_walker_boss"), vm.encounterEnemyIds)
             assertEquals(5, vm.enemies.size)
@@ -341,11 +507,18 @@ class OpeningCombatRuntimeTest {
             repeat(80) {
                 dispatcher.scheduler.advanceTimeBy(250)
                 dispatcher.scheduler.runCurrent()
+                vm.lungeActorId.value?.let { vm.onLungeFinished(vm.lungeToken.value) }
+                vm.missLungeActorId.value?.let { vm.onMissLungeFinished(vm.missLungeToken.value) }
                 vm.selectReadyPlayer("orion")
                 if (vm.awaitingAction.value == "orion") {
+                    if (vm.momentumFor("orion") == 0) {
+                        assertEquals("Need 1 more Momentum", vm.skillUnavailableReason("orion", skill))
+                        vm.playerAttack("titan_walker_boss")
+                        return@repeat
+                    }
                     assertTrue(vm.canUseSkill("orion", skill))
                     val before = vm.combatState
-                    vm.useSkill(skill, listOf("titan_walker_boss"))
+                    vm.useSkill(skill)
                     dispatcher.scheduler.runCurrent()
                     assertNotEquals(before, vm.combatState)
                     return
@@ -658,14 +831,12 @@ class OpeningCombatRuntimeTest {
         val partySkills = listOf(
             Triple("zeke_guardian_covenant", "zeke", listOf("shield", "braced")),
             Triple("orion_nano_repair", "orion", listOf("regen")),
-            Triple("nova_link", "nova", listOf("regen")),
             Triple("source_art_construct", "nova", listOf("guard"))
         )
         for ((skillId, caster, statusIds) in selfSkills + partySkills) {
             val selfOnly = selfSkills.any { it.first == skillId }
             val knockedOut = if (caster == "gh0st") "orion" else "gh0st"
             val recipients = if (selfOnly) setOf(caster) else setOf("nova", "zeke", "orion", "gh0st") - knockedOut
-            val healsImmediately = skillId in setOf("nova_link", "source_art_construct")
             // Isolated targeting scenario: these optional unlocks are supplied,
             // not claimed as earned by the level-nine checkpoint.
             val session = world4Session().apply { unlockSkill(skillId) }
@@ -678,17 +849,19 @@ class OpeningCombatRuntimeTest {
                 flow.value = initial.copy(combatants = initial.combatants.mapValues { (id, actor) ->
                     when {
                         id == knockedOut -> actor.copy(hp = 0)
-                        actor.combatant.side == CombatSide.PLAYER -> actor.copy(hp = actor.combatant.stats.maxHp / 2)
+                        skillId == "source_art_construct" && id in recipients -> actor.copy(
+                            hp = actor.combatant.stats.maxHp / 2, stability = actor.stability - 20,
+                            momentum = if (id == caster) 2 else actor.momentum)
                         else -> actor.copy(hp = actor.combatant.stats.maxHp / 2)
                     }
                 })
                 val skill = vm.skillsForPlayer(caster).single { it.id == skillId }
                 assertEquals(skillId, if (selfOnly) "Self" else "All allies", vm.skillTargetScopeLabel(skill))
-                if (skillId == "nova_link") {
+                if (skillId == "orion_nano_repair") {
                     val resolver = CombatViewModel::class.java.getDeclaredMethod("determineSkillTargeting", skill.javaClass)
                         .apply { isAccessible = true }
                     assertEquals(com.example.starborn.feature.combat.viewmodel.SkillTargeting.ALL_ALLIES,
-                        resolver.invoke(vm, skill.copy(targeting = null)))
+                        resolver.invoke(vm, skill.copy(targeting = null, combatTags = listOf("heal", "aoe"))))
                     val offensive = assets.loadSkills().single { it.id == "reality_break" }
                     assertEquals(com.example.starborn.feature.combat.viewmodel.SkillTargeting.ALL_ENEMIES,
                         resolver.invoke(vm, offensive))
@@ -712,12 +885,21 @@ class OpeningCombatRuntimeTest {
                             .map { it.targetId }.toSet()
                         assertEquals("$skillId $statusId recipients", recipients, statusRecipients)
                     }
+                    if (skillId == "source_art_construct") {
+                        assertEquals(1, vm.momentumFor(caster))
+                        assertEquals(3, after.combatants.getValue(caster).activeCooldowns[skillId])
+                        for ((id, unit) in before.combatants) {
+                            val delta = if (id in recipients) 15 else 0
+                            assertEquals(unit.stability + delta, after.combatants.getValue(id).stability)
+                            assertEquals(unit.hp, after.combatants.getValue(id).hp)
+                        }
+                    }
                     assertEquals(0, after.combatants.getValue(knockedOut).hp)
                     val enemy = after.combatants.getValue("faulted_loader")
                     assertEquals(before.combatants.getValue("faulted_loader").hp, enemy.hp)
                     val healRecipients = after.log.drop(before.log.size).filterIsInstance<CombatLogEntry.Heal>()
                         .map { it.targetId }.toSet()
-                    assertEquals("$skillId heal recipients", if (healsImmediately) recipients else emptySet(), healRecipients)
+                    assertEquals("$skillId heal recipients", emptySet<String>(), healRecipients)
                     assertTrue(after.combatants.getValue(caster).activeCooldowns.getOrDefault(skillId, 0) > 0)
                     used = true
                     break
@@ -727,16 +909,14 @@ class OpeningCombatRuntimeTest {
         }
     }
 
-    @Test fun `Scan targets one enemy and records its weakness without applying Discord to Nova`() {
+    @Test fun `Scan records only the enemy hit by Attack and never applies Discord to Nova`() {
         val session = world4Session().apply {
             restore(state.value.copy(progressionPrototypeVersion = com.example.starborn.domain.leveling.CrewBuildPrototype.VERSION))
             unlockSkill("source_art_scan")
         }
         val vm = createCombat(session, listOf("slag_golem", "faulted_loader"), SeededCombatRandom(9))
         try {
-            val scan = vm.skillsForPlayer("nova").single { it.id == "source_art_scan" }
-            assertEquals(com.example.starborn.feature.combat.viewmodel.TargetRequirement.ENEMY, vm.targetRequirementFor(scan))
-            assertEquals("One enemy", vm.skillTargetScopeLabel(scan))
+            assertTrue(vm.skillsForPlayer("nova").none { it.id == NovaWeaponUpgrades.SCAN })
             for (tick in 0 until 240) {
                 dispatcher.scheduler.advanceTimeBy(250)
                 dispatcher.scheduler.runCurrent()
@@ -744,7 +924,8 @@ class OpeningCombatRuntimeTest {
                 if (vm.missLungeActorId.value != null) vm.onMissLungeFinished(vm.missLungeToken.value)
                 vm.selectReadyPlayer("nova")
                 if (vm.awaitingAction.value != "nova") continue
-                vm.useSkill(scan, listOf("faulted_loader"))
+                vm.playerAttack("faulted_loader")
+                vm.onLungeFinished(vm.lungeToken.value)
                 val after = requireNotNull(vm.combatState)
                 assertEquals(setOf("faulted_loader"), after.combatants.filterValues { actor ->
                     actor.statusEffects.any { it.id == "weak" }
@@ -856,8 +1037,8 @@ class OpeningCombatRuntimeTest {
                     "powerWithAllTalents" to skill.basePower, "cooldown" to skill.cooldown,
                     "scaling" to skill.scaling, "tags" to skill.combatTags,
                     "statuses" to skill.statusApplications, "declaredTargeting" to skill.targeting,
-                    "displayedScope" to vm.skillTargetScopeLabel(skill),
-                    "targetRequirement" to vm.targetRequirementFor(skill).name
+                    "displayedScope" to if (skill.type == "passive") null else vm.skillTargetScopeLabel(skill),
+                    "targetRequirement" to if (skill.type == "passive") null else vm.targetRequirementFor(skill).name
                 ) },
                 "trees" to crew.trees.map { tree -> linkedMapOf(
                     "owner" to tree.character, "branches" to tree.branches.mapValues { (_, nodes) ->
@@ -1267,9 +1448,6 @@ class OpeningCombatRuntimeTest {
                     val selfHeal = if (expanded && active.hp * 100L < active.combatant.stats.maxHp * 70L)
                         vm.inventory.value.firstOrNull { it.quantity > 0 && it.item.id == "painkillers" } else null
                     val supportId = when (activeId) {
-                        "nova" -> if (avatarPolicy && state.combatants.values.count {
-                            it.combatant.side == CombatSide.PLAYER && it.isAlive && it.hp < it.combatant.stats.maxHp * 0.7
-                        } >= 2) "nova_link" else null
                         "zeke" -> "zeke_bulwark_stance"
                         "orion" -> "orion_nano_repair"
                         else -> null
@@ -1285,7 +1463,7 @@ class OpeningCombatRuntimeTest {
                         val used = before - (vm.inventory.value.firstOrNull { it.item.id == medkit.item.id }?.quantity ?: 0)
                         if (medkit.item.id == "medkit") consumed += used
                         else extraSupplies[medkit.item.id] = (extraSupplies[medkit.item.id] ?: 0) + used
-                    } else if (partyHeal != null && support?.id != "nova_link") {
+                    } else if (partyHeal != null) {
                         val before = partyHeal.quantity
                         vm.useItem(partyHeal, activeId)
                         val used = before - (vm.inventory.value.firstOrNull { it.item.id == "ration_pack" }?.quantity ?: 0)
@@ -1295,7 +1473,7 @@ class OpeningCombatRuntimeTest {
                         vm.useItem(selfHeal, activeId)
                         otherHeals += before - (vm.inventory.value.firstOrNull { it.item.id == "painkillers" }?.quantity ?: 0)
                     } else if (support != null && (wounded == null || medkit == null)) {
-                        if (avatarPolicy && support.id == "nova_link") {
+                        if (vm.targetRequirementFor(support) == com.example.starborn.feature.combat.viewmodel.TargetRequirement.NONE) {
                             // Exercise production target resolution, never a test-only override.
                             vm.useSkill(support)
                         }
@@ -1334,7 +1512,7 @@ class OpeningCombatRuntimeTest {
                                     vm.canUseSkill(actor, it)
                             } else null
                             if (skill != null) {
-                                vm.useSkill(skill, listOf(target.combatant.id))
+                                vm.useSkill(skill, if (vm.targetRequirementFor(skill) == com.example.starborn.feature.combat.viewmodel.TargetRequirement.ENEMY) listOf(target.combatant.id) else null)
                                 skillsUsed++
                             } else vm.playerAttack(target.combatant.id)
                         }

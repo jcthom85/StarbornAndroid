@@ -4,9 +4,9 @@ appId: ${APP_ID}
 - repeat:
     times: 4
     while:
-      visible: Engage|Start Training|Exploit Weakness|Exploit Opening|Break The Guard|Take your shot|Finish The Fight
+      visible: Engage|Start Training|Exploit Weakness|Break The Guard|Take your shot|Finish The Fight
     commands:
-      - tapOn: Engage|Start Training|Exploit Weakness|Exploit Opening|Break The Guard|Take your shot|Finish The Fight
+      - tapOn: Engage|Start Training|Exploit Weakness|Break The Guard|Take your shot|Finish The Fight
 - runFlow:
     when:
       visible: Zeke is ready

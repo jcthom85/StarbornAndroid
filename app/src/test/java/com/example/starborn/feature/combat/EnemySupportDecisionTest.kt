@@ -98,11 +98,12 @@ class EnemySupportDecisionTest {
     }
 
     @Test fun `healing rejects explicit enemy targets`() {
-        val link = assets.loadSkills().single { it.id == "nova_link" }
+        val heal = assets.loadSkills().single { it.id == "orion_nano_repair" }.copy(
+            id = "fixture_heal", character = nova.id, basePower = 145, combatTags = listOf("heal"))
         val state = scenario().let { it.copy(combatants = it.combatants +
             (nova.id to it.combatants.getValue(nova.id).copy(hp = 50))) }
-        val processor = CombatActionProcessor(CombatEngine(statusRegistry = registry), registry, { link })
-        val after = processor.execute(state, CombatAction.SkillUse(nova.id, link.id, listOf(core.id))) { CombatReward() }
+        val processor = CombatActionProcessor(CombatEngine(statusRegistry = registry), registry, { heal })
+        val after = processor.execute(state, CombatAction.SkillUse(nova.id, heal.id, listOf(core.id))) { CombatReward() }
         assertEquals(30, after.combatants.getValue(core.id).hp)
         assertTrue(after.log.filterIsInstance<CombatLogEntry.Heal>().none { it.targetId == core.id })
     }

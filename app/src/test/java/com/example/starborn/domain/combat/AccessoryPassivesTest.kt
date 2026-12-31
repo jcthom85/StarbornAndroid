@@ -337,7 +337,7 @@ class AccessoryPassivesTest {
         val snacker = combatant("s1", CombatSide.PLAYER, passiveId = AccessoryPassives.SNACK_COOLDOWN_MINUS_1, accessoryName = "Gadget Belt")
         val crown = combatant("c1", CombatSide.PLAYER, passiveId = AccessoryPassives.LEGENDARY_CADENCE_CROWN, accessoryName = "Crown of the Primordial Cadence")
         val surge = combatant("u1", CombatSide.PLAYER, passiveId = AccessoryPassives.LEGENDARY_STARBORN_SURGE, accessoryName = "Starborn")
-        val enemy = combatant("e1", CombatSide.ENEMY, stability = 500)
+        val enemy = combatant("e1", CombatSide.ENEMY, maxHp = 5000, stability = 500)
 
         var state = engine.beginEncounter(CombatSetup(listOf(snacker, crown, surge), listOf(enemy)))
         assertEquals(1, AccessoryPassives.snackCooldownReduction(state.combatants.getValue("s1")))

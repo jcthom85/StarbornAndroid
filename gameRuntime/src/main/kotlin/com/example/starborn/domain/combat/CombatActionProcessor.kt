@@ -17,7 +17,8 @@ class CombatActionProcessor(
     private val forcePhysicalHit: (attackerId: String, targetId: String) -> Boolean = { _, _ -> false },
     private val random: CombatRandom = DefaultCombatRandom,
     private val explicitStatusSkillIds: Set<String> = emptySet(),
-    private val prototypeMode: Boolean = false
+    private val prototypeMode: Boolean = false,
+    private val ownsSkill: ((String, Skill) -> Boolean)? = null
 ) {
 
     fun execute(
@@ -34,10 +35,28 @@ class CombatActionProcessor(
         var state = initialState
         val actorState = state.combatants[action.actorId] ?: return state
         
-        if (!actorState.isAlive) return state
+        if (!actorState.isAlive || state.outcome != null) return state
         when (action) {
+            is CombatAction.BasicAttack -> if (actorState.combatant.side == CombatSide.PLAYER) {
+                val target = state.combatants[action.targetId] ?: return state
+                if (!target.isAlive || target.combatant.side != CombatSide.ENEMY) return state
+            }
             is CombatAction.SkillUse -> {
                 val skill = skillLookup(action.skillId) ?: return state
+                if (actorState.combatant.side == CombatSide.PLAYER) {
+                    if (skill.id in NovaWeaponUpgrades.combatPassives || skill.type == "passive" || (SkillEconomy.classified(skill.id) && skill.character != action.actorId) ||
+                        ownsSkill?.invoke(action.actorId, skill) == false) return state
+                    if (!validPlayerTargets(state, action, skill)) return state
+                    if (!CombatPlaytestBridge.isOpMode) {
+                        if (actorState.statusEffects.any { statusRegistry.definition(it.id)?.blockSkills == true }) return state
+                        if (SkillEconomy.resolve(skill, actorState.momentum).missing > 0) return state
+                        val limit = skill.usesPerBattle
+                        if (limit != null && state.log.count {
+                            it is CombatLogEntry.ActionQueued && it.actorId == action.actorId &&
+                                (it.action as? CombatAction.SkillUse)?.skillId == skill.id
+                        } >= limit) return state
+                    }
+                }
                 if (!CombatPlaytestBridge.isOpMode && actorState.activeCooldowns.getOrDefault(skill.id, 0) > 0 &&
                     !TalentEffects.canEmergencyCover(state, action.actorId, skill.id, action.targetIds)) return state
                 if (!CombatPlaytestBridge.isOpMode && !checkSkillConditions(action.actorId, skill, state, action.targetIds)) return state
@@ -69,7 +88,7 @@ class CombatActionProcessor(
         val isFriendly = actorState.combatant.side == CombatSide.PLAYER || actorState.combatant.side == CombatSide.ALLY
         val skipInfo = if (CombatPlaytestBridge.isOpMode && isFriendly) null else skipReason(state.combatants.getValue(action.actorId))
         if (skipInfo != null) {
-            val skipped = state.copy(
+            val skipped = engine.expireLink(state, action.actorId).copy(
                 log = state.log + CombatLogEntry.TurnSkipped(
                     turn = state.round,
                     actorId = action.actorId,
@@ -116,6 +135,34 @@ class CombatActionProcessor(
         return WardenLockOn.resolve(state, WeaponPassives.afterAction(state, afterAccessories, action), action)
     }
 
+    private fun validPlayerTargets(state: CombatState, action: CombatAction.SkillUse, skill: Skill): Boolean {
+        val ids = action.targetIds
+        if (ids.isEmpty()) return skill.targeting == null && skill.basePower == 0 &&
+            skill.statusApplications.orEmpty().any { statusRegistry.definition(it)?.target == "ally" }
+        if (ids.distinct().size != ids.size) return false
+        val targets = ids.map { state.combatants[it]?.takeIf { actor -> actor.isAlive } ?: return false }
+        if (skill.id == SkillEconomy.CONSTRUCT) {
+            return ids.toSet() == state.combatants.filterValues {
+                it.isAlive && it.combatant.side == CombatSide.PLAYER
+            }.keys
+        }
+        val friendly = targets.all { it.combatant.side != CombatSide.ENEMY }
+        val hostile = targets.all { it.combatant.side == CombatSide.ENEMY }
+        return when (skill.targeting) {
+            "single_enemy" -> hostile && ids.size == 1
+            "single_ally" -> friendly && ids.size == 1
+            "self" -> ids.singleOrNull() == action.actorId
+            "all_allies" -> friendly
+            "all_enemies" -> hostile
+            else -> when {
+                CombatElements.isHealing(skill) -> friendly
+                skill.combatTags.orEmpty().any { it in setOf("aoe", "multi", "burst") } -> hostile
+                skill.basePower > 0 -> hostile && ids.size == 1
+                else -> ids.size == 1
+            }
+        }
+    }
+
     private fun processBasicAttack(
         state: CombatState,
         action: CombatAction.BasicAttack
@@ -154,14 +201,14 @@ class CombatActionProcessor(
         if (finalAttacker?.weaponCharge != null) {
             return attacked
         }
-        return grantAttackMomentum(attacked, action.actorId)
+        return grantAttackMomentum(attacked, action.actorId, SkillEconomy.basicGain(attacker))
     }
 
-    private fun grantAttackMomentum(state: CombatState, actorId: String): CombatState {
+    private fun grantAttackMomentum(state: CombatState, actorId: String, gain: Int): CombatState {
         val combatant = state.combatants[actorId] ?: return state
         if (combatant.combatant.side != CombatSide.PLAYER) return state
         val currentMomentum = combatant.momentum
-        val newMomentum = (currentMomentum + 1).coerceAtMost(MAX_MOMENTUM)
+        val newMomentum = (currentMomentum + gain).coerceAtMost(MAX_MOMENTUM)
         if (newMomentum == currentMomentum) return state
         return state.copy(
             combatants = state.combatants + (actorId to combatant.copy(momentum = newMomentum))
@@ -542,66 +589,35 @@ class CombatActionProcessor(
             )
         }
 
-        val skill = skillLookup(action.skillId)
-
-        if (skill != null && attackerState.activeCooldowns.getOrDefault(skill.id, 0) > 0 &&
-            !TalentEffects.canEmergencyCover(state, attackerId, skill.id, action.targetIds)) {
-            return state
-        }
-
-        if (skill != null && !checkSkillConditions(attackerId, skill, state, action.targetIds)) {
-            return state
-        }
-
-        val consumesMomentum = skill == null || skill.basePower > 0
-        val momentumSpent = if (attackerState.combatant.side == CombatSide.PLAYER && consumesMomentum) attackerState.momentum else 0
-        val momentumMultiplier = when (momentumSpent) {
-            1 -> 1.25
-            2 -> 1.50
-            3 -> 1.80
-            else -> 1.0
-        }
-        val cooldownRefund = if (momentumSpent >= 2) 1 else 0
-        val forceCrit = momentumSpent >= 3
-
-        val stateWithCooldown = if (skill != null && skill.cooldown > 0) {
-            val emergencyCover = TalentEffects.canEmergencyCover(state, attackerId, skill.id, action.targetIds) && attackerState.activeCooldowns.getOrDefault(skill.id, 0) > 0
-            val effectiveCooldown = (skill.cooldown - if (emergencyCover) 0 else cooldownRefund).coerceAtLeast(0)
-            val updatedAttacker = attackerState.copy(
-                activeCooldowns = if (effectiveCooldown > 0) {
-                    attackerState.activeCooldowns + (skill.id to effectiveCooldown + 1)
-                } else {
-                    attackerState.activeCooldowns - skill.id
-                },
-                momentum = if (consumesMomentum) 0 else attackerState.momentum
-            )
-            state.copy(combatants = state.combatants + (attackerId to updatedAttacker))
-        } else {
-            if (consumesMomentum && attackerState.momentum != 0) {
-                val updatedAttacker = attackerState.copy(momentum = 0)
-                state.copy(combatants = state.combatants + (attackerId to updatedAttacker))
-            } else {
-                state
-            }
-        }
+        val skill = requireNotNull(skillLookup(action.skillId))
+        val payment = if (attackerState.combatant.side == CombatSide.PLAYER)
+            SkillEconomy.resolve(skill, attackerState.momentum, CombatPlaytestBridge.isOpMode) else null
+        val momentumSpent = payment?.spent ?: 0
+        val momentumMultiplier = payment?.multiplier ?: 1.0
+        val forceCrit = payment?.criticalOnHit == true
+        val cooldown = payment?.cooldown ?: skill.cooldown
+        // The end-of-turn tick immediately consumes the extra turn.
+        val updatedAttacker = attackerState.copy(
+            activeCooldowns = if (cooldown > 0) attackerState.activeCooldowns + (skill.id to cooldown + 1)
+                else attackerState.activeCooldowns - skill.id,
+            momentum = payment?.remaining ?: attackerState.momentum
+        )
+        val stateWithCooldown = state.copy(combatants = state.combatants + (attackerId to updatedAttacker))
 
         val freshAttackerState = stateWithCooldown.combatants[attackerId] ?: attackerState
 
         var working = stateWithCooldown
-        val talentSupport = if (skill?.id in explicitStatusSkillIds) TalentEffects.supportSkill(state, working, action, engine) else null
-        val special = talentSupport?.let { SpecialCaseResult(it, handled = true) } ?: applySkillSpecialCases(working, skill, attackerId)
-        working = special.state
-
-        if (!special.handled) {
+        val talentSupport = if (skill.id == SkillEconomy.CONSTRUCT || skill.id in explicitStatusSkillIds) {
+            TalentEffects.supportSkill(state, working, action, engine)
+        } else null
+        if (talentSupport != null) {
+            working = talentSupport
+        } else {
             val weaponElement = freshAttackerState.combatant.weapon?.attack?.element
                 .takeIf { freshAttackerState.combatant.side == CombatSide.PLAYER }
             val effectiveElement = CombatElements.forSkill(skill, weaponElement)
             val explicitTargets = action.targetIds
             val mode = when {
-                skill == null -> SkillMode.Damage(
-                    baseDamage = scaleDamage(freshAttackerState.effectiveStat("strength").coerceAtLeast(1), momentumMultiplier),
-                    element = effectiveElement
-                )
                 CombatElements.isHealing(skill) -> SkillMode.Heal(
                     scaleDamage(resolveSkillHeal(freshAttackerState, skill), momentumMultiplier)
                 )
@@ -618,6 +634,8 @@ class CombatActionProcessor(
             }
 
             val struckTargets = mutableListOf<String>()
+            // Weapon payloads require HP loss. Only an explicit evade prevents hard control.
+            val missedTargets = mutableSetOf<String>()
             working = when (mode) {
                 is SkillMode.Heal -> applyHealing(
                     state = working,
@@ -651,51 +669,40 @@ class CombatActionProcessor(
                             damageMode = mode,
                             forceCrit = forceCrit,
                             momentumSpent = momentumSpent,
-                            skillId = skill?.id,
+                            skillId = skill.id,
                             struckTargets = struckTargets,
+                            missedTargets = missedTargets,
                             braced = action.braced
                         )
                     }
                 }
             }
 
-            if (skill != null) {
-                val statusDescriptors = statusesForSkill(
-                    skill = skill,
-                    attackerId = attackerId,
-                    state = working,
-                    attackerState = freshAttackerState,
-                    explicitTargets = explicitTargets
+            val statusDescriptors = statusesForSkill(
+                skill = skill,
+                attackerId = attackerId,
+                state = working,
+                attackerState = freshAttackerState,
+                explicitTargets = explicitTargets
+            )
+            statusDescriptors.forEach { descriptor ->
+                working = applyStatusEffects(
+                    working,
+                    descriptor.sourceId,
+                    descriptor.targets,
+                    descriptor.definition,
+                    skill.id,
+                    missedTargets
                 )
-                statusDescriptors.forEach { descriptor ->
-                    working = applyStatusEffects(
-                        working,
-                        descriptor.sourceId,
-                        descriptor.targets,
-                        descriptor.definition,
-                        skill.id
-                    )
-                }
-                if (freshAttackerState.combatant.side == CombatSide.PLAYER) {
-                    working = applyWeaponPayload(
-                        working, freshAttackerState, struckTargets, statusDescriptors.map { it.definition.id }.toSet()
-                    )
-                }
+            }
+            if (freshAttackerState.combatant.side == CombatSide.PLAYER) {
+                working = applyWeaponPayload(
+                    working, freshAttackerState, struckTargets, statusDescriptors.map { it.definition.id }.toSet()
+                )
             }
         }
 
-        working = TalentEffects.afterSkill(state, working, action, engine)
-
-        return if (momentumSpent > 0) {
-            val current = working.combatants[attackerId]
-            if (current != null && current.momentum != 0) {
-                working.copy(combatants = working.combatants + (attackerId to current.copy(momentum = 0)))
-            } else {
-                working
-            }
-        } else {
-            working
-        }
+        return TalentEffects.afterSkill(state, working, action, engine)
     }
 
     private fun applyGuardBreak(
@@ -807,7 +814,10 @@ class CombatActionProcessor(
         action: CombatAction.Defend
     ): CombatState {
         val buff = BuffEffect(stat = "defense", value = DEFEND_BONUS, duration = DEFEND_DURATION)
-        var working = engine.applyBuffs(state, action.actorId, listOf(buff))
+        val buffs = if (NovaWeaponUpgrades.hasSmokeGuard(state.combatants[action.actorId])) {
+            listOf(buff, BuffEffect("evasion", NovaWeaponUpgrades.SMOKE_EVASION, NovaWeaponUpgrades.SMOKE_TURNS))
+        } else listOf(buff)
+        var working = engine.applyBuffs(state, action.actorId, buffs)
         working = engine.applyStatus(
             working,
             targetId = action.actorId,
@@ -877,7 +887,10 @@ class CombatActionProcessor(
                 skill.combatTags.orEmpty().any { it.lowercase() in setOf("aoe", "burst", "multi") }
         }
         val physical = element == CombatElements.PHYSICAL
-        val hpBase = (outgoing * TalentEffects.hpMultiplier(attacker, target, skillId, skillId != null && skill?.targeting?.contains("all") != true)).roundToInt()
+        val rend = skillId == null && !itemDamage && NovaWeaponUpgrades.canRend(attacker, target, statusRegistry)
+        val multiplier = TalentEffects.hpMultiplier(attacker, target, skillId,
+            skillId != null && skill?.targeting?.contains("all") != true)
+        val hpBase = (outgoing * multiplier * (if (rend) 1 + NovaWeaponUpgrades.REND_PERCENT / 100.0 else 1.0)).roundToInt()
         val unbracedDamage = resolved(hpBase)
         val hpDamage = if (braced) (unbracedDamage / 2).coerceAtLeast(minimum) else unbracedDamage
         // The powered shield grounds the pair's Shock during lock-on. HP weakness
@@ -900,6 +913,10 @@ class CombatActionProcessor(
         var result = engine.applyDamage(state, attackerId, targetId, hpDamage, element, critical, brokenBonus,
             momentumSpent, stabilityBase, TalentEffects.stabilityMultiplier(attacker, skillId, target, physical), bonus,
             braceDamagePrevented = unbracedDamage - hpDamage, guardDamagePrevented = guardDamagePrevented)
+        if (rend && (result.combatants[targetId]?.hp ?: target.hp) < target.hp) {
+            result = result.copy(log = result.log + CombatLogEntry.PassiveTriggered(
+                state.round, attackerId, "Rend Round", "+${NovaWeaponUpgrades.REND_PERCENT}% HP damage to ${target.combatant.name}."))
+        }
         if (bonus > 0) result = ModPassives.spendGuardDamage(result, attackerId, bonus)
         if (opposed && ModPassives.GRAVITON_MATRIX in target.combatant.modPassives &&
             target.hasStatus(DEFEND_STATUS_ID) && ModPassives.GRAVITON_MATRIX !in target.talentTriggers) {
@@ -933,6 +950,7 @@ class CombatActionProcessor(
         momentumSpent: Int = 0,
         skillId: String? = null,
         struckTargets: MutableList<String>? = null,
+        missedTargets: MutableSet<String>? = null,
         braced: Boolean = false
     ): CombatState {
         var working = state
@@ -966,7 +984,8 @@ class CombatActionProcessor(
                         val hitChance = (currentAttacker.accuracyRating() - effectiveEvasion)
                             .coerceIn(MIN_HIT_CHANCE, MAX_HIT_CHANCE)
                         if (random.nextDouble(0.0, 100.0) > hitChance) {
-                            working = working.logMiss(attackerId, targetId)
+                            missedTargets?.add(targetId)
+                            working = working.logMiss(attackerId, targetId, momentumSpent)
                             return@forEach
                         }
                     }
@@ -1012,7 +1031,8 @@ class CombatActionProcessor(
         sourceId: String,
         explicitTargets: List<String>,
         descriptor: StatusDescriptor,
-        skillId: String? = null
+        skillId: String,
+        missedTargets: Set<String>
     ): CombatState {
         var working = state
         val source = working.combatants[sourceId]
@@ -1032,7 +1052,8 @@ class CombatActionProcessor(
             val baseDuration = if (skillId == crew.DISARM_SKILL && descriptor.id == "weak") 2 else descriptor.duration
             val duration = if (freshWeak && crew.STEADY_FIELD in source?.combatant?.talents.orEmpty()) (baseDuration + 1).coerceAtMost(3) else baseDuration
             working = engine.applyStatus(working, targetId, descriptor.id, duration, descriptor.stacks,
-                sourceId = if (descriptor.id == "shield" || prototypeMode || skillId in explicitStatusSkillIds) sourceId else null)
+                sourceId = if (descriptor.id == "shield" || prototypeMode || skillId in explicitStatusSkillIds) sourceId else null,
+                skillMissed = hostileStatus && targetId in missedTargets)
         }
         return working
     }
@@ -1180,7 +1201,8 @@ class CombatActionProcessor(
 
     private fun CombatState.logMiss(
         attackerId: String,
-        targetId: String
+        targetId: String,
+        momentumSpent: Int = 0
     ): CombatState = copy(
         log = log + CombatLogEntry.Damage(
             turn = round,
@@ -1188,6 +1210,7 @@ class CombatActionProcessor(
             targetId = targetId,
             amount = 0,
             element = "miss",
+            momentumSpent = momentumSpent,
             critical = false
         )
     )
@@ -1273,22 +1296,6 @@ class CombatActionProcessor(
             CombatSide.PLAYER, CombatSide.ALLY -> CombatSide.ENEMY
             CombatSide.ENEMY -> CombatSide.PLAYER
         }
-
-    private fun applySkillSpecialCases(
-        state: CombatState,
-        skill: Skill?,
-        attackerId: String
-    ): SpecialCaseResult {
-        if (skill == null) return SpecialCaseResult(state, handled = false)
-        return when (skill.id) {
-            "nova_smoke_bomb" -> {
-                val buff = BuffEffect(stat = "evasion", value = 15, duration = 2)
-                val updated = engine.applyBuffs(state, attackerId, listOf(buff))
-                SpecialCaseResult(updated, handled = false)
-            }
-            else -> SpecialCaseResult(state, handled = false)
-        }
-    }
 
     private fun resolveSkillDamage(
         attacker: CombatantState,
@@ -1570,11 +1577,6 @@ class CombatActionProcessor(
 
     private data class SkipInfo(val reason: String)
 
-    private data class SpecialCaseResult(
-        val state: CombatState,
-        val handled: Boolean
-    )
-
     private sealed interface SkillMode {
         data class Damage(val baseDamage: Int, val element: String) : SkillMode
         data class Heal(val amount: Int) : SkillMode
@@ -1696,7 +1698,7 @@ class CombatActionProcessor(
     }
 
     companion object {
-        const val MAX_MOMENTUM = 3
+        const val MAX_MOMENTUM = SkillEconomy.CAP
         private const val BROKEN_DAMAGE_MULTIPLIER = 1.25
         private const val DEFEND_BONUS = 20
         private const val DEFEND_DURATION = 2

@@ -105,7 +105,7 @@ object AccessoryPassives {
                     working = working.copy(
                         combatants = working.combatants + (id to current.copy(momentum = nextMomentum))
                     )
-                    working = logPassive(working, id, label, "Start +1 Momentum")
+                    if (nextMomentum > current.momentum) working = logPassive(working, id, label, "Start +1 Momentum")
                 }
             }
         }
@@ -301,7 +301,11 @@ object AccessoryPassives {
                                 talentTriggers = current.talentTriggers + (key to working.round)
                             ))
                         )
-                        working = logPassive(working, action.actorId, actorLabel, "Opening +1 Momentum & +15 Stability")
+                        val gains = buildList {
+                            if (nextMomentum > current.momentum) add("+1 Momentum")
+                            if (nextStab > current.stability) add("+${nextStab - current.stability} Stability")
+                        }
+                        if (gains.isNotEmpty()) working = logPassive(working, action.actorId, actorLabel, "Opening " + gains.joinToString(" & "))
                     }
                 }
                 OPENING_TEMPO_RELAY -> {
@@ -413,7 +417,7 @@ object AccessoryPassives {
                     )
                     working = working.copy(combatants = working.combatants + (mid to updated))
                     working = putStatus(working, mid, "shield", 2, mid, keepLonger = true)
-                    working = logPassive(working, mid, mLabel, "Clutch Shield & +1 Momentum")
+                    working = logPassive(working, mid, mLabel, if (updated.momentum > member.momentum) "Clutch Shield & +1 Momentum" else "Clutch Shield")
                 }
             }
         }

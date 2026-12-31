@@ -20,6 +20,12 @@ fun GameSessionState.migrateOpeningNarrativeState(): GameSessionState {
     val migratedTasks = oldTasks.toMutableSet().apply {
         if (remove("trace_resonance")) add("inspect_safety_fault")
         if ("ms_w1_mq01_loader_read" in completedMilestones) add("inspect_loader_relay")
+        // A post-combat autosave can contain the victory before its queued quest updates.
+        // Both tasks belong to the win. Only reading the strip earns the scouting milestone.
+        if ("w1_mq01" in activeQuests && "w1_mq01_faulted_loader_victory" in completedEvents) {
+            add("clear_faulted_loader")
+            add("inspect_loader_relay")
+        }
     }
 
     val oldBunkState = roomStates["pit_nova_bunk"].orEmpty()
@@ -32,7 +38,7 @@ fun GameSessionState.migrateOpeningNarrativeState(): GameSessionState {
         }
 
     val migratedQuestTasks = questTasksCompleted.mapValues { (_, tasks) -> tasks.toMutableSet() }.toMutableMap()
-    if (oldTasks.isNotEmpty()) migratedQuestTasks["w1_mq01"] = migratedTasks
+    if (migratedTasks.isNotEmpty()) migratedQuestTasks["w1_mq01"] = migratedTasks
     val migratedRoomStates = roomStates.mapValues { (_, states) -> states.toMutableMap() }.toMutableMap()
     if ("pit_nova_bunk" in roomStates) migratedRoomStates["pit_nova_bunk"] = migratedBunkState
     val migratedInventory = inventory.toMutableMap()

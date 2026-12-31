@@ -104,10 +104,14 @@ class FoundryCombatDriverTest {
                     // to a self-targeted skill such as Nano Repair.
                     if (policy.startsWith("defensive_")) {
                         val self = state.combatants.getValue(actor)
+                        if (NovaWeaponUpgrades.hasSmokeGuard(self) && self.buffs.none { it.effect.stat == "evasion" }) {
+                            vm.guard()
+                            commands++
+                            continue
+                        }
                         val supportId = when {
                             actor == "orion" && self.hp < self.combatant.stats.maxHp * 0.75 &&
                                 self.statusEffects.none { it.id == "regen" } -> "orion_nano_repair"
-                            actor == "nova" && self.statusEffects.none { it.id == "shield" } -> "nova_smoke_bomb"
                             actor == "zeke" && self.statusEffects.none { it.id == "guard" || it.id == "braced" } -> "zeke_bulwark_stance"
                             else -> null
                         }
@@ -149,7 +153,8 @@ class FoundryCombatDriverTest {
                     "repairUses=${skills.count { it.skillId == "field_weld" }} repairAmount=$healing " +
                     "cooling=${skills.count { it.skillId == "slag_cooldown" }} opportunities=$opportunities exploited=$exploited " +
                     "medkits=${(if (loadout.removeSuffix("_ap") in setOf("weak", "purchased")) 3 else 0) - (vm.inventory.value.firstOrNull { it.item.id == "medkit" }?.quantity ?: 0)} " +
-                    "supportUses=${skills.count { it.skillId in setOf("orion_nano_repair", "nova_smoke_bomb", "zeke_bulwark_stance") }} " +
+                    "guards=${end.log.filterIsInstance<CombatLogEntry.ActionQueued>().count { it.action is CombatAction.Defend && it.actorId in party }} " +
+                    "supportUses=${skills.count { it.skillId in setOf("orion_nano_repair", "zeke_bulwark_stance") }} " +
                     "hp=${end.combatants.filterKeys { it in party }.mapValues { it.value.hp }}"
                 File(output, "summary.txt").writeText(summaries.joinToString("\n"))
                 assertNotNull("$name timed out; see $output", end.outcome)

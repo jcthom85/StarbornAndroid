@@ -48,7 +48,7 @@ object CombatClarity {
         return name + if (entry.stacks > 1) " (${entry.stacks} stacks)" else ""
     }
 
-    const val SKILL_GUIDANCE = "Using an ability spends one action. Cooldowns count this character's turns. Abilities use their own crit and Overcharge rules."
+    const val SKILL_GUIDANCE = "Using an ability spends one action. Cooldowns count this character's turns. Attack skills spend all stored Momentum, even at a minimum of zero."
     fun turns(count: Int): String = "${count.coerceAtLeast(0)} ${if (count == 1) "turn" else "turns"} for this character"
 
     fun skillCooldownLabel(baseCooldown: Int, remaining: Int, momentum: Int): String {

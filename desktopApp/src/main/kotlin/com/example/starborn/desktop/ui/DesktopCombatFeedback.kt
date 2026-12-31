@@ -50,6 +50,7 @@ internal data class DesktopCombatCue(
     val isStabilityBreak: Boolean = true,
     val braceDamagePrevented: Int = 0,
     val guardDamagePrevented: Int = 0,
+    val linkDamagePrevented: Int = 0,
     val element: String? = null,
     val sourceId: String? = null,
     val statusId: String? = null,
@@ -232,6 +233,7 @@ internal fun DesktopDamageBubble(
                 else -> null
             }
             val impactCallout = when {
+                cue.linkDamagePrevented > 0 -> "LINK −${cue.linkDamagePrevented}" to Color(0xFF7FF1D8)
                 cue.braceDamagePrevented > 0 -> "BRACED" to Color(0xFF80E7A0)
                 cue.guardDamagePrevented > 0 -> "GUARDED" to Color(0xFFA3E1FF)
                 cue.isTripleBurst && (cue.amount ?: 0) > 0 -> "BURST HIT" to Color(0xFFFF9679)
@@ -325,7 +327,7 @@ internal fun DesktopCombatHit(cue: DesktopCombatCue, flashesDisabled: Boolean, m
     }
     if (cue.kind == DesktopCueKind.HIT) {
         Box(modifier) {
-            if (cue.guardDamagePrevented > 0 || cue.braceDamagePrevented > 0 || cue.element.equals("blocked", ignoreCase = true)) {
+            if (cue.linkDamagePrevented > 0 || cue.guardDamagePrevented > 0 || cue.braceDamagePrevented > 0 || cue.element.equals("blocked", ignoreCase = true)) {
                 com.example.starborn.ui.combat.DefendedShieldFlashOverlay(
                     eventKey = cue.token,
                     targetId = cue.targetId,

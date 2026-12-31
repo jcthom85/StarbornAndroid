@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -26,6 +28,7 @@ import com.example.starborn.ui.components.maestroTag
 @Composable
 internal fun CombatTargetControls(
     targetName: String,
+    protectionHint: String? = null,
     ally: Boolean,
     mixedTargets: Boolean,
     hp: Int,
@@ -80,6 +83,10 @@ internal fun CombatTargetControls(
                             color = CombatMuted,
                             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum")
                         )
+                        if (protectionHint != null) {
+                            Text(protectionHint, color = accent, style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold)
+                        }
                     }
                     IconButton(onClick = onCancel) {
                         Icon(Icons.Default.Close, contentDescription = "Cancel target selection", tint = CombatMuted)
@@ -106,6 +113,7 @@ internal fun CombatTargetControls(
                         borderColor = accent,
                         onClick = onConfirm,
                         modifier = Modifier.weight(1f)
+                            .semantics { protectionHint?.let { stateDescription = it } }
                             .maestroTag(if (ally) "combat-confirm-ally-target" else "combat-confirm-enemy-target"),
                         maxLines = 2
                     )

@@ -201,10 +201,10 @@ class CrewTalentCombatTest {
         val better = processor().execute(bought, CombatAction.BasicAttack("gh0st", "target")) { CombatReward() }
         assertEquals(hit(basic), hit(better))
         assertEquals(((5000 - basic.combatants.getValue("target").stability) * 1.2).roundToInt(), 5000 - better.combatants.getValue("target").stability)
-        val disarm = cast(encounter("gh0st", allOwned("gh0st")), "gh0st", Crew.DISARM_SKILL)
+        val disarm = cast(encounter("gh0st", allOwned("gh0st")).withPips("gh0st", 1), "gh0st", Crew.DISARM_SKILL)
         assertEquals(2, status(disarm, "target", "weak")?.remainingTurns)
         assertEquals(3, disarm.combatants.getValue("gh0st").activeCooldowns[Crew.DISARM_SKILL])
-        assertNull(status(cast(encounter("gh0st", resistance = 100), "gh0st", Crew.DISARM_SKILL), "target", "weak"))
+        assertNull(status(cast(encounter("gh0st", resistance = 100).withPips("gh0st", 1), "gh0st", Crew.DISARM_SKILL), "target", "weak"))
     }
 
     @Test fun recenterPreventsOneStunOrStaggerSkipButDoesNotConsumeAgainstMixedFreeze() {

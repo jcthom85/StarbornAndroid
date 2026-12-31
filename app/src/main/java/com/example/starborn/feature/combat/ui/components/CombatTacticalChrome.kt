@@ -1,5 +1,7 @@
 package com.example.starborn.feature.combat.ui.components
 
+import com.example.starborn.shared.combat.TUNE_WORLD_ID
+import com.example.starborn.shared.combat.TuneWorldChoir
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -568,6 +570,7 @@ data class MaxOverchargeCutInUi(
     val id: Long,
     val actorId: String,
     val actorName: String,
+    val skillId: String,
     val skillName: String,
     val subtitle: String,
     val portraitPath: String
@@ -600,8 +603,10 @@ fun MaxOverchargeCutInBanner(
     val exitAnim = remember(cutIn.id) { Animatable(0f) }
     val accent = combatSignatureColor(cutIn.actorId)
     val secondary = combatSignatureSecondary(cutIn.actorId)
-    val portrait = rememberCachedAssetPainterOrNull(cutIn.portraitPath, async = false)
-        ?: rememberCachedAssetPainterOrNull("images/characters/${cutIn.actorId}_portrait.png", async = false)
+    val portrait = if (cutIn.skillId == TUNE_WORLD_ID) null else {
+        rememberCachedAssetPainterOrNull(cutIn.portraitPath, async = false)
+            ?: rememberCachedAssetPainterOrNull("images/characters/${cutIn.actorId}_portrait.png", async = false)
+    }
 
     LaunchedEffect(cutIn.id, reducedMotion) {
         if (reducedMotion) {
@@ -669,6 +674,13 @@ fun MaxOverchargeCutInBanner(
             // Top & bottom slash accent edges
             drawLine(accent, Offset(0f, skew), Offset(size.width, 0f), strokeWidth = 3.dp.toPx())
             drawLine(TacticalGold, Offset(0f, size.height), Offset(size.width, size.height - skew), strokeWidth = 2.2.dp.toPx())
+        }
+
+        if (cutIn.skillId == TUNE_WORLD_ID) {
+            TuneWorldChoir(cutIn.skillName, Modifier.fillMaxSize(), CombatNameFont) { path ->
+                rememberCachedAssetPainterOrNull(path, async = false)
+            }
+            return@Box
         }
 
         Row(

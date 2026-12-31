@@ -1,5 +1,6 @@
 package com.example.starborn.ui.dialogs
 
+import com.example.starborn.domain.combat.SkillEconomy
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -41,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +58,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -121,12 +124,14 @@ fun SkillsDialog(
     val (infusedElement, infusedStatus) = viewModel.weaponInfusionFor(player.id)
     var detailSkill by remember(player.id) { mutableStateOf<Skill?>(null) }
     val useCompactRows = inlineDrawer
+    val battle by viewModel.state.collectAsState()
 
     val drawerBody: @Composable ColumnScope.() -> Unit = {
         val activeDetail = detailSkill
         if (inlineDrawer && activeDetail != null) {
             InlineAbilityDetailsBody(
                 skill = activeDetail,
+                protectionHint = viewModel.runtime.controlProtectionHint(activeDetail, battle),
                 targetRequirement = viewModel.targetRequirementFor(activeDetail),
                 cooldownRemaining = viewModel.skillCooldownRemaining(player.id, activeDetail.id),
                 momentum = momentum,
@@ -370,8 +375,10 @@ fun SkillsDialog(
                         val highlighted = skill.id == highlightedSkillId
                         val scopeLabel = viewModel.skillTargetScopeLabel(skill)
                         val tacticalHint = viewModel.tacticalHintForSkill(player.id, skill)
+                        val protection = viewModel.runtime.controlProtectionHint(skill, battle)
                         if (useCompactRows) {
                             CompactAbilityRow(
+                                protectionHint = protection,
                                 actorName = titleCaseName(player.name),
                                 skill = skill,
                                 cooldownRemaining = cooldown,
@@ -399,7 +406,7 @@ fun SkillsDialog(
                                 infusedElement = infusedElement,
                                 brittleEnemy = viewModel.hasBrittleEnemy(),
                                 cryoBypass = viewModel.hasCryoBypass(player.id),
-                                tacticalHint = tacticalHint,
+                                tacticalHint = listOfNotNull(protection, tacticalHint).joinToString("\n").ifEmpty { null },
                                 accent = accent,
                                 border = border,
                                 highContrastMode = highContrastMode,
@@ -612,9 +619,9 @@ private fun InlineOverchargeStrip(
     val isMax = momentum >= 3
     val stripColor = if (isMax) Color(0xFFFFD67B) else accent
     val text = when (momentum) {
-        1 -> "⚡ OVERCHARGE 1/3 · +25% Power / Healing"
-        2 -> "⚡ OVERCHARGE 2/3 · +50% Power · -1 Turn CD"
-        else -> "⚡ MAX OVERCHARGE · +80% Power · -1 CD · CRIT!"
+        1 -> "⚡ OVERCHARGE 1/3 · +25% attack power"
+        2 -> "⚡ OVERCHARGE 2/3 · +50% attack power · -1 Turn CD"
+        else -> "⚡ MAX · +80% attack · -1 CD · Crit on hit"
     }
     Surface(
         shape = RoundedCornerShape(8.dp),
@@ -691,9 +698,9 @@ private fun OverchargeStrip(
 ) {
     if (momentum > 0) {
         val (bannerBg, overchargeText) = when (momentum) {
-            1 -> Color(0xFF00E5FF).copy(alpha = 0.18f) to "⚡ OVERCHARGE: +25% Power / Healing"
-            2 -> Color(0xFF00E5FF).copy(alpha = 0.22f) to "⚡ OVERCHARGE: +50% Power + 1-Turn CD Refund"
-            3 -> Color(0xFFFFD700).copy(alpha = 0.22f) to "⚡ MAX OVERCHARGE: +80% Power + 1-Turn CD Refund + Guaranteed CRIT!"
+            1 -> Color(0xFF00E5FF).copy(alpha = 0.18f) to "⚡ OVERCHARGE: +25% attack power"
+            2 -> Color(0xFF00E5FF).copy(alpha = 0.22f) to "⚡ OVERCHARGE: +50% attack power + 1-Turn CD Refund"
+            3 -> Color(0xFFFFD700).copy(alpha = 0.22f) to "⚡ MAX · +80% attack · -1 CD · Crit on hit"
             else -> Color.Transparent to ""
         }
         val stripBorder = if (momentum >= 3) Color(0xFFFFD700) else Color(0xFF00E5FF)
@@ -742,6 +749,7 @@ internal fun IncomingThreatStrip(threats: List<IncomingThreatUi>, onInspect: ((S
 
 @Composable
 private fun CompactAbilityRow(
+    protectionHint: String?,
     actorName: String,
     skill: Skill,
     cooldownRemaining: Int,
@@ -759,8 +767,9 @@ private fun CompactAbilityRow(
     onUse: () -> Unit
 ) {
     val visuals = remember(skill, infusedElement) { abilityCardVisuals(skill, infusedElement) }
-    val scopeText = if (skill.id == "nova_link") "Heals party + Regen" else targetScopeLabel ?: inferTargetScopeFallback(skill, visuals)
-    val scalesWithOvercharge = momentum > 0 && (skill.basePower > 0 || skill.cooldown > 0)
+    val scopeText = targetScopeLabel ?: inferTargetScopeFallback(skill, visuals)
+    val payment = SkillEconomy.resolve(skill, momentum)
+    val scalesWithOvercharge = payment.powerTier > 0
     val maxOvercharged = canUse && scalesWithOvercharge && momentum >= 3
     val overchargeHighlight = if (momentum >= 3) Color(0xFFFFD67B) else accent
     val statusPreview = remember(skill, visuals) {
@@ -774,7 +783,7 @@ private fun CompactAbilityRow(
             addAll(statusNames)
         }.firstOrNull()
     }
-    val effectiveCooldown = if (skill.cooldown > 0 && momentum >= 2) (skill.cooldown - 1).coerceAtLeast(0) else skill.cooldown
+    val effectiveCooldown = payment.cooldown
     val cooldownTag = when {
         !canUse || skill.cooldown <= 0 -> null
         effectiveCooldown < skill.cooldown -> "${effectiveCooldown}-turn CD"
@@ -782,11 +791,14 @@ private fun CompactAbilityRow(
     }
     val overchargePill = when {
         !canUse || !scalesWithOvercharge -> null
-        momentum >= 3 -> "+80% CRIT"
+        payment.criticalOnHit -> "+80% CRIT"
+        momentum >= 3 -> "+80%"
         momentum == 2 -> "+50%"
         else -> "+25%"
     }
     val subtitleText = buildString {
+        append(unavailableReason?.takeUnless { it == "On cooldown" } ?: payment.preview)
+        append(" · ")
         append(visuals.primaryLabel)
         append(" · ")
         append(scopeText)
@@ -805,6 +817,7 @@ private fun CompactAbilityRow(
         append("$actorName, ${skill.name}, $subtitleText, ")
         if (canUse) append("ready to use")
         else append(unavailableReason ?: statusText)
+        protectionHint?.let { append(". $it") }
     }
 
     Surface(
@@ -881,6 +894,7 @@ private fun CompactAbilityRow(
                             style = MaterialTheme.typography.labelSmall,
                             color = visuals.tint.copy(alpha = if (canUse) 0.9f else 0.55f)
                         )
+                        protectionHint?.let { ControlProtectionText(it) }
                         if (tacticalHint != null) {
                             Text(
                                 text = tacticalHint,
@@ -895,6 +909,7 @@ private fun CompactAbilityRow(
                     horizontalArrangement = Arrangement.End
                 ) {
                     CompactAbilityActionButton(
+                        protectionHint = protectionHint,
                         skillName = skill.name,
                         statusText = statusText,
                         canUse = canUse,
@@ -997,6 +1012,7 @@ private fun CompactAbilityRow(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        protectionHint?.let { ControlProtectionText(it) }
                         if (tacticalHint != null) {
                             Text(
                                 text = tacticalHint,
@@ -1009,6 +1025,7 @@ private fun CompactAbilityRow(
                     }
                 }
                 CompactAbilityActionButton(
+                    protectionHint = protectionHint,
                     skillName = skill.name,
                     statusText = statusText,
                     canUse = canUse,
@@ -1024,7 +1041,13 @@ private fun CompactAbilityRow(
 }
 
 @Composable
+private fun ControlProtectionText(text: String) {
+    Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color(0xFFFFD48B))
+}
+
+@Composable
 private fun CompactAbilityActionButton(
+    protectionHint: String?,
     skillName: String,
     statusText: String,
     canUse: Boolean,
@@ -1045,6 +1068,7 @@ private fun CompactAbilityActionButton(
         minHeight = 38.dp,
         minWidth = 68.dp,
         modifier = Modifier.semantics {
+            protectionHint?.let { stateDescription = it }
             contentDescription = if (canUse) "Use $skillName" else "$skillName unavailable: $statusText. Tap for details."
         }
     )
@@ -1072,7 +1096,8 @@ internal fun AbilityRow(
 ) {
     val visuals = remember(skill, infusedElement) { abilityCardVisuals(skill, infusedElement) }
     val stackActions = LocalDensity.current.fontScale >= 1.5f
-    val scalesWithOvercharge = momentum > 0 && (skill.basePower > 0 || skill.cooldown > 0)
+    val payment = SkillEconomy.resolve(skill, momentum)
+    val scalesWithOvercharge = payment.powerTier > 0
     val overchargeHighlight = if (momentum >= 3) Color(0xFFFFD700) else Color(0xFF00E5FF)
     val cardColor = when {
         highlighted -> accent.copy(alpha = 0.16f)
@@ -1157,7 +1182,8 @@ internal fun AbilityRow(
                 .joinToString(" · ")
                 .takeIf { it.isNotBlank() }
             val metaParts = buildList {
-                add(abilityCooldownLabel(skill.cooldown, cooldownRemaining, momentum))
+                if (payment.preview != unavailableReason) add(payment.preview)
+                add(abilityCooldownLabel(skill.cooldown, cooldownRemaining, payment.powerTier))
                 if (CombatElements.inheritsWeaponElement(skill, infusedElement)) add("Weapon element")
                 skill.scaling?.takeIf { it.isNotBlank() }?.let { add("${it.toDisplayLabel()} scaling") }
                 skill.usesPerBattle?.let { uses -> add("$uses/battle") }
@@ -1176,7 +1202,7 @@ internal fun AbilityRow(
                     cooldownRemaining = cooldownRemaining,
                     unavailableReason = unavailableReason,
                     canUse = canUse,
-                    momentum = momentum
+                    momentum = payment.powerTier
                 )
                 AbilityRowActions(
                     skillName = skill.name,
@@ -1209,7 +1235,7 @@ internal fun AbilityRow(
                         cooldownRemaining = cooldownRemaining,
                         unavailableReason = unavailableReason,
                         canUse = canUse,
-                        momentum = momentum,
+                        momentum = payment.powerTier,
                         modifier = Modifier.weight(1f)
                     )
                     AbilityRowActions(
@@ -1266,13 +1292,6 @@ private fun AbilityDetailsBlock(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            if (skill.id == "nova_link") {
-                AbilitySpecChip(
-                    text = "Heals party + Regen",
-                    tint = Color(0xFF81C784),
-                    muted = !canUse
-                )
-            }
             if (powerChip != null) {
                 val chipTint = when {
                     !canUse -> Color(0xFF8A9BA8)
@@ -1446,6 +1465,7 @@ private fun AbilityRowActions(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ColumnScope.InlineAbilityDetailsBody(
+    protectionHint: String?,
     skill: Skill,
     targetRequirement: TargetRequirement,
     cooldownRemaining: Int,
@@ -1506,6 +1526,7 @@ private fun ColumnScope.InlineAbilityDetailsBody(
             .weight(1f, fill = false),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        if (protectionHint != null) item { ControlProtectionText(protectionHint) }
         item {
             Text(
                 text = CombatElements.skillDescription(skill, infusedElement).ifBlank { "No description available." },
@@ -1513,14 +1534,10 @@ private fun ColumnScope.InlineAbilityDetailsBody(
                 color = Color.White
             )
         }
-        if (momentum > 0) {
+        val payment = SkillEconomy.resolve(skill, momentum)
+        if (payment.powerTier > 0) {
             item {
-                val bonusText = when (momentum) {
-                    1 -> "+25% Power / Healing"
-                    2 -> "+50% Power / Healing & -1 Turn Cooldown Refund"
-                    3 -> "+80% Power / Healing, -1 Turn Cooldown Refund & Guaranteed Critical Hit"
-                    else -> ""
-                }
+                val bonusText = payment.bonusLabel
                 val overchargeBorder = if (momentum >= 3) Color(0xFFFFD700) else Color(0xFF00E5FF)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -1572,6 +1589,7 @@ private fun ColumnScope.InlineAbilityDetailsBody(
                         "Type",
                         if (isSourceArtSkill(skill)) "Source Art" else skill.type.toDisplayLabel()
                     )
+                    AbilityDetailLine("Momentum", payment.preview)
                     AbilityDetailLine("Power", abilityPowerLabel(skill, momentum))
                     AbilityDetailLine("Target selection", abilityTargetLabel(targetRequirement))
                     AbilityDetailLine(
@@ -1580,7 +1598,7 @@ private fun ColumnScope.InlineAbilityDetailsBody(
                     )
                     AbilityDetailLine(
                         "Cooldown",
-                        abilityCooldownLabel(skill.cooldown, cooldownRemaining, momentum)
+                        abilityCooldownLabel(skill.cooldown, cooldownRemaining, payment.powerTier)
                     )
                     skill.usesPerBattle?.let { uses ->
                         AbilityDetailLine("Battle limit", "$uses use${if (uses == 1) "" else "s"}")
@@ -1710,14 +1728,10 @@ private fun AbilityDetailsDialog(
                     color = Color.White
                 )
             }
-            if (momentum > 0) {
+            val payment = SkillEconomy.resolve(skill, momentum)
+            if (payment.powerTier > 0) {
                 item {
-                    val bonusText = when (momentum) {
-                        1 -> "+25% Power / Healing"
-                        2 -> "+50% Power / Healing & -1 Turn Cooldown Refund"
-                        3 -> "+80% Power / Healing, -1 Turn Cooldown Refund & Guaranteed Critical Hit"
-                        else -> ""
-                    }
+                    val bonusText = payment.bonusLabel
                     val overchargeBorder = if (momentum >= 3) Color(0xFFFFD700) else Color(0xFF00E5FF)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -1769,6 +1783,7 @@ private fun AbilityDetailsDialog(
                             "Type",
                             if (isSourceArtSkill(skill)) "Source Art" else skill.type.toDisplayLabel()
                         )
+                        AbilityDetailLine("Momentum", payment.preview)
                         AbilityDetailLine("Power", abilityPowerLabel(skill, momentum))
                         AbilityDetailLine("Target selection", abilityTargetLabel(targetRequirement))
                         AbilityDetailLine(
@@ -1781,7 +1796,7 @@ private fun AbilityDetailsDialog(
                         )
                         AbilityDetailLine(
                             "Cooldown",
-                            abilityCooldownLabel(skill.cooldown, cooldownRemaining, momentum)
+                            abilityCooldownLabel(skill.cooldown, cooldownRemaining, payment.powerTier)
                         )
                         skill.usesPerBattle?.let { uses ->
                             AbilityDetailLine("Battle limit", "$uses use${if (uses == 1) "" else "s"}")
@@ -1946,8 +1961,6 @@ private data class AbilityCardVisuals(
 
 private val RELIC_SOURCE_ART_IDS = setOf(
     "nova_blast_wave",
-    "nova_link",
-    "source_art_scan",
     "source_art_construct",
     "source_art_stasis",
     "source_art_tune_world"

@@ -17,6 +17,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.example.starborn.core.MoshiProvider
 import com.example.starborn.di.AppServices
+import com.example.starborn.domain.combat.*
+import com.example.starborn.domain.leveling.CrewBuildPrototype
 import com.example.starborn.domain.model.DialogueLine
 import com.example.starborn.feature.combat.ui.CombatScreen
 import com.example.starborn.feature.combat.viewmodel.*
@@ -178,10 +180,11 @@ class World2PhoneFramesTest {
             compose.mainClock.advanceTimeBy(1400)
             assertTrue(hp("zeke") > before)
             compose.runOnIdle { vm.selectReadyPlayer("nova") }
-            val prior = hp("orion")
-            skill("Link")
-            assertEquals(initial, measure("link"))
-            assertTrue(hp("orion") > prior)
+            compose.runOnIdle {
+                assertTrue("nova_link" in vm.combatState!!.combatants.getValue("nova").combatant.talents)
+                assertTrue(vm.skillsForPlayer("nova").none { it.id == "nova_link" })
+            }
+            assertEquals(initial, measure("passive-link"))
         } finally { compose.runOnUiThread { vm.viewModelScope.cancel(); services.release() } }
     }
 
@@ -197,6 +200,42 @@ class World2PhoneFramesTest {
                 }
             }
         }
+    }
+
+    @Test fun linkShowsBothPartnersThenSpendsOneProtection() {
+        val services = launch()
+        val vm = compose.runOnUiThread {
+            CombatViewModelFactory(services, World2Frames.enemies, false).create(CombatViewModel::class.java)
+        }
+        try {
+            compose.waitUntil(15000) { vm.combatState != null }
+            compose.runOnUiThread { World2Frames.stage(vm.runtime) }
+            showEncounter(services) { vm }
+            compose.mainClock.advanceTimeBy(600)
+            val target = vm.enemyCombatantIds.first()
+            val engine = CombatEngine()
+            val processor = CombatActionProcessor(engine, StatusRegistry(), { null },
+                forcePhysicalHit = { _, _ -> true }, random = SeededCombatRandom(17))
+            // Stage one Opening and deterministic incoming damage. Use the controller's normal
+            // publication path so the roster, banner and impact events all see each transition.
+            fun applyStep(step: (CombatState) -> CombatState) = compose.runOnIdle {
+                CombatController::class.java.getDeclaredMethod("updateState", Function1::class.java)
+                    .apply { isAccessible = true }.invoke(vm.runtime, step)
+            }
+            applyStep { state ->
+                val foe = state.combatants.getValue(target)
+                val marked = foe.copy(statusEffects = listOf(StatusEffect(CrewBuildPrototype.OPENING_STATUS, 2, sourceId = "nova")))
+                val before = state.copy(combatants = state.combatants + (target to marked))
+                processor.execute(before, CombatAction.BasicAttack("orion", target)) { CombatReward() }
+            }
+            compose.onAllNodesWithText("LINK", useUnmergedTree = true).assertCountEquals(2)
+            capture("link-pair")
+            applyStep { state -> engine.applyDamage(state, target, "nova", 50, null) }
+            compose.onAllNodesWithText("LINK", useUnmergedTree = true).assertCountEquals(1)
+            assertTrue(vm.combatState!!.combatants.getValue("orion").linkProtected)
+            assertEquals("Link reduced damage by 10", vm.combatBanner.value?.primary)
+            capture("link-impact")
+        } finally { compose.runOnUiThread { vm.viewModelScope.cancel(); services.release() } }
     }
 
     @Test fun crewSizes() {

@@ -17,6 +17,8 @@ import com.example.starborn.domain.combat.AuthoredEncounterRules
 import com.example.starborn.domain.combat.EnemyPreparation
 import com.example.starborn.domain.combat.TurnSlot
 import com.example.starborn.domain.combat.CombatActionProcessor
+import com.example.starborn.domain.combat.SkillEconomy
+import com.example.starborn.domain.combat.NovaWeaponUpgrades
 import com.example.starborn.domain.combat.CombatAiWeights
 import com.example.starborn.domain.combat.CombatElements
 import com.example.starborn.domain.combat.ModPassives
@@ -142,6 +144,7 @@ class CombatController(
     private val skillById: Map<String, Skill>
     private val skillNodesById: Map<String, SkillTreeNode>
     private val actionProcessor: CombatActionProcessor
+    private val crewPrototypeEnabled: Boolean
     private val enemyAI: CombatEnemyAI
     private val tutorialTracker: CombatTutorialTracker
     private val aiWeights = CombatAiWeights() // Default configuration
@@ -318,6 +321,12 @@ class CombatController(
             }
         }
         return eligible && listOf("nova", "zeke").any { (meters[it] ?: 0f) < 0.999f }
+    }
+
+    fun controlProtectionHint(skill: Skill, state: CombatState?, targetId: String? = null): String? {
+        // Legacy skill statuses omit the hostile source, so grace does not block them.
+        if (!crewPrototypeEnabled || state == null) return null
+        return com.example.starborn.feature.combat.presentation.bossProtectionHint(state, skill, statusRegistry, targetId)
     }
 
     fun tacticalHintForSkill(actorId: String, skill: Skill): String? {
@@ -558,8 +567,10 @@ class CombatController(
         readyQueue.clear()
         initializeAtbMeters()
 
+        crewPrototypeEnabled = com.example.starborn.domain.leveling.CrewBuildPrototype.isEnabled(progression)
         actionProcessor = CombatActionProcessor(
-            prototypeMode = com.example.starborn.domain.leveling.CrewBuildPrototype.isEnabled(progression),
+            ownsSkill = { actor, skill -> skillsForPlayer(actor).any { it.id == skill.id } },
+            prototypeMode = crewPrototypeEnabled,
             explicitStatusSkillIds = if (com.example.starborn.domain.leveling.NovaBuildPrototype.isEnabled(progression))
                 allSkills.filter { it.character in setOf("nova", "zeke", "orion", "gh0st", com.example.starborn.domain.combat.GuestCombatants.JED_ID) }.map { it.id }.toSet() else emptySet(),
             random = random,
@@ -573,7 +584,9 @@ class CombatController(
                 // The first free follow-up teaches the bonus. A random miss would hide it.
                 val guidedFollowUp = loaderBreakGraceSeconds > 0f && targetId == "faulted_loader" &&
                     attackerId in playerIdList && (_state.value?.combatants?.get(targetId)?.breakTurns ?: 0) > 0
-                guidedFollowUp || (tutorial?.step == CombatTutorialStep.AWAIT_BASIC_RESULT ||
+                guidedFollowUp || (tutorial?.step == CombatTutorialStep.TARGET_PRYBAR_PIN ||
+                    tutorial?.step == CombatTutorialStep.TARGET_HYDRAULIC_KICK ||
+                    tutorial?.step == CombatTutorialStep.AWAIT_BASIC_RESULT ||
                     tutorial?.step == CombatTutorialStep.AWAIT_JED_PIN ||
                     tutorial?.step == CombatTutorialStep.AWAIT_SHIELD_BREAK) &&
                     attackerId == tutorial.expectedActorId &&
@@ -743,7 +756,10 @@ class CombatController(
 
     fun playerAttack(targetIdOverride: String? = null) {
         val attackerId = _awaitingAction.value ?: return
-        clearCombatBanner()
+        val snapshot = _state.value ?: return
+        if (snapshot.outcome != null || snapshot.combatants[attackerId]?.isAlive != true) return
+        val targetId = targetIdOverride ?: resolveEnemyTargets(snapshot).firstOrNull() ?: return
+        if (targetId !in enemyIdList || snapshot.combatants[targetId]?.isAlive != true) return
         val tutorial = _combatTutorial.value
         if (tutorial != null) {
             if (tutorial.step != CombatTutorialStep.TARGET_BASIC_ATTACK) return
@@ -751,13 +767,7 @@ class CombatController(
             if (attackerId != COMBAT_TUTORIAL_PLAYER_ID || (!allEnemyWeapon && targetIdOverride != tutorial.targetId)) return
             tutorialTracker.setCombatTutorialStep(CombatTutorialStep.AWAIT_BASIC_RESULT)
         }
-        val snapshot = _state.value ?: return
-        val attackerState = snapshot.combatants[attackerId]
-        if (attackerState?.isAlive != true) {
-            clearAwaitingAction(attackerId)
-            return
-        }
-        val targetId = targetIdOverride ?: resolveEnemyTargets(snapshot).firstOrNull() ?: return
+        clearCombatBanner()
         executePlayerAttack(attackerId, targetId)
     }
 
@@ -782,76 +792,49 @@ class CombatController(
             (tutorial.step == CombatTutorialStep.CHOOSE_JED_SKILLS || tutorial.step == CombatTutorialStep.CHOOSE_SKILLS)
     }
 
-    fun useSkill(skill: Skill, explicitTargets: List<String>? = null) {
-        val attackerId = _awaitingAction.value ?: return
+    fun useSkill(skill: Skill, explicitTargets: List<String>? = null): Boolean {
+        val attackerId = _awaitingAction.value ?: return false
+        val current = _state.value ?: return false
+        if (current.outcome != null || current.combatants[attackerId]?.isAlive != true) return false
+        if (skill !in skillsForPlayer(attackerId) || !canUseSkill(attackerId, skill)) return false
+        val targets = explicitTargets ?: resolveSkillTargets(skill, current, attackerId)
+        val scope = determineSkillTargeting(skill)
+        when (scope) {
+            SkillTargeting.ALL_ALLIES, SkillTargeting.ALL_ENEMIES ->
+                if (targets.toSet() != resolveSkillTargets(skill, current, attackerId).toSet()) return false
+            SkillTargeting.SELF -> if (targets.singleOrNull() != attackerId) return false
+            SkillTargeting.SINGLE_ALLY -> if (targets.singleOrNull() !in playerIdList) return false
+            SkillTargeting.SINGLE_ENEMY -> if (targets.singleOrNull() !in enemyIdList) return false
+        }
         val tutorial = _combatTutorial.value
-        if (tutorial != null) {
-            val targetId = explicitTargets?.singleOrNull()
-            val validTargetStep = tutorial.step == CombatTutorialStep.TARGET_PRYBAR_PIN ||
-                tutorial.step == CombatTutorialStep.TARGET_HYDRAULIC_KICK
-            if (!validTargetStep) return
-            if (attackerId != tutorial.expectedActorId ||
-                skill.id != tutorial.expectedSkillId ||
-                targetId != tutorial.targetId
-            ) {
-                return
-            }
-            val nextStep = if (tutorial.step == CombatTutorialStep.TARGET_PRYBAR_PIN) {
-                CombatTutorialStep.AWAIT_JED_PIN
-            } else {
-                CombatTutorialStep.AWAIT_SHIELD_BREAK
-            }
-            tutorialTracker.setCombatTutorialStep(nextStep)
+        if (tutorial != null && (tutorial.step !in setOf(CombatTutorialStep.TARGET_PRYBAR_PIN,
+                CombatTutorialStep.TARGET_HYDRAULIC_KICK) || attackerId != tutorial.expectedActorId ||
+                skill.id != tutorial.expectedSkillId || explicitTargets?.singleOrNull() != tutorial.targetId)) return false
+
+        val action = CombatAction.SkillUse(attackerId, skill.id, targets)
+        val resolved = actionProcessor.execute(current, action, ::victoryReward)
+        if (resolved === current) return false
+        val committed = resolved.log.drop(current.log.size).any { it is CombatLogEntry.ActionQueued && it.action == action }
+        if (committed && tutorial != null) {
+            tutorialTracker.setCombatTutorialStep(if (tutorial.step == CombatTutorialStep.TARGET_PRYBAR_PIN)
+                CombatTutorialStep.AWAIT_JED_PIN else CombatTutorialStep.AWAIT_SHIELD_BREAK)
         }
-        if (!canUseSkill(attackerId, skill)) {
-            playUiCue("error")
-            return
-        }
-        var executed = false
-        var momentumSpent = 0
-        updateState { current ->
-            val attackerState = current.combatants[attackerId] ?: return@updateState current
-            if (!attackerState.isAlive) {
-                clearAwaitingAction(attackerId)
-                return@updateState current
+        updateState { resolved.applyOutcomeResults(current) }
+        if (committed) {
+            telemetry.record("combat_action", mapOf("actor_id" to attackerId, "action_type" to "skill",
+                "skill_id" to skill.id, "target_ids" to targets))
+            if (isSupportSkill(skill)) {
+                emitSupportCue(attackerId, skill.name, targets.filter { it in playerIdList }.ifEmpty { listOf(attackerId) }, ACTION_INTRO_PAUSE_MS)
             }
-            if (skillsForPlayer(attackerId).none { it.id == skill.id }) return@updateState current
-            val targets = explicitTargets?.takeIf { it.isNotEmpty() }
-                ?: resolveSkillTargets(skill, current, attackerId).ifEmpty { resolveEnemyTargets(current) }
-            if (targets.isEmpty()) return@updateState current
-            momentumSpent = attackerState.momentum
-            val action = CombatAction.SkillUse(attackerId, skill.id, targets)
-            val supportTargets = if (isSupportSkill(skill)) {
-                targets.filter { it in playerIdList || it == attackerId }.ifEmpty { listOf(attackerId) }.distinct()
-            } else {
-                emptyList()
-            }
-            val resolved = actionProcessor.execute(current, action, ::victoryReward)
-            val withRewards = resolved.applyOutcomeResults(current)
-            if (supportTargets.isNotEmpty()) {
-                emitSupportCue(attackerId, skill.name, supportTargets, ACTION_INTRO_PAUSE_MS)
-            }
-            executed = true
-            withRewards
-        }
-        if (executed) {
-            telemetry.record(
-                "combat_action",
-                mapOf("actor_id" to attackerId, "action_type" to "skill", "skill_id" to skill.id, "target_ids" to explicitTargets)
-            )
             val key = "$attackerId:${skill.id}"
-            val usesPerBattle = skill.usesPerBattle
-        if (usesPerBattle != null) {
-                skillUsageCounts[key] = skillUsageCounts.getOrDefault(key, 0) + 1
-            }
-            if (momentumSpent > 0) {
-                playBattleCue("momentum_ready")
-            }
-            val animStyle = resolveSkillAnimationStyle(skill)
-            triggerAttackLunge(attackerId, animStyle, ACTION_INTRO_PAUSE_MS)
-            clearAwaitingAction(attackerId)
-            concludeActorTurn(attackerId)
+            if (skill.usesPerBattle != null) skillUsageCounts[key] = skillUsageCounts.getOrDefault(key, 0) + 1
+            val payment = SkillEconomy.resolve(skill, current.combatants.getValue(attackerId).momentum, CombatPlaytestBridge.isOpMode)
+            if (payment.powerTier > 0) playBattleCue("momentum_ready")
+            triggerAttackLunge(attackerId, resolveSkillAnimationStyle(skill), ACTION_INTRO_PAUSE_MS)
         }
+        clearAwaitingAction(attackerId)
+        concludeActorTurn(attackerId)
+        return committed
     }
 
     private fun resolveSkillAnimationStyle(skill: Skill): AttackLungeStyle {
@@ -1385,15 +1368,20 @@ class CombatController(
 
     fun checkCombatEnd(): Boolean = combatState?.outcome != null
 
+    private fun earnedSkillIds(playerId: String, snapshot: GameSessionState): Set<String> {
+        val grants = if (com.example.starborn.domain.leveling.NovaBuildPrototype.isEnabled(snapshot))
+            com.example.starborn.domain.leveling.CrewBuildPrototype.activeSkills(snapshot.purchasedSkillNodes) +
+                com.example.starborn.domain.leveling.CrewBuildPrototype.coreSkills(snapshot) else emptySet()
+        return snapshot.unlockedSkills + playerDefaultSkillIds[playerId].orEmpty() + grants
+    }
+
     fun skillsForPlayer(playerId: String): List<Skill> =
         run {
             val skills = playerSkillsById[playerId].orEmpty()
-                .filterNot { it.type.equals("passive", ignoreCase = true) }
+                .filterNot { it.id in NovaWeaponUpgrades.combatPassives || it.type.equals("passive", ignoreCase = true) }
             if (skills.isEmpty()) return@run emptyList()
             val snapshot = sessionStore.state.value
-            val talentSkills = if (com.example.starborn.domain.leveling.NovaBuildPrototype.isEnabled(snapshot))
-                com.example.starborn.domain.leveling.CrewBuildPrototype.activeSkills(snapshot.purchasedSkillNodes) + com.example.starborn.domain.leveling.CrewBuildPrototype.coreSkills(snapshot) else emptySet()
-            val allowed = snapshot.unlockedSkills + playerDefaultSkillIds[playerId].orEmpty() + talentSkills
+            val allowed = earnedSkillIds(playerId, snapshot)
             if (allowed.isEmpty()) {
                 if (com.example.starborn.domain.leveling.NovaBuildPrototype.isEnabled(snapshot)) emptyList() else skills
             } else {
@@ -1418,6 +1406,7 @@ class CombatController(
         
         // 0. Check Jammed
         val actorState = state.combatants[actorId] ?: return "Character unavailable"
+        if (skillsForPlayer(actorId).none { it.id == skill.id }) return "Ability unavailable"
         val isJammed = actorState.statusEffects.any { status ->
             statusRegistry.definition(status.id)?.blockSkills == true
         }
@@ -1439,7 +1428,7 @@ class CombatController(
         // 3. Check Conditions (Weapon Requirements, HP thresholds, etc.)
         if (!checkSkillConditions(actorId, skill, state)) return "Requirements not met - see details"
         
-        return null
+        return SkillEconomy.resolve(skill, actorState.momentum).unavailable
     }
 
     fun skillCooldownRemaining(actorId: String, skillId: String): Int {
@@ -2075,6 +2064,7 @@ class CombatController(
 
     private fun processNewLogEntries(previous: CombatState, updated: CombatState, newEntries: List<CombatLogEntry>) {
         if (newEntries.isEmpty()) return
+        var linkCuePending = true
         val skippedActors = newEntries.filterIsInstance<CombatLogEntry.TurnSkipped>()
             .map { it.actorId }
             .toSet()
@@ -2088,6 +2078,7 @@ class CombatController(
                 is CombatLogEntry.ActionQueued -> {
                     currentAction = entry.action
                     actionDamageIndex = 0
+                    linkCuePending = true
                     resetAtbMeter(entry.actorId)
                     combatFxEvents.tryEmit(CombatFxEvent.TurnQueued(entry.actorId))
                     if (shouldPauseForAttackAnimation(entry.action)) {
@@ -2186,12 +2177,14 @@ class CombatController(
                         delayMs = effectDelayMs,
                         isGuardBreak = isGuardBroken,
                         targetPan = targetPan,
+                        playLinkCue = entry.linkDamagePrevented > 0 && linkCuePending,
                         usedCrewOpening = entry.amount > 0 && openingFollowUps.remove(entry.sourceId to entry.targetId),
                         isStatusTick = isStatusTick,
                         isTripleBurst = !isReactiveHit && !isStatusTick && !entry.isReflected &&
                             (currentAction as? CombatAction.SkillUse)?.skillId == "triple_burst",
                         skillId = impactSkillId
                     )
+                    if (entry.linkDamagePrevented > 0) linkCuePending = false
                     setCombatBanner(entry, updated, previous = previous)
                 }
                 is CombatLogEntry.WeaknessReward -> {
@@ -2214,18 +2207,6 @@ class CombatController(
                     setCombatBanner(entry, updated, currentAction, previous)
                 }
                 is CombatLogEntry.StatusApplied -> {
-                    val scan = currentAction as? CombatAction.SkillUse
-                    if (scan?.skillId == "source_art_scan" && scan.actorId in playerIdList) {
-                        enemyDefinitions[entry.targetId]?.let { enemy ->
-                            val res = enemy.resistances
-                            mapOf("physical" to res.physical, "burn" to res.burn,
-                                "freeze" to res.freeze, "shock" to res.shock,
-                                "acid" to res.acid, "source" to res.source)
-                                .filterValues { (it ?: 0) < 0 }.keys.forEach {
-                                    sessionStore.discoverEnemyWeakness(enemy.id, it)
-                                }
-                        }
-                    }
                     maybePlayErosionWarningCue(entry, updated)
                     val statusContactDelayMs = actionEffectDelayMs(currentAction) + 85L
                     if (entry.statusId.equals("crew_opening", ignoreCase = true)) {
@@ -2239,8 +2220,27 @@ class CombatController(
                             }
                         }
                     }
-                    emitStatusApplied(entry, statusContactDelayMs)
-                    setCombatBanner(entry, updated, currentAction, previous = previous)
+                    // Combine the two buff popups and Guard into one cue on Nova's portrait.
+                    val smoke = currentAction is CombatAction.Defend && entry.targetId == currentAction?.actorId &&
+                        NovaWeaponUpgrades.hasSmokeGuard(updated.combatants[entry.targetId])
+                    when {
+                        smoke && entry.statusId == "guard" -> {
+                            emitStatusApplied(entry, 0L, smokeGuard = true)
+                            _combatBanner.value = CombatBannerMessage(
+                                id = bannerSession?.id ?: UUID.randomUUID().toString(),
+                                primary = "Smoke Bomb",
+                                secondary = "Guard · +${NovaWeaponUpgrades.SMOKE_EVASION} Evasion · ${NovaWeaponUpgrades.SMOKE_TURNS} turns",
+                                icon = CombatBannerIcon.GUARD, accent = CombatBannerAccent.NOVA,
+                                actorLabel = combatantName(updated, entry.targetId), isPlayerActor = true,
+                                importance = CombatBannerImportance.IMPORTANT
+                            )
+                        }
+                        smoke && (entry.statusId == "buff_defense" || entry.statusId == "buff_evasion") -> Unit
+                        else -> {
+                            emitStatusApplied(entry, statusContactDelayMs)
+                            setCombatBanner(entry, updated, currentAction, previous = previous)
+                        }
+                    }
                 }
                 is CombatLogEntry.Outcome -> {
                     val outcomeType = when (entry.result) {
@@ -2272,7 +2272,15 @@ class CombatController(
                 is CombatLogEntry.StatusExpired,
                 is CombatLogEntry.TurnSkipped -> setCombatBanner(entry, updated, previous = previous)
                 is CombatLogEntry.PassiveTriggered -> {
+                    entry.scanResults.forEach { (targetId, elements) ->
+                        enemyDefinitions[targetId]?.let { enemy ->
+                            elements.forEach { sessionStore.discoverEnemyWeakness(enemy.id, it) }
+                        }
+                    }
                     if (updated.outcome == null) {
+                        if (entry.scanResults.isNotEmpty()) {
+                            playBattleCue("skill_target_scan", pan = combatantStereoPan(entry.scanResults.keys.first(), updated))
+                        }
                         entry.turnGaugeGain?.let { gain ->
                             boostAtb(gain.targetId, gain.fraction)
                             if (entry.label == WardenLockOn.HOLD && gain.targetId in playerIdList) {
@@ -2303,7 +2311,9 @@ class CombatController(
                     } else if (entry.label == WardenLockOn.GAP) {
                         playBattleCue("skill_target_scan", pan = combatantStereoPan("the_iron_warden", updated))
                     }
-                    setCombatBanner(entry, updated, previous = previous)
+                    if (entry.scanResults.isEmpty() || updated.outcome == null) {
+                        setCombatBanner(entry, updated, previous = previous)
+                    }
                 }
             }
         }
@@ -2451,6 +2461,7 @@ class CombatController(
         delayMs: Long,
         isGuardBreak: Boolean = false,
         targetPan: Float = 0f,
+        playLinkCue: Boolean,
         usedCrewOpening: Boolean = false,
         isStatusTick: Boolean = false,
         isTripleBurst: Boolean = false,
@@ -2458,6 +2469,7 @@ class CombatController(
     ) {
         val targetDefeated = entry.targetDefeated
         val fireImpact: () -> Unit = {
+            if (playLinkCue) playLinkProtectionCue()
             if (entry.element == "miss" && entry.amount == 0) {
                 playBattleCue("miss_whoosh", pan = targetPan)
             } else if (entry.isImmune && elementOverride != "blocked" && !isStatusTick) {
@@ -2498,6 +2510,7 @@ class CombatController(
                     isImmune = elementOverride != "blocked" && entry.isImmune,
                     braceDamagePrevented = entry.braceDamagePrevented,
                     guardDamagePrevented = entry.guardDamagePrevented,
+                    linkDamagePrevented = entry.linkDamagePrevented,
                     isTripleBurst = isTripleBurst,
                     skillId = skillId
                 )
@@ -2730,32 +2743,20 @@ class CombatController(
         return hasBlockingStatus(before) && !hasBlockingStatus(after)
     }
 
-    private fun emitStatusApplied(entry: CombatLogEntry.StatusApplied, delayMs: Long) {
-        if (delayMs <= 0L) {
-            combatFxEvents.tryEmit(
-                CombatFxEvent.StatusApplied(
-                    targetId = entry.targetId,
-                    statusId = entry.statusId,
-                    stacks = entry.stacks,
-                    displayLabel = CombatClarity.statusAppliedLabel(entry, statusDisplayName(entry.statusId))
-                )
-            )
-            return
-        }
-        viewModelScope.launch {
+    private fun emitStatusApplied(entry: CombatLogEntry.StatusApplied, delayMs: Long, smokeGuard: Boolean = false) {
+        val event = CombatFxEvent.StatusApplied(
+            targetId = entry.targetId,
+            statusId = entry.statusId,
+            stacks = entry.stacks,
+            displayLabel = if (smokeGuard) "Smoke Bomb" else CombatClarity.statusAppliedLabel(entry, statusDisplayName(entry.statusId)),
+            smokeGuard = smokeGuard
+        )
+        if (delayMs <= 0L) combatFxEvents.tryEmit(event)
+        else viewModelScope.launch {
             delay(delayMs)
-            combatFxEvents.tryEmit(
-                CombatFxEvent.StatusApplied(
-                    targetId = entry.targetId,
-                    statusId = entry.statusId,
-                    stacks = entry.stacks,
-                    displayLabel = CombatClarity.statusAppliedLabel(entry, statusDisplayName(entry.statusId))
-                )
-            )
+            combatFxEvents.tryEmit(event)
         }
     }
-
-
 
     private fun initializeAtbMeters() {
         val seededEnemyTypes = mutableSetOf<String>()
@@ -3036,14 +3037,18 @@ class CombatController(
         val actionDescriptor = actionDescriptor(entry.action)
         val primary = actionDescriptor.label
         val momentumSpent = if (isPlayerActor && entry.action is CombatAction.SkillUse) {
-            previous?.combatants?.get(actorId)?.momentum ?: 0
+            skillById[entry.action.skillId]?.let {
+                SkillEconomy.resolve(it, previous?.combatants?.get(actorId)?.momentum ?: 0, CombatPlaytestBridge.isOpMode).powerTier
+            } ?: 0
         } else 0
         val secondary = when {
             (entry.action as? CombatAction.SkillUse)?.skillId in setOf("gathering_silence", "avatar_recalibration", "vent_exposure") ->
                 "Recovery window — attack or heal"
+            (entry.action as? CombatAction.SkillUse)?.skillId == SkillEconomy.CONSTRUCT ->
+                "Party Guard · Restore up to 15 Stability"
             momentumSpent == 1 -> "Overcharge I · +25% Power"
             momentumSpent == 2 -> "Overcharge II · +50% Power · -1 CD"
-            momentumSpent >= 3 -> "Max Overcharge · +80% Power · Crit"
+            momentumSpent >= 3 -> "Max Overcharge · +80% Power · Crit on hit"
             else -> null
         }
         val session = BannerSession(
@@ -3224,7 +3229,7 @@ class CombatController(
         newlyBroken: List<String>
     ): CombatBannerMessage? {
         val hits = entries.filterIsInstance<CombatLogEntry.Damage>().filter { hit ->
-            hit.targetId in playerIdList && (hit.guardDamagePrevented > 0 || hit.braceDamagePrevented > 0)
+            hit.targetId in playerIdList && (hit.guardDamagePrevented > 0 || hit.braceDamagePrevented > 0 || hit.linkDamagePrevented > 0)
         }
         val hit = hits.firstOrNull() ?: return null
         val statusLabels = entries.filterIsInstance<CombatLogEntry.StatusApplied>()
@@ -3233,12 +3238,16 @@ class CombatController(
         val guardBlocked = hit.amount == 0 && hit.braceDamagePrevented == 0
         val primary = when {
             hit.braceDamagePrevented > 0 -> "Brace saved ${hit.braceDamagePrevented} HP"
+            hit.guardDamagePrevented == 0 && hit.linkDamagePrevented > 0 -> "Link reduced damage by ${hit.linkDamagePrevented}"
             guardBlocked -> "Guard blocked the hit"
             else -> "Guard saved ${hit.guardDamagePrevented} HP"
         }
         val details = buildList {
             if (statusLabels.isNotEmpty()) add("Still applied: ${statusLabels.joinToString()}")
             if (hit.braceDamagePrevented > 0 && hit.guardDamagePrevented > 0) add("Guard also saved ${hit.guardDamagePrevented} HP")
+            if (hit.linkDamagePrevented > 0 && (hit.guardDamagePrevented > 0 || hit.braceDamagePrevented > 0)) {
+                add("Link reduced damage by ${hit.linkDamagePrevented}")
+            }
             if (hit.targetId in newlyBroken) add("Stability broken")
             if (hits.size > 1) add("${hits.size} defended hits")
         }
@@ -3309,7 +3318,7 @@ class CombatController(
         val zekeHold = entry.label == WardenLockOn.HOLD
         return CombatBannerMessage(
             id = UUID.randomUUID().toString(),
-            primary = entry.label,
+            primary = if (entry.linkGranted) "Crew Combo · Link" else entry.label,
             secondary = entry.detail,
             accent = if (zekeHold) CombatBannerAccent.ZEKE else CombatBannerAccent.SHOCK,
             icon = if (zekeHold) CombatBannerIcon.SKILL else CombatBannerIcon.BURST,
@@ -3874,7 +3883,8 @@ class CombatController(
             },
             skills = skills,
             weapon = resolveCombatWeapon(id, equippedItems, equippedWeapons),
-            talents = com.example.starborn.domain.leveling.CrewBuildPrototype.ownedTalents(session, id),
+            talents = com.example.starborn.domain.leveling.CrewBuildPrototype.ownedTalents(session, id) +
+                if (id == "nova") earnedSkillIds(id, session).intersect(NovaWeaponUpgrades.combatPassives) else emptySet(),
             accessoryPassiveId = equippedItemId(id, "accessory", equippedItems)?.let(itemCatalog::findItem)?.equipment?.passiveId,
             accessoryName = equippedItemId(id, "accessory", equippedItems)?.let(itemCatalog::findItem)?.name,
             brokenTurns = 1,
@@ -4207,7 +4217,7 @@ class CombatController(
             val skillName = skillById[skillId]?.name
                 ?: skillNodesById[skillId]?.name
                 ?: humanizeSkillId(skillId, characterId)
-            unlocks += SkillUnlockSummary(id = skillId, name = skillName)
+            unlocks += SkillUnlockSummary(id = skillId, name = NovaWeaponUpgrades.unlockName(skillId, skillName))
         }
         return unlocks
     }
@@ -4651,20 +4661,21 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
         emitAudio(commands)
     }
 
+    // One Bridge pulse for a real reduction, even when the same attack hits both partners.
+    private fun playLinkProtectionCue() {
+        emitAudio(listOf(
+            World2Cues.sound("sfx_skill_heal", .54f, SoundPulse.LINK, AudioCueType.BATTLE),
+            World2Cues.sound("wpn_orion_bowl_resonance", .36f, type = AudioCueType.BATTLE)
+        ))
+        viewModelScope.launch {
+            delay(430)
+            emitAudio(listOf(AudioCommand.Stop(AudioCueType.BATTLE, "wpn_orion_bowl_resonance", 50)))
+        }
+    }
+
     private fun playCombatActionSound(action: CombatAction, state: CombatState? = _state.value) {
         if (action is CombatAction.SkillUse) {
             if (campaignBeast && action.skillId == "beast_frenzy_roar") return
-            if (action.skillId == "nova_link" && encounterRoomId?.startsWith("sector9_") == true) {
-                emitAudio(World2Cues.dip(.74f, null, 30, 420, 260) + listOf(
-                    World2Cues.sound("sfx_skill_heal", .54f, SoundPulse.LINK, AudioCueType.BATTLE),
-                    World2Cues.sound("wpn_orion_bowl_resonance", .36f, type = AudioCueType.BATTLE)
-                ))
-                viewModelScope.launch {
-                    delay(430)
-                    emitAudio(listOf(AudioCommand.Stop(AudioCueType.BATTLE, "wpn_orion_bowl_resonance", 50)))
-                }
-                return
-            }
         }
         val cue = when (action) {
             is CombatAction.BasicAttack -> {
@@ -4703,7 +4714,11 @@ private fun determineSkillTargeting(skill: Skill): SkillTargeting {
                     effect = effect
                 )
             }
-            is CombatAction.Defend -> com.example.starborn.domain.combat.CombatAbilityAudioResolver.resolveDefendCue()
+            is CombatAction.Defend -> if (NovaWeaponUpgrades.hasSmokeGuard(state?.combatants?.get(action.actorId))) {
+                com.example.starborn.domain.combat.CombatAbilityAudioResolver.resolveSkillCue(
+                    action.actorId, NovaWeaponUpgrades.SMOKE, skillById[NovaWeaponUpgrades.SMOKE], null
+                )
+            } else com.example.starborn.domain.combat.CombatAbilityAudioResolver.resolveDefendCue()
             is CombatAction.Flee -> null
         }
         if (cue != null) {

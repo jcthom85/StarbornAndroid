@@ -64,6 +64,88 @@ class CrewOpeningInteractionTest {
     private fun lastDamage(state: CombatState, actorId: String, targetId: String): Int =
         state.log.filterIsInstance<CombatLogEntry.Damage>().last { it.sourceId == actorId && it.targetId == targetId }.amount
 
+    private fun linkedStart(engine: CombatEngine, owner: String = "nova", unlocked: Boolean = true) =
+        twoTargetEncounter(engine, emptySet(), if (unlocked) setOf(NovaWeaponUpgrades.LINK) else emptySet(),
+            targetAStatuses = listOf(StatusEffect(Crew.OPENING_STATUS, 2, sourceId = owner)))
+
+    private fun CombatState.updateUnit(id: String, change: (CombatantState) -> CombatantState) =
+        copy(combatants = combatants + (id to change(combatants.getValue(id))))
+
+    @Test fun linkRequiresALivingUnlockedNovaAndANonTerminalFollowUp() {
+        val engine = newEngine()
+        val processor = newProcessor(engine)
+        val start = linkedStart(engine)
+        val attack = CombatAction.BasicAttack("zeke", "target_a")
+        for (state in listOf(linkedStart(engine, unlocked = false), linkedStart(engine, owner = "orion"),
+            linkedStart(engine, owner = "zeke"), start.updateUnit("nova") { it.copy(hp = 0) },
+            start.updateUnit("target_b") { it.copy(hp = 0) }.updateUnit("target_a") { it.copy(hp = 1) })) {
+            val result = processor.execute(state, attack) { CombatReward() }
+            assertTrue(result.combatants.values.none { it.linkProtected })
+            assertTrue(result.log.filterIsInstance<CombatLogEntry.PassiveTriggered>().none { it.linkGranted })
+        }
+        val wounded = start.updateUnit("nova") { it.copy(hp = 100) }
+        val after = processor.execute(wounded, attack) { CombatReward() }
+        assertEquals(2, after.combatants.getValue("zeke").momentum)
+        assertEquals(100, after.combatants.getValue("nova").hp)
+        assertEquals(setOf("nova", "zeke"), after.combatants.filterValues { it.linkProtected }.keys)
+        assertTrue(after.log.none { it is CombatLogEntry.Heal })
+        val skill = processor.execute(start.withPips("zeke", 1),
+            CombatAction.SkillUse("zeke", "zeke_shatter_blow", listOf("target_a"))) { CombatReward() }
+        assertEquals("zeke", openingOn(skill, "target_a")?.sourceId)
+        assertTrue(skill.combatants.getValue("nova").linkProtected)
+        assertEquals(0, skill.combatants.getValue("zeke").momentum)
+    }
+
+    @Test fun spreadGrantsLinkOnceAndRefreshCannotStack() {
+        val engine = newEngine()
+        val start = linkedStart(engine).updateUnit("nova") { it.copy(linkProtected = true) }
+            .updateUnit("target_b") { it.copy(statusEffects = listOf(StatusEffect(Crew.OPENING_STATUS, 2, sourceId = "nova"))) }
+        val after = newProcessor(engine).execute(start.withPips("zeke", 2),
+            CombatAction.SkillUse("zeke", "zeke_quake_slam", listOf("target_a", "target_b"))) { CombatReward() }
+        val events = after.log.filterIsInstance<CombatLogEntry.PassiveTriggered>()
+        assertEquals(2, events.count { it.openingFollowUpTargetId != null })
+        assertEquals(1, events.count { it.linkGranted })
+        assertEquals(0, after.combatants.getValue("zeke").momentum)
+        val hit = engine.applyDamage(after, "target_a", "nova", 110, null)
+        val twice = engine.applyDamage(hit, "target_a", "nova", 110, null)
+        assertEquals(302, twice.combatants.getValue("nova").hp)
+        assertTrue(twice.combatants.getValue("zeke").linkProtected)
+    }
+
+    @Test fun linkPreservesStabilityDamageAndIgnoresStatusMissAndReflection() {
+        val engine = newEngine()
+        var state = newProcessor(engine).execute(linkedStart(engine),
+            CombatAction.BasicAttack("zeke", "target_a")) { CombatReward() }
+        state = engine.applyDamage(state, "status_meltdown", "nova", 10, null)
+        state = engine.applyDamage(state, "target_a", "nova", 0, "miss")
+        state = engine.applyDamage(state, "target_a", "nova", 10, null, isReflected = true)
+        for (id in listOf("nova", "zeke")) {
+            val before = state.combatants.getValue(id)
+            state = engine.applyDamage(state, "target_a", id, 33, null, guardDamagePrevented = 20)
+            val hit = state.log.filterIsInstance<CombatLogEntry.Damage>().last()
+            assertEquals(7, hit.linkDamagePrevented)
+            assertEquals(20, hit.guardDamagePrevented)
+            val after = state.combatants.getValue(id)
+            assertEquals(before.hp - 26, after.hp)
+            assertEquals(before.stability - 33, after.stability)
+            assertTrue(!after.linkProtected)
+        }
+    }
+
+    @Test fun linkEndsIndividuallyOnTurnSkipOrKnockout() {
+        val engine = newEngine()
+        val processor = newProcessor(engine)
+        val state = processor.execute(linkedStart(engine), CombatAction.BasicAttack("zeke", "target_a")) { CombatReward() }
+        val stunned = state.updateUnit("nova") { it.copy(statusEffects = listOf(StatusEffect("stun", 1))) }
+        val skip = processor.execute(stunned, CombatAction.Defend("nova")) { CombatReward() }
+        assertTrue(skip.log.any { it is CombatLogEntry.TurnSkipped })
+        for (after in listOf(skip, processor.execute(state, CombatAction.Defend("nova")) { CombatReward() },
+            engine.applyDamage(state, "status_meltdown", "nova", 600, null))) {
+            assertTrue(!after.combatants.getValue("nova").linkProtected)
+            assertTrue(after.combatants.getValue("zeke").linkProtected)
+        }
+    }
+
     @Test
     fun shatterBlowCreatesInnateOpeningWithMomentumPayoffAndTalentAddsBracedMastery() {
         // 1. Innate baseline (0 AP / emptySet talents): Shatter Blow creates 2-turn crew_opening
@@ -241,7 +323,7 @@ class CrewOpeningInteractionTest {
         // 1. Nova starter Arc Tether (Shock) and Cryo Vent (Brittle) both create innate Openings
         val afterArcTether = proc.execute(base, CombatAction.SkillUse("nova", "nova_arc_tether", listOf("target_a"))) { CombatReward() }
         assertEquals("nova", openingOn(afterArcTether, "target_a")?.sourceId)
-        val afterNova = proc.execute(base, CombatAction.SkillUse("nova", "nova_cryo_vent", listOf("target_a"))) { CombatReward() }
+        val afterNova = proc.execute(base.withPips("nova", 1), CombatAction.SkillUse("nova", "nova_cryo_vent", listOf("target_a"))) { CombatReward() }
         assertEquals("nova", openingOn(afterNova, "target_a")?.sourceId)
         assertEquals(1.15, TalentEffects.stabilityMultiplier(afterNova.combatants.getValue("zeke"), null, afterNova.combatants.getValue("target_a")), 0.0001)
         assertEquals(1.0, TalentEffects.stabilityMultiplier(afterNova.combatants.getValue("nova"), null, afterNova.combatants.getValue("target_a")), 0.0001)
@@ -282,10 +364,11 @@ class CrewOpeningInteractionTest {
                 val mark = StatusEffect(Crew.OPENING_STATUS, 1, sourceId = source)
                 val marked = base.copy(combatants = base.combatants + (enemy.id to
                     base.combatants.getValue(enemy.id).copy(statusEffects = listOf(mark))))
-                val result = processor.execute(marked, CombatAction.SkillUse(actor, move.second, listOf(enemy.id))) { CombatReward() }
+                val result = processor.execute(marked.withPips(actor, 1), CombatAction.SkillUse(actor, move.second, listOf(enemy.id))) { CombatReward() }
                 val followUps = result.log.filterIsInstance<CombatLogEntry.PassiveTriggered>()
                     .filter { it.openingFollowUpTargetId == enemy.id }
                 assertEquals("$source → $actor", listOf(actor), followUps.map { it.actorId })
+                assertEquals("Skills consume marks without a pip", 0, result.combatants.getValue(actor).momentum)
                 val nextMark = result.combatants.getValue(enemy.id).statusEffects.single { it.id == Crew.OPENING_STATUS }
                 assertEquals(actor, nextMark.sourceId)
                 assertEquals(2, nextMark.remainingTurns)
@@ -335,9 +418,9 @@ class CrewOpeningInteractionTest {
         assertTrue("Shadow Coil should grant Shield on creating Opening", zekeAfter.statusEffects.any { it.id == "shield" })
         assertTrue("Shadow Coil should grant +4 Speed buff", zekeAfter.buffs.any { it.effect.stat == "speed" && it.effect.value == 4 })
 
-        // Cryo Vent must receive both follow-up rewards (+15 Codex stability) and Nova.VENT (+10 stability) even though it replaces Zeke's mark.
-        val chained = proc.execute(afterZeke, CombatAction.SkillUse("nova", "nova_cryo_vent", listOf("ascended_god"))) { CombatReward() }
-        assertEquals(2, chained.combatants.getValue("nova").momentum)
+        // Cryo Vent receives only the Codex pip, plus Codex and Nova.VENT Stability even though it replaces Zeke's mark.
+        val chained = proc.execute(afterZeke.withPips("nova", 1), CombatAction.SkillUse("nova", "nova_cryo_vent", listOf("ascended_god"))) { CombatReward() }
+        assertEquals(1, chained.combatants.getValue("nova").momentum)
         assertEquals(85, chained.combatants.getValue("nova").stability)
         assertEquals("nova", openingOn(chained, "ascended_god")?.sourceId)
         val answered = proc.execute(chained, CombatAction.BasicAttack("gh0st", "ascended_god")) { CombatReward() }

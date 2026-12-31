@@ -87,9 +87,298 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
         "unspent" to emptyList()
     )
 
+    private fun comparisonSeeds() = (System.getenv("CREW_BALANCE_SEEDS") ?: "3,17,29,41,53,67,79,97,101,113,127,139,151,163,179,191").split(',').map { it.trim().toInt() }
+
+    private fun comparisonDock(afterDock: GameSessionState): GameSessionState {
+        // Preserve the route result separately when comparing both builds from an identical save.
+        val sessions = MoshiProvider.instance.adapter(GameSessionState::class.java)
+        val dockStart = System.getenv("CREW_BALANCE_DOCK_FIXTURE")?.let { path ->
+            val frozen = requireNotNull(sessions.fromJson(File(path).readText()))
+            require("ms_w5_fighter_screen_broken" in frozen.completedMilestones)
+            File(output, "earned-after-dock.json").writeText(sessions.toJson(afterDock))
+            frozen
+        } ?: afterDock
+        File(output, "after-dock.json").writeText(sessions.toJson(dockStart))
+        return dockStart
+    }
+
+    /** Synthetic level jump. Vary only ownership, so an unchanged no-upgrade cell is a negative control. */
+    fun compareNovaWeaponUpgrades() {
+        check(!CombatPlaytestBridge.isOpMode && !targeted && tempo == "shipping" && coverPolicy == "reactive")
+        val late = requireNotNull(assets.loadCrewCheckpoint("late"))
+        val store = GameSessionStore().apply { restore(late) }
+        val leveling = LevelingManager(requireNotNull(assets.loadLevelingData()))
+        com.example.starborn.domain.leveling.ExplorationXpAwarder(store, leveling,
+            requireNotNull(assets.loadProgressionData())).award(leveling.levelBounds(12).first - late.playerXp)
+        val full = store.state.value
+        val plasma = "nova_plasma_burst"
+        val rend = "nova_rend_round"
+        assertEquals(12, full.partyMemberLevels["nova"])
+        assertTrue(full.unlockedSkills.containsAll(setOf(plasma, rend)))
+        val variants = mapOf("both" to emptySet(), "plasma" to setOf(rend),
+            "rend" to setOf(plasma), "neither" to setOf(plasma, rend))
+        val adapter = MoshiProvider.instance.adapter(Map::class.java)
+        val seeds = comparisonSeeds()
+        File(output, "upgrades.jsonl").bufferedWriter().use { writer ->
+            for (scene in scenes.filter { it.checkpoint == "late" }) for (build in builds.keys)
+                for (seed in seeds) for (policy in listOf("tactical", "momentum", "one-basic"))
+                    for ((label, excluded) in variants) {
+                        val snapshot = full.copy(unlockedSkills = full.unlockedSkills - excluded)
+                        val row = fight(snapshot, scene, build, seed, policy, label, writeTrace = false, observe = true)
+                        assertEquals(0, row["rejectedCommands"])
+                        assertNotEquals("timeout", row["outcome"])
+                        writer.appendLine(adapter.toJson(row))
+                    }
+        }
+    }
+
+    /** Matched controls and Nova-only choices. No changes to the original matrix or the live controller. */
+    fun compareSaving(afterDock: GameSessionState) {
+        check(!CombatPlaytestBridge.isOpMode && !targeted && tempo == "shipping" && coverPolicy == "reactive")
+        val seeds = comparisonSeeds()
+        require(seeds.isNotEmpty() && seeds.distinct() == seeds)
+        val checkpoints = scenes.map { it.checkpoint }.distinct().associateWith {
+            requireNotNull(assets.loadCrewCheckpoint(it))
+        }
+        val dock = comparisonDock(afterDock)
+        val ring = checkpoints.getValue("middle")
+        val hpOnly = ring.copy(partyMemberHp = ring.partyMemberHp + ("nova" to 170))
+        val source = checkpoints.getValue("late")
+        val launcher = "nova_rocket_launcher"
+        val charged = source.copy(inventory = source.inventory + (launcher to 1),
+            equippedWeapons = source.equippedWeapons + ("nova" to launcher))
+        val silence = Scene("late", "source_center", listOf("ascended_god"))
+        val policies = listOf("tactical", "momentum", "respond", "bank", "reserve", "one-basic")
+        val launcherPolicies = policies + listOf("finish", "tactical-finish")
+        val adapter = MoshiProvider.instance.adapter(Map::class.java)
+        val failures = mutableListOf<String>()
+        var count = 0
+        File(output, "saving.jsonl").bufferedWriter().use { writer ->
+            for (scene in scenes + silence) for (build in builds.keys) for (seed in seeds) {
+                fun compare(start: String, snapshot: GameSessionState) {
+                    for (policy in if (start == "charged") launcherPolicies else policies) {
+                        fun play() = fight(snapshot, scene, build, seed, policy, start, writeTrace = false, observe = true)
+                        val row = play()
+                        if (scene == scenes.first() && seed == seeds.first() && build == "protection")
+                            assertEquals("Seeded replay of $policy", row, play())
+                        writer.appendLine(adapter.toJson(row))
+                        count++
+                        if (row["outcome"] == "timeout" || row["rejectedCommands"] != 0)
+                            failures += "$start ${scene.room} $build $seed $policy"
+                    }
+                }
+                compare(if (scene == silence) "silence" else "earned", checkpoints.getValue(scene.checkpoint))
+                if (scene.checkpoint == "middle") {
+                    compare("hp-only", hpOnly)
+                    if (scene.room != "orbital_executive_dock") compare("after-dock", dock)
+                }
+                if (scene != silence && build == "protection" && scene.room in setOf("source_memory_fragments", "source_center"))
+                    compare("charged", charged)
+            }
+        }
+        assertEquals((20 * builds.size * policies.size + 2 * launcherPolicies.size) * seeds.size, count)
+        assertTrue("Unresolved or rejected commands in $failures", failures.isEmpty())
+    }
+
+    fun compareConstruct(earned: List<EarnedFight>, afterDock: GameSessionState, recovery: Boolean = false) {
+        check(!CombatPlaytestBridge.isOpMode && !targeted && tempo == "shipping" && coverPolicy == "reactive")
+        val ring = requireNotNull(assets.loadCrewCheckpoint("middle"))
+        val late = requireNotNull(assets.loadCrewCheckpoint("late"))
+        val dock = comparisonDock(afterDock)
+        val deep = authoredScene("middle", "deep_tear")
+        val silence = Scene("late", "source_center", listOf("ascended_god"))
+        val attacks = assets.loadSkills(1).filter { it.basePower > 0 && !CombatElements.isHealing(it) }.map { it.id }.toSet()
+        val adapter = MoshiProvider.instance.adapter(Map::class.java)
+        val timeouts = mutableListOf<String>()
+        // At one fixed pip, "banked" is identical to "first". Keep the historical panel intact.
+        val plans = if (recovery) listOf("normal", "first", "save", "save-cast")
+            else listOf("normal", "banked", "first", "save", "save-cast")
+        val filename = if (recovery) "passive.jsonl" else "construct.jsonl"
+        File(output, filename).bufferedWriter().use { writer ->
+            fun compare(save: GameSessionState, scene: Scene, build: String, label: String, allocate: Boolean) {
+                val policy = if (scene.room == "deep_tear") "area-break" else "momentum"
+                assertTrue("source_art_construct" in save.unlockedSkills)
+                if (recovery) assertTrue("nova_link" in save.unlockedSkills)
+                for (seed in comparisonSeeds()) for (plan in plans) {
+                    val strategy = if (plan.startsWith("save")) "bank" else policy
+                    val row = fight(save, scene, build, seed, strategy, label, writeTrace = false,
+                        allocateBuild = allocate, observe = true, focus = true, trial = ConstructTrial(plan, attacks),
+                        recovery = if (recovery) LinkRecoveryTrial() else null)
+                    writer.appendLine(adapter.toJson(row))
+                    assertEquals(0, row["rejectedCommands"])
+                    if (row["outcome"] == "timeout") timeouts += "$label/$build/$seed/$plan"
+                }
+            }
+            for (build in builds.keys) {
+                compare(ring, deep, build, "earned", true)
+                compare(ring.copy(partyMemberHp = ring.partyMemberHp + ("nova" to 170)), deep, build, "hp-only", true)
+                compare(dock, deep, build, "after-dock", true)
+                compare(late, silence, build, "silence", true)
+            }
+            for (route in listOf("main", "optional")) for (id in listOf("compliance_avatar", "ascended_god")) {
+                val (_, live, enemies) = earned.single { it.route == route && id in it.enemies }
+                // Link now affects the approach too. Optionally hold HP and stock to 4g arrivals
+                // while preserving the real route's gear, progression, crew and skill ownership.
+                val fixture = System.getenv("LINK_ARRIVALS")?.takeIf { recovery }
+                val save = if (fixture == null) live else {
+                    val frozen = requireNotNull(MoshiProvider.instance.adapter(GameSessionState::class.java)
+                        .fromJson(File(fixture, "$route-$id.json").readText()))
+                    require(frozen.partyMemberHp.keys == live.partyMembers.toSet() && frozen.inventory.isNotEmpty())
+                    live.copy(partyMemberHp = frozen.partyMemberHp, inventory = frozen.inventory)
+                }
+                val scene = Scene("route", requireNotNull(save.roomId), enemies)
+                compare(save, scene, route, id, false)
+                if (route == "main" && id == "ascended_god") {
+                    compare(save.copy(partyMemberHp = save.partyMemberHp + ("zeke" to 530)), scene, route, "silence-530", false)
+                }
+            }
+        }
+        assertTrue("Bounded fights must resolve. Timed out $timeouts", timeouts.isEmpty())
+    }
+
+    /** Measure the two stress cases and the earned fights. Keep the five-minute bound. */
+    fun compareFocus(earned: List<EarnedFight>, afterDock: GameSessionState) {
+        check(!CombatPlaytestBridge.isOpMode && !targeted && tempo == "shipping" && coverPolicy == "reactive")
+        val seeds = comparisonSeeds()
+        require(seeds.isNotEmpty() && seeds.distinct() == seeds)
+        val ring = requireNotNull(assets.loadCrewCheckpoint("middle"))
+        val late = requireNotNull(assets.loadCrewCheckpoint("late"))
+        val dock = comparisonDock(afterDock)
+        val deep = authoredScene("middle", "deep_tear")
+        val silence = Scene("late", "source_center", listOf("ascended_god"))
+        val deepPolicies = listOf("momentum", "momentum-no-link", "respond", "one-basic", "bank", "area", "area-break")
+        val silencePolicies = listOf("power-low", "rescue", "rescue-no-link", "after-loss", "solo-build", "momentum", "momentum-no-link", "one-basic")
+        val adapter = MoshiProvider.instance.adapter(Map::class.java)
+        val timeouts = mutableListOf<String>()
+        File(output, "focus.jsonl").bufferedWriter().use { writer ->
+            fun compare(save: GameSessionState, scene: Scene, build: String, label: String,
+                        policies: List<String>, allocate: Boolean, sink: java.io.BufferedWriter = writer) {
+                for (seed in seeds) for (policy in policies) {
+                    val row = fight(save, scene, build, seed, policy, label, writeTrace = false,
+                        allocateBuild = allocate, observe = true, focus = true)
+                    sink.appendLine(adapter.toJson(row))
+                    assertEquals(0, row["rejectedCommands"])
+                    if (row["outcome"] == "timeout") timeouts += "$label/$build/$seed/$policy"
+                }
+            }
+            for (build in builds.keys) {
+                compare(ring, deep, build, "earned", deepPolicies, true)
+                compare(ring.copy(partyMemberHp = ring.partyMemberHp + ("nova" to 170)), deep, build, "hp-only", deepPolicies, true)
+                compare(dock, deep, build, "after-dock", deepPolicies, true)
+                compare(late, silence, build, "silence", silencePolicies, true)
+            }
+            for (route in listOf("main", "optional")) {
+                val fights = earned.filter { it.route == route }
+                for (id in listOf("compliance_avatar", "ascended_god")) assertEquals(1, fights.count { id in it.enemies })
+                assertTrue(fights.any { NovaWeaponUpgrades.REND in it.save.unlockedSkills })
+                for ((_, save, enemies) in fights) {
+                    val scene = Scene("route", requireNotNull(save.roomId), enemies)
+                    val id = enemies.first()
+                    val policies = when (id) {
+                        "compliance_avatar" -> deepPolicies
+                        "ascended_god" -> silencePolicies
+                        else -> listOf("momentum")
+                    }
+                    val hasRend = NovaWeaponUpgrades.REND in save.unlockedSkills
+                    compare(save, scene, route, id, if (hasRend) policies + listOf("rend", "rend-build") else policies, false)
+                    // Keep the actual arrival above. Separately restore the main route's pre-Lens HP
+                    // to distinguish in-fight changes from damage avoided earlier in the campaign.
+                    if (route == "main" && id == "ascended_god" && hasRend) {
+                        val held = save.copy(partyMemberHp = save.partyMemberHp + ("zeke" to 530))
+                        File(output, "silence-530.jsonl").bufferedWriter().use { control ->
+                            compare(held, scene, route, id, policies + listOf("rend", "rend-build"), false, control)
+                            compare(held.copy(unlockedSkills = held.unlockedSkills - NovaWeaponUpgrades.REND),
+                                scene, route, id, listOf("no-rend", "rend-build-control"), false, control)
+                        }
+                    }
+                    // A separate sensitivity copy isolates the passive payoff under identical intent.
+                    if (hasRend) compare(save.copy(unlockedSkills = save.unlockedSkills - NovaWeaponUpgrades.REND),
+                        scene, route, id, listOf("no-rend", "rend-build-control"), false)
+                }
+            }
+        }
+        assertTrue("Bounded fights must resolve. Timed out $timeouts", timeouts.isEmpty())
+    }
+
+    /** Independent from run() so the historical reports remain directly comparable. */
+    fun compareEconomy(afterDock: GameSessionState) {
+        check(!CombatPlaytestBridge.isOpMode && !targeted && tempo == "shipping" && coverPolicy == "reactive")
+        val seeds = comparisonSeeds()
+        require(seeds.isNotEmpty() && seeds.distinct() == seeds)
+        val checkpoints = scenes.map { it.checkpoint }.distinct().associateWith {
+            requireNotNull(assets.loadCrewCheckpoint(it))
+        }
+        val ring = checkpoints.getValue("middle")
+        val source = checkpoints.getValue("late")
+        val silence = Scene("late", "source_center", listOf("ascended_god"))
+        val policies = listOf("basic", "power-low", "power-max", "tactical", "momentum")
+        val rows = mutableListOf<Map<String, Any>>()
+        val dockStart = comparisonDock(afterDock)
+        val adapter = MoshiProvider.instance.adapter(Map::class.java)
+        File(output, "economy.jsonl").bufferedWriter().use { writer ->
+            fun sample(snapshot: GameSessionState, scene: Scene, build: String, seed: Int,
+                       policy: String, start: String, replay: Boolean = false) {
+                fun play() = fight(snapshot, scene, build, seed, policy, start, writeTrace = false, observe = true)
+                val row = play()
+                if (replay) assertEquals("Repeat all decisions", row, play())
+                writer.appendLine(adapter.toJson(row))
+                if (policy in setOf("power-low", "power-max", "chassis", "reactive", "basic")) {
+                    assertEquals("No offense policy may use items", 0, row["itemsUsed"])
+                    if (policy == "basic") assertTrue((row.getValue("skillsUsed") as Map<*, *>).isEmpty())
+                }
+                if (policy == "skip-link") assertFalse("nova_link" in (row.getValue("skillsUsed") as Map<*, *>))
+                rows += row - "decisions"
+            }
+            for (scene in scenes + silence) for (build in builds.keys) for (seed in seeds) {
+                val snapshot = checkpoints.getValue(scene.checkpoint)
+                for (policy in policies) {
+                    sample(snapshot, scene, build, seed, policy, if (scene == silence) "silence" else "earned",
+                        replay = scene == scenes.first() && build == "protection" && seed == seeds.first())
+                }
+                if (scene.room == "foundry_titan_dock") {
+                    sample(snapshot, scene, build, seed, "chassis", "titan")
+                    sample(snapshot, scene, build, seed, "reactive", "titan")
+                }
+                if (scene.checkpoint == "middle") {
+                    // Change Nova's HP alone, leaving everyone else's HP, supplies and tempo untouched.
+                    val control = ring.copy(partyMemberHp = ring.partyMemberHp + ("nova" to 170))
+                    // Withhold the optional cast in the driver only. Everything remains available in game.
+                    sample(ring, scene, build, seed, "skip-link", "earned")
+                    for (policy in listOf("tactical", "skip-link")) {
+                        sample(control, scene, build, seed, policy, "hp-only")
+                        if (scene.room != "orbital_executive_dock") {
+                            sample(dockStart, scene, build, seed, policy, "after-dock")
+                        }
+                    }
+                }
+            }
+            // Only Nova's equipment varies. No demonstration turns. The Laser Blaster is already owned.
+            val weapons = mapOf("laser" to "nova_laser_blaster", "spread" to "nova_plasma_shotgun",
+                "charged" to "nova_rocket_launcher", "shock" to "nova_shift_breaker", "shock-mod" to "nova_shift_breaker")
+            check(source.inventory.getOrDefault("nova_laser_blaster", 0) > 0)
+            for ((label, weapon) in weapons) {
+                val mods = if (label == "shock-mod") mapOf("nova:weapon_mod1" to "mod_corrosive_rounds") else emptyMap()
+                val gear = source.copy(
+                    inventory = source.inventory + (mods.values + weapon).associateWith { 1 },
+                    equippedWeapons = source.equippedWeapons + ("nova" to weapon),
+                    equippedItems = source.equippedItems + mods
+                )
+                for (scene in scenes.filter { it.room in setOf("source_memory_fragments", "source_center") })
+                    for (seed in seeds) for (policy in listOf("basic", "tactical", "momentum")) {
+                        sample(gear, scene, "protection", seed, policy, label)
+                    }
+            }
+        }
+        val timeouts = rows.filter { it["outcome"] == "timeout" }.map { row ->
+            listOf("start", "room", "build", "seed", "policy").joinToString("/") { row.getValue(it).toString() }
+        }
+        assertTrue("Bounded fights must resolve. Timed out $timeouts", timeouts.isEmpty())
+        assertTrue("No rejected commands", rows.all { it["rejectedCommands"] == 0 })
+    }
+
     fun run(prepared: Map<String, GameSessionState>, preparationLog: List<String>) {
         check(!CombatPlaytestBridge.isOpMode)
-        val seeds = (System.getenv("CREW_BALANCE_SEEDS") ?: "3,17,29,41,53,67,79,97,101,113,127,139,151,163,179,191").split(',').map { it.trim().toInt() }
+        val seeds = comparisonSeeds()
         val checkpoints = listOf("early", "middle", "late").associateWith { requireNotNull(assets.loadCrewCheckpoint(it)) }
         val adapter = MoshiProvider.instance.adapter(GameSessionState::class.java).indent("  ")
         prepared.forEach { (id, snapshot) ->
@@ -267,7 +556,8 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
     private fun fight(snapshot: GameSessionState, scene: Scene, build: String, seed: Int, policy: String,
                       start: String, writeTrace: Boolean = true, allocateBuild: Boolean = true,
                       prototypeEffects: Boolean? = null, openingGroupBasics: Boolean = false,
-                      woundedSupportTarget: String? = null,
+                      woundedSupportTarget: String? = null, observe: Boolean = false, focus: Boolean = false,
+                      trial: ConstructTrial? = null, recovery: LinkRecoveryTrial? = null,
                       onComplete: (GameSessionState) -> Unit = {}): Map<String, Any> {
         val initial = (if (allocateBuild) allocate(snapshot, build) else snapshot).copy(roomId = scene.room, pendingBattleJson = "", battleCheckpoint = null)
         val session = GameSessionStore().apply { restore(initial) }
@@ -278,17 +568,20 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
         } else catalog
         val inventory = InventoryService(encounterCatalog).apply { loadItems(); restore(initial.inventory) }
         val registry = StatusRegistry(assets.loadStatuses())
-        val vm = CombatController(assets, CombatEngine(statusRegistry = registry, random = kotlin.random.Random(seed)), registry,
+        val engine = CombatEngine(statusRegistry = registry, random = kotlin.random.Random(seed))
+        val vm = CombatController(assets, engine, registry,
             session, inventory, encounterCatalog, LevelingManager(requireNotNull(assets.loadLevelingData())),
             requireNotNull(assets.loadProgressionData()), AudioRouter(AudioBindings()), themes,
             EnvironmentThemeManager(themes), EncounterCoordinator(), scene.enemies,
             tutorialsEnabled = false, elapsedRealtime = { dispatcher.scheduler.currentTime }, random = SeededCombatRandom(seed),
             crewEncounterTempo = encounterTempo())
         val beginning = requireNotNull(vm.combatState)
+        recovery?.protection?.sample(beginning)
         val started = dispatcher.scheduler.currentTime
         val knockouts = mutableSetOf<String>()
         val broken = mutableMapOf<String, Int>()
         var previous = beginning
+        val decisions = mutableListOf<Map<String, Any>>()
         var commands = 0
         var rejected = 0
         try {
@@ -299,6 +592,7 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
                 if (vm.lungeActorId.value != null) vm.onLungeFinished(vm.lungeToken.value)
                 if (vm.missLungeActorId.value != null) vm.onMissLungeFinished(vm.missLungeToken.value)
                 val current = requireNotNull(vm.combatState)
+                recovery?.protection?.sample(current)
                 current.combatants.forEach { (id, actor) ->
                     if (id in initial.partyMembers && !actor.isAlive && previous.combatants[id]?.isAlive == true) knockouts += id
                     if (actor.breakTurns > 0 && previous.combatants[id]?.breakTurns == 0) broken[id] = broken.getOrDefault(id, 0) + 1
@@ -308,6 +602,8 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
                 initial.partyMembers.forEach(vm::selectReadyPlayer)
                 val actorId = vm.awaitingAction.value ?: continue
                 val logSize = current.log.size
+                val observation = if (observe) CrewDecision(vm, current, actorId, dispatcher.scheduler.currentTime - started) else null
+                var savingChoice: String? = null
                 if (woundedSupportTarget != null &&
                     current.log.none { it is CombatLogEntry.PassiveTriggered && it.turnGaugeGain != null }) {
                     if (actorId == "orion") {
@@ -322,14 +618,19 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
                     } else {
                         vm.guard()
                     }
-                } else {
-                    command(vm, current, actorId, policy, prototypeComparison = prototypeEffects != null, openingGroupBasics)
+                } else if (trial?.tryCast(vm, current, actorId) != true) {
+                    command(vm, current, actorId, policy, prototypeEffects != null, openingGroupBasics, registry) { savingChoice = it }
                 }
                 dispatcher.scheduler.runCurrent()
                 commands++
                 // Basics can commit after the lunge callback; allow that before measuring rejection.
                 if (vm.lungeActorId.value != null) vm.onLungeFinished(vm.lungeToken.value)
                 if (vm.missLungeActorId.value != null) vm.onMissLungeFinished(vm.missLungeToken.value)
+                observation?.resolve(requireNotNull(vm.combatState))?.let { decision ->
+                    recovery?.observe(current, requireNotNull(vm.combatState), actorId, decisions.size)
+                    val details = if (focus) decision + FocusedCombat.observe(current, requireNotNull(vm.combatState), actorId, registry) else decision
+                    decisions += savingChoice?.let { details + ("savingChoice" to it) } ?: details
+                }
                 if (vm.combatState!!.log.drop(logSize).none { it is CombatLogEntry.ActionQueued && it.actorId == actorId } &&
                     vm.combatState!!.log.drop(logSize).none { it is CombatLogEntry.TurnSkipped && it.actorId == actorId }) rejected++
             }
@@ -381,6 +682,24 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
                 "endHp" to end.combatants.filterKeys { it in initial.partyMembers }.mapValues { it.value.hp },
                 "observedBreaks" to broken, "commands" to commands, "rejectedCommands" to rejected,
                 "passives" to end.log.filterIsInstance<CombatLogEntry.PassiveTriggered>().groupingBy { it.label }.eachCount())
+            if (focus) {
+                row["novaLevel"] = initial.partyMemberLevels.getValue("nova")
+                row["rendOwned"] = NovaWeaponUpgrades.REND in beginning.combatants.getValue("nova").combatant.talents
+                row["inventory"] = initial.inventory
+            }
+            if (observe) {
+                assertEquals("One record per accepted player command", row["playerActions"], decisions.size)
+                row["enemies"] = scene.enemies
+                row["weapons"] = initial.equippedWeapons
+                row["mods"] = initial.equippedItems
+                row["decisions"] = decisions
+                val ticks = end.log.filterIsInstance<CombatLogEntry.Damage>().filter { it.sourceId == "status_meltdown" }
+                if (ticks.isNotEmpty()) row["meltdownTicks"] = ticks.map { it.amount }
+            }
+            if (trial != null) row["construct"] = trial.results(end)
+            if (recovery != null) row["recovery"] = recovery.results(end, initial.partyMembers)
+            if (recovery != null) row["reductions"] = LinkRecoveryTrial.reductions(end)
+            recovery?.protection?.let { row["protection"] = it.results(end, initial.partyMembers) }
             if (writeTrace) {
                 val name = "${scene.checkpoint}-$start-${scene.room}-$build-$seed-$policy"
                 File(output, "$name.txt").writeText("$row\n\nInitial combatants:\n${beginning.combatants}\n\n${end.log.joinToString("\n")}\n")
@@ -391,7 +710,8 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
     }
 
     private fun command(vm: CombatController, state: CombatState, actorId: String, policy: String,
-                        prototypeComparison: Boolean, openingGroupBasics: Boolean) {
+                        prototypeComparison: Boolean, openingGroupBasics: Boolean, registry: StatusRegistry,
+                        record: (String) -> Unit) {
         val allies = state.combatants.values.filter { it.combatant.side == CombatSide.PLAYER && it.isAlive }
         val enemies = state.combatants.values.filter { it.combatant.side == CombatSide.ENEMY && it.isAlive }
         val actor = state.combatants.getValue(actorId)
@@ -405,7 +725,7 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
         }
         fun cast(id: String, targets: List<String>): Boolean {
             val skill = available.firstOrNull { it.id == id } ?: return false
-            vm.useSkill(skill, targets)
+            vm.useSkill(skill, if (vm.targetRequirementFor(skill) == TargetRequirement.NONE) null else targets)
             return true
         }
         if (prototypeComparison) {
@@ -418,13 +738,49 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
                 if (recipient != null && cast(Crew.PATCH_SKILL, listOf(recipient.combatant.id))) return
             }
         }
-        val groupMissing = allies.sumOf { it.combatant.stats.maxHp - it.hp }
-        if (actorId == "nova" && allies.count { it.hp < it.combatant.stats.maxHp * .75 } >= 2 &&
-            groupMissing >= (if (policy == "tactical") 90 else 150)) {
-            val link = available.firstOrNull { it.id == "nova_link" }
-            if (link != null) { vm.useSkill(link); return }
+        val preparing = state.authored.preparations.values.map { it.sourceId }
+        fun offense() {
+            val target = when (policy) {
+                "power-max" -> enemies.maxBy { it.combatant.stats.maxHp }
+                "chassis", "reactive" -> {
+                    val component = enemies.firstOrNull { it.combatant.id in preparing && it.combatant.id != "titan_walker_boss" }
+                    if (policy == "reactive" && component != null) component
+                    else enemies.firstOrNull { it.combatant.id == "titan_walker_boss" } ?: enemies.minBy { it.hp }
+                }
+                else -> enemies.minBy { it.hp }
+            }
+            val best = if (policy == "basic") null else available.filter { skill ->
+                // Blast Wave and other area attacks have no manual target and may only carry a tag.
+                val tags = skill.combatTags.orEmpty()
+                val area = skill.targeting == "all_enemies" ||
+                    (skill.targeting == null && tags.any { it in setOf("aoe", "multi", "burst") })
+                skill.basePower > 0 && !CombatElements.isHealing(skill) &&
+                    skill.type !in setOf("support", "buff") && tags.none { it in setOf("buff", "support") } &&
+                    (area || vm.targetRequirementFor(skill) == TargetRequirement.ENEMY)
+            }.maxByOrNull { it.basePower }
+            if (best == null) vm.playerAttack(target.combatant.id)
+            else vm.useSkill(best, if (vm.targetRequirementFor(best) == TargetRequirement.ENEMY) listOf(target.combatant.id) else null)
+            return
         }
-        val healThreshold = if (policy == "tactical") .65 else .30
+        if (policy == "solo-build" && actorId == "nova" && allies.size == 1 && actor.momentum < 2) {
+            record("solo-build")
+            vm.playerAttack(enemies.minBy { it.hp }.combatant.id)
+            return
+        }
+        val rescue = policy == "rescue" || policy == "rescue-no-link" || policy == "after-loss"
+        if (policy in setOf("basic", "power-low", "power-max", "chassis", "reactive", "solo-build") ||
+            (policy == "after-loss" && state.combatants.values.none { it.combatant.side == CombatSide.PLAYER && !it.isAlive })) {
+            return offense()
+        }
+        val area = policy == "area" || policy == "area-break"
+        val seekRend = policy == "rend" || policy == "rend-build" || policy == "rend-build-control"
+        val reserve = policy == "reserve" || policy == "one-basic"
+        val saving = policy == "bank" || reserve || (area && enemies.size > 1)
+        val respond = saving || policy == "respond" || area
+        val momentumAware = respond || seekRend || policy == "momentum" || policy == "finish" ||
+            policy == "momentum-no-link" || policy == "no-rend"
+        val tactical = rescue || momentumAware || policy in setOf("tactical", "tactical-finish", "skip-link")
+        val healThreshold = if (tactical) .65 else .30
         if (ratio < healThreshold && actorId == "orion") {
             if (cast(Crew.TREATMENT_SKILL, listOf(wounded.combatant.id))) return
             if (cast(Crew.PATCH_SKILL, listOf(wounded.combatant.id))) return
@@ -432,21 +788,37 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
                 cast("orion_nano_repair", listOf(actorId))) return
         }
         // Spend the smallest sufficient carried restoration; inventory is never replenished in battle.
-        if (ratio < (if (policy == "tactical") .40 else .25)) {
+        if (ratio < (if (tactical) .40 else .25)) {
             val missing = wounded.combatant.stats.maxHp - wounded.hp
             val item = vm.inventory.value.filter { it.quantity > 0 && (it.item.effect?.restoreHp ?: 0) > 0 }
                 .minByOrNull { val heal = it.item.effect!!.restoreHp!!; if (heal >= missing) heal - missing else 10000 - heal }
             if (item != null) { vm.useItem(item, wounded.combatant.id); return }
         }
-        if (coverPolicy != "skip" && policy == "tactical" && actorId == "zeke" &&
+        if (coverPolicy != "skip" && tactical && actorId == "zeke" &&
             ratio < (if (coverPolicy == "proactive") .85 else .55) && wounded.statusEffects.none { it.id == "shield" }) {
             if (cast(Crew.COVER_SKILL, listOf(wounded.combatant.id))) return
         }
-        if (policy == "tactical" && actorId == "orion" && enemies.count { it.statusEffects.none { effect -> effect.id == "weak" } } >= 2 && enemies.sumOf { it.hp } > 100) {
+        // Same attack selection as power-low. Only the existing healing, item and Cover decisions differ.
+        if (rescue) return offense()
+        if (tactical && actorId == "orion" && enemies.count { it.statusEffects.none { effect -> effect.id == "weak" } } >= 2 && enemies.sumOf { it.hp } > 100) {
             val pulse = available.firstOrNull { it.id == "orion_disruption_pulse" }
             if (pulse != null) { vm.useSkill(pulse); return }
         }
-        val target = enemies.minBy { it.hp }
+        // The builder policy keeps tactical recovery and prioritizes a live windup.
+        val urgent = if (momentumAware) enemies.firstOrNull { it.combatant.id in preparing } else null
+        val opening = if (momentumAware) enemies.filter {
+            TalentEffects.activeOpeningSourceId(actor, it) != null
+        }.minByOrNull { it.hp } else null
+        val target = urgent ?: opening ?: enemies.minBy { it.hp }
+        if (seekRend && actorId == "nova" && urgent == null) {
+            val vulnerable = enemies.filter { FocusedCombat.vulnerable(it, registry) }
+                .minByOrNull { it.hp }
+            if (vulnerable != null && (policy == "rend" || actor.momentum < 2)) {
+                record("rend")
+                vm.playerAttack(vulnerable.combatant.id)
+                return
+            }
+        }
         fun score(skill: Skill): Double {
             val tags = skill.combatTags.orEmpty()
             if (skill.type in setOf("support", "heal", "buff") || tags.any { it in setOf("heal", "buff", "support") } || skill.basePower <= 0) return -1.0
@@ -456,7 +828,7 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
                 score *= TalentEffects.hpMultiplier(actor, target, skill.id, true)
                 if (Crew.STEADY_AIM in actor.combatant.talents) score *= 1.05
             }
-            if (policy == "tactical") {
+            if (tactical) {
                 score *= TalentEffects.stabilityMultiplier(actor, skill.id, target, "physical" in tags)
                 if (target.breakTurns > 0) score *= 1.15
                 if (target.statusEffects.none { it.id == "weak" } &&
@@ -469,6 +841,67 @@ internal class CrewBalanceExperiment(private val reader: AssetJsonReader, privat
             return score
         }
         val choice = available.maxByOrNull(::score)?.takeIf { score(it) > 0 }
+        // Recovery above always wins. A live windup never waits for another pip.
+        if (actorId == "nova" && policy == "tactical-finish" && preparing.isEmpty() && actor.weaponCharge != null) {
+            record("finish")
+            vm.playerAttack(target.combatant.id)
+            return
+        }
+        if (actorId == "nova" && (respond || policy == "finish")) {
+            val wave = available.firstOrNull { it.id == "nova_blast_wave" }
+            if (urgent != null) {
+                if (respond && wave != null) {
+                    record("respond")
+                    vm.useSkill(wave)
+                    return
+                }
+            } else if (actor.weaponCharge != null) {
+                record("finish")
+                vm.playerAttack(target.combatant.id)
+                return
+            } else if (saving && (target.breakTurns == 0 || policy == "area-break") &&
+                vm.skillsForPlayer(actorId).any { it.id == "nova_blast_wave" } &&
+                vm.skillCooldownRemaining(actorId, "nova_blast_wave") == 0) {
+                // Only use visible turn gauges. No cycle lookup, encounter script or future rolls.
+                val imminent = reserve && enemies.any {
+                    it.breakTurns == 0 && vm.atbMeters.value.getOrDefault(it.combatant.id, 0f) >= .5f
+                }
+                // An ally's Opening can fund both pips on a landed Basic. Starting a charge earns none.
+                val oneBasic = actor.combatant.weapon?.attack !is WeaponAttack.ChargedSplash &&
+                    (actor.momentum == 1 || opening != null)
+                val build = actor.momentum < 2 && (policy != "one-basic" || oneBasic)
+                if (build || (actor.momentum >= 2 && wave != null && imminent)) {
+                    record(if (build) "build" else "hold")
+                    vm.playerAttack(target.combatant.id)
+                    return
+                }
+                if (actor.momentum >= 2 && wave != null) {
+                    record("spend")
+                    vm.useSkill(wave)
+                    return
+                }
+            }
+        }
+        if (momentumAware && choice != null && urgent == null && target.breakTurns == 0) {
+            // Estimate the next turn using the current weapon and bank. Never read future rolls.
+            val weapon = actor.combatant.weapon
+            val shape = weapon?.attack
+            val scale = when (shape) {
+                is WeaponAttack.AllEnemies -> shape.powerMultiplier * enemies.size
+                is WeaponAttack.ChargedSplash -> (shape.powerMultiplier + shape.splashMultiplier * (enemies.size - 1)) /
+                    (if (actor.weaponCharge == null) 1.0 + shape.chargeTurns else 1.0)
+                else -> shape?.powerMultiplier ?: 1.0
+            }
+            val strike = (actor.combatant.stats.strength + (weapon?.let { (it.minDamage + it.maxDamage) / 2.0 } ?: 0.0)) * scale
+            val charging = shape is WeaponAttack.ChargedSplash && actor.weaponCharge == null
+            val nextPips = if (charging) 0 else min(3 - actor.momentum, if (opening == null) 1 else 2)
+            val bankValue = nextPips * 0.25 * score(choice)
+            if (actor.weaponCharge != null || (!charging && strike >= target.hp) || (charging && strike >= score(choice)) ||
+                (nextPips > 0 && (opening != null || strike + bankValue >= score(choice)))) {
+                vm.playerAttack(target.combatant.id)
+                return
+            }
+        }
         if (choice == null) vm.playerAttack(target.combatant.id)
         else vm.useSkill(choice, if (vm.targetRequirementFor(choice) == TargetRequirement.ENEMY) listOf(target.combatant.id) else null)
     }

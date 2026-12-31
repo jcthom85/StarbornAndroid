@@ -71,11 +71,15 @@ import com.example.starborn.domain.theme.EnvironmentThemeManager
 import com.example.starborn.domain.telemetry.LocalPlaytestTelemetry
 import com.example.starborn.ui.events.UiEventBus
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.drop
@@ -84,6 +88,7 @@ import kotlinx.coroutines.launch
 import java.util.ArrayDeque
 import java.util.Locale
 import java.io.File
+import java.io.IOException
 
 class AppServices(context: Context, val isTestSession: Boolean = false, val isBurgQuestSession: Boolean = false) {
     private val appContext = context.applicationContext
@@ -214,7 +219,13 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
         scope = runtimeScope,
         dispatcher = Dispatchers.Main
     )
-    private var autosaveJob: Job? = null
+    private val recoveryMutex = Mutex()
+    private val startupRecovery: Deferred<Boolean>
+
+    suspend fun awaitStartupRecovery(): Boolean = startupRecovery.await()
+
+    private var sessionAtImport: GameSessionState? = null
+    @Volatile private var autosaveJob: Job? = null
     private var lastAutosaveTimestamp: Long = 0L
     private var lastAutosaveFingerprint: String? = null
     private var lastAutosaveRecoveryKey: String? = null
@@ -281,18 +292,9 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
         questRuntimeManager.addQuestCompletionListener { questId ->
             milestoneManager.onQuestCompleted(questId)
         }
-        persistenceScope.launch {
-            // Only hydrate from persisted session once on startup.
-            // If the user starts a new game before the initial read completes, don't overwrite it.
-            if (isBurgQuestSession) return@launch // Every visitor starts a fresh fixture.
-            val stored = sessionPersistence.sessionFlow.first().migrateOpeningNarrativeState().migrateCrewProgressionState()
-            if (sessionStore.state.value.needsFallbackImport()) {
-                sessionStore.restore(stored)
-                syncInventoryFromSession()
-
-            }
-        }
-        persistenceScope.launch {
+        // Subscribe before hydration so the first real checkpoint cannot be
+        // mistaken for the initial empty state and dropped on a fast restart.
+        persistenceScope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
             sessionStore.state
                 .drop(1)
                 .distinctUntilChanged()
@@ -300,9 +302,47 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
                     // Migration can emit an empty session while the title reads an
                     // existing autosave. Only a playable session may replace it.
                     if (state.needsFallbackImport() && state.activeQuests.isEmpty()) return@collect
-                    sessionPersistence.persist(state)
-                    scheduleAutosave(state)
+                    recoveryMutex.withLock {
+                        // Import leaves the open game alone. Ignore its queued emissions
+                        // until the player loads a slot or continues playing.
+                        if (sessionAtImport != null) {
+                            if (state === sessionAtImport || state !== sessionStore.state.value) return@collect
+                            sessionAtImport = null
+                        }
+                        try {
+                            sessionPersistence.persist(state)
+                        } catch (error: IOException) {
+                            // Keep collecting after a storage failure. The autosave is a separate file.
+                            Log.e("AppServices", "Could not persist the live session", error)
+                        }
+                        scheduleAutosave(state)
+                    }
                 }
+        }
+        startupRecovery = persistenceScope.async {
+            if (isBurgQuestSession) return@async true
+            try {
+                recoveryMutex.withLock {
+                    val stored = sessionPersistence.sessionFlow.first()
+                        .migrateOpeningNarrativeState().migrateCrewProgressionState()
+                    // A game or import started during the read takes precedence.
+                    if (sessionAtImport != null || !sessionStore.state.value.needsFallbackImport()) {
+                        return@withLock true
+                    }
+                    sessionStore.restore(stored)
+                    syncInventoryFromSession()
+                    val recovered = sessionStore.state.value
+                    if (recovered.needsFallbackImport() && recovered.activeQuests.isEmpty()) {
+                        return@withLock true
+                    }
+                    // Finish the first write before the title ranks slots. Recording its
+                    // fingerprint also suppresses the collector's duplicate autosave.
+                    writeAutomaticSave(recovered)
+                }
+            } catch (error: IOException) {
+                Log.e("AppServices", "Could not recover the live session", error)
+                false
+            }
         }
         com.example.starborn.domain.session.SessionInventoryBridge(sessionStore, inventoryService)
 
@@ -327,11 +367,27 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
         sessionStore.setEquippedArmor("nova", "nova_flux_liner")
     }
 
+    suspend fun exportBackupArchive(): ByteArray = sessionPersistence.exportBackupArchive()
+
+    suspend fun importBackupArchive(bytes: ByteArray): Int {
+        val backup = sessionPersistence.prepareBackupArchive(bytes)
+        if (AUTOSAVE_SLOT !in backup.slots) return sessionPersistence.importBackupArchive(backup)
+        return recoveryMutex.withLock {
+            val count = sessionPersistence.importBackupArchive(backup)
+            sessionAtImport = sessionStore.state.value
+            autosaveJob?.cancel()
+            resetAutosaveThrottle()
+            count
+        }
+    }
+
     suspend fun saveSlot(slot: Int) {
         val state = sessionStore.state.value
         if (slot == SessionSaveRepository.AUTOSAVE_SLOT) {
-            sessionPersistence.writeAutosave(state)
-            recordAutosaveState(state)
+            recoveryMutex.withLock {
+                sessionPersistence.writeAutosave(state)
+                recordAutosaveState(state)
+            }
         } else {
             sessionPersistence.writeSlot(slot, state)
         }
@@ -339,7 +395,12 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
 
     suspend fun loadSlot(slot: Int): Boolean {
         val info = resolveSlotInfo(slot) ?: return false
-        val state = info.state.migrateOpeningNarrativeState().migrateCrewProgressionState()
+        return restoreSave(slot, info.state)
+    }
+
+    // Continue must restore the exact snapshot it verified, without a second disk read.
+    internal suspend fun restoreSave(slot: Int, saved: GameSessionState): Boolean {
+        val state = saved.migrateOpeningNarrativeState().migrateCrewProgressionState()
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { resetSessionMusic() }
         tutorialManager.cancelAllScheduled()
         promptManager.discardMatching { true }
@@ -347,7 +408,11 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
         questPresentations.clear()
         syncInventoryFromSession()
 
-        resetAutosaveThrottle()
+        if (slot == SessionSaveRepository.AUTOSAVE_SLOT || slot == SessionSaveRepository.QUICKSAVE_SLOT) {
+            recordAutosaveState(state)
+        } else {
+            resetAutosaveThrottle()
+        }
         return true
     }
 
@@ -361,16 +426,7 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
 
     suspend fun loadAutosave(): Boolean {
         val info = sessionPersistence.autosaveInfo() ?: return false
-        val state = info.state.migrateOpeningNarrativeState().migrateCrewProgressionState()
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { resetSessionMusic() }
-        tutorialManager.cancelAllScheduled()
-        promptManager.discardMatching { true }
-        sessionStore.restore(state)
-        questPresentations.clear()
-        syncInventoryFromSession()
-
-        recordAutosaveState(state)
-        return true
+        return restoreSave(SessionSaveRepository.AUTOSAVE_SLOT, info.state)
     }
 
     suspend fun autosaveState(): GameSessionState? = sessionPersistence.autosaveInfo()?.state
@@ -389,16 +445,7 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
 
     suspend fun loadQuickSave(): Boolean {
         val info = sessionPersistence.quickSaveInfo() ?: return false
-        val state = info.state.migrateOpeningNarrativeState().migrateCrewProgressionState()
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { resetSessionMusic() }
-        tutorialManager.cancelAllScheduled()
-        promptManager.discardMatching { true }
-        sessionStore.restore(state)
-        questPresentations.clear()
-        syncInventoryFromSession()
-
-        recordAutosaveState(state)
-        return true
+        return restoreSave(SessionSaveRepository.QUICKSAVE_SLOT, info.state)
     }
 
     suspend fun quickSaveInfo(): GameSessionSlotInfo? = sessionPersistence.quickSaveInfo()
@@ -2252,10 +2299,10 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
             else AUTOSAVE_INTERVAL_MS - elapsed
         autosaveJob = persistenceScope.launch {
             if (delayMs > 0) delay(delayMs)
-            sessionPersistence.writeAutosave(state)
-            lastAutosaveTimestamp = System.currentTimeMillis()
-            lastAutosaveFingerprint = fingerprint
-            lastAutosaveRecoveryKey = recoveryKey
+            // A delayed pre-launch write must never replace the confirmed wreck checkpoint.
+            recoveryMutex.withLock {
+                if (state === sessionStore.state.value && state !== sessionAtImport) writeAutomaticSave(state)
+            }
         }
     }
 
@@ -2343,12 +2390,23 @@ class AppServices(context: Context, val isTestSession: Boolean = false, val isBu
             worldDataSource.loadSkills(), true).forEach(sessionStore::unlockSkill)
     }
 
-    suspend fun persistAutosaveNow() {
-        val state = sessionStore.state.value
-        if (state.roomId != null || state.worldId != null) {
-            autosaveJob?.cancel()
+    private suspend fun writeAutomaticSave(state: GameSessionState): Boolean {
+        return try {
             sessionPersistence.writeAutosave(state)
             recordAutosaveState(state)
+            true
+        } catch (error: IOException) {
+            Log.e("AppServices", "Could not write autosave", error)
+            false
+        }
+    }
+
+    suspend fun persistAutosaveNow(): Boolean = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        recoveryMutex.withLock {
+            autosaveJob?.cancel()
+            val state = sessionStore.state.value
+            if (state === sessionAtImport || (state.roomId == null && state.worldId == null)) return@withLock false
+            writeAutomaticSave(state)
         }
     }
 

@@ -63,12 +63,18 @@ data class CombatantState(
     val snackCooldown: Int = 0,
     val momentum: Int = 0,
     val talentTriggers: Map<String, Int> = emptyMap(),
-    val ccGraceTurns: Int = 0
+    val ccGraceTurns: Int = 0,
+    val plasmaRecharge: Int = 0,
+    // The Lens gets one attempt per enemy instance, including reinforcements.
+    val scannedByLens: Boolean = false,
+    // Encounter-only, independent for each recipient. Not a Shield or a cleanseable status.
+    val linkProtected: Boolean = false
 ) {
     val isAlive: Boolean get() = hp > 0
 
     internal fun knockedOut(): CombatantState = copy(
         hp = 0,
+        linkProtected = false,
         breakTurns = 0,
         buffs = emptyList(),
         statusEffects = emptyList(),
@@ -175,7 +181,8 @@ sealed interface CombatLogEntry {
         val isImmune: Boolean = false,
         val braceDamagePrevented: Int = 0,
         val guardDamagePrevented: Int = 0,
-        val targetDefeated: Boolean = false
+        val targetDefeated: Boolean = false,
+        val linkDamagePrevented: Int = 0
     ) : CombatLogEntry
 
     data class Heal(
@@ -232,7 +239,9 @@ sealed interface CombatLogEntry {
         val label: String,
         val detail: String,
         val turnGaugeGain: TurnGaugeGain? = null,
-        val openingFollowUpTargetId: String? = null
+        val openingFollowUpTargetId: String? = null,
+        val scanResults: Map<String, Set<String>> = emptyMap(),
+        val linkGranted: Boolean = false
     ) : CombatLogEntry
 }
 

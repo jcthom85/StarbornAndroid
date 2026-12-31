@@ -149,17 +149,6 @@ fun RefinedFormation(
                             .hoverable(source, enabled = interactive)
                             .combinedClickable(interactionSource = source, indication = null, enabled = interactive,
                                 onClick = { onTarget(id) }, onLongClick = { onInspect(id) })
-                        val hit = pose.hit
-                        Box(Modifier.offset(unit * (hit.x - hit.width / 2), unit * (hit.y - hit.height / 2))
-                            .size(unit * hit.width, unit * hit.height).target(hitTag(id)),
-                            contentAlignment = Alignment.BottomCenter) {
-                            if (actor.breakTurns > 0 || targeting && id in selected && interactive) {
-                                Text(if (actor.breakTurns > 0) "Broken +25%" else "SELECTED TARGET",
-                                    Modifier.background(ink, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 2.dp),
-                                    fontSize = 10.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold,
-                                    color = if (actor.breakTurns > 0) Color(0xFFFFAB91) else gold)
-                            }
-                        }
                         val mw = when {
                             main -> maxOf(134.dp, unit * 652).coerceAtMost(side)
                             pose.label != null -> maxOf(unit * 264, 91.dp).coerceAtMost(side * .35f)
@@ -174,6 +163,22 @@ fun RefinedFormation(
                         }
                         val touchHeight = if (linked) maxOf(mh, 45.dp) else mh
                         val top = (unit * pose.meterY - touchHeight / 2).coerceIn(0.dp, maxOf(0.dp, side - touchHeight))
+                        val hit = pose.hit
+                        Box(Modifier.offset(unit * (hit.x - hit.width / 2), unit * (hit.y - hit.height / 2))
+                            .size(unit * hit.width, unit * hit.height).target(hitTag(id)),
+                            contentAlignment = Alignment.BottomCenter) {
+                            if (actor.breakTurns > 0 || targeting && id in selected && interactive) {
+                                // A solo enemy's meter can extend into the bottom of its hit area.
+                                // Lift only the label, keeping the touch target in place.
+                                val hitBottom = unit * (hit.y + hit.height / 2)
+                                val inset = if (occupants.size == 1 && pose.meterY > hit.y)
+                                    (hitBottom - top + 2.dp).coerceAtLeast(0.dp) else 0.dp
+                                Text(if (actor.breakTurns > 0) "Broken +25%" else "SELECTED TARGET",
+                                    Modifier.padding(bottom = inset).background(ink, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 2.dp),
+                                    fontSize = 10.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold,
+                                    color = if (actor.breakTurns > 0) Color(0xFFFFAB91) else gold)
+                            }
+                        }
                         val left = (unit * pose.meterX - mw / 2).coerceIn(0.dp, side - mw)
                         val accent = when {
                             preparing -> Color(0xFFFF957D)

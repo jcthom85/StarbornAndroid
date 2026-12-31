@@ -4931,7 +4931,11 @@ class ExplorationController(
                         xpProgress = nextXp?.let { next ->
                             if (next > startXp) ((xp - startXp).toFloat() / (next - startXp)).coerceIn(0f, 1f) else 1f
                         } ?: 1f,
-                        unlockedSkills = unlockedSkillNames
+                        unlockedSkills = unlockedSkillNames,
+                        attackUpgrades = com.example.starborn.domain.combat.NovaWeaponUpgrades.combatPassives
+                            .filter { it in sessionState.unlockedSkills }
+                            .mapNotNull { skillsById[it]?.takeIf { skill -> skill.character == character.id } }
+                            .associate { it.name to it.description }
                     )
                 )
             }

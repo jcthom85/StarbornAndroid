@@ -41,7 +41,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +64,7 @@ import com.example.starborn.feature.exploration.ui.menu.FieldMenuDesign
 import com.example.starborn.ui.background.rememberAssetPainter
 
 private const val CRASH_SITE_BACKDROP = "images/rooms/world_2/upgraded/crash_site.webp"
+private enum class CheckpointStatus { SAVING, FAILED, SAVED }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -81,24 +86,35 @@ fun DemoEndUnlockOverlay(
     onRedeemCodeClick: () -> Unit,
     onSecondaryExit: () -> Unit,
     secondaryExitLabel: String = if (isEndOfDemo) "Return to Title" else "Continue World 1 Demo",
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    saveBeforeUnlock: (suspend () -> Boolean)? = null
 ) {
-    BackHandler(enabled = true) {
-        onSecondaryExit()
-    }
-
     val gold = Color(0xFFFFD166)
     val cyan = Color(0xFF7BE4FF)
     val panelTop = Color(0xF40B1322)
     val panelBottom = Color(0xFA060B15)
 
+    // Only a real campaign cutoff writes progress. Previews and the title offer must never save.
+    var checkpoint by remember(saveBeforeUnlock != null) {
+        mutableStateOf(if (saveBeforeUnlock == null) CheckpointStatus.SAVED else CheckpointStatus.SAVING)
+    }
+    BackHandler {
+        if (checkpoint == CheckpointStatus.SAVED) onSecondaryExit()
+    }
+    if (saveBeforeUnlock != null && checkpoint == CheckpointStatus.SAVING) {
+        LaunchedEffect(Unit) {
+            checkpoint = if (saveBeforeUnlock()) CheckpointStatus.SAVED else CheckpointStatus.FAILED
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF050912))
             .testTag("demo-end-unlock-overlay"),
         contentAlignment = Alignment.Center
     ) {
+        // Consume touches in the margins too, so the room behind the offer stays untouched.
+        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF050912)) {}
         if (isEndOfDemo) {
             Image(
                 painter = rememberAssetPainter(CRASH_SITE_BACKDROP, ColorPainter(Color(0xFF070C17))),
@@ -125,6 +141,35 @@ fun DemoEndUnlockOverlay(
                     .fillMaxSize()
                     .background(Color(0xD8050912))
             )
+        }
+
+        if (checkpoint != CheckpointStatus.SAVED) {
+            Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
+                Column(
+                    modifier = Modifier.systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+                ) {
+                    if (checkpoint == CheckpointStatus.SAVING) {
+                        CircularProgressIndicator(color = gold)
+                        Text("Saving your progress…", color = Color.White)
+                    } else {
+                        Text(
+                            "Couldn’t save your progress. Check available storage and try again. " +
+                                "Leaving now may lose your latest progress.",
+                            color = Color.White, textAlign = TextAlign.Center
+                        )
+                        Button(
+                            onClick = { checkpoint = CheckpointStatus.SAVING },
+                            modifier = Modifier.testTag("demo-save-retry")
+                        ) { Text("Retry Save") }
+                        TextButton(onClick = onSecondaryExit) {
+                            Text("Return to Title Without Saving", color = cyan)
+                        }
+                    }
+                }
+            }
+            return@Box
         }
 
         Surface(
@@ -187,10 +232,10 @@ fun DemoEndUnlockOverlay(
                     )
 
                     Text(
-                        text = if (isEndOfDemo) {
-                            "You escaped the Mining Colony and survived Planetary Impact. Your progress is safely saved right here at the Crash Site — unlock the full game to step straight into Sector 9 and Worlds 2–6."
-                        } else {
-                            "World 1 is free all the way through the Sector 9 crash landing. Unlock once to continue across all 6 worlds — all of your saves and crew progress carry right over."
+                        text = when {
+                            !isEndOfDemo -> "World 1 is free all the way through the Sector 9 crash landing. Unlock once to continue across all 6 worlds — all of your saves and crew progress carry right over."
+                            saveBeforeUnlock == null -> "This is a preview of the demo ending. Your progress hasn’t changed."
+                            else -> "Your progress is saved. Unlock the full game to continue your journey with Nova and Zeke."
                         },
                         color = Color(0xFFD0DCEB),
                         style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),

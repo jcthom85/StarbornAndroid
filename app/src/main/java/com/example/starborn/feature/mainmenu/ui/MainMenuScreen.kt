@@ -120,6 +120,7 @@ import androidx.compose.material3.SwitchDefaults
 import com.example.starborn.domain.cinematic.CinematicScene
 import com.example.starborn.feature.exploration.ui.IllustratedCinematicOverlay
 import com.example.starborn.feature.mainmenu.MainMenuViewModel
+import com.example.starborn.feature.mainmenu.SaveSlotSummary
 import com.example.starborn.feature.mainmenu.ScreeningRoomEntry
 import com.example.starborn.feature.mainmenu.DebugScenario
 import com.example.starborn.feature.mainmenu.DebugScenarioCategory
@@ -142,6 +143,8 @@ private val TitleMoonBorder = Color(0x38D6E8FF)
 private val TitleText = Color(0xFFF4F7FB)
 private val TitleMutedText = Color(0xFFA9BDD4)
 private const val TITLE_LOAD_BLACKOUT_HOLD_MS = 120L
+
+private data class TitleLoad(val slot: Int, val displayed: SaveSlotSummary? = null)
 
 @Composable
 fun MainMenuScreen(
@@ -190,7 +193,7 @@ fun MainMenuScreen(
     var startingGamePlus by remember { mutableStateOf(false) }
     var showNewGameConfirm by remember { mutableStateOf(false) }
     var pendingScenario by remember { mutableStateOf<DebugScenario?>(null) }
-    var pendingLoadSlot by remember { mutableStateOf<Int?>(null) }
+    var pendingLoad by remember { mutableStateOf<TitleLoad?>(null) }
     var showDebugBrowser by remember { mutableStateOf(false) }
     var showCinematicRoom by remember { mutableStateOf(false) }
     var showArcadeLauncher by remember { mutableStateOf(false) }
@@ -354,8 +357,8 @@ fun MainMenuScreen(
         }
     }
 
-    LaunchedEffect(startingGame, startingGamePlus, pendingScenario, pendingLoadSlot) {
-        if (!startingGame && !startingGamePlus && pendingScenario == null && pendingLoadSlot == null) {
+    LaunchedEffect(startingGame, startingGamePlus, pendingScenario, pendingLoad) {
+        if (!startingGame && !startingGamePlus && pendingScenario == null && pendingLoad == null) {
             fadeOutAlpha.animateTo(
                 targetValue = 0f,
                 animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
@@ -383,10 +386,10 @@ fun MainMenuScreen(
             startingGame = false
             startingGamePlus = false
             pendingScenario = null
-            pendingLoadSlot = null
+            pendingLoad = null
         }
         val scenario = pendingScenario
-        val loadSlot = pendingLoadSlot
+        val loadSlot = pendingLoad
         if (scenario != null) {
             // Give the frame a beat to present the black overlay before loading debug state.
             delay(120)
@@ -402,7 +405,7 @@ fun MainMenuScreen(
             )
         } else if (loadSlot != null) {
             delay(TITLE_LOAD_BLACKOUT_HOLD_MS)
-            val success = viewModel.loadSlot(loadSlot)
+            val success = loadSlot.displayed?.let { viewModel.continueFrom(it) } ?: viewModel.loadSlot(loadSlot.slot)
             if (success) {
                 onSlotLoaded()
             } else {
@@ -495,7 +498,7 @@ fun MainMenuScreen(
             TitleAstra25DLayer(
                 bgAlpha = bgAlpha,
                 bgPanY = effectiveBgPanY,
-                launching = startingGame || startingGamePlus || pendingLoadSlot != null,
+                launching = startingGame || startingGamePlus || pendingLoad != null,
                 reducedMotion = userSettings.disableScreenshake || userSettings.disableFlashes,
                 modifier = Modifier.fillMaxSize()
             )
@@ -552,13 +555,10 @@ fun MainMenuScreen(
         )
 
         // Stage 3: Title screen buttons fade in alongside background start; unlock taps as soon as readable
-        val buttonsInteractable = buttonsFadeAlpha.value >= 0.35f && !startingGame && !startingGamePlus && pendingScenario == null && pendingLoadSlot == null
+        val buttonsInteractable = buttonsFadeAlpha.value >= 0.35f && !startingGame && !startingGamePlus && pendingScenario == null && pendingLoad == null
         val showDebugScenariosOnTitle = showScenarioControls && BuildConfig.ENABLE_SCENARIO_MENU
         val hasPlaytestTools = showDebugScenariosOnTitle || enableDemoSampler || (isTestSession && onPlaytestExit != null)
-        val latestSaveSlot = remember(slots) {
-            slots.filter { !it.isEmpty && it.state != null }
-                .maxByOrNull { it.savedAtMillis ?: 0L }
-        }
+        val latestSaveSlot = viewModel.continueSave.collectAsStateWithLifecycle().value
 
         // Top-left Test Session indicator or World 1 Demo pill
         if (isTestSession) {
@@ -695,7 +695,7 @@ fun MainMenuScreen(
                 TitleContinueResumeCard(
                     summary = latestSaveSlot,
                     enabled = buttonsInteractable,
-                    onClick = { pendingLoadSlot = latestSaveSlot.slot }
+                    onClick = { pendingLoad = TitleLoad(latestSaveSlot.slot, latestSaveSlot) }
                 )
                 if (largeFont) {
                     StarbornTitleButton(
@@ -977,7 +977,7 @@ fun MainMenuScreen(
                 },
                 onLoad = { slot ->
                     saveLoadMode = null
-                    pendingLoadSlot = slot
+                    pendingLoad = TitleLoad(slot)
                 },
                 onDelete = { slot ->
                     scope.launch {

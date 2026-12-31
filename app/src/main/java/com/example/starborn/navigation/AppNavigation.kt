@@ -190,14 +190,9 @@ internal fun CampaignNavigationHost(
         isBurgQuestSession = services.isBurgQuestSession,
         isTestSession = services.isTestSession
     )
-    LaunchedEffect(showDemoGate) {
-        if (showDemoGate) {
-            // Guarantee the Crash Site autosave is safely flushed before presenting the demo cutoff screen.
-            services.persistAutosaveNow()
-        }
-    }
 
     CompositionLocalProvider(
+        com.example.starborn.ui.components.LocalSaveServices provides services,
         com.example.starborn.feature.entitlement.LocalFullGameEntitlementManager provides services.fullGameEntitlementManager,
         com.example.starborn.feature.entitlement.LocalDemoEndPreviewTrigger provides { previewDemoEndOverlay = true }
     ) {
@@ -1003,6 +998,7 @@ internal fun CampaignNavigationHost(
         com.example.starborn.feature.entitlement.DemoEndUnlockOverlay(
             entitlement = entitlementState,
             isEndOfDemo = true,
+            saveBeforeUnlock = if (showDemoGate) services::persistAutosaveNow else null,
             onUnlockClick = {
                 hostActivity?.let { services.fullGameEntitlementManager.launchPurchaseFlow(it) }
             },

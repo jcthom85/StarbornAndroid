@@ -1,5 +1,6 @@
 package com.example.starborn.feature.combat.ui
 
+import com.example.starborn.domain.combat.SkillEconomy
 import com.example.starborn.navigation.ReportScreenAwake
 import com.example.starborn.ui.vfx.AndroidRoomEnvironmentalEffects
 import com.example.starborn.ui.vfx.rememberEnvironmentalSettings
@@ -517,6 +518,7 @@ fun CombatScreen(
                             isImmune = event.isImmune,
                             braceDamagePrevented = event.braceDamagePrevented,
                             guardDamagePrevented = event.guardDamagePrevented,
+                            linkDamagePrevented = event.linkDamagePrevented,
                             isTripleBurst = event.isTripleBurst
                         )
                         damageFx += fx
@@ -617,7 +619,8 @@ fun CombatScreen(
                         targetId = event.targetId,
                         statusId = event.statusId,
                         stacks = event.stacks,
-                        displayLabel = event.displayLabel
+                        displayLabel = event.displayLabel,
+                        smokeGuard = event.smokeGuard
                     )
                     statusFx += fx
                     launch {
@@ -836,6 +839,12 @@ fun CombatScreen(
             showCombatPause = false
         }
         val menuActorSkills = menuActor?.let { viewModel.skillsForPlayer(it.id) }.orEmpty()
+        if (menuActorSkills.any { it.id == com.example.starborn.shared.combat.TUNE_WORLD_ID }) {
+            // Warm the same portraits the cast uses, including any absent crew.
+            com.example.starborn.shared.combat.tuneWorldPortraits.forEach { path ->
+                com.example.starborn.ui.background.rememberCachedAssetPainterOrNull(path)
+            }
+        }
         val victoryEmotes = pendingVictoryPayload?.let { it.enemyIds != listOf("ascended_vale") } == true
 
         LaunchedEffect(inspectedEnemyId) {
@@ -918,7 +927,7 @@ fun CombatScreen(
 
         fun triggerMaxCutInIfReady(skill: Skill) {
             val actor = menuActor ?: return
-            if (viewModel.momentumFor(actor.id) < 3) return
+            if (SkillEconomy.resolve(skill, menuActorState?.momentum ?: 0).powerTier < 3) return
             val detailParts = buildList {
                 add(titleCaseName(actor.name))
                 val tags = skill.combatTags.orEmpty()
@@ -935,6 +944,7 @@ fun CombatScreen(
                 id = System.nanoTime(),
                 actorId = actor.id,
                 actorName = actor.name,
+                skillId = skill.id,
                 skillName = skill.name,
                 subtitle = detailParts.joinToString(" · "),
                 portraitPath = "images/characters/emotes/${actor.id}_angry.png"
@@ -956,8 +966,7 @@ fun CombatScreen(
                     viewModel.useSnack(targetId)
                 }
                 is PendingTargetRequest.SkillRequest -> {
-                    triggerMaxCutInIfReady(request.skill)
-                    viewModel.useSkill(request.skill, listOf(targetId))
+                    if (viewModel.useSkill(request.skill, listOf(targetId))) triggerMaxCutInIfReady(request.skill)
                 }
                 is PendingTargetRequest.ItemRequest -> {
                     viewModel.useItem(request.entry, targetId)
@@ -1024,8 +1033,7 @@ fun CombatScreen(
                     )
                 )
                 TargetRequirement.NONE -> {
-                    triggerMaxCutInIfReady(skill)
-                    viewModel.useSkill(skill)
+                    if (viewModel.useSkill(skill)) triggerMaxCutInIfReady(skill)
                 }
             }
         }
@@ -1295,7 +1303,11 @@ fun CombatScreen(
             val borderColor = themeColor(viewModel.theme?.border, Color(0xFF5CCBE8))
             val panelColor = themeColor(viewModel.theme?.bg, Color(0xFF061018))
             val commandActor = menuActor
+            val protectionHint = (pendingTargetRequest as? PendingTargetRequest.SkillRequest)?.let { request ->
+                viewModel.runtime.controlProtectionHint(request.skill, state)
+            }
             val targetPromptText = when {
+                protectionHint != null -> "${pendingInstruction ?: "Choose an enemy"}\n$protectionHint"
                 !pendingInstruction.isNullOrBlank() -> pendingInstruction.orEmpty()
                 pendingTargetRequest != null -> "Choose a target"
                 else -> null
@@ -1573,7 +1585,8 @@ fun CombatScreen(
                     maxHp = commandMaxHp,
                     momentum = commandActor?.let { viewModel.momentumFor(it.id) } ?: 0,
                     canAttack = hasTargets && viewModel.isCombatTutorialCommandEnabled("Attack"),
-                    attackTargetsAll = viewModel.basicAttackTargetsAllEnemies(commandActor?.id),
+                    attackLabel = commandActorState?.let(SkillEconomy::attackLabel) ?: "Attack",
+                    openingBonus = commandActorState?.let { SkillEconomy.openingBonusPossible(it, state) } == true,
                     hasSkills = menuActorSkills.isNotEmpty() && viewModel.isCombatTutorialCommandEnabled("Abilities"),
                     hasItems = battleUsableItems.isNotEmpty() && viewModel.isCombatTutorialCommandEnabled("Items"),
                     onGuard = viewModel::guard,
@@ -1663,6 +1676,9 @@ fun CombatScreen(
                     val targetId = target.combatant.id
                     CombatTargetControls(
                         targetName = target.combatant.name,
+                        protectionHint = (oneHandedRequest as? PendingTargetRequest.SkillRequest)?.let {
+                            viewModel.runtime.controlProtectionHint(it.skill, state, targetId)
+                        },
                         ally = targetId !in enemyCombatantIds,
                         mixedTargets = oneHandedRequest.accepts(TargetFilter.ENEMY) && oneHandedRequest.accepts(TargetFilter.ALLY),
                         hp = target.hp,
@@ -1687,6 +1703,15 @@ fun CombatScreen(
                 }
             }
             val drawers: @Composable BoxScope.() -> Unit = {
+                // Let a protection warning wrap above the fixed dock, without shrinking
+                // the confirmation button or moving the battlefield at large text sizes.
+                if (protectionHint != null) {
+                    Box(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                            .padding(horizontal = if (phoneBattle) 10.dp else 0.dp),
+                        content = actions
+                    )
+                }
                 AnimatedVisibility(
                     visible = showSkillsDialog.value && canUseDrawer,
                     enter = fadeIn(tween(if (systemReducedMotion) 0 else 150)),
@@ -1788,7 +1813,7 @@ fun CombatScreen(
                     Box(
                         modifier.padding(horizontal = if (phoneBattle) 10.dp else 0.dp).height(actionPanelHeight).clipToBounds().testTag("combat-action-panel"),
                         contentAlignment = Alignment.BottomCenter,
-                        content = actions
+                        content = { if (protectionHint == null) actions() }
                     )
                 }
                 val enemyStage: @Composable (Modifier) -> Unit = { modifier ->

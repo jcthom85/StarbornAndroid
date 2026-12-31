@@ -83,6 +83,13 @@ object TalentEffects {
 
     /** Called after the normal action cooldown is committed, before its end-of-turn tick. */
     fun supportSkill(before: CombatState, state: CombatState, action: CombatAction.SkillUse, engine: CombatEngine): CombatState? {
+        if (action.skillId == SkillEconomy.CONSTRUCT) {
+            // One personal turn per recipient. The normal self-effect tick exemption covers Nova.
+            return action.targetIds.fold(state) { current, id ->
+                val guarded = putStatus(current, id, "guard", 1, action.actorId, keepLonger = true)
+                restoreActorStability(guarded, id, 15)
+            }
+        }
         if (action.skillId !in setOf(Crew.COVER_SKILL, Crew.TREATMENT_SKILL, Crew.PATCH_SKILL, GuestCombatants.STEADY_HAND_SKILL)) return null
         if (!validSupportTarget(state, action)) return state
         val actor = state.combatants.getValue(action.actorId)
@@ -238,32 +245,45 @@ object TalentEffects {
         if (entries.none { it is CombatLogEntry.ActionQueued && it.actorId == action.actorId } ||
             entries.any { it is CombatLogEntry.TurnSkipped && it.actorId == action.actorId }) return after
         var working = after
-        val damaged = entries.filterIsInstance<CombatLogEntry.Damage>().filter { it.sourceId == action.actorId && it.amount > 0 }
+        val damaged = entries.filterIsInstance<CombatLogEntry.Damage>().filter {
+            it.sourceId == action.actorId && it.amount > 0 && !it.isReflected &&
+                before.combatants[it.targetId]?.combatant?.side == CombatSide.ENEMY
+        }
+        var comboAvailable = action is CombatAction.BasicAttack
+        val nova = after.combatants["nova"]
+        var linkAvailable = after.outcome == null && nova?.isAlive == true &&
+            NovaWeaponUpgrades.LINK in nova.combatant.talents
         // afterSkill may already have replaced the ally's mark. Pay out the pre-hit
         // mark once per target and remove only that mark, leaving the new one intact.
         damaged.map { it.targetId }.distinct().forEach { targetId ->
             val target = working.combatants[targetId] ?: return@forEach
             val originalTarget = before.combatants[targetId] ?: return@forEach
             val actingBefore = before.combatants[action.actorId] ?: return@forEach
+            if (action !is CombatAction.BasicAttack && action !is CombatAction.SkillUse) return@forEach
             val sourceId = activeOpeningSourceId(actingBefore, originalTarget)
             if (sourceId != null) {
                 val sourceName = before.combatants[sourceId]?.combatant?.name ?: "Ally"
                 val actorName = actingBefore.combatant.name
                 val isSilenceEncounter = targetId.startsWith("ascended_god") ||
                     targetId.startsWith("silence_")
-                val updatedActor = working.combatants[action.actorId]?.let { cur ->
-                    cur.copy(momentum = (cur.momentum + 1).coerceAtMost(3))
-                }
+                val current = working.combatants.getValue(action.actorId)
+                val gain = if (comboAvailable && current.momentum < SkillEconomy.CAP) 1 else 0
+                comboAvailable = false
+                val bonus = if (gain > 0) " (+1 Momentum)" else ""
+                val link = linkAvailable && sourceId == "nova" && current.isAlive
+                if (link) linkAvailable = false
                 val nextCombatants = buildMap {
                     putAll(working.combatants)
                     put(targetId, target.copy(statusEffects = target.statusEffects.filterNot {
                         it.id == Crew.OPENING_STATUS && it.sourceId == sourceId
                     }))
-                    if (updatedActor != null) put(action.actorId, updatedActor)
+                    if (gain > 0 || link) put(action.actorId, current.copy(
+                        momentum = current.momentum + gain, linkProtected = current.linkProtected || link))
+                    if (link) put("nova", working.combatants.getValue("nova").copy(linkProtected = true))
                 }
                 val detail = when {
-                    isSilenceEncounter -> "$actorName answered ${sourceName}’s opening — two voices cut through the Silence! (+1 Momentum)"
-                    else -> "$actorName followed up on ${sourceName}’s setup (+1 Momentum)."
+                    isSilenceEncounter -> "$actorName answered ${sourceName}’s opening — two voices cut through the Silence!$bonus"
+                    else -> "$actorName followed up on ${sourceName}’s setup$bonus."
                 }
                 working = working.copy(
                     combatants = nextCombatants,
@@ -272,10 +292,15 @@ object TalentEffects {
                         actorId = action.actorId,
                         label = "Crew Combo",
                         detail = detail,
-                        openingFollowUpTargetId = targetId
+                        openingFollowUpTargetId = targetId,
+                        linkGranted = link
                     )
                 )
             }
+        }
+        if (action is CombatAction.BasicAttack) {
+            working = NovaWeaponUpgrades.afterBasic(before, working, action, damaged, engine)
+            working = NovaWeaponUpgrades.scan(working, action, damaged, engine)
         }
         var actor = working.combatants[action.actorId] ?: return working
         val owned = actor.combatant.talents

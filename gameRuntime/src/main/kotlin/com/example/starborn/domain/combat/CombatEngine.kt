@@ -28,8 +28,13 @@ class CombatEngine(
         return AccessoryPassives.onBattleStart(initial)
     }
 
+    internal fun expireLink(state: CombatState, actorId: String): CombatState {
+        val actor = state.combatants[actorId]?.takeIf { it.linkProtected } ?: return state
+        return state.copy(combatants = state.combatants + (actorId to actor.copy(linkProtected = false)))
+    }
+
     fun queueAction(state: CombatState, action: CombatAction): CombatState {
-        return state.copy(
+        return expireLink(state, action.actorId).copy(
             log = state.log + CombatLogEntry.ActionQueued(
                 turn = state.round,
                 actorId = action.actorId,
@@ -98,13 +103,18 @@ class CombatEngine(
         }
         val effectiveCritical = if (opMode && isAttackerFriendly) true else critical
 
-        val clamped = if (effectiveAmount < 0) 0 else effectiveAmount
+        // Link reduces only the remaining HP hit, after Guard, Shield and Brace.
+        val incoming = effectiveAmount.coerceAtLeast(0)
+        val useLink = targetState.linkProtected && targetState.isAlive && isTargetFriendly &&
+            attackerState?.combatant?.side == CombatSide.ENEMY && !isReflected && incoming > 0
+        val linkReduction = if (useLink) (incoming * 0.20).roundToInt() else 0
+        val clamped = incoming - linkReduction
         val isWeakness = clamped > 0 && tier == AffinityTier.WEAKNESS
         val isVantage = clamped > 0 && tier == AffinityTier.VANTAGE
         val isResisted = !isReflected && element != "miss" && (tier == AffinityTier.RESIST || tier == AffinityTier.IMMUNE)
         val newHp = (targetState.hp - clamped).coerceAtLeast(0)
 
-        val stabilityBase = (stabilityBaseAmount ?: clamped).coerceAtLeast(0)
+        val stabilityBase = (stabilityBaseAmount ?: incoming).coerceAtLeast(0)
         val alreadyBrokenEnemy = !isTargetFriendly && targetState.breakTurns > 0
         val stabilityProtected = (isTargetFriendly &&
             targetState.statusEffects.any { statusRegistry.definition(it.id)?.preventStagger == true }) ||
@@ -151,7 +161,8 @@ class CombatEngine(
         }
 
         val updated = if (newHp == 0) targetState.knockedOut().copy(stability = newStability)
-            else targetState.copy(hp = newHp, stability = newStability, breakTurns = breakTurns, breakCount = breakCount)
+            else targetState.copy(hp = newHp, stability = newStability, breakTurns = breakTurns,
+                breakCount = breakCount, linkProtected = targetState.linkProtected && !useLink)
         val damageEntry = CombatLogEntry.Damage(
             turn = state.round,
             sourceId = attackerId,
@@ -168,6 +179,7 @@ class CombatEngine(
             isImmune = isResisted && tier == AffinityTier.IMMUNE && clamped == 0,
             braceDamagePrevented = if (opMode) 0 else braceDamagePrevented,
             guardDamagePrevented = if (opMode) 0 else guardDamagePrevented,
+            linkDamagePrevented = linkReduction,
             targetDefeated = targetState.isAlive && newHp == 0
         )
         var working = state.copy(
@@ -251,7 +263,8 @@ class CombatEngine(
         duration: Int,
         stacks: Int = 1,
         sourceId: String? = null,
-        potency: Int? = null
+        potency: Int? = null,
+        skillMissed: Boolean = false
     ): CombatState {
         val definition = statusRegistry.definition(statusId)
         val canonicalId = definition?.id ?: statusId
@@ -295,6 +308,8 @@ class CombatEngine(
         }
         val resistance = targetState.combatant.stats.statusResistance.coerceIn(0, 100)
         if (hostile && resistance > 0 && random.nextInt(100) < resistance) return state
+        // Keep the usual resistance draw for this target so a miss cannot shift later rolls.
+        if (skillMissed && isHardControl) return state
         val updatedStatuses = targetState.statusEffects.filterNot {
             (definition?.affinityOverrides?.isNotEmpty() == true && statusRegistry.definition(it.id)?.affinityOverrides?.isNotEmpty() == true) ||
                 (canonicalId == "regen" && it.id == com.example.starborn.domain.leveling.CrewBuildPrototype.AFTERCARE_STATUS)
@@ -425,6 +440,7 @@ class CombatEngine(
                 activeCooldowns = updatedActiveCooldowns,
                 talentTriggers = ModPassives.tickCooldowns(current.talentTriggers),
                 snackCooldown = updatedSnackCooldown,
+                plasmaRecharge = (current.plasmaRecharge - 1).coerceAtLeast(0),
                 ccGraceTurns = updatedCcGraceTurns
             )
             working = working.copy(

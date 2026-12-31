@@ -20,6 +20,7 @@ import com.example.starborn.ui.theme.StarbornTheme
 import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -89,6 +90,7 @@ class LoaderTutorialInstrumentedTest {
             compose.mainClock.advanceTimeBy(250)
             assertEquals(CombatTutorialStep.TARGET_PRYBAR_PIN, vm.combatTutorial.value?.step)
             compose.onNodeWithTag("combat-enemy-target-bar").assertDoesNotExist()
+            val startingStability = vm.combatState!!.combatants.getValue("faulted_loader").stability
             compose.onNodeWithTag("combat-enemy-faulted_loader", useUnmergedTree = true).performTouchInput { click() }
             compose.mainClock.advanceTimeBy(250)
             assertNotEquals(CombatTutorialStep.TARGET_PRYBAR_PIN, vm.combatTutorial.value?.step)
@@ -97,8 +99,11 @@ class LoaderTutorialInstrumentedTest {
                 vm.combatTutorial.value?.step == CombatTutorialStep.SELECT_NOVA_SKILL
             }
             val stability = vm.combatState!!.combatants.getValue("faulted_loader").stability
-            compose.onNodeWithText("Stability $stability", useUnmergedTree = true).assertIsDisplayed()
+            assertTrue("Pin should reduce Stability without breaking the Loader", stability in 1 until startingStability)
+            compose.onNodeWithText("Stability", useUnmergedTree = true).assertIsDisplayed()
+            // The state transition can precede the next Compose frame on a paused clock.
             capture("weakness")
+            compose.onNodeWithText("Weak to Shock. Tap Nova.").assertIsDisplayed()
             compose.onNodeWithTag("combat-ready-nova").performClick()
             compose.mainClock.advanceTimeBy(350)
             compose.onNodeWithTag("combat-command-abilities", useUnmergedTree = true).performClick()
@@ -114,8 +119,11 @@ class LoaderTutorialInstrumentedTest {
             capture("broken")
             compose.onNodeWithText("Take your shot").performClick()
             compose.mainClock.advanceTimeBy(300)
-            compose.onNodeWithText("Broken +25%", useUnmergedTree = true).assertIsDisplayed()
             capture("follow-up")
+            val bonus = compose.onNodeWithText("Broken +25%", useUnmergedTree = true).assertIsDisplayed()
+            val meter = compose.onNodeWithTag("combat-target-Faulted Loader", useUnmergedTree = true).assertIsDisplayed()
+            assertTrue("The Loader's meter covers its Break bonus",
+                bonus.fetchSemanticsNode().boundsInRoot.bottom <= meter.fetchSemanticsNode().boundsInRoot.top)
             assertEquals(null, vm.combatTutorial.value)
             assertEquals(null, vm.combatState?.outcome)
         } finally {

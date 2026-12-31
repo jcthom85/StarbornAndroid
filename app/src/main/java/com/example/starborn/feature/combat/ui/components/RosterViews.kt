@@ -423,6 +423,13 @@ fun PartyRoster(
                                         if (isAlive && selectedAllyId == member.id) {
                                             CombatTargetCorners(Modifier.matchParentSize(), color = CombatAllyTargetMint)
                                         }
+                                        if (livingMember?.linkProtected == true) {
+                                            Text("LINK", modifier = Modifier.align(Alignment.TopCenter)
+                                                .background(Color(0xED082734), RoundedCornerShape(5.dp))
+                                                .padding(horizontal = 4.dp, vertical = 1.dp),
+                                                color = Color(0xFF7FF1D8), fontSize = 10.sp, lineHeight = 11.sp,
+                                                fontWeight = FontWeight.Bold, maxLines = 1)
+                                        }
                                         if (executing) {
                                             Text(
                                                 "ACTING",

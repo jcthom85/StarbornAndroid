@@ -154,7 +154,7 @@ fun CombatFxOverlay(
                     modifier = Modifier.align(Alignment.Center).zIndex(50f)
                 )
             }
-            if (fx.guardDamagePrevented > 0 || fx.braceDamagePrevented > 0 || fx.element?.equals("blocked", ignoreCase = true) == true) {
+            if (fx.linkDamagePrevented > 0 || fx.guardDamagePrevented > 0 || fx.braceDamagePrevented > 0 || fx.element?.equals("blocked", ignoreCase = true) == true) {
                 com.example.starborn.ui.combat.DefendedShieldFlashOverlay(
                     eventKey = fx.id,
                     targetId = fx.targetId,
@@ -177,18 +177,24 @@ fun CombatFxOverlay(
         }
         statusFx.forEachIndexed { index, fx ->
             key(fx.id) {
-                StatusPulse(
-                    fx = fx,
-                    modifier = Modifier.align(Alignment.TopCenter).offset(y = (-24 - index * 20).dp).zIndex(80f + index)
-                )
-                // Only draw the generic wireframe flash ring for unmapped statuses without hybrid inked art.
-                if (CombatConditionArt.forStatus(fx.statusId) == null &&
-                    !fx.statusId.equals(com.example.starborn.domain.leveling.CrewBuildPrototype.OPENING_STATUS, ignoreCase = true)
-                ) {
-                    StatusImpactFlash(
+                if (fx.smokeGuard) {
+                    if (!LocalCombatFlashesDisabled.current) {
+                        SmokeGuardCloud(Modifier.matchParentSize().clip(shape).testTag("smoke-guard-cloud").zIndex(35f))
+                    }
+                } else {
+                    StatusPulse(
                         fx = fx,
-                        modifier = Modifier.matchParentSize().zIndex(35f)
+                        modifier = Modifier.align(Alignment.TopCenter).offset(y = (-24 - index * 20).dp).zIndex(80f + index)
                     )
+                    // Only draw the generic wireframe flash ring for unmapped statuses without hybrid inked art.
+                    if (CombatConditionArt.forStatus(fx.statusId) == null &&
+                        !fx.statusId.equals(com.example.starborn.domain.leveling.CrewBuildPrototype.OPENING_STATUS, ignoreCase = true)
+                    ) {
+                        StatusImpactFlash(
+                            fx = fx,
+                            modifier = Modifier.matchParentSize().zIndex(35f)
+                        )
+                    }
                 }
             }
         }
@@ -976,6 +982,8 @@ fun DamageNumberBubble(
                 else -> null
             }
             val impact = when {
+                fx.linkDamagePrevented > 0 && !showNumbers -> "LINK" to Color(0xFF7FF1D8)
+                fx.linkDamagePrevented > 0 -> "LINK −${fx.linkDamagePrevented}" to Color(0xFF7FF1D8)
                 fx.braceDamagePrevented > 0 && !showNumbers -> "BRACED" to CombatConditionArt.BRACED.accent
                 fx.braceDamagePrevented > 0 -> "BRACED · ${fx.braceDamagePrevented} HP SAVED" to CombatConditionArt.BRACED.accent
                 fx.guardDamagePrevented > 0 -> "GUARDED" to Color(0xFFA3E1FF)
@@ -1146,6 +1154,26 @@ fun HealNumberBubble(
             ),
             color = Color(0xFFA5D6A7)
         )
+    }
+}
+
+/** A short, soft plume confined to the lower portrait. No flash or delay to the next turn. */
+@Composable
+private fun SmokeGuardCloud(modifier: Modifier) {
+    val drift = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { drift.animateTo(1f, tween(780, easing = LinearEasing)) }
+    Canvas(modifier) {
+        val t = drift.value
+        for (i in -3..3) {
+            val u = ((t - (i + 3) % 3 * .05f) / .9f).coerceIn(0f, 1f)
+            val alpha = (u * 7f).coerceAtMost(1f) * (1f - u)
+            val center = Offset(size.width * (.5f + i * (.06f + u * .15f)),
+                size.height * (.91f - u * (if (i % 2 == 0) .53f else .78f)))
+            val radius = size.minDimension * (.15f + .34f * u)
+            drawCircle(Brush.radialGradient(
+                listOf(Color(0xFFDCF5FA), Color(0xFF8098AE), Color.Transparent), center, radius
+            ), radius, center, alpha = alpha * .8f)
+        }
     }
 }
 

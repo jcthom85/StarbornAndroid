@@ -325,17 +325,9 @@
     "id": "nova_smoke_bomb",
     "name": "Smoke Bomb",
     "character": "nova",
-    "type": "active",
-    "targeting": "self",
-    "base_power": 0,
-    "cooldown": 3,
-    "description": "A dense smoke cloud grants Nova Shielded and raises her Evasion by 15 for 2 turns.",
-    "combat_tags": [
-      "support"
-    ],
-    "status_applications": [
-      "shield"
-    ]
+    "type": "passive",
+    "description": "Guard upgrade. When Nova Guards, she drops a smoke bomb and gains +15 Evasion for 2 of her turns. Guard again to refresh the smoke, even while Silenced.",
+    "base_power": 0
   },
   {
     "id": "overheat",
@@ -634,37 +626,17 @@
     "id": "nova_plasma_burst",
     "name": "Plasma Burst",
     "character": "nova",
-    "type": "active",
-    "description": "Overdrives the cutter nozzle to hose the enemy formation in superheated gas, triggering Meltdown.",
-    "combat_tags": [
-      "burn",
-      "aoe"
-    ],
-    "base_power": 90,
-    "scaling": "agility",
-    "cooldown": 3,
-    "status_applications": [
-      "meltdown"
-    ]
+    "type": "passive",
+    "description": "Attack upgrade. When a Basic hit brings Nova from below 2 Momentum to 2 or more, one enemy suffers Meltdown. Openings count. Recharges over Nova’s next 2 turns.",
+    "base_power": 0
   },
   {
     "id": "nova_rend_round",
     "name": "Rend Round",
     "character": "nova",
-    "type": "active",
-    "description": "A barbed flechette round calibrated to bite deep into armor seams. Deals +65% bonus damage and Bleed against Broken or Staggered targets.",
-    "combat_tags": [
-      "dmg"
-    ],
-    "base_power": 110,
-    "scaling": "agility",
-    "cooldown": 3,
-    "status_applications": [
-      "bleed"
-    ],
-    "conditions": [
-      "bonus_if_target_staggered"
-    ]
+    "type": "passive",
+    "description": "Attack upgrade. Basic hits deal 15% more HP damage to enemies already Broken or Staggered.",
+    "base_power": 0
   },
   {
     "id": "zeke_shatter_blow",
@@ -1280,19 +1252,9 @@
     "id": "source_art_scan",
     "name": "Scan",
     "character": "nova",
-    "type": "active",
-    "description": "Use the Lens to reveal one enemy's elemental weaknesses and apply Discord for 2 turns, reducing its outgoing damage by 25%.",
-    "targeting": "single_enemy",
-    "combat_tags": [
-      "support",
-      "debuff"
-    ],
-    "base_power": 0,
-    "scaling": "focus",
-    "cooldown": 2,
-    "status_applications": [
-      "weak"
-    ]
+    "type": "passive",
+    "description": "Each fight, Nova’s first damaging Attack on each enemy reveals its weaknesses in Inspect and tries to inflict Discord (−25% damage dealt for 2 turns).",
+    "base_power": 0
   },
   {
     "id": "gh0st_phase_counter",
@@ -1316,14 +1278,13 @@
     "name": "Construct",
     "character": "nova",
     "type": "active",
-    "description": "Use the Anvil to restore HP and grant Guard to all living allies.",
+    "description": "Restore 15 Stability to each living ally and grant Guard until the end of their next turn. Guard halves incoming damage and protects Stability.",
     "targeting": "all_allies",
     "combat_tags": [
       "support",
-      "heal"
+      "buff"
     ],
-    "base_power": 230,
-    "scaling": "focus",
+    "base_power": 0,
     "cooldown": 3,
     "status_applications": [
       "guard"
@@ -1485,7 +1446,7 @@
     "name": "Tune World",
     "character": "nova",
     "type": "source_art",
-    "description": "Link the crew's four relics into the Choir circuit, channeling collective resonance without drawing on Nova's burned-out Source nerve.",
+    "description": "Nova’s Source connection is gone. The crew’s four voices still carry the song of the six Echoes through the Choir circuit.",
     "combat_tags": [
       "source",
       "aoe"
@@ -1630,23 +1591,11 @@
   },
   {
     "id": "nova_link",
-    "targeting": "all_allies",
     "name": "Link",
     "character": "nova",
-    "type": "support",
-    "description": "Restore party HP and apply Regen through the Bridge ground. Does not share damage.",
-    "combat_tags": [
-      "source",
-      "heal",
-      "support",
-      "aoe"
-    ],
-    "base_power": 145,
-    "scaling": "focus",
-    "cooldown": 4,
-    "status_applications": [
-      "regen"
-    ]
+    "type": "passive",
+    "description": "Passive. When a teammate follows Nova’s Opening, each takes 20% less damage from the next enemy hit before their own turn. Does not stack.",
+    "base_power": 0
   },
   {
     "id": "shadow_chorus",

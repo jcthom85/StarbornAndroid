@@ -22,6 +22,7 @@ sealed interface CombatFxEvent {
         val isImmune: Boolean = false,
         val braceDamagePrevented: Int = 0,
         val guardDamagePrevented: Int = 0,
+        val linkDamagePrevented: Int = 0,
         val isTripleBurst: Boolean = false,
         val skillId: String? = null
     ) : CombatFxEvent
@@ -36,7 +37,8 @@ sealed interface CombatFxEvent {
         val targetId: String,
         val statusId: String,
         val stacks: Int,
-        val displayLabel: String? = null
+        val displayLabel: String? = null,
+        val smokeGuard: Boolean = false
     ) : CombatFxEvent
 
 

@@ -15,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.starborn.di.AppServices
 import com.example.starborn.domain.combat.CombatAction
 import com.example.starborn.domain.combat.CombatLogEntry
+import com.example.starborn.domain.combat.NovaWeaponUpgrades
 import com.example.starborn.feature.combat.ui.CombatScreen
 import com.example.starborn.feature.combat.viewmodel.CombatViewModel
 import com.example.starborn.feature.combat.viewmodel.CombatViewModelFactory
@@ -104,6 +105,7 @@ class CombatGearDeviceTest {
                     val save = services.sessionStore.state.value
                     services.sessionStore.restore(save.copy(
                         roomId = room,
+                        unlockedSkills = save.unlockedSkills + NovaWeaponUpgrades.LINK,
                         partyMembers = listOf("nova"),
                         partyMemberHp = emptyMap(),
                         inventory = save.inventory + ("nova_plasma_shotgun" to 1),
@@ -119,9 +121,14 @@ class CombatGearDeviceTest {
                     battle.selectReadyPlayer("nova")
                     overlayPaused.value = true
                 }
+                val nova = requireNotNull(battle.state.value).combatants.getValue("nova")
+                assertTrue(NovaWeaponUpgrades.PLASMA in nova.combatant.talents)
+                assertFalse(NovaWeaponUpgrades.REND in nova.combatant.talents)
+                assertTrue(NovaWeaponUpgrades.LINK in nova.combatant.talents)
+                assertTrue(battle.skillsForPlayer("nova").none { it.id in NovaWeaponUpgrades.combatPassives })
                 val targets = battle.enemyCombatantIds.toSet()
                 assertEquals(enemies.size, targets.size)
-                compose.onNodeWithText("Attack All").assertIsDisplayed().performClick()
+                compose.onNodeWithText("Attack All", substring = true).assertIsDisplayed().performClick()
                 compose.waitUntil(timeoutMillis = 4_000) {
                     battle.state.value?.log.orEmpty().any {
                         it is CombatLogEntry.ActionQueued && it.action is CombatAction.BasicAttack && it.actorId == "nova"
@@ -130,6 +137,17 @@ class CombatGearDeviceTest {
                 val struck = battle.state.value!!.log.filterIsInstance<CombatLogEntry.Damage>()
                     .filter { it.sourceId == "nova" }.map { it.targetId }.toSet()
                 assertEquals(targets, struck)
+                assertTrue(NovaWeaponUpgrades.SCAN in nova.combatant.talents)
+                val log = battle.state.value!!.log
+                val damaged = log.filterIsInstance<CombatLogEntry.Damage>()
+                    .filter { it.sourceId == "nova" && it.amount > 0 }.map { it.targetId }.toSet()
+                val scans = log.filterIsInstance<CombatLogEntry.PassiveTriggered>().filter { it.scanResults.isNotEmpty() }
+                assertEquals(damaged, scans.flatMap { it.scanResults.keys }.toSet())
+                assertTrue(scans.size <= 1)
+                scans.singleOrNull()?.scanResults?.forEach { (id, elements) ->
+                    val type = requireNotNull(battle.runtime.enemyTypeId(id))
+                    assertTrue(battle.runtime.weaknessKnowledge.value.knownEnemyWeaknesses[type].orEmpty().containsAll(elements))
+                }
                 compose.onNodeWithContentDescription("Cancel targeting").assertDoesNotExist()
             }
         } finally {

@@ -116,7 +116,7 @@ class Phase1CombatFixesTest {
     fun exposedStatusesAmplifySkillDamageAcrossWorlds2To4() {
         val attacker = makeCombatant("nova", CombatSide.PLAYER)
         val target = makeCombatant("boss", CombatSide.ENEMY)
-        val baseState = engine.beginEncounter(CombatSetup(listOf(attacker), listOf(target)))
+        val baseState = engine.beginEncounter(CombatSetup(listOf(attacker), listOf(target))).withPips("nova", 2)
         val baselineDmg = processor().execute(
             baseState,
             CombatAction.SkillUse("nova", "nova_blast_wave", listOf("boss"))
@@ -171,7 +171,7 @@ class Phase1CombatFixesTest {
     }
 
     @Test
-    fun zeroPowerUtilitySkillsPreservePlayerMomentum() {
+    fun retiredUtilityCommandsCannotSpendATurnOrMomentum() {
         val player = makeCombatant("nova", CombatSide.PLAYER)
         val enemy = makeCombatant("enemy", CombatSide.ENEMY)
         var state = engine.beginEncounter(CombatSetup(listOf(player), listOf(enemy)))
@@ -183,7 +183,10 @@ class Phase1CombatFixesTest {
             state,
             CombatAction.SkillUse("nova", "source_art_scan", listOf("enemy"))
         ) { CombatReward() }
-        assertEquals(3, afterScan.combatants.getValue("nova").momentum)
+        org.junit.Assert.assertSame(state, afterScan)
+        val smoke = processor().execute(state, CombatAction.SkillUse("nova", "nova_smoke_bomb", listOf("nova"))) { CombatReward() }
+        org.junit.Assert.assertSame(state, smoke)
+        assertEquals(3, smoke.combatants.getValue("nova").momentum)
     }
 
     @Test
@@ -221,7 +224,7 @@ class Phase1CombatFixesTest {
         assertTrue(cryoHit.isWeakness)
 
         val orionState = engine.beginEncounter(CombatSetup(listOf(makeCombatant("orion", CombatSide.PLAYER)), listOf(shockWeakRobot)))
-        val sunbeamHit = processor().execute(orionState, CombatAction.SkillUse("orion", "orion_sunbeam", listOf("robot"))) { CombatReward() }
+        val sunbeamHit = processor().execute(orionState.withPips("orion", 1), CombatAction.SkillUse("orion", "orion_sunbeam", listOf("robot"))) { CombatReward() }
             .log.filterIsInstance<CombatLogEntry.Damage>().single()
         assertEquals("burn", sunbeamHit.element)
         assertTrue(sunbeamHit.isWeakness)

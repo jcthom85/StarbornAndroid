@@ -17,6 +17,7 @@ data class DamageFxUi(
     val isImmune: Boolean = false,
     val braceDamagePrevented: Int = 0,
     val guardDamagePrevented: Int = 0,
+    val linkDamagePrevented: Int = 0,
     val isTripleBurst: Boolean = false
 )
 
@@ -31,7 +32,8 @@ data class StatusFxUi(
     val targetId: String,
     val statusId: String,
     val stacks: Int,
-    val displayLabel: String? = null
+    val displayLabel: String? = null,
+    val smokeGuard: Boolean = false
 )
 
 data class KnockoutFxUi(

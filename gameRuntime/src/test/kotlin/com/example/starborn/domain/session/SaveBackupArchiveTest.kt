@@ -1,6 +1,7 @@
 package com.example.starborn.domain.session
 
 import java.io.File
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -45,7 +46,10 @@ class SaveBackupArchiveTest {
             assertTrue("Expected non-empty ZIP archive", archiveBytes.size > 128)
 
             val target = GameSessionPersistence(targetDir)
+            target.persist(slot7State)
             val importedCount = target.importBackupArchive(archiveBytes)
+            assertEquals(null, target.sessionFlow.first().roomId)
+            assertEquals(source.autosaveInfo(), target.autosaveInfo())
             assertEquals(4, importedCount)
 
             val restoredSlot1 = target.readSlot(1)
@@ -84,6 +88,9 @@ class SaveBackupArchiveTest {
                 partyMembers = listOf("nova", "zeke")
             )
             persistence.writeSlot(2, existing)
+            persistence.persist(existing)
+            persistence.writeAutosave(existing)
+            val original = persistence.autosaveInfo()
 
             var threw = false
             try {
@@ -94,6 +101,31 @@ class SaveBackupArchiveTest {
             assertTrue("Expected IllegalArgumentException on corrupt archive", threw)
             assertEquals("sector9_camp", persistence.readSlot(2)?.roomId)
             assertEquals(450, persistence.readSlot(2)?.playerCredits)
+            assertEquals(existing.roomId, persistence.sessionFlow.first().roomId)
+            assertEquals(original, persistence.autosaveInfo())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun manualOnlyImportPreservesInterruptedSessionAndOtherSlots() = runBlocking {
+        val dir = kotlin.io.path.createTempDirectory("starborn-manual").toFile()
+        try {
+            val target = GameSessionPersistence(dir)
+            val source = GameSessionPersistence(File(dir, "source"))
+            val old = GameSessionState(worldId = "world_2", roomId = "sector9_crash_site")
+            target.writeAutosave(old)
+            target.writeQuickSave(old)
+            target.persist(old.copy(roomId = "sector9_camp"))
+            val before = target.autosaveInfo()
+            val quick = target.quickSaveInfo()
+            source.writeSlot(1, GameSessionState(worldId = "world_3", roomId = "spire_noodle_row"))
+            assertEquals(1, target.importBackupArchive(source.exportBackupArchive()))
+            assertEquals("spire_noodle_row", target.readSlot(1)?.roomId)
+            assertEquals("sector9_camp", target.sessionFlow.first().roomId)
+            assertEquals(before, target.autosaveInfo())
+            assertEquals(quick, target.quickSaveInfo())
         } finally {
             dir.deleteRecursively()
         }

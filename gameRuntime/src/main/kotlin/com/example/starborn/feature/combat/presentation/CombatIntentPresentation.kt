@@ -7,7 +7,9 @@ import com.example.starborn.domain.combat.CombatantState
 import com.example.starborn.domain.combat.CombatState
 import com.example.starborn.domain.combat.TalentEffects
 import com.example.starborn.domain.leveling.CrewBuildPrototype
+import com.example.starborn.domain.combat.StatusRegistry
 import com.example.starborn.domain.model.Enemy
+import com.example.starborn.domain.model.Skill
 
 data class IncomingThreatUi(
     val actorId: String,
@@ -161,8 +163,38 @@ fun inspectOpeningSummary(state: CombatState?, targetId: String?): String? {
     val turns = if (mark.remainingTurns == 1) "1 turn" else "${mark.remainingTurns} turns"
     val names = openingEligibleAllies(state, target).joinToString { it.combatant.name }
     val followUp = if (names.isEmpty()) "No ally can follow up right now."
-        else "$names can follow up. The next damaging attack from one of them gets bonus HP and Stability damage, plus +1 Momentum."
+        else "$names can follow up. The next damaging attack from one of them gets bonus HP and Stability damage. A damaging Basic also earns +1 Momentum, up to 3."
     return "$sourceName made an opening ($turns). $followUp"
+}
+
+/** Only predict the deterministic boss grace check. A hit can still deal damage, break
+ * Stability or consume an Opening. The drawer and direct targeting list every protected
+ * enemy because the first tap may resolve the skill against any of them. */
+internal fun bossProtectionHint(
+    state: CombatState,
+    skill: Skill,
+    registry: StatusRegistry,
+    targetId: String?
+): String? {
+    if (state.outcome != null || skill.statusApplications.isNullOrEmpty()) return null
+    val enemies = state.combatants.values.filter { it.isAlive && it.combatant.side == CombatSide.ENEMY }
+    val protected = enemies.filter { it.ccGraceTurns > 0 && (targetId == null || it.combatant.id == targetId) }
+    if (protected.isEmpty()) return null
+    val effects = skill.statusApplications.orEmpty().mapNotNull { id ->
+        val status = registry.definition(id) ?: return@mapNotNull null
+        if (status.target != "enemy" || (status.skipReason.isNullOrBlank() && status.id != "silence")) {
+            return@mapNotNull null
+        }
+        status.id.replaceFirstChar { it.uppercase() }
+    }.distinct()
+    if (effects.isEmpty()) return null
+    val subject = when {
+        targetId != null || enemies.size == 1 -> "Recovering"
+        protected.size == enemies.size -> "All enemies recovering"
+        else -> protected.joinToString { encounterCombatantName(state, it.combatant.id) ?: it.combatant.name } +
+            " recovering"
+    }
+    return "$subject · ${effects.joinToString(" & ")} blocked"
 }
 
 fun skillTacticalHint(
@@ -193,5 +225,5 @@ fun skillTacticalHint(
         }
     }
     val cue = openingCueForTarget(state, actorId, targetId) ?: return null
-    return "Follows up $cue · Bonus damage & +1 Momentum"
+    return "Follows up $cue · Bonus HP and Stability damage"
 }
