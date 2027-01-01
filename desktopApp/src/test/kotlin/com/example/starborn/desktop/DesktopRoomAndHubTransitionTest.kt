@@ -9,9 +9,15 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import com.example.starborn.desktop.ui.*
+import com.example.starborn.feature.exploration.presentation.resolveRoomDarkness
 import com.example.starborn.feature.exploration.viewmodel.ExplorationUiState
 import com.example.starborn.feature.exploration.viewmodel.RoomTransitionUi
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -135,7 +141,7 @@ class DesktopRoomAndHubTransitionTest {
             var progress by mutableFloatStateOf(0f)
             compose.setContent {
                 DesktopStarbornTheme {
-                    Box(Modifier.size(900.dp, 600.dp)) {
+                    Box(Modifier.size(1280.dp, 720.dp)) {
                         DesktopRoomTransitionBackdrop(
                             services = services,
                             ui = transitionUi,
@@ -163,6 +169,111 @@ class DesktopRoomAndHubTransitionTest {
             progress = 1.0f
             compose.waitForIdle()
             compose.onNodeWithTag("exploration-narrative").assertExists()
+        } finally {
+            services.close()
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun darkRoomTransitionPreservesPerLayerDarknessWithoutErrors() {
+        val directory = Files.createTempDirectory("starborn-dark-transition-").toFile()
+        val services = DesktopAppServices(directory)
+        try {
+            assertTrue(services.startNewGame())
+            val darkRoom = services.worldDataSource.loadRooms().first { it.id == "pit_storage" }
+            val litRoom = services.worldDataSource.loadRooms().first { it.id == "pit_L2_corridor" }
+            val leavingDarkUi = ExplorationUiState(
+                currentRoom = litRoom,
+                roomTransition = RoomTransitionUi(
+                    id = 2L,
+                    direction = "east",
+                    fromRoomId = darkRoom.id,
+                    toRoomId = litRoom.id,
+                    fromBackgroundImage = "images/rooms/world_1/pit_L1_landing_v5.webp",
+                    fromIsDark = true
+                )
+            )
+            var isDark by mutableStateOf(false)
+            var progress by mutableFloatStateOf(0f)
+            compose.setContent {
+                DesktopStarbornTheme {
+                    Box(Modifier.size(1280.dp, 720.dp)) {
+                        DesktopRoomTransitionBackdrop(
+                            services = services,
+                            ui = leavingDarkUi,
+                            progress = progress,
+                            background = "images/rooms/world_1/pit_L1_landing_v5.webp",
+                            isDark = isDark
+                        ) { layout ->
+                            DesktopExplorationPanels(
+                                services = services,
+                                ui = leavingDarkUi,
+                                layout = layout,
+                                description = litRoom.description,
+                                plan = null,
+                                isDark = isDark,
+                                blocked = false,
+                                transitionProgress = progress
+                            ) {}
+                        }
+                    }
+                }
+            }
+            compose.waitForIdle()
+            progress = 0.5f
+            compose.waitForIdle()
+            progress = 1.0f
+            compose.waitForIdle()
+            compose.onNodeWithTag("exploration-narrative").assertExists()
+            isDark = true
+            compose.waitForIdle()
+        } finally {
+            services.close()
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun explorationControllerRecordsFromIsDarkWhenEnteringAndLeavingDarkRoom() {
+        val directory = Files.createTempDirectory("starborn-dark-move-").toFile()
+        val services = DesktopAppServices(directory)
+        try {
+            assertTrue(services.startNewGame())
+            // Start in pit_L2_corridor (lit) and step into/out of pit_storage (dark)
+            val seeded = services.sessionStore.state.value.copy(
+                roomId = "pit_L2_corridor",
+                worldId = "world_1",
+                hubId = "mining_colony",
+                completedMilestones = services.sessionStore.state.value.completedMilestones + "ms_w1_bunk_light_on"
+            )
+            assertTrue(services.saveManager.saveGame(1, seeded))
+            assertTrue(services.loadSlot(1))
+            runBlocking {
+                val inCorridor = withTimeout(15000) {
+                    services.exploration.uiState.first { !it.isLoading && it.currentRoom?.id == "pit_L2_corridor" }
+                }
+                // Let initial session observation settle on Main before traveling
+                withContext(Dispatchers.Main) {
+                    assertFalse("Corridor should be lit", resolveRoomDarkness(inCorridor))
+                    services.exploration.travel("west")
+                }
+                val enteredDark = withTimeout(10000) {
+                    services.exploration.uiState.first { it.currentRoom?.id == "pit_storage" }
+                }
+                assertTrue("Storage closet should be dark", resolveRoomDarkness(enteredDark))
+                assertEquals("pit_L2_corridor", enteredDark.roomTransition?.fromRoomId)
+                assertEquals(false, enteredDark.roomTransition?.fromIsDark)
+
+                withContext(Dispatchers.Main) {
+                    services.exploration.travel("east")
+                }
+                val leftDark = withTimeout(10000) {
+                    services.exploration.uiState.first { it.currentRoom?.id == "pit_L2_corridor" && it.roomTransition?.fromRoomId == "pit_storage" }
+                }
+                assertFalse("Corridor should remain lit", resolveRoomDarkness(leftDark))
+                assertEquals(true, leftDark.roomTransition?.fromIsDark)
+            }
         } finally {
             services.close()
             directory.deleteRecursively()

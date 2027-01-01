@@ -26,7 +26,10 @@ class CombatViewModelFactory(
                 encounterCoordinator = services.encounterCoordinator,
                 enemyIds = enemyIds,
                 tutorialsEnabled = tutorialsEnabled,
-                telemetry = services.playtestTelemetry
+                telemetry = services.playtestTelemetry,
+                questTitleLookup = { questId ->
+                    services.questRepository.allQuests().firstOrNull { it.id == questId }?.title
+                }
             ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")

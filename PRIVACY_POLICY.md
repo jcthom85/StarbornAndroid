@@ -70,5 +70,5 @@ We may update our Privacy Policy from time to time. Any changes will be posted d
 If you have any questions, concerns, or requests regarding this Privacy Policy or Hold the Stars, please contact us at:
 
 - **Developer:** Junewire Games
-- **Email:** `jcthom85@gmail.com`
+- **Email:** `support@junewiregames.com`
 - **Repository:** [https://github.com/jcthom85/StarbornAndroid](https://github.com/jcthom85/StarbornAndroid)

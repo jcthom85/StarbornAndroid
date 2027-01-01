@@ -11,6 +11,7 @@ import triage from '../sites/junewire-console/src/index.js'
 const checkout = resolve(process.argv[2] || 'sites/starborn-feedback')
 assert.ok(existsSync(resolve(checkout, 'worker/index.js')),
   'Pass the feedback site source directory as the first argument. See docs/testing/ANDROID_EFFECTS_AND_BETA_FEEDBACK_2026-12-31.md.')
+const uploads = !!JSON.parse(readFileSync(resolve(checkout, '.openai/hosting.json'), 'utf8')).r2
 const { default: worker } = await import(pathToFileURL(resolve(checkout, 'worker/index.js')))
 function database(schema) {
   const db = new DatabaseSync(':memory:')
@@ -45,7 +46,8 @@ for (const source of ['title', 'exploration', 'combat', 'link']) {
   const page = await request('/?' + new URLSearchParams({ ...context, source }))
   const html = await page.text()
   assert.equal(page.status, 200)
-  assert.equal(html.includes('<details open>'), source !== 'link')
+  assert.equal(html.includes('<details open>'), !uploads && source !== 'link')
+  if (uploads) assert.match(html, /type="file" accept="image\/png,image\/jpeg,image\/webp"/)
   assert.ok(html.includes('Pod Bay &amp; Lift') && html.includes(build))
   assert.ok(html.includes('name="source" type="hidden" value="' + source + '"'))
 }
@@ -117,3 +119,64 @@ const issue = queue.db.prepare("SELECT * FROM reports WHERE category='Bug'").get
 for (const key of ['location', 'quest', 'device', 'build', 'message']) assert.equal(issue[key], test[key])
 assert.ok(!JSON.stringify(issue).includes('example.invalid'))
 console.log('PASS: intake, validation, failed save, retry, receipt, private inbox, filtered results, CSV, triage import and deduplication')
+
+// A real tiny JPEG, encoded by the browser. Test uploads only on the new site.
+// Keep this check runnable against earlier, link-only versions as well.
+if (uploads) {
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAn/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AJVAA//Z', 'base64')
+  const files = new Map()
+  const store = env.BUCKET = {
+    async put(key, bytes) { files.set(key, bytes); return { key } },
+    async get(key) { return files.has(key) ? { body: files.get(key) } : null },
+    async delete(key) { files.delete(key) }
+  }
+  function send(files, fields = {}) {
+    const body = new FormData()
+    for (const [k, v] of Object.entries({ ...context, message, source: 'combat', ...fields })) body.set(k, v)
+    for (const bytes of files) body.append('photo', new File([bytes], 'private-name.jpg', { type: 'image/jpeg' }))
+    return request('/', { method: 'POST', headers: { Accept: 'application/json' }, body })
+  }
+  const count = () => reports.db.prepare("SELECT COUNT(*) AS n FROM feedback WHERE screenshot = 'upload'").get().n
+  assert.equal((await send([jpeg], { company: 'spam' })).status, 400)
+  assert.equal((await send([jpeg], { message: ' ' })).status, 422)
+  assert.equal((await send([jpeg], { screenshot: test.screenshot })).status, 422)
+  assert.equal((await send([jpeg, jpeg])).status, 422)
+  assert.equal((await send(['<!DOCTYPE html>'])).status, 422)
+  assert.equal((await send([jpeg.subarray(0, -5)])).status, 422)
+  assert.equal((await send([Buffer.alloc(4 * 1024 * 1024)])).status, 413)
+  assert.equal(files.size, 0)
+  const silence = mock.method(console, 'error', () => {})
+  try {
+    env.BUCKET = { async put() { throw new Error('storage offline') } }
+    assert.match((await (await send([jpeg])).json()).error, /screenshot/)
+    assert.equal(count(), 0)
+    assert.equal((await (await send([])).json()).sent, true)
+    env.BUCKET = store
+    env.DB = { prepare() { throw new Error('database offline') } }
+    assert.match((await (await send([jpeg])).json()).error, /text is still here/)
+    assert.equal(files.size, 0)
+    assert.equal(count(), 0)
+  } finally {
+    env.DB = original
+    env.BUCKET = store
+    silence.mock.restore()
+  }
+  assert.equal((await (await send([jpeg])).json()).sent, true)
+  assert.equal(files.size, 1)
+  assert.equal(count(), 1)
+  const html = await (await view('/inbox')).text()
+  const path = html.match(/href="(\/inbox\/screenshots\/[a-f0-9-]+)"/)[1]
+  assert.doesNotMatch(html, /private-name/)
+  assert.equal((await request(path)).status, 401)
+  assert.equal((await request(path, { headers: {
+    'oai-authenticated-user-id': 'other', 'oai-authenticated-user-email': 'other@example.invalid'
+  } })).status, 403)
+  const attachment = await view(path)
+  assert.match(attachment.headers.get('cache-control'), /no-store/)
+  assert.equal(attachment.headers.get('content-type'), 'image/jpeg')
+  assert.deepEqual(Buffer.from(await attachment.arrayBuffer()), jpeg)
+  assert.ok((await (await view('/inbox/export.csv')).text()).includes(origin + path))
+  files.clear()
+  assert.equal((await view(path)).status, 404)
+  console.log('PASS: multipart intake, invalid images, storage failure, cleanup, private screenshot, export and text-only fallback')
+}

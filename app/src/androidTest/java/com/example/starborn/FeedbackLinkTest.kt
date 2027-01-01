@@ -59,7 +59,7 @@ class FeedbackLinkTest {
         assertEquals(Intent.ACTION_VIEW, intent.action)
         assertTrue(intent.extras == null)
         val uri = requireNotNull(intent.data)
-        assertEquals("https://starborn-beta-feedback.jasonthomas-dev.chatgpt.site/", uri.toString().substringBefore('?'))
+        assertEquals("https://junewiregames.com/feedback", uri.toString().substringBefore('?'))
         val fields = mutableMapOf(
             "source" to source,
             "build" to "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",

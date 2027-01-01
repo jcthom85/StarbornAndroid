@@ -320,7 +320,7 @@ class CraftingController(
 
     fun dismissBuild() {
         val dismissedItemId = _uiState.value.finishedBuild?.itemId
-        _uiState.update { it.copy(finishedBuild = null) }
+        _uiState.update { it.copy(finishedBuild = null, lastMessage = null) }
         if (!dismissedItemId.isNullOrBlank()) {
             _buildDismissed.tryEmit(dismissedItemId)
         }

@@ -71,7 +71,7 @@
     "steps": [
       {
         "title": "Source Art: Blast Wave",
-        "message": "Source Art unlocked: Blast Wave. Vent the Fork’s residual charge to hit all enemies, break Guard, and inflict Stun; cooldown four turns.",
+        "message": "Source Art unlocked: Blast Wave. Vent the Fork’s residual charge to hit all enemies, break Guard, and inflict Stun. Needs 2 Momentum; 4-turn cooldown (3 when Overcharged).",
         "context": "Source Art"
       }
     ]
@@ -213,7 +213,7 @@
     "steps": [
       {
         "title": "Source Art: Stasis",
-        "message": "Source Art unlocked: Stasis. Use the Anchor to lock a target in place, inflicting Freeze and Stun; cooldown four turns.",
+        "message": "Source Art unlocked: Stasis. Use the Anchor to lock a target in place, inflicting Freeze and Stun. Needs 2 Momentum; 4-turn cooldown (3 when Overcharged).",
         "context": "Source Art"
       }
     ]

@@ -403,8 +403,7 @@ private fun DesktopExplorationContent(services: DesktopAppServices, onEnterComba
             else resolveRoomDescription(room, ui.roomState, ui.completedMilestones, isDark, ui.completedEvents)
         val inlinePlan = remember(description, ui.actions, ui.actionHints, room, ui.roomState) { buildInlineActionPlan(description, ui.actions, ui.actionHints, room, ui.roomState) }
         val background = resolveRoomBackground(ui)
-        DesktopRoomTransitionBackdrop(services, ui, backdropProgress, background) { layout ->
-            if (isDark) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .85f)))
+        DesktopRoomTransitionBackdrop(services, ui, backdropProgress, background, isDark = isDark) { layout ->
             val density = androidx.compose.ui.platform.LocalDensity.current
             val geometry = EnvironmentalGeometry(with(density) { maxWidth.toPx() }, with(density) { maxHeight.toPx() },
                 layout.center.left,layout.center.top,layout.center.width,layout.center.height)

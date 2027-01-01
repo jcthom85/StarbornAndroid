@@ -387,7 +387,12 @@ class AudioCuePlayer(
         when (focusChange) {
             AudioManager.AUDIOFOCUS_LOSS,
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                pausedByFocusLoss = true
+                if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
+                    hasAudioFocus = false
+                }
+                if (musicPlayer.playWhenReady || ambientPlayers.values.any { it.playWhenReady } || stingerPlayer?.isPlaying == true) {
+                    pausedByFocusLoss = true
+                }
                 musicPlayer.pause()
                 standbyMusicPlayer.pause()
                 stingerPlayer?.pause()
@@ -398,6 +403,7 @@ class AudioCuePlayer(
                 applyStreamingVolumes()
             }
             AudioManager.AUDIOFOCUS_GAIN -> {
+                hasAudioFocus = true
                 focusDuckMultiplier = 1f
                 applyStreamingVolumes()
                 if (pausedByFocusLoss && !pausedForBackground) {
@@ -419,7 +425,7 @@ class AudioCuePlayer(
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build()
             )
-            .setOnAudioFocusChangeListener(audioFocusChangeListener)
+            .setOnAudioFocusChangeListener(audioFocusChangeListener, mainHandler)
             .build()
     } else {
         null
@@ -1150,8 +1156,10 @@ class AudioCuePlayer(
     fun pauseForBackground() {
         if (pausedForBackground) return
         pausedForBackground = true
-        resumeMusicAfterBackground = musicPlayer.playWhenReady && currentMusicCue != null
-        resumeAmbientAfterBackground = ambientPlayers.values.any { it.playWhenReady }
+        // Phone calls fire AUDIOFOCUS_LOSS_TRANSIENT before onStop/pauseForBackground,
+        // so playWhenReady may already be false while pausedByFocusLoss is true.
+        resumeMusicAfterBackground = (musicPlayer.playWhenReady || pausedByFocusLoss) && currentMusicCue != null
+        resumeAmbientAfterBackground = ambientPlayers.values.any { it.playWhenReady } || (pausedByFocusLoss && ambientPlayers.isNotEmpty())
         resumeStingerAfterBackground = stingerPlayer?.isPlaying == true
         musicPlayer.pause()
         standbyMusicPlayer.pause()
@@ -1164,17 +1172,26 @@ class AudioCuePlayer(
     fun resumeFromBackground() {
         if (!pausedForBackground) return
         pausedForBackground = false
-        if ((resumeMusicAfterBackground && currentMusicCue != null) || resumeAmbientAfterBackground || resumeStingerAfterBackground) {
+        val shouldResumeAudio = (resumeMusicAfterBackground && currentMusicCue != null) ||
+            resumeAmbientAfterBackground ||
+            resumeStingerAfterBackground
+        if (shouldResumeAudio) {
             ensureAppAudioFocus()
         }
-        if (resumeMusicAfterBackground && currentMusicCue != null) {
-            musicPlayer.play()
-        }
-        if (resumeAmbientAfterBackground) {
-            ambientPlayers.values.forEach { it.play() }
-        }
-        if (resumeStingerAfterBackground) {
-            stingerPlayer?.play()
+        if (shouldResumeAudio && !hasAudioFocus) {
+            // Focus is still held (e.g., returned to game while still on a call);
+            // wait for AUDIOFOCUS_GAIN to resume automatically when the call ends.
+            pausedByFocusLoss = true
+        } else {
+            if (resumeMusicAfterBackground && currentMusicCue != null) {
+                musicPlayer.play()
+            }
+            if (resumeAmbientAfterBackground) {
+                ambientPlayers.values.forEach { it.play() }
+            }
+            if (resumeStingerAfterBackground) {
+                stingerPlayer?.play()
+            }
         }
         soundPool.autoResume()
         resumeMusicAfterBackground = false

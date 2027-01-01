@@ -94,10 +94,12 @@ class CombatViewModel(
     tutorialsEnabled: Boolean = true,
     telemetry: PlaytestTelemetry = NoOpPlaytestTelemetry,
     elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
-    random: CombatRandom = DefaultCombatRandom
+    random: CombatRandom = DefaultCombatRandom,
+    private val questTitleLookup: (String) -> String? = { null }
 ) : ViewModel() {
     val environmentalAssets = worldAssets
     val environmentalRoom by lazy { runtime.encounterRoomId?.let { id -> worldAssets.loadRooms().firstOrNull { it.id==id } } }
+    fun questTitle(questId: String?): String? = questId?.let(questTitleLookup)
     val environmentalSession = sessionStore.state
     val runtime = CombatController(
         worldAssets = worldAssets,

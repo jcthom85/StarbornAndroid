@@ -797,17 +797,24 @@ private fun CompactAbilityRow(
         else -> "+25%"
     }
     val subtitleText = buildString {
-        append(unavailableReason?.takeUnless { it == "On cooldown" } ?: payment.preview)
-        append(" · ")
         append(scopeText)
-        append(" · ")
         if (statusPreview.isNotEmpty()) {
-            append(statusPreview)
             append(" · ")
+            append(statusPreview)
         }
-        append(visuals.primaryLabel)
+        if (visuals.primaryLabel.isNotBlank() &&
+            !statusPreview.contains(visuals.primaryLabel, ignoreCase = true)
+        ) {
+            append(" · ")
+            append(visuals.primaryLabel)
+        }
+        val costText = unavailableReason?.takeUnless { it == "On cooldown" } ?: payment.preview
+        if (costText.isNotBlank()) {
+            append(" · ")
+            append(costText)
+        }
     }
-    val stackForLargeText = LocalDensity.current.fontScale >= 1.5f
+    val stackForLargeText = LocalDensity.current.fontScale >= 1.3f
     val statusText = when {
         canUse -> "Use"
         cooldownRemaining > 0 -> if (cooldownRemaining == 1) "1 turn" else "$cooldownRemaining turns"
@@ -1009,7 +1016,7 @@ private fun CompactAbilityRow(
                             text = subtitleText,
                             style = MaterialTheme.typography.labelSmall,
                             color = visuals.tint.copy(alpha = if (canUse) 0.9f else 0.55f),
-                            maxLines = 2,
+                            maxLines = 3,
                             overflow = TextOverflow.Ellipsis
                         )
                         protectionHint?.let { ControlProtectionText(it) }
@@ -1095,7 +1102,7 @@ internal fun AbilityRow(
     targetScopeLabel: String? = null
 ) {
     val visuals = remember(skill, infusedElement) { abilityCardVisuals(skill, infusedElement) }
-    val stackActions = LocalDensity.current.fontScale >= 1.5f
+    val stackActions = LocalDensity.current.fontScale >= 1.3f
     val payment = SkillEconomy.resolve(skill, momentum)
     val scalesWithOvercharge = payment.powerTier > 0
     val overchargeHighlight = if (momentum >= 3) Color(0xFFFFD700) else Color(0xFF00E5FF)
@@ -1175,7 +1182,7 @@ internal fun AbilityRow(
                         raw.takeIf { it.isNotBlank() }?.let { it to CombatClarity.statusName(it) }
                     }
                     .distinctBy { it.second }
-                    .filterNot { (_, name) -> name.equals(visuals.primaryLabel, ignoreCase = true) || name.equals("Brittle", true) }
+                    .filterNot { (_, name) -> name.equals(visuals.primaryLabel, ignoreCase = true) }
                     .take(2)
             }
             val brittleHint = listOfNotNull(tacticalHint, CombatElements.brittleHint(skill, infusedElement, brittleEnemy, cryoBypass))

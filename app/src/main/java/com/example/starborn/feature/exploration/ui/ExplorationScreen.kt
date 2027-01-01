@@ -644,6 +644,7 @@ fun ExplorationScreen(
             replacingMeal = false
             pendingInventoryItem = null
             showInventoryTargetDialog = false
+            craftingViewModel?.dismissFeedback()
             deferredCraftItemId?.let { pendingId ->
                 deferredCraftItemId = null
                 viewModel.onTinkeringCrafted(pendingId)
@@ -1110,6 +1111,31 @@ fun ExplorationScreen(
             .focusable()
     ) {
         Box(modifier = baseModifier) {
+            val currentRoom = uiState.currentRoom
+            val isRoomDark = remember(
+                currentRoom,
+                uiState.roomState,
+                uiState.mineGeneratorOnline,
+                uiState.darkCapableRooms,
+                uiState.generatorLitRooms
+            ) {
+                com.example.starborn.feature.exploration.presentation.resolveRoomDarkness(uiState)
+            }
+            // Start each room immediately at its own darkness state (preventing bright flashes on room
+            // entry/exit), and only animate smoothly when lighting toggles inside the same room.
+            val darknessAnimatable = remember(currentRoom?.id) {
+                CoreAnimatable(if (isRoomDark) 1f else 0f)
+            }
+            LaunchedEffect(currentRoom?.id, isRoomDark) {
+                val target = if (isRoomDark) 1f else 0f
+                if (darknessAnimatable.targetValue != target) {
+                    darknessAnimatable.animateTo(
+                        targetValue = target,
+                        animationSpec = tween(durationMillis = 850, easing = FastOutSlowInEasing)
+                    )
+                }
+            }
+            val darknessAlpha = darknessAnimatable.value
             val transitionDirection = roomTransition?.direction
             val enterX = when (transitionDirection) {
                 "east" -> 1f
@@ -1126,10 +1152,7 @@ fun ExplorationScreen(
             fun roomAlignment(path: String?) = if (path?.endsWith("/pit_shaft.webp") == true)
                 Alignment.CenterStart else androidx.compose.ui.BiasAbsoluteAlignment(
                     com.example.starborn.feature.exploration.presentation.RoomTouchHotspots.horizontalBias(path), 0f)
-            Image(
-                painter = backgroundPainter,
-                alignment = roomAlignment(resolvedBackgroundPath),
-                contentDescription = null,
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
@@ -1149,9 +1172,22 @@ fun ExplorationScreen(
                         }
                         scaleX = baseScale * areaArrivalScale
                         scaleY = scaleX
-                    },
-                contentScale = ContentScale.Crop
-            )
+                    }
+            ) {
+                Image(
+                    painter = backgroundPainter,
+                    alignment = roomAlignment(resolvedBackgroundPath),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+                if (darknessAlpha > 0.01f) {
+                    DarkRoomAtmosphereOverlay(
+                        darkness = darknessAlpha,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
             if (outgoingBackgroundPath != null && !roomTransitionSettled) {
                 val exitX = when (transitionDirection) {
                     "east" -> -1f
@@ -1163,10 +1199,7 @@ fun ExplorationScreen(
                     "south" -> -1f
                     else -> 0f
                 }
-                Image(
-                    painter = outgoingBackgroundPainter,
-                    alignment = roomAlignment(outgoingBackgroundPath),
-                    contentDescription = null,
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
@@ -1186,9 +1219,22 @@ fun ExplorationScreen(
                             }
                             scaleY = scaleX
                         }
-                        .zIndex(0.5f),
-                    contentScale = ContentScale.Crop
-                )
+                        .zIndex(0.5f)
+                ) {
+                    Image(
+                        painter = outgoingBackgroundPainter,
+                        alignment = roomAlignment(outgoingBackgroundPath),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                    if (roomTransition?.fromIsDark == true) {
+                        DarkRoomAtmosphereOverlay(
+                            darkness = 1f,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
             }
             var backdropSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
             val screenConfig = LocalConfiguration.current
@@ -1274,7 +1320,6 @@ fun ExplorationScreen(
                 )
             }
 
-        val currentRoom = uiState.currentRoom
         val isWeatherLab = currentRoom?.id == "weather_lab"
         LaunchedEffect(currentRoom?.id) {
             if (currentRoom?.id != "weather_lab") {
@@ -1285,33 +1330,6 @@ fun ExplorationScreen(
             val currentIndex = weatherCycles.indexOf(debugWeatherOverride).takeIf { it >= 0 } ?: 0
             val nextIndex = Math.floorMod(currentIndex + offset, weatherCycles.size)
             debugWeatherOverride = weatherCycles[nextIndex]
-        }
-        val isRoomDark = remember(
-            currentRoom,
-            uiState.roomState,
-            uiState.mineGeneratorOnline,
-            uiState.darkCapableRooms,
-            uiState.generatorLitRooms
-        ) {
-            val darkState = uiState.roomState["dark"]
-            val lightState = uiState.roomState["light_on"]
-            var resolved = when {
-                darkState == true -> true
-                darkState == false -> false
-                lightState == false -> true
-                lightState == true -> false
-                else -> currentRoom?.dark == true
-            }
-            val isDarkCapable = currentRoom?.id?.let { uiState.darkCapableRooms.contains(it) } == true
-            // Area power lights only the rooms the generator is wired to (its node), never every
-            // room sharing the generator's art environment.
-            val isGeneratorLit = currentRoom?.id?.let { uiState.generatorLitRooms.contains(it) } == true
-            if (!isDarkCapable) {
-                resolved = false
-            } else if (isGeneratorLit && uiState.mineGeneratorOnline) {
-                resolved = false
-            }
-            resolved
         }
         val baseRoomDescription = remember(currentRoom, uiState.roomState, uiState.completedMilestones, uiState.completedEvents, isRoomDark, uiState.isBurgQuestSession) {
             if (uiState.isBurgQuestSession && currentRoom?.id == "astra_common_room") {
@@ -1329,16 +1347,6 @@ fun ExplorationScreen(
 
         val activeWeatherId = debugWeatherOverride ?: currentRoom?.weather ?: defaultWeatherForEnvironment(currentRoom?.env)
 
-        val darknessAlpha by animateFloatAsState(
-            targetValue = if (isRoomDark) 1f else 0f,
-            animationSpec = tween(durationMillis = 850, easing = FastOutSlowInEasing)
-        )
-        if (darknessAlpha > 0.01f) {
-            DarkRoomAtmosphereOverlay(
-                darkness = darknessAlpha,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
         val effectEnterX = when (roomTransition?.direction) { "east" -> -1f; "west" -> 1f; else -> 0f }
         val effectEnterY = when (roomTransition?.direction) { "north" -> 1f; "south" -> -1f; else -> 0f }
         val effectsTransitioning = outgoingBackgroundPath != null && !roomTransitionSettled
@@ -4086,6 +4094,19 @@ internal fun MenuOverlay(
                     onBack = ::closeDetail,
                     onSave = onQuickSave,
                     onClose = { if (detailKind != null) closeDetail(); onClose() },
+                    feedbackAction = if (com.example.starborn.BuildConfig.ENABLE_FEEDBACK) {
+                        { buttonSize ->
+                            com.example.starborn.feature.feedback.SendFeedbackIconButton(
+                                source = "exploration",
+                                location = feedbackLocation,
+                                quest = feedbackQuest,
+                                buttonSize = buttonSize,
+                                containerColor = FieldMenuDesign.elevatedPanel.copy(alpha = 0.88f),
+                                borderColor = Color.White.copy(alpha = 0.16f),
+                                iconTint = FieldMenuDesign.textMuted
+                            )
+                        }
+                    } else null,
                     returnReminderAction = returnReminderAction,
                     tutorialGuide = {
                         if (isTinkeringTutorialActive && selectedTab == MenuTab.FIELD_KIT && craftingViewModel != null) {

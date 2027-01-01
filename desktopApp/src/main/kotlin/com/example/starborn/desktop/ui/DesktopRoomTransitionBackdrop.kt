@@ -1,11 +1,13 @@
 package com.example.starborn.desktop.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -75,6 +77,7 @@ internal fun DesktopRoomTransitionBackdrop(
     ui: ExplorationUiState,
     progress: Float,
     background: String?,
+    isDark: Boolean = false,
     content: @Composable BoxWithConstraintsScope.(PortraitBackdropLayout) -> Unit
 ) {
     val painter = rememberDesktopRoomPainter(background, services.assetProvider)
@@ -109,36 +112,43 @@ internal fun DesktopRoomTransitionBackdrop(
         val travelDistanceX = layout.center.width * 0.11f
         val travelDistanceY = layout.center.height * 0.11f
 
-        // Extension background atmosphere crossfades cleanly
-        DesktopPortraitBackdrop(painter, null,
-            modifier = Modifier.graphicsLayer { alpha = if (moving) eased else 1f },
-            showCenter = false)
+        val outgoingIsDark = ui.roomTransition?.fromIsDark == true
+        // Extension background atmosphere crossfades cleanly (each layer carries its own darkness)
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (moving) eased else 1f }) {
+            DesktopPortraitBackdrop(painter, null, showCenter = false)
+            if (isDark) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.85f)))
+        }
         if (moving) {
-            DesktopPortraitBackdrop(outgoing, null,
-                modifier = Modifier.graphicsLayer { alpha = 1f - eased },
-                showCenter = false)
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - eased }) {
+                DesktopPortraitBackdrop(outgoing, null, showCenter = false)
+                if (outgoingIsDark) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.85f)))
+            }
         }
 
         // Incoming center room artwork
-        DesktopPortraitBackdrop(painter, ui.currentRoom?.title, showExtensions = false,
-            centerModifier = Modifier.graphicsLayer {
-                translationX = if (reducedMotion) 0f else moveSignX * travelDistanceX * (1f - eased)
-                translationY = if (reducedMotion) 0f else moveSignY * travelDistanceY * (1f - eased)
-                alpha = if (moving) (eased * 1.15f).coerceIn(0f, 1f) else 1f
-                scaleX = if (reducedMotion) 1f else 0.99f + 0.01f * eased
-                scaleY = scaleX
-            })
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            translationX = if (reducedMotion) 0f else moveSignX * travelDistanceX * (1f - eased)
+            translationY = if (reducedMotion) 0f else moveSignY * travelDistanceY * (1f - eased)
+            alpha = if (moving) (eased * 1.15f).coerceIn(0f, 1f) else 1f
+            scaleX = if (reducedMotion) 1f else 0.99f + 0.01f * eased
+            scaleY = scaleX
+        }) {
+            DesktopPortraitBackdrop(painter, ui.currentRoom?.title, showExtensions = false)
+            if (isDark) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.85f)))
+        }
 
         // Outgoing center room artwork
         if (moving) {
-            DesktopPortraitBackdrop(outgoing, null, showExtensions = false,
-                centerModifier = Modifier.graphicsLayer {
-                    translationX = if (reducedMotion) 0f else -moveSignX * travelDistanceX * eased
-                    translationY = if (reducedMotion) 0f else -moveSignY * travelDistanceY * eased
-                    alpha = (1f - eased).coerceIn(0f, 1f)
-                    scaleX = if (reducedMotion) 1f else 1f - 0.01f * eased
-                    scaleY = scaleX
-                })
+            Box(Modifier.fillMaxSize().graphicsLayer {
+                translationX = if (reducedMotion) 0f else -moveSignX * travelDistanceX * eased
+                translationY = if (reducedMotion) 0f else -moveSignY * travelDistanceY * eased
+                alpha = (1f - eased).coerceIn(0f, 1f)
+                scaleX = if (reducedMotion) 1f else 1f - 0.01f * eased
+                scaleY = scaleX
+            }) {
+                DesktopPortraitBackdrop(outgoing, null, showExtensions = false)
+                if (outgoingIsDark) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.85f)))
+            }
         }
 
         content(layout)

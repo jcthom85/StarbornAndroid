@@ -26,12 +26,18 @@ The left pair shows the old angular Arc Tether and its painted lightning replace
 
 ## Feedback during the private beta
 
-**Keep the existing [public form](https://starborn-beta-feedback.jasonthomas-dev.chatgpt.site/) for January.** The title screen, exploration settings and combat pause already point there. The current invitation offers the same link and a reply option. The form only requires a description. Players can include a reply address and an HTTPS screenshot link. For a screenshot straight from a phone, reply to the invitation and attach it.
+**Keep the existing [public form](https://starborn-beta-feedback.jasonthomas-dev.chatgpt.site/) for January.** The title screen, exploration settings and combat pause already point there. The invitation offers the same link and a reply option. Only a description is required. As of January 1, players can attach one PNG, JPEG or WebP up to 10 MB directly, provide an HTTPS image link or reply to the invitation with an attachment. A reply address on the form is optional.
 
 1. Check the [private inbox](https://starborn-beta-feedback.jasonthomas-dev.chatgpt.site/inbox) and the email reply mailbox after invitations and at least daily during the beta. The form has no automatic email alert or sync to Junewire Console. Check all builds first so direct-link reports without versions are visible.
 2. Treat launch failures, inaccessible saves and blocked progression as urgent. Retain the build, device, room, quest, action and observed result. If context is missing, ask only if the tester provided a reply address.
 3. Export CSV privately and import into **Junewire Console → Beta**. Filter by build or category if an import exceeds 500 reports or 512 KiB. The export can contain email addresses and screenshot URLs. Keep it out of Git. Console copies the description and game context, leaving contact, screenshot and source fields in the inbox and export. Free text can still contain personal details.
-4. Move reports through New, Triaged, Ready to retest and Verified. Record the build to retest. Reimporting the same file should preserve triage. Exclude `HTS-330-DEC31` from player counts.
+4. Move reports through New, Triaged, Ready to retest and Verified. Record the build to retest. Reimporting the same file should preserve triage. Exclude `HTS-330-DEC31` and `HTS-331-UPLOAD-QA` from player counts.
+
+### January 1 upload verification
+
+Jason approved one additional live report for version 6 of the feedback site, published from `8d8b0e78`. The live form displayed **Add screenshot** with game details collapsed. A direct multipart submission at 08:32:51 EST returned HTTP 200 and `sent: true`. The database and signed-in inbox each showed exactly one `HTS-331-UPLOAD-QA` entry with combat context, build 331 and no email. **Details → View screenshot** opened the 720 × 1600 Scrap Yard image. A signed-out request to the same image returned 401.
+
+The browser picker, preview, removal, offline retry and resizing passed locally. The live test used a JPEG prepared from the emulator screenshot. The physical phone picker remains unverified. No repeat submission is needed.
 
 ### Delivery evidence
 

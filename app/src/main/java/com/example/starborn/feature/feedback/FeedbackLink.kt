@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
@@ -37,13 +38,86 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.starborn.BuildConfig
 import com.example.starborn.ui.components.StarbornDialogTokens
 import com.example.starborn.ui.theme.OxaniumFont
 
-private const val FEEDBACK_URL = "https://starborn-beta-feedback.jasonthomas-dev.chatgpt.site/"
+private const val FEEDBACK_URL = "https://junewiregames.com/feedback"
+
+private fun buildFeedbackUri(
+    source: String,
+    build: String,
+    location: String?,
+    quest: String?
+): Uri {
+    val url = Uri.parse(FEEDBACK_URL).buildUpon()
+        .appendQueryParameter("source", source)
+        .appendQueryParameter("build", build)
+        .appendQueryParameter("device", "${Build.MODEL} · Android ${Build.VERSION.RELEASE}")
+    location?.takeIf(String::isNotBlank)?.let { url.appendQueryParameter("location", it) }
+    quest?.takeIf(String::isNotBlank)?.let { url.appendQueryParameter("quest", it) }
+    return url.build()
+}
+
+@Composable
+private fun FeedbackUnavailableDialog(
+    build: String,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Couldn’t open the feedback form") },
+        text = {
+            Text(
+                "Nothing was sent. You can reply to the beta invitation instead. " +
+                    "Include what happened, where you were and build $build. " +
+                    "You can attach a screenshot to your reply."
+            )
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+    )
+}
+
+@Composable
+internal fun SendFeedbackIconButton(
+    source: String,
+    location: String? = null,
+    quest: String? = null,
+    buttonSize: Dp = 38.dp,
+    containerColor: Color,
+    borderColor: Color,
+    iconTint: Color,
+    modifier: Modifier = Modifier
+) {
+    if (!BuildConfig.ENABLE_FEEDBACK) return
+    val context = LocalContext.current
+    var unavailable by remember { mutableStateOf(false) }
+    val build = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+    if (unavailable) {
+        FeedbackUnavailableDialog(build = build, onDismiss = { unavailable = false })
+    }
+    Surface(
+        onClick = {
+            unavailable = !tryOpenLink(context, buildFeedbackUri(source, build, location, quest))
+        },
+        shape = CircleShape,
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = modifier.size(buttonSize)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Rounded.Email,
+                contentDescription = "Send playtest feedback",
+                tint = iconTint,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
 
 @Composable
 internal fun SendFeedbackButton(
@@ -58,27 +132,10 @@ internal fun SendFeedbackButton(
     var unavailable by remember { mutableStateOf(false) }
     val build = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
     if (unavailable) {
-        AlertDialog(
-            onDismissRequest = { unavailable = false },
-            title = { Text("Couldn’t open the feedback form") },
-            text = {
-                Text(
-                    "Nothing was sent. You can reply to the beta invitation instead. " +
-                        "Include what happened, where you were and build $build. " +
-                        "You can attach a screenshot to your reply."
-                )
-            },
-            confirmButton = { TextButton(onClick = { unavailable = false }) { Text("Close") } }
-        )
+        FeedbackUnavailableDialog(build = build, onDismiss = { unavailable = false })
     }
     val openFeedback = {
-        val url = Uri.parse(FEEDBACK_URL).buildUpon()
-            .appendQueryParameter("source", source)
-            .appendQueryParameter("build", build)
-            .appendQueryParameter("device", "${Build.MODEL} · Android ${Build.VERSION.RELEASE}")
-        location?.takeIf(String::isNotBlank)?.let { url.appendQueryParameter("location", it) }
-        quest?.takeIf(String::isNotBlank)?.let { url.appendQueryParameter("quest", it) }
-        unavailable = !tryOpenLink(context, url.build())
+        unavailable = !tryOpenLink(context, buildFeedbackUri(source, build, location, quest))
     }
     if (cardStyle) {
         Surface(

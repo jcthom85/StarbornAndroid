@@ -87,6 +87,7 @@ internal fun ModernFieldMenu(
     onBack: () -> Unit,
     onSave: () -> Unit,
     onClose: () -> Unit,
+    feedbackAction: (@Composable (Dp) -> Unit)? = null,
     returnReminderAction: @Composable () -> Unit = {},
     tutorialGuide: @Composable () -> Unit = {},
     content: @Composable () -> Unit
@@ -194,6 +195,7 @@ internal fun ModernFieldMenu(
                 val actionButtonSize = if (largeTargets) 48.dp else 38.dp
                 val actions: @Composable () -> Unit = {
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        feedbackAction?.invoke(actionButtonSize)
                         Surface(
                             onClick = onSave,
                             shape = CircleShape,

@@ -702,6 +702,7 @@ class ExplorationController(
     private var observedRestorationVersion = sessionStore.restorationVersion
     private var pendingScriptedTravel: Pair<String, ScriptedTravelStyle>? = null
     private var revealedScriptedTravelId: Long? = null
+    private var inFlightTravelRoomId: String? = null
     private val arrivalDialogueNpcs = ArrayDeque<String>()
     private val roomGroundItems: MutableMap<String, MutableMap<String, Int>> = mutableMapOf()
     private val visitedRooms: MutableSet<String> = mutableSetOf()
@@ -2742,7 +2743,9 @@ class ExplorationController(
                     }
                 }
                 val currentRoomId = _uiState.value.currentRoom?.id
-                if (!hubMenu && !_uiState.value.isLoading && newState.roomId != null && newState.roomId != currentRoomId) {
+                if (!hubMenu && !_uiState.value.isLoading && newState.roomId != null &&
+                    newState.roomId != currentRoomId && newState.roomId != inFlightTravelRoomId
+                ) {
                     newState.roomId?.let { warpToRoom(it) }
                 }
             }
@@ -3586,67 +3589,73 @@ class ExplorationController(
             sessionStore.setWorld(nextWorld.id)
         }
 
-        sessionStore.setRoom(nextRoom.id)
-        markContainingNodeVisited(nextRoom.id, nodeIdByRoomId, sessionStore)
-        if (!nextRoomIsDark) {
-            markVisited(nextRoom.id)
-            markDiscovered(nextRoom)
-            darkRoomEntryDirection.remove(nextRoom.id)
-        } else {
-            val allowedExit = oppositeDirection(normalizedDirection) ?: normalizedDirection
-            darkRoomEntryDirection[nextRoom.id] = allowedExit.lowercase(Locale.getDefault())
-        }
-        darkRoomEntryDirection.remove(currentRoom.id)
-        sessionStore.markTutorialCompleted("swipe_move")
+        inFlightTravelRoomId = nextRoom.id
+        try {
+            sessionStore.setRoom(nextRoom.id)
+            markContainingNodeVisited(nextRoom.id, nodeIdByRoomId, sessionStore)
+            if (!nextRoomIsDark) {
+                markVisited(nextRoom.id)
+                markDiscovered(nextRoom)
+                darkRoomEntryDirection.remove(nextRoom.id)
+            } else {
+                val allowedExit = oppositeDirection(normalizedDirection) ?: normalizedDirection
+                darkRoomEntryDirection[nextRoom.id] = allowedExit.lowercase(Locale.getDefault())
+            }
+            darkRoomEntryDirection.remove(currentRoom.id)
+            sessionStore.markTutorialCompleted("swipe_move")
 
-        val sessionState = sessionStore.state.value
-        val nextActions = parseActions(nextRoom)
-        _uiState.update {
-            it.copy(
-                currentRoom = nextRoom,
-                areaEntry = destinationNodeId?.takeIf { it != nodeIdByRoomId[currentRoom.id] }
-                    ?.let { areaNodes[it] }?.let { node ->
-                        AreaEntryUi(
-                            id = System.nanoTime(), title = node.title, region = nextHub?.title,
-                            text = areaEdges.firstOrNull { edge ->
-                                edge.fromRoom == currentRoom.id && edge.toRoom == nextRoom.id &&
-                                    edge.direction.equals(normalizedDirection, true)
-                            }?.transitionText,
-                            firstVisit = discoveringDestination
-                        )
-                    },
-                roomTransition = RoomTransitionUi(
-                    id = System.nanoTime(),
-                    fromRoomId = currentRoom.id,
-                    toRoomId = nextRoom.id,
-                    direction = normalizedDirection,
-                    fromBackgroundImage = resolveRoomBackground(it)
-                ),
-                currentHub = nextHub ?: it.currentHub,
-                currentWorld = nextWorld ?: it.currentWorld,
-                availableConnections = visibleConnections(nextRoom),
-                npcs = visibleNpcsForRoom(nextRoom, sessionState.completedMilestones),
-                actions = nextActions,
-                actionHints = buildActionHints(nextRoom, nextActions),
-                enemies = roomEnemyParties(nextRoom).flatten(),
-                enemyTiers = buildEnemyTierMap(nextRoom),
-                enemyIcons = buildEnemyIconMap(nextRoom),
-                blockedDirections = computeBlockedDirections(nextRoom),
-                directionIndicators = buildDirectionIndicators(nextRoom),
-                roomState = getRoomStateSnapshot(nextRoom.id),
-                groundItems = getGroundItemsSnapshot(nextRoom.id),
-                activeDialogue = null,
-                activeQuests = sessionState.activeQuests,
-                completedQuests = sessionState.completedQuests,
-                theme = nextTheme,
-                themeStyle = nextThemeStyle,
-                statusMessage = null,
-                canReturnToHub = canReturnToHub(nextRoom)
-            )
+            val sessionState = sessionStore.state.value
+            val nextActions = parseActions(nextRoom)
+            _uiState.update {
+                it.copy(
+                    currentRoom = nextRoom,
+                    areaEntry = destinationNodeId?.takeIf { it != nodeIdByRoomId[currentRoom.id] }
+                        ?.let { areaNodes[it] }?.let { node ->
+                            AreaEntryUi(
+                                id = System.nanoTime(), title = node.title, region = nextHub?.title,
+                                text = areaEdges.firstOrNull { edge ->
+                                    edge.fromRoom == currentRoom.id && edge.toRoom == nextRoom.id &&
+                                        edge.direction.equals(normalizedDirection, true)
+                                }?.transitionText,
+                                firstVisit = discoveringDestination
+                            )
+                        },
+                    roomTransition = RoomTransitionUi(
+                        id = System.nanoTime(),
+                        fromRoomId = currentRoom.id,
+                        toRoomId = nextRoom.id,
+                        direction = normalizedDirection,
+                        fromBackgroundImage = resolveRoomBackground(it),
+                        fromIsDark = com.example.starborn.feature.exploration.presentation.resolveRoomDarkness(it)
+                    ),
+                    currentHub = nextHub ?: it.currentHub,
+                    currentWorld = nextWorld ?: it.currentWorld,
+                    availableConnections = visibleConnections(nextRoom),
+                    npcs = visibleNpcsForRoom(nextRoom, sessionState.completedMilestones),
+                    actions = nextActions,
+                    actionHints = buildActionHints(nextRoom, nextActions),
+                    enemies = roomEnemyParties(nextRoom).flatten(),
+                    enemyTiers = buildEnemyTierMap(nextRoom),
+                    enemyIcons = buildEnemyIconMap(nextRoom),
+                    blockedDirections = computeBlockedDirections(nextRoom),
+                    directionIndicators = buildDirectionIndicators(nextRoom),
+                    roomState = getRoomStateSnapshot(nextRoom.id),
+                    groundItems = getGroundItemsSnapshot(nextRoom.id),
+                    activeDialogue = null,
+                    activeQuests = sessionState.activeQuests,
+                    completedQuests = sessionState.completedQuests,
+                    theme = nextTheme,
+                    themeStyle = nextThemeStyle,
+                    statusMessage = null,
+                    canReturnToHub = canReturnToHub(nextRoom)
+                )
+            }
+        } finally {
+            inFlightTravelRoomId = null
         }
         activeDialogueSession = null
         updateMinimap(nextRoom)
-        playRoomAudio(nextHub?.id ?: sessionState.hubId, nextRoom.id)
+        playRoomAudio(nextHub?.id ?: sessionStore.state.value.hubId, nextRoom.id)
         handleRoomEntryTutorials(nextRoom)
         eventManager.handleTrigger("enter_room", EventPayload.EnterRoom(nextRoom.id))
         if (discoveringDestination) {
@@ -3793,11 +3802,18 @@ class ExplorationController(
             ?: ScriptedTravelStyle.ASTRA_BOARDING.takeIf { boardingFromMap }
         val transition = if (previousRoom != null && previousRoom.id != nextRoom.id && style != null &&
             _uiState.value.cinematic == null) {
-            RoomTransitionUi(System.nanoTime(), previousRoom.id, nextRoom.id, "passage",
-                resolveRoomBackground(_uiState.value.copy(roomState = getRoomStateSnapshot(previousRoom.id))),
+            val previousSnapshot = _uiState.value.copy(roomState = getRoomStateSnapshot(previousRoom.id))
+            RoomTransitionUi(
+                id = System.nanoTime(),
+                fromRoomId = previousRoom.id,
+                toRoomId = nextRoom.id,
+                direction = "passage",
+                fromBackgroundImage = resolveRoomBackground(previousSnapshot),
+                fromIsDark = com.example.starborn.feature.exploration.presentation.resolveRoomDarkness(previousSnapshot),
                 scriptedStyle = style,
                 destinationTitle = if (style == ScriptedTravelStyle.LAUNCH && nextWorld != null)
-                    "${nextWorld.title} · ${nextRoom.title}" else nextRoom.title)
+                    "${nextWorld.title} · ${nextRoom.title}" else nextRoom.title
+            )
         } else null
         val nextActions = parseActions(nextRoom)
         val sessionState = sessionStore.state.value

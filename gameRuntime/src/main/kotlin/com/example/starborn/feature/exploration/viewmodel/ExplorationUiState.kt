@@ -132,6 +132,7 @@ data class RoomTransitionUi(
     val toRoomId: String,
     val direction: String,
     val fromBackgroundImage: String?,
+    val fromIsDark: Boolean = false,
     val scriptedStyle: ScriptedTravelStyle? = null,
     val destinationTitle: String? = null
 )
