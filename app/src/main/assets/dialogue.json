@@ -768,7 +768,8 @@
     "emote": "surprised",
     "text": "Name, ID, clearance… Hang on. Printer’s eating its ribbon again. Nova! Need me to lose another late slip?",
     "condition": "quest_active:w1_mq02,milestone:ms_w1_mq02_hank_denied,milestone_not_set:ms_w1_mq02_zeke_override,room:checkpoint_booth",
-    "next": "zeke_w1_mq02_override_2"
+    "next": "zeke_w1_mq02_override_2",
+    "voice": "sfx_w1_printer_ribbon_stop"
   },
   {
     "id": "zeke_w1_mq02_override_2",
@@ -783,8 +784,7 @@
     "emote": "worried",
     "text": "Sure. That flag should be yellow. Why’s it red?",
     "next": "zeke_w1_mq02_override_4",
-    "music": "fade_out",
-    "voice": "sfx_w1_printer_ribbon_stop"
+    "music": "fade_out"
   },
   {
     "id": "zeke_w1_mq02_override_4",
@@ -922,7 +922,7 @@
     "speaker": "Nova",
     "emote": "confident",
     "scripted_only": true,
-    "text": "Stay on my left. When I kick that Bulwark's shield open, hit whatever glows.",
+    "text": "Stay on my left. When I open a gap, hit whatever glows.",
     "trigger": "player_action:w1_mq03_recruit_zeke"
   },
   {

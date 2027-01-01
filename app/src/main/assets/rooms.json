@@ -1163,13 +1163,26 @@
       {
         "id": "cutter_sparks",
         "preset": "machinery.sparks",
-        "intensity": 0.18,
+        "intensity": 0.24,
         "space": "scene",
+        "requires_milestones": [
+          "ms_w1_mq01_cutter_under_load"
+        ],
+        "forbidden_milestones": [
+          "ms_w1_mq01_cutter_surge"
+        ],
         "emitters": [
           {
-            "x": 0.52,
-            "y": 0.54,
-            "radius": 0.03
+            "x": 0.44,
+            "y": 0.56,
+            "radius": 0.035
+          }
+        ],
+        "widescreen_emitters": [
+          {
+            "x": 0.49,
+            "y": 0.65,
+            "radius": 0.035
           }
         ]
       },
@@ -1258,9 +1271,7 @@
       }
     ],
     "npcs": [],
-    "items": [
-      "papaws_marine_slide_rule"
-    ],
+    "items": [],
     "enemies": [],
     "connections": {
       "east": "workshop_floor"
@@ -1287,6 +1298,9 @@
         "id": "inspect_shipwright_slide_rule",
         "name": "shipwright's slide rule",
         "type": "inspect",
+        "action_event": "w1_take_papaws_slide_rule",
+        "inspect_after_completion": true,
+        "completed_inspection_message": "A precision calculating slide rule engraved: 'C. Thomas — Master Shipwright & Marine Engineer'. Beside it lie handwritten hull stress calculations and a faded harbor postcard. A note tucked inside the leather case reads: 'Math is honest, steel holds true, and family is everything. — Papaw'",
         "description": "Inspect the vintage brass-and-boxwood slide rule on the drafting desk.",
         "inspect_message": "A precision calculating slide rule engraved: 'C. Thomas — Master Shipwright & Marine Engineer'. Beside it lie handwritten hull stress calculations and a faded harbor postcard. A note tucked inside the leather case reads: 'Math is honest, steel holds true, and family is everything. — Papaw'"
       }

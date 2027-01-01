@@ -542,6 +542,7 @@ class World1CombatAuditTest {
         // Loot Workshop Loft (Papaw's Slide Rule + Precision Sight) & Basement & Back
         h.navigateLegalPath("workshop_loft")
         h.explorationVm.collectAllGroundItems(); h.settle()
+        h.performAction("shipwright's slide rule"); h.dismissAll()
         h.performAction("mod bench"); h.dismissAll()
         h.navigateLegalPath("workshop_back")
         h.performAction("salvage dolly"); h.dismissAll()

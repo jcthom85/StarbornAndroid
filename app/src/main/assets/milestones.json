@@ -1580,6 +1580,11 @@
     "toast": "Precision Sight acquired."
   },
   {
+    "id": "ms_w1_papaws_slide_rule_taken",
+    "name": "Papaw's Slide Rule Found",
+    "description": "Nova recovered Papaw's brass-and-boxwood marine slide rule from the drafting desk in Parts Loft."
+  },
+  {
     "id": "ms_w1_workshop_back_looted",
     "name": "Salvage Dolly Cleared",
     "description": "Nova salvaged armor plating from the rear dock.",

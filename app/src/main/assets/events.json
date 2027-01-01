@@ -1820,7 +1820,7 @@
     "conditions": [
       {
         "type": "milestone_set",
-        "milestone": "ms_w1_sq03_started"
+        "milestone": "ms_w1_mq02_complete"
       },
       {
         "type": "milestone_not_set",
@@ -14588,6 +14588,35 @@
       {
         "type": "show_message",
         "message": "Nova clears the dust tarp from Jed's loft bench, uncovering a calibrated targeting sight and workshop scrap."
+      }
+    ]
+  },
+  {
+    "id": "w1_take_papaws_slide_rule",
+    "description": "Inspects the shipwright's slide rule in Parts Loft and grants Papaw's Marine Slide Rule after dismissing the description.",
+    "trigger": {
+      "type": "player_action",
+      "action": "w1_take_papaws_slide_rule"
+    },
+    "conditions": [
+      {
+        "type": "milestone_not_set",
+        "milestone": "ms_w1_papaws_slide_rule_taken"
+      }
+    ],
+    "actions": [
+      {
+        "type": "show_message",
+        "message": "A precision calculating slide rule engraved: 'C. Thomas — Master Shipwright & Marine Engineer'. Beside it lie handwritten hull stress calculations and a faded harbor postcard. A note tucked inside the leather case reads: 'Math is honest, steel holds true, and family is everything. — Papaw'"
+      },
+      {
+        "type": "give_item",
+        "item_id": "papaws_marine_slide_rule",
+        "quantity": 1
+      },
+      {
+        "type": "set_milestone",
+        "milestone": "ms_w1_papaws_slide_rule_taken"
       }
     ]
   },
