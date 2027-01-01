@@ -19,12 +19,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -50,14 +55,30 @@ internal fun SendFeedbackButton(
 ) {
     if (!BuildConfig.ENABLE_FEEDBACK) return
     val context = LocalContext.current
+    var unavailable by remember { mutableStateOf(false) }
+    val build = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+    if (unavailable) {
+        AlertDialog(
+            onDismissRequest = { unavailable = false },
+            title = { Text("Couldn’t open the feedback form") },
+            text = {
+                Text(
+                    "Nothing was sent. You can reply to the beta invitation instead. " +
+                        "Include what happened, where you were and build $build. " +
+                        "You can attach a screenshot to your reply."
+                )
+            },
+            confirmButton = { TextButton(onClick = { unavailable = false }) { Text("Close") } }
+        )
+    }
     val openFeedback = {
         val url = Uri.parse(FEEDBACK_URL).buildUpon()
             .appendQueryParameter("source", source)
-            .appendQueryParameter("build", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            .appendQueryParameter("build", build)
             .appendQueryParameter("device", "${Build.MODEL} · Android ${Build.VERSION.RELEASE}")
         location?.takeIf(String::isNotBlank)?.let { url.appendQueryParameter("location", it) }
         quest?.takeIf(String::isNotBlank)?.let { url.appendQueryParameter("quest", it) }
-        openStarbornWebLink(context, url.build().toString())
+        unavailable = !tryOpenLink(context, url.build())
     }
     if (cardStyle) {
         Surface(
@@ -109,14 +130,14 @@ internal fun SendFeedbackButton(
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.5.sp
                         ),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "Share notes or report bugs · v${BuildConfig.VERSION_NAME}",
                         color = StarbornDialogTokens.Muted,
                         style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -138,10 +159,17 @@ internal fun SendFeedbackButton(
     }
 }
 
+private fun tryOpenLink(context: Context, uri: Uri): Boolean = try {
+    context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+} catch (_: SecurityException) {
+    false
+}
+
 internal fun openStarbornWebLink(context: Context, url: String) {
-    try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, "Install a web browser to open this link.", Toast.LENGTH_SHORT).show()
+    if (!tryOpenLink(context, Uri.parse(url))) {
+        Toast.makeText(context, "Couldn’t open this link in a browser.", Toast.LENGTH_SHORT).show()
     }
 }

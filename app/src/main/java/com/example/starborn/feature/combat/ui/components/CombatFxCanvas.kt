@@ -1,5 +1,6 @@
 package com.example.starborn.feature.combat.ui.components
 
+import com.example.starborn.domain.combat.CombatClarity.ringStatusLabel
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.SystemClock
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -60,6 +62,7 @@ import com.example.starborn.feature.combat.ui.CombatNameFont
 import com.example.starborn.feature.combat.viewmodel.CombatFxEvent
 import com.example.starborn.feature.combat.viewmodel.CombatController.TimedPromptState
 import com.example.starborn.feature.combat.viewmodel.CombatController.TimedWindowType
+import com.example.starborn.ui.background.loadAssetImage
 import com.example.starborn.ui.background.rememberCachedAssetPainterOrNull
 import com.example.starborn.ui.theme.themeColor
 import kotlinx.coroutines.delay
@@ -151,12 +154,6 @@ fun CombatFxOverlay(
         damageFx.forEachIndexed { index, fx ->
             val staggerY = -(index * 22).dp
             val staggerX = if (damageFx.size > 1) ((index % 2) * 16 - 8).dp else 0.dp
-            if (attackFx.isEmpty()) {
-                ImpactBurst(
-                    fx = fx,
-                    modifier = Modifier.align(Alignment.Center).zIndex(50f)
-                )
-            }
             if (fx.linkDamagePrevented > 0 || fx.guardDamagePrevented > 0 || fx.braceDamagePrevented > 0 || fx.element?.equals("blocked", ignoreCase = true) == true) {
                 com.example.starborn.ui.combat.DefendedShieldFlashOverlay(
                     eventKey = fx.id,
@@ -189,15 +186,6 @@ fun CombatFxOverlay(
                         fx = fx,
                         modifier = Modifier.align(Alignment.TopCenter).offset(y = (-24 - index * 20).dp).zIndex(80f + index)
                     )
-                    // Only draw the generic wireframe flash ring for unmapped statuses without hybrid inked art.
-                    if (CombatConditionArt.forStatus(fx.statusId) == null &&
-                        !fx.statusId.equals(com.example.starborn.domain.leveling.CrewBuildPrototype.OPENING_STATUS, ignoreCase = true)
-                    ) {
-                        StatusImpactFlash(
-                            fx = fx,
-                            modifier = Modifier.matchParentSize().zIndex(35f)
-                        )
-                    }
                 }
             }
         }
@@ -348,7 +336,7 @@ fun attackFxAssetPath(style: AttackFxStyle): String = when (style) {
     AttackFxStyle.SOURCE_RESONANCE -> "images/combat/fx/fx_source_resonance.png"
 }
 
-private fun attackFxFallbackColor(style: AttackFxStyle): Color = when (style) {
+private fun impactLightColor(style: AttackFxStyle): Color = when (style) {
     AttackFxStyle.NOVA_LASER -> Color(0xFF6CE7FF)
     AttackFxStyle.ZEKE_PUNCH -> Color(0xFFFFAE42)
     AttackFxStyle.ORION_JEWEL -> Color(0xFFC08BFF)
@@ -410,20 +398,8 @@ fun AttackHitFx(
     val fadeOut = 1f - smoothStep(exitT)
     val baseAlpha = (fadeIn * fadeOut * maxAlpha).coerceIn(0f, 1f)
 
-    if (painter == null) {
-        // Lightweight fallback for headless/test environments without Android assets.
-        val fallbackColor = attackFxFallbackColor(fx.style)
-        Canvas(modifier = modifier.graphicsLayer { alpha = baseAlpha }) {
-            val r = size.minDimension * (0.14f + 0.36f * easeOutCubic(t)) * critBoost
-            drawCircle(
-                color = fallbackColor.copy(alpha = 0.75f * (1f - t)),
-                radius = r,
-                center = Offset(size.width / 2f, size.height / 2f),
-                style = Stroke(width = (size.minDimension * 0.032f).coerceAtLeast(2f))
-            )
-        }
-        return
-    }
+    // Keep labels and the original clock while a texture loads. Never flash a placeholder.
+    if (painter == null) return
 
     val dpToPx = density.density
     val pop = easeOutBackQuick((t / 0.28f).coerceIn(0f, 1f))
@@ -598,7 +574,7 @@ fun FloorImpactLightPool(
     val fadeOut = 1f - smoothStep((t - 0.35f) / 0.60f)
     val alpha = (fadeIn * fadeOut * intensity).coerceIn(0f, 1f)
     if (alpha <= 0.01f) return
-    val color = attackFxFallbackColor(active.style)
+    val color = impactLightColor(active.style)
     val critBoost = if (active.critical) 1.18f else 1f
 
     Canvas(modifier = modifier) {
@@ -627,191 +603,105 @@ fun FloorImpactLightPool(
                 radius = poolRadius,
                 center = Offset(cx, cy)
             )
-            // Expanding ground-plane shockwave ring
-            val ringR = w * (0.16f + 0.44f * expand) * critBoost
-            drawCircle(
-                color = color.copy(alpha = 0.80f * alpha),
-                radius = ringR,
-                center = Offset(cx, cy),
-                style = Stroke(width = (w * 0.036f * (1f - 0.45f * expand)).coerceAtLeast(2.5f))
-            )
         }
     }
 }
 
-fun styleUsesStageProjectile(style: AttackFxStyle): Boolean = when (style) {
-    AttackFxStyle.NOVA_LASER,
-    AttackFxStyle.ORION_JEWEL,
-    AttackFxStyle.SHOCK_ARC,
-    AttackFxStyle.CRYO_SHATTER,
-    AttackFxStyle.THERMAL_BLAST,
-    AttackFxStyle.SOLAR_BEAM,
-    AttackFxStyle.ACID_CORROSION,
-    AttackFxStyle.PRECISION_SHOT,
-    AttackFxStyle.SOURCE_RESONANCE -> true
-    AttackFxStyle.ZEKE_PUNCH,
-    AttackFxStyle.KINETIC_IMPACT,
-    AttackFxStyle.GHOST_SLASH,
-    AttackFxStyle.BLADE_FLURRY -> false
+internal fun AttackFxStyle.trailPath(): String? {
+    val name = when (this) {
+        AttackFxStyle.NOVA_LASER -> "laser"
+        AttackFxStyle.ORION_JEWEL -> "orion"
+        AttackFxStyle.SHOCK_ARC -> "shock"
+        AttackFxStyle.CRYO_SHATTER -> "cryo"
+        AttackFxStyle.THERMAL_BLAST -> "thermal"
+        AttackFxStyle.SOLAR_BEAM -> "solar"
+        AttackFxStyle.ACID_CORROSION -> "acid"
+        AttackFxStyle.PRECISION_SHOT -> "precision"
+        AttackFxStyle.SOURCE_RESONANCE -> "source"
+        AttackFxStyle.ZEKE_PUNCH, AttackFxStyle.KINETIC_IMPACT,
+        AttackFxStyle.GHOST_SLASH, AttackFxStyle.BLADE_FLURRY -> return null
+    }
+    return "images/combat/trails/$name.png"
 }
 
-/**
- * Full-stage 2.5D crew-to-enemy projectile overlay firing bolts, lightning tethers, or arcane arcs
- * from the acting crew card at the bottom straight up into the target enemy's coordinates.
- */
+internal val projectileArtPaths = AttackFxStyle.entries.mapNotNull { it.trailPath() }
+
 @Composable
 fun StageProjectileOverlay(
     projectiles: List<StageProjectileFxUi>,
     modifier: Modifier = Modifier
 ) {
-    if (projectiles.isEmpty()) return
+    if (projectiles.isEmpty() || LocalConditionMotionDisabled.current) return
     Box(modifier = modifier) {
         projectiles.forEach { proj ->
-            key(proj.id) {
-                StageProjectileItem(
-                    proj = proj,
-                    modifier = Modifier.matchParentSize()
-                )
-            }
+            key(proj.id) { StageProjectileItem(proj, Modifier.matchParentSize()) }
         }
     }
 }
 
 @Composable
-private fun StageProjectileItem(
-    proj: StageProjectileFxUi,
-    modifier: Modifier = Modifier
-) {
-    val flashesDisabled = LocalCombatFlashesDisabled.current
-    val flashScale = if (flashesDisabled) 0.55f else 1f
-    val anim = remember(proj.id) { Animatable(0f) }
-    val seed = remember(proj.id) { abs(proj.id.hashCode()) }
+private fun StageProjectileItem(proj: StageProjectileFxUi, modifier: Modifier) {
+    val path = proj.style.trailPath() ?: return
+    val context = LocalContext.current.applicationContext
+    val bitmap = remember(path) { loadAssetImage(context, path)?.asAndroidBitmap() } ?: return
+    val origin = if (proj.style == AttackFxStyle.SOLAR_BEAM) Offset(proj.to.x, 0f) else proj.from
+    val delta = proj.to - origin
+    val distance = delta.getDistance()
+    if (distance < 12f) return
+    val normal = Offset(-delta.y, delta.x) / distance
+    val shock = proj.style == AttackFxStyle.SHOCK_ARC
+    val ribbon = proj.style == AttackFxStyle.ORION_JEWEL || proj.style == AttackFxStyle.SOURCE_RESONANCE
+    val opacity = if (LocalCombatFlashesDisabled.current) .5f else .94f
+    val progress = remember { Animatable(0f) }
+    val paint = remember { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG) }
+    val columns = if (ribbon) 16 else 1
+    val vertices = remember(columns) { FloatArray((columns + 1) * 4) }
     LaunchedEffect(proj.id) {
-        anim.snapTo(0f)
-        anim.animateTo(1f, tween(durationMillis = 220, easing = LinearEasing))
+        progress.animateTo(1f, tween(durationMillis = 220, easing = LinearEasing))
     }
-    val t = anim.value.coerceIn(0f, 1f)
-    val fade = (smoothStep(t / 0.14f) * (1f - smoothStep((t - 0.58f) / 0.38f))).coerceIn(0f, 1f)
-    if (fade <= 0.01f) return
 
-    val color = attackFxFallbackColor(proj.style)
-    val critW = if (proj.critical) 1.25f else 1f
-
-    Canvas(modifier = modifier) {
-        val from = if (proj.style == AttackFxStyle.SOLAR_BEAM) {
-            Offset(proj.to.x, 0f)
-        } else {
-            proj.from
+    // Map the painted texture along the flight path. Both edges follow the same
+    // moving endpoints, even for a curved ribbon or a reversed attack.
+    Canvas(modifier) {
+        val t = progress.value
+        val fade = smoothStep(t / .14f) * (1f - smoothStep((t - .58f) / .38f))
+        if (fade <= .01f) return@Canvas
+        val travel = when {
+            shock -> .42f
+            ribbon -> .58f
+            else -> .52f
         }
-        val to = proj.to
-        val delta = to - from
-        val dist = hypot(delta.x, delta.y)
-        if (dist < 12f) return@Canvas
-        val dir = Offset(delta.x / dist, delta.y / dist)
-        val perp = Offset(-dir.y, dir.x)
-
-        when (proj.style) {
-            AttackFxStyle.SHOCK_ARC -> {
-                // Jagged lightning tether snapping across the entire stage from crew card to target
-                val segments = 8
-                val reach = easeOutCubic((t / 0.42f).coerceIn(0f, 1f))
-                val path = Path().apply {
-                    moveTo(from.x, from.y)
-                    val maxSeg = (segments * reach).coerceAtLeast(1f)
-                    val fullSteps = maxSeg.toInt()
-                    for (s in 1..fullSteps) {
-                        val frac = s.toFloat() / segments
-                        val env = sin(frac * PI.toFloat())
-                        val sign = if ((seed + s * 19 + (if (t > 0.45f) 1 else 0)) % 2 == 0) 1f else -1f
-                        val jitter = (16.dp.toPx() + (s % 3) * 6.dp.toPx()) * env * sign
-                        val pt = from + delta * frac + perp * jitter
-                        lineTo(pt.x, pt.y)
-                    }
-                    if (reach >= 0.99f) lineTo(to.x, to.y)
-                }
-                drawPath(path, color.copy(alpha = 0.42f * fade), style = Stroke(12.dp.toPx() * critW, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                drawPath(path, Color(0xFF7AEBFF).copy(alpha = 0.88f * fade), style = Stroke(4.5.dp.toPx() * critW, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                drawPath(path, Color.White.copy(alpha = 0.94f * fade * flashScale), style = Stroke(2.dp.toPx() * critW, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-            AttackFxStyle.ORION_JEWEL,
-            AttackFxStyle.SOURCE_RESONANCE -> {
-                // Curving luminous astral/harmonic ribbon soaring from crew card into target
-                val curveSide = if (from.x <= to.x) -1f else 1f
-                val ctrl = Offset((from.x + to.x) * 0.5f, (from.y + to.y) * 0.5f) + perp * (dist * 0.16f * curveSide)
-                val fullPath = Path().apply {
-                    moveTo(from.x, from.y)
-                    quadraticTo(ctrl.x, ctrl.y, to.x, to.y)
-                }
-                val measure = PathMeasure().apply { setPath(fullPath, false) }
-                val total = measure.length
-                val head = total * easeOutCubic((t / 0.58f).coerceIn(0f, 1f))
-                val tail = total * smoothStep(((t - 0.24f) / 0.68f).coerceIn(0f, 1f))
-                val seg = Path()
-                if (head > tail + 1f && measure.getSegment(tail, head, seg, true)) {
-                    drawPath(seg, color.copy(alpha = 0.45f * fade), style = Stroke(13.dp.toPx() * critW, cap = StrokeCap.Round))
-                    drawPath(seg, Color(0xFFFFD87D).copy(alpha = 0.78f * fade), style = Stroke(5.dp.toPx() * critW, cap = StrokeCap.Round))
-                    drawPath(seg, Color.White.copy(alpha = 0.92f * fade * flashScale), style = Stroke(2.2.dp.toPx() * critW, cap = StrokeCap.Round))
-                    val tip = measure.getPosition(head)
-                    drawCircle(
-                        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.9f * fade * flashScale), color.copy(alpha = 0.5f * fade), Color.Transparent), tip, 18.dp.toPx()),
-                        18.dp.toPx(),
-                        tip
-                    )
-                }
-            }
-            else -> {
-                // Blistering plasma/piercing/elemental bolt streaking from crew card straight into target
-                val headFrac = easeOutCubic((t / 0.52f).coerceIn(0f, 1f))
-                val tailFrac = smoothStep(((t - 0.18f) / 0.68f).coerceIn(0f, 1f))
-                val headPt = from + delta * headFrac
-                val tailPt = from + delta * tailFrac
-                val outerW = (if (proj.style == AttackFxStyle.PRECISION_SHOT) 7.dp else 11.dp).toPx() * critW
-                val innerW = (if (proj.style == AttackFxStyle.PRECISION_SHOT) 2.5.dp else 4.dp).toPx() * critW
-                drawLine(
-                    brush = Brush.linearGradient(
-                        listOf(Color.Transparent, color.copy(alpha = 0.78f * fade), Color.White.copy(alpha = 0.96f * fade * flashScale)),
-                        start = tailPt,
-                        end = headPt
-                    ),
-                    start = tailPt,
-                    end = headPt,
-                    strokeWidth = outerW,
-                    cap = StrokeCap.Round
-                )
-                drawLine(
-                    color = Color.White.copy(alpha = 0.96f * fade * flashScale),
-                    start = tailPt + (headPt - tailPt) * 0.35f,
-                    end = headPt,
-                    strokeWidth = innerW,
-                    cap = StrokeCap.Round
-                )
-                // Muzzle flash right at the acting crew card on launch
-                val muzzleFade = (1f - (t / 0.34f)).coerceIn(0f, 1f) * fade
-                if (muzzleFade > 0.02f && proj.style != AttackFxStyle.SOLAR_BEAM) {
-                    val mr = 20.dp.toPx() * (0.6f + 0.5f * (1f - muzzleFade))
-                    drawCircle(
-                        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.85f * muzzleFade * flashScale), color.copy(alpha = 0.55f * muzzleFade), Color.Transparent), from, mr),
-                        mr,
-                        from
-                    )
-                }
-            }
+        val head = easeOutCubic(t / travel)
+        val tail = when {
+            shock -> 0f
+            ribbon -> smoothStep((t - .24f) / .68f)
+            else -> smoothStep((t - .18f) / .68f)
+        }
+        val span = (head - tail) * distance
+        if (span < 1f) return@Canvas
+        val bend = if (origin.x <= proj.to.x) -.32f else .32f
+        val width = when (proj.style) {
+            AttackFxStyle.PRECISION_SHOT -> 12.dp
+            AttackFxStyle.NOVA_LASER -> 20.dp
+            AttackFxStyle.SHOCK_ARC -> 46.dp
+            else -> 31.dp
+        }.toPx() * (if (proj.critical) 1.25f else 1f)
+        val edge = normal * (min(width, span * .35f) * .5f)
+        for (i in 0..columns) {
+            val fraction = tail + (head - tail) * i / columns
+            val offset = if (ribbon) bend * distance * fraction * (1f - fraction) else 0f
+            val center = origin + delta * fraction + normal * offset
+            val lower = (columns + 1 + i) * 2
+            vertices[i * 2] = center.x - edge.x
+            vertices[i * 2 + 1] = center.y - edge.y
+            vertices[lower] = center.x + edge.x
+            vertices[lower + 1] = center.y + edge.y
+        }
+        paint.alpha = (255 * fade * opacity).roundToInt()
+        drawIntoCanvas {
+            it.nativeCanvas.drawBitmapMesh(bitmap, columns, 1, vertices, 0, null, 0, paint)
         }
     }
-}
-
-@Composable
-fun ImpactBurst(
-    fx: DamageFxUi,
-    modifier: Modifier = Modifier
-) {
-    com.example.starborn.shared.combat.ElementalImpactBurst(
-        eventKey = fx.id,
-        element = fx.element,
-        critical = fx.critical,
-        flashesDisabled = LocalCombatFlashesDisabled.current,
-        modifier = modifier
-    )
 }
 
 @Composable
@@ -1206,66 +1096,17 @@ fun StatusPulse(
         border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
         shape = RoundedCornerShape(12.dp)
     ) {
-        Text(
-            text = fx.displayLabel?.substringBefore(" (") ?: fx.statusId.replace('_', ' '),
-            style = MaterialTheme.typography.labelMedium,
-            color = accent,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            textAlign = TextAlign.Center
-        )
-    }
-}
-
-@Composable
-fun StatusImpactFlash(
-    fx: StatusFxUi,
-    modifier: Modifier = Modifier
-) {
-    val flashesDisabled = LocalCombatFlashesDisabled.current
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(fx.id) {
-        progress.snapTo(0f)
-        progress.animateTo(1f, tween(durationMillis = 760, easing = FastOutSlowInEasing))
-    }
-    val normalized = fx.statusId.lowercase(Locale.getDefault())
-    val isBlind = normalized == "blind"
-    val statusColor = if (isBlind) Color(0xFFE9F5FF) else colorForStatus(fx.statusId)
-    val flashScale = if (flashesDisabled) 0.25f else 1f
-    Canvas(modifier = modifier) {
-        if (size.minDimension <= 0f) return@Canvas
-        val t = progress.value.coerceIn(0f, 1f)
-        val fade = (1f - t) * flashScale
-        val center = Offset(size.width * 0.5f, size.height * 0.48f)
-        val radius = size.minDimension * (0.18f + 0.72f * t)
-        if (!flashesDisabled) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = if (isBlind) 0.62f * fade else 0.28f * fade),
-                        statusColor.copy(alpha = if (isBlind) 0.34f * fade else 0.26f * fade),
-                        Color.Transparent
-                    ),
-                    center = center,
-                    radius = radius.coerceAtLeast(1f)
-                ),
-                radius = radius,
-                center = center
-            )
-        }
-        drawCircle(
-            color = statusColor.copy(alpha = 0.44f * fade),
-            radius = size.minDimension * (0.28f + 0.44f * t),
-            center = center,
-            style = Stroke(width = size.minDimension * 0.035f)
-        )
-        if (isBlind && !flashesDisabled) {
-            val sweepY = size.height * (0.28f + 0.32f * t)
-            drawLine(
-                color = Color.White.copy(alpha = 0.62f * fade),
-                start = Offset(size.width * 0.12f, sweepY),
-                end = Offset(size.width * 0.88f, sweepY),
-                strokeWidth = size.minDimension * 0.035f,
-                cap = StrokeCap.Round
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
+            if (frequencyBadgePath(fx.statusId) != null) {
+                FrequencyBadge(fx.statusId, Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+            }
+            Text(
+                text = ringStatusLabel(fx.statusId) ?: fx.displayLabel?.substringBefore(" (")
+                    ?: fx.statusId.replace('_', ' '),
+                style = MaterialTheme.typography.labelMedium,
+                color = accent,
+                textAlign = TextAlign.Center
             )
         }
     }

@@ -39,7 +39,7 @@ import com.example.starborn.domain.combat.StatusEffect
 import com.example.starborn.feature.combat.ui.components.CombatConditionArt
 import com.example.starborn.feature.combat.ui.components.CombatConditionOverlay
 import com.example.starborn.feature.combat.ui.components.CrewOpeningCue
-import com.example.starborn.feature.combat.ui.components.FrequencyWaveformGlyph
+import com.example.starborn.feature.combat.ui.components.FrequencyBadge
 import com.example.starborn.feature.combat.ui.components.LocalCombatFlashesDisabled
 import com.example.starborn.feature.combat.ui.components.LocalConditionMotionDisabled
 import com.example.starborn.ui.theme.StarbornTheme
@@ -199,9 +199,8 @@ class CombatConditionGalleryTest {
                                                         tag = "gallery-opening",
                                                         portrait = false
                                                     )
-                                                    "freq" -> FrequencyWaveformGlyph(
+                                                    "freq" -> FrequencyBadge(
                                                         statusId = item.statusId,
-                                                        color = item.accent,
                                                         modifier = Modifier.size(width = 50.dp, height = 34.dp)
                                                     )
                                                     else -> {

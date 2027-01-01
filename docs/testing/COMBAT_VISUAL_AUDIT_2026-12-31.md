@@ -1,5 +1,7 @@
 # Combat visual audit · December 31, 2026
 
+**[Android 331 follow-up](ANDROID_EFFECTS_AND_BETA_FEEDBACK_2026-12-31.md).** The nine travel effects and two Firewall indicators now use painted textures. The old generic status ring, extra ground ring and zero-size burst have been removed on Android. The inventory below records the original build.
+
 **[Android 330 follow-up](CLOSED_ALPHA_330_2026-12-31.md).** The approved pass replaced the five Warden drawings on Android, removed a second fracture across the boss and checked all 28 previously uncovered enemies in staged formations. The scripted phone pass is complete. The findings below describe the earlier build.
 
 **Original finding.** The Iron Warden has five purpose-built drawings over his armor. The painted Shield, Short and Opening can all be working correctly with those drawings still on top. The strongest concern is how many independent cues compete for the same space. Outside the Warden, the first thing to verify is whether an Android hit can read twice or a miss can look like contact.

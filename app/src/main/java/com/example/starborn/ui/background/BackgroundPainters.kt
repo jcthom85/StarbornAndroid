@@ -227,7 +227,7 @@ fun rememberRoomBackgroundPainter(imagePath: String?): Painter {
     return remember { ColorPainter(Color.Black) }
 }
 
-private fun loadAssetImage(
+internal fun loadAssetImage(
     context: android.content.Context,
     imagePath: String
 ): ImageBitmap? {
@@ -248,7 +248,10 @@ private fun loadAssetImage(
 
 /** Warm only adjacent room art; cancellation stops work when the player moves again. */
 @Composable
-fun PrefetchRoomBackgrounds(paths: List<String>) {
+fun PrefetchRoomBackgrounds(paths: List<String>) = PrefetchAssetImages(paths)
+
+@Composable
+internal fun PrefetchAssetImages(paths: List<String>) {
     val context = LocalContext.current.applicationContext
     LaunchedEffect(paths) {
         paths.distinct().forEach { path ->

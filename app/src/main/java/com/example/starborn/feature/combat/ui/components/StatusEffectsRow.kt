@@ -4,6 +4,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -89,12 +90,11 @@ fun EnemyStatusRail(
             namedLabel?.let {
                 val frequencyColor = namedStatus?.id?.let(::frequencyShiftColor)
                 if (frequencyColor != null && namedStatus != null) {
-                    FrequencyWaveformGlyph(
+                    FrequencyBadge(
                         statusId = namedStatus.id,
-                        color = frequencyColor,
                         modifier = Modifier
                             .padding(start = 2.dp)
-                            .size(width = 12.dp, height = 10.dp)
+                            .size(14.dp)
                             .testTag("frequency-wave-${namedStatus.id}")
                     )
                 }
@@ -532,7 +532,7 @@ internal fun StatusDetailsDialog(
 internal fun StatusDetailIcon(effect: StatusChip, tint: Color, sizeDp: Dp = 20.dp) {
     val freqId = effect.statusId?.takeIf { frequencyShiftColor(it) != null }
     if (freqId != null) {
-        FrequencyWaveformGlyph(freqId, tint, Modifier.size(sizeDp))
+        FrequencyBadge(freqId, Modifier.size(sizeDp))
         return
     }
     val delta = effect.value
@@ -561,7 +561,16 @@ internal fun StatusDetailIcon(effect: StatusChip, tint: Color, sizeDp: Dp = 20.d
 private fun frequencyShiftColor(statusId: String): Color? =
     com.example.starborn.shared.combat.frequencyShiftColor(statusId)
 
+// The ID names the resistance. The badge shows what the player should attack with.
+internal fun frequencyBadgePath(statusId: String) = when (statusId.lowercase(Locale.ROOT)) {
+    "ring_frequency_shock" -> "images/combat/trails/weak_burn.png"
+    "ring_frequency_burn" -> "images/combat/trails/weak_shock.png"
+    else -> null
+}
+
 @Composable
-internal fun FrequencyWaveformGlyph(statusId: String, color: Color, modifier: Modifier = Modifier) {
-    com.example.starborn.shared.combat.FrequencyWaveformGlyph(statusId, color, modifier)
+internal fun FrequencyBadge(statusId: String, modifier: Modifier = Modifier) {
+    val path = frequencyBadgePath(statusId) ?: return
+    val art = AndroidConditionTextureLoader(path) ?: return
+    Image(painter = art, contentDescription = null, modifier = modifier)
 }

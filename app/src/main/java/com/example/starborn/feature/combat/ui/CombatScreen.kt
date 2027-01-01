@@ -368,6 +368,7 @@ fun CombatScreen(
         viewModel.setPauseMuffle(showCombatPause)
     }
     val systemReducedMotion by com.example.starborn.ui.accessibility.rememberSystemReducedMotion()
+    if (!systemReducedMotion) com.example.starborn.ui.background.PrefetchAssetImages(projectileArtPaths)
     val effectiveSuppressFlashes = suppressFlashes || systemReducedMotion
     val effectiveSuppressScreenshake = suppressScreenshake || systemReducedMotion
     val persistedEnvironmentSettings=rememberEnvironmentalSettings()
@@ -548,7 +549,7 @@ fun CombatScreen(
                                     delay(attackFxDurationFor(style) + 60L)
                                     attackHitFx.remove(hitFx)
                                 }
-                                if (!systemReducedMotion && styleUsesStageProjectile(style)) {
+                                if (!systemReducedMotion && style.trailPath() != null) {
                                     val normalizedSrc = normalizeAttackSourceId(event.sourceId)
                                     val srcRoot = actorCenters[event.sourceId] ?: actorCenters[normalizedSrc]
                                     val dstRoot = actorCenters[event.targetId]

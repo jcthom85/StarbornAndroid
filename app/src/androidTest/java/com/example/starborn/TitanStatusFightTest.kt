@@ -469,7 +469,10 @@ class TitanStatusFightTest {
                     )))
                     next = services.combatEngine.applyStatus(next, firstEnemy, "bleed", 2)
                     next = services.combatEngine.applyStatus(next, firstEnemy, "charged", 1)
-                    next = services.combatEngine.applyStatus(next, secondEnemy, "corrosion", 2)
+                    // Two visual slots are available in ordinary combat. A third condition
+                    // is needed to exercise overflow and promotion after Freeze expires.
+                    next = services.combatEngine.applyStatus(next, secondEnemy, "erosion", 2)
+                    next = services.combatEngine.applyStatus(next, secondEnemy, "short", 2)
                     next = services.combatEngine.applyStatus(next, secondEnemy, "freeze", 1)
                     next
                 }
@@ -480,7 +483,8 @@ class TitanStatusFightTest {
             mark("zeke", "aftercare").assertIsDisplayed()
             mark(firstEnemy, "bleed").assertIsDisplayed()
             mark(firstEnemy, "charged").assertDoesNotExist()
-            // Priority on second enemy: Freeze takes primary slot, so Erosion is hidden and its icon appears in the rail.
+            // Freeze and Short fill both slots. Erosion remains in the rail.
+            mark(secondEnemy, "short").assertIsDisplayed()
             mark(secondEnemy, "freeze").assertIsDisplayed()
             mark(secondEnemy, "erosion").assertDoesNotExist()
             compose.onAllNodes(hasContentDescription("Erosion", substring = true), useUnmergedTree = true)
@@ -495,23 +499,21 @@ class TitanStatusFightTest {
             compose.onAllNodes(hasContentDescription("Erosion", substring = true), useUnmergedTree = true)
                 .assertCountEquals(1) // Only Nova's crew status row still references Erosion in Inspect semantics.
 
-            // Inspect on Nova shows exact Erosion, Shielded, and everyday stat buff details.
+            // Inspect lists each effect under its owner.
             compose.onNode(hasContentDescription("Erosion", substring = true)).performClick()
-            compose.onNodeWithText("Nova · Active effects").assertIsDisplayed()
-            compose.onNodeWithText("Erosion", substring = true).assertIsDisplayed()
-            compose.onNodeWithText("Shielded", substring = true).assertIsDisplayed()
-            compose.onNodeWithText("Strength +4", substring = true).assertIsDisplayed()
-            compose.onNodeWithText("Defense -2", substring = true).assertIsDisplayed()
+            val dialog = hasAnyAncestor(hasTestTag("combat-status-details"))
+            listOf("Active effects", "Nova", "Erosion", "Shield", "Strength +4", "Defense -2").forEach {
+                compose.onNode(dialog and hasText(it), useUnmergedTree = true).assertIsDisplayed()
+            }
             compose.onNodeWithText("Close").performClick()
 
             // Long-press first enemy to verify Bleeding and Charged in Inspect.
             compose.onNodeWithTag("combat-enemy-$firstEnemy", useUnmergedTree = true)
                 .performTouchInput { longClick() }
-            compose.onNodeWithText("Bleeding", substring = true).assertIsDisplayed()
-            compose.onNodeWithText("Charged", substring = true).assertIsDisplayed()
-            compose.onNodeWithText("Telegraphing a powerful attack", substring = true).assertIsDisplayed()
             capture("09-ordinary-inspect")
-            compose.onNodeWithText("Close").performScrollTo().performClick()
+            compose.onNodeWithText("Bleeding · 2 turns").assertIsDisplayed()
+            compose.onNodeWithText("Charged · 1 turn").assertIsDisplayed()
+            compose.onNodeWithText("Close").performClick()
 
             // Reduced motion + one-handed targeting keeps cues visible and readable.
             instrumentation.runOnMainSync {
@@ -526,7 +528,7 @@ class TitanStatusFightTest {
             mark(secondEnemy, "erosion").assertIsDisplayed()
             capture("10-ordinary-damage-recovery-reduced-motion")
 
-            // Phase 3: Reduced output/accuracy, Marked/Tethered, Overdrive, and Ring frequency waveforms.
+            // Phase 3: Reduced output/accuracy, Marked/Tethered, Overdrive, and Ring weakness badges.
             compose.runOnIdle {
                 updateCombat { current ->
                     val cleared = listOf("nova", "zeke", firstEnemy, secondEnemy).fold(current) { acc, id ->
