@@ -1350,7 +1350,7 @@
     "name": "Stasis",
     "character": "nova",
     "type": "source_art",
-    "description": "Use the Anchor to freeze a target in a fixed moment, stopping even self-repairing machines.",
+    "description": "Use the Anchor to lock a target in a fixed moment, inflicting Freeze and Stun.",
     "combat_tags": [
       "freeze",
       "control"

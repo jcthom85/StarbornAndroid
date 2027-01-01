@@ -86,6 +86,7 @@ object RestBanter {
                 }
                 if ("ms_w4_mq17_complete" in milestones) {
                     addLine("w4:seat", "Zeke leaves a space beside him. Gh0st stays standing. “You don’t have to talk,” Zeke says. Gh0st sits; they listen to the pipes cool.", "zeke", "gh0st")
+                    addLine("w4:detour_disagreement", "Nova traces a side vent toward the lower pens. Zeke puts his thumb over the line. “That’s two locked doors past the lift, Nova. We barely cleared the last one.”\n“If I’d listened to that math in Sector 1, you’d still be behind glass.”\nZeke exhales once and lifts his thumb. “Fine. One vent. Not three.”", "nova", "zeke")
                 }
             }
             room.startsWith("orbital") || room.startsWith("deep_") || room.startsWith("zenith") -> {

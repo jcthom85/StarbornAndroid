@@ -20,6 +20,7 @@ private val astraPairScenes = listOf(
     AstraPairScene("astra_pair_zeke_ghost_w3", "Zeke & Gh0st", setOf("zeke", "gh0st"), minChapter = 3),
     AstraPairScene("astra_pair_nova_orion_w3", "Nova & Orion · The Registry", setOf("nova", "orion"), minChapter = 3),
     AstraPairScene("astra_pair_nova_ghost_w4", "Nova & Gh0st · The Driver", setOf("nova", "gh0st"), minChapter = 4),
+    AstraPairScene("astra_pair_nova_ghost_risk_w4", "Nova & Gh0st · Two Seconds", setOf("nova", "gh0st"), minChapter = 4),
     AstraPairScene("astra_pair_orion_ghost_w4", "Orion & Gh0st", setOf("orion", "gh0st"), minChapter = 4),
     AstraPairScene(
         "astra_pair_zeke_ghost_rylos_w5",
@@ -28,6 +29,7 @@ private val astraPairScenes = listOf(
         minChapter = 5,
         requiredMilestones = setOf("ms_w4_rylos_confronted")
     ),
+    AstraPairScene("astra_pair_zeke_orion_galley_w5", "Zeke & Orion · Galley Inventory", setOf("zeke", "orion"), minChapter = 5),
     AstraPairScene("astra_pair_orion_nova_w5", "Orion & Nova · The Chime", setOf("orion", "nova"), minChapter = 5)
 )
 

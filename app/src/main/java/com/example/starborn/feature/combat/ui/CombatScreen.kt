@@ -356,7 +356,6 @@ fun CombatScreen(
 ) {
     var showCombatPause by remember { mutableStateOf(false) }
     var showRetreatConfirm by remember { mutableStateOf(false) }
-    var retreatConfirmFromPause by remember { mutableStateOf(false) }
     var conditionPreview by remember(viewModel) { mutableStateOf<ConditionArtPreview?>(null) }
     var conditionPreviewAutoCycle by remember(viewModel) { mutableStateOf(false) }
     var inspectedCrewEffects by remember(viewModel) { mutableStateOf<String?>(null) }
@@ -1665,7 +1664,6 @@ fun CombatScreen(
                         val policy = viewModel.retreatPolicy()
                         if (policy.allowed) {
                             if (policy.requiresConfirmation) {
-                                retreatConfirmFromPause = false
                                 showRetreatConfirm = true
                             } else {
                                 viewModel.attemptRetreat()
@@ -2139,15 +2137,6 @@ fun CombatScreen(
 
             val retreatPolicy = viewModel.retreatPolicy()
             if (showCombatPause && !demoMode) {
-                val canRetreatFromPause = retreatPolicy.allowed &&
-                    !combatLocked &&
-                    (retreatPolicy.canTriggerFromPauseAnytime || (menuActor != null && !menuActorCannotAct))
-                val retreatHint = when {
-                    !retreatPolicy.allowed -> retreatPolicy.unavailableReason
-                    !retreatPolicy.canTriggerFromPauseAnytime && (menuActor == null || menuActorCannotAct) ->
-                        "Retreat becomes available when an ally's turn is ready."
-                    else -> null
-                }
                 CombatPauseOverlay(
                     feedbackLocation = viewModel.environmentalRoom?.title ?: viewModel.encounterRoomId,
                     feedbackQuest = viewModel.questTitle(environmentSession.trackedQuestId) ?: environmentSession.trackedQuestId,
@@ -2204,22 +2193,6 @@ fun CombatScreen(
                     oneHandedTargeting = oneHandedTargeting,
                     onToggleOneHandedTargeting = onToggleOneHandedTargeting,
                     onToggleHighContrast = onToggleHighContrast,
-                    canRetreat = canRetreatFromPause,
-                    retreatLabel = retreatPolicy.label,
-                    retreatUnavailableHint = retreatHint,
-                    onRetreat = {
-                        showCombatPause = false
-                        showSkillsDialog.value = false
-                        showItemsDialog.value = false
-                        pendingTargetRequest = null
-                        pendingInstruction = null
-                        if (retreatPolicy.requiresConfirmation) {
-                            retreatConfirmFromPause = true
-                            showRetreatConfirm = true
-                        } else {
-                            viewModel.attemptRetreat(allowWithoutTurn = retreatPolicy.canTriggerFromPauseAnytime)
-                        }
-                    },
                     onResume = { showCombatPause = false },
                     modifier = Modifier.zIndex(40f)
                 )
@@ -2236,9 +2209,7 @@ fun CombatScreen(
                             primaryLabel = retreatPolicy.label,
                             onPrimary = {
                                 showRetreatConfirm = false
-                                viewModel.attemptRetreat(
-                                    allowWithoutTurn = retreatConfirmFromPause && retreatPolicy.canTriggerFromPauseAnytime
-                                )
+                                viewModel.attemptRetreat()
                             },
                             tone = com.example.starborn.ui.components.StarbornDialogTone.CORAL,
                             dismissLabel = "Stay in Battle",

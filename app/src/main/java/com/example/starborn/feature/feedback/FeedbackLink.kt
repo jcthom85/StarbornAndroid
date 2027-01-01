@@ -90,7 +90,9 @@ private fun FeedbackUnavailableDialog(
 
 @Composable
 internal fun FeedbackPillChip(
+    label: String = "Feedback",
     minHeight: Dp = 38.dp,
+    horizontalPadding: Dp = 11.dp,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -98,7 +100,7 @@ internal fun FeedbackPillChip(
         Row(
             modifier = Modifier
                 .heightIn(min = minHeight)
-                .padding(horizontal = 11.dp, vertical = 6.dp),
+                .padding(horizontal = horizontalPadding, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
@@ -109,7 +111,7 @@ internal fun FeedbackPillChip(
                 modifier = Modifier.size(16.dp)
             )
             Text(
-                text = "Feedback",
+                text = label,
                 color = StarbornDialogTokens.Cream,
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = OxaniumFont,
@@ -148,7 +150,9 @@ internal fun SendFeedbackPillButton(
     source: String,
     location: String? = null,
     quest: String? = null,
+    label: String = "Feedback",
     buttonHeight: Dp = 38.dp,
+    horizontalPadding: Dp = 11.dp,
     modifier: Modifier = Modifier
 ) {
     if (!BuildConfig.ENABLE_FEEDBACK) return
@@ -159,7 +163,9 @@ internal fun SendFeedbackPillButton(
         FeedbackUnavailableDialog(build = build, onDismiss = { unavailable = false })
     }
     FeedbackPillChip(
+        label = label,
         minHeight = buttonHeight,
+        horizontalPadding = horizontalPadding,
         onClick = {
             unavailable = !tryOpenLink(context, buildFeedbackUri(source, build, location, quest))
         },

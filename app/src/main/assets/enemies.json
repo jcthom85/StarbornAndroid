@@ -1999,7 +1999,7 @@
         "quantity": 1
       }
     ],
-    "description": "Heavy Dominion pursuit automaton built to run down fugitives with seismic slams and self-repair routines. Stasis locks its actuators cold.",
+    "description": "Heavy Dominion pursuit automaton built to run down fugitives with seismic slams and self-repair routines.",
     "portrait": "images/enemies/hk_droid_combat.png",
     "sprite": [
       "images/enemies/hk_droid_combat.png"

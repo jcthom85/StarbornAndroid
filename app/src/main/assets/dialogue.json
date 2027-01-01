@@ -7765,6 +7765,108 @@
     "next": "astra_driver_close"
   },
   {
+    "id": "astra_pair_nova_ghost_risk_w4",
+    "speaker": "Gh0st",
+    "emote": "serious",
+    "scripted_only": true,
+    "text": "You didn’t check the side rail before you vaulted the gantry at the Foundry. If that press had cycled two seconds early, we’d be short a pilot.",
+    "next": "astra_pair_nova_ghost_risk_w4_2"
+  },
+  {
+    "id": "astra_pair_nova_ghost_risk_w4_2",
+    "speaker": "Nova",
+    "emote": "serious",
+    "scripted_only": true,
+    "text": "The shift crew was pinned behind the drop-gate. Standing around checking sightlines wasn’t going to lift it.",
+    "next": "astra_pair_nova_ghost_risk_w4_3"
+  },
+  {
+    "id": "astra_pair_nova_ghost_risk_w4_3",
+    "speaker": "Gh0st",
+    "emote": "serious",
+    "scripted_only": true,
+    "text": "And if you get yourself crushed playing hero for strangers, who pulls my sister out of that tank?",
+    "next": "astra_pair_nova_ghost_risk_w4_4"
+  },
+  {
+    "id": "astra_pair_nova_ghost_risk_w4_4",
+    "speaker": "Nova",
+    "emote": "surprised",
+    "scripted_only": true,
+    "text": "…That’s not fair, Gh0st. You think I’d trade Elara to feel good about myself?",
+    "next": "astra_pair_nova_ghost_risk_w4_5"
+  },
+  {
+    "id": "astra_pair_nova_ghost_risk_w4_5",
+    "speaker": "Gh0st",
+    "emote": "sad",
+    "scripted_only": true,
+    "text": "I think you jump first because stopping feels like losing Jed all over again. And I can’t afford for you to be wrong twice.",
+    "next": "astra_pair_nova_ghost_risk_w4_6"
+  },
+  {
+    "id": "astra_pair_nova_ghost_risk_w4_6",
+    "speaker": "Nova",
+    "emote": "sad",
+    "scripted_only": true,
+    "text": "[She sets her mug down harder than she meant to.] …Next time, give me the two seconds. I’ll call the jump before I take it.",
+    "next": "astra_pair_nova_ghost_risk_w4_7"
+  },
+  {
+    "id": "astra_pair_nova_ghost_risk_w4_7",
+    "speaker": "Gh0st",
+    "emote": "serious",
+    "scripted_only": true,
+    "text": "Two seconds. Not one."
+  },
+  {
+    "id": "astra_pair_zeke_orion_galley_w5",
+    "speaker": "Zeke",
+    "emote": "surprised",
+    "scripted_only": true,
+    "text": "Okay. Who re-labeled the ration tins in alphabetical order by mineral content?",
+    "next": "astra_pair_zeke_orion_galley_w5_2"
+  },
+  {
+    "id": "astra_pair_zeke_orion_galley_w5_2",
+    "speaker": "Orion",
+    "emote": "neutral",
+    "scripted_only": true,
+    "text": "The printed wrappers were peeling. Sodium, potassium, iron seemed clearer than ‘Mystery Stew Three.’",
+    "next": "astra_pair_zeke_orion_galley_w5_3"
+  },
+  {
+    "id": "astra_pair_zeke_orion_galley_w5_3",
+    "speaker": "Zeke",
+    "emote": "worried",
+    "scripted_only": true,
+    "text": "I heated up what I thought was chili and got salt-broth and dried kelp.",
+    "next": "astra_pair_zeke_orion_galley_w5_4"
+  },
+  {
+    "id": "astra_pair_zeke_orion_galley_w5_4",
+    "speaker": "Orion",
+    "emote": "happy",
+    "scripted_only": true,
+    "text": "Technically both are warm and restorative.",
+    "next": "astra_pair_zeke_orion_galley_w5_5"
+  },
+  {
+    "id": "astra_pair_zeke_orion_galley_w5_5",
+    "speaker": "Zeke",
+    "emote": "confident",
+    "scripted_only": true,
+    "text": "I’m hiding the label maker behind the ballast tank.",
+    "next": "astra_pair_zeke_orion_galley_w5_6"
+  },
+  {
+    "id": "astra_pair_zeke_orion_galley_w5_6",
+    "speaker": "Orion",
+    "emote": "happy",
+    "scripted_only": true,
+    "text": "You already hid it behind the coolant coil on Tuesday. I put it back in the drawer."
+  },
+  {
     "id": "w5_orion_name",
     "speaker": "Orion",
     "scripted_only": true,

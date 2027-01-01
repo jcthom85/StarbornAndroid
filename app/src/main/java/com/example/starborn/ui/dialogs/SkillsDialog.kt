@@ -355,6 +355,66 @@ fun SkillsDialog(
                     )
                 }
             } else {
+                val techniques = remember(skills) {
+                    skills.filterNot { it.type.equals("source_art", ignoreCase = true) }
+                }
+                val sourceArts = remember(skills) {
+                    skills.filter { it.type.equals("source_art", ignoreCase = true) }
+                }
+                val showGroupHeaders = techniques.isNotEmpty() && sourceArts.isNotEmpty()
+                val renderSkillRow: @Composable (Skill) -> Unit = { skill ->
+                    val allowedByGuide = allowedSkillIds == null || skill.id in allowedSkillIds
+                    val unavailableReason = if (!allowedByGuide) {
+                        "Follow the tutorial's highlighted ability"
+                    } else {
+                        viewModel.skillUnavailableReason(player.id, skill)
+                    }
+                    val canUse = unavailableReason == null
+                    val cooldown = viewModel.skillCooldownRemaining(player.id, skill.id)
+                    val highlighted = skill.id == highlightedSkillId
+                    val scopeLabel = viewModel.skillTargetScopeLabel(skill)
+                    val tacticalHint = viewModel.tacticalHintForSkill(player.id, skill)
+                    val protection = viewModel.runtime.controlProtectionHint(skill, battle)
+                    if (useCompactRows) {
+                        CompactAbilityRow(
+                            protectionHint = protection,
+                            actorName = titleCaseName(player.name),
+                            skill = skill,
+                            cooldownRemaining = cooldown,
+                            canUse = canUse,
+                            unavailableReason = unavailableReason,
+                            highlighted = highlighted,
+                            momentum = momentum,
+                            infusedElement = infusedElement,
+                            tacticalHint = tacticalHint,
+                            accent = accent,
+                            border = border,
+                            highContrastMode = highContrastMode,
+                            targetScopeLabel = scopeLabel,
+                            onDetails = { detailSkill = skill },
+                            onUse = { onSkillSelected(skill) }
+                        )
+                    } else {
+                        AbilityRow(
+                            skill = skill,
+                            cooldownRemaining = cooldown,
+                            canUse = canUse,
+                            unavailableReason = unavailableReason,
+                            highlighted = highlighted,
+                            momentum = momentum,
+                            infusedElement = infusedElement,
+                            brittleEnemy = viewModel.hasBrittleEnemy(),
+                            cryoBypass = viewModel.hasCryoBypass(player.id),
+                            tacticalHint = listOfNotNull(protection, tacticalHint).joinToString("\n").ifEmpty { null },
+                            accent = accent,
+                            border = border,
+                            highContrastMode = highContrastMode,
+                            onDetails = { detailSkill = skill },
+                            onUse = { onSkillSelected(skill) },
+                            targetScopeLabel = scopeLabel
+                        )
+                    }
+                }
                 LazyColumn(
                     state = listState,
                     modifier = Modifier
@@ -363,58 +423,28 @@ fun SkillsDialog(
                         .heightIn(max = if (inlineDrawer) maxDrawerHeight else 430.dp),
                     verticalArrangement = Arrangement.spacedBy(if (useCompactRows) 5.dp else 9.dp)
                 ) {
-                    items(skills, key = { it.id }) { skill ->
-                        val allowedByGuide = allowedSkillIds == null || skill.id in allowedSkillIds
-                        val unavailableReason = if (!allowedByGuide) {
-                            "Follow the tutorial's highlighted ability"
-                        } else {
-                            viewModel.skillUnavailableReason(player.id, skill)
-                        }
-                        val canUse = unavailableReason == null
-                        val cooldown = viewModel.skillCooldownRemaining(player.id, skill.id)
-                        val highlighted = skill.id == highlightedSkillId
-                        val scopeLabel = viewModel.skillTargetScopeLabel(skill)
-                        val tacticalHint = viewModel.tacticalHintForSkill(player.id, skill)
-                        val protection = viewModel.runtime.controlProtectionHint(skill, battle)
-                        if (useCompactRows) {
-                            CompactAbilityRow(
-                                protectionHint = protection,
-                                actorName = titleCaseName(player.name),
-                                skill = skill,
-                                cooldownRemaining = cooldown,
-                                canUse = canUse,
-                                unavailableReason = unavailableReason,
-                                highlighted = highlighted,
-                                momentum = momentum,
-                                infusedElement = infusedElement,
-                                tacticalHint = tacticalHint,
-                                accent = accent,
-                                border = border,
-                                highContrastMode = highContrastMode,
-                                targetScopeLabel = scopeLabel,
-                                onDetails = { detailSkill = skill },
-                                onUse = { onSkillSelected(skill) }
-                            )
-                        } else {
-                            AbilityRow(
-                                skill = skill,
-                                cooldownRemaining = cooldown,
-                                canUse = canUse,
-                                unavailableReason = unavailableReason,
-                                highlighted = highlighted,
-                                momentum = momentum,
-                                infusedElement = infusedElement,
-                                brittleEnemy = viewModel.hasBrittleEnemy(),
-                                cryoBypass = viewModel.hasCryoBypass(player.id),
-                                tacticalHint = listOfNotNull(protection, tacticalHint).joinToString("\n").ifEmpty { null },
-                                accent = accent,
-                                border = border,
-                                highContrastMode = highContrastMode,
-                                onDetails = { detailSkill = skill },
-                                onUse = { onSkillSelected(skill) },
-                                targetScopeLabel = scopeLabel
+                    if (showGroupHeaders) {
+                        item(key = "section_techniques") {
+                            AbilitySectionHeader(
+                                title = "TECHNIQUES",
+                                accent = accent
                             )
                         }
+                    }
+                    items(techniques, key = { it.id }) { skill ->
+                        renderSkillRow(skill)
+                    }
+                    if (showGroupHeaders) {
+                        item(key = "section_source_arts") {
+                            AbilitySectionHeader(
+                                title = "SOURCE ARTS",
+                                accent = Color(0xFF9BE7FF),
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
+                    }
+                    items(sourceArts, key = { it.id }) { skill ->
+                        renderSkillRow(skill)
                     }
                 }
             }
@@ -2029,3 +2059,41 @@ private fun String.toDisplayLabel(): String =
                 if (char.isLowerCase()) char.titlecase(Locale.getDefault()) else char.toString()
             }
         }
+
+@Composable
+private fun AbilitySectionHeader(
+    title: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = CombatNameFont,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.8.sp,
+                fontSize = 10.sp
+            ),
+            color = accent.copy(alpha = 0.88f),
+            maxLines = 1,
+            softWrap = false
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(accent.copy(alpha = 0.42f), Color.Transparent)
+                    )
+                )
+        )
+    }
+}

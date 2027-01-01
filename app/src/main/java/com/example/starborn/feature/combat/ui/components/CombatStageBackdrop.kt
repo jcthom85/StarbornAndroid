@@ -1,6 +1,6 @@
 package com.example.starborn.feature.combat.ui.components
 
-import com.example.starborn.feature.feedback.SendFeedbackButton
+import com.example.starborn.feature.feedback.SendFeedbackPillButton
 import com.example.starborn.ui.components.maestroTag
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ExitToApp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -504,10 +503,6 @@ fun CombatPauseOverlay(
     oneHandedTargeting: Boolean = false,
     onToggleOneHandedTargeting: (Boolean) -> Unit = {},
     onToggleHighContrast: (Boolean) -> Unit,
-    canRetreat: Boolean,
-    retreatLabel: String = "Retreat",
-    retreatUnavailableHint: String?,
-    onRetreat: () -> Unit,
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
     feedbackLocation: String? = null,
@@ -580,7 +575,7 @@ fun CombatPauseOverlay(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "TACTICAL STANDBY · ATB HELD",
+                                text = "TACTICAL STANDBY",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = CombatNameFont,
                                     fontWeight = FontWeight.Bold,
@@ -731,82 +726,46 @@ fun CombatPauseOverlay(
                     }
 
                     if (com.example.starborn.BuildConfig.ENABLE_FEEDBACK) {
-                        SendFeedbackButton(source = "combat", location = feedbackLocation, quest = feedbackQuest)
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            SendFeedbackPillButton(
+                                source = "combat",
+                                location = feedbackLocation,
+                                quest = feedbackQuest,
+                                label = "Submit Feedback",
+                                buttonHeight = if (largeTouchTargets) 46.dp else 40.dp,
+                                horizontalPadding = 14.dp
+                            )
+                        }
                     }
 
-                    if (!canRetreat && !retreatUnavailableHint.isNullOrBlank()) {
-                        Text(
-                            text = retreatUnavailableHint,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF9EB4C4)
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Button(
+                        onClick = onResume,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = accent,
+                            contentColor = Color(0xFF041018)
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = buttonMinHeight)
+                            .maestroTag("combat-pause-resume")
                     ) {
-                        OutlinedButton(
-                            onClick = onRetreat,
-                            enabled = canRetreat,
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(
-                                1.dp,
-                                if (canRetreat) border.copy(alpha = 0.58f) else Color.White.copy(alpha = 0.16f)
-                            ),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = Color(0xFF141C28),
-                                contentColor = Color.White,
-                                disabledContainerColor = Color(0xFF101620),
-                                disabledContentColor = Color.White.copy(alpha = 0.38f)
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = buttonMinHeight)
-                                .maestroTag("combat-pause-retreat")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ExitToApp,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Resume",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = CombatNameFont,
+                                fontWeight = FontWeight.Bold
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = retreatLabel,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = CombatNameFont,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            )
-                        }
-
-                        Button(
-                            onClick = onResume,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = accent,
-                                contentColor = Color(0xFF041018)
-                            ),
-                            modifier = Modifier
-                                .weight(1.25f)
-                                .heightIn(min = buttonMinHeight)
-                                .maestroTag("combat-pause-resume")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.PlayArrow,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Resume",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = CombatNameFont,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            )
-                        }
+                        )
                     }
                 }
             }

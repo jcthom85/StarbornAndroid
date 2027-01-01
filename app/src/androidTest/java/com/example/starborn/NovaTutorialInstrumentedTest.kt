@@ -179,7 +179,7 @@ class NovaTutorialInstrumentedTest {
             screenshot(base, "first-ap")
             compose.onNodeWithText("View Nova's Abilities", ignoreCase = true).performClick()
             compose.waitUntil(5000) { vm.uiState.value.skillTreeOverlay?.tutorialGuide != null }
-            compose.onNodeWithText(Guide.TREE_MESSAGE).assertIsDisplayed()
+            compose.onNodeWithText("Select a skill to unlock · Mix both paths freely with AP.").assertIsDisplayed()
             assertNull(services.promptManager.state.value.current)
             screenshot(base, "first-choice")
             assertTrue(vm.uiState.value.isMenuOverlayVisible)

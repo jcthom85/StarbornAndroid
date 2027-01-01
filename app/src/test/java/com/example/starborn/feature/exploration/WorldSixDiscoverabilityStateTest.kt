@@ -126,7 +126,12 @@ class WorldSixDiscoverabilityStateTest {
                 }
             }
         }
-        assertEquals(72, cases)
+        assertEquals(76, cases)
+        val dinerRoom = rooms.single { it.id == "source_new_world" }
+        val withoutProjector = requireNotNull(resolveRoomDescription(dinerRoom, emptyMap(), setOf("ms_game_complete"), false))
+        val withProjector = requireNotNull(resolveRoomDescription(dinerRoom, emptyMap(), setOf("ms_game_complete", "ms_w1_projector_seen"), false))
+        assertFalse(withoutProjector.contains("pinpricks of morning light", ignoreCase = true))
+        assertTrue(withProjector.contains("pinpricks of morning light", ignoreCase = true))
         val inspectIds = setOf("source_zeke_nightmare_node_scale_01", "source_orion_nightmare_node_scale_01",
             "source_spire_thought_node_scale_01", "source_new_world_node_scale_01", "source_new_world_node_scale_03")
         rooms.filter { it.id in inspectIds }.forEach { room ->

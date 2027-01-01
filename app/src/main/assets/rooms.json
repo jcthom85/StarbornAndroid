@@ -10890,7 +10890,7 @@
     "weather": "snow",
     "title": "Server Farm",
     "background_image": "images/rooms/world_5/orbital_server_farm.webp",
-    "description": "Mist surrounds a purged backup rack. Recover its routine: erase the guardian ownership flag for independence or use the crew covenant socket for shared protection. A mainframe terminal displays a coolant-pulse map. The SysAdmin Nest west leads back to Zero-G Junction and the upper Ring. Mainframe Nave is north, the backup aisle south, and the Anchor entrance east remains guarded until the Firewall Construct falls. Anchored service cables climb directly to Service Shaft and provide a return descent. The SysAdmin and Zero-G Junction walking route remains available.",
+    "description": "Mist surrounds a purged backup rack. Recover its routine: erase the guardian ownership flag for independence or use the crew covenant socket for shared protection. A mainframe terminal displays a coolant-pulse map. Anchored service cables climb back to the Service Shaft; the Anchor entrance east stays sealed until the Firewall Construct falls.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -10911,13 +10911,13 @@
     "state": {},
     "description_variants": [
       {
-        "description": "Zeke's coolant-pulse map on the mainframe terminal locates the mainframe nave, three firewall nodes, a purged backup rack and Elara's route. The recovered routine offers a guardian ownership flag or crew covenant socket. A dead sysadmin drifts behind a coolant pipe. The SysAdmin Nest west leads back to Zero-G Junction and the upper Ring. Mainframe Nave is north, the backup aisle south, and the Anchor entrance east remains guarded until the Firewall Construct falls. Anchored service cables climb directly to Service Shaft and provide a return descent. The SysAdmin and Zero-G Junction walking route remains available.",
+        "description": "Zeke's coolant-pulse map on the mainframe terminal marks the mainframe nave, three firewall nodes, a purged backup rack, and Elara's route. The recovered routine offers a guardian ownership flag or crew covenant socket. A dead sysadmin drifts behind a coolant pipe. Service cables climb back to the Service Shaft; the Anchor entrance east stays sealed until the Firewall Construct falls.",
         "requires_milestones": [
           "ms_w5_server_maze_mapped"
         ]
       },
       {
-        "description": "Firewall nodes alpha, beta and gamma are dark; the Anchor Chamber answers Gh0st. The mainframe terminal's coolant-pulse map highlights a purged backup rack, guardian ownership flag and crew covenant socket. A dead sysadmin drifts behind a coolant pipe. The SysAdmin Nest west leads back to Zero-G Junction and the upper Ring. Mainframe Nave is north, the backup aisle south, and the Anchor entrance east is cleared once the Firewall Construct falls. Anchored service cables climb directly to Service Shaft and provide a return descent. The SysAdmin and Zero-G Junction walking route remains available.",
+        "description": "Firewall nodes alpha, beta, and gamma are dark; the Anchor Chamber answers Gh0st. The mainframe terminal's coolant-pulse map highlights a purged backup rack, guardian ownership flag, and crew covenant socket. A dead sysadmin drifts behind a coolant pipe. Service cables climb back to the Service Shaft, and the Anchor entrance east stands open.",
         "requires_milestones": [
           "ms_w5_firewall_gamma_down"
         ]
@@ -11215,7 +11215,7 @@
     "weather": "snow",
     "title": "Firewall Gamma",
     "background_image": "images/rooms/world_5/deep_firewall_gamma.webp",
-    "description": "Firewall node gamma projects a half-built hard-light body into the aisle. Its face is blank because the system has not decided who it wants to execute yet. The aisle returns west through Beta and Alpha to Mainframe Nave. From there, go south to Server Farm and east to the Anchor entrance. An Anchor access lift waits behind the Construct’s security field. Once cleared, it runs down to the chamber and back up to this aisle.",
+    "description": "Firewall node gamma projects a half-built hard-light body into the aisle. Its face is blank because the system has not decided who it wants to execute yet. Behind the Construct's security field, an access lift drops directly to the Anchor Chamber.",
     "npcs": [],
     "items": [],
     "enemies": [
@@ -11242,13 +11242,13 @@
         "requires_milestones": [
           "ms_w5_firewall_gamma_down"
         ],
-        "description": "Firewall node gamma stands isolated on a drained capacitor while Elara's cold rail stays bright and green. The aisle returns west through Beta and Alpha to Mainframe Nave. From there, go south to Server Farm and east to the Anchor entrance. An Anchor access lift waits behind the Construct’s security field. Once cleared, it runs down to the chamber and back up to this aisle."
+        "description": "Firewall node gamma stands isolated on a drained capacitor while Elara's cold rail stays bright and green. An access lift drops directly to the Anchor Chamber."
       },
       {
         "requires_milestones": [
           "ms_w5_firewall_beta_down"
         ],
-        "description": "Firewall node gamma flickers violently on emergency capacitor charge alone—Beta's severed return rail has starved its projector, leaving only the Anchor bus beside Elara's cold rail keeping the frame upright. The aisle returns west through Beta and Alpha to Mainframe Nave. From there, go south to Server Farm and east to the Anchor entrance. An Anchor access lift waits behind the Construct’s security field. Once cleared, it runs down to the chamber and back up to this aisle."
+        "description": "Firewall node gamma flickers violently on emergency capacitor charge alone—Beta's severed return rail has starved its projector, leaving only the Anchor bus beside Elara's cold rail keeping the frame upright. Behind the Construct's security field, an access lift drops to the Anchor Chamber."
       }
     ],
     "actions": [
@@ -11310,7 +11310,7 @@
     "weather": "snow",
     "title": "Purged Backup Rack",
     "background_image": "images/rooms/world_5/deep_backup_rack.webp",
-    "description": "A purged backup rack still blinks through a layer of frost. Vale's deletion order missed one defensive routine hiding under old checksum names. A service grille opens south into the maintenance alcove; the Server Farm is back to the north.",
+    "description": "A purged backup rack still blinks through a layer of frost. Vale's deletion order missed one defensive routine hiding under old checksum names. A low service grille opens south into a maintenance alcove.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -11325,7 +11325,7 @@
     "state": {},
     "description_variants": [
       {
-        "description": "The Purged Backup Rack is dark. Zeke has the defensive routine now, and Vale's deletion order has one clean failure in it. A service grille opens south into the maintenance alcove; the Server Farm is back to the north.",
+        "description": "The Purged Backup Rack is dark. Zeke has the defensive routine now, and Vale's deletion order has one clean failure in it. A low service grille opens south into a maintenance alcove.",
         "requires_milestones": [
           "ms_w5_data_shield_unlocked"
         ]
@@ -11351,7 +11351,7 @@
     "weather": "snow",
     "title": "SysAdmin Nest",
     "background_image": "images/rooms/world_5/deep_sysadmin_nest.webp",
-    "description": "A cramped admin station floats behind coolant pipes, abandoned halfway through an evacuation. A dead sysadmin still clutches a warning printout nobody above listened to. The northern maintenance tube returns to Zero-G Junction; the Server Farm is east. A hidden cable duct drops south into the control pocket.",
+    "description": "A cramped admin station floats behind coolant pipes, abandoned halfway through an evacuation. A dead sysadmin still clutches a warning printout nobody above listened to. A hidden cable duct drops south into the control pocket.",
     "npcs": [],
     "items": [],
     "enemies": [],
@@ -11367,7 +11367,7 @@
     "state": {},
     "description_variants": [
       {
-        "description": "The dead sysadmin drifts in the stripped SysAdmin Nest. The keycard is in Nova's kit, still warm from a system that thinks privilege survives the person carrying it. The northern maintenance tube returns to Zero-G Junction; the Server Farm is east.",
+        "description": "The dead sysadmin drifts in the stripped SysAdmin Nest. The keycard is in Nova's kit, still warm from a system that thinks privilege survives the person carrying it.",
         "requires_milestones": [
           "ms_w5_sysadmin_keycard_found"
         ]
@@ -11398,7 +11398,7 @@
     "weather": "resonance",
     "title": "Anchor Chamber",
     "background_image": "images/rooms/world_5/deep_anchor_chamber.webp",
-    "description": "A tank of conductive fluid hangs inside a cathedral of cables. Elara floats at its center, wired into the Ring as a living processor while the Anchor relic turns beside her. A graviton well bends the light beneath the tank. The cleared entrance west returns through the Server Farm toward the upper Ring; the Throne Room lies east. The cleared access lift runs up to Firewall Gamma and back down to the chamber.",
+    "description": "A tank of conductive fluid hangs inside a cathedral of cables. Elara floats at its center, wired into the Ring as a living processor while the Anchor relic turns beside her. A graviton well bends the light beneath the tank. The access lift rises back to Firewall Gamma; the Throne Room opens east.",
     "npcs": [],
     "npc_presence": [
       {
@@ -11426,13 +11426,13 @@
     "state": {},
     "description_variants": [
       {
-        "description": "The conductive tank is emptying around Elara's cables. The Anchor relic is gone, and the Hunter-Killer's charge is frozen in a perfect Stasis moment. A graviton well bends the light beneath the tank. The cleared entrance west returns through the Server Farm toward the upper Ring; the Throne Room lies east. The cleared access lift runs up to Firewall Gamma and back down to the chamber.",
+        "description": "The conductive tank is emptying around Elara's cables. The Anchor relic is gone, and the Hunter-Killer's charge is frozen in a perfect Stasis moment. A graviton well bends the light beneath the tank. The access lift rises back to Firewall Gamma; the Throne Room opens east.",
         "requires_milestones": [
           "ms_w5_mq24_complete"
         ]
       },
       {
-        "description": "Elara's firewall is open from the inside. She is present, fighting, and running out of time while the Anchor relic turns beside her like a lock waiting to be stolen. A graviton well bends the light beneath the tank. The cleared entrance west returns through the Server Farm toward the upper Ring; the Throne Room lies east. The cleared access lift runs up to Firewall Gamma and back down to the chamber.",
+        "description": "Elara's firewall is open from the inside. She is present, fighting, and running out of time while the Anchor relic turns beside her like a lock waiting to be stolen. A graviton well bends the light beneath the tank. The access lift rises back to Firewall Gamma; the Throne Room opens east.",
         "requires_milestones": [
           "ms_w5_elara_found"
         ]
@@ -13086,9 +13086,25 @@
         "type": "generic",
         "action_event": "w6_replay_epilogue",
         "condition_unmet_message": "Taken on their first trip back to Tideglass after the corridor opened. Zeke is squinting into the sun; Gh0st has a hand on Orion’s shoulder."
+      },
+      {
+        "id": "inspect_eighth_star_callback",
+        "name": "pinpricks of morning light",
+        "type": "inspect",
+        "show_when_milestone": "ms_w1_projector_seen",
+        "description": "Look up at the pinpricks of morning light on the diner ceiling.",
+        "inspect_message": "A tiny chipped lens rests on the sunny windowsill, catching the morning glare and throwing eight bright dots across the ceiling. Not a wiring problem anymore."
       }
     ],
     "description_variants": [
+      {
+        "requires_milestones": [
+          "ms_game_complete",
+          "ms_w1_projector_seen"
+        ],
+        "background_image": "images/rooms/world_6/source_new_world_homecoming.webp",
+        "description": "Coffee’s on at Zeke’s diner. A beach photograph from Tideglass stands beside your cup, and eight faint pinpricks of morning light dance across the ceiling above the booth. Elara’s receiver is outside, just south."
+      },
       {
         "requires_milestones": [
           "ms_game_complete"
@@ -13664,7 +13680,7 @@
     "weather": "fog",
     "title": "Mist Pools",
     "background_image": "images/rooms/world_2/upgraded/stream_pools.webp",
-    "description": "Deep wetlands where the glowing water pools into wide, still basins. Reed bulbs push through the mineral fog, and a Mist Glider draws silver membranes through the mineral fog.",
+    "description": "Deep wetlands where glowing water gathers in wide, still basins. Reed bulbs push through the mineral fog as a Mist Glider drifts across the surface.",
     "npcs": [],
     "items": [],
     "enemies": [
