@@ -174,6 +174,7 @@ fun MainMenuScreen(
     onDebugLaunchArcade: ((String) -> Unit)? = null,
     onDebugLaunchPrizeDispenser: (() -> Unit)? = null,
     showScenarioControls: Boolean = BuildConfig.ENABLE_SCENARIO_MENU,
+    showBetaWelcome: Boolean = false,
     onTestReturnReminder: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -205,6 +206,14 @@ fun MainMenuScreen(
     var showSettings by remember { mutableStateOf(false) }
     var showUpgradeOverlay by remember { mutableStateOf(false) }
     var saveLoadMode by remember { mutableStateOf<String?>(null) }
+    var showBetaFeedbackWelcome by remember(launchPrefs, showBetaWelcome) {
+        mutableStateOf(
+            showBetaWelcome &&
+                BuildConfig.ENABLE_FEEDBACK &&
+                !isTestSession &&
+                !launchPrefs.getBoolean("beta_feedback_welcome_seen", false)
+        )
+    }
     val entitlementManager = com.example.starborn.feature.entitlement.LocalFullGameEntitlementManager.current
     val entitlementState = entitlementManager?.uiState?.collectAsStateWithLifecycle()?.value
     val snackbarHostState = remember { SnackbarHostState() }
@@ -993,6 +1002,15 @@ fun MainMenuScreen(
                 modern = true,
                 largeTargets = userSettings.largeTouchTargets,
                 highContrast = userSettings.highContrastMode
+            )
+        }
+
+        if (showBetaFeedbackWelcome && buttonsInteractable) {
+            com.example.starborn.feature.feedback.BetaFeedbackWelcomeDialog(
+                onDismiss = {
+                    launchPrefs.edit().putBoolean("beta_feedback_welcome_seen", true).apply()
+                    showBetaFeedbackWelcome = false
+                }
             )
         }
 

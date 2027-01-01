@@ -424,6 +424,7 @@ fun ExplorationScreen(
     hubAreaEntry: com.example.starborn.feature.exploration.viewmodel.AreaEntryUi? = null,
     onHubAreaEntryFinished: () -> Unit = {},
     isTestSession: Boolean = false,
+    enableBetaCheckIn: Boolean = false,
     combatTransitionVisible: Boolean = false,
     returnReminderMenuAction: (@Composable (Boolean) -> Unit)? = null
 ) {
@@ -805,6 +806,35 @@ fun ExplorationScreen(
     }
 
     var showExitConfirmDialog by remember { mutableStateOf(false) }
+    val betaPrefs = remember(context) {
+        context.getSharedPreferences("studio_launch", android.content.Context.MODE_PRIVATE)
+    }
+    var betaSector9CheckInSeen by remember(betaPrefs) {
+        mutableStateOf(betaPrefs.getBoolean("beta_sector9_checkin_seen", false))
+    }
+    var showBetaSector9CheckIn by remember { mutableStateOf(false) }
+    val canShowSector9CheckIn = enableBetaCheckIn &&
+        com.example.starborn.BuildConfig.ENABLE_FEEDBACK &&
+        !isTestSession &&
+        !betaSector9CheckInSeen &&
+        !showBetaSector9CheckIn &&
+        uiState.currentWorld?.id == "world_2" &&
+        !uiState.isLoading &&
+        !blockingOverlayActive &&
+        !importantQuestPopupVisible &&
+        !roomTransitionInProgress &&
+        !combatTransitionVisible &&
+        !approachingCombat &&
+        saveLoadMode == null &&
+        !showInventoryTargetDialog &&
+        !showExitConfirmDialog
+    LaunchedEffect(canShowSector9CheckIn) {
+        if (!canShowSector9CheckIn) return@LaunchedEffect
+        delay(1200L)
+        betaPrefs.edit().putBoolean("beta_sector9_checkin_seen", true).apply()
+        betaSector9CheckInSeen = true
+        showBetaSector9CheckIn = true
+    }
 
     val openFieldMenuImmediately = remember(audioCuePlayer, viewModel) {
         { defaultTab: MenuTab? ->
@@ -2501,6 +2531,16 @@ fun ExplorationScreen(
             )
         }
 
+        if (showBetaSector9CheckIn) {
+            val trackedQuestTitle = uiState.questLogActive.firstOrNull { it.id == uiState.trackedQuestId }?.title
+            com.example.starborn.feature.feedback.BetaSector9CheckInDialog(
+                location = uiState.currentRoom?.title,
+                quest = trackedQuestTitle,
+                onDismiss = { showBetaSector9CheckIn = false },
+                modifier = Modifier.zIndex(100f)
+            )
+        }
+
         if (showExitConfirmDialog) {
             com.example.starborn.ui.components.StarbornDialog(
                 onDismissRequest = { showExitConfirmDialog = false },
@@ -4096,14 +4136,11 @@ internal fun MenuOverlay(
                     onClose = { if (detailKind != null) closeDetail(); onClose() },
                     feedbackAction = if (com.example.starborn.BuildConfig.ENABLE_FEEDBACK) {
                         { buttonSize ->
-                            com.example.starborn.feature.feedback.SendFeedbackIconButton(
+                            com.example.starborn.feature.feedback.SendFeedbackPillButton(
                                 source = "exploration",
                                 location = feedbackLocation,
                                 quest = feedbackQuest,
-                                buttonSize = buttonSize,
-                                containerColor = FieldMenuDesign.elevatedPanel.copy(alpha = 0.88f),
-                                borderColor = Color.White.copy(alpha = 0.16f),
-                                iconTint = FieldMenuDesign.textMuted
+                                buttonHeight = buttonSize
                             )
                         }
                     } else null,
