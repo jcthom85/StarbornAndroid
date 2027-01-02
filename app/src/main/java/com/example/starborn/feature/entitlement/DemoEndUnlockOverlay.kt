@@ -593,16 +593,6 @@ fun GameEditionSettingsCard(
                     ) {
                         Text("Redeem Beta / Promo Code on Google Play", color = FieldMenuDesign.gold, fontSize = 12.sp)
                     }
-                } else if (state.unlockSource == UnlockSource.BETA_FOUNDER && !state.playPurchaseUnlocked) {
-                    // Beta Founders can also redeem a Play Promo Code if they want permanent cross-device Google Play ownership
-                    OutlinedButton(
-                        onClick = { manager.openPlayRedeemCode(context) },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 38.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, FieldMenuDesign.gold.copy(alpha = 0.35f))
-                    ) {
-                        Text("Redeem Google Play Key (Optional Cloud Link)", color = FieldMenuDesign.gold, fontSize = 12.sp)
-                    }
                 }
             }
         }
