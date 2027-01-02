@@ -87,7 +87,9 @@ fun DemoEndUnlockOverlay(
     onSecondaryExit: () -> Unit,
     secondaryExitLabel: String = if (isEndOfDemo) "Return to Title" else "Continue World 1 Demo",
     modifier: Modifier = Modifier,
-    saveBeforeUnlock: (suspend () -> Boolean)? = null
+    saveBeforeUnlock: (suspend () -> Boolean)? = null,
+    feedbackLocation: String? = null,
+    onFeedbackOpened: (() -> Unit)? = null
 ) {
     val gold = Color(0xFFFFD166)
     val cyan = Color(0xFF7BE4FF)
@@ -390,6 +392,17 @@ fun DemoEndUnlockOverlay(
                     }
 
                     HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
+
+                    if (isEndOfDemo && com.example.starborn.BuildConfig.ENABLE_FEEDBACK) {
+                        com.example.starborn.feature.feedback.SendFeedbackPillButton(
+                            source = "demo_end_checkin",
+                            location = feedbackLocation ?: "Sector 9",
+                            label = "Share Chapter 1 Feedback",
+                            buttonHeight = 40.dp,
+                            horizontalPadding = 14.dp,
+                            onOpened = onFeedbackOpened
+                        )
+                    }
 
                     TextButton(
                         onClick = onSecondaryExit,

@@ -831,6 +831,10 @@ fun ExplorationScreen(
     LaunchedEffect(canShowSector9CheckIn) {
         if (!canShowSector9CheckIn) return@LaunchedEffect
         delay(1200L)
+        if (betaPrefs.getBoolean("beta_sector9_checkin_seen", false)) {
+            betaSector9CheckInSeen = true
+            return@LaunchedEffect
+        }
         betaPrefs.edit().putBoolean("beta_sector9_checkin_seen", true).apply()
         betaSector9CheckInSeen = true
         showBetaSector9CheckIn = true

@@ -153,6 +153,7 @@ internal fun SendFeedbackPillButton(
     label: String = "Feedback",
     buttonHeight: Dp = 38.dp,
     horizontalPadding: Dp = 11.dp,
+    onOpened: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     if (!BuildConfig.ENABLE_FEEDBACK) return
@@ -167,11 +168,19 @@ internal fun SendFeedbackPillButton(
         minHeight = buttonHeight,
         horizontalPadding = horizontalPadding,
         onClick = {
-            unavailable = !tryOpenLink(context, buildFeedbackUri(source, build, location, quest))
+            val opened = tryOpenLink(context, buildFeedbackUri(source, build, location, quest))
+            if (opened) {
+                onOpened?.invoke()
+            } else {
+                unavailable = true
+            }
         },
         modifier = modifier
     )
 }
+
+private val betaTrackLabel: String
+    get() = if (BuildConfig.GRANT_BETA_FOUNDER_UNLOCK) "PRIVATE BETA" else "OPEN BETA"
 
 @Composable
 internal fun BetaFeedbackWelcomeDialog(
@@ -179,7 +188,7 @@ internal fun BetaFeedbackWelcomeDialog(
 ) {
     StarbornDialog(
         onDismissRequest = onDismiss,
-        kicker = "PRIVATE BETA",
+        kicker = betaTrackLabel,
         title = "Welcome to the Beta",
         tone = StarbornDialogTone.SKY,
         content = {
@@ -250,7 +259,7 @@ internal fun BetaSector9CheckInDialog(
     }
     StarbornDialog(
         onDismissRequest = onDismiss,
-        kicker = "PRIVATE BETA · CHAPTER 1 COMPLETE",
+        kicker = "$betaTrackLabel · CHAPTER 1 COMPLETE",
         title = "Welcome to Sector 9!",
         tone = StarbornDialogTone.SKY,
         modifier = modifier,

@@ -54,6 +54,7 @@ class PlayBillingManager(
 
     private val _uiState = MutableStateFlow(
         FullGameEntitlementUiState(
+            isLoaded = grantBetaFounderOnLaunch,
             betaFounderUnlocked = grantBetaFounderOnLaunch,
             allowDebugOverride = allowDebugOverride,
             storePurchaseEnabled = storePurchaseEnabled
@@ -91,6 +92,7 @@ class PlayBillingManager(
             store.state.collect { stored ->
                 _uiState.update { current ->
                     current.copy(
+                        isLoaded = true,
                         betaFounderUnlocked = stored.betaFounderUnlocked || grantBetaFounderOnLaunch,
                         playPurchaseUnlocked = stored.playPurchaseUnlocked,
                         debugOverride = stored.debugOverride

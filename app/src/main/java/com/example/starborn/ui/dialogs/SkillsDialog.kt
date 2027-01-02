@@ -356,10 +356,10 @@ fun SkillsDialog(
                 }
             } else {
                 val techniques = remember(skills) {
-                    skills.filterNot { it.type.equals("source_art", ignoreCase = true) }
+                    skills.filterNot { isSourceArtSkill(it) }
                 }
                 val sourceArts = remember(skills) {
-                    skills.filter { it.type.equals("source_art", ignoreCase = true) }
+                    skills.filter { isSourceArtSkill(it) }
                 }
                 val showGroupHeaders = techniques.isNotEmpty() && sourceArts.isNotEmpty()
                 val renderSkillRow: @Composable (Skill) -> Unit = { skill ->

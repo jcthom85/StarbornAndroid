@@ -21,6 +21,7 @@ enum class UnlockSource {
 }
 
 data class FullGameEntitlementUiState(
+    val isLoaded: Boolean = true,
     val playPurchaseUnlocked: Boolean = false,
     val betaFounderUnlocked: Boolean = false,
     val debugOverride: AccessOverride = AccessOverride.AUTO,
@@ -51,7 +52,7 @@ data class FullGameEntitlementUiState(
         get() = unlockSource != UnlockSource.NONE
 
     val isDemoMode: Boolean
-        get() = !hasFullAccess
+        get() = isLoaded && !hasFullAccess
 }
 
 /**
@@ -65,6 +66,9 @@ object FullGameAccessPolicy {
         "spire_",
         "foundry_",
         "ring_",
+        "orbital_",
+        "deep_",
+        "zenith_",
         "source_",
         "astra_"
     )
@@ -115,6 +119,8 @@ object FullGameAccessPolicy {
         if (isBurgQuestSession) return false
         // Debug/playtest test sessions stay unblocked unless the developer explicitly simulates Demo mode.
         if (isTestSession && entitlement.effectiveOverride != AccessOverride.FORCE_DEMO) return false
+        // Never flash the demo gate before persisted ownership finishes loading.
+        if (!entitlement.isLoaded) return false
         if (entitlement.hasFullAccess) return false
         return isDemoGatedLocation(worldId = worldId, roomId = roomId, hubId = hubId)
     }

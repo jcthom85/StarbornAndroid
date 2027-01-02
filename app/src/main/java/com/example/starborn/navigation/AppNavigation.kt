@@ -539,7 +539,10 @@ internal fun CampaignNavigationHost(
                     hubAreaEntry = pendingAreaEntry,
                     onHubAreaEntryFinished = { pendingAreaEntry = null },
                     isTestSession = services.isTestSession,
-                    enableBetaCheckIn = com.example.starborn.BuildConfig.ENABLE_FEEDBACK && !services.isTestSession,
+                    enableBetaCheckIn = com.example.starborn.BuildConfig.ENABLE_FEEDBACK &&
+                        !services.isTestSession &&
+                        !showDemoGate &&
+                        !previewDemoEndOverlay,
                     combatTransitionVisible = combatTransitionVisible,
                     onDemoRootBack = onDemoRootBack,
                     viewModel = explorationViewModel,
@@ -1001,6 +1004,13 @@ internal fun CampaignNavigationHost(
             entitlement = entitlementState,
             isEndOfDemo = true,
             saveBeforeUnlock = if (showDemoGate) services::persistAutosaveNow else null,
+            feedbackLocation = "Sector 9 · End of Demo",
+            onFeedbackOpened = {
+                context.getSharedPreferences("studio_launch", android.content.Context.MODE_PRIVATE)
+                    .edit()
+                    .putBoolean("beta_sector9_checkin_seen", true)
+                    .apply()
+            },
             onUnlockClick = {
                 hostActivity?.let { services.fullGameEntitlementManager.launchPurchaseFlow(it) }
             },

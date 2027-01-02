@@ -179,6 +179,7 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.datasource)
     implementation(libs.play.billing.ktx)
+    implementation(libs.play.app.update.ktx)
     implementation("androidx.constraintlayout:constraintlayout-compose:1.0.1")
 }
 
