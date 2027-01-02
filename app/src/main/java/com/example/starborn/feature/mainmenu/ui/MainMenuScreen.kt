@@ -55,6 +55,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -573,105 +575,48 @@ fun MainMenuScreen(
         val latestSaveSlot = viewModel.continueSave.collectAsStateWithLifecycle().value
 
         // Top-left Test Session indicator or World 1 Demo pill
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .systemBarsPadding()
-                .padding(top = 12.dp, start = 16.dp)
-                .graphicsLayer { alpha = buttonsFadeAlpha.value },
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (isTestSession) {
-                Surface(
-                    onClick = { if (onPlaytestExit != null) showPlaytestTools = true },
-                    shape = RoundedCornerShape(999.dp),
-                    color = TitlePanel.copy(alpha = 0.82f),
-                    border = BorderStroke(1.dp, TitleCyan.copy(alpha = 0.55f))
-                ) {
-                    Text(
-                        text = "TEST SESSION",
-                        color = TitleCyan,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
-                }
-            } else if (entitlementState != null && entitlementState.isDemoMode) {
-                Surface(
-                    onClick = { if (buttonsInteractable) showUpgradeOverlay = true },
-                    shape = RoundedCornerShape(999.dp),
-                    color = TitlePanel.copy(alpha = 0.84f),
-                    border = BorderStroke(1.dp, TitleGold.copy(alpha = 0.58f)),
-                    modifier = Modifier.testTag("title-demo-unlock-pill")
-                ) {
-                    Text(
-                        text = if (entitlementState.storePurchaseEnabled) "WORLD 1 DEMO · UNLOCK" else "WORLD 1 DEMO",
-                        color = TitleGold,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.0.sp,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
-                }
+        if (isTestSession) {
+            Surface(
+                onClick = { if (onPlaytestExit != null) showPlaytestTools = true },
+                shape = RoundedCornerShape(999.dp),
+                color = TitlePanel.copy(alpha = 0.82f),
+                border = BorderStroke(1.dp, TitleCyan.copy(alpha = 0.55f)),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .systemBarsPadding()
+                    .padding(top = 12.dp, start = 16.dp)
+                    .graphicsLayer { alpha = buttonsFadeAlpha.value }
+            ) {
+                Text(
+                    text = "TEST SESSION",
+                    color = TitleCyan,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
             }
-
-            when (val updateState = appUpdateController.state) {
-                com.example.starborn.feature.update.AppUpdateBannerState.Hidden -> Unit
-                is com.example.starborn.feature.update.AppUpdateBannerState.Available -> {
-                    Surface(
-                        onClick = { if (buttonsInteractable) appUpdateController.onAction() },
-                        shape = RoundedCornerShape(999.dp),
-                        color = TitlePanel.copy(alpha = 0.86f),
-                        border = BorderStroke(1.dp, TitleCyan.copy(alpha = 0.62f)),
-                        modifier = Modifier.testTag("title-app-update-pill")
-                    ) {
-                        Text(
-                            text = "UPDATE AVAILABLE · TAP TO UPDATE",
-                            color = TitleCyan,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.9.sp,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
-                    }
-                }
-                is com.example.starborn.feature.update.AppUpdateBannerState.Downloading -> {
-                    val pctLabel = updateState.progress?.let { " ${(it * 100).toInt()}%" }.orEmpty()
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = TitlePanel.copy(alpha = 0.84f),
-                        border = BorderStroke(1.dp, TitleCyan.copy(alpha = 0.42f)),
-                        modifier = Modifier.testTag("title-app-update-pill")
-                    ) {
-                        Text(
-                            text = "DOWNLOADING UPDATE$pctLabel…",
-                            color = TitleCyan.copy(alpha = 0.88f),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.9.sp,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
-                    }
-                }
-                com.example.starborn.feature.update.AppUpdateBannerState.ReadyToInstall -> {
-                    Surface(
-                        onClick = { if (buttonsInteractable) appUpdateController.onAction() },
-                        shape = RoundedCornerShape(999.dp),
-                        color = TitlePanel.copy(alpha = 0.88f),
-                        border = BorderStroke(1.dp, Color(0xFF7FE8A8).copy(alpha = 0.72f)),
-                        modifier = Modifier.testTag("title-app-update-pill")
-                    ) {
-                        Text(
-                            text = "UPDATE READY · TAP TO RESTART",
-                            color = Color(0xFF7FE8A8),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.9.sp,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
-                    }
-                }
+        } else if (entitlementState != null && entitlementState.isDemoMode) {
+            Surface(
+                onClick = { if (buttonsInteractable) showUpgradeOverlay = true },
+                shape = RoundedCornerShape(999.dp),
+                color = TitlePanel.copy(alpha = 0.84f),
+                border = BorderStroke(1.dp, TitleGold.copy(alpha = 0.58f)),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .systemBarsPadding()
+                    .padding(top = 12.dp, start = 16.dp)
+                    .graphicsLayer { alpha = buttonsFadeAlpha.value }
+                    .testTag("title-demo-unlock-pill")
+            ) {
+                Text(
+                    text = if (entitlementState.storePurchaseEnabled) "WORLD 1 DEMO · UNLOCK" else "WORLD 1 DEMO",
+                    color = TitleGold,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.0.sp,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
             }
         }
 
@@ -754,6 +699,155 @@ fun MainMenuScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            val updateBannerMinHeight = if (userSettings.largeTouchTargets) 48.dp else 44.dp
+            when (val updateState = appUpdateController.state) {
+                com.example.starborn.feature.update.AppUpdateBannerState.Hidden -> Unit
+                is com.example.starborn.feature.update.AppUpdateBannerState.Available -> {
+                    Surface(
+                        onClick = { if (buttonsInteractable) appUpdateController.onAction() },
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xEB0C1524),
+                        border = BorderStroke(1.dp, TitleCyan.copy(alpha = 0.62f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = updateBannerMinHeight)
+                            .testTag("title-app-update-pill")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(TitleCyan.copy(alpha = 0.14f), Color.Transparent)
+                                    )
+                                )
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SystemUpdate,
+                                    contentDescription = null,
+                                    tint = TitleCyan,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Update available",
+                                    color = TitleCream,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Text(
+                                text = "Update ›",
+                                color = TitleCyan,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+                is com.example.starborn.feature.update.AppUpdateBannerState.Downloading -> {
+                    val pctLabel = updateState.progress?.let { " ${(it * 100).toInt()}%" }.orEmpty()
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xEB0C1524),
+                        border = BorderStroke(1.dp, TitleCyan.copy(alpha = 0.42f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = updateBannerMinHeight)
+                            .testTag("title-app-update-pill")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SystemUpdate,
+                                    contentDescription = null,
+                                    tint = TitleCyan.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Downloading update…",
+                                    color = TitleCream.copy(alpha = 0.90f),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            if (pctLabel.isNotEmpty()) {
+                                Text(
+                                    text = pctLabel.trim(),
+                                    color = TitleCyan,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+                com.example.starborn.feature.update.AppUpdateBannerState.ReadyToInstall -> {
+                    val emerald = Color(0xFF7FE8A8)
+                    Surface(
+                        onClick = { if (buttonsInteractable) appUpdateController.onAction() },
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xEB0C1524),
+                        border = BorderStroke(1.1.dp, emerald.copy(alpha = 0.72f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = updateBannerMinHeight)
+                            .testTag("title-app-update-pill")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(emerald.copy(alpha = 0.16f), Color.Transparent)
+                                    )
+                                )
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.RestartAlt,
+                                    contentDescription = null,
+                                    tint = emerald,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Update ready to install",
+                                    color = TitleCream,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Text(
+                                text = "Restart ›",
+                                color = emerald,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
             if (newGamePlusUnlocked) {
                 Text("Master Protocol available in New Game+", color = TitleCream,
                     style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,

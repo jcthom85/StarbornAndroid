@@ -56,6 +56,8 @@ The review rated the whole campaign 8.1 and World 1 alone 8.7. Those are editori
 
 ### Resume in Codex · January 1, 2027
 
+**January 1 · 19:54 EST · Android Closed Alpha `1.3.254 (338)` committed to Google Play (`11001344712435229198`, tag `v1.3.254-private-beta`, SHA-256 `5627aa388cdf7eeaf829272deea1c8fe3a6dd80d6c89f121428e7ad649fdef4a`, `0` `.DS_Store` entries) and installed on Pixel 8a.** Moved the Google Play In-App Update banner in `MainMenuScreen.kt` from top-left to a sleek full-width glass bar directly above the Title Screen `Continue` card (`10.dp` spacing, `44.dp`/`48.dp` min tap height, `SystemUpdate`/`RestartAlt` icons, and `Update ›`/`Restart ›` action cue).
+
 **January 1 · 19:37 EST · Android Closed Alpha `1.3.253 (337)` committed to Google Play (`15253754067502403365`, tag `v1.3.253-private-beta`, SHA-256 `83f9244bcfb2c35db3c4118938890286263e419f5665d64baccbd3d032425393`, `0` `.DS_Store` entries) and installed on Pixel 8a.** Removed the redundant `"Redeem Google Play Key (Optional Cloud Link)"` button from the `BETA_FOUNDER` Settings card in `DemoEndUnlockOverlay.kt` so Private Beta testers see a clean unlocked badge.
 
 **January 1 · 19:22 EST · Android Closed Alpha `1.3.252 (336)` committed to Google Play (`15533144433525877766`, tag `v1.3.252-private-beta`, SHA-256 `6a973dc90d67ab1fa0083f74e612d65f9311c598de0a32ed017007f52b4a0d3c`, `0` `.DS_Store` entries) and installed on Pixel 8a.** Adds Google Play In-App Updates, fixes `Construct` grouping under `SOURCE ARTS`, coordinates Sector 9 feedback check-ins with the Demo Gate, and hardens cold-launch ownership loading while preserving gameplay balance and January 1 saves:
